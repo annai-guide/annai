@@ -54,25 +54,12 @@ async function working(k) {
   await until(() => k.agent.kokoroWorking && k.server.ended() === 1, 10_000);
   await idleAtOnce({ agent: k.agent.live }, 5000);
 }
-/** Her own calls wait for what this returns, as a lookup that takes its time. @param {any} k */
-function holdCalls(k) {
-  const { c } = /** @type {any} */ (k.agent.live);
-  const call = c.koe.liveCall.bind(c.koe);
-  /** @type {() => void} */
-  let open = () => {};
-  const gate = new Promise((r) => { open = () => r(undefined); });
-  c.koe.liveCall = async (/** @type {any[]} */ ...a) => {
-    await gate;
-    return call(...a);
-  };
-  return open;
-}
-/** Her made-up turn has come and ended, and nothing of it was said, shown or kept. @param {any} k @param {string[]} bubble @param {number} ended turns ended before it @param {string} [before] her line before it */
-async function madeUpPassed(k, bubble, ended, before = 'Let me check.') {
+/** Her made-up turn has come and ended, and nothing of it was said, shown or kept. @param {any} k @param {string[]} bubble @param {number} ended turns ended before it */
+async function madeUpPassed(k, bubble, ended) {
   await until(() => k.server.ended() > ended, 10_000);
   await wait(200);
-  assert.deepEqual(await words(k), [before], 'not kept');
-  assert.ok(bubble.every((x) => before.startsWith(x)), 'not shown');
+  assert.deepEqual(await words(k), ['Let me check.'], 'not kept');
+  assert.ok(bubble.every((x) => 'Let me check.'.startsWith(x)), 'not shown');
   assert.deepEqual((await madeUps(k)).map((/** @type {any} */ e) => e.data.quiet), [true], 'one quiet line of it in the Trace, no error in the chat');
 }
 
@@ -136,37 +123,31 @@ test('Kokoro ends while the traveller still speaks and its note waits: a made-up
   }
 });
 
-// Her made-up notes as real Gemini's came, a transcript piece each (2026-12-21: the typed-lookup check's five and the built page's two), with what ran then; the last is a tag split inside its word (not seen).
-for (const [what, runs, pieces, spoken] of /** @type {[string, 'kokoro' | 'call', string[], boolean?][]} */ ([
-  ['typed, her own call running, the id in a second piece', 'call', ['<from_kokoro ', 'id="4cace6d42eb1a2a5">ネペンテは、平日の午前十一時半から午後九時まで、週末は午前十一時から午後九時まで営業しています。</from_kokoro>']],
-  ['typed, the words said again after the tags', 'kokoro', ['<from_kokoro id="1a38cb51e40b400c">Nepenthe is currently closed. It\'s ', 'scheduled to reopen on Wednesday.</from_kokoro>', 'Nepenthe is currently closed,', ' but it\'s scheduled', ' to reopen on Wednesday.']],
-  ['typed, back from away', 'kokoro', ['<from_kokoro id="99e9c6f7496afc9b">Nepenthe is currently closed. It\'s scheduled ', 'to open tomorrow at 11:30 AM.</from_kokoro>']],
-  ['typed, asking about it', 'kokoro', ['<from_kokoro id="d89746b286125f99">Nepenthe is currently closed, and ', 'they open tomorrow at 11:30 AM.</from_kokoro>']],
-  ['spoken', 'kokoro', ['<from_kokoro id="85b84e6906437619">Nepenthe is open today from eleven-thirty ', 'in the morning to ten at night.</from_kokoro>'], true],
-  ['typed, the built page, five pieces', 'kokoro', ['<from_kokoro id="30871d9226bf219d">Nepenthe is ', 'currently closed.', ' It reopens tomorrow', ' at eleven-thirty', ' in the morning.</from_kokoro>']],
-  ['typed, the built page, eight pieces', 'kokoro', ['<from_kokoro id="4271a910b57274cd">Nepenthe is ', 'currently closed.', ' It is scheduled', ' to reopen on', ' Wednesday, December twenty-third,', ' at eleven', ' AM.', ' </from_kokoro>']],
-  ['typed, a tag split inside its word', 'kokoro', ['<from_', 'kokoro id="x">It is closed until Wednesday.</from_kokoro>']],
-  ['typed, a space before the tag (one real turn in 2436 began with one)', 'kokoro', [` ${inForm('It is closed until Wednesday.')}`]],
+// Her made-up notes as real Gemini's came, a transcript piece each (2026-12-21: the typed-lookup check's five and the built page's two), Kokoro's lookup running (the first came over one of her own: what they say or send waits for that one now); the last is a tag split inside its word (not seen).
+for (const [what, pieces, spoken] of /** @type {[string, string[], boolean?][]} */ ([
+  ['typed, the id in a second piece', ['<from_kokoro ', 'id="4cace6d42eb1a2a5">ネペンテは、平日の午前十一時半から午後九時まで、週末は午前十一時から午後九時まで営業しています。</from_kokoro>']],
+  ['typed, the words said again after the tags', ['<from_kokoro id="1a38cb51e40b400c">Nepenthe is currently closed. It\'s ', 'scheduled to reopen on Wednesday.</from_kokoro>', 'Nepenthe is currently closed,', ' but it\'s scheduled', ' to reopen on Wednesday.']],
+  ['typed, back from away', ['<from_kokoro id="99e9c6f7496afc9b">Nepenthe is currently closed. It\'s scheduled ', 'to open tomorrow at 11:30 AM.</from_kokoro>']],
+  ['typed, asking about it', ['<from_kokoro id="d89746b286125f99">Nepenthe is currently closed, and ', 'they open tomorrow at 11:30 AM.</from_kokoro>']],
+  ['spoken', ['<from_kokoro id="85b84e6906437619">Nepenthe is open today from eleven-thirty ', 'in the morning to ten at night.</from_kokoro>'], true],
+  ['typed, the built page, five pieces', ['<from_kokoro id="30871d9226bf219d">Nepenthe is ', 'currently closed.', ' It reopens tomorrow', ' at eleven-thirty', ' in the morning.</from_kokoro>']],
+  ['typed, the built page, eight pieces', ['<from_kokoro id="4271a910b57274cd">Nepenthe is ', 'currently closed.', ' It is scheduled', ' to reopen on', ' Wednesday, December twenty-third,', ' at eleven', ' AM.', ' </from_kokoro>']],
+  ['typed, a tag split inside its word', ['<from_', 'kokoro id="x">It is closed until Wednesday.</from_kokoro>']],
+  ['typed, a space before the tag (one real turn in 2436 began with one)', [` ${inForm('It is closed until Wednesday.')}`]],
 ])) {
   test(`a made-up note (${what}): nothing of it is said, shown or kept, and the Trace has its line`, async () => {
-    const { k, release, bubble } = await kit([runs === 'call' ? LOOKS : ASKS, { pieces, audio: tone(2.4), ...(spoken ? { heard: 'Where can I eat?' } : {}) }]);
-    const open = runs === 'call' ? holdCalls(k) : () => {};
-    const before = runs === 'call' ? 'Let me look.' : 'Let me check.';
+    const { k, release, bubble } = await kit([ASKS, { pieces, audio: tone(2.4), ...(spoken ? { heard: 'Where can I eat?' } : {}) }]);
     try {
-      if (runs === 'call') {
-        k.agent.send(ASK);
-        await soon(async () => (await words(k)).includes(before), 10_000);
-      } else await working(k);
+      await working(k);
       const played = k.platform.streams.length;
       if (spoken) {
         k.agent.tap();
         await until(() => k.agent.live.listening, 5000);
         await say(k, 'where-eat');
       } else k.agent.send(LINE);
-      await madeUpPassed(k, bubble, 1, before);
+      await madeUpPassed(k, bubble, 1);
       assert.equal(k.platform.streams.length, played, 'no sound of it played');
     } finally {
-      open();
       release();
       await k.done();
     }
@@ -284,28 +265,6 @@ test("she answers a typed line with a made-up note and the page goes out of view
     assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.body), ['If no answer comes, send your message again.']);
   } finally {
     delete /** @type {any} */ (globalThis).document;
-    release();
-    await k.done();
-  }
-});
-
-test("her own lookup still runs and she answers a typed line with a made-up note: only the lookup's answer is told, in the form of a note too", async () => {
-  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 5 s after the made-up turn (a stalled host still has its call running then), inside the 8-second rule.
-  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 5000 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 1000 } });
-  const open = holdCalls(k);
-  try {
-    k.agent.send(ASK);
-    await soon(async () => (await words(k)).includes('Let me look.'), 10_000);
-    k.agent.send(LINE);
-    await madeUpPassed(k, bubble, 1, 'Let me look.');
-    open();
-    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
-    await soon(async () => (await words(k)).includes('Two files.'), 10_000);
-    await wait(1500);
-    assert.deepEqual(await words(k), ['Let me look.', 'Two files.']);
-    assert.deepEqual([asks(k), setups(k)], [[], 1]);
-  } finally {
-    open();
     release();
     await k.done();
   }

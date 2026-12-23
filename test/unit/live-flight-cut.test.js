@@ -11,14 +11,15 @@ const LUNCH = { said: 'Lunch is at noon.', audio: tone(0.5) };
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
 
 for (const [what, send] of /** @type {const} */ ([['a typed line', (/** @type {any} */ k) => k.agent.send('What about lunch?')], ['a tapped choice', (/** @type {any} */ k) => k.agent.answer('call_gone', 'Lunch')]])) {
-  test(`${what} in the quiet after "Checking your notes.": the note in flight is shown on a silent card`, async () => {
+  test(`${what} in the quiet after "Checking your notes.": she says the note, then answers it, and nothing is shown for her`, async () => {
     const { k, w } = await start({ turns: [LOOKS, CONT, LUNCH, OKAY] });
     try {
       await wait(1500);
       send(k);
       await soon(async () => (await words(k)).includes(LUNCH.said), 10_000);
       await wait(500);
-      assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+      assert.deepEqual(await words(k), ['Hello there.', LOOKS.said, CONT.said, LUNCH.said]);
+      assert.deepEqual(await shown(k), []);
     } finally {
       w.stop();
       await k.done();
@@ -26,15 +27,15 @@ for (const [what, send] of /** @type {const} */ ([['a typed line', (/** @type {a
   });
 }
 
-test('a typed line while "Checking your notes." still plays: her voice stops, and the note is shown on a silent card', async () => {
+test('a typed line while "Checking your notes." still plays: it waits and cuts nothing, she says the note, then answers it', async () => {
   const { k, w } = await start({ turns: [LOOKS, CONT, LUNCH, OKAY] });
   try {
     await wait(300);
     k.agent.send('What about lunch?');
     await soon(async () => (await words(k)).includes(LUNCH.said), 10_000);
     await wait(500);
-    assert.deepEqual(await shown(k), [[FOR_USER, false]]);
-    assert.ok((await lines(k)).some((l) => l.text.startsWith('Checking') && l.cut), 'her line cut where it stopped');
+    assert.deepEqual((await lines(k)).map((l) => [l.text, l.cut]), [['Hello there.', false], [LOOKS.said, false], [CONT.said, false], [LUNCH.said, false]]);
+    assert.deepEqual(await shown(k), []);
   } finally {
     w.stop();
     await k.done();

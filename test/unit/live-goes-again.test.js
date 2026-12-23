@@ -830,14 +830,13 @@ test('they ask for a note over the recap, she writes it, and the link drops as s
 
 test('her call for what they asked before ends after they ask something else, and the link drops: what they ask now goes in again', () => live([
   { tool: LIGHTHOUSE },
-  NEVER,
   { said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   const calls = heldCalls(k);
   await k.agent.send('Note that we want to see the lighthouse.');
   await until(() => calls.came() === 1, 5000);
   await k.agent.send(ASK);
-  await soon(async () => textsIn(k).length === 2, 5000);
+  assert.equal(textsIn(k).length, 1, 'it waits for her call');
   calls.release();
   await soon(async () => got(k, 'toolResponse').length === 1, 5000);
   await wait(50);
@@ -1123,78 +1122,29 @@ test('a turn run to the cap and the words said after it, and the link drops: bot
   assert.ok(Math.abs(soundIn(k, 1) - ms[0] - ms[1]) < 200, `both: ${soundIn(k, 1)} ms of ${ms}`);
 }));
 
-test('"Let me check." and a lookup, they say thanks, and the link drops: the question goes in again, then what they said', () => live([
-  { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
-  NEVER,
-  { said: ANSWER, audio: tone(0.3) },
-  { said: 'You are welcome.', audio: tone(0.3) },
-], async (k) => {
-  const calls = heldCalls(k);
-  await k.agent.send(ASK);
-  await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
-  await k.agent.send('Thanks.');
-  await soon(async () => textsIn(k).length === 2, 5000);
-  await wait(50);
-  drop(k);
-  await gone(k);
-  calls.release();
-  await soon(async () => (await words(k)).includes('You are welcome.'), 15_000);
-  assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`, '[typed] Thanks.']);
-}));
-
-// While a look-up of hers runs, nothing she says answers anything: she answers a "Thanks." with no words (real Gemini, 2026-12-22, 4 of 6), and a drop then would lose the question with no card. So both go
-// again, theirs first in the order they came: a "Thanks." is answered twice, which is better than a question lost or a corrected one done as first asked.
-for (const [how, reply] of /** @type {[string, any][]} */ ([
-  ['with a sound and no words', { audio: tone(0.3) }],
-  ['with "You are welcome."', { said: 'You are welcome.', audio: tone(0.3) }],
-  ['with "<no speech>{pause}"', { pieces: ['<no ', 'speech>{pause}'], audio: tone(0.05) }],
+// What they say or send while she looks something up waits for what she says after it (test/unit/live-look-waits.test.js): a drop meanwhile finds what the look-up was for unanswered, and both go in, theirs first in the order they came.
+for (const [what, begin, over, again] of /** @type {[string, (k: any) => unknown, string, string[]][]} */ ([
+  ['their question, and they say "Thanks."', (k) => k.agent.send(ASK), 'Thanks.', [`[typed] ${ASK}`, '[typed] Thanks.']],
+  ['the recap, and they say "Thanks."', (k) => k.agent.wake(RECAP), 'Thanks.', ['[typed] Thanks.', 'recap']],
+  ['what they asked, and they correct it', (k) => k.agent.send('Add dinner at seven.'), 'No wait, make that eight.', ['[typed] Add dinner at seven.', '[typed] No wait, make that eight.']],
 ])) {
-  for (const [what, begin, again] of /** @type {[string, (k: any) => unknown, string[]][]} */ ([
-    ['their question', (k) => k.agent.send(ASK), [`[typed] ${ASK}`, '[typed] Thanks.']],
-    ['the recap', (k) => k.agent.wake(RECAP), ['[typed] Thanks.', 'recap']],
-  ])) {
-    test(`her look-up for ${what} still runs, they say "Thanks.", she answers it ${how}, and the link drops: ${what} goes in again, and the thanks`, () => live([
-      { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
-      reply,
-      { said: ANSWER, audio: tone(0.3) },
-      { said: 'You are welcome.', audio: tone(0.3) },
-    ], async (k) => {
-      const calls = heldCalls(k);
-      begin(k);
-      await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
-      await k.agent.send('Thanks.');
-      await soon(async () => textsIn(k).length === 2, 5000);
-      await wait(1500); // her reply to it has come
-      drop(k);
-      await gone(k);
-      calls.release();
-      await soon(async () => (perConnection(k)[1] ?? []).length >= 2, 10_000);
-      await wait(500);
-      assert.deepEqual(named(k, 1), again);
-    }));
-  }
+  test(`she looks something up for ${what}, and the link drops: both go in, once each`, () => live([
+    { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
+    { said: ANSWER, audio: tone(0.3) },
+    { said: 'You are welcome.', audio: tone(0.3) },
+  ], async (k) => {
+    const calls = heldCalls(k);
+    begin(k);
+    await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
+    await k.agent.send(over);
+    await wait(100);
+    drop(k);
+    await gone(k);
+    calls.release();
+    await soon(async () => (await words(k)).includes('You are welcome.'), 15_000);
+    assert.deepEqual([perConnection(k)[0].length, named(k, 1)], [1, again]);
+  }));
 }
-
-// The case the rule is for: what she is looking up is called off, and only the first request goes in again as something to do.
-test('her look-up for what they asked still runs, they call it off and she answers that, and the link drops: both go in again, in the order they came', () => live([
-  { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
-  { said: 'Sure, noted.', audio: tone(0.3) },
-  { said: ANSWER, audio: tone(0.3) },
-  { said: 'Fine.', audio: tone(0.3) },
-], async (k) => {
-  const calls = heldCalls(k);
-  await k.agent.send('Add dinner at seven.');
-  await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
-  await k.agent.send('No wait, make that eight.');
-  await soon(async () => (await words(k)).includes('Sure, noted.'), 5000);
-  await wait(100);
-  drop(k);
-  await gone(k);
-  calls.release();
-  await soon(async () => (perConnection(k)[1] ?? []).length >= 2, 10_000);
-  await wait(500);
-  assert.deepEqual(named(k, 1), ['[typed] Add dinner at seven.', '[typed] No wait, make that eight.']);
-}));
 
 // A look-up of a session that is gone works for nothing any more: what she says in the next counts for what went in there, though the old call still runs.
 test("the lost session's look-up still runs, and she answers what it was for in the next: a second drop sends nothing of it again", () => live([
@@ -1206,7 +1156,7 @@ test("the lost session's look-up still runs, and she answers what it was for in 
   await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
   k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
-  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
+  await until(() => k.agent.live.view.name === 'hearing', 10_000);
   drop(k);
   await back(k); // they are still speaking: both turns go in
   k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
@@ -1324,7 +1274,6 @@ test("a line waits behind an urgent note, and they type another over her saying 
 
 test('they tap for the recap, and type a line while she looks things up for it, and the link drops: the line goes in again, then the recap', () => live([
   { said: 'Let me look.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
-  NEVER,
   { said: ANSWER, audio: tone(0.3) },
   { said: 'Recap: the museum.', audio: tone(0.3) },
 ], async (k) => {
@@ -1332,7 +1281,6 @@ test('they tap for the recap, and type a line while she looks things up for it, 
   k.agent.wake(RECAP);
   await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
   await k.agent.send(ASK);
-  await soon(async () => textsIn(k).length === 2, 5000);
   await wait(50);
   drop(k);
   await gone(k);
