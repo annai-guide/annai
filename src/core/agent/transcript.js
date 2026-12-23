@@ -411,7 +411,8 @@ export class Transcript {
         this.#carried = undefined;
       }
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
-      // Another error read nothing: it settles only what she owed, and of the typed lines only those her turn had taken (`to`), so one written since stays owed.
+      // Another error read nothing: it settles only what she owed, and of the typed lines only those its `to` reaches (what her turn had taken; on the record that
+      // she had answered Koe, what her last request held), so one written since stays owed.
       // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
       else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply

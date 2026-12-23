@@ -2406,7 +2406,7 @@ export class Agent {
   /**
    * What the user sent, written into its conversation's log the moment it is sent, before any wait: a `msg.held` record, as `hold` writes a reminder. Its
    * `msg.user`, written when a turn takes it, has the same id and settles it; a page that dies first leaves it to the next open. With no words the record says
-   * nothing holds the line any more (its words went back to the box, or a live session wrote it). Straight into the log, in the writes' turn: nothing that runs
+   * nothing holds the line any more (its words went back to the box, or it was dropped with a card). Straight into the log, in the writes' turn: nothing that runs
    * reads it, and it moves nothing. Not waited for, and quiet when refused (a full phone): the line goes on as it would without it.
    * @param {{ text: string } & Partial<Wake>} held @param {string} scope @returns {string} its id
    */

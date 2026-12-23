@@ -1751,8 +1751,8 @@ export class Halves {
 
   /**
    * Koe's notes Kokoro doesn't take up on purpose (she answered since the user's last words, or their Stop holds): a quiet error with a wake
-   * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there,
-   * as it settles everything before it. @param {boolean} stopped
+   * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there:
+   * it settles what her last request read (a Stop's, everything before it), a turn the open cut among it. @param {boolean} stopped
    */
   #setAside(stopped) {
     this.#aside = { scope: this.kokoro.scope, stopped };

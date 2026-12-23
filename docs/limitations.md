@@ -1523,7 +1523,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### On a full phone, only typed words come back
 - **Kind:** known limitation.
-- **What the traveller sees:** on a phone too full to write, in the open conversation, a refused spoken line, a tap on one of Shiori's cards, photos or files attached to a typed line that weren't kept, or a pasted chip is gone; the storage card shows, and they say, tap or attach it again once there is room. For the open conversation, typed words always come back to the type box. Since 2026-12-23 a tap, or photos or files sent alone, that the phone had still taken a first copy of as they were sent come back by themselves when annai is next started and that conversation opens. What happens for a conversation that isn't open is in "On a full phone, what was meant for a conversation that isn't open is dropped with a card, not kept for later"; since quiet-writes-next (2026-11-23) every write nobody waits on that carries something for Shiori or the traveller says so with the storage card too.
+- **What the traveller sees:** on a phone too full to write, in the open conversation, a refused spoken line, a tap on one of Shiori's cards, photos or files attached to a typed line that weren't kept, or a pasted chip is gone; the storage card shows, and they say, tap or attach it again once there is room. For the open conversation, typed words always come back to the type box. What happens for a conversation that isn't open is in "On a full phone, what was meant for a conversation that isn't open is dropped with a card, not kept for later"; since quiet-writes-next (2026-11-23) every write nobody waits on that carries something for Shiori or the traveller says so with the storage card too.
 - **Why:** a spoken line or a tap has no box to go back to, and photos can't be kept without room; each would need its own place to wait, for a case that needs a full phone.
 - **Revisit when:** a traveller loses something that way.
 - **Approved:** 2026-11-19, chief's decision C131 (not the user's words), accepted as recommended.
@@ -2474,6 +2474,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Kind:** deferred.
 - **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends: what they said isn't in the conversation when annai opens again, and nobody answers it. What they type, tap or send is kept the moment it is sent.
 - **Why:** a spoken line waits in memory as sound, and often has no words until a model has heard it; annai keeps sound only with Keep voice clips. The fix: the copy a typed line has (`msg.held`, holdLine in src/core/agent/loop.js) for a spoken line once it has words (phone dictation's at once, a recording's as they are written down). In the random spoken talks of 2026-12-23, about 26 of 6,900 lines said were lost this way.
+- **Revisit when:** the next version.
+
+### Something said just before her last request, passed on while it is out, can go unanswered after a reload
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say a second thing while Shiori works, just before her last request of that turn goes out, and Koe passes it on while that request is out. If annai is closed or reloaded after her answer and before she takes Koe's note (at least 1.5 s after their last word, up to 20 s while they go on talking or typing), nobody takes it up: it is in the conversation and stays unanswered until they ask again. With Koe · Live, what they said can also be written down only after Koe has passed it on, and a reply of Kokoro's already on its way then settles it the same way.
+- **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read.
+- **Revisit when:** the next version.
+
+### A reminder that comes due in the instant her reply is written leaves that reply out of her next request
+- **Kind:** deferred.
+- **What the traveller sees:** rarely, Shiori goes on as if she hadn't said her last reply (she may say it again), after a reminder or a watch came due in the few milliseconds between her reply being written and her taking it. The conversation on screen has both, and after the conversation is opened again she has both too.
+- **Why:** the reminder's held copy (`reminder.held`, Agent.hold) is written through the path that moves the log's place she has read to, past her reply, which is then not added to what her next request holds. Older than this release (shown on the code before it). The fix: Agent.hold writes straight into the log, as holdLine does.
 - **Revisit when:** the next version.
 
 ### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
