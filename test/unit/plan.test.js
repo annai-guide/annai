@@ -987,6 +987,9 @@ test("a booked flight, train or ride shows when it leaves and when it arrives wh
   // A shuttle from the very moment it lands is not the flight, so the flight's Arrive stays beside it.
   assert.deepEqual(onBooking([linked('shuttle', { start: ak('11:50'), end: undefined }, 'bus')], rideBooking('flight', { start: ak('09:05'), end: ak('11:50') })).sort(),
     ['booking@2026-11-20 09:05 Ride ticket', 'end@2026-11-20 11:50 Arrive · Ride ticket', 'item@2026-11-20 11:50 shuttle']);
+  // A rental written with no kind on a flight whose arrival nobody knows drew the booking's set, and the flight was nowhere.
+  assert.deepEqual(onBooking([linked('rental', { kind: undefined, start: ak('10:00'), end: ak('10:00', '2026-11-23') })], rideBooking('flight', { start: ak('09:05'), end: undefined })),
+    ['booking@2026-11-20 09:05 Ride ticket', 'item@2026-11-20 10:00 rental']);
   // An item of the ride timed for something else ("be at the terminal at 8:25") leaves the sailing's own time on the Plan.
   assert.deepEqual(onBooking([linked('ferry', { start: ak('08:25'), end: ak('09:20') }, 'ferry')], rideBooking('ferry', { start: ak('08:45'), end: ak('09:20') })),
     ['item@2026-11-20 08:25–09:20 ferry', 'booking@2026-11-20 08:45 Ride ticket', 'end@2026-11-20 09:20 Arrive · Ride ticket']);

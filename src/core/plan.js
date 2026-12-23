@@ -516,7 +516,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (x.ref && byPath.has(x.ref) && !x.other) linked.set(x.ref, [...(linked.get(x.ref) ?? []), { path: x.path, item: x.item, at: timesOf(x.item, fallbackTz).at }]);
   }
   // One set per thing. A booking with a good start and end draws its own; one without has the earliest item standing for it that runs
-  // over several days draw it, and adds no rows of its own. An item that is another thing than its booking draws its own set (below).
+  // over several days draw it, and adds no rows of its own but a ride's departure. An item that is another thing than its booking draws its own set (below).
   /** @type {Map<string, string>} booking path → the plan item that draws its set */
   const drawer = new Map();
   for (const [path, b] of byPath) {
@@ -586,7 +586,6 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
   }
   for (const [path, b] of byPath) {
-    if (drawer.has(path)) continue;
     const marks = checkOf(b);
     const place = record(b.place) ? b.place : undefined;
     // A booking of kind "other" (written before booking-next, when the format had no kind for a ferry, a bus or a coach) is the ride a plan
@@ -605,6 +604,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null };
+    if (drawer.has(path) && !carries(start)) continue; // that item's set is all of it, but for when a flight, a train or a ride leaves
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;
     // The end is a plan item's when one standing for the booking ends where it does (a same-day one keeps its end on its own row): as fixed
