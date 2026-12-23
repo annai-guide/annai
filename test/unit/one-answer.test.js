@@ -429,8 +429,6 @@ for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
         await idleAtOnce(k, 3000 + 2000); // the cut turn still ends at its 3 s (the note's tone(3)), as Gemini's do, on the real clock (1494 ms after the 1.5 s, measured)
         assert.deepEqual(await showing(k, kind), SHOWING[kind], 'shown once');
         if (kind !== 'speak') assert.deepEqual(await shown(k), [], 'as itself, not as words');
-        // No call waits for it, so no result comes: the screen ends its buttons at their next words (talk.js endsQuestion).
-        if (kind === 'ask') assert.equal(endsQuestion((await k.events(['out.ask']))[0].data, { type: 'msg.user', data: {} }), true);
         assert.deepEqual(k.said, [], "annai's own voice says nothing");
         assert.deepEqual(asks(k), []);
       } finally {
@@ -438,6 +436,34 @@ for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
       }
     });
   }
+}
+
+// Their own words cut her as she says Kokoro's question, and annai shows it, with buttons. No call waits for it, so no result comes: they end at the words
+// the traveller says next (talk.js endsQuestion), never at those that had it shown, which began before it and are written after it, as she answers them or
+// after her answer.
+for (const [when, words] of /** @type {const} */ ([['as she answers them', 'heard'], ['after her answer', 'heardAfter']])) {
+  test(`Kokoro's gated ask cut by their words, written ${when}: those words leave its buttons, their next ones end them`, async () => {
+    const { why, text, call } = GATED.ask;
+    const k = await noteSaid({ first: (x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, ''), turns: [{ [words]: 'Wait, what?', said: 'One moment.', audio: tone(0.5), delayMs: 400 }, { heard: 'Yes, please.', said: 'Good.', audio: tone(0.2) }] });
+    try {
+      await wait(500);
+      await say(k, 'thanks');
+      await soon(async () => (await k.events(['heard'])).length === 1, 8000);
+      await idleAtOnce(k, 3000 + 2000); // the cut turn still ends at its 3 s, as above
+      const [ask] = await k.events(['out.ask']);
+      const [cut] = await k.events(['heard']);
+      assert.ok(cut.seq > ask.seq && cut.data.at <= ask.ts, 'begun before it was shown, written after it');
+      assert.equal(endsQuestion(ask, cut), false);
+      await until(() => k.agent.live.listening, 3000);
+      await say(k, 'where-eat');
+      await soon(async () => (await k.events(['heard'])).length === 2, 8000);
+      const [, next] = await k.events(['heard']);
+      assert.ok(next.data.at > ask.ts, 'begun after it');
+      assert.equal(endsQuestion(ask, next), true);
+    } finally {
+      await k.done();
+    }
+  });
 }
 
 // Two things owed at once, and shown one after the other: each goes into the conversation it belongs to, whichever the user has since opened. A switch

@@ -1725,19 +1725,19 @@ test('a line of hers: its bare addresses alone are links that show what they ope
 });
 
 test('a question is over: one something waits for at its result; one nothing waits for at their next words, a newer question or Start fresh', () => {
-  const classic = { id: 'c1', wake: 'w1' };
-  const card = { id: 'c2', wake: 'w1', tap: 'tap1', own: true };
-  const live = { id: 'c3', wake: 'w2', liveAt: 1000 };
-  const passed = { id: 'c4' }; // annai's passing on of Kokoro's (halves.js): no call, no wake
+  const classic = { ts: 1005, data: { id: 'c1', wake: 'w1' } };
+  const card = { ts: 1005, data: { id: 'c2', wake: 'w1', tap: 'tap1', own: true } };
+  const live = { ts: 1005, data: { id: 'c3', wake: 'w2', liveAt: 1000 } };
+  const passed = { ts: 1000, data: { id: 'c4' } }; // annai's passing on of Kokoro's (halves.js): no call, no wake, no liveAt
   const typed = { type: 'msg.user', data: { text: 'Ramen' } };
   const said = (/** @type {any} */ data) => ({ type: 'heard', data: { text: 'Ramen', ...data } });
   const result = (/** @type {string} */ id) => ({ type: 'tool.result', data: { id } });
   const asked = { type: 'out.ask', data: { id: 'c9' } };
   const fresh = { type: 'compaction', data: { mode: 'fresh' } };
   for (const q of [classic, card]) {
-    assert.equal(endsQuestion(q, result(q.id)), true);
+    assert.equal(endsQuestion(q, result(q.data.id)), true);
     // Something waits on it: its result says when it is over, whatever else comes first.
-    for (const e of [result('other'), typed, said({ at: 2000 }), asked, fresh]) assert.equal(endsQuestion(q, e), false, `${q.id} ${e.type}`);
+    for (const e of [result('other'), typed, said({ at: 2000 }), asked, fresh]) assert.equal(endsQuestion(q, e), false, `${q.data.id} ${e.type}`);
   }
   for (const q of [live, passed]) {
     assert.equal(endsQuestion(q, typed), true);
@@ -1746,11 +1746,14 @@ test('a question is over: one something waits for at its result; one nothing wai
     assert.equal(endsQuestion(q, said({ at: 2000 })), true);
     assert.equal(endsQuestion(q, said({ at: 2000, dismissed: true })), false, 'set aside: not hers to take as theirs');
     assert.equal(endsQuestion(q, said({})), true, 'no time stored');
-    for (const e of [{ type: 'compaction', data: { mode: 'summary' } }, { type: 'out.speak', data: {} }, { type: 'note', data: {} }, { type: 'heard.text', data: { of: 'h1', text: 'x' } }, { type: 'reminder', data: {} }]) assert.equal(endsQuestion(q, e), false, `${q.id} ${e.type}`);
+    for (const e of [{ type: 'compaction', data: { mode: 'summary' } }, { type: 'out.speak', data: {} }, { type: 'note', data: {} }, { type: 'heard.text', data: { of: 'h1', text: 'x' } }, { type: 'reminder', data: {} }]) assert.equal(endsQuestion(q, e), false, `${q.data.id} ${e.type}`);
   }
   // A live question's result comes at once ("their tap comes as their next turn"): it ends nothing.
   assert.equal(endsQuestion(live, result('c3')), false);
-  // Words they said before it was put, written after it, don't end it (heard.at, when they began to speak).
-  assert.equal(endsQuestion(live, said({ at: 999 })), false);
-  assert.equal(endsQuestion(live, said({ at: 1000 })), true);
+  // Words they said before it was put, written after it, don't end it (heard.at, when they began to speak): put at liveAt, or for annai's passed-on one,
+  // its entry's own time. Words begun in the same millisecond were begun no later.
+  for (const q of [live, passed]) {
+    for (const at of [999, 1000]) assert.equal(endsQuestion(q, said({ at })), false, `${q.data.id} begun at ${at}`);
+    assert.equal(endsQuestion(q, said({ at: 1001 })), true, `${q.data.id} begun after`);
+  }
 });

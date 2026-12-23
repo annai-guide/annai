@@ -799,8 +799,9 @@ test('ask shows its buttons and is answered at once; the tap comes as the next t
 });
 
 test('a live question is marked as put then, and each heard line as begun then: their spoken answer ends it, what they said to get it does not (talk.js endsQuestion)', async () => {
+  // The first transcript comes after the call, as it can: the question is in the log before the words that asked for it.
   const k = await liveKit([
-    { heard: 'Where should we eat?', said: 'Tacos or ramen?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Tacos or ramen?', options: ['Tacos', 'Ramen'] } } },
+    { heardAfter: 'Where should we eat?', said: 'Tacos or ramen?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Tacos or ramen?', options: ['Tacos', 'Ramen'] } } },
     { heard: 'Ramen, please.', said: 'Ramen it is.', audio: tone(0.2) },
   ]);
   try {
@@ -812,14 +813,16 @@ test('a live question is marked as put then, and each heard line as begun then: 
     await idleAtOnce(k);
     const [ask] = await k.events(['out.ask']);
     assert.ok(ask.data.liveAt >= before && ask.data.liveAt <= Date.now(), 'put by this device\'s clock');
+    await soon(async () => (await k.events(['heard'])).length === 1);
     await until(() => k.agent.live.listening);
     await say(k, 'thanks');
     await soon(async () => (await k.events(['heard'])).length === 2);
     const [asking, answering] = await k.events(['heard']);
+    assert.ok(asking.seq > ask.seq, 'written after the question');
     assert.ok(asking.data.at >= before && asking.data.at < ask.data.liveAt, 'begun before the question was put');
     assert.ok(answering.data.at > ask.data.liveAt, 'begun after it');
-    assert.equal(endsQuestion(ask.data, asking), false);
-    assert.equal(endsQuestion(ask.data, answering), true);
+    assert.equal(endsQuestion(ask, asking), false);
+    assert.equal(endsQuestion(ask, answering), true);
   } finally {
     await k.done();
   }

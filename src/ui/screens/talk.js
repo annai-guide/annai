@@ -72,13 +72,15 @@ export function announced(type, kind, words, choices = [], card = {}) {
 
 /**
  * Whether an event ends a question: one waited for, at its result; a live one (liveAt) or one annai passed on (no wake), at their next words (heard:
- * begun after it), a newer question or Start fresh. @param {any} q out.ask's data @param {{ type: string, data?: any }} e
+ * begun after it was put), a newer question or Start fresh. Put at liveAt; annai's passed-on one has none, and its entry's own time stands: it is stamped
+ * as the entry is written, after the words that had annai show it began (halves.js #leftUnsaid).
+ * @param {{ ts: number, data: any }} ask the out.ask entry @param {{ type: string, data?: any }} e
  */
-export function endsQuestion(q, e) {
+export function endsQuestion({ ts, data: q }, e) {
   const d = e.data ?? {};
   if (!q.liveAt && q.wake) return e.type === 'tool.result' && d.id === q.id;
   if (e.type === 'msg.user' || e.type === 'out.ask') return true;
-  if (e.type === 'heard') return !d.dismissed && !(d.at < q.liveAt);
+  if (e.type === 'heard') return !d.dismissed && !(d.at <= (q.liveAt ?? ts));
   return e.type === 'compaction' && d.mode === 'fresh';
 }
 
@@ -365,7 +367,7 @@ export async function renderTalk(ctx, route) {
     const c = await costs(ctx.store, scope);
     cost.textContent = dated ? t`This trip so far: ${formatCost(c.total)}` : t`This conversation so far: ${formatCost(c.total)}`;
   };
-  /** Questions still open. @type {Set<{ d: any, node: HTMLElement }>} */
+  /** Questions still open. @type {Set<{ ask: any, node: HTMLElement }>} */
   const asks = new Set();
   /** The newest error note with a Try again: it goes when anything newer joins the conversation. @type {{ li: HTMLElement, again: HTMLElement } | null} */
   let retry = null;
@@ -457,7 +459,7 @@ export async function renderTalk(ctx, route) {
   /** @param {any} e @param {any} d @param {string[]} before */
   const itemOf = async (e, d, before) => {
     for (const q of asks) {
-      if (!endsQuestion(q.d, e)) continue;
+      if (!endsQuestion(q.ask, e)) continue;
       for (const b of q.node.querySelectorAll('button')) b.disabled = true;
       asks.delete(q);
     }
@@ -536,7 +538,7 @@ export async function renderTalk(ctx, route) {
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
       const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), h('div', { class: 'acts' }, ...buttons), d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
-      asks.add({ d, node });
+      asks.add({ ask: e, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;
     }
