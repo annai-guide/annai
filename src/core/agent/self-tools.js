@@ -172,7 +172,7 @@ async function recall(agent, i, half = 'kokoro') {
   /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
   const places = [];
   for (const e of listed.filter((e) => !e.data?.task)) {
-    // A line said while she works, or the first after her card (their answer), stays in the turn going on; so do the wakes that only carry one on.
+    // Her turn goes on through a line said while she works, the first after her card (their answer), and the wakes that only carry it on.
     const opens = !e.data?.meanwhile && (talks(e)
       ? places.at(-1)?.findLast((p) => talks(p) || p.type === 'out.ask')?.type !== 'out.ask'
       : e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind)));
@@ -207,7 +207,7 @@ async function recall(agent, i, half = 'kokoro') {
   if (i.query) {
     const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
     // An unknown kana word comes in single letters (ごま as ご, ま): join them. A lone one is a particle (の), a lone Latin letter the s of "neighbor's":
-    // no word, unless the query is nothing else (B&B, U.S.).
+    // no word, unless there is nothing else (B&B, U.S.).
     const asked = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter(Boolean);
     const long = asked.filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]$/u.test(w));
     const sought = long.length ? long : asked;
@@ -223,7 +223,7 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Each with their next line behind it (a bare "yes" to her offer holds no word to find it by), uncounted, unless its place is found by itself.
+    // Behind each, their next line: a bare "yes" to her offer holds no word. Uncounted, and not again where its place is found by itself.
     picked = best.map(({ at }) => [...picked[at], ...(picked[at + 1]?.slice(0, 1) ?? []).filter((l) => !all[at + 1].some(Boolean) && /^#\d+ user/.test(l))]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
