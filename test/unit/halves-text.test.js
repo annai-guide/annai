@@ -328,6 +328,15 @@ test("voice off, Kokoro's models fail after Koe's first word: Koe tells the user
   assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'koe', "I couldn't check that. Shall I try again?"]]);
 });
 
+test("voice off, Kokoro's next call fails after her answer is on screen: Koe isn't told she couldn't check, and a card says the failure", async (t) => {
+  useClock(t);
+  const k = await slowKit([[goesOn(['speak', { text: ANSWER }]), { error: 'auth', message: 'bad key' }]], { koe: { type: KOE } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER]]);
+  assert.deepEqual([(await k.events(['note'])).map((e) => e.data.from), k.sent['model-koe'].length, k.notices.length], [['koe'], 1, 1]);
+});
+
 test("voice off, a line typed while Kokoro works on the one before: Koe's word to it, then her answers, and Koe says none of them", async (t) => {
   useClock(t);
   let go = false;

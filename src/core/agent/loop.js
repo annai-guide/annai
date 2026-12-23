@@ -1589,6 +1589,9 @@ export class Agent {
     return this.#turning;
   }
 
+  /** It has spoken, shown or asked the user something in its running turn. */
+  get spoke() { return this.#turning && this.#facts.spoke; }
+
   /** The kinds of what woke its running turn, or joined it. */
   get kinds() {
     return this.#turning ? this.#facts.kinds : [];

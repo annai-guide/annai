@@ -1639,7 +1639,7 @@ export class Halves {
 
   /**
    * Koe tells the user Kokoro couldn't check, once, in plain words; no card (plan decision 21). Only while
-   * someone waits for Kokoro (Koe asked it, or waits): a check nobody waited for gets a card instead. Koe reads it, so it is annai's
+   * someone waits for Kokoro (Koe asked it, or waits) and nothing of its own reached them: else a card instead. Koe reads it, so it is annai's
    * English. @param {Why} why @param {unknown} e
    */
   #kokoroFailed(why, e) {
@@ -1650,7 +1650,7 @@ export class Halves {
     const plain = whyWords(why, true);
     // Only resting models: why they rest is the failure before.
     if (rest || kind || !attempts.length) this.#why = rest ? `${rest.name}: ${rest.error}.` : kind && kind !== 'plugin' ? explainPlain(new ProviderError(/** @type {any} */ (kind), plain)) : plain;
-    if (!this.#failTold && (this.#asked || this.koe.waiting)) {
+    if (!this.#failTold && (this.#asked || this.koe.waiting) && !this.kokoro.spoke) {
       this.#failTold = true;
       this.#asked = false;
       this.#note(/* en */ `Kokoro couldn't check: ${this.#why || 'its models are resting after errors.'} Tell the user you couldn't check, and offer to try again.`, 'kokoro-failed');
