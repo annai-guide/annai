@@ -249,6 +249,19 @@ test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes thro
   }
 });
 
+test("voice off, a reminder Koe asks Kokoro about after Kokoro's turn on it ended: Koe's wait runs, no card says Shiori didn't answer, and Koe's block doesn't say whose the answers are", async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  k = await slowKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [goesOn(['speak', { text: 'Time to leave.' }], ['tell_kokoro', { text: 'Anything to add about the walk?' }], ['wait', { seconds: 30 }]), calls(['speak', { text: 'Nothing more on it.' }]), sleep] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe') await until(() => k.sent['model-0']?.length > 0 && !k.agent.kokoro.busy, 5000); } });
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual(await shown(k), [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'Nothing more on it.']]);
+  assert.deepEqual([k.notices.length, k.sent['model-koe'].length, (await results(k, 'koe', 'wait'))[0]], [0, 2, 'Kokoro: see the note below.']);
+  assert.equal(k.sent['model-koe'].some((/** @type {any} */ r) => /Voice is off/.test(r.tail)), false);
+});
+
 test("voice turned on while Kokoro works: her answer goes through Koe, aloud; turned off while Koe waits for it: through Koe too, in text. Once each way", async (t) => {
   useClock(t);
   for (const to of /** @type {const} */ (['on', 'off'])) {
