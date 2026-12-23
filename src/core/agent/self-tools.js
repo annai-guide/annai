@@ -220,8 +220,7 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // 12: later questions typed without "?" count as told; of 36 facts, 5 and 8 places kept 23, 12 all.
-    picked = best.slice(0, 12).map((x) => picked[x.at]);
+    picked = best.map((x) => picked[x.at]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);

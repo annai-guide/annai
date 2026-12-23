@@ -83,19 +83,19 @@ test('the best come first: more of the words, then what the user told, and betwe
   assert.deepEqual(heads(await recall('lodge booked')), ['The lodge is booked under Marlowe.', 'We drive to the lodge at five.', 'Is the lodge booked?', 'Where is the lodge?']);
 });
 
-test('the best are in the first 20,000 characters, however long a later place is', async () => {
-  const { recall } = await talk([['said: The ferry at seven is the cheaper one.'], ['said: Look up the ferry pages.', ...Array.from({ length: 16 }, () => `tool: ${'ferry timetable '.repeat(100)}`)]]);
+test('the best are on the first page even when a longer place was said before them', async () => {
+  const { recall } = await talk([['said: Look up the ferry pages.', ...Array.from({ length: 16 }, () => `tool: ${'ferry timetable '.repeat(100)}`)], ['said: The ferry at seven is the cheaper one.']]);
   assert.match(await recall('cheaper ferry'), /^#\d+ user said: The ferry at seven is the cheaper one\./);
 });
 
-test('twelve places: a fact told once is still there under eleven later questions typed without a question mark', async () => {
-  const asks = Array.from({ length: 11 }, (_, i) => [`user: is the lodge near stop ${i}`, 'her: Not far.']);
-  const { recall } = await talk([['said: I booked the lodge under the name Marlowe.'], ...asks]);
-  assert.match(await recall('lodge'), /Marlowe/);
-  const more = await talk([['said: The lodge one.'], ['said: The lodge two.'], ...asks, ['said: The lodge last.']]);
-  const out = await more.recall('lodge');
-  assert.equal(places(out).length, 12);
-  assert.ok(out.includes('lodge last') && !out.includes('lodge two') && out.startsWith('#'), out);
+test('no limit on places: a fact told once is found under any number of later lines with its word, and a long answer says there is more', async () => {
+  const asks = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => [`user: is the lodge near stop ${i}`, 'her: Not far.']);
+  const { recall } = await talk([['said: I booked the lodge under the name Marlowe.'], ...asks(40)]);
+  const out = await recall('lodge');
+  assert.equal(places(out).length, 41);
+  assert.match(out, /Marlowe/);
+  const long = await talk([['said: I booked the lodge under the name Marlowe.'], ...asks(600)]);
+  assert.match(await long.recall('lodge'), /recall again with start: 20000$/);
 });
 
 test('what the user asked counts no more than what she said: a dozen later questions with the word leave the one line that told it', async () => {
