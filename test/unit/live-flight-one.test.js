@@ -316,8 +316,8 @@ test('a note gets nothing back, and the user types a line while the fresh sessio
 });
 
 // Haiku, slice b: the same window for a line that is no note. A typed line gets nothing back, the rescue's fresh session is connecting, and the user
-// types another: neither is lost, nor sent over the other's wait: the first goes in again, and the second once that is answered.
-test('a typed line gets nothing back, and the user types another while the fresh session connects: the first goes in again, and the second after its answer', async () => {
+// types another: neither is lost, nor sent over the other's wait: both go in, as one text, the first first.
+test('a typed line gets nothing back, and the user types another while the fresh session connects: both go in as one text, the first first', async () => {
   const LUNCH = { said: 'Lunch is at noon.', audio: tone(0.5) };
   const { k, w, t0 } = await quietSession([{ silent: true }, LUNCH, { said: 'Okay.', audio: tone(0.3) }, { said: 'Okay again.', audio: tone(0.3) }]);
   try {
@@ -328,11 +328,11 @@ test('a typed line gets nothing back, and the user types another while the fresh
     await wait(1500);
     k.agent.send('What about lunch?');
     await soon(async () => textsIn(k).some((t) => t.includes('What about lunch?')), 15_000);
+    await soon(async () => (await lineAt(k, t0, LUNCH.said)) < Infinity, 10_000);
     await idleAtOnce(k);
     w.stop();
     const ins = textsIn(k).filter((t) => /ferry\?|lunch\?/.test(t));
-    assert.deepEqual(ins, ['[typed] What time is the ferry?', '[typed] What time is the ferry?', '[typed] What about lunch?']);
-    assert.ok(w.at(/lunch\?/) >= (await lineAt(k, t0, LUNCH.said)) - 100, 'the second only after her line for the first');
+    assert.deepEqual(ins, ['[typed] What time is the ferry?', '[typed] What time is the ferry?\n[typed] What about lunch?']);
   } finally {
     w.stop();
     await k.done();

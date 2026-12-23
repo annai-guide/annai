@@ -22,7 +22,7 @@ import { createHash } from 'node:crypto';
  * audio, and the errors for a second response, an empty commit and a cancel with nothing to cancel.
  * Unit tests reach it with Node's WebSocket, and end-to-end tests from the page, at ws://127.0.0.1:<port> (WebKit
  * can't stand in for a page's own requests).
- * @typedef {{ heard?: string, said?: string, audio?: Uint8Array, tool?: { name: string, args: any }, goAway?: number, handle?: string,
+ * @typedef {{ heard?: string, said?: string, audio?: Uint8Array, tool?: { name: string, args: any }, also?: { name: string, args: any }, goAway?: number, handle?: string,
  *   usage?: Record<string, any>, interruptOn?: 'text' | 'activity', refuse?: string, heardAfter?: string, heardFirst?: boolean, saidAfter?: string, silent?: boolean, heardAt?: number, saidAt?: number, andThen?: boolean, delayMs?: number, noEnd?: boolean, endAt?: number, saidFirst?: boolean, gap?: { at: number, ms: number }, pieces?: string[] }} Turn
  *   one answer, played when a clientContent turn or an activityEnd comes (openai: a response.create); turns are given in order,
  *   and the last repeats. audio: 24 kHz 16-bit PCM (openai: in the session's output format); tool: a call it makes after its words;
@@ -330,7 +330,7 @@ function geminiSession(c) {
     // Late words come before generationComplete, as all of a real turn's transcript does (0 of 234 after it, 2026-11-12).
     const made = () => send({ serverContent: { generationComplete: true } });
     const late = turn.saidAt !== undefined ? [setTimeout(() => { send({ serverContent: { outputTranscription: { text: turn.said } } }); made(); }, turn.saidAt)] : [];
-    if (turn.tool) send({ toolCall: { functionCalls: [{ name: turn.tool.name, args: turn.tool.args, id: `call_${++counter.calls}` }] } });
+    if (turn.tool) send({ toolCall: { functionCalls: [turn.tool, ...(turn.also ? [turn.also] : [])].map((t) => ({ name: t.name, args: t.args, id: `call_${++counter.calls}` })) } });
     if (!late.length) made();
     /** @param {boolean} [ended] its turnComplete only: a text turn came meanwhile, and the answer to it has begun */
     const done = (ended = false) => {
