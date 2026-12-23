@@ -110,7 +110,7 @@ const APP = languageSettings({}, 'en-US');
  * The language a summary is written in, named ("the user's language" got a Spanish summary of an English conversation): compaction's and the
  * recap's, one answer for both (RULES #10). annai's own lines for no words (NO_WORDS: a photo or files sent alone, a heard line it couldn't
  * write down) are never the user's, and are left out here for every caller. With the language Shiori answers in fixed, that one. Else each of
- * the rest of 3 words or more (units: a Chinese, Japanese or Korean character is a word, the size a stray short reply has, spec §10.9) counts
+ * the rest of 3 words or more (units: a Chinese, Japanese or Korean character is a word) counts
  * once, for the one of the traveller's languages its writing shows (placed: the listed ones, or with nothing chosen the phone's and any a line
  * is plainly in), and a line that shows none of theirs counts for nothing; the language with the most lines is named, and a tie goes to the one
  * written in more recently. No one line decides: a trip's lines are also a closing "Thank you so much!", a place's name, a pasted booking, a

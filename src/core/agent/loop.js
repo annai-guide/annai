@@ -1257,7 +1257,7 @@ export class Agent {
    * on the spoken yes: turn it off (about 5 lines) and the card takes taps only."). Nothing listens for a spoken answer by itself: with voice on it says
    * its question aloud, then waits for its buttons. A line a microphone hears meanwhile (Koe's, or the one a tap on Shiori opens) is judged by annai's
    * no list when its words arrive (askSaid, #settleAsk), never by a model's verdict: a no declines; any other line kept ends it unanswered, as typing
-   * does, a "yes" included; one set aside leaves it waiting.
+   * does, a "yes" included; one set aside leaves it waiting. A tap of theirs that Koe takes ends it unanswered too (endCard).
    * @param {{ id: string, wake: string, signal?: AbortSignal }} call
    * @param {{ question: string, options: string[], no?: (heard: string) => string | null }} o no: the option a heard line says, a refusal's
    * @returns {Promise<{ chosen?: string, how?: 'tap' | 'voice', stopped?: boolean, said?: string, heard?: string[] }>} said, heard: the user's words instead
@@ -1315,13 +1315,21 @@ export class Agent {
     /* en */
     if (got.heard) return { said: 'The user said:', heard: said.map((x) => x.heard.id) };
     /* en */
-    if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line, in the log already: Kokoro hears all
+    if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line (said, or a tap Koe took), in the log already: Kokoro hears all
     /* en */
     if (got.earlier) return { said: 'What the user sent follows.' };
     if (got.text === undefined) return { said: '' };
     const wrote = typedAs(got);
     await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
     return { said: wrote.said };
+  }
+
+  /** The user tapped something Koe took, its line written (Halves): annai's card, if one waits, ends unanswered, as at a line said, so her turn goes on. */
+  endCard() {
+    const p = this.#pending;
+    if (!p?.ask) return;
+    this.#pending = null;
+    p.resolve({ spoke: 'tap' });
   }
 
   /**
@@ -3790,7 +3798,8 @@ export class Agent {
           if (aloud) this.#saying = call.id; // as speak's
           this.#askRun = call.id; // her question is out from here, said or shown (asking), not only while a pending waits for it: Undo ends it while it is being said too
           try {
-            await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options } });
+            // liveAt: a live one, whose result comes at once (talk.js endsQuestion).
+            await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options, ...(call.live ? { liveAt: Date.now() } : {}) } });
             if (call.live) return 'Shown; their tap comes as their next turn.';
             if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
             this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has
@@ -4756,12 +4765,13 @@ export class Agent {
   async #logHeard(h, o, log = (ev) => this.#log(ev)) {
     // The sound is kept only with "keep voice clips" (spec §10.2), as a blob the event names (§4.9), in the smallest format this phone makes and plays.
     const clip = this.voice ? await this.voice.keep(h) : { data: {}, blobs: [] };
+    // at: when they began (h.at is when the segment ended; a dictated line's is when its words came), as a live line's: words begun before a question was put leave it open (talk.js endsQuestion).
     // A word or two plainly in a language the user doesn't speak is flagged, as on the live path (spec §10.9): never a change of language.
     const stray = typeof h.text === 'string' && !o.dismissed ? strayLanguage(h.text, await this.#languages()) : '';
     await log({
       type: 'heard', actor: 'user',
       data: {
-        id: h.id, ...(o.wake ? { wake: o.wake } : {}), ms: h.ms, source: h.source, ...(typeof h.text === 'string' ? { text: h.text } : {}), ...(stray ? { strayLanguage: stray } : {}),
+        id: h.id, ...(o.wake ? { wake: o.wake } : {}), at: h.at - h.ms, ms: h.ms, source: h.source, ...(typeof h.text === 'string' ? { text: h.text } : {}), ...(stray ? { strayLanguage: stray } : {}),
         ...(o.meanwhile ? { meanwhile: true } : {}), ...(o.answer ? { answer: o.answer } : {}), ...(o.dismissed ? { dismissed: true } : {}), ...(o.gate ? { gate: o.gate } : {}),
         ...clip.data,
       },

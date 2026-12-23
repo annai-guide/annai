@@ -25,13 +25,15 @@ const IN_ADDRESS = String.raw`[^\s<>()\[\]{}|${ADDRESS_ENDS}]`;
 const PAIR = String.raw`\(${IN_ADDRESS}*\)`;
 const LINK_CHAR = String.raw`(?!\s['"])[^()\n"]`; // no quote, and no space before one: that is a title's
 const LINK_ADDRESS = String.raw`(?:${LINK_CHAR}|\((?:${LINK_CHAR})*\))+`;
+const BARE = String.raw`https?:\/\/(?:${IN_ADDRESS}|${PAIR})*(?:[^\s<>()\[\]{}|.,;:!?'"${ADDRESS_ENDS}]|${PAIR})`;
+const ADDRESSES = new RegExp(`(${BARE})`, 'u');
 const INLINE = new RegExp([
   '`([^`\\n]+)`',
   String.raw`\*\*(?!\s)((?:[^*\n]|\*(?!\*)|(?<![*\s])\*(?=\*\*(?!\*)))+)(?<!\s)\*\*`,
   String.raw`\*(?![\s\p{Nd}#])([^*\n]+)(?<!\s)\*(?![\p{Nd}#])`,
   String.raw`(?<!${WORD})_(?!\s)([^_\n]+)(?<!\s)_(?!${WORD})`,
   String.raw`\[([^\[\]\n]+)\]\((?=\s*(?:https?|tel|mailto):|(?:[^\s()"]|\([^\s()"]*\))+\))(${LINK_ADDRESS})\)`,
-  String.raw`(https?:\/\/(?:${IN_ADDRESS}|${PAIR})*(?:[^\s<>()\[\]{}|.,;:!?'"${ADDRESS_ENDS}]|${PAIR}))`,
+  String.raw`(${BARE})`,
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');
 
@@ -91,6 +93,20 @@ export function parseInline(s, inLink = false) {
   }
   text(s.slice(at));
   return out;
+}
+
+/**
+ * A line of hers as said, bare addresses alone links: a model's words, so a link shows what it opens. Her marks stay words, so they end an address here:
+ * a backtick, or a star that no ASCII letter, digit, _ or / follows, with all that follows it (read again for the next address), and at its end a sentence's stop
+ * or annai's ✂ (a cut line's mark, live.js).
+ * @param {string} s @returns {Inline[]}
+ */
+export function addressLinks(s) {
+  const text = (/** @type {string} */ v) => /** @type {Inline} */ ({ t: 'text', v });
+  return s.split(ADDRESSES).flatMap((part, i) => {
+    const href = i % 2 ? part.split(/\*(?![\w/])|`/)[0].replace(/[✂.,;:!?'"]+$/, '') : '';
+    return safeHref(href) ? [{ t: /** @type {const} */ ('a'), href, c: [text(href)] }, ...addressLinks(part.slice(href.length))] : [text(part)];
+  }).filter((x) => x.t !== 'text' || x.v);
 }
 
 /** @param {string} src @returns {Block[]} */

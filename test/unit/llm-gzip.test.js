@@ -247,7 +247,7 @@ for (const [when, goodAt] of /** @type {[string, number][]} */ ([['before the ba
   test(`a good answer to a gzipped request beside a bad one, ${when}, keeps the address on gzip`, async (t) => {
     /** @type {((x?: any) => void)[]} */
     const open = [];
-    const gates = [0, 1, 2].map((i) => new Promise((r) => { open[i] = r; }));
+    const gates = [0, 1, 2, 3].map((i) => new Promise((r) => { open[i] = r; }));
     let gzipped = 0;
     const p = provider(t, async (packed) => {
       if (!packed) {
@@ -255,7 +255,10 @@ for (const [when, goodAt] of /** @type {[string, number][]} */ ([['before the ba
         if (goodAt === 1) await gates[2];
         return 400;
       }
-      if (++gzipped === 1) return gates[0].then(() => 400);
+      if (++gzipped === 1) {
+        open[3]();
+        return gates[0].then(() => 400);
+      }
       if (gzipped === 2) {
         open[0]();
         await gates[goodAt];
@@ -263,6 +266,7 @@ for (const [when, goodAt] of /** @type {[string, number][]} */ ([['before the ba
       return 200;
     });
     const bad = call(p, CLAUDE, { shared: true }).then(() => 200, (e) => e.status);
+    await gates[3]; // the server above takes the first to come for the bad one, and two gzipped at once come in either order
     const good = call(p, CLAUDE, { shared: true }).then(() => 200, (e) => e.status);
     if (goodAt === 1) assert.equal(await good, 200);
     else assert.equal(await bad, 400);

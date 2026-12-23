@@ -580,10 +580,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### On a prepared day, Shiori's own "next in the plan" can be all spots, keeps a spot already passed, and leaves out an item already begun
+### On a prepared day, Shiori's own "next in the plan" keeps a spot already passed, and leaves out an item already begun
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
-- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
+- **What the traveller sees:** nothing on screen; Shiori's context lists the Itinerary's rows by time up to the end of the day of the fifth that counts (since 2026-12-22: a day she is shown is whole, and an end annai draws itself (a check-out or arrival with no plan item of its own) takes none of the five; its heading says how many of how many when later days are left), and a spot already passed stays listed until its time. A day of many spots makes that list long until it has passed (measured on a made-up day of 15 spots: 19 rows, about 1.2 to 1.3 KB more than five items in a request, on Claude in each step of a turn, 0.4 KB compressed), and when five or more rows that count (plan items, and bookings with no plan item) are left of a day, nothing of the next day is listed. An item already begun isn't in it either (it lists rows whose time is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
+- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30). The direction to weigh there, not built: a list by days, today and the next day that has something, with no count of rows and no rule for ends.
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
@@ -1188,12 +1188,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai has small words for 7 languages and nothing else to read a Latin line by (no letter statistics, no library: annai has no third-party code in `src/`). The ways to close it are three: 17 more word lists that must share no word with each other and with English; an elimination rule (a Latin line with no small word of the listed language that has a list is the other one; about 10 lines, which the check measured to fix 10 of 18 cells and break Danish, whose "for" and "to" are English's); or a library that reads the letters (franc: 252 KB, 7.5% of what annai ships, a `docs/deps.md` entry and a budget rise). What fixes it for the traveller today: "Shiori answers in" set to that language.
 - **Revisit when:** a traveller who lists such a pair reports it; what fixes it for a traveller today: Settings → Languages, "Shiori answers in" set to that language.
 - **Approved:** chief's decision, 2026-11-17 (C100; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
-
-### Her reply to the "you haven't answered" cue can still be private text
-- **Kind:** deferred.
-- **What the user sees:** after answering her question card, if her reply showed nothing and the cue followed, in about 1 of 9 forced runs she answered again in plain text the user never sees, and "Shiori didn't answer" showed.
-- **Why:** the cue says only speak, show and ask reach the user; a model can still write plain text.
-- **Revisit when:** the next version: firmer cue words, measured on the ask-owed run's forced set.
 
 ### Photo encoder plugins
 - **Kind:** deferred.
@@ -1832,17 +1826,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An address annai's own tools didn't write can link to another page or none
 - **Kind:** known limitation.
-- **What the traveller sees:** an article address Shiori writes herself, a web search's row, fetch's Source line, an OpenStreetMap or Nominatim website, or a card or recap written before 2026-11-20 can link short or wrong in chat: cut at a last `.,;:!?'"`, at one of the Japanese and Chinese marks that end an address (`。、，；！？（）」』”`, as in a raw `…/中国（上海）自由贸易试验区`), or at a second level of brackets (`Foo_(a_(b))`). Addresses from annai's places tools link whole.
+- **What the traveller sees:** an article address Shiori writes herself, a web search's row, fetch's Source line, an OpenStreetMap or Nominatim website, or a card or recap written before 2026-11-20 can link short or wrong in chat (in her own lines too, whose web addresses are links since 2026-12-22): cut at a last `.,;:!?'"`, at one of the Japanese and Chinese marks that end an address (`。、，；！？（）」』”`, as in a raw `…/中国（上海）自由贸易试验区`), or at a second level of brackets (`Foo_(a_(b))`). Addresses from annai's places tools link whole.
 - **Why:** the renderer can't tell a title's last stop from a sentence's; only the writer can encode it, and annai's tools do (`pageUrl`, src/core/wiki.js).
 - **Revisit when:** a traveller meets a wrong link, or a trace shows her writing article addresses no tool gave; the route that removes it is asking her for `[title](address)`, which needs a real-model check.
-- **Approved:** chief's decision C151 (2026-11-20, not the user's words), accepted as recommended.
+- **Approved:** chief's decision C151 (2026-11-20, not the user's words), accepted as recommended. Her own lines: chief's decision C1066 (2026-12-22, Q-GH option (a), not the user's words); undo: "no links in Shiori's own lines".
 
 ### Text right after an address with no space can be taken into its link
 - **Kind:** known limitation.
-- **What the traveller sees:** a Japanese or Chinese letter (`…/清水寺をご覧ください`), a mark outside the set that ends an address (`・ ー ： 【 「 〜 … 》 〉 〕 » ’`), or an ASCII `(…)` note (`…/清水寺(英語版)`) written right after an address is linked with it. Where annai shows Kokoro's words, or a reminder Shiori set, as plain words (the card at the top and the voice since answer-words-next, 2026-11-24; for her reminders also the phone's notification, the wake line and a watch's error line since watch-words-next, 2026-11-25), the address reads as its site and those words follow it, so they are still shown and said.
+- **What the traveller sees:** a Japanese or Chinese letter (`…/清水寺をご覧ください`), a mark outside the set that ends an address (`・ ー ： 【 「 〜 … 》 〉 〕 » ’`), or an ASCII `(…)` note (`…/清水寺(英語版)`) written right after an address is linked with it (in her own lines too since 2026-12-22). Where annai shows Kokoro's words, or a reminder Shiori set, as plain words (the card at the top and the voice since answer-words-next, 2026-11-24; for her reminders also the phone's notification, the wake line and a watch's error line since watch-words-next, 2026-11-25), the address reads as its site and those words follow it, so they are still shown and said.
 - **Why:** no rule can split a raw title from the text after it; titles are written raw on purpose (a model reads one %XX as several tokens).
 - **Revisit when:** as the entry above.
-- **Approved:** chief's decision C152 (2026-11-20, not the user's words), accepted as recommended. Widened to Shiori's own reminders where nothing is drawn, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written").
+- **Approved:** chief's decision C152 (2026-11-20, not the user's words), accepted as recommended. Widened to Shiori's own reminders where nothing is drawn, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written"), and to her own lines, chief's decision C1066 (2026-12-22, Q-GH option (a), not the user's words; undo: "no links in Shiori's own lines").
 
 ### An OpenRouter voice its list gives no voice for starts with Women KatKat
 - **Kind:** known limitation.
@@ -2432,6 +2426,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **A slow link, in any browser:** the old worker can't be replaced while it waits on a request, and the reload after 5 s then brings the old version back. Since sw-own-next (2026-12-22) the worker leaves to the browser whatever it doesn't hold, so only the words of a screens' language still being fetched keep it waiting (an entry of its own, below; 156 of 156 restarts with a request held for 5 to 20 s came back in the new version in Chromium 161, and 28 of 28 in WebKit). The update that brings that change is still run by the worker before it: on a slow link the old version can come back that once, now and then a blank page; Restart now works once the connection answers, or close annai and open it.
 - **Revisit when:** Chrome 161 is on phones: the restart's wait for the module can go then (24 of 24 restarts were fine without it on 161), and the reload after 5 s be weighed again.
 
+### Shiori's search of older talk doesn't see what stands only in a card's place or booking
+- **Kind:** deferred.
+- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
+- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
+- **Revisit when:** the next version: the change above, with its pin.
+
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
 - **Kind:** known limitation.
 - **What the traveller sees:** an update waits, they pick another language for annai's screens, the connection goes quiet, and they tap Restart now: after 5 seconds the old version comes back, with the card still there (8 of 8 tried, in both test browsers, 2026-12-22). A tap once the connection answers gives the new version; nothing is lost.
@@ -2444,7 +2444,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** nothing but Import opening without the file. annai is installed on Android, its site data was cleared or its first start never finished, and another app shares a file to it (a booking's PDF, an export of annai's): the phone itself posts the file to annai.guide, which is served by Cloudflare. The host's answer opens Import, and nothing of annai's there reads the file, but it has reached the host. By reading, not tried on a phone. With the service worker there, which is every other time, a shared file never leaves the phone.
 - **Why:** with no worker there the browser sends the share; no code of annai's runs before it. The one way to end it is to take Share to annai out of the Android install, and with it sharing a booking straight from the mail app.
 - **Revisit when:** the web lets a site say that a share needs its worker, or a traveller minds.
-- **Approved:** 2026-12-22, chief's decision C1064 (Q-GE option (a)), not the user's words, on the condition that the README names the case and that annai's own sentence says what annai does (it doesn't send Cloudflare their trips, conversations or keys). Undo: "take Share to annai out of the Android install". The user didn't ask for it.
+- **Approved:** 2026-12-22, chief's decision C1064 (Q-GE option (a)), not the user's words, on the condition that the README names the case and that annai's own sentence is true exactly as written. Chief's words for it ("annai doesn't send it your trips, conversations or keys") were not, as five of the model providers annai offers stand behind Cloudflare too, and a backup can go to its storage: since the same day it says that loading annai sends none of them. Undo: "take Share to annai out of the Android install". The user didn't ask for it.
 
 ### On an iPhone, stopping annai in the instant it opens can, rarely, lose its saved files
 - **Kind:** known limitation.
