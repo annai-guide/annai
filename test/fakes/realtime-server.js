@@ -281,12 +281,9 @@ function geminiSession(c) {
   let waiting = [];
   /** A turn whose turnComplete is still to come (endAt) or never will (noEnd): a text turn meeting it gets interrupted, then turnComplete 20 ms later (done: that one's). @type {{ timer: NodeJS.Timeout | null, done: () => void } | null} */
   let open = null;
-  /** The end of a turn that spoke and called, at pace 0: after the call's answer. @type {(() => void) | null} */
-  let answered = null;
   const stopTurn = () => {
     for (const t of playing?.timers ?? []) clearTimeout(t);
     playing = null;
-    answered = null;
   };
   /** The next answer owed begins, once the one before has ended. */
   const pump = () => {
@@ -346,6 +343,8 @@ function geminiSession(c) {
   };
   /** The turn is all made: its tool call and generationComplete, then its turnComplete ms from now (since: ms from its first burst). @param {Turn} turn @param {number} ms @param {number} since */
   const finish = (turn, ms, since) => {
+    // A turn that spoke and called ends no sooner than 100 ms on, whatever the pace: after annai's answer to a quick call, as real Gemini's does while its words still play; a call that takes longer meets an ended turn.
+    const left = turn.tool && turn.audio?.length ? Math.max(ms, 100) : ms;
     // Late words come before generationComplete, as all of a real turn's transcript does (0 of 234 after it, 2026-11-12).
     const made = () => send({ serverContent: { generationComplete: true } });
     const late = turn.saidAt !== undefined ? [setTimeout(() => { send({ serverContent: { outputTranscription: { text: turn.said } } }); made(); }, turn.saidAt)] : [];
@@ -371,11 +370,8 @@ function geminiSession(c) {
     if (turn.endAt !== undefined) {
       playing = null;
       open = { timer: setTimeout(() => done(), Math.max(0, turn.endAt - since)), done: () => done(true) }; // nothing it does cuts this one but a text turn
-    } else if (ms > 0) playing = { turn, begun: true, timers: [setTimeout(done, ms), ...late] };
-    else if (turn.tool && turn.audio?.length) {
-      playing = { turn, begun: true, timers: late };
-      answered = () => done();
-    } else done();
+    } else if (left <= 0) done();
+    else playing = { turn, begun: true, timers: [setTimeout(done, left), ...late] };
   };
   /**
    * Something the user did while a turn plays cuts it off; the cut turn still ends, with its usage, as Gemini's do. The user speaking again
@@ -427,12 +423,7 @@ function geminiSession(c) {
       // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it (2026-12-23).
       if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { voiceActivityType: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
       if (input?.activityStart && diesAtStart) conn.dead = true;
-      if (m?.toolResponse) {
-        send({ serverContent: {} });
-        const end = answered;
-        answered = null;
-        end?.();
-      }
+      if (m?.toolResponse) send({ serverContent: {} });
       const coming = turnAt();
       if (input?.activityStart && coming?.heardFirst && coming.heard && !early.has(coming)) {
         early.add(coming);
