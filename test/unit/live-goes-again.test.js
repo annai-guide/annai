@@ -333,6 +333,26 @@ test('the next session has written part of their line, they say "Hello?", and it
   assert.deepEqual(await lines(k), ['Where should we eat? Hello?']);
 }));
 
+// And the other way: the next session has written more of the question than the line holds, and is lost before answering: the longer words take its place.
+test('the next session writes more of their line than it holds, and is lost too: the line takes the longer words', () => live([
+  { ...NEVER, heard: 'Where should we', heardFirst: true },
+  { ...NEVER, heard: 'Where should we eat tonight?', heardFirst: true },
+  NEVER,
+], async (k) => {
+  const came = hearing(k);
+  await asked(k);
+  await came(1);
+  drop(k);
+  await back(k);
+  await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
+  await came(2);
+  drop(k);
+  await back(k, 3);
+  await soon(async () => perConnection(k)[2]?.at(-1) === 'end', 10_000);
+  await noOther(k);
+  assert.deepEqual(await lines(k), ['Where should we eat tonight?']);
+}));
+
 test('the link drops while they speak, and they are still speaking as the next session comes up: nothing is written until she answers, then their line once, whole', () => {
   const first = { heard: 'Where should we', heardFirst: true, said: 'Never.', delayMs: 8000 };
   return live([first], async (k) => {
@@ -687,7 +707,7 @@ test('a line unanswered, the link drops, and they correct it aloud before annai 
 
 test('her answer cut by the drop, and they tap while annai connects again and speak: the question she had not answered whole goes in ahead of what they say', () => live([
   { said: ANSWER, audio: tone(5), ...ARRIVING },
-  { said: 'Said first.', audio: tone(0.3), delayMs: 3000 },
+  { said: 'Said first.', audio: tone(0.3), delayMs: 6000 },
   { heard: 'And the bay?', said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   await k.agent.send(ASK);
@@ -699,8 +719,11 @@ test('her answer cut by the drop, and they tap while annai connects again and sp
   await until(() => k.agent.live.listening, 3000);
   await back(k);
   await wait(400);
-  await say(k, 'where-eat');
-  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await says(k);
+  await soon(async () => named(k, 1).length >= 1, 5000);
+  await wait(200); // the stand-in has what was sent by now
+  assert.deepEqual(named(k, 1), [`[typed] ${ASK}`], 'what they say waits for her answer to it');
+  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
   await idleAtOnce(k);
   assert.deepEqual(named(k, 1), [`[typed] ${ASK}`, 'start', 'sound', 'end']);
 }));

@@ -543,7 +543,8 @@ test("a silent session's first line goes into the fresh one again, a second wait
 });
 
 test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: the card, for the second, and once back only a note of Kokoro's goes in", async () => {
-  const k = await kit([{ silent: true }, { ...LOOKUP, andThen: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1 });
+  // Her words come after the call has ended (delayMs), so the first is answered and only the second is owed: the card is for it.
+  const k = await kit([{ silent: true }, { ...LOOKUP, andThen: true }, { said: ANSWER, audio: tone(1.5), delayMs: 800 }, NEXT, NEXT], { pace: 1 });
   const h = heldCalls(k);
   try {
     await k.voice.unlock();
