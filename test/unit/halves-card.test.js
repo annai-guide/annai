@@ -28,8 +28,17 @@ const notes = async (k) => (await k.events(['note'])).filter((/** @type {any} */
 const HOLD = goesOn(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Where can we eat?' }], ['wait', { seconds: 60 }]);
 /** A chat Koe: a word to hold on, then a word on what Kokoro's note brings. */
 const KOE = { rules: [{ match: 'the user wrote', reply: HOLD }, { match: '.', reply: calls(['speak', { text: 'Soba or tempura?' }]) }] };
-/** A live kit whose Koe has said a first line, then turns. @param {any[]} turns @param {any[]} kokoro */
-const liveWith = (turns, kokoro) => liveKit([{ said: 'Let me check.', tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, audio: tone(0.2) }, ...turns], { kokoro });
+/**
+ * A live kit whose Koe has said a first line, then turns. Kokoro answers once that line is written: else on a loaded host her card raced it, and the lines came in
+ * another order (or the card's note cut the line). @param {any[]} turns @param {any[]} kokoro
+ */
+const liveWith = async (turns, kokoro) => {
+  /** @type {any} */
+  let k = null;
+  k = await liveKit([{ said: 'Let me check.', tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, audio: tone(0.2) }, ...turns], { kokoro,
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await soon(async () => (await k.events(['out.speak'])).length > 0); } });
+  return k;
+};
 
 test('a live Koe gets the card whole in the one note that asks for a word about it, and what each half sees shows it once', async () => {
   const k = await liveWith([{ said: 'Soba or tempura?', audio: tone(0.2) }], [[calls(['show', { card: MENU }]), sleep]]);
