@@ -490,6 +490,8 @@ export function responsesReply({ text = '', calls = [], reasoning } = {}) {
  * stream played by Web Audio, which works the same in Chromium and WebKit. window.__micOpens
  * counts the openings. loopback: the phone's speaker heard by its microphone; whatever the page plays (anything
  * connected to an AudioContext's destination) goes into the microphone too, as loud as it was played.
+ * One AudioContext feeds every opening, started at the page's first click. WebKit starts a new one only while the page captures or within 5 s of
+ * a click, and a phone's microphone needs neither: a context made at each opening never started past that, and getUserMedia never answered.
  * @param {import('@playwright/test').Page} page @param {string[]} clips paths of WAV files @param {{ loopback?: boolean }} [o]
  */
 export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
@@ -519,11 +521,15 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
         return r;
       });
     }
+    /** @type {AudioContext | undefined} */
+    let shared;
+    const audio = () => (shared ??= new AudioContext());
+    addEventListener('click', () => { audio().resume().catch(() => {}); }, true);
     // On the prototype: WebKit drops a method set on navigator.mediaDevices this early.
     MediaDevices.prototype.getUserMedia = async () => {
       const b64 = wavs[Math.min(w.__micOpens, wavs.length - 1)];
       w.__micOpens++;
-      const ctx = new AudioContext();
+      const ctx = audio();
       await ctx.resume().catch(() => {});
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const source = ctx.createBufferSource();
@@ -549,7 +555,7 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
       }
       for (const t of out.stream.getTracks()) {
         const stop = t.stop.bind(t);
-        t.stop = () => { stop(); ctx.close().catch(() => {}); };
+        t.stop = () => { stop(); rustle.stop(); source.stop(); };
       }
       return out.stream;
     };
