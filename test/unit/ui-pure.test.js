@@ -1715,8 +1715,24 @@ test('a line of hers: its bare addresses alone are links that show what they ope
     ['https://youtu.be/abc_', '‹https://youtu.be/abc_›'],
     // A Markdown link shows its name and hides where it goes: it stays words, and only the address in it is a link, as written.
     ['[Nepenthe](https://evil.test/x)', '[Nepenthe](‹https://evil.test/x›)'],
-    // annai's mark of a cut line (live.js) is no part of the address.
+    // A `**` or a backtick ends an address with whatever follows it, and a sentence's stop left before it stays out, as in a card.
+    ['詳しくは**https://a.test/menu**をご覧ください', '詳しくは**‹https://a.test/menu›**をご覧ください'],
+    ['公式は**https://www.a.test/guide**をご覧ください', '公式は**‹https://www.a.test/guide›**をご覧ください'],
+    ['詳しくは**https://a.test/**です', '詳しくは**‹https://a.test/›**です'],
+    ['See **https://a.test/page**です', 'See **‹https://a.test/page›**です'],
+    ['公式サイト: **https://a.test/menu**（予約可）', '公式サイト: **‹https://a.test/menu›**（予約可）'],
+    ['**https://a.test/x**(see), **https://a.test/y**: daily, **https://a.test/z**-ish', '**‹https://a.test/x›**(see), **‹https://a.test/y›**: daily, **‹https://a.test/z›**-ish'],
+    ['`https://a.test/menu`です', '`‹https://a.test/menu›`です'],
+    ['**Menu: https://a.test/menu.**', '**Menu: ‹https://a.test/menu›.**'],
+    ['**Book at https://a.test/book!**', '**Book at ‹https://a.test/book›!**'],
+    ['`https://a.test/a.`', '`‹https://a.test/a›.`'],
+    ['*Menu: https://a.test/menu.*', '*Menu: ‹https://a.test/menu›.*'],
+    // What an address can hold stays whole: a pair of parentheses, a lone star.
+    ['https://en.wikipedia.org/wiki/Foo_(bar)**', '‹https://en.wikipedia.org/wiki/Foo_(bar)›**'],
+    ['https://web.archive.org/web/*/https://a.test/', '‹https://web.archive.org/web/*/https://a.test/›'],
+    // annai's mark of a cut line (live.js) is no part of the address, nor what stands before it at the line's end.
     ['See https://a.test/x✂', 'See ‹https://a.test/x›✂'],
+    ['https://a.test/x.✂ **https://a.test/y**✂', '‹https://a.test/x›.✂ **‹https://a.test/y›**✂'],
     // Only http and https, and only a real address.
     ['javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://', 'javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://'],
     ['http://[::1]/ and https://%', 'http://[::1]/ and https://%'],
