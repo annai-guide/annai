@@ -1005,10 +1005,10 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     await new Promise((r) => setTimeout(r, 50)); // the words heard so far
     k.server.close(1001, 'Connection reset');
     await until(() => k.server.connections().length === 2);
-    assert.deepEqual(await k.events(['heard']), [], 'the words heard so far are written with the rest');
+    assert.deepEqual(await k.events(['heard']), [], 'the words heard so far are written once the next session takes the turn');
     // The whole turn goes into the new connection, from its first word, and the rest of what they say follows it.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
-    await soon(async () => (await k.events(['heard.text'])).length === 1 && (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['heard.text'])).at(-1)?.data.text === 'Where should we eat tonight' && (await k.events(['out.speak'])).length === 1);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Somewhere nice.');
     const second = k.server.received().slice(k.server.received().findLastIndex((/** @type {any} */ m) => m.setup));
     const input = second.filter((/** @type {any} */ m) => m.realtimeInput).map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
@@ -1019,7 +1019,9 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     assert.ok(before.length > 0);
     assert.deepEqual(chunks(second).slice(0, before.length), before, 'all of it, from its start');
     assert.ok(chunks(second).length > 1.5 * before.length, 'and the rest follows');
-    assert.deepEqual([(await k.events(['heard'])).length, (await k.events(['heard.text']))[0].data.text], [1, 'Where should we eat tonight']);
+    // One line: the cut words as the drop left them, then the new session's, written on it.
+    const heard = await k.events(['heard']);
+    assert.deepEqual([heard.map((/** @type {any} */ e) => e.data.text), (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === heard[0].data.id)], [['Where should we✂'], true]);
   } finally {
     await k.done();
   }
