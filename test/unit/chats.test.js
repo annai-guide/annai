@@ -7,7 +7,7 @@ import { kindOf, ensureBaseScopes, createTrip, listTrips, setTripStatus, removeT
 import { ensureDraft, chatName, Chats, DRAFT_TITLE, herDatings, undoDating } from '../../src/core/chats.js';
 import { record, INLINE_MAX } from '../../src/core/agent/log.js';
 import { NOT_TRANSCRIBED } from '../../src/core/voice/resolve.js';
-import { PHOTO_ONLY } from '../../src/core/handover.js';
+import { PHOTO_ONLY, FILES_ONLY } from '../../src/core/handover.js';
 import { changedSince } from '../../src/core/backup-auto.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { updateAppSettings, readAppSettings } from '../../src/core/settings.js';
@@ -171,6 +171,17 @@ test('a file kept in it is first use, named from the file, with no line or model
   await ws.write(next, '/files/2026-11-27-1200.jpg', new Uint8Array([0xff, 0xd8, 0xff]), { author: 'user', type: 'image/jpeg' });
   await spent(next);
   assert.match((await ws.readJSON(next, '/trip.json')).title, /^Photo · \d\d:\d\d$/);
+});
+
+test('files sent alone that annai was closed on before one was kept: the line the next start writes gives its placeholder as no name', async () => {
+  for (const text of [PHOTO_ONLY, FILES_ONLY]) {
+    const { agent, chats, scope, spent } = await kit();
+    await chats.start();
+    const draft = /** @type {string} */ (chats.ready);
+    await agent.log(draft, { type: 'msg.user', actor: 'user', data: { line: 'l-1', coming: 2 }, texts: [['text', text]] });
+    await spent(draft);
+    assert.equal((await scope(draft))?.title, 'New conversation', text);
+  }
 });
 
 test('a photo with no words is Photo · hh:mm', async () => {

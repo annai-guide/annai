@@ -107,8 +107,14 @@ test('the journey: words claimed with "This was for Shiori" were spoken; typed w
   const k = await liveKit({ live: false, plan: PLAN });
   await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'Typed words']], now: at('09:36') });
   await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { claim: 'h1' }, texts: [['text', 'Claimed words']], now: at('09:37') });
+  // A recording no one wrote down (loop.js #push) holds no words to show: annai's placeholder for it is the model's.
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { claim: 's-1', line: 's-1' }, texts: [['text', '[audio, not transcribed]']], now: at('09:38') });
+  await logEvent(k.store, k.trip, { type: 'heard', data: { id: 'h9', source: 'audio' } }, at('09:39'));
+  await logEvent(k.store, k.trip, { type: 'heard.text', data: { of: 'h9', text: '[audio, not transcribed]' } }, at('09:40'));
+  // Written late, as annai was opened again: it stands where they sent it.
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { sent: new Date(at('09:30')).toISOString() }, texts: [['text', 'Late words']], now: at('12:30') });
   const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip, namer: () => null });
-  assert.deepEqual(j.entries.filter((x) => x.kind === 'said').map((x) => [x.text, x.spoken]), [['Typed words', false], ['Claimed words', true]]);
+  assert.deepEqual(j.entries.filter((x) => x.kind === 'said').map((x) => [x.text, x.spoken, x.at]), [['Late words', false, at('09:30')], ['Typed words', false, at('09:36')], ['Claimed words', true, at('09:37')]]);
 });
 
 

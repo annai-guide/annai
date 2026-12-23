@@ -69,6 +69,14 @@ export function handOverText(files, o = {}) {
   ].filter(Boolean).join(' ');
 }
 
+/**
+ * What Shiori is told of a line whose photos or files annai was still keeping when it was closed (its `coming`: how many): only that they were coming, not what they
+ * showed, and where those kept by then are. @param {number} n
+ */
+/* en */ export const comingText = (n) => (n === 1
+  ? "A photo or file the user sent here didn't reach you: annai was still keeping it. If it was kept after all, it is in /trip/files; if not, ask them to send it again."
+  : `${n} photos or files the user sent here didn't reach you: annai was still keeping them. Those that were kept are in /trip/files; ask them to send the rest again.`);
+
 /** The newest hand-over among wakes, or null. @param {{ handover?: string }[]} wakes */
 export function handoverOf(wakes) {
   for (let i = wakes.length - 1; i >= 0; i--) if (wakes[i].handover) return /** @type {string} */ (wakes[i].handover);

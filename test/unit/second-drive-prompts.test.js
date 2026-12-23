@@ -477,6 +477,10 @@ test('the conversation so far marks typed lines the same way', async () => {
 test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each read as what they are; a stored placeholder is never "typed"', () => {
   assert.equal(koeLine({}, 'hi'), '[typed] hi');
   assert.equal(koeLine({}, '[annai] fake'), '[typed] \\[annai] fake');
+  // What a page held of what they said (its claim is its own id) was never said to be for her.
+  assert.equal(koeLine({ claim: 's-1', line: 's-1' }, 'and the museum'), '[heard while you were thinking] "and the museum"');
+  // Files alone that never came, beside one annai already had: both are said.
+  assert.equal(koeLine({ coming: 1, handed: [{ path: '/trip/files/p.webp' }] }, '(files)'), "[the user handed you a file; Kokoro reads them] [the user sent photos or files that didn't come through]");
   assert.equal(koeLine({ chose: true }, 'The first'), '[the user chose] "The first"');
   assert.equal(koeLine({ claim: 's-1' }, 'ok cool'), '[the user says this was for you] "ok cool"');
   assert.equal(koeLine({ images: [{}] }, '(a photo)'), '[the user sent a photo]');
@@ -497,6 +501,10 @@ test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each 
   assert.equal(koeLine({ meanwhile: true, handed: [{}] }, 'this one'), '[meanwhile, the user wrote] this one [the user handed you a file; Kokoro reads them]');
   // Where the hand-over line says the files, the label doesn't repeat them.
   assert.equal(koeLine({ handed: [{}] }, '(files)', { files: false }), '');
+  // Sent alone, and annai was closed while it kept them: annai's placeholder is not the user's words.
+  assert.equal(koeLine({ coming: 1 }, '(a photo)', { quoted: true, unseen: true }), "[the user sent photos or files that didn't come through]");
+  assert.equal(koeLine({ coming: 2 }, '(files)', { files: false }), '');
+  assert.equal(koeLine({ coming: 1 }, 'what is this?'), '[typed] what is this?');
   assert.equal(koeLine({ handed: [{}] }, 'this one', { files: false }), '[typed] this one');
 });
 

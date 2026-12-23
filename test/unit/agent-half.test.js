@@ -129,6 +129,20 @@ test("#applyTurn picks this half's model.turn when the other half wrote one sinc
   assert.deepEqual(assistant[0].parts.map((p) => (p.type === 'tool_call' ? p.name : p.type)), ['speak', 'sleep']);
 });
 
+test("what the other half wrote during this half's request is taken before the reply, as the log has them: a question the reply answers isn't owed after it", async () => {
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Mine.' } }, { name: 'sleep', input: {} }] }]], { agent: { half: halfOf('kokoro') } });
+  const call = k.llm.call;
+  k.llm.call = async (/** @type {any} */ c) => {
+    if (c.record?.tag === TALK_TAG) await noteFrom(k, 'koe', 'They ask the same.');
+    return call(c);
+  };
+  k.agent.send('Hi');
+  await idleAtOnce(k);
+  const log = await Transcript.load(k.store, k.trip, { half: 'kokoro' });
+  assert.deepEqual([k.agent.transcript.unanswered, log.unanswered], [false, false]);
+  assert.deepEqual(k.agent.transcript.messages, log.messages);
+});
+
 test('ended() gets the final text, whether the turn told the other half, slept, or spoke', async () => {
   /** @type {any[]} */
   const ends = [];

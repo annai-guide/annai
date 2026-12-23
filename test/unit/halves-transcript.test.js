@@ -811,3 +811,34 @@ test("annai's own line at a plan item's end (plan ahead, part 2, §3.4) reads, f
   assert.deepEqual(one.owedReminders, []);
   assert.deepEqual((await Transcript.load(store, SCOPE)).messages, one.messages);
 });
+
+test("the time a restart says is that of the user's newest line no turn of hers has ended with, in either half's reading", () => {
+  const user = (/** @type {number} */ seq, /** @type {any} */ data = {}) => ({ seq, ts: seq * 1000, type: 'msg.user', data: { text: 'Q', ...data } });
+  const reply = (/** @type {number} */ seq, /** @type {number} */ to) => ({ seq, ts: seq * 1000, type: 'model.turn', data: { tag: TALK_TAG, wake: 'w-1', endLogged: true, context: { from: 1, to }, parts: '[{"type":"text","text":"A"}]' } });
+  const end = (/** @type {number} */ seq) => ({ seq, ts: seq * 1000, type: 'turn.end', data: { wake: 'w-1' } });
+  const failed = (/** @type {number} */ seq, /** @type {number} */ to, kind = 'model') => ({ seq, ts: seq * 1000, type: 'error', data: { kind, wake: 'w-1', to } });
+  const sent = '2026-12-23T10:57:00+09:00';
+  const heard = (/** @type {number} */ seq, /** @type {any} */ data = {}) => ({ seq, ts: seq * 1000, type: 'heard', data: { id: `s-${seq}`, source: 'dictation', text: 'Q', ...data } });
+  /** @type {[string, any[], number | undefined][]} */
+  const rows = [
+    ['a line she has not answered', [user(1)], 1000],
+    ['her turn on it under way', [user(1), reply(2, 1)], 1000],
+    ['her turn ended', [user(1), reply(2, 1), end(3)], undefined],
+    ['one sent during her last request outlives the turn\'s end', [user(1), user(2), reply(3, 1), end(4)], 2000],
+    ['her turn failed: Try again answers that line, and says when it was sent', [user(1), failed(2, 1)], 1000],
+    ['a turn that answers ends it after a failed one', [user(1), failed(2, 1), reply(3, 1), end(4)], undefined],
+    ['one sent since a failed turn took its lines', [user(1), user(2), failed(3, 1)], 2000],
+    ['the user stopped her', [user(1), failed(2, 1, 'stopped')], undefined],
+    ['one written late: when they sent it, not when it was written', [user(1, { sent })], Date.parse(sent)],
+    ['one set aside is no line to her', [user(1), { seq: 2, ts: 2000, type: 'heard', data: { id: 's-1', text: 'x', dismissed: true } }], 1000],
+    ['a spoken line she has not answered', [heard(1)], 1000],
+    ['a spoken one written late: when they said it', [heard(1, { sent })], Date.parse(sent)],
+  ];
+  for (const half of /** @type {const} */ (['one', 'kokoro'])) {
+    for (const [what, events, want] of rows) {
+      const t = new Transcript({ half });
+      for (const e of events) t.apply(e, { texts: {}, images: [] });
+      assert.equal(t.sentAt, want, `${half}: ${what}`);
+    }
+  }
+});

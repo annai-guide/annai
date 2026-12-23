@@ -4,6 +4,7 @@ import { meters } from '../live/geo.js';
 import { validZone, deviceZone, instantOf, dayIn } from '../time.js';
 import { PLAN_FILE, bookingRef, timeUnsure } from '../plan.js';
 import { conversationLines, USER_LINES } from '../agent/blocks.js';
+import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 
 /**
  * A trip as it went (spec §13), read once from its log and files for the recap and the replay: the
@@ -123,7 +124,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const words = String(text ?? '').trim();
     if (e.type === 'out.show') {
       if (d.card && typeof d.card === 'object' && !Array.isArray(d.card)) entries.push({ kind: 'card', at: e.ts, card: d.card, ...(d.tune ? { tune: true } : {}), seq: e.seq, ...(typeof d.wake === 'string' ? { wake: d.wake } : {}) });
-    } else if (words) entries.push({ kind: 'said', at: e.ts, text: words, spoken: e.type === 'heard' || Boolean(d.claim) }); // a claim ("This was for Shiori") is words that were spoken
+    } else if (words && words !== NOT_TRANSCRIBED) entries.push({ kind: 'said', at: d.sent ? Date.parse(d.sent) : e.ts, text: words, spoken: e.type === 'heard' || Boolean(d.claim) }); // a claim ("This was for Shiori") is words that were spoken; one written late stands where it was sent
   }
   for (const f of await ws.list(trip, '/files/')) {
     if (!f.type.startsWith('image/')) continue;
