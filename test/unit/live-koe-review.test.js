@@ -179,8 +179,11 @@ test('item 5 (probe L): a server that drops every new session is given up on aft
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k, GATHER.quiet * k.agent.secondMs + 2000); // Kokoro gathers the typed line for GATHER.quiet, 1.5 s on the real second (1490 ms measured)
     for (let i = 1; i <= 3; i++) {
+      const dropped = performance.now();
       k.server.close(1011, 'Internal error encountered.');
       await until(() => k.server.connections().length === i + 1, 3000);
+      // Waiting longer each time: 250 ms, 500, 1000. A lower bound can't fail on a loaded host; 2 ms for a timer that fires a tick early.
+      assert.ok(performance.now() - dropped >= 250 * 2 ** (i - 1) - 2, `try ${i} came after ${Math.round(performance.now() - dropped)} ms`);
       await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy);
     }
     k.server.close(1011, 'Internal error encountered.');

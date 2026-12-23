@@ -625,7 +625,7 @@ test("a trigger's reminder shown while the page was out of view is not shown a s
   }
 });
 
-test('Erase closes the session and forgets it before anything is wiped: what comes next starts afresh (security review)', async () => {
+test('Erase closes the session at once, before anything is wiped (security review)', async () => {
   const k = await liveKit([{ said: 'Hi.', audio: tone(0.2) }]);
   try {
     k.agent.send('Hello');

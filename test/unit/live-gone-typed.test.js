@@ -1010,7 +1010,7 @@ for (const [name, tap, line, real] of /** @type {[string, boolean, boolean, bool
 // The drops' tries run out: three drops in a row with no turn's end between each get a try, and a fourth none (a link kind: nothing rests). The card follows it, once, as at any close but "not found".
 for (const [name, tap, card] of /** @type {[string, boolean, any[]][]} */ ([['no microphone', false, GONE], ['the microphone listening', true, TAP]])) {
   test(`a typed line, then four drops in a row on a link that comes back each time (${name}): the first three get a try, the fourth none, and the card follows once`, async () => {
-    // The session's clock is the real one (secondMs 1000), as live-koe-review's probe L: the kit's quiet spell is 300 s on it, from each resume, so a starved CPU's test, that much later to drop the session again, doesn't find it closed for quiet.
+    // The session's clock is the real one (secondMs 1000), as live-koe-review's probe L: the kit's quiet spell is 300 s on it, from each new session, so a starved CPU's test, that much later to drop the session again, doesn't find it closed for quiet.
     const k = await liveKit([{ said: 'Hi.', audio: tone(0.1), handle: 'h' }], { agent: { secondMs: 1000 } });
     try {
       await k.voice.unlock();

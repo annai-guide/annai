@@ -52,6 +52,14 @@ const says = async (k) => {
 };
 /** @param {any} k */
 const heard = async (k) => (await k.events(['heard', 'heard.text'])).map((/** @type {any} */ e) => e.data.text);
+/** Their words as they come from the session, written or not: resolves once `n` pieces have come. Call before anything is said. @param {any} k */
+const hearing = (k) => {
+  let got = 0;
+  const c = k.agent.live.c;
+  const real = c.heard;
+  c.heard = (/** @type {any} */ line) => { got += 1; real?.(line); };
+  return (/** @type {number} */ n) => soon(async () => got >= n, 10_000);
+};
 /** Their spoken lines as the talk shows them: each with the words last written for it. @param {any} k */
 const lines = async (k) => {
   const events = await k.events(['heard', 'heard.text']);
@@ -196,10 +204,11 @@ for (const [how, end] of /** @type {[string, (k: any) => Promise<unknown>][]} */
     { ...NEVER, heard: 'Hello?', heardFirst: true },
     { said: 'Never.', delayMs: 8000 },
   ], async (k) => {
+    const came = hearing(k);
     await asked(k);
-    await wait(100);
+    await came(1);
     await says(k);
-    await wait(150);
+    await came(2);
     drop(k);
     await back(k);
     await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
@@ -215,10 +224,11 @@ test('two spoken turns go in again as one, and the link drops twice before a ses
   { said: 'Never.', delayMs: 8000 },
   { said: 'Never.', delayMs: 8000 },
 ], async (k) => {
+  const came = hearing(k);
   await asked(k);
-  await wait(100);
+  await came(1);
   await says(k);
-  await wait(150);
+  await came(2);
   drop(k);
   await back(k);
   await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
@@ -237,13 +247,14 @@ test('a turn said in a session that never wrote the one before it, and the link 
   { ...NEVER, heard: 'And the bay?', heardFirst: true },
   { said: 'Never.', delayMs: 8000 },
 ], async (k) => {
+  const came = hearing(k);
   await asked(k);
-  await wait(100);
+  await came(1);
   drop(k);
   await back(k);
   await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
   await says(k);
-  await wait(150);
+  await came(2);
   drop(k);
   await back(k, 3);
   await soon(async () => perConnection(k)[2]?.at(-1) === 'end', 10_000);
@@ -259,12 +270,12 @@ test('an earlier turn is written, they speak again and the link drops, they end 
     second,
     { said: 'Never.', delayMs: 8000 },
   ], async (k) => {
+    const came = hearing(k);
     await asked(k);
-    await wait(100);
+    await came(1);
     const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
     k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
-    await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
-    await wait(100);
+    await came(2);
     Object.assign(second, { heard: undefined, heardFirst: false }); // the next session writes none of it
     const open = holdSetup(k);
     drop(k);
@@ -289,13 +300,13 @@ for (const [how, written, talked] of /** @type {[string, boolean, string]} */ (/
     first,
     { said: 'Never.', delayMs: 8000 },
   ], async (k) => {
+    const came = hearing(k);
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
     const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
     k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
-    await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
-    await wait(100);
-    Object.assign(first, written ? { heard: 'Where should we eat tonight', said: 'At the pier.', audio: tone(0.2), delayMs: 0 } : { heard: undefined, heardFirst: false });
+    await came(1);
+    Object.assign(first, written ?{ heard: 'Where should we eat tonight', said: 'At the pier.', audio: tone(0.2), delayMs: 0 } : { heard: undefined, heardFirst: false });
     drop(k);
     await back(k);
     await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
@@ -584,6 +595,7 @@ test('a question asked aloud waits to go in again behind an urgent note, and the
   await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
   await idleAtOnce(k);
   assert.deepEqual(named(k, 1), ['note', 'start', 'sound', 'end', '[typed] And the bay?']);
+  assert.deepEqual(await words(k), [FOR_USER, ANSWER, 'Ten minutes on.']);
 }));
 
 test('a line unanswered, the link drops, and they correct it aloud while annai connects again: the line goes in again first, then what they said', () => live([
@@ -600,9 +612,13 @@ test('a line unanswered, the link drops, and they correct it aloud while annai c
   await k.agent.send(ASK);
   await soon(async () => textsIn(k).length === 2, 5000);
   await wait(50);
+  const open = holdSetup(k);
   drop(k);
   await gone(k);
+  await wait(400); // the next connection has begun, its setup held: the whole sentence is said while there is none
   await say(k, 'where-eat');
+  await soon(async () => (await turnsEnded(k)) === 1, 5000);
+  open();
   await soon(async () => (await words(k)).includes('Ten minutes on.'), 15_000);
   assert.deepEqual(perConnection(k)[1].filter((x) => typeof x === 'string'), [`[typed] ${ASK}`, 'start', 'end']);
   // No wait was set for what was said into no session: it would have held everything until it ran out.
@@ -1594,8 +1610,9 @@ test('they ask aloud and speak again with nothing of hers, so the first is writt
   { ...NEVER, heard: 'Hello?' },
   { heard: 'Where should we eat? Hello?', said: 'At the pier.', audio: tone(0.3) },
 ], async (k) => {
+  const came = hearing(k);
   await asked(k);
-  await wait(100); // its words have come
+  await came(1);
   await says(k);
   await soon(async () => (await heard(k)).length === 1, 5000);
   drop(k);
@@ -1608,8 +1625,9 @@ test('the first is written, they say "hello?" while annai connects again, and bo
   { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
   { heard: 'Where should we eat? Hello?', said: 'At the pier.', audio: tone(0.3) },
 ], async (k) => {
+  const came = hearing(k);
   await asked(k);
-  await wait(100); // its words have come
+  await came(1);
   drop(k);
   await gone(k);
   await says(k);

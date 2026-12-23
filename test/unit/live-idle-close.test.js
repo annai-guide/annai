@@ -90,7 +90,7 @@ test("Kokoro's note that comes after Gemini's inactivity close (Kokoro worked on
     await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
     await idleAtOnce(k);
     assert.deepEqual(await said(k), [['About twenty minutes ahead.', true]]);
-    assert.equal(setups(k), 2, 'the typed line is answered by the next session');
+    assert.equal(setups(k), 2, "Kokoro's answer opens the next session");
     stillLive(k);
   } finally {
     release();

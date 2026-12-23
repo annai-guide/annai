@@ -420,12 +420,16 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
 test('the conversation so far is read back past the lines she let pass, however many came after the talk, until it has 40 said', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
   try {
-    for (let i = 1; i <= 45; i++) await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
-    // A drive's radio after them: more than a page of what she let pass, each with words written later.
+    const typed = async (/** @type {number} */ from, /** @type {number} */ to) => {
+      for (let i = from; i <= to; i++) await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
+    };
+    await typed(1, 35);
+    // A drive's radio in the talk: more than a page of what she let pass, each with words written later. The last page holds 10 said lines, so the read goes on past the radio.
     for (let i = 1; i <= 130; i++) {
       await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: `h-${i}`, ms: 900, source: 'live', dismissed: true, text: `song ${i}` } });
       await record(k.store, k.trip, { type: 'heard.text', actor: 'system', data: { of: `h-${i}`, text: `song ${i}, again` } });
     }
+    await typed(36, 45);
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;

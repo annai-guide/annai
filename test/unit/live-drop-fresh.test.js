@@ -102,6 +102,8 @@ test('the link drops with a question unanswered, and they type another while ann
   await wait(300);
   assert.deepEqual([askedAloud(k), textsIn(k).filter((/** @type {string} */ t) => t.includes('And the bay?')).length], [0, 1]);
   assert.equal(got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length, 2, 'the spoken question goes in again too');
+  const all = k.server.received();
+  assert.ok(all.findLastIndex((/** @type {any} */ m) => m.realtimeInput?.activityEnd) < all.findIndex((/** @type {any} */ m) => m.clientContent && JSON.stringify(m).includes('And the bay?')), 'the spoken question first, then the new line');
 }, { secondMs: 1000 }));
 
 test('a tap in the gap, in the wait for what she says after a lookup: they have the floor, and the question she has not answered goes in again once it is over', () => live([
@@ -177,7 +179,6 @@ test('voice goes off in the middle of her turn: the next session is fresh', () =
   assert.equal(k.agent.live.state, 'closed');
   await k.agent.send('And the bay?');
   await soon(async () => got(k, 'setup').length === 2, 10_000);
-  assert.equal(setups(k), 2);
 }));
 
 // On OpenAI Realtime the session after a drop gets what was owed too, by the same path.

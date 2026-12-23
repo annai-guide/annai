@@ -230,6 +230,8 @@ test('a dead session: the first turn with nothing back is let go, no line, no ca
     const setups = () => k.server.received().filter((/** @type {any} */ m) => m.setup);
     await soon(async () => setups().length === 2, 4000);
     assert.deepEqual(texts(k), [], 'no words sent again');
+    await wait(500); // past the fresh session's setup, where what waits would go in
+    assert.equal(starts(k), 2, 'nor as sound');
     assert.equal(k.agent.live.listening, true);
   } finally {
     await k.done();
