@@ -506,10 +506,10 @@ bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：
 1vskjkw	ok	Live is resting; Koe · Chat is answering	ライブは休止中のため、Koe · チャットが答えています	src/core/agent/halves.js:666	
 yvabm6	ok	Koe's live voice couldn't start	Koeのライブ音声を開始できませんでした	src/core/agent/halves.js:769	
 13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	しばらくはShioriが直接答えます。理由は「記録」の「モデル」で確認できます。Koeは数分後に自動的に再試行します。	src/core/agent/halves.js:775	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で答えます	src/core/agent/halves.js:991	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:991	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1134	
-13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1374	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
+bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で答えます	src/core/agent/halves.js:1007	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1007	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1150	
+13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1390	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
 15junxn	ok	One moment…	準備中…	src/core/agent/loop.js:164	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	タップして話す	src/core/agent/loop.js:164	
 1ldobgc	ok	Tap to interrupt	タップして中断	src/core/agent/loop.js:164	
@@ -644,10 +644,10 @@ gnrtev	ok	Shiori can't reach her model.	Shioriがモデルに接続できませ�
 13ujlu9	ok	{0} is too large (over {1}). Export only the dates you need from your calendar, and add that file.	{0}は大きすぎます（{1}超）。カレンダーから必要な期間だけをエクスポートして、そのファイルを追加してください。	src/core/imports.js:17	{0} = path; {1} = size(MAX_ICS_BYTES)
 1tw617t	ok	{0} {1}	{0}{1}	src/core/intl.js:36	context: sentences; {0} = a; {1} = b; Note: Two sentences side by side (sentences() in intl.js): no space between them in Japanese. sentenceGap() takes what is between {0} and {1}, for a bold first sentence.
 1acz027	ok	just now	たった今	src/core/intl.js:152	
-18cz4q0	draft	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	端末のスピーカーでは、Shioriが話している間は声を聞き取れないため、重ねて話した内容は使われません。タップするとShioriの話を遮って聞き取りを始めます。	src/core/koe/live.js:773	
-1ml2kgi	ok	Tap Shiori to talk over her	割り込んで話すときはShioriをタップ	src/core/koe/live.js:773	Note: names what to tap (the dock's Shiori), as the English does.
-10gw29f	draft	Koe's live voice was interrupted	Koeのライブ音声が中断されました	src/core/koe/live.js:2368	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's ライブ音声.
-1b8cdfs	draft	If no answer comes, send your message again.	返事が来なければ、もう一度送信してください。	src/core/koe/live.js:2378	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 返事 as in Shioriから返事がありませんでした (2bgbpn); もう一度送信 rather than 再送 (the Trace's word for a photo sent again, 1t1zawl), for a line they sent: the type box's 送信 (1vatbdb) and もう一度 as in Tap to try again's ja (もう一度お試しください, 9vjc08); no メッセージ: the object is clear, and ja-style rule 8 keeps the card about as wide as the English or narrower.
+18cz4q0	draft	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	端末のスピーカーでは、Shioriが話している間は声を聞き取れないため、重ねて話した内容は使われません。タップするとShioriの話を遮って聞き取りを始めます。	src/core/koe/live.js:750	
+1ml2kgi	ok	Tap Shiori to talk over her	割り込んで話すときはShioriをタップ	src/core/koe/live.js:750	Note: names what to tap (the dock's Shiori), as the English does.
+10gw29f	draft	Koe's live voice was interrupted	Koeのライブ音声が中断されました	src/core/koe/live.js:2341	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's ライブ音声.
+1b8cdfs	draft	If no answer comes, send your message again.	返事が来なければ、もう一度送信してください。	src/core/koe/live.js:2351	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 返事 as in Shioriから返事がありませんでした (2bgbpn); もう一度送信 rather than 再送 (the Trace's word for a photo sent again, 1t1zawl), for a line they sent: the type box's 送信 (1vatbdb) and もう一度 as in Tap to try again's ja (もう一度お試しください, 9vjc08); no メッセージ: the object is clear, and ja-style rule 8 keeps the card about as wide as the English or narrower.
 3fqfy0	ok	Languages	言語	src/core/languages.js:553	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	話す言語とShioriが答える言語は、聞き取りや読み上げをするすべてのモデルに伝えます。短い返事を別の言語と取り違えないためです。	src/core/languages.js:554	Note: "Hears or speaks" as the glossary's 聞き取り / 読み上げ (Speech in, Speech out).
 1giusr1	ok	Languages you speak	話す言語	src/core/languages.js:555	
@@ -903,12 +903,12 @@ ido0tg	ok	The phone's push service says this subscription no longer exists.	端�
 1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0}にannaiのプッシュ中継が見つかりません（404が返されました）。中継のアドレスを確認してください。	src/core/push/relay-client.js:41	{0} = host
 12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	{0}の中継から、annaiで使えないキーが届きました。annaiのプッシュ中継のアドレスで合っていますか？	src/core/push/relay-client.js:42	{0} = host
 n5y19n	ok	The relay at {0} refused it ({1}).	{0}の中継に拒否されました（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
-3hb2ch	ok	The key works.	キーは有効です。	src/core/realtime/open.js:322	
-r6odk7	ok	annai can open a live session at this address from the browser.	ブラウザからこのアドレスでライブセッションを開けます。	src/core/realtime/open.js:322	
-4u7tr8	ok	It answered aloud: {0}	音声で応答しました：「{0}」	src/core/realtime/open.js:353	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
-ip7w4y#other	ok	It didn't answer aloud within # seconds.	#秒待っても音声で応答しませんでした。	src/core/realtime/open.js:353	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
-1x3q9c3	ok	The session closed before it answered.	応答がないままセッションが終了しました。	src/core/realtime/open.js:354	
-9sqs1k	ok	It answered, but not aloud in words.	応答はありましたが、声に出した言葉ではありませんでした。	src/core/realtime/open.js:354	Note: It answered, but not in spoken words (text, or sound with no words).
+3hb2ch	ok	The key works.	キーは有効です。	src/core/realtime/open.js:320	
+r6odk7	ok	annai can open a live session at this address from the browser.	ブラウザからこのアドレスでライブセッションを開けます。	src/core/realtime/open.js:320	
+4u7tr8	ok	It answered aloud: {0}	音声で応答しました：「{0}」	src/core/realtime/open.js:351	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
+ip7w4y#other	ok	It didn't answer aloud within # seconds.	#秒待っても音声で応答しませんでした。	src/core/realtime/open.js:351	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
+1x3q9c3	ok	The session closed before it answered.	応答がないままセッションが終了しました。	src/core/realtime/open.js:352	
+9sqs1k	ok	It answered, but not aloud in words.	応答はありましたが、声に出した言葉ではありませんでした。	src/core/realtime/open.js:352	Note: It answered, but not in spoken words (text, or sound with no words).
 ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	この名前はannai公式のプラグインが使っているため、ほかから入手したパッケージには使えません。作者に名前の変更を依頼してください。	src/core/registry.js:18	Note: "Ask its author" is asking a person (頼む), not the phones' permission choice Ask (確認).
 1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	この名前はannai公式のプラグインが使っていますが、インストールされているのはほかから入手したものなので、annaiでは使いません。「設定 → プラグイン」で削除してから、もう一度お試しください。	src/core/registry.js:19	
 oabrye	ok	Turn it on in Settings → Plugins, then try again.	「設定 → プラグイン」でオンにしてから、もう一度お試しください。	src/core/registry.js:20	
@@ -963,9 +963,9 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 1oy92m8	ok	This browser has no phone dictation either.	このブラウザでは端末の音声入力も使えません。	src/core/voice/resolve.js:166	
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	「設定 → モデル」で、OpenAIやGroqなどの文字起こしモデルか、音声を受け付けるメインのモデルを追加してください。	src/core/voice/resolve.js:166	
 m5s9f4	ok	This browser can't play a voice as it arrives.	このブラウザでは、声をストリーミング再生できません。	src/core/voice/speaker.js:135	
-jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:506	
-ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:550	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:888	
+jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:510	
+ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:554	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:892	
 pib2vo	ok	Your browser's own speech service hears it: on Android usually Google's servers, on iPhone Apple's (sometimes on the phone itself). annai doesn't send this request, so the trace can't show it.	ブラウザに組み込まれた音声サービスが聞き取ります。Androidでは多くの場合Googleのサーバー、iPhoneではAppleのサーバーで処理されます（端末上で処理されることもあります）。このリクエストはannaiが送るものではないため、記録には表示されません。	src/core/voice/where.js:15	
 m93xm3	ok	On this phone only: the browser recognizes your speech on the device.	ブラウザがこの端末上で音声を認識します。端末の外には送られません。	src/core/voice/where.js:16	
 1m5zm0a	ok	Phone dictation	端末の音声入力	src/core/voice/where.js:18	
@@ -1404,16 +1404,16 @@ q21uv	ok	Trying each reasoning level…	推論レベルを1つずつ試してい
 la23qc	ok	This model has no reasoning levels to try.	このモデルには試せる推論レベルがありません。	src/ui/model-check.js:56	
 18nnh3z	ok	{0}: works	{0}：動作します	src/ui/model-check.js:57	{0} = LEVELS[level] ?? level
 edkut8	ok	Test reasoning levels	推論レベルをテスト	src/ui/model-check.js:64	
-1qfy6dp	ok	Hide	非表示	src/ui/notices.js:159	
-bi2jq4	ok	Show	表示	src/ui/notices.js:159	
-icn7kg	ok	Dismiss all	すべて閉じる	src/ui/notices.js:164	
-14jq62w#other	ok	{0}, # cards	{0}、カード#枚	src/ui/notices.js:177	plural; # = n; {0} = title; English: "{0}, # card" (one), "{0}, # cards" (other)
-1w0wlmk#other	ok	Show the # cards: {0}	カード#枚を表示：{0}	src/ui/notices.js:178	plural; # = n; {0} = title; English: "Show the # card: {0}" (one), "Show the # cards: {0}" (other)
-1wucd5m#other	ok	Hide the # cards: {0}	カード#枚を非表示：{0}	src/ui/notices.js:178	plural; # = n; {0} = title; English: "Hide the # card: {0}" (one), "Hide the # cards: {0}" (other)
-1dg2v9a#other	ok	Dismiss all # cards: {0}	カード#枚をすべて閉じる：{0}	src/ui/notices.js:179	plural; # = n; {0} = title; English: "Dismiss the # card: {0}" (one), "Dismiss all # cards: {0}" (other)
-18u3mqg	ok	Less	折りたたむ	src/ui/notices.js:261	Note: Closes a long card back to three lines.
-lz65mo	ok	More	続きを表示	src/ui/notices.js:261	Note: Opens a long card to its full height.
-an1pf7	ok	Dismiss	閉じる	src/ui/notices.js:271	
+1qfy6dp	ok	Hide	非表示	src/ui/notices.js:160	
+bi2jq4	ok	Show	表示	src/ui/notices.js:160	
+icn7kg	ok	Dismiss all	すべて閉じる	src/ui/notices.js:165	
+14jq62w#other	ok	{0}, # cards	{0}、カード#枚	src/ui/notices.js:178	plural; # = n; {0} = title; English: "{0}, # card" (one), "{0}, # cards" (other)
+1w0wlmk#other	ok	Show the # cards: {0}	カード#枚を表示：{0}	src/ui/notices.js:179	plural; # = n; {0} = title; English: "Show the # card: {0}" (one), "Show the # cards: {0}" (other)
+1wucd5m#other	ok	Hide the # cards: {0}	カード#枚を非表示：{0}	src/ui/notices.js:179	plural; # = n; {0} = title; English: "Hide the # card: {0}" (one), "Hide the # cards: {0}" (other)
+1dg2v9a#other	ok	Dismiss all # cards: {0}	カード#枚をすべて閉じる：{0}	src/ui/notices.js:180	plural; # = n; {0} = title; English: "Dismiss the # card: {0}" (one), "Dismiss all # cards: {0}" (other)
+18u3mqg	ok	Less	折りたたむ	src/ui/notices.js:262	Note: Closes a long card back to three lines.
+lz65mo	ok	More	続きを表示	src/ui/notices.js:262	Note: Opens a long card to its full height.
+an1pf7	ok	Dismiss	閉じる	src/ui/notices.js:272	
 16ujpkf#other	ok	# Wikipedia summaries	Wikipediaの要約#件	src/ui/offline-pack.js:15	plural; # = m.summaries; English: "# Wikipedia summary" (one), "# Wikipedia summaries" (other)
 18s5rc#other	ok	# places	#か所	src/ui/offline-pack.js:15	plural; # = m.places; English: "# place" (one), "# places" (other)
 1bid1z0#other	ok	# Wikivoyage guides	Wikivoyageのガイド#件	src/ui/offline-pack.js:15	plural; # = m.guides.length; English: "# Wikivoyage guide" (one), "# Wikivoyage guides" (other)
@@ -2679,25 +2679,25 @@ gw0cwm#other	ok	# holes	途切れ#回	src/ui/screens/trace.js:311	plural; # = 0;
 1kg51bl	ok	your turn ended: {0} · {1} sent · floor {2} dB, loudest {3} dB	ユーザーのターン終了：{0} · {1}送信 · 下限{2} dB、最大{3} dB	src/ui/screens/trace.js:319	{0} = d.end; {1} = duration(d.ms ?? 0); {2} = d.floorDb ?? '?'; {3} = d.peakDb ?? '?'
 7ovnj9	ok	no turn	ターンなし	src/ui/screens/trace.js:319	
 khxbvb	ok	audio: {0}	音声：{0}	src/ui/screens/trace.js:323	{0} = d.audio.map((/** @type {any} */ a) => `${a.format}, ${size(a.bytes)}`).join('; ')
-1wy37ql	ok	{0} sent	{0}送信	src/ui/screens/trace.js:325	{0} = size(d.bytes)
-l04i5	ok	{0} sent, after a kept turn	{0}送信（保持されたターンのあと）	src/ui/screens/trace.js:325	{0} = size(d.bytes)
-1n96vkk	ok	earlier thinking not sent: something before it changed	前のステップの思考は送り返さず（それより前の内容が変わったため）	src/ui/screens/trace.js:327	Note: a request line in the Trace; the model's thinking from earlier steps of the turn wasn't sent back, because an earlier part of the conversation changed. 思考 as for the model's thinking elsewhere.
-yfywm0#other	ok	thinking of # earlier steps sent back	前の#ステップの思考を送り返した	src/ui/screens/trace.js:327	plural; # = d.natives.sent ?? 0; English: "thinking of # earlier step sent back" (one), "thinking of # earlier steps sent back" (other); Note: a request line in the Trace; how many earlier steps of the turn had their thinking sent back to the model.
-15hqi4k#other	ok	# guides	#件のガイド	src/ui/screens/trace.js:331	plural; # = d.guides ?? 0; English: "# guide" (one), "# guides" (other)
-4k86ja	ok	{0} failed	{0}件失敗	src/ui/screens/trace.js:331	{0} = d.failed
-1waoe51	ok	at its limit	上限に達した	src/ui/screens/trace.js:332	
-66h5i6	ok	by itself on Wi-Fi	Wi-Fiで自動	src/ui/screens/trace.js:332	
-rfe2ef	ok	{0} files sent, {1}	{0}個のファイルを送信、{1}	src/ui/screens/trace.js:334	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
-2601w8	ok	a newer backup from another device is there	別の端末からの新しいバックアップがあります	src/ui/screens/trace.js:335	
-uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	{0}をダウンロード、{1}、停止したため破棄	src/ui/screens/trace.js:337	{0} = d.backup; {1} = size(d.bytes ?? 0)
-wgniil	ok	downloaded {0}, {1}	{0}をダウンロード、{1}	src/ui/screens/trace.js:337	{0} = d.backup; {1} = size(d.bytes ?? 0)
-1gauo2f	ok	{0} can't be opened: {1}	{0}を開けません：{1}	src/ui/screens/trace.js:338	{0} = d.backup; {1} = cut(d.problem)
-1rrq0vn	ok	deleted an older backup, {0}	古いバックアップを削除：{0}	src/ui/screens/trace.js:339	{0} = d.backup
-57gz9u#other	ok	# secrets	シークレット#件	src/ui/screens/trace.js:341	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
-scekw#other	ok	# settings	設定#件	src/ui/screens/trace.js:341	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
-mp7j1w#other	ok	({0}, # bytes)	（{0}、#バイト）	src/ui/screens/trace.js:364	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
-tqj8t3	ok	(no longer stored)	（もう保存されていません）	src/ui/screens/trace.js:364	
-1kfziuy	ok	Show what was stored	保存された内容を表示	src/ui/screens/trace.js:381	
+1wy37ql	ok	{0} sent	{0}送信	src/ui/screens/trace.js:326	{0} = up
+l04i5	ok	{0} sent, after a kept turn	{0}送信（保持されたターンのあと）	src/ui/screens/trace.js:326	{0} = up
+1n96vkk	ok	earlier thinking not sent: something before it changed	前のステップの思考は送り返さず（それより前の内容が変わったため）	src/ui/screens/trace.js:328	Note: a request line in the Trace; the model's thinking from earlier steps of the turn wasn't sent back, because an earlier part of the conversation changed. 思考 as for the model's thinking elsewhere.
+yfywm0#other	ok	thinking of # earlier steps sent back	前の#ステップの思考を送り返した	src/ui/screens/trace.js:328	plural; # = d.natives.sent ?? 0; English: "thinking of # earlier step sent back" (one), "thinking of # earlier steps sent back" (other); Note: a request line in the Trace; how many earlier steps of the turn had their thinking sent back to the model.
+15hqi4k#other	ok	# guides	#件のガイド	src/ui/screens/trace.js:332	plural; # = d.guides ?? 0; English: "# guide" (one), "# guides" (other)
+4k86ja	ok	{0} failed	{0}件失敗	src/ui/screens/trace.js:332	{0} = d.failed
+1waoe51	ok	at its limit	上限に達した	src/ui/screens/trace.js:333	
+66h5i6	ok	by itself on Wi-Fi	Wi-Fiで自動	src/ui/screens/trace.js:333	
+rfe2ef	ok	{0} files sent, {1}	{0}個のファイルを送信、{1}	src/ui/screens/trace.js:335	{0} = d.files ?? '?'; {1} = size(d.uploaded ?? 0)
+2601w8	ok	a newer backup from another device is there	別の端末からの新しいバックアップがあります	src/ui/screens/trace.js:336	
+uvybu3	ok	downloaded {0}, {1}, then stopped: thrown away	{0}をダウンロード、{1}、停止したため破棄	src/ui/screens/trace.js:338	{0} = d.backup; {1} = size(d.bytes ?? 0)
+wgniil	ok	downloaded {0}, {1}	{0}をダウンロード、{1}	src/ui/screens/trace.js:338	{0} = d.backup; {1} = size(d.bytes ?? 0)
+1gauo2f	ok	{0} can't be opened: {1}	{0}を開けません：{1}	src/ui/screens/trace.js:339	{0} = d.backup; {1} = cut(d.problem)
+1rrq0vn	ok	deleted an older backup, {0}	古いバックアップを削除：{0}	src/ui/screens/trace.js:340	{0} = d.backup
+57gz9u#other	ok	# secrets	シークレット#件	src/ui/screens/trace.js:342	plural; # = (d.secrets?.length ?? 0) + (d.otherSecrets ?? 0); English: "# secret" (one), "# secrets" (other)
+scekw#other	ok	# settings	設定#件	src/ui/screens/trace.js:342	plural; # = (d.settings?.length ?? 0) + (d.otherSettings ?? 0); English: "# setting" (one), "# settings" (other)
+mp7j1w#other	ok	({0}, # bytes)	（{0}、#バイト）	src/ui/screens/trace.js:365	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
+tqj8t3	ok	(no longer stored)	（もう保存されていません）	src/ui/screens/trace.js:365	
+1kfziuy	ok	Show what was stored	保存された内容を表示	src/ui/screens/trace.js:382	
 1cnmmj7	ok	Archived	アーカイブ済み	src/ui/screens/trip.js:45	
 jz8mjk	ok	Unarchive	アーカイブを解除	src/ui/screens/trip.js:57	
 qeuftp	ok	Tap again to archive	もう一度タップでアーカイブ	src/ui/screens/trip.js:59	

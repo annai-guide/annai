@@ -22,7 +22,7 @@
  * - a tool's answer starts no response unless one is asked for (`silent` asks for none); while a response is being
  *   made, what annai sends next waits for it to end, as OpenAI takes one response at a time; a response.create
  *   OpenAI refuses (its error names the create's event_id) ends that turn, and what waited goes;
- * - a session lasts at most an hour: after renewMinutes, a goaway asks annai for a
+ * - a session lasts at most an hour, with no handle to resume it: after renewMinutes, a goaway asks annai for a
  *   fresh one;
  * - usage comes with response.done, by modality, cached tokens apart;
  * - response.done is "returned when a Response is done streaming", whatever its status: one not cancelled is all made (its `made`), as
