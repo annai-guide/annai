@@ -272,10 +272,49 @@ test('the Live chip turned on while they speak to Classic, and Shiori tapped in 
     await soon(async () => k.agent.koe.speakingNow, 5000);
     await k.agent.chooseKoe('realtime');
     k.agent.tap();
-    await idleAtOnce(k);
-    assert.deepEqual([k.agent.koeState, k.agent.live.listening], ['text', false], 'their line is Classic\'s');
+    await k.agent.split(); // behind any re-ask the tap queued
+    assert.deepEqual([k.agent.koeState, k.agent.live.listening, k.platform.mic.isOpen(), micOpens(k)], ['text', false, true, 1], 'their line is Classic\'s, in the microphone it began in');
     k.platform.mic.feed(quiet(1), 16_000);
     await soon(async () => (await k.events(['heard'])).length === 1, 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+test('Live is back while Classic thinks about their line, and Shiori is tapped: her answer to it is still said aloud', async () => {
+  /** @type {() => void} */
+  let go = () => {};
+  const held = new Promise((r) => { go = () => r(undefined); });
+  const says = { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'The third one.' } }, { name: 'sleep', input: {} }] } }] } };
+  const k = await liveKit([], { koe: says, agent: { secondMs: 1000 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-0') await held; } });
+  try {
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    k.agent.tap();
+    await soon(async () => k.agent.koe.state.name === 'listening', 5000);
+    k.platform.mic.feed(cat(quiet(0.3), await clip('gas-station'), quiet(1)), 16_000);
+    await soon(async () => k.agent.koe.turning, 5000);
+    k.llm.bench.clear('m-live');
+    await k.agent.split();
+    k.agent.tap();
+    await k.agent.split();
+    go();
+    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+    assert.equal(Boolean((await k.events(['out.speak']))[0].data.voice), true);
+  } finally {
+    go();
+    await k.done();
+  }
+});
+
+test("a tap while Classic listens and Live isn't chosen: the same microphone listens on", async () => {
+  const k = await liveKit([], { koe, live: { first: false }, agent: { secondMs: 1000 } });
+  try {
+    k.agent.tap();
+    await soon(async () => k.agent.koe.state.name === 'listening', 5000);
+    k.agent.tap();
+    await k.agent.split();
+    assert.deepEqual([k.agent.koe.state.name, k.platform.mic.isOpen(), micOpens(k)], ['listening', true, 1]);
   } finally {
     await k.done();
   }
