@@ -41,8 +41,8 @@ const BACK_S = 3;
  */
 const MORE_S = 5;
 /**
- * In seconds: a start this soon after their last end, that end still unanswered, is the same question going on after a pause, and nothing is waited for until this turn ends too. A slow link sends nothing for such a start until both are up (real
- * Gemini takes them as one: 3 of 3 runs at 150 kbit/s, 2026-12-23), so a wait set at the first end ran out. annai ends a turn after 0.7 s of quiet (pauseMs), so this holds a pause of up to 2.2 s; the pauses its checks speak inside a sentence are 1 to 2 s
+ * In seconds: a start this soon after their last end, that end still unanswered, is the same question going on after a pause, and nothing is waited for until this turn ends too. On a slow link nothing comes for such a start until both are up (real
+ * Gemini takes them as one, with one answer to an end for the two and none to the second start: 8 of 8 at 150 kbit/s, 3 of 8 at 70, 2026-12-23), so a wait set at the first end ran out. annai ends a turn after 0.7 s of quiet (pauseMs), so this holds a pause of up to 2.2 s; the pauses its checks speak inside a sentence are 1 to 2 s
  * (docs/testing). Later than this it is asking again, which puts nothing off.
  */
 const SOON_S = 1.5;
