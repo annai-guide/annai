@@ -227,7 +227,9 @@ test('item 6 (probe M): a tool call being worked out when the session drops is a
     await until(() => k.agent.live.busy && k.server.received().some((/** @type {any} */ m) => m.clientContent), 3000);
     await wait(80); // the call has come, and is held
     k.server.close(1011, 'Internal error encountered.');
-    await until(() => k.server.connections().length === 2, 3000);
+    await until(() => k.server.connections().length === 2 && k.agent.live.state === 'open' && k.server.openCount() === 1, 3000);
+    await wait(200);
+    assert.equal(texts(k).length, 1, 'their line waits for the call of the session that is gone: one that did what they asked would be done twice');
     release();
     await soon(async () => texts(k).length === 2, 3000);
     await wait(200);
@@ -592,9 +594,10 @@ test('her live tool call whose return comes after the Stop, a new session and an
     assert.deepEqual(setups(k), ['fresh', 'fresh', 'fresh']);
     release();
     await k.agent.live.idle();
+    await wait(200);
+    assert.notEqual(k.agent.live.view.name, 'thinking', 'nothing she would say after it is due there');
     await marker(k, 'And that is all.'); // arrives after anything the session was sent before it
     assert.equal(answers(k).length, 0, 'the call that returned late answered nothing');
-    assert.notEqual(k.agent.live.view.name, 'thinking', 'and nothing she would say after it is due there');
   } finally {
     hidden(false);
     tool.release();

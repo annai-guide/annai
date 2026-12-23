@@ -635,7 +635,7 @@ test('a line typed while it connects again, then a tap and then the Stop in the 
   }
 });
 
-test('in the wait for what she says after a call (Thinking… beside its Stop), the session drops and connects again, and a tap: it cuts her and listens, there and once back', async () => {
+test('in the wait for what she says after a call (Thinking… beside its Stop), the session drops and connects again, and a tap: it listens, there and once back, and the question goes in again after the floor it gives', async () => {
   const h = heldAt(1);
   const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 200, andThen: true }, { said: 'Two files.', audio: tone(0.2), delayMs: 3000 }, { said: 'Yes?', audio: tone(0.2) }], { pace: 1, server: { holdSetup: h.holdSetup } });
   try {
@@ -648,16 +648,16 @@ test('in the wait for what she says after a call (Thinking… beside its Stop), 
     drop(k);
     await until(() => k.server.connections().length === 2, 5000);
     assert.equal(k.agent.state.name, 'thinking', 'the dock in the wait');
-    assert.equal(k.agent.tap(), 'cut');
+    assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.listening, 5000);
     assert.equal(k.agent.state.name, 'listening');
     h.release(1);
     await until(() => k.server.openCount() === 1, 5000);
-    await wait(500);
     assert.equal(k.agent.live.state, 'open');
     assert.equal(k.agent.live.listening, true);
     assert.equal(k.agent.state.name, 'listening');
     assert.deepEqual(mics(k), ['mic open']);
+    await soon(async () => got(k, 'clientContent').length === 2, 5000);
   } finally {
     h.all();
     await k.done();

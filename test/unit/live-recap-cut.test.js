@@ -1,7 +1,7 @@
 // A wake the live session was given to say, with nothing owed (the recap asked aloud, a watch with no reminder), whose answer a close cuts (the Deferred entry "Voice
 // going off while Koe says a recap loses the rest of it", which this change closes; spec §10.8, Closing). Such a wake went in as text and was tracked nowhere once in,
 // so the close had nothing to hand on: the answer stopped where it was cut, and nothing said or showed the rest. Now the session keeps it, from when it goes in until the
-// session is next at rest (live.js #given, #rest), and a close before that hands it on: voice off, the pathway, a switch, a drop and the day's spend, with the reminders (Halves' #handOn):
+// session is next at rest (live.js #notes, #rest) or they go on from it once she has begun on it, and a close before that hands it on: voice off, the pathway, a switch, a drop and the day's spend, with the reminders (Halves' #handOn):
 // Koe · Chat answers it, or, with Koe live and no session, or down, the recap is Kokoro's (#backstop), always in its own conversation, and as the phone's voice mode is then
 // (in text with voice off, spoken with voice on). The Stop, her sleep and Start fresh stop her: what went in is let go (the user's pick of 2026-11-12, "a tap means stop, and
 // the card stands"); the page going out of view has it go in again once back, as a reminder in flight does; Erase forgets it. Beside it: a recap asked aloud whose route
@@ -423,10 +423,9 @@ test('Koe live: the session said the recap asked aloud whole, and voice goes off
   }
 });
 
-// OpenAI Realtime answers one response at a time: a line typed while she says the recap waits for it, and her recap is said whole before her answer to the line. The
-// session is not at rest until that answer ends, so voice off in it hands the recap on: told twice. The pin of the proposed known limitation L1 (recap-cut-next round 3,
-// "A recap Koe has just said can be told a second time when the live session closes before it has come to rest"): it is handed on once, never more.
-test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and voice goes off in that answer: the recap is handed on once (L1)', async () => {
+// OpenAI Realtime answers one response at a time: a line typed while she says the recap waits for it, and her recap is said whole before her answer to the line. They went on from the
+// recap with that line, so voice off in her answer to it hands nothing on (until 2026-12-22 it did, and the recap was told twice: L1).
+test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and voice goes off in that answer: the recap is not told again', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(5) }], { pace: 0.05, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
@@ -442,8 +441,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
     await until(() => k.agent.live.state === 'closed', 30_000);
     await quiet(k);
     assert.equal((await k.events(['out.speak'])).find((/** @type {any} */ e) => e.data.live)?.data.cut, undefined, 'her recap was heard whole');
-    assert.equal(of(seen, 'Tell the recap').length, 1, 'the close handed it on, once');
-    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has it, once');
+    assert.deepEqual([of(seen, 'Tell the recap'), await wokeIn(k, k.trip, 'Tell the recap')], [[], []], 'nothing is handed on');
   } finally {
     await k.done();
   }
@@ -562,12 +560,12 @@ const lookup = (recap, answer) => [
   { said: ANSWER, audio: answer },
   { said: SAID, audio: recap },
 ];
-/** The traveller types a line as she starts her lookup. @param {any} k */
+/** The traveller types a line as she looks it up. @param {any} k */
 const typedInLookup = async (k) => {
   k.platform.streamSpeed = 1;
   await k.voice.unlock();
   k.agent.wake(RECAP);
-  await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+  await soon(async () => k.agent.live.view.name === 'speaking' && (await k.events(['tool.call'])).length === 1, 6000);
   k.agent.send('When does the museum open?');
 };
 test('OpenAI Realtime: a line typed while she looks up the recap asked aloud is answered first, and voice goes off in the recap: it is handed on, once', async () => {
@@ -619,9 +617,9 @@ for (const [flavour, live] of /** @type {[string, any][]} */ ([['Gemini Live', {
   });
 }
 
-// The traveller cuts the recap with a line of their own, and the session drops for good while she answers it: the recap is handed on (it was cut, and is told again from
-// its start), Kokoro's as Koe stays live; her answer to their line stays cut, as any answer a dropped link cut (U161).
-test("Koe live: the traveller cuts the recap asked aloud with a typed line, and the session drops for good in her answer to it: Kokoro has the recap, and no cue comes", async () => {
+// The traveller cuts the recap with a line of their own, and the session drops for good while she answers it: they went on from the recap, so it stays cut, as with the link up; so does her answer
+// to their line, as any answer a dropped link cut (U161).
+test("Koe live: the traveller cuts the recap asked aloud with a typed line, and the session drops for good in her answer to it: nobody tells the recap again, and no cue comes", async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'The museum opens at ten tonight, and the line is short.', audio: tone(5), ...ARRIVING }], { pace: 1, koe: { type: [speaks, asleep, asleep] } });
   try {
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -629,9 +627,9 @@ test("Koe live: the traveller cuts the recap asked aloud with a typed line, and 
     await until(() => k.platform.streams.length === 2, 30_000); // her answer to the line
     await wait(600);
     await k.server.stop();
-    await soon(async () => (await wokeIn(k, k.trip, 'Tell the recap')).length > 0, 10_000);
+    await until(() => k.agent.live.state === 'closed', 10_000);
     await quiet(k);
-    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['kokoro'], 'Kokoro has the recap, once: Koe stays live');
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'the recap stays cut');
     assert.deepEqual(await wokeIn(k, k.trip, 'finish briefly'), [], 'no cue: her cut answer stays cut');
   } finally {
     await k.done();

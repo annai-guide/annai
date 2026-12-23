@@ -119,19 +119,21 @@ for (const [name, turns, second] of /** @type {[string, any[], string][]} */ ([
   }));
 }
 
-test('a tap in the gap, in the wait for what she says after a lookup: it cuts her as with the link up, and the fresh session is asked nothing', () => live([
+test('a tap in the gap, in the wait for what she says after a lookup: they have the floor, and the question she has not answered goes in again once it is over', () => live([
   { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true },
   { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 },
-  { said: 'Never asked.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   await k.agent.send('Is the museum open?');
   await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).length === 1, 10_000);
   drop(k);
   await until(() => k.agent.live.busy && k.server.openCount() === 0, 5000); // the page has noticed: the tap finds no connection
-  assert.equal(k.agent.tap(), 'cut');
+  assert.equal(k.agent.tap(), 'listening');
+  const at = Date.now();
   await back(k);
-  await wait(2400); // past the floor the tap gives
-  assert.deepEqual([setups(k), textsIn(k).length], [['fresh', 'fresh'], 1]);
+  await soon(async () => textsIn(k).length === 2, 10_000);
+  assert.ok(Date.now() - at >= 1900, `the floor the tap gives first: ${Date.now() - at} ms`);
+  assert.deepEqual([setups(k), textsIn(k)], [['fresh', 'fresh'], ['[typed] Is the museum open?', '[typed] Is the museum open?']]);
 }, { secondMs: 1000 }));
 
 test("annai's own words told her (fyi), and the link drops before anything came back: the fresh session is asked nothing, as silence answers them", () => live([

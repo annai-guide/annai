@@ -611,7 +611,7 @@ test('Koe live: a lookup of hers still runs at a drop and ends while she speaks 
   await wait(500);
   const all = k.server.received();
   const after = all.slice(all.map((/** @type {any} */ m) => Boolean(m.setup)).lastIndexOf(true) + 1);
-  assert.deepEqual([after.filter((/** @type {any} */ m) => m.clientContent).length, all.filter((/** @type {any} */ m) => m.toolResponse).length], [1, 0]);
+  assert.deepEqual([after.flatMap((/** @type {any} */ m) => m.clientContent?.turns[0].parts[0].text ?? []), all.filter((/** @type {any} */ m) => m.toolResponse).length], [[`[typed] ${ASK}`], 0]);
   assert.deepEqual([(await hers(k))[0], played(k)[0]], [WHOLE[0], true], 'heard whole');
 }));
 

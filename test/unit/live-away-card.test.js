@@ -494,7 +494,7 @@ test("a silent session's fresh one still connecting as the page goes: the card",
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one, the page out of view before anything of hers: the card once, and what the rescue had put back to wait goes in once back as on main (the first line, with a note of Kokoro's and a wake)", async () => {
+test("a silent session's first line goes into the fresh one again, a second waits behind it, and the page goes out of view before anything of hers: the card once, and what waited goes in once back (the second line, with a note of Kokoro's and a wake)", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, LATE, NEXT, NEXT], { server: { holdSetup: h.holdSetup } });
   try {
@@ -505,12 +505,12 @@ test("a silent session's rescue put the first line back behind a second one, the
     await until(() => k.server.connections().length === 2, 15_000); // silent: the fresh session of the rescue connects, held
     k.agent.send(LINE2);
     await until(() => sends.length === 2, 5000);
-    await sends[1]; // the second line waits for that session, as the input now
+    await sends[1]; // the second line waits for that session too, behind the first
     h.release();
-    await until(() => sent(k, LINE2) === 1, 5000);
-    await wait(SLACK_MS); // the rescue puts the first line back in the microtasks that follow the fresh session's connect
+    await until(() => sent(k) === 2, 5000);
+    await wait(SLACK_MS);
     assert.deepEqual(cards(k), []);
-    assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, 'a note of Kokoro\'s waits behind the second line\'s answer, in a session open');
+    assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, 'a note of Kokoro\'s waits behind her answer, in a session open');
     assert.equal(await k.agent.live.wake({ kind: 'trigger', text: 'The museum closes at five.' }), true, 'so does a wake');
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
@@ -518,8 +518,8 @@ test("a silent session's rescue put the first line back behind a second one, the
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000);
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, "the first line goes in once more, from the rescue's put-back");
-    assert.equal(sent(k, LINE2), 1, 'the second, which the card was for, is not said again');
+    assert.equal(sent(k), 2, 'the first, which the card was for, is not said again');
+    assert.equal(sent(k, LINE2), 1, 'the second goes in once');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
     assert.equal(texts(k).filter((t) => t.includes('closes at five')).length, 1, 'and so does the wake');
     assert.deepEqual(cards(k), CARD, 'and still one card');
@@ -529,7 +529,7 @@ test("a silent session's rescue put the first line back behind a second one, the
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one whose answer had begun when the page went: no card, and the first line goes in once back as on main, with a note of Kokoro's (a pin)", async () => {
+test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: no card, and the second goes in once back, with a note of Kokoro's", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1, server: { holdSetup: h.holdSetup } });
   try {
@@ -550,8 +550,8 @@ test("a silent session's rescue put the first line back behind a second one whos
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000); // what waited goes in once back, in one turn: the first line would be in it
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, "the first line goes in once more, from the rescue's put-back: never left with neither a card nor an answer");
-    assert.equal(sent(k, LINE2), 1);
+    assert.equal(sent(k), 2, 'the first is not said again');
+    assert.equal(sent(k, LINE2), 1, 'the second goes in once: never left with neither a card nor an answer');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
     assert.deepEqual(cards(k), []);
   } finally {
@@ -560,7 +560,7 @@ test("a silent session's rescue put the first line back behind a second one whos
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one, her answer to the second came, and the first goes in again in view: the page out of view before her answer to it gives no card, and nothing says it a third time (main's rescue, untouched: a leftover) (a pin)", async () => {
+test("a silent session's first line is answered by the fresh one, the second goes in after it, and the page goes out of view before her answer to that: the card, once, and nothing says it again", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, NEXT, LATE, NEXT], { server: { holdSetup: h.holdSetup } });
   try {
@@ -573,18 +573,18 @@ test("a silent session's rescue put the first line back behind a second one, her
     await until(() => sends.length === 2, 5000);
     await sends[1];
     h.release();
-    await soon(async () => sent(k) === 2, 8000); // the first line goes in again once her answer to the second is over
-    assert.equal(sent(k, LINE2), 1);
+    await soon(async () => sent(k, LINE2) === 1, 8000); // the second line goes in once her answer to the first is over
+    assert.equal(sent(k), 2);
     assert.deepEqual(cards(k), [], 'none before the page goes');
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards(k), [], "no card: nothing marks a line the rescue sends again");
+    assert.deepEqual(cards(k), CARD, 'she has not answered the second');
     hidden(k, false);
     await wait(SETTLE_MS);
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, 'the first line is not said a third time');
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 1], 'nothing is said again');
     assert.equal(k.server.connections().length, 2, 'no session opens for it');
-    assert.deepEqual(cards(k), []);
+    assert.deepEqual(cards(k), CARD, 'and still one card');
   } finally {
     h.release();
     await end(k);

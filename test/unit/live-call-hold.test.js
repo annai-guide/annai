@@ -1,6 +1,6 @@
 // With Koe · Live, a call of hers that runs as its session closes answers nobody: the next session starts fresh, what she was given goes in again, and only the traveller's own closes stop the call (live.js close,
 // #tool). And a drop while a session that opens waits for annai's own voice, or an urgent note in a drop's gap. The goal: the user, 2026-11-21, "live voice does not work consistently"; 2026-10-19,
-// "we are an agent on the go possibly with spotty internet." Those marked (a pin) held before the held answer too. Lines are synthetic.
+// "we are an agent on the go possibly with spotty internet." Those marked (a pin) were so before this change too. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
@@ -658,15 +658,14 @@ test("Kokoro's immediate note opens a session that waits for a reminder of annai
   }
 });
 
-// An urgent note or watch that comes in a drop's gap, before annai's try to connect again (250 ms after a first drop), is sent on the connection that comes, and not put back to wait as one that went in
-// before the drop is: put back too, it was said twice. The gap is met in an open session, or as a session that opens for it stops waiting for annai's own voice.
+// An urgent note or watch that comes in a drop's gap, before annai's try to connect again (250 ms after a first drop), waits for the connection that comes and goes in first there, once. The gap is met in an open session, or as a session that opens for it stops waiting for annai's own voice.
 const immediate = (/** @type {any} */ k) => k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
 const URGENT = { kind: 'trigger', urgent: true, text: 'The gate closes in ten minutes.', fallbacks: [{ title: 'Gate', text: 'The gate closes in ten minutes.' }] };
 /** A session that listens drops, and this comes as annai has seen it, in the same moment. @param {any} k @param {(k: any) => void} comes */
 async function dropsListening(k, comes) {
   k.agent.tap();
   await until(() => k.agent.live.listening, 10_000);
-  const seen = k.sessions.at(-1).closed.then(() => comes(k)); // after LiveKoe's own, asked for first
+  const seen = k.sessions.at(-1).closed.then(() => { comes(k); }); // after LiveKoe's own, asked for first; what it gives ends only once it is in the next session
   k.server.close(1001, 'Connection lost.');
   await seen;
 }
@@ -703,7 +702,7 @@ for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string]
   }
 }
 
-// The reconnect puts back only what was in flight as the link dropped: an earlier note here, which the urgent one replaces, so the urgent one is not put back.
+// An earlier note was in flight as the link dropped, and the urgent one replaces it.
 test("Kokoro's immediate note comes in the gap of a link drop that left an earlier note of hers unanswered: it goes in once, and is said once", async () => {
   const k = await liveKit([{ silent: true }, TOLD], { agent: { secondMs: 1000 } });
   try {
@@ -957,8 +956,8 @@ test('a drop, a line typed while the session connects again and her lookup ended
   }
 });
 
-// Today's spend reached (Spend per day) closes the session with the budget card, and a lookup of hers that runs then answers nobody, as when Koe leaves Live: no held answer opens a session
-// that would show the card again at every return, and the next session, once the traveller has raised the cap, starts fresh.
+// Today's spend reached (Spend per day) closes the session with the budget card, and a lookup of hers that runs then answers nobody, as when Koe leaves Live: nothing opens a session that would
+// show the card again at every return, and the next session, once the traveller has raised the cap, starts fresh.
 const textIn = (/** @type {number} */ n) => ({ promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
 const BUDGET = "Shiori stopped: today's budget is spent";
 test("today's spend is reached as her lookup for a typed line runs: the budget card shows once, not again as it ends or at a return; her lookup is not stopped", async () => {
