@@ -176,7 +176,7 @@ export default function (test, assert) {
     assert.equal(latest.firstElementChild, drawn, 'the card stays as it was drawn');
     assert.ok(String(latest.textContent).indexOf('Lunch near the pier') < String(latest.textContent).indexOf('Soba or tempura?'), `her words go under the card: ${latest.textContent}`);
     await tell(theirs('la la la', { dismissed: true })); // the radio is no line of theirs
-    await tell(wake('note', { half: 'koe' })); // no wake of annai's
+    await tell(wake('note', { half: 'kokoro' })); // no wake of annai's: what Koe's note or the Koe-down wake starts in her
     await tell(wake('trigger', { half: 'koe' })); // Koe's of a trigger may come after the card it brought
     await tell(wake('trigger', { meanwhile: true })); // one that joins a turn starts none
     await said('Both are open.');
@@ -211,19 +211,23 @@ export default function (test, assert) {
 
   test('Driving opened shows what a screen open all along shows: the card with her words under it, until the user spoke once she had said something, a reminder or a wake annai started', async () => {
     const [A, B] = [cardOf('Soba Midori', 'w-3'), cardOf('Tempura Aoi', 'w-3')];
-    for (const [log, cards] of /** @type {[any[], string[]][]} */ ([
-      [[LUNCH, words('Tempura it is.')], ['Lunch near the pier']],
-      [[LUNCH, theirs('The second one.'), theirs('la la la', { dismissed: true }), words('Tempura it is.')], ['Lunch near the pier']], // as the card comes
-      [[LUNCH, words('Which one?'), theirs('The second one.'), words('Tempura it is.')], []],
-      [[LUNCH, words('Which one?'), typed, words('Tempura it is.')], []],
-      [[LUNCH, words('Which one?'), DUE, words('Tempura it is.')], []],
-      [[LUNCH, wake(), words('Tempura it is.')], []],
-      [[LUNCH, wake('trigger', { half: 'koe' }), words('Tempura it is.')], ['Lunch near the pier']],
-      [[A, B, words('Tempura it is.')], ['Soba Midori', 'Tempura Aoi']],
-      [[LUNCH, words('Tempura it is.'), theirs('Thanks.')], ['Lunch near the pier']], // nothing of hers since: it stays
-      [[LUNCH, theirs('The second one.')], ['Lunch near the pier']],
+    // cards: what stands as it opens; then: what her next words, told once it is open, go under.
+    for (const [log, cards, then] of /** @type {[any[], string[], string[]][]} */ ([
+      [[LUNCH, words('Tempura it is.')], ['Lunch near the pier'], ['Lunch near the pier']],
+      [[LUNCH, theirs('The second one.'), theirs('la la la', { dismissed: true }), words('Tempura it is.')], ['Lunch near the pier'], ['Lunch near the pier']], // as the card comes
+      [[LUNCH, words('Which one?'), theirs('The second one.'), words('Tempura it is.')], [], []],
+      [[LUNCH, words('Which one?'), typed, words('Tempura it is.')], [], []],
+      [[LUNCH, words('Which one?'), DUE, words('Tempura it is.')], [], []],
+      [[LUNCH, wake(), words('Tempura it is.')], [], []],
+      [[LUNCH, wake('trigger', { half: 'koe' }), words('Tempura it is.')], ['Lunch near the pier'], ['Lunch near the pier']],
+      [[A, B, words('Tempura it is.')], ['Soba Midori', 'Tempura Aoi'], ['Soba Midori', 'Tempura Aoi']],
+      [[LUNCH, words('Tempura it is.'), theirs('Thanks.')], ['Lunch near the pier'], []], // nothing of hers since: it stays until she speaks
+      [[LUNCH, words('Which one?'), theirs('The second one.')], ['Lunch near the pier'], []],
+      [[LUNCH, words('Which one?'), typed], ['Lunch near the pier'], []],
+      [[LUNCH, words('Which one?'), wake()], ['Lunch near the pier'], []],
+      [[LUNCH, theirs('The second one.')], ['Lunch near the pier'], ['Lunch near the pier']],
     ])) {
-      const { ctx, store, trip, release } = await kit();
+      const { ctx, agent, store, trip, release } = await kit();
       release();
       for (const e of log) await record(store, trip, e);
       const screen = await renderDrive(ctx);
@@ -232,8 +236,27 @@ export default function (test, assert) {
       const said = [...log].reverse().find((e) => e.type === 'out.speak')?.texts[0][1];
       await until(() => latest.children.length === cards.length + (said ? 1 : 0), `${cards.length} cards${said ? ' and her words' : ''}; it shows "${latest.textContent}"`);
       assert.deepEqual([...latest.children].map((c) => [...cards, said].find((x) => x && c.textContent?.includes(x))), [...cards, ...(said ? [said] : [])], String(latest.textContent));
+      const next = 'Here you are.';
+      agent.emit(await record(store, trip, words(next)));
+      await until(() => (latest.textContent ?? '').includes(next), `"${next}" shown after ${log.at(-1).type}`);
+      assert.deepEqual([...latest.children].map((c) => [...then, next].find((x) => c.textContent?.includes(x))), [...then, next], `after ${log.map((e) => e.type).join(', ')}: ${latest.textContent}`);
       screen.remove();
     }
+  });
+
+  test('a card written while Driving reads the log, with a line of the user\'s after it, is the one that stands', async () => {
+    const { ctx, agent, store, trip, read, release } = await kit();
+    await record(store, trip, LUNCH);
+    const drawing = renderDrive(ctx);
+    await read;
+    for (const e of [cardOf('Udon Kazane', 'w-4'), theirs('Hm.')]) agent.emit(await record(store, trip, e));
+    release();
+    const screen = await drawing;
+    document.body.append(screen);
+    const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
+    await until(() => (latest.textContent ?? '').includes('Udon Kazane'), `the newer card shown; it shows "${latest.textContent}"`);
+    assert.equal(latest.children.length, 1, String(latest.textContent));
+    screen.remove();
   });
 
   test('Driving left, it stops listening at the next card, and draws nothing more', async () => {

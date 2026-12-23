@@ -21,11 +21,11 @@ const CARDS = ['out.show', 'out.speak', 'reminder'];
 const ENDS = ['msg.user', 'heard', 'wake'];
 
 /**
- * @typedef {{ cards: any[], said: boolean, shown: any[] }} Latest  cards: her last turn's, which her words go under (with voice on she says a word about them once they are
- *   up); said: she has said something since the newest of them; shown: the entries drawn
+ * @typedef {{ cards: any[], shown: any[] }} Latest  cards: her last turn's, which her words go under (with voice on she says a word about them once they are
+ *   up); shown: the entries drawn, her words last once she has said something since the newest of the cards
  */
 /** @type {Latest} */
-const NOTHING = { cards: [], said: false, shown: [] };
+const NOTHING = { cards: [], shown: [] };
 
 /**
  * What Driving shows, after one more entry. Her cards stand, her latest words under them, until a newer card, a reminder, a wake annai started by itself, or a line of the
@@ -35,12 +35,12 @@ const NOTHING = { cards: [], said: false, shown: [] };
 function after(was, e) {
   if (e.type === 'out.show') {
     const cards = e.data?.wake && e.data.wake === was.cards[0]?.data?.wake ? [...was.cards, e] : [e];
-    return { cards, said: false, shown: cards };
+    return { cards, shown: cards };
   }
-  if (e.type === 'out.speak') return { cards: was.cards, said: true, shown: [...was.cards, e] };
-  if (e.type === 'reminder') return { cards: [], said: false, shown: [e] };
+  if (e.type === 'out.speak') return { cards: was.cards, shown: [...was.cards, e] };
+  if (e.type === 'reminder') return { cards: [], shown: [e] };
   // A turn's own first wake, and Kokoro's: Koe's of the same thing is written once she is free, which may be after the card it brought.
-  const ends = e.type === 'wake' ? !e.data?.meanwhile && e.data?.half !== 'koe' && annais((e.data?.reasons ?? []).map((/** @type {any} */ r) => r.kind)) : talks(e) && was.said;
+  const ends = e.type === 'wake' ? !e.data?.meanwhile && e.data?.half !== 'koe' && annais((e.data?.reasons ?? []).map((/** @type {any} */ r) => r.kind)) : talks(e) && was.shown.at(-1)?.type === 'out.speak';
   return ends ? { ...was, cards: [] } : was; // what is on the screen stays until the next thing of hers
 }
 
@@ -243,7 +243,9 @@ export async function renderDrive(ctx) {
     const [last] = await newest({ types: CARDS, limit: 1 });
     // What stood before it: past 20 entries (a drive's radio, let pass, between a card and her word) her words show alone.
     const before = last ? await newest({ types: [...CARDS, ...ENDS], before: last.seq, limit: 20 }) : [];
-    for (const e of [...before.reverse(), ...(last ? [last] : []), ...early]) take(e);
+    // And what came after it: a line or a wake that ends it, and a card written while the log was read.
+    const since = last ? await newest({ types: [...CARDS, ...ENDS], after: last.seq }) : [];
+    for (const e of [...before.reverse(), ...(last ? [last] : []), ...since.reverse(), ...early]) take(e);
     early = null;
     await drawLatest();
   } catch (e) {
