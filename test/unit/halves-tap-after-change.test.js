@@ -4,20 +4,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, soon, sleep } from './koe-live-kit.js';
+import { createTrip } from '../../src/core/scopes.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 
 const koe = { type: { rules: [{ match: '.', reply: sleep }] } };
 
-/** Every read of the model lists waits from now on, so the moment before the way is asked again lasts as long as a test needs, on any machine. @param {any} k */
-const holdLists = (k) => {
+/**
+ * Every re-ask of Koe's way waits from now on, at its read of the model lists, so the moment before it is answered lasts as long as a test needs, on
+ * any machine. Every other read goes on, so a turn under way can end. @param {any} k
+ */
+const holdAsk = (k) => {
   const read = k.llm.config;
   /** @type {() => void} */
   let open = () => {};
   const held = new Promise((r) => { open = () => r(undefined); });
-  const holding = { reads: 0, go: () => { k.llm.config = read; open(); } };
+  const holding = { asks: 0, go: () => { k.llm.config = read; open(); } };
   k.llm.config = async (/** @type {any[]} */ ...a) => {
-    holding.reads++;
-    await held;
+    if (/ #refresh /.test(String(new Error().stack))) {
+      holding.asks++;
+      await held;
+    }
     return read.apply(k.llm, a);
   };
   return holding;
@@ -35,7 +41,7 @@ test('voice goes on (the chip, Settings, a drive) and Shiori is tapped before th
   const k = await liveKit([], { koe, voice: { mode: 'off' } });
   try {
     assert.deepEqual([k.voice.on, k.agent.koeState], [false, 'text']);
-    const lists = holdLists(k);
+    const ask = holdAsk(k);
     await k.voice.choose('on');
     assert.deepEqual([k.voice.on, k.agent.koeState], [true, 'text'], 'the way is still the one before');
     k.voice.soundStopped(); // so that an unlock shows
@@ -43,7 +49,7 @@ test('voice goes on (the chip, Settings, a drive) and Shiori is tapped before th
     assert.equal(k.agent.tap(), 'listening');
     assert.ok(k.platform.log.slice(before).some((/** @type {string} */ l) => l.startsWith('unlock')), 'unlocked before the tap returned');
     assert.equal(k.agent.tap(), 'listening');
-    lists.go();
+    ask.go();
     await listensLive(k);
   } finally {
     await k.done();
@@ -97,11 +103,11 @@ test("the live model's rest ends and Shiori is tapped before the way is asked ag
     k.llm.bench.bench('m-live', 300);
     assert.equal(await k.agent.split(), true);
     assert.equal(k.agent.koeState, 'text');
-    const lists = holdLists(k);
-    await soon(async () => lists.reads > 0, 5000); // the rest's end asks again, and waits for the lists
+    const ask = holdAsk(k);
+    await soon(async () => ask.asks > 0, 5000); // the rest's end asks again, and waits for the lists
     assert.equal(k.agent.koeState, 'text');
     assert.equal(k.agent.tap(), 'listening');
-    lists.go();
+    ask.go();
     await listensLive(k);
   } finally {
     await k.done();
@@ -127,11 +133,11 @@ test('the page comes back after the live model rested while it was away, and Shi
 test("Stop while a tap still waits for the way: nothing opens", async () => {
   const k = await liveKit([], { koe, voice: { mode: 'off' } });
   try {
-    const lists = holdLists(k);
+    const ask = holdAsk(k);
     await k.voice.choose('on');
     assert.equal(k.agent.tap(), 'listening');
     k.agent.stop();
-    lists.go();
+    ask.go();
     await idleAtOnce(k);
     assert.equal(k.agent.koeState, 'live');
     assert.deepEqual([k.server.connections().length, micOpens(k)], [0, 0]);
@@ -139,3 +145,44 @@ test("Stop while a tap still waits for the way: nothing opens", async () => {
     await k.done();
   }
 });
+
+test('another conversation opened as the live model\'s rest has just ended, and tapped at once: live', async () => {
+  const k = await liveKit([], { koe });
+  try {
+    k.llm.bench.bench('m-live', 60_000);
+    assert.equal(await k.agent.split(), true);
+    k.llm.bench.clear('m-live');
+    const other = await createTrip(k.ws, { title: 'Kyoto' });
+    const opened = k.agent.open(other);
+    assert.equal(k.agent.koeState, 'text');
+    assert.equal(k.agent.tap(), 'listening');
+    await opened;
+    await listensLive(k);
+  } finally {
+    await k.done();
+  }
+});
+
+// The live model rests, and its rest ends while a half is speaking: that half keeps the voice to its turn's end, where the way is asked once more.
+for (const [who, rests] of /** @type {const} */ ([['Koe · Chat', ['m-live']], ['Kokoro, with Koe down,', ['m-live', 'm-koe']]])) {
+  test(`Live is back while ${who} speaks: a tap at that turn's end goes live`, async () => {
+    const reply = { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'The first stop is Bixby Bridge. The second is Pfeiffer Beach. The third is McWay Falls.' } }, { name: 'sleep', input: {} }] } }] };
+    const k = await liveKit([], { voice: { playMs: 300 }, koe: { type: reply }, kokoro: [reply] });
+    try {
+      await k.voice.unlock();
+      for (const id of rests) k.llm.bench.bench(id, id === 'm-live' ? 250 : 60_000);
+      assert.equal(await k.agent.split(), true);
+      k.agent.send('Where do we stop?');
+      const plays = () => k.platform.log.filter((/** @type {string} */ x) => x.startsWith('play ')).length;
+      await soon(async () => plays() === 3, 5000); // its last sentence: the turn ends after it
+      assert.notEqual(k.agent.koeState, 'live', 'the voice is kept to the turn\'s end');
+      const ask = holdAsk(k);
+      await soon(async () => ask.asks > 0 && !k.agent.talking.turning && !k.agent.kokoro.turning, 5000);
+      assert.equal(k.agent.tap(), 'listening');
+      ask.go();
+      await soon(async () => k.agent.live.listening, 5000);
+    } finally {
+      await k.done();
+    }
+  });
+}
