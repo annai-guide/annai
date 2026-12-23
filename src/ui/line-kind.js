@@ -54,6 +54,7 @@ export function lineKind(e, { names } = {}) {
     if (d.dismissed) return d.source === 'live' ? line('unanswered', '', 'ear', t`heard · she didn't answer`) : line('judged', '', 'ear', t`heard · judged not for her`);
     // The words may come later, or never (a clip kept, not yet written down): the label is true in both.
     if (typeof d.text !== 'string') return line('hearing', '', 'mic', t`spoken · no words yet`);
+    if (d.text === NOT_TRANSCRIBED) return line('spoken', 'blue', 'mic', joined(t`spoken · not written down`, late));
     const words = d.source === 'dictation' ? t`spoken · phone dictation` : d.source === 'live' ? t`spoken · live voice` : t`spoken`;
     return line('spoken', 'blue', 'mic', joined(words, late));
   }

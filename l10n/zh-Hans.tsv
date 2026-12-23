@@ -1337,24 +1337,24 @@ jsl5hz	ok	tapped	点选	src/ui/line-kind.js:47
 1ec2jy4	ok	heard · she didn't answer	听到的话 · 她没有回答	src/ui/line-kind.js:54	
 1u1gp6u	ok	heard · judged not for her	听到的话 · 判断不是对她说的	src/ui/line-kind.js:54	
 xsou0a	ok	spoken · no words yet	语音 · 尚未转成文字	src/ui/line-kind.js:56	
-1fa3yuu	ok	spoken · live voice	语音 · 实时语音	src/ui/line-kind.js:57	
-1ghff07	ok	spoken · phone dictation	语音 · 手机语音输入	src/ui/line-kind.js:57	
-1xwq37m	ok	Koe · live · {0}	Koe · 实时 · {0}	src/ui/line-kind.js:63	{0} = model
-9fmy4t	ok	Koe · live	Koe · 实时	src/ui/line-kind.js:63	
-3ig4tx	ok	Koe · said aloud	Koe · 已朗读	src/ui/line-kind.js:64	
-y7y6ka	ok	Koe · said aloud · {0}	Koe · 已朗读 · {0}	src/ui/line-kind.js:64	{0} = model
-1q4d8o0	ok	Koe · text	Koe · 文字	src/ui/line-kind.js:65	
-jd5wod	ok	Koe · text · {0}	Koe · 文字 · {0}	src/ui/line-kind.js:65	{0} = model
-1fv2jmd	ok	Kokoro directly · {0}	Kokoro 直接回答 · {0}	src/ui/line-kind.js:66	{0} = model
-p9cdy0	ok	Kokoro directly	Kokoro 直接回答	src/ui/line-kind.js:66	
-139mu54	ok	said aloud · {0}	已朗读 · {0}	src/ui/line-kind.js:68	{0} = model
-u35e3n	ok	said aloud	已朗读	src/ui/line-kind.js:68	Note: the mark on a line of hers that was said aloud.
-eivwvh	ok	Kokoro's words · shown	Kokoro 的话 · 已显示	src/ui/line-kind.js:72	
-r9j2ry	ok	Kokoro's words · said aloud	Kokoro 的话 · 已朗读	src/ui/line-kind.js:72	
-175zvga	ok	Prepared by Shiori for {0} · shown	Shiori 为“{0}”预先准备的讲解 · 已显示	src/ui/line-kind.js:76	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-phurpb	ok	Prepared by Shiori for {0} · said aloud	Shiori 为“{0}”预先准备的讲解 · 已朗读	src/ui/line-kind.js:76	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-1nbcw78	ok	annai · shown	annai · 已显示	src/ui/line-kind.js:78	
-1t160od	ok	annai · said aloud	annai · 已朗读	src/ui/line-kind.js:78	
+1fa3yuu	ok	spoken · live voice	语音 · 实时语音	src/ui/line-kind.js:58	
+1ghff07	ok	spoken · phone dictation	语音 · 手机语音输入	src/ui/line-kind.js:58	
+1xwq37m	ok	Koe · live · {0}	Koe · 实时 · {0}	src/ui/line-kind.js:64	{0} = model
+9fmy4t	ok	Koe · live	Koe · 实时	src/ui/line-kind.js:64	
+3ig4tx	ok	Koe · said aloud	Koe · 已朗读	src/ui/line-kind.js:65	
+y7y6ka	ok	Koe · said aloud · {0}	Koe · 已朗读 · {0}	src/ui/line-kind.js:65	{0} = model
+1q4d8o0	ok	Koe · text	Koe · 文字	src/ui/line-kind.js:66	
+jd5wod	ok	Koe · text · {0}	Koe · 文字 · {0}	src/ui/line-kind.js:66	{0} = model
+1fv2jmd	ok	Kokoro directly · {0}	Kokoro 直接回答 · {0}	src/ui/line-kind.js:67	{0} = model
+p9cdy0	ok	Kokoro directly	Kokoro 直接回答	src/ui/line-kind.js:67	
+139mu54	ok	said aloud · {0}	已朗读 · {0}	src/ui/line-kind.js:69	{0} = model
+u35e3n	ok	said aloud	已朗读	src/ui/line-kind.js:69	Note: the mark on a line of hers that was said aloud.
+eivwvh	ok	Kokoro's words · shown	Kokoro 的话 · 已显示	src/ui/line-kind.js:73	
+r9j2ry	ok	Kokoro's words · said aloud	Kokoro 的话 · 已朗读	src/ui/line-kind.js:73	
+175zvga	ok	Prepared by Shiori for {0} · shown	Shiori 为“{0}”预先准备的讲解 · 已显示	src/ui/line-kind.js:77	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+phurpb	ok	Prepared by Shiori for {0} · said aloud	Shiori 为“{0}”预先准备的讲解 · 已朗读	src/ui/line-kind.js:77	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+1nbcw78	ok	annai · shown	annai · 已显示	src/ui/line-kind.js:79	
+1t160od	ok	annai · said aloud	annai · 已朗读	src/ui/line-kind.js:79	
 15kmah9	ok	Simulation · moving fast	模拟 · 快速移动中	src/ui/live-chip.js:20	
 17gqu8c	ok	Simulation · stopped	模拟 · 已停下	src/ui/live-chip.js:20	
 he6p5i	ok	Simulation · walking	模拟 · 步行中	src/ui/live-chip.js:20	

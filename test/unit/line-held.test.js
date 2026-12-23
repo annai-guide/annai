@@ -789,12 +789,15 @@ test('another conversation opened while the files are kept: the message is writt
   assert.equal((await eventsIn(k, ['msg.user'])).length, 1, 'once');
 });
 
-test('a hand-over that fails before its words are passed on lets go of the copy: they are back in the box', async (t) => {
+test('a hand-over whose kept file can\'t be read holds nothing, and keeps no new file: the words are the box\'s again', async (t) => {
   useClock(t);
   const k = await kit(ONE);
+  const filed = async () => (await k.ws.list(k.trip, '/files/')).map((/** @type {any} */ f) => f.path);
+  const before = await filed();
   const store = { ...k.store, tx: (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (stores[0] === 'files' ? Promise.reject(new Error('The store failed.')) : k.store.tx(stores, mode, fn)) };
-  await assert.rejects(handOver(boxOf(k, { store }), 'And this?', [{ scope: k.trip, path: '/files/p.webp' }]), /The store failed/);
+  await assert.rejects(handOver(boxOf(k, { store }), 'And this?', [NOTE(), { scope: k.trip, path: '/files/p.webp' }]), /The store failed/);
   await pause();
+  assert.deepEqual(await filed(), before);
   assert.deepEqual(await heldIn(k), []);
   await nextPage(k);
   assert.equal((await eventsIn(k, ['msg.user'])).length, 0);
@@ -1162,6 +1165,40 @@ test('the Try again on the card of a turn that said nothing says when the line w
   card.actions[0].run();
   await idleAtOnce(k, 1e6);
   assert.ok(tried(k.asked).endsWith(`sent at ${dueWords(isoInZone(line.ts, 'UTC'))}.`), tried(k.asked));
+});
+
+test('the Try again on the card of a conversation that is no longer open says no time of the open one\'s line; opened again, that one says its own', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, { reply: () => ({ calls: [S] }) });
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q2 Remind me in 20 minutes?', { typed: true });
+  await idleAtOnce(k, 1e6);
+  const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+  const [line] = await eventsIn(k, ['msg.user']);
+  await pause(HOURS);
+  await k.agent.open(kyoto);
+  k.at.reply = offline;
+  k.agent.send('Q3 Another?', { typed: true });
+  await idleAtOnce(k, 1e6);
+  await pause(HOURS);
+  card.actions[0].run();
+  await idleAtOnce(k, 1e6);
+  const again = (await eventsIn(k, ['wake'])).flatMap((e) => e.data.reasons).filter((/** @type {any} */ r) => /Try again/.test(r.text));
+  assert.deepEqual(again.map((/** @type {any} */ r) => r.text), ['the user tapped Try again: answer their last message']);
+  k.at.reply = () => null;
+  k.asked.length = 0;
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.equal(SENT.exec(restart(k))?.[1], dueWords(isoInZone(line.ts, 'UTC')), restart(k));
+});
+
+test('a line held by the annai before this, whose record has no time of its own, is late by when it was written', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, WAITING);
+  const { record } = await import('../../src/core/agent/log.js');
+  const old = await record(k.store, k.trip, { type: 'msg.held', actor: 'user', data: { line: 'l-old', page: 'p-old', typed: true }, texts: [['text', 'Q2 Remind me in 20 minutes?']], now: Date.now() });
+  await openedLater(k, HOURS);
+  assert.equal((await eventsIn(k, ['msg.user']))[0].data.sent, isoInZone(old.ts, 'UTC'));
 });
 
 /** The set-ups for what is said aloud: phone dictation gives its words at once. */

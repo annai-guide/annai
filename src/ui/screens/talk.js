@@ -509,7 +509,7 @@ export async function renderTalk(ctx, route) {
       const l = unheard.get(d.of);
       if (l) {
         l.data = { ...l.data, text: String(d.text ?? '') };
-        heardAs(l.words, l.data.text);
+        heardAs(l.words, l.data.text === NOT_TRANSCRIBED ? '…' : l.data.text);
         drawHeard(l);
         hearSoon(d.of, l);
       }

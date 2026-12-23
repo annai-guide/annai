@@ -2471,6 +2471,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
+### With Koe · Live, a line written late doesn't say when it was sent
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Live, they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent: the 20 minutes count from then, and the chat's label has no time. The last lines a fresh live session is told of have no times either. With Koe · Classic and one Shiori a late line says when it was sent.
+- **Why:** `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. The fix: they take the line's `sent` as every other road does (`#sentLate`).
+- **Revisit when:** the next version, once that work is in.
+
 ### The words of a recording are lost when the phone closes annai before her step ends
 - **Kind:** deferred.
 - **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends. When annai opens again the chat has their line with no words ("…", "spoken · not written down"), and Shiori says she couldn't make it out and that typing works: they are told, but what they said is gone, and they say it again. Only where annai records them for a model to hear ("Send audio to the model", or a transcription model, first in Settings → Models → Speech in). With phone dictation the words are kept at once and answered at the next start.

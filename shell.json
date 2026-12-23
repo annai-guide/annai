@@ -1,5 +1,5 @@
 {
-  "build": "e2853587b4cc",
+  "build": "f01978cfec9d",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -31,7 +31,7 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "01362a385ec9",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "4b4b0765ea50",
+    "/src/core/after/journey.js": "b9c455971f63",
     "/src/core/after/recap.js": "c54de6be4717",
     "/src/core/after/replay.js": "e912798dba8f",
     "/src/core/after/route.js": "537357825ed0",
@@ -228,7 +228,7 @@
     "/src/ui/install.js": "5890fbdf8367",
     "/src/ui/keep-rows.js": "886adfce1df0",
     "/src/ui/languages.js": "56c01968dc74",
-    "/src/ui/line-kind.js": "fd732d9a74cc",
+    "/src/ui/line-kind.js": "eb1c03557f52",
     "/src/ui/live-chip.js": "3c7dc207d373",
     "/src/ui/live-help.js": "0ce080ef7d9a",
     "/src/ui/markdown.js": "ca4c9b107e16",
@@ -278,7 +278,7 @@
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
     "/src/ui/screens/sees.js": "6a674fc473ae",
-    "/src/ui/screens/talk.js": "59080c3904b2",
+    "/src/ui/screens/talk.js": "f5f7d2918ba6",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
     "/src/ui/screens/trace.js": "48905518cd0f",
     "/src/ui/screens/trip.js": "728fd7138d2e",

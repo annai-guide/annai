@@ -1337,24 +1337,24 @@ jsl5hz	ok	tapped	タップで選択	src/ui/line-kind.js:47
 1ec2jy4	ok	heard · she didn't answer	聞き取り · 返事なし	src/ui/line-kind.js:54	
 1u1gp6u	ok	heard · judged not for her	聞き取り · 話しかけではないと判断	src/ui/line-kind.js:54	
 xsou0a	ok	spoken · no words yet	音声 · 文字起こし前	src/ui/line-kind.js:56	
-1fa3yuu	ok	spoken · live voice	ライブ音声	src/ui/line-kind.js:57	
-1ghff07	ok	spoken · phone dictation	端末の音声入力	src/ui/line-kind.js:57	
-1xwq37m	ok	Koe · live · {0}	Koe · ライブ · {0}	src/ui/line-kind.js:63	{0} = model
-9fmy4t	ok	Koe · live	Koe · ライブ	src/ui/line-kind.js:63	
-3ig4tx	ok	Koe · said aloud	Koe · 読み上げ	src/ui/line-kind.js:64	
-y7y6ka	ok	Koe · said aloud · {0}	Koe · 読み上げ · {0}	src/ui/line-kind.js:64	{0} = model
-1q4d8o0	ok	Koe · text	Koe · テキスト	src/ui/line-kind.js:65	
-jd5wod	ok	Koe · text · {0}	Koe · テキスト · {0}	src/ui/line-kind.js:65	{0} = model
-1fv2jmd	ok	Kokoro directly · {0}	Kokoroから直接 · {0}	src/ui/line-kind.js:66	{0} = model
-p9cdy0	ok	Kokoro directly	Kokoroから直接	src/ui/line-kind.js:66	
-139mu54	ok	said aloud · {0}	読み上げ · {0}	src/ui/line-kind.js:68	{0} = model
-u35e3n	ok	said aloud	読み上げ	src/ui/line-kind.js:68	Note: the mark on a line of hers that was said aloud.
-eivwvh	ok	Kokoro's words · shown	Kokoroの言葉 · 表示	src/ui/line-kind.js:72	
-r9j2ry	ok	Kokoro's words · said aloud	Kokoroの言葉 · 読み上げ	src/ui/line-kind.js:72	
-175zvga	ok	Prepared by Shiori for {0} · shown	Shioriが用意した{0}の案内 · 表示	src/ui/line-kind.js:76	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-phurpb	ok	Prepared by Shiori for {0} · said aloud	Shioriが用意した{0}の案内 · 読み上げ	src/ui/line-kind.js:76	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-1nbcw78	ok	annai · shown	annai · 表示	src/ui/line-kind.js:78	
-1t160od	ok	annai · said aloud	annai · 読み上げ	src/ui/line-kind.js:78	
+1fa3yuu	ok	spoken · live voice	ライブ音声	src/ui/line-kind.js:58	
+1ghff07	ok	spoken · phone dictation	端末の音声入力	src/ui/line-kind.js:58	
+1xwq37m	ok	Koe · live · {0}	Koe · ライブ · {0}	src/ui/line-kind.js:64	{0} = model
+9fmy4t	ok	Koe · live	Koe · ライブ	src/ui/line-kind.js:64	
+3ig4tx	ok	Koe · said aloud	Koe · 読み上げ	src/ui/line-kind.js:65	
+y7y6ka	ok	Koe · said aloud · {0}	Koe · 読み上げ · {0}	src/ui/line-kind.js:65	{0} = model
+1q4d8o0	ok	Koe · text	Koe · テキスト	src/ui/line-kind.js:66	
+jd5wod	ok	Koe · text · {0}	Koe · テキスト · {0}	src/ui/line-kind.js:66	{0} = model
+1fv2jmd	ok	Kokoro directly · {0}	Kokoroから直接 · {0}	src/ui/line-kind.js:67	{0} = model
+p9cdy0	ok	Kokoro directly	Kokoroから直接	src/ui/line-kind.js:67	
+139mu54	ok	said aloud · {0}	読み上げ · {0}	src/ui/line-kind.js:69	{0} = model
+u35e3n	ok	said aloud	読み上げ	src/ui/line-kind.js:69	Note: the mark on a line of hers that was said aloud.
+eivwvh	ok	Kokoro's words · shown	Kokoroの言葉 · 表示	src/ui/line-kind.js:73	
+r9j2ry	ok	Kokoro's words · said aloud	Kokoroの言葉 · 読み上げ	src/ui/line-kind.js:73	
+175zvga	ok	Prepared by Shiori for {0} · shown	Shioriが用意した{0}の案内 · 表示	src/ui/line-kind.js:77	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+phurpb	ok	Prepared by Shiori for {0} · said aloud	Shioriが用意した{0}の案内 · 読み上げ	src/ui/line-kind.js:77	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+1nbcw78	ok	annai · shown	annai · 表示	src/ui/line-kind.js:79	
+1t160od	ok	annai · said aloud	annai · 読み上げ	src/ui/line-kind.js:79	
 15kmah9	ok	Simulation · moving fast	シミュレーション · 高速で移動中	src/ui/live-chip.js:20	
 17gqu8c	ok	Simulation · stopped	シミュレーション · 静止中	src/ui/live-chip.js:20	
 he6p5i	ok	Simulation · walking	シミュレーション · 歩行中	src/ui/live-chip.js:20	
