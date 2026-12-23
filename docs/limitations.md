@@ -1076,6 +1076,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai says nothing to Koe about the running lookup as their line goes in. The plan: a sentence before a typed line while Kokoro's lookup runs or its note still waits to go in (over a lookup of her own a line waits), `[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.` Measured on real Gemini 3.8 Live, 2026-12-21: in 161 runs with it she made up no result and never asked Kokoro the same again. A spoken line can't carry it.
 - **Revisit when:** the next version.
 
+### With Koe · Live, an older typed request can win over a newer spoken one
+- **Kind:** deferred.
+- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. She says so aloud; saying it once more mends it.
+- **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already and acts on it, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
+- **Revisit when:** the next version, with the row on a question looked up by both halves (docs/progress.md): the mend belongs in what Kokoro is told of a line she has already read.
+
+### With Koe · Live, "Just a moment." can be all that a question asked again gets
+- **Kind:** deferred.
+- **What the traveller sees:** they ask something again, Koe says "Just a moment.", and nothing more comes, or half an answer after a lookup (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
+- **Why:** she says that word and then calls `already_told`. Before any word of hers annai answers such a call at once and she goes on; after one it takes the call for a note's, and her word for the answer.
+- **Revisit when:** the next change to the live voice.
+
 ### With Koe · Live, a lookup still running as annai goes away, or as the link drops, answers no session
 - **Kind:** known limitation.
 - **What the traveller sees:** they ask for a lookup aloud and lock the phone (or leave annai) while it runs, or before Koe speaks after it: once they are back nothing tells its answer, and they ask again. A typed line has the page's card. After a dropped link that comes back, their question goes in again, and Koe looks again.
