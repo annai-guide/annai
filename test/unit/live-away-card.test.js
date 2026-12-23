@@ -1,18 +1,18 @@
 // A line the traveller sent into Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over), then the page goes out of view (the
 // phone locked, another app in front) before anything of hers answered it: the session closes there (its microphone never runs unseen), and the line gets the card every other end
-// of a session gives it, "Koe's live voice was interrupted" with "If no answer comes, send your message again.", at that close and once. The page's close puts no line back: nothing says
-// the line again once the page is back, and no later session is sent it as an input (a fresh session's setup lists it with the conversation so far, as it lists every line; a resumed one, which the page's close
-// allows as it keeps the handle, goes on from the provider's own context, which holds it if it went into that session; a line main's silent-session rescue had put back goes in once back, as on main; main's rescue is untouched)
+// of a session gives it, "Koe's live voice was interrupted" with "If no answer comes, send your message again.", at that close and once. The page's close lets go of every line of theirs: nothing says
+// one again once the page is back, and no later session is sent one as an input (the next session's setup lists it with the conversation so far, as it lists every line)
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
-// live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
-// of hers answers a wait (#answers: her real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
-// then gives the card while it runs and until her words after it, or 8 s of none (#tools, #due.more), and a count (#coming) covers a line still on its way in, which any close ends. A line a
+// live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). What says so is the line's own entry (live.js #notes): she has begun on it where a reply
+// of hers answers a wait (#answers: her real words, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; "Let me check" and its lookup are no beginning, so the card comes while
+// the lookup runs and until her words after it, or 8 s of none where no tap stopped her, and a set (#coming) covers a line still on its way in, which any close ends. A line a
 // close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, tone, texts, soon, got, say } from './koe-live-kit.js';
+import { silences } from './live-flight-kit.js';
 
 /** Lets the promise chains a close started run to their end, so a no-microphone check reads a settled state (a chain of setImmediate turns, longer than the chains are). */
 const flush = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
@@ -43,9 +43,12 @@ async function kit(turns, o) {
   };
   return k;
 }
-/** What the traveller is shown, after checking that it is all LiveKoe raised: no card hidden as a repeat, none raised and not shown. @param {any} k */
+/**
+ * What the traveller is shown, after checking that it is all LiveKoe raised: no card hidden as a repeat, none raised and not shown. Kokoro's own toast for work another conversation's
+ * opening cut (loop.js #paused) is left out: on a slow host her turn on the line still runs then, and the toast is true. @param {any} k
+ */
 function cards(k) {
-  const shown = notes(k);
+  const shown = notes(k).filter(([title]) => !title.startsWith('Shiori was in the middle of something'));
   assert.deepEqual(k.own, shown, 'the cards LiveKoe raised are the ones shown, each once');
   return shown;
 }
@@ -198,10 +201,10 @@ test("the page out of view and back within a moment, while the line's own open s
     let release = () => {};
     const gate = new Promise((r) => { release = () => r(undefined); });
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate;
-      return real();
+      return real(...a);
     };
     k.agent.send(LINE);
     await until(() => calls === 1, 5000);
@@ -381,10 +384,10 @@ test("a line sent on an open the Stop let go, a conversation switch, then a seco
     const live = /** @type {any} */ (k.agent.live);
     const real = live.c.setup;
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate; // the tap's open reads its setup until the test lets it
-      return real();
+      return real(...a);
     };
     const sends = watchSends(k);
     k.agent.tap();
@@ -425,10 +428,10 @@ test("a line's open let go by the Stop, a conversation switch, the page out of v
     const live = /** @type {any} */ (k.agent.live);
     const real = live.c.setup;
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate; // the tap's open reads its setup until the test lets it
-      return real();
+      return real(...a);
     };
     const sends = watchSends(k);
     k.agent.tap();
@@ -491,7 +494,7 @@ test("a silent session's fresh one still connecting as the page goes: the card",
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one, the page out of view before anything of hers: the card once, and what the rescue had put back to wait goes in once back as on main (the first line, with a note of Kokoro's and a wake)", async () => {
+test("a silent session's first line goes into the fresh one again, a second waits behind it, and the page goes out of view before anything of hers: one card for both, and once back neither goes in (a note of Kokoro's and a wake do)", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, LATE, NEXT, NEXT], { server: { holdSetup: h.holdSetup } });
   try {
@@ -502,12 +505,12 @@ test("a silent session's rescue put the first line back behind a second one, the
     await until(() => k.server.connections().length === 2, 15_000); // silent: the fresh session of the rescue connects, held
     k.agent.send(LINE2);
     await until(() => sends.length === 2, 5000);
-    await sends[1]; // the second line waits for that session, as the input now
+    await sends[1]; // the second line waits for that session too, behind the first
     h.release();
-    await until(() => sent(k, LINE2) === 1, 5000);
-    await wait(SLACK_MS); // the rescue puts the first line back in the microtasks that follow the fresh session's connect
+    await until(() => sent(k) === 2, 5000);
+    await wait(SLACK_MS);
     assert.deepEqual(cards(k), []);
-    assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, 'a note of Kokoro\'s waits behind the second line\'s answer, in a session open');
+    assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, 'a note of Kokoro\'s waits behind her answer, in a session open');
     assert.equal(await k.agent.live.wake({ kind: 'trigger', text: 'The museum closes at five.' }), true, 'so does a wake');
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
@@ -515,8 +518,7 @@ test("a silent session's rescue put the first line back behind a second one, the
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000);
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, "the first line goes in once more, from the rescue's put-back");
-    assert.equal(sent(k, LINE2), 1, 'the second, which the card was for, is not said again');
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 0], 'neither, which the card was for, is sent by annai itself');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
     assert.equal(texts(k).filter((t) => t.includes('closes at five')).length, 1, 'and so does the wake');
     assert.deepEqual(cards(k), CARD, 'and still one card');
@@ -526,7 +528,7 @@ test("a silent session's rescue put the first line back behind a second one, the
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one whose answer had begun when the page went: no card, and the first line goes in once back as on main, with a note of Kokoro's (a pin)", async () => {
+test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: the card, for the second, and once back only a note of Kokoro's goes in", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1, server: { holdSetup: h.holdSetup } });
   try {
@@ -543,21 +545,20 @@ test("a silent session's rescue put the first line back behind a second one whos
     assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, "a note of Kokoro's waits behind her answer");
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards(k), [], 'her answer had begun');
+    assert.deepEqual(cards(k), CARD, 'nothing answered the second');
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000); // what waited goes in once back, in one turn: the first line would be in it
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, "the first line goes in once more, from the rescue's put-back: never left with neither a card nor an answer");
-    assert.equal(sent(k, LINE2), 1);
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 0], 'neither is sent by annai itself');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
-    assert.deepEqual(cards(k), []);
+    assert.deepEqual(cards(k), CARD, 'and still one card');
   } finally {
     h.release();
     await end(k);
   }
 });
 
-test("a silent session's rescue put the first line back behind a second one, her answer to the second came, and the first goes in again in view: the page out of view before her answer to it gives no card, and nothing says it a third time (main's rescue, untouched: a leftover) (a pin)", async () => {
+test("a silent session's first line is answered by the fresh one, the second goes in after it, and the page goes out of view before her answer to that: the card, once, and nothing says it again", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, NEXT, LATE, NEXT], { server: { holdSetup: h.holdSetup } });
   try {
@@ -570,18 +571,18 @@ test("a silent session's rescue put the first line back behind a second one, her
     await until(() => sends.length === 2, 5000);
     await sends[1];
     h.release();
-    await soon(async () => sent(k) === 2, 8000); // the first line goes in again once her answer to the second is over
-    assert.equal(sent(k, LINE2), 1);
+    await soon(async () => sent(k, LINE2) === 1, 8000); // the second line goes in once her answer to the first is over
+    assert.equal(sent(k), 2);
     assert.deepEqual(cards(k), [], 'none before the page goes');
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards(k), [], "no card: nothing marks a line the rescue sends again");
+    assert.deepEqual(cards(k), CARD, 'she has not answered the second');
     hidden(k, false);
     await wait(SETTLE_MS);
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, 'the first line is not said a third time');
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 1], 'nothing is said again');
     assert.equal(k.server.connections().length, 2, 'no session opens for it');
-    assert.deepEqual(cards(k), []);
+    assert.deepEqual(cards(k), CARD, 'and still one card');
   } finally {
     h.release();
     await end(k);
@@ -857,7 +858,7 @@ function calls(k, hold = false) {
 }
 
 // Her instructions ask for a word or two aloud before every call but already_told and sleep (instructions.js KOE_LIVE), so this is the commonest shape of a lookup.
-test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card, and a call still running is answered in the session that comes back', async () => {
+test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card, and the answer of a call still running goes nowhere', async () => {
   for (const running of [false, true]) {
     const k = await kit([SAID_FIRST, LATE, NEXT]);
     const c = calls(k, running);
@@ -872,12 +873,9 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
       c.release();
       if (running) {
         await until(() => c.done === 1, 5000);
-        hidden(k, false); // back in view, before any tap: the session the page opens for her answer takes it
-        await soon(async () => got(k, 'toolResponse').length >= 1, 10_000);
-        await wait(SETTLE_MS);
-        assert.equal(got(k, 'toolResponse').length, 1, 'its answer went into the session that came back, once');
       }
       await backAndTap(k, 1);
+      assert.equal(got(k, 'toolResponse').length, running ? 0 : 1, 'nothing of the call into a later session');
       assert.deepEqual(cards(k), CARD, 'one card');
     } finally {
       c.release();
@@ -886,15 +884,13 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
   }
 });
 
-// A lookup still running at the page's close gives the card, with her words before it or without, as on main; where the provider gives a resume handle (Gemini Live) its answer goes into
-// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin). NEXT is the kit's second turn: after a lookup
-// alone it never plays, after "Let me check." (andThen) it is said before the page goes; either way nothing of hers follows the held answer, so that wait runs out. Her answer not yet begun as the page goes is the test above's (LATE).
-for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean][]} */ ([
-  ['a lookup alone, no words before it', LOOKUP, {}, true],
-  ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, true],
-  ['"Let me check." aloud, then a lookup, on OpenAI Realtime (no handle) (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }, false],
+// A lookup still running at the page's close gives the card, with her words before it or without; its answer is never sent. Her answer not yet begun as the page goes is the test above's (LATE).
+for (const [name, first, flavour] of /** @type {[string, any, any][]} */ ([
+  ['a lookup alone, no words before it', LOOKUP, {}],
+  ['"Let me check." aloud, then a lookup', SAID_FIRST, {}],
+  ['"Let me check." aloud, then a lookup, on OpenAI Realtime (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }],
 ])) {
-  test(`${name}, still running as the page goes out of view: the card, and ${held ? 'its answer goes into the session that comes back' : 'its answer is never sent'}`, async () => {
+  test(`${name}, still running as the page goes out of view: the card, and its answer is never sent`, async () => {
     const k = await kit([first, NEXT], flavour);
     const c = calls(k, true);
     try {
@@ -908,13 +904,7 @@ for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean
       await until(() => c.done === 1, 5000);
       hidden(k, false);
       await wait(SETTLE_MS);
-      if (held) {
-        await soon(async () => got(k, 'toolResponse').length >= 1, 10_000);
-        // the wait for her words after it has run out (#silent): it gives no card
-        await soon(async () => (await k.events(['error'])).some((/** @type {any} */ e) => e.data.kind === 'live-silent' && e.data.message.includes("of a tool's answer")), 10_000);
-        await wait(SETTLE_MS);
-        assert.equal(got(k, 'toolResponse').length, 1, 'once');
-      } else assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item?.type === 'function_call_output'), [], 'its answer is never sent');
+      assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.toolResponse || (m.type === 'conversation.item.create' && m.item?.type === 'function_call_output')), []);
       assert.deepEqual(cards(k), CARD, 'and none later');
     } finally {
       c.release();
@@ -922,6 +912,84 @@ for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean
     }
   });
 }
+
+// A tap hushes her; it takes what she has begun on, and a line of theirs she has not stays: it was her talk they stopped, not their question (main gave the card).
+test('a line typed while she talks, then a tap to hush her, then the page out of view before she answers it: the card', async () => {
+  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    await wait(SETTLE_MS);
+    k.agent.send(LINE2);
+    await soon(async () => sent(k, LINE2) === 1, 8000);
+    k.agent.tap();
+    await wait(SLACK_MS);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
+// The silent limit ends the wait and the session is at rest: after a tap the line they typed is unanswered still, and is not let go with the rest.
+test('the same, and no answer comes within the silent limit before the page goes out of view: the card', async () => {
+  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1, agent: { secondMs: 1000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    await wait(SETTLE_MS);
+    k.agent.send(LINE2);
+    await soon(async () => sent(k, LINE2) === 1, 8000);
+    k.agent.tap();
+    await soon(async () => (await silences(k)).length === 1, 15_000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
+test('"Let me check.", the lookup back, then a tap, then the page out of view before her answer: the card', async () => {
+  const k = await kit([SAID_FIRST, LATE], { pace: 1, agent: { secondMs: 1000 } }); // her answer's limit is 8 s, not the test clock's 1 s: a loaded host can't run it out before the page is hidden
+  const c = calls(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await soon(async () => c.done === 1 && (await spoken(k)).includes('Let me check.'), 8000);
+    k.agent.tap();
+    await wait(SLACK_MS);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
+// No provider promises her words come before the call they stand beside: written after it, "Let me check." answered the line, and the lock gave no card.
+test('"Let me check." written after her look-up is done, the page out of view before her answer: the card', async () => {
+  const k = await kit([{ ...SAID_FIRST, andThen: false, audio: tone(1), saidAt: 300 }, LATE], { pace: 1, agent: { secondMs: 1000 } });
+  const c = calls(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await soon(async () => c.done === 1 && got(k, 'toolResponse').length === 1, 8000);
+    await wait(SETTLE_MS); // her words have come, the call long done
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
 
 test('a lookup answered and then nothing of hers for the silent limit, the page out of view after it: no card (the wait for her words after a call has run out, as in view) (a pin)', async () => {
   const k = await kit([LOOKUP, NEXT]);
@@ -941,7 +1009,7 @@ test('a lookup answered and then nothing of hers for the silent limit, the page 
 });
 
 // The design table's row "Silent action call (mark_done), page goes at once": a call that only records (a Self tool) adds no speech, but it is not one of the calls that answer silently (SILENT), so it
-// is a call like a lookup: her words after it are due, and the page's close within that wait gives the card (the same card as for a lookup, until her words after it or 8 s of none).
+// is a call like a lookup: her words after it are due, and the page's close within that wait gives the card (the same card as for a lookup, until her words after it, or 8 s of none where no tap stopped her).
 test('a silent action call of hers (mark_done) and no words after it yet, the page out of view at once: the card', async () => {
   const k = await kit([{ tool: { name: 'mark_done', args: { done: 'the museum question' } } }, NEXT]);
   const c = calls(k);

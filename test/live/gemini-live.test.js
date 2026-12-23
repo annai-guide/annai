@@ -36,10 +36,10 @@ const PCM = (/** @type {number} */ rate) => ({ format: /** @type {const} */ ('pc
 const opened = [];
 afterEach(() => { for (const s of opened.splice(0)) s.close(); });
 
-/** A session, with every event kept, and its trace. @param {{ resume?: string, tools?: any[] }} [o] */
+/** A session, with every event kept, and its trace. @param {{ tools?: any[] }} [o] */
 async function session(o = {}) {
   const store = createMemoryStore();
-  const s = openLive({ type: TYPE, endpoint, model, key: KEY, tunables: { ...TYPE.tunables }, setup: { instructions: KOE, context: 'It is 11:40 on Saturday; the user is driving south on Highway 1 near Bixby Bridge.', tools: o.tools ?? [TELL], audioIn: PCM(16000), audioOut: PCM(24000), ...(o.resume ? { resume: o.resume } : {}) }, trace: modelTrace(store, SYS) });
+  const s = openLive({ type: TYPE, endpoint, model, key: KEY, tunables: { ...TYPE.tunables }, setup: { instructions: KOE, context: 'It is 11:40 on Saturday; the user is driving south on Highway 1 near Bixby Bridge.', tools: o.tools ?? [TELL], audioIn: PCM(16000), audioOut: PCM(24000) }, trace: modelTrace(store, SYS) });
   opened.push(s);
   /** @type {any[]} */
   const events = [];
@@ -70,7 +70,6 @@ test('Gemini Live: a typed turn is answered aloud, with its transcript, usage pr
   assert.match(t.said(), /ok/i);
   const usage = t.events.find((e) => e.type === 'usage')?.usage;
   assert.ok(usage?.audioOut > 0, JSON.stringify(usage));
-  assert.ok(t.s.handle, 'a resume handle came');
   t.s.close('done');
   await t.s.closed;
   const all = await t.store.tx(['events'], 'readonly', (x) => x.listEvents(SYS, {}));
@@ -124,7 +123,7 @@ test('Gemini Live: a live question calls tell_kokoro; answered "sent" with SILEN
   t.s.close();
 });
 
-test('Gemini Live: an immediate note cuts Koe off mid-sentence, and the session resumes with its handle', { skip }, async () => {
+test('Gemini Live: an immediate note cuts Koe off mid-sentence', { skip }, async () => {
   const t = await session({ tools: [] }); // a story it tells itself, never one it hands Kokoro
   t.s.text('Tell me the whole history of Bixby Bridge, in detail, slowly.');
   const start = Date.now();
@@ -146,18 +145,7 @@ test('Gemini Live: an immediate note cuts Koe off mid-sentence, and the session 
   console.log(`  then said "${correction.trim()}"`);
   if (process.env.DUMP) console.log(t.events.filter((e) => e.type !== 'audio').map((e) => `${e.type}${e.end ? `:${e.end}` : ''}${e.text ? ` "${e.text}"` : ''}`).join('\n'));
   assert.doesNotMatch(correction, /kokoro|note/i, 'the note is never named');
-  const handle = t.s.handle;
-  assert.ok(handle);
-  t.s.close('drop');
-  await t.s.closed;
-  await new Promise((r) => setTimeout(r, 1500));
-  const r = await session({ resume: handle, tools: [] });
-  r.s.text('In three words: which landmark were we just talking about?');
-  await r.turnAfter(0);
-  console.log(`  resumed; said "${r.said().trim()}"`);
-  if (process.env.DUMP) console.log(r.events.filter((e) => e.type !== 'audio').map((e) => `${e.type}${e.end ? `:${e.end}` : ''}${e.text ? ` "${e.text}"` : ''}`).join('\n'));
-  assert.match(r.said(), /bixby|bridge/i, 'the resumed session remembers');
-  r.s.close();
+  t.s.close();
 });
 
 test("Gemini Live: a realtime model's Test passes against the real model", { skip }, async () => {

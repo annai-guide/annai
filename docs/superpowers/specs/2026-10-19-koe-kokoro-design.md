@@ -136,7 +136,7 @@ In code and the spec they're Koe and Kokoro.
 - **Koe:**
   - talking: `speak` (not on a realtime model, which speaks natively), `show`, `ask`, `wait`;
   - its own `sleep`;
-  - `watch.*` (timers). A live Koe has `watch_list` and `watch_cancel` only: it is told the time once, as its session opens, and a resume keeps that time (up to 2 hours on Gemini Live), so a reminder asked live goes to Kokoro, who sets it from its own now (the user's pick, 2026-11-13: "Live Koe hands off");
+  - `watch.*` (timers). A live Koe has `watch_list` and `watch_cancel` only: it is told the time once, as its session opens, so a reminder asked live goes to Kokoro, who sets it from its own now (the user's pick, 2026-11-13: "Live Koe hands off");
   - the self tools that are light (`recall`; `tune_personality` stays with Kokoro);
   - reads: `list` and `read` on the trip's files, plan and bookings; places and map reads from the offline pack (no network);
   - light changes, meaning a note, a reminder, a small plan tweak. The builder draws the exact line and says why; anything that removes, imports, books, spends money or changes many things belongs to Kokoro;
@@ -148,7 +148,7 @@ In code and the spec they're Koe and Kokoro.
 - **Kokoro's speak, show and ask while Koe works (with voice on, since 2026-12-22):** annai doesn't run them. It turns them into a `tell_koe` append, so nothing is lost, and the tool result says "Koe has this as a note and passes it on; don't send it again." (until 2026-12-01 "Koe is speaking for you; use tell_koe."). A real check saw the same words reach the traveller twice with Live in 5 of 6 runs; the old reply may read as a cue to send them again (a stand-in run with a scripted Kokoro that followed `speak` with a `tell_koe` reproduced that shape: it shows the shape, not that the reply causes it; not shown on a real model, and the new reply has not been run on one yet). This is enforced in code, because instructions alone leak.
 - **When every model in the Koe list in use has failed** (Realtime's fall to Classic first), annai adds a message block, "Koe can't speak right now; talk to the user directly", and lets Kokoro's output tools run. The user still gets an answer, as Shiori answers today. When Koe works again, a block says so.
 - **When Kokoro's models all fail,** Koe tells the user it couldn't check, in plain words, and offers to try again.
-- **A realtime session that drops** (a connection limit, a network change) resumes with its handle. If it can't because the provider refused, Koe goes on with the next model in Realtime, or else Classic (a text model through the speech pipeline), for that turn, and says so only if the user would notice; a link that can't come back rests nothing, and Koe stays live (spec §10.8, "Going on").
+- **A realtime session that drops** (a connection limit, a network change) comes back as a fresh one, once Koe has said to its end what had all arrived of her answer; what had not is cut, and what she still owed is asked again, once. If it can't because the provider refused, Koe goes on with the next model in Realtime, or else Classic (a text model through the speech pipeline), for that turn, and says so only if the user would notice; a link that can't come back rests nothing, and Koe stays live (spec §10.8, "Going on").
 
 ### Triggers and wakes (§6.1)
 - **Kokoro hears all, and wakes on cue** (the user's choice). Every heard sentence, everything Koe says, and every typed message and photo goes into Kokoro's transcript at once.
@@ -173,7 +173,7 @@ In code and the spec they're Koe and Kokoro.
   - a trigger or a note from Kokoro that Koe should say, which opens a session, speaks, then listens.
 
   annai doesn't keep the microphone open between sessions. That way the car's Bluetooth returns to full-quality playback (§10.1).
-- **Long sessions:** they use the provider's resumption (Gemini: resume handles valid for 2 hours; context-window compression on). A new connection after GoAway carries on the same conversation.
+- **Long sessions:** Gemini's context-window compression is on. A new connection, after GoAway, a drop or a pause, is a fresh session told of the conversation's last lines, and carries on the same conversation (until 2026-12-22 one left at rest was resumed with the provider's handle).
 - **Privacy:** while a session is open, audio streams continuously to the provider. The voice chip shows it plainly (e.g. "listening live"), and the Trace records the session's opening, closing and tool calls.
 - **Cost:** realtime usage is recorded per session where the provider reports it, and counts toward Spend per day.
 
@@ -211,7 +211,7 @@ docs/superpowers/specs/2026-10-15-annai-design.md:
 - §15: realtime connections and their keys, and the "listening live" disclosure;
 - §16: the "Kokoro is working" sign, and the conversation view without the halves' exchanges.
 
-docs/plugins.md: the realtime-voice ability, and the protocol contract for a live session (connect, send audio, text and images, receive audio, transcripts and tool calls, resume).
+docs/plugins.md: the realtime-voice ability, and the protocol contract for a live session (connect, send audio, text and images, receive audio, transcripts and tool calls).
 
 ## A spike first, as the first build step
 The user wants this built right after the design is approved, without waiting on them ("let's have it done tonight after design is approved"). So the spike is the builders' first step, not a stop for the user. It runs on desktop browsers and stand-in servers, and against the real Gemini Live API only if a test key is provided (in a root-only file, never in context). Its findings go into the plan's first milestone. The iPhone-only checks become device checks the user runs.

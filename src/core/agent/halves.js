@@ -7,7 +7,7 @@ import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
 import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
-import { LiveKoe, SILENT_S } from '../koe/live.js';
+import { LiveKoe, SAID_WAIT_S, SILENT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
 import { StorageFullError, thrownWords } from '../errors.js';
@@ -57,8 +57,6 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
 export const KOE_REST_MS = 60_000;
-/** The longest a session that wants to open waits for a reminder being said. */
-const SAID_WAIT_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
 /** The user's own wakes, past the budgets. */
 const THEIRS = ['user', 'choice', 'file', 'live'];
@@ -390,7 +388,7 @@ export class Halves {
     this.live = new LiveKoe({
       koe: this.koe, llm: c.llm, voice: c.voice ?? null, store: c.store, nonce: this.nonce,
       model: () => this.#liveId,
-      setup: () => this.#liveSetup(),
+      setup: (goes) => this.#liveSetup(goes),
       held: () => this.#fresh?.held ?? null,
       voiceOut: () => this.#voiceOut(),
       saying: (words) => this.#emit('saying', words),
@@ -687,8 +685,7 @@ export class Halves {
     // Its own model has left the list, or rests. An earlier one coming back from a rest closes nothing: a healthy session is kept, and the next session uses it.
     const leftUs = Boolean(model && model !== this.#liveId && (!cfg.roles[KOE_REALTIME]?.models?.includes(model) || until(model) > Date.now()));
     // One closed with Kokoro's notes waiting for the page lets go of them too (they are handed on).
-    // A drive's end lets Koe's sentence end whole; the user's Off, an audio device gone, or another pathway, closes at once. Voice off, then and at every refresh while it stays off,
-    // keeps her call and its held answer, as the page's close does; with voice on, Koe leaving Live or its model resting lets them go (LiveKoe.close, 'pathway').
+    // A drive's end lets Koe's sentence end whole; the user's Off, an audio device gone, or another pathway, closes at once.
     if ((this.live.state !== 'closed' || this.live.owing) && (!this.#liveId || leftUs || voiceOff)) {
       if (voiceOff && !this.voice?.stopNow) this.live.closeSoon(/* en */ 'voice off');
       else this.live.close(voiceOn ? 'pathway' : /* en */ 'voice off');
@@ -724,14 +721,14 @@ export class Halves {
 
   /**
    * A reminder being said finishes first (a session opening would cut it off, as a session lets go of the speech pipeline): one that
-   * opens waits, at most SAID_WAIT_MS in case the voice never ends. A tap stops it first. @returns {Promise<void> | null}
+   * opens waits, at most SAID_WAIT_S in case the voice never ends. A tap stops it first. @returns {Promise<void> | null}
    */
   #voiceOut() {
     const speaker = this.voice?.speaker;
     if (!speaker?.speaking) return null;
     /** @type {any} */
     let timer;
-    return Promise.race([speaker.quiet(), new Promise((/** @type {(v: void) => void} */ r) => { timer = setTimeout(r, SAID_WAIT_MS); })]).finally(() => clearTimeout(timer));
+    return Promise.race([speaker.quiet(), new Promise((/** @type {(v: void) => void} */ r) => { timer = setTimeout(r, SAID_WAIT_S * 1000); })]).finally(() => clearTimeout(timer));
   }
 
   /** One of Kokoro's instruction blocks: a live session opened, closed or dropped (messages, never its system text or tools). @param {Block} state */
@@ -832,7 +829,7 @@ export class Halves {
 
   /**
    * Kokoro's notes for the user, and wakes with reminders, a live session closed on before Koe passed them on (a close, a drop it didn't come back from,
-   * Koe moving to text), and wakes with none given since it was last at rest (the recap asked aloud, a watch with no reminder: live.js #given): the text Koe owes them as
+   * Koe moving to text), and wakes with no reminder that it had not yet told whole (the recap asked aloud, a watch with no reminder: live.js #notes): the text Koe owes them as
    * its own (§6.8); while Koe stays live with no session, or is down, annai shows them, and the recap is Kokoro's (#backstop). Never one #live
    * still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
    * @param {Wake[]} notes
@@ -865,8 +862,8 @@ export class Halves {
     }, cut ? this.#gone : undefined);
   }
 
-  /** A live session's setup: Koe's live instructions and Shiori's personality; the conversation's last lines, the now block and the trip's view. */
-  async #liveSetup() {
+  /** A live session's setup: Koe's live instructions and Shiori's personality; the conversation's last lines, the now block and the trip's view. @param {() => Set<string | number>} [goes] see #recent */
+  async #liveSetup(goes) {
     const s = await takeSnapshot({ ws: this.ws, registry: this.registry, trip: this.koe.trip, personalityName: (await this.kokoro.settings()).personality, locale: this.voice?.locale });
     const { place, activity } = this.sense?.() ?? {};
     const voice = this.voice?.on ? /* en */ 'on: you speak aloud in this live session' : /* en */ 'off: what you say shows as text';
@@ -875,19 +872,34 @@ export class Halves {
     const languages = languageSettings(await readAppSettings(this.ws), this.voice?.locale);
     // How she sounds, as in Classic: one stable line while the voice's style is set (the description's, or the user's own).
     const style = (await this.voice?.speakingStyle().catch(() => '')) ?? '';
-    return { instructions: koeSystem(s, true) + (style ? /* en */ `\n\n# Voice\nYour speaking style: ${style}.` : ''), context: [await this.#recent(), tail].filter(Boolean).join('\n'), languages: modelLanguages(languages), known: languages };
+    return { instructions: koeSystem(s, true) + (style ? /* en */ `\n\n# Voice\nYour speaking style: ${style}.` : ''), context: [await this.#recent(goes), tail].filter(Boolean).join('\n'), languages: modelLanguages(languages), known: languages };
   }
 
   /**
-   * The conversation's last 12 lines, for a live session that starts without a handle: annai's labels, every word quoted and escaped.
-   * Only those since the last Start fresh: the session starts fresh too.
+   * The conversation's last 40 lines, for a live session, each one fresh: annai's labels, every word quoted and escaped. Asked about a line 25 back, she knew it at once 6 of 6 times with 40, 1 of 6 with 12 (real Gemini 3.8 Live, 2026-12-22);
+   * older ones she asks `recall` or Kokoro for. Of what she heard between them and let pass, the last 5: a talk of 62 lines had one at most (21 made-up talks, 2026-12-22), and music's must not take the talk's place.
+   * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
+   * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). goes gives those ids, asked once the lines are read, so a line sent meanwhile is one of them. @param {() => Set<string | number>} [goes]
    */
-  async #recent() {
+  async #recent(goes = () => new Set()) {
     const scope = this.koe.scope;
     const fresh = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true }))).find((e) => e.data?.mode === 'fresh');
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 40, ...(fresh ? { after: fresh.seq } : {}) }));
-    const lines = (await conversationLines(this.store, events)).filter((l) => l.text).slice(-12).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true })
-      : `[${e.type === 'heard' ? 'heard' : d.half === 'koe' ? /* en */ 'you said' : /* en */ 'said to the user'}] ${escapeTags(quote(text))}`));
+    /** @type {any[]} */
+    const events = [];
+    let goesIn;
+    let page;
+    // Back a page at a time until there are 40 said lines: let-pass ones, a drive's radio among them, can fill page after page (read_trip reads so too, trip-tools.js).
+    do {
+      page = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 120, before: events.at(-1)?.seq, after: fresh?.seq }));
+      events.push(...page);
+      goesIn = goes(); // the last read's answer is the one that counts
+    } while (page.length === 120 && events.filter((e) => e.type !== 'heard.text' && !e.data?.dismissed && !goesIn.has(e.seq) && !goesIn.has(e.data?.id)).length < 40);
+    const all = (await conversationLines(this.store, events, { passed: true })).filter(({ e, d, text }) => text && !goesIn.has(e.seq) && !goesIn.has(d.id));
+    const said = all.filter(({ d }) => !d.dismissed).slice(-40);
+    const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
+    // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
+    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
+      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far:\n${lines.join('\n')}` : '';
   }
 
@@ -902,7 +914,7 @@ export class Halves {
     if (half === 'koe' && !this.#split) return { how: 'off' };
     if (half === 'koe' && this.koeState === 'live') {
       const set = await this.live.sees();
-      return { how: 'live', open: set.after !== null, system: set.instructions, context: set.context, tools: set.tools, lines: set.after === null ? [] : await this.#linesSince(set.after, set.told) };
+      return { how: 'live', open: set.after !== null, system: set.instructions, context: set.context, tools: set.tools, lines: set.after === null ? [] : await this.#linesSince(set.after, set.told, set.goesIn) };
     }
     if (half === 'koe') this.#koeOpen();
     const { messages, ...seen } = await (half === 'koe' ? this.koe : this.kokoro).sees();
@@ -911,11 +923,12 @@ export class Halves {
 
   /**
    * What a live Koe has had since its setup, in Koe's labels: the log's lines, and the turns annai wrote to it that the log holds none of
-   * (a reminder's), in the order they came. @param {number} after @param {{ ts: number, text: string }[]} told @returns {Promise<string[]>}
+   * (a reminder's), in the order they came; goesIn: lines from before it that went in as themselves (#recent). @param {number} after @param {{ ts: number, text: string }[]} told @param {Set<string | number>} [goesIn] @returns {Promise<string[]>}
    */
-  async #linesSince(after, told) {
+  async #linesSince(after, told, goesIn = new Set()) {
     const scope = this.koe.scope;
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text', 'note', 'tool.call', 'tool.result'], after }));
+    const events = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text', 'note', 'tool.call', 'tool.result'], after: goesIn.size ? 0 : after })))
+      .filter((e) => e.seq > after || goesIn.has(e.seq) || goesIn.has(e.data?.id) || goesIn.has(e.data?.of));
     const later = new Map(events.filter((e) => e.type === 'heard.text').map((e) => [e.data?.of, e.data?.text]));
     /** @type {{ ts: number, line: string }[]} */
     const lines = told.map((x) => ({ ts: x.ts, line: x.text }));
@@ -1183,7 +1196,7 @@ export class Halves {
 
   /**
    * "Start fresh": both halves read the conversation again from this point with none of the earlier lines, and a live session closes
-   * with its handle forgotten, so the next one opens fresh. In order: nothing new starts (no live session opens until it is done, no
+   * (the next one is told only what comes after). In order: nothing new starts (no live session opens until it is done, no
    * turn, no housekeeping); Kokoro's words for the user still owed are shown above the divider; both halves' turns are stopped; the
    * fresh compaction is written; live is closed once more. A second call while it runs gets the first's.
    * @returns {Promise<import('./loop.js').Fresh>}
@@ -1222,7 +1235,7 @@ export class Halves {
 
   /**
    * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on goes (Agent.away).
-   * Erase forgets its handle too. @param {'away' | 'erase'} why
+   * Erase forgets what waited too. @param {'away' | 'erase'} why
    */
   hush(why) {
     this.#backAway ||= this.#back !== undefined && why === 'away';

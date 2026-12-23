@@ -6,7 +6,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { createTrip } from '../../src/core/scopes.js';
-import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
+import { liveKit, got, texts, soon, tone, say, sleep, lives, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
 import { endsQuestion } from '../../src/ui/screens/talk.js';
@@ -644,15 +644,15 @@ for (const [why, end] of /** @type {const} */ ([
   ['voice off', (/** @type {any} */ k) => k.agent.live.close('voice off')],
   ['a tap', (/** @type {any} */ k) => k.agent.tap()],
   ['another conversation', (/** @type {any} */ k) => k.agent.live.close('switch', { forget: true })],
-  ['a drop', (/** @type {any} */ k) => k.server.close(1011, 'Internal error.')],
+  ['a drop with the answer still arriving', (/** @type {any} */ k) => k.server.close(1011, 'Internal error.')], // one all made is said: live-made-waiting.test.js
 ])) {
   test(`${why} while her answer waits: its words are written as her answer, shown, not spoken`, async () => {
-    const k = await held();
+    const k = await held(why.startsWith('a drop') ? [{ heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(5), ...ARRIVING }] : undefined);
     try {
       end(k);
       await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
       const [line] = await k.events(['out.speak']);
-      assert.ok(String(line.data.text).startsWith("There's a taco stand"), line.data.text);
+      assert.ok(String(line.data.text).startsWith("There's a"), line.data.text);
       assert.equal(line.data.voice, undefined, 'never played');
       assert.equal(k.platform.streams.length, 0);
     } finally {
@@ -958,9 +958,10 @@ test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the
 });
 
 // Task 7: when the session drops (Review Focus 4).
-test('a drop mid-sentence: the half-said line is kept, cut where it was heard; the handle resumes at once, and the conversation carries on there', async () => {
+test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a fresh session starts at once, gets their line again, and the conversation carries on there', async () => {
   const k = await liveKit([
-    { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5) },
+    { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5), ...ARRIVING },
+    { said: 'Big Sur is ninety miles of coast.', audio: tone(0.2) },
     { heard: 'And the weather?', said: "I'm checking.", audio: tone(0.2) },
   ], { pace: 1 });
   try {
@@ -971,19 +972,19 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; t
     await new Promise((r) => setTimeout(r, 700));
     k.server.close(1011, 'Internal error encountered.'); // a tunnel, a server's hiccup
     await until(() => k.server.connections().length === 2);
-    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
     await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy);
     const [cut] = await k.events(['out.speak']);
     assert.equal(cut.data.cut, true);
     assert.match(cut.data.text, /^Big Sur.*✂$/);
     assert.ok(cut.data.text.length < 60);
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped with it');
-    assert.equal(got(k, 'setup')[1].setup.sessionResumption.handle, 'stand-in-1');
+    assert.deepEqual(texts(k), ['[typed] Tell me about Big Sur', '[typed] Tell me about Big Sur']);
     assert.ok(read(k.agent.kokoro).some((/** @type {string} */ l) => /^\[Koe said aloud\] "Big Sur.*✂"$/.test(l)), 'Kokoro sees the cut');
     assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state), ['live-open'], 'one session, as Kokoro sees it');
-    // Resumed, its model doesn't rest for the close: Koe stays live, and the next question goes to the new connection.
+    // Back, its model doesn't rest for the close: Koe stays live, and the next question goes to the new connection.
     k.agent.send('And the weather?');
-    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await soon(async () => (await k.events(['out.speak'])).length === 3);
     assert.equal(k.agent.koeState, 'live');
     assert.equal(k.server.connections().length, 2);
     assert.equal(texts(k).at(-1), '[typed] And the weather?');
@@ -992,37 +993,46 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; t
   }
 });
 
-test('a drop while the user speaks: their half-line is kept, marked ✂, and their speech goes on in the resumed session', async () => {
-  const k = await liveKit([{ heard: 'Where should we', heardFirst: true, heardAfter: 'eat tonight', said: 'Somewhere nice.', audio: tone(0.2) }]);
+test('a drop while the user speaks: what they had said goes into the fresh session with the rest, and their line is written once, whole', async () => {
+  const k = await liveKit([{ heard: 'Where should we', heardFirst: true, heardAfter: ' eat tonight', said: 'Somewhere nice.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
     await until(() => k.agent.live.listening);
     const { clip, quiet, cat } = await import('./voice-kit.js');
     const words = await clip('where-eat');
+    let heard = false;
+    const { c } = k.agent.live;
+    const real = c.heard;
+    c.heard = (/** @type {any} */ line) => { heard = true; real?.(line); };
     k.platform.mic.feed(cat(quiet(0.3), words.subarray(0, Math.floor(words.length / 2))), 16_000);
     await until(() => texts(k).length === 0 && got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
-    await new Promise((r) => setTimeout(r, 50)); // the words heard so far
+    await until(() => heard); // the words heard so far
     k.server.close(1001, 'Connection reset');
-    await until(() => k.server.connections().length === 2);
-    await soon(async () => (await k.events(['heard'])).length === 1);
-    const [half] = await k.events(['heard']);
-    assert.equal(half.data.text, 'Where should we✂');
-    // The rest of what they say starts again in the new connection.
+    await soon(async () => (await lives(k, 'ready')).length === 2); // the new session is up, and they are still speaking
+    assert.deepEqual(await k.events(['heard']), [], 'they are still speaking: written once she answers');
+    // The whole turn goes into the new connection, from its first word, and the rest of what they say follows it.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
-    await soon(async () => (await k.events(['heard'])).length === 2 && (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['heard', 'heard.text'])).at(-1)?.data.text === 'Where should we eat tonight' && (await k.events(['out.speak'])).length === 1);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Somewhere nice.');
     const second = k.server.received().slice(k.server.received().findLastIndex((/** @type {any} */ m) => m.setup));
     const input = second.filter((/** @type {any} */ m) => m.realtimeInput).map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
     assert.equal(input[0], 'activityStart');
     assert.equal(input.at(-1), 'activityEnd');
-    assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => e.data.text), ['Where should we✂', 'eat tonight']);
+    const chunks = (/** @type {any[]} */ all) => all.filter((m) => m.realtimeInput?.audio).map((m) => m.realtimeInput.audio.data);
+    const before = chunks(k.server.received().slice(0, -second.length));
+    assert.ok(before.length > 0);
+    assert.deepEqual(chunks(second).slice(0, before.length), before, 'all of it, from its start');
+    assert.ok(chunks(second).length > 1.5 * before.length, 'and the rest follows');
+    // One line, its words later written on it (cut first where they ended before the next session was up).
+    const written = await k.events(['heard']);
+    assert.deepEqual([written.length, (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === written[0].data.id)], [1, true]);
   } finally {
     await k.done();
   }
 });
 
-test("a drop that can't resume after the provider's server error: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
+test("a drop annai can't connect again after, a server error of the provider's: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     koe: { talk: { rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off: it has a view south along the coast.' } }, { name: 'sleep', input: {} }] } }] } },
   });
@@ -1033,7 +1043,7 @@ test("a drop that can't resume after the provider's server error: its model rest
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 500));
     k.server.close(1011, 'Internal error.'); // the provider's own failure, which rests the model (U161)
-    await k.server.stop(); // gone: no resuming
+    await k.server.stop(); // gone: nothing to connect to
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     await idleAtOnce(k);
     const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text.replace(/^(.{12}).*✂$/, '$1…✂'), Boolean(e.data.live), Boolean(e.data.voice)]);
@@ -1050,8 +1060,8 @@ test("a drop that can't resume after the provider's server error: its model rest
   }
 });
 
-test("a drop that can't resume after the provider's server error, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
-  const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5) }], {
+test("a drop annai can't connect again after, a server error of the provider's, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
+  const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     kokoro: [{ rules: [{ match: "Koe can't speak", reply: { toolCalls: [{ name: 'speak', input: { text: 'We lost the line: about an hour.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
   });
@@ -1075,7 +1085,7 @@ test("a drop that can't resume after the provider's server error, with no model 
 
 // U161 (the user's pick, 2026-11-30: "Only provider refusals"): a link that can't come back rests nothing, so live voice isn't off for 3 minutes after a dead spot.
 test("a drop the link can't come back from rests nothing: Kokoro is told, Koe stays live, her cut words are written, and no other model finishes them", async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     koe: { talk: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off.' } }, { name: 'sleep', input: {} }] } }] } },
   });
@@ -1085,7 +1095,7 @@ test("a drop the link can't come back from rests nothing: Kokoro is told, Koe st
     k.agent.send('What is Nepenthe?');
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 500));
-    await k.server.stop(); // gone: no resuming, and no word from the provider
+    await k.server.stop(); // gone: nothing to connect to, and no word from the provider
     await soon(async () => (await k.events(['halves'])).some((/** @type {any} */ e) => e.data.state === 'live-dropped'), 5000);
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 300));
@@ -1373,7 +1383,7 @@ test("the stall is only for a protocol whose transcript streams in as the user s
   }
 });
 
-test('a drop mid-turn lets go of the stall timer: the resumed session\'s turn is not cut by the old one (review M2 d)', async () => {
+test('a drop mid-turn lets go of the stall timer: the next session\'s turn is not cut by the old one (review M2 d)', async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
   try {
     const lunch = await clip('where-lunch');
@@ -1383,13 +1393,13 @@ test('a drop mid-turn lets go of the stall timer: the resumed session\'s turn is
     let dropped = false;
     const started = Date.now();
     await feedLive(k, gatedRoom(lunch, 6.5), () => {
-      // Once the transcript came (the stall's timer runs), the connection drops; the resumed one sends none.
-      if (!dropped && Date.now() - started > 2500) {
+      // Once the transcript came (the stall's timer runs), the connection drops; the turn goes on in the next one.
+      if (!dropped && Date.now() - started > 3900) { // late enough that the old timer would run out in the next session's turn, before the transcript there sets its own
         dropped = true;
         k.server.close(1001, 'Going away.');
       }
     });
-    assert.equal(k.server.connections().length, 2, 'resumed');
+    assert.equal(k.server.connections().length, 2, 'connected again');
     assert.ok(!(await turnEnds(k)).includes('transcript'), JSON.stringify(await turnEnds(k)));
   } finally {
     await k.done();
@@ -1397,8 +1407,8 @@ test('a drop mid-turn lets go of the stall timer: the resumed session\'s turn is
 });
 
 // voice-fix item 4 (the iPhone trace, 2026-10-22: after a few taps, Gemini heard the user and never answered).
-/** The setups the stand-in got: whether each resumed a handle. @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+/** How many sessions the stand-in was asked to set up. @param {any} k */
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 /** The user starts speaking and is still at it: activityStart is out. @param {any} k */
 async function speaking(k) {
   const lunch = await clip('where-lunch');
@@ -1406,7 +1416,7 @@ async function speaking(k) {
   await until(() => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
 }
 
-test("a tap that closes the session while the user speaks ends their turn first (activityEnd), and the next session starts fresh, not from the handle", async () => {
+test("a tap that closes the session while the user speaks ends their turn first (activityEnd), and the next session starts", async () => {
   const k = await liveKit([{ heard: 'Tell me a story', said: 'Once, in Big Sur.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
@@ -1419,13 +1429,13 @@ test("a tap that closes the session while the user speaks ends their turn first 
     assert.equal(input.at(-1), 'activityEnd', 'the turn was ended before the close');
     k.agent.send('Hello?');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no resuming after a tap');
+    assert.equal(setups(k), 2, 'the next session starts after a tap');
   } finally {
     await k.done();
   }
 });
 
-test('a quiet spell keeps the handle: the next session resumes it', async () => {
+test('a quiet spell closes the session: the next is a fresh one, told of the talk so far', async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
   try {
     k.agent.send('Hi');
@@ -1434,26 +1444,8 @@ test('a quiet spell keeps the handle: the next session resumes it', async () => 
     k.agent.live.close('quiet');
     k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-  } finally {
-    await k.done();
-  }
-});
-
-test('a handle Gemini no longer keeps (1008 "session not found or expired") is let go: a fresh session with the last lines answers at once, and the model never rests', async () => {
-  const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }, { said: 'Still here.', audio: tone(0.1) }], { server: { expired: true } });
-  try {
-    k.agent.send('Hi');
-    await soon(async () => (await k.events(['out.speak'])).length === 1);
-    await idleAtOnce(k);
-    k.agent.live.close('quiet');
-    k.agent.send('Are you there?');
-    await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh']);
-    assert.equal(k.llm.bench.until('m-live'), 0, 'not rested');
-    assert.equal(k.agent.koeState, 'live');
-    const last = got(k, 'setup').at(-1).setup.systemInstruction.parts[0].text;
-    assert.match(last, /The conversation so far:[\s\S]*Hi/, 'with the last lines');
+    assert.equal(got(k, 'setup').length, 2);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
   } finally {
     await k.done();
   }
@@ -1467,7 +1459,7 @@ test('no answer within 8 s of a typed line: traced, and a fresh session gets it,
     k2.agent.send('Hello?');
     await soon(async () => (await k2.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === 2, 5000);
     await soon(async () => (await k2.events(['out.speak'])).some((/** @type {any} */ e) => !e.data.live && /I am here/.test(e.data.text)), 5000);
-    assert.deepEqual(setups(k2), ['fresh', 'fresh'], 'one fresh session, then none');
+    assert.equal(setups(k2), 2, 'one fresh session, then none');
     assert.equal(k2.agent.live.state, 'closed', 'no dead session left open');
     assert.equal(k2.agent.koeState, 'text');
   } finally {
@@ -1488,7 +1480,7 @@ test("a spoken turn answered only by tool calls, no sound and no word (already_t
     const silent = (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent');
     assert.equal(silent.length, 1, 'the tool call alone answered nobody');
     assert.match(silent[0].data.message, /asked again/);
-    // Review M2: the session is alive (it called a tool), so it is asked again there, in annai's words; its handle and context kept.
+    // Review M2: the session is alive (it called a tool), so it is asked again there, in annai's words; its context kept.
     assert.equal(k.server.connections().length, 1, 'no fresh session');
     assert.ok(texts(k).some((t) => t.startsWith('[annai]') && /answer them/.test(t)), JSON.stringify(texts(k)));
   } finally {
@@ -1576,7 +1568,7 @@ test('the watchdog never runs while a connection is being made: a message typed 
     k.agent.send('Are you there?');
     await soon(async () => (await k.events(['out.speak'])).length === 2, 6000);
     await new Promise((r) => setTimeout(r, 1500));
-    assert.equal(k.server.connections().length, 2, 'the first, and the one that resumed it');
+    assert.equal(k.server.connections().length, 2, 'the first, and the one after it');
     assert.equal(texts(k).filter((t) => t.includes('Are you there?')).length, 1);
     assert.equal((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length, 0);
   } finally {

@@ -14,13 +14,13 @@
 // whose one try fails); the one try of a link drop is refused in the key's words; or the model gives nothing back twice. Each is pinned here with no microphone
 // and with the microphone listening (the microphone still starting: for the link's loss, "Tap to try again.", and for a refused key, none). A close read as "not found" gives none (live.js #closed), because Gemini closes an idle session that way (a 1008 whose words name no key and no limit),
 // 120 s after her last turn ended, and a line answered minutes before would get a card: pinned with Gemini's idle words under a listening microphone, and with "not found" words and no microphone
-// (live-idle-close.test.js has the close's other effects: no rest, and the next input resumes).
+// (live-idle-close.test.js has the close's other effects: no rest, and the next input answered live).
 // No card shows either where something else answers the line (Koe · Chat after a refused open, Shiori when Koe's live voice is off) or where the close ends the mark (another conversation opened):
 // those tests pin it. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, tone, texts, got, soon, say, sleep } from './koe-live-kit.js';
+import { liveKit, tone, texts, got, soon, say, sleep, ARRIVING } from './koe-live-kit.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { setKey } from '../../src/core/llm/config.js';
@@ -927,7 +927,7 @@ for (const [name, code, reason] of /** @type {[string, number, string][]} */ ([[
 }
 
 test('the microphone listening, her answer to a line cut by a server error whose try fails, Koe · Chat next: Koe · Chat finishes it, and no "Tap to try again." beside that (a tap would stop it)', async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], { pace: 1, koe: { talk: FINISH } });
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], { pace: 1, koe: { talk: FINISH } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -950,7 +950,7 @@ test('the microphone listening, her answer to a line cut by a server error whose
 
 /**
  * The service's own live() opens the sessions from now, in place of the kit's, whose copy of the rest (agent-kit.js live, its own restOnRefusal) would hide a rest the service
- * sets late: the order the card relies on is the service's (service.js live registers its restOnRefusal before LiveKoe hears the session close, so the rest is set first).
+ * sets late: the order the card relies on is the service's (service.js live registers its restOnRefusal before it gives the session out, so a try refused before it is ready rests the model before #gone reads it).
  * The protocol is Gemini's real plugin, started as a built-in in a registry of its own; the service's rest goes to the kit's bench, which Halves and LiveKoe read.
  * opened(): the sessions the service has opened. @param {any} k
  */
@@ -1010,7 +1010,7 @@ for (const [name, tap, line, real] of /** @type {[string, boolean, boolean, bool
 // The drops' tries run out: three drops in a row with no turn's end between each get a try, and a fourth none (a link kind: nothing rests). The card follows it, once, as at any close but "not found".
 for (const [name, tap, card] of /** @type {[string, boolean, any[]][]} */ ([['no microphone', false, GONE], ['the microphone listening', true, TAP]])) {
   test(`a typed line, then four drops in a row on a link that comes back each time (${name}): the first three get a try, the fourth none, and the card follows once`, async () => {
-    // The session's clock is the real one (secondMs 1000), as live-koe-review's probe L: the kit's quiet spell is 300 s on it, from each resume, so a starved CPU's test, that much later to drop the session again, doesn't find it closed for quiet.
+    // The session's clock is the real one (secondMs 1000), as live-koe-review's probe L: the kit's quiet spell is 300 s on it, from each new session, so a starved CPU's test, that much later to drop the session again, doesn't find it closed for quiet.
     const k = await liveKit([{ said: 'Hi.', audio: tone(0.1), handle: 'h' }], { agent: { secondMs: 1000 } });
     try {
       await k.voice.unlock();

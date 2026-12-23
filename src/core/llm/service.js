@@ -659,7 +659,7 @@ export function createLlm({
     },
     /**
      * A live session with one realtime model (K4), traced in scope: annai opens it at the ability's origin, with the key
-     * in the trace's secrets. The provider's refusal at its close rests the model (restOnRefusal).
+     * in the trace's secrets. The provider's refusal before it is ready rests the model (restOnRefusal).
      * @param {string} modelId @param {Omit<import('./contract.js').LiveSetup, 'audioIn' | 'audioOut'> & Partial<import('./contract.js').LiveSetup>} setup
      * @param {{ scope?: string, wake?: string, output?: { sampleRate: number, baseLatency?: number, outputLatency?: number } }} [o] output: the phone's sound, traced as it is ready
      * @returns {Promise<import('../realtime/open.js').LiveSession>}
@@ -681,7 +681,7 @@ export function createLlm({
         if (Object.keys(taught).length) liveTunables.set(modelId, { ...liveTunables.get(modelId), ...taught });
       };
       session.ready.then(learned, learned);
-      restOnRefusal(session, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));
+      restOnRefusal(session, () => bench.bench(modelId, COOLDOWN_MS));
       return session;
     },
     /**

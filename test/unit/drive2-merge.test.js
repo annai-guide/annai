@@ -299,7 +299,7 @@ test('a claim has one writer, in every reader: its label is never escaped, its w
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
     const seen = await k.agent.sees('koe');
-    assert.ok(seen.how === 'live' && seen.context.includes(escaped), 'and as What each half sees shows it: a line that opens the session is in its setup');
+    assert.ok(seen.how === 'live' && seen.lines.includes(escaped), 'and as What each half sees shows it: a line that opens the session is the first of its lines');
   } finally {
     await k.done();
   }

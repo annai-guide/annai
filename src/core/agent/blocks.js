@@ -63,13 +63,13 @@ export const USER_LINES = Object.freeze(['msg.user', 'heard', 'heard.text']);
 
 /**
  * The conversation's lines among log entries, oldest first, none set aside, each with its words: a heard line's last written down. One reading for the
- * gate, a live session's start, read_trip, the summary's language and the journey. @param {import('../types.js').Store} store @param {any[]} events @returns {Promise<{ e: any, d: any, text: any }[]>}
+ * gate, a live session's start, read_trip, the summary's language and the journey. passed: with what a live Koe heard and let pass. @param {import('../types.js').Store} store @param {any[]} events @param {{ passed?: boolean }} [o] @returns {Promise<{ e: any, d: any, text: any }[]>}
  */
-export async function conversationLines(store, events) {
+export async function conversationLines(store, events, { passed = false } = {}) {
   const all = [];
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) all.push({ e, d: { ...e.data, ...(await storedTexts(store, e)) } });
   const later = new Map(all.filter((x) => x.e.type === 'heard.text').map((x) => [x.d.of, x.d.text]));
-  return all.filter(({ e, d }) => e.type !== 'heard.text' && !d.dismissed)
+  return all.filter(({ e, d }) => e.type !== 'heard.text' && (!d.dismissed || (passed && d.source === 'live')))
     .map(({ e, d }) => ({ e, d, text: e.type === 'heard' ? later.get(d.id) ?? d.text : e.type === 'out.show' ? cardText(d.card) : e.type === 'out.ask' ? d.question : d.text }));
 }
 
@@ -84,7 +84,8 @@ const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.i
  * What each half sees): a typed line says so, so it stands apart from a [heard] one; a tap, a claim, a photo alone and files alone
  * say what they are, as the placeholders stored for the last two ("(a photo)", "(files)") are not the user's words.
  * @param {any} d the event's data @param {string} text
- * @param {{ unseen?: boolean, quoted?: boolean, files?: boolean }} [o] files: false where the hand-over line says it (classic Koe's transcript); unseen: this Koe can't look at photos itself; quoted: words as a quoted string
+ * @param {{ unseen?: boolean, quoted?: boolean, files?: boolean }} [o] files: false where the hand-over line says it (classic Koe's transcript); unseen: this Koe can't look at photos itself; quoted: words as a quoted string, and a photo sent with
+ *   them said too (the conversation so far, which holds no picture)
  */
 export function koeLine(d, text, { unseen = false, quoted = false, files: showFiles = true } = {}) {
   const words = text === FILES_ONLY || text === '(a photo)' ? '' : text;
@@ -97,8 +98,9 @@ export function koeLine(d, text, { unseen = false, quoted = false, files: showFi
   /* en */ if (d.chose) return `[the user chose] ${theirs(quote(text))}`;
   if (d.claim) return escapeTags(claimLine(text));
   /* en */ const typed = `${d.meanwhile ? '[meanwhile, the user wrote]' : '[typed]'} ${body(words || text)}`;
-  /* en */ if (!words) return [d.images?.length ? `${user} sent a photo${unseen ? '; Kokoro sees it' : ''}]` : '', files(user)].filter(Boolean).join(' ') || (handed ? '' : typed);
-  return `${typed}${n ? ` ${files('[the user')}` : ''}`;
+  /* en */ const photo = d.images?.length ? `sent a photo${unseen ? '; Kokoro sees it' : ''}]` : '';
+  if (!words) return [photo && `${user} ${photo}`, files(user)].filter(Boolean).join(' ') || (handed ? '' : typed);
+  /* en */ return `${typed}${quoted && photo ? ` [the user ${photo}` : ''}${n ? ` ${files('[the user')}` : ''}`;
 }
 
 /**

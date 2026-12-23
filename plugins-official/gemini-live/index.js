@@ -22,8 +22,8 @@
  * - generationComplete, a message of its own, says a turn is all made (its `made`): measured 2026-11-12 on gemini-3.8-live, it came for every
  *   turn (235 of 235), never before its last audio chunk (0 of 234), never inside a pause in her sound (0 of 107), never after turnComplete
  *   (0 of 216), and within 17 ms after a toolCall; a turn the user cut could have it already (3 of 5), so it says made, not heard;
- * - a turn cut off ends with `interrupted`, then a turnComplete (and its usage) of its own; on resuming with the handle after a drop in her
- *   spoken answer Gemini says nothing by itself (43 of 43, 2026-11-30), after a drop while a call ran or in the wait after its answer it goes on (35 of 36).
+ * - a turn cut off ends with `interrupted`, then a turnComplete (and its usage) of its own;
+ * - no session is resumed, so none asks for a handle (sessionResumption): one resumed with anything of hers still going on no longer heard the user (0 of 6), and annai gives a fresh one the conversation's last lines (2026-12-22).
  */
 
 /** @param {string} version */
@@ -120,7 +120,6 @@ export function activate(annai) {
         if (sc?.interrupted) emit({ type: 'turn', end: 'interrupted' });
         if (sc?.turnComplete && !cut && !sc.interrupted) emit({ type: 'turn', end: 'complete' });
         cut = sc?.interrupted ? !sc.turnComplete : cut && !sc?.turnComplete;
-        if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) emit({ type: 'resume', handle: m.sessionResumptionUpdate.newHandle });
         if (m.goAway) emit({ type: 'goaway', ms: ms(m.goAway.timeLeft) });
       });
       // The user's languages as Gemini Live names them, once each, in order. Only when it names every one: a list missing a language
@@ -136,7 +135,6 @@ export function activate(annai) {
           realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
           inputAudioTranscription: hints.length ? { languageCodes: hints } : {},
           outputAudioTranscription: {},
-          sessionResumption: setup.resume ? { handle: setup.resume } : {},
           ...(t.compression ? { contextWindowCompression: { slidingWindow: {} } } : {}),
           ...(t.proactive ? { proactivity: { proactiveAudio: true } } : {}),
         },

@@ -16,10 +16,10 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../llm/contract.js').LiveEvent} LiveEvent @typedef {import('../llm/contract.js').ErrorKind} ErrorKind
  * @typedef {import('../llm/contract.js').LiveSetup} LiveSetup
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
- *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
+ *   close(why?: string): void, bytes: { in: number, out: number }, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession
  *   closed: kind null when annai closed it once ready ('cancelled' before), but 'type-missing' when annai closed it because its protocol went out of use (its
- *   plugin stopped, or another plugin took its type name); handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
+ *   plugin stopped, or another plugin took its type name); tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
  *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
  */
 
@@ -65,15 +65,15 @@ export function closeKind(type, code, reason, onBug = () => {}) {
 }
 
 /**
- * Rests a live session's model for the provider's refusal at its close (U161, the user's pick of 2026-11-30): a refused key, a limit or a server failure;
- * a close read as not found only before a fresh session is ready, where a model gone closes it (a resume's, an expired handle or Gemini's "already
- * connected", rests nothing: Koe opens a fresh session). The one not-found close seen once ready is Gemini's 1008 120 s after her last turn ended, which a resume takes. A link rests nothing. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {boolean} resumed @param {() => void} rest
+ * Rests a live session's model for the provider's refusal before the session is ready (U161, the user's pick of 2026-11-30): a refused key, a limit or a
+ * server failure, or a close read as not found, as a model that is gone gives. A link rests nothing. A session that was up is its holder's to rest, when it gives up on it, not
+ * while it is about to connect again (LiveKoe, #closed): a rest meanwhile would take Koe off the model it connects again to. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {() => void} rest
  */
-export function restOnRefusal(session, resumed, rest) {
+export function restOnRefusal(session, rest) {
   let up = false; // set as ready resolves, before a later close settles `closed`
   session.ready.then(() => { up = true; }, () => {});
   session.closed.then(({ kind }) => {
-    if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !resumed && !up)) rest();
+    if (!up && (kind === 'auth' || kind === 'rate' || kind === 'server' || kind === 'not-found')) rest();
   });
 }
 
@@ -151,7 +151,7 @@ export function openLive(c) {
     log('closed', { ms: now() - started, code, kind, why: asked || reason, bytesIn: bytes.in, bytesOut: bytes.out, turns, cost });
     settle({ code, reason: blank(reason), kind });
   };
-  /** Usage priced and traced, the handle kept, then every listener told. @param {LiveEvent} e */
+  /** Usage priced and traced, then every listener told. @param {LiveEvent} e */
   const emit = (e) => {
     if (done) return; // a late timer's
     if (e?.type === 'usage') {
@@ -160,8 +160,7 @@ export function openLive(c) {
       cost = addCost(cost, turnCost);
       trace?.request({ kind: 'realtime', endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url: first.url, status: 101, ms: now() - last, firstMs: null, outcome: 'ok', usage, cost: turnCost, wake });
       last = now();
-    } else if (e?.type === 'resume') session.handle = e.handle;
-    else if (e?.type === 'goaway') log('goaway', { ms: e.ms });
+    } else if (e?.type === 'goaway') log('goaway', { ms: e.ms });
     else if (e?.type === 'turn') turns++;
     for (const fn of listeners) {
       try {
@@ -225,7 +224,7 @@ export function openLive(c) {
           clearTimeout(timer);
           // The phone's sound by name: output() grows (its context's state), and must never take this line's own fields.
           const o = c.output;
-          log(setup.resume ? 'resumed' : 'ready', { ms: now() - started, ...(o ? { sampleRate: o.sampleRate, baseLatency: o.baseLatency, outputLatency: o.outputLatency } : {}) });
+          log('ready', { ms: now() - started, ...(o ? { sampleRate: o.sampleRate, baseLatency: o.baseLatency, outputLatency: o.outputLatency } : {}) });
           resolve(undefined);
         }, (e) => broke('ready', e));
         return undefined;
