@@ -276,7 +276,7 @@ export class LiveKoe {
   /**
    * Kokoro's notes for the user (§6.8): waiting to go in, gone in and not passed on, whether Koe was asked once more, and whether
    * that ask waits to go in; when the last went in. waiting may hold a trigger with reminders (line: its text turn).
-   * @type {{ waiting: (Wake & { line?: string })[], sent: Wake[], cued: boolean, cue: boolean, at: number }}
+   * @type {{ waiting: (Wake & { line?: string, s?: LiveSession | null })[], sent: Wake[], cued: boolean, cue: boolean, at: number }}
    */
   #owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
   /**
@@ -303,7 +303,8 @@ export class LiveKoe {
   /**
    * The urgent note (immediate) last come, until her voice begun after it went in has played out, or a cap passes (URGENT_S with no sound
    * of hers, URGENT_MAX_S however long she talks), or a tap or a close: a bound, never matching her turns to the note, so no turn end can
-   * leave it stuck. Meanwhile the microphone is deaf, so music can't cut her, and what waits holds behind it.
+   * leave it stuck. Meanwhile, with a session there, the microphone is deaf, so music can't cut her, and what waits holds behind it; while it connects
+   * again they are heard, their turn ending before the note goes in (#now).
    * sent: when it went in (0: not yet); spoke: her voice begun since has started, and the provider hasn't cut it off for a later input (#on); timer: the cap now running.
    * @type {Mark | null}
    */
@@ -702,7 +703,7 @@ export class LiveKoe {
     }
     const input = (this.#input = new LiveInput({
       // Deaf while her sound plays, not while her turn's end is still to come after it (a quick reply then is heard whole).
-      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => this.#urgent !== null || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
+      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => (this.#urgent !== null && this.#s !== null) || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
       send: { activity: (edge) => this.#activity(edge), audio: (b) => this.#audio(b) }, onLevel: (x) => v.level(x, 'you'), onError: (e) => this.#deaf(e),
       // Each turn's end, why and in numbers only, for the Trace.
       onTurn: (t) => {
@@ -1196,6 +1197,7 @@ export class LiveKoe {
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
         ok = mine();
+        if (ok) this.#input?.cut('voice'); // what they say over the wait is theirs (deaf only with a session there), and ends before the note goes in
       }
     } finally {
       if (!ok) this.#unmark(mark);
@@ -1273,13 +1275,14 @@ export class LiveKoe {
 
   /**
    * Kokoro's notes for the user went in: they are owed until Koe next reaches the user (#passed). A trigger's cues are let go: a model has them, as classic voice's; a wake left with
-   * nothing owed is hers to say (#notes). @param {(Wake & { line?: string })[]} notes
+   * nothing owed is hers to say (#notes). @param {(Wake & { line?: string, s?: LiveSession | null })[]} notes
    */
   #went(notes) {
     for (const w of notes) if (w.kind !== 'note') w.fallbacks = w.fallbacks?.filter((r) => !r.cue);
     const owed = notes.filter((w) => w.kind === 'note' || w.fallbacks?.length);
     this.#notes.push(...notes.filter((w) => !owed.includes(w)).map((w) => ({ text: w.line ?? '', told: true, wake: w, s: this.#s })));
     if (!owed.length) return;
+    for (const w of owed) w.s = this.#s; // the session it went into, as a list's entry has: one lost, an urgent one goes first, alone (#idle)
     this.#owed.sent.push(...owed);
     this.#owed.cued = this.#owed.cue = false;
     this.#owed.at = Date.now();
@@ -2144,7 +2147,7 @@ export class LiveKoe {
     const first = free && !this.#hearFirst; // after a tap the user has the floor first: nothing waiting goes in until #heardFirst
     const waits = first ? this.#notes.filter((n) => !this.#has(n)) : [];
     // Once a session was lost, an urgent one goes first, alone, as it had; what waited with none lost goes in as one text.
-    const urgent = waits.some((n) => n.s) && [o.waiting[0], ...waits.map((n) => n.wake)].find((w) => w?.urgent || w?.mode === 'immediate');
+    const urgent = [o.waiting[0], ...waits].some((n) => n?.s) && [o.waiting[0], ...waits.map((n) => n.wake)].find((w) => w?.urgent || w?.mode === 'immediate');
     if (!urgent) { // then what they said, then what they sent, a line at a time, each as it went in or would have; the rest after her answers
       if (waits.some((n) => n.hear)) return this.#sayAgain();
       const line = waits.find((n) => n.theirs);

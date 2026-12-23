@@ -252,6 +252,64 @@ for (const [what, turn, urgent, went] of /** @type {[string, any, (k: any) => un
   }));
 }
 
+// An owed reminder says which session it went into, as a list's entry does: lost with the link, it goes first, alone, not in one text behind what waited with it.
+test('the recap waits behind her answer, an urgent watch cuts in, and the link drops before she says it: the watch goes in again first, alone, then the recap', () => live([
+  { said: ANSWER, audio: tone(4), ...ARRIVING },
+  NEVER,
+  { said: 'The train leaves soon.', audio: tone(0.3) },
+  { said: 'Recap: the museum.', audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  k.agent.wake(RECAP);
+  await wait(100);
+  await k.agent.wake(URGENT);
+  await soon(async () => textsIn(k).length === 2, 5000);
+  await wait(50);
+  drop(k);
+  await soon(async () => (perConnection(k)[1] ?? []).length >= 2, 15_000);
+  assert.deepEqual(perConnection(k)[1].slice(0, 2).map((t) => [/the train leaves/.test(String(t)), /Tell the recap/.test(String(t))]), [[true, false], [false, true]]);
+}));
+
+/** Holds the next session's setup until release(). @param {any} k */
+const holdSetup = (k) => {
+  const c = k.agent.live.c;
+  const setup = c.setup;
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  c.setup = async (/** @type {any[]} */ ...a) => { await gate; return setup(...a); };
+  return () => release();
+};
+for (const [when, still, went] of /** @type {[string, boolean, string[]][]} */ ([
+  ['and they speak meanwhile: what they say is heard, and goes in after the note', false, ['note', 'start', 'sound', 'end']],
+  ['and they are still speaking as the next session is up: their turn ends there, before the note', true, ['start', 'sound', 'end', 'note']],
+])) {
+  test(`an urgent note comes while annai connects again, ${when}`, () => live([
+    { said: 'Hello.', audio: tone(0.2) },
+    { said: FOR_USER, audio: tone(0.3) },
+    { heard: 'And the bay?', said: ANSWER, audio: tone(0.3) },
+  ], async (k) => {
+    await k.agent.send('Hi.');
+    await soon(async () => (await words(k)).length === 1, 10_000);
+    await idleAtOnce(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    const open = holdSetup(k);
+    drop(k);
+    await gone(k);
+    await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+    if (still) {
+      const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+      k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+      await wait(400);
+    } else await says(k);
+    open();
+    await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+    assert.deepEqual(named(k, 1), went);
+  }));
+}
+
 for (const [what, begin] of /** @type {[string, (k: any) => unknown][]} */ ([['the recap', (k) => k.agent.wake(RECAP)], ['her answer to a line', (k) => k.agent.send(ASK)]])) {
   test(`an urgent watch cuts ${what}, and the link drops as she says it: the watch goes in again, and what it cut stays cut, as with the link up`, () => live([
     { said: ANSWER, audio: tone(5), ...ARRIVING },
