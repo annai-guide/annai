@@ -13,8 +13,8 @@ const MIN = 60_000;
 /** @param {any} p @returns {p is Point} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**
- * When an item is over: its end, or half an hour after its start, a spot too (its time is a guess, so a few minutes early or late is the usual case); a spot
- * already passed (Live.passed, by the item's path as her tools write it) is over already (-Infinity). @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
+ * When an item is over: its end, or half an hour after its start, a spot too (its time is a guess, so a few minutes early or late is the usual case); a
+ * ride's Arrive as it arrives, so what comes next (the taxi) isn't hidden behind it; a spot already passed (Live.passed, by the item's path as her tools write it) is over already (-Infinity). @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
 export function over(r, { passed } = {}) {
   if (isSpot(r.item) && passed?.has(`/trip${r.path}`)) return -Infinity;
@@ -22,7 +22,7 @@ export function over(r, { passed } = {}) {
   // An end with no zone of its own is on the start's clock, as the Plan and the reminders read it.
   const zone = [r.item.end?.tz, r.item.start?.tz].find(validZone) ?? 'UTC';
   const end = instantAt(r.item.end?.at, zone);
-  return Number.isFinite(end) && end > start ? end : start + 30 * MIN;
+  return Number.isFinite(end) && end > start ? end : r.from === 'end' && carries(r) ? start : start + 30 * MIN;
 }
 
 /** A row with a moment to pass: timed, and not all day. @param {PlanRow} r */
