@@ -98,7 +98,7 @@ export function selfTools(agent) {
     },
     {
       name: 'recall', pluginId: 'core', group: 'Self',
-      description: 'Bring back earlier conversation word for word, from before it was summarized: search it for words, or give the event range a summary names (from, to).',
+      description: 'Bring back earlier conversation word for word, from before it was summarized: search it for a few words, the thing\'s name among them, or give the event range a summary names (from, to).',
       input: { type: 'object', properties: { query: { type: 'string' }, from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 }, start: { type: 'integer', minimum: 0, description: 'Character to start from, for a long answer.' } } },
       run: async (/** @type {{ query?: string, from?: number, to?: number, start?: number }} */ i, /** @type {any} */ call) => recall(agent, i, call?.half),
     },
