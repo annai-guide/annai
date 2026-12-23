@@ -1100,7 +1100,7 @@ export class LiveKoe {
       const photos = (takes ? images : []).flatMap((im) => (im.type === 'image' && im.data ? [{ mediaType: im.mediaType, data: im.data }] : []));
       const line = { text: koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
       this.#moveOn();
-      // It goes in at once, cutting in on the note in flight as their spoken start does (#cutIn), but while she looks something up, or where one of theirs waits: what waits goes in in the order it came, but speech that begins after it goes in at once (#activity), and a line that has to wait cuts nothing. With the
+      // It goes in at once, cutting in on the note in flight as their spoken start does (#cutIn), but while she looks something up, or where one of theirs waits: then it waits its turn (#idle; speech that begins meanwhile goes in ahead of it, #activity), and a line that has to wait cuts nothing. With the
       // connection gone it cuts what she still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
       const behind = this.#looksUp || this.#notes.some((n) => n.theirs && !this.#has(n));
       const cut = !this.#s || (this.#owed.sent.length && !behind) ? this.#cutIn() : {};
