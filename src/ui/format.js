@@ -102,8 +102,8 @@ export function rowName(r) {
 
 /**
  * What a timetable row says of what can move, from its item's fixed (planRows): ● and "Fixed:" for a plan item stored as fixed, ○ and
- * "Flexible:" for one stored as not, and nothing for a row nobody said anything of (a booking's own row: null), the way Koe's view says
- * nothing. `word` is for a screen reader; `mark` stays an empty mark, which keeps the row's columns. @param {unknown} fixed
+ * "Flexible:" for one stored as not, and nothing for a row nobody said anything of (a booking's own row: null). `word` is for a screen
+ * reader; `mark` stays an empty mark, which keeps the row's columns. @param {unknown} fixed
  */
 export function constraintOf(fixed) {
   if (fixed === true) return { cls: 'fixed', mark: '●', word: t`Fixed:` };
