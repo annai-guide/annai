@@ -224,7 +224,8 @@ test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes thro
   useClock(t);
   const koe = { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'And bring a coat.' }]) }, { match: 'the user wrote', reply: PASSED }, { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] };
   const wake = { kind: /** @type {const} */ ('trigger'), text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] };
-  for (const adds of [calls(['tell_koe', { text: 'It is cold there: bring a coat.', for_user: 'Bring a coat.' }]), { text: 'It is cold there: bring a coat.' }]) {
+  for (const adds of [calls(['tell_koe', { text: 'It is cold there: bring a coat.', for_user: 'Bring a coat.' }]), { text: 'It is cold there: bring a coat.' },
+    calls(['speak', { text: 'It is cold there: bring a coat.' }]), calls(['show', { card: { title: 'Bring a coat', text: 'It is cold there.' } }])]) {
     const k = await slowKit([[adds, REPLY]], { koe: { type: koe } });
     k.agent.wake(wake);
     await idleAtOnce(k);

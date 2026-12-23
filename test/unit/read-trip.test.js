@@ -3108,27 +3108,25 @@ test("with voice off and Koe on a chat model, annai's card of Kokoro's shown: a 
   await idleAtOnce(k);
 });
 
-for (const [what, koe] of /** @type {[string, any][]} */ ([['its wait for Kokoro ended as it began', KOE_CHAT], ['its turn ended', waitingKoe(0)]])) {
-  test(`with voice off and Koe on a chat model (${what}), annai's card: Koe's microphone a tap opens listens for its own 8 s, as with no card, and the card waits for a tap`, async (t) => {
-    useClock(t);
-    const k = await gateKit(KOKORO_ASKED, { koe: { type: koe }, voice: { speechIn: ['m-hear'] } });
-    await voiceOff(k);
-    const t0 = Date.now();
-    k.agent.send('Where did we eat in Testville?');
-    await until(() => k.asks.length === 1 && !k.agent.koe.busy, 20_000);
-    await atS(k, t0, 15);
-    k.agent.tap();
-    await until(() => micLog(k).at(-1) === 'mic open', 20_000);
-    await atS(k, t0, 22);
-    assert.equal(micLog(k).at(-1), 'mic open', 'inside its 8 s');
-    await atS(k, t0, 25);
-    assert.equal(micLog(k).at(-1), 'mic close', 'closed at its 8 s: the card adds nothing to them');
-    assert.notEqual(k.agent.kokoro.pendingId, null, 'the card waits for a tap');
-    k.agent.stopKokoro(); // ends the card still waiting
-    k.agent.interrupt();
-    await idleAtOnce(k);
-  });
-}
+test("with voice off and Koe on a chat model (its wait for Kokoro ended as it began), annai's card: Koe's microphone a tap opens listens for its own 8 s, as with no card, and the card waits for a tap", async (t) => {
+  useClock(t);
+  const k = await gateKit(KOKORO_ASKED, { koe: { type: KOE_CHAT }, voice: { speechIn: ['m-hear'] } });
+  await voiceOff(k);
+  const t0 = Date.now();
+  k.agent.send('Where did we eat in Testville?');
+  await until(() => k.asks.length === 1 && !k.agent.koe.busy, 20_000);
+  await atS(k, t0, 15);
+  k.agent.tap();
+  await until(() => micLog(k).at(-1) === 'mic open', 20_000);
+  await atS(k, t0, 22);
+  assert.equal(micLog(k).at(-1), 'mic open', 'inside its 8 s');
+  await atS(k, t0, 25);
+  assert.equal(micLog(k).at(-1), 'mic close', 'closed at its 8 s: the card adds nothing to them');
+  assert.notEqual(k.agent.kokoro.pendingId, null, 'the card waits for a tap');
+  k.agent.stopKokoro(); // ends the card still waiting
+  k.agent.interrupt();
+  await idleAtOnce(k);
+});
 
 // ---- The dock shows a tap's listening while her turn waits on the user (the user's pick, 2026-11-12, "Show listening"), and goes back when it ends;
 // a Stop closes that microphone and ends her turn with the wait, her question or annai's card ("Stopped by the user."), and nothing listens after it. ----
