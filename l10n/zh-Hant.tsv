@@ -855,17 +855,17 @@ apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it 
 14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
-1009iza	ok	Restaurant	餐廳	src/core/plan.js:76	
-1cyh7n5	draft	Coach	長途客運	src/core/plan.js:76	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
-1imb8nt	draft	Bus	巴士	src/core/plan.js:76	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
-1lq4x97	draft	Ferry	渡輪	src/core/plan.js:76	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
-1lrcegv	ok	Event	活動	src/core/plan.js:76	
-56ee40	ok	Booking	預訂	src/core/plan.js:76	
-8cdq15	ok	Train	火車	src/core/plan.js:76	
-d57q3n	ok	Flight	航班	src/core/plan.js:76	
-jj8u9s	ok	Stay	住宿	src/core/plan.js:76	Note: A kind of booking: a hotel or other lodging.
-sksosh	ok	Car	租車	src/core/plan.js:76	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:426	{0} = String(own ?? ''); {1} = fallbackTz
+1009iza	ok	Restaurant	餐廳	src/core/plan.js:73	
+1cyh7n5	draft	Coach	長途客運	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
+1imb8nt	draft	Bus	巴士	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
+1lq4x97	draft	Ferry	渡輪	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
+1lrcegv	ok	Event	活動	src/core/plan.js:73	
+56ee40	ok	Booking	預訂	src/core/plan.js:73	
+8cdq15	ok	Train	火車	src/core/plan.js:73	
+d57q3n	ok	Flight	航班	src/core/plan.js:73	
+jj8u9s	ok	Stay	住宿	src/core/plan.js:73	Note: A kind of booking: a hotel or other lodging.
+sksosh	ok	Car	租車	src/core/plan.js:73	Note: A kind of booking: a car, nearly always a rental.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:431	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1488,7 +1488,7 @@ vq7cdg#other	ok	# pages	# 頁	src/ui/preview.js:133	plural; # = pages; English: 
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、檔案、設定和金鑰都儲存在這台裝置上的這個瀏覽器裡。annai 沒有帳號系統，annai 的任何伺服器也都不會保存你的旅行或金鑰。	src/ui/privacy.js:21	
 14xwlem	ok	Sent only where it's needed.	只傳送到需要的地方。	src/ui/privacy.js:22	
 5ycw8s	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你問 Shiori 的內容，連同她需要的旅行資訊，會傳送給你連線的模型供應商；你說的話會傳到哪裡，可在設定 → 語音中查看。她查詢的地點會傳送給設定 → 關於中註明的資料來源。「記錄」中會列出 annai 為 Shiori 送出的每個請求：模型呼叫、工具和離線資料包。	src/ui/privacy.js:22	Note: "her" kept where it reads natural; the Trace is 記録/記錄 per the glossary.
-1018qwm	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; your trips, conversations and keys aren't sent to it.	annai 本身架設在 Cloudflare 上，從 annai.guide 載入。和開啟任何網站一樣，Cloudflare 會看到你的 IP 位址、使用的瀏覽器、造訪時間，以及載入了 annai 的哪些檔案，但旅行、對話和金鑰都不會傳送給它。	src/ui/privacy.js:23	
+1018qwm	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; your trips, conversations and keys aren't sent to it.	annai 本身架設在 Cloudflare 上，從 annai.guide 載入。和任何網站的代管商一樣，Cloudflare 會看到你的 IP 位址、使用的瀏覽器、造訪時間，以及載入了 annai 的哪些檔案，但旅行、對話和金鑰都不會傳送給它。	src/ui/privacy.js:23	
 1g2tvlf	ok	Your keys stay yours.	金鑰始終歸你所有。	src/ui/privacy.js:24	
 1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每個模型金鑰都儲存在本機的儲存空間中，只會傳送給對應的供應商。Shiori 的模型讀取的內容從不包含金鑰；「記錄」中的金鑰會被遮蓋；匯出時也不含金鑰，除非你選擇把金鑰放進加密備份。	src/ui/privacy.js:24	
 12t6czb	ok	No tracking.	不追蹤。	src/ui/privacy.js:25	
