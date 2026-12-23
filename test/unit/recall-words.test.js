@@ -116,7 +116,7 @@ test('a typed line that told counts too, and a line nobody answered does not', a
   const asks = Array.from({ length: 12 }, (_, i) => [`user: Is the lodge near stop ${i}?`, 'her: Not far.']);
   const typed = await talk([['user: I booked the lodge under the name Marlowe.', 'her: Noted.'], ...asks]);
   assert.match(places(await typed.recall('lodge'))[0], /Marlowe/);
-  const aside = await talk([['said: The lodge is booked as Marlowe.'], ['user: And the lodge?', 'aside: the lodge again']]);
+  const aside = await talk(apart([['said: The lodge is booked as Marlowe.'], ['user: And the lodge?', 'aside: the lodge again']]));
   assert.match(places(await aside.recall('lodge'))[0], /Marlowe/);
 });
 
@@ -151,7 +151,7 @@ test('a single Latin letter is no word: an apostrophe leaves no s to match', asy
 });
 
 test('a query of single letters and nothing else is looked for: B&B, U.S., a.m.', async () => {
-  const { recall } = await talk([['said: We are staying at a B&B on Oak Street.'], ['said: The U.S. holiday is Monday; we leave at 7 a.m. sharp.'], ...chatter(3)]);
+  const { recall } = await talk(apart([['said: We are staying at a B&B on Oak Street.'], ['said: The U.S. holiday is Monday; we leave at 7 a.m. sharp.'], ...chatter(3)]));
   for (const [q, line] of /** @type {const} */ ([['B&B', /B&B on Oak Street/], ['U.S.', /holiday is Monday/], ['a.m.', /leave at 7 a\.m\./]])) assert.match(places(await recall(q))[0] ?? '', line, q);
 });
 
@@ -161,14 +161,14 @@ test('a word is found by its words, not in a line\'s number', async () => {
 });
 
 test('accents, case and full-width letters are no difference, in either direction', async () => {
-  const { recall } = await talk([['said: Dinner is at Café Ōtsuka.'], ['user: The code is ＱＸ７７.'], ...chatter(6)]);
+  const { recall } = await talk(apart([['said: Dinner is at Café Ōtsuka.'], ['user: The code is ＱＸ７７.'], ...chatter(6)]));
   assert.match(await recall('CAFE otsuka'), /Café Ōtsuka/);
   assert.match(await recall('qx77'), /ＱＸ７７/);
   assert.match(await recall('ｃａｆé'), /Café Ōtsuka/);
 });
 
 test('Japanese: words found inside a line with no spaces, in any order, a word\'s other endings, half-width kana', async () => {
-  const { recall } = await talk([
+  const { recall } = await talk(apart([
     ['user: 今日のフェリーは何時？', 'her: フェリーは朝7時です。'],
     ['said: 帰りのフェリーは7時の方が9時より安かったよ。', 'her: わかりました。'],
     ['said: ロッジは叔母の旧姓のマーロウで予約したよ。', 'her: はい。'],
@@ -176,7 +176,7 @@ test('Japanese: words found inside a line with no spaces, in any order, a word\'
     ['user: ボートは黄色いやつを借りる。', 'her: 了解です。'],
     ['said: 部屋は302号室で、かぎは箱の中。', 'her: はい。'],
     ...Array.from({ length: 6 }, (_, i) => [`user: 明日の予定${i}は？`, 'her: 朝食、それから散歩です。']),
-  ], '帰りのフェリーはどっちが安いって言った？');
+  ]), '帰りのフェリーはどっちが安いって言った？');
   for (const q of ['フェリー 安い', '安いフェリー', 'ﾌｪﾘｰ 安い']) assert.match(places(await recall(q))[0], /9時より安かったよ/, q);
   assert.match(await recall('ロッジの名前'), /旧姓のマーロウ/);
   assert.match(await recall('妹 食べ物'), /ごまが食べられない/);
@@ -191,12 +191,12 @@ test('Japanese: words found inside a line with no spaces, in any order, a word\'
 });
 
 test('Chinese: words found inside a line with no spaces, in any order', async () => {
-  const { recall } = await talk([
+  const { recall } = await talk(apart([
     ['user: 今天的渡轮几点开？', 'her: 渡轮早上七点开。'],
     ['said: 回程的两班渡轮，七点那班比九点那班便宜。', 'her: 好的。'],
     ['said: 小木屋是用我姑姑的姓马洛订的。', 'her: 记住了。'],
     ...Array.from({ length: 6 }, (_, i) => [`user: 明天第${i}站是哪里？`, 'her: 是海边。']),
-  ], '我说过哪班渡轮更便宜？');
+  ]), '我说过哪班渡轮更便宜？');
   for (const q of ['便宜 渡轮', '便宜的渡轮', '渡轮便宜']) assert.match(places(await recall(q))[0], /七点那班比九点那班便宜/, q);
   assert.equal(places(await recall('便宜')).length, 1);
   assert.match(await recall('便宜'), /七点那班比九点那班便宜/);
@@ -204,7 +204,7 @@ test('Chinese: words found inside a line with no spaces, in any order', async ()
 });
 
 test('other scripts: a word with something joined to its front or its end is found (Hebrew, Korean, Russian)', async () => {
-  const { recall } = await talk([['said: המלון שלנו ליד הנמל.'], ['said: 페리는 일곱 시가 더 싸요.'], ['said: Паром в семь дешевле.'], ...chatter(6)]);
+  const { recall } = await talk(apart([['said: המלון שלנו ליד הנמל.'], ['said: 페리는 일곱 시가 더 싸요.'], ['said: Паром в семь дешевле.'], ...chatter(6)]));
   assert.match(await recall('מלון'), /המלון שלנו/);
   assert.match(await recall('페리'), /페리는 일곱/);
   assert.match(await recall('паромы'), /Паром в семь/);
@@ -337,6 +337,6 @@ test('one more for each word the user told, not one for the place', async () => 
 });
 
 test('a question mark in the middle of a line makes it no question: what follows it is told', async () => {
-  const { recall } = await talk([['said: Is it far? I booked the lodge under the name Marlowe.'], ['user: Is the lodge near the station?', 'her: Yes.']]);
+  const { recall } = await talk(apart([['said: Is it far? I booked the lodge under the name Marlowe.'], ['user: Is the lodge near the station?', 'her: Yes.']]));
   assert.match(heads(await recall('lodge'))[0] ?? '', /Is it far\? I booked/);
 });
