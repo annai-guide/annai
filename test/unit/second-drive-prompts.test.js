@@ -396,7 +396,7 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    const lines = (/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
     assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 39 }, (_, i) => i + 4));
     assert.equal(lines.at(-1), '[heard] "My knee is bad."', 'forty with it');
     assert.deepEqual(lines.filter((l) => l.startsWith("[heard, you didn't answer]")), [20, 25, 30, 35, 40].map((n) => `[heard, you didn't answer] "song ${n}"`));
@@ -432,7 +432,7 @@ test('the conversation so far is read back past the lines she let pass, however 
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    const lines = (/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
     assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 40 }, (_, i) => i + 6));
     assert.equal(lines.filter((l) => l.startsWith("[heard, you didn't answer]")).length, 5);
   } finally {
@@ -579,7 +579,7 @@ test('What each half sees: the next live session is told of the talk so far, and
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    assert.match(seen.context, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."\n/);
+    assert.match(seen.context, /The conversation so far, its last lines \(what is not here, recall finds\):\n\[typed\] "Hi"\n\[you said\] "Sure\."\n/);
     assert.deepEqual(seen.lines, ['[typed] Again', '[you said] "Sure."']);
   } finally {
     await k.done();

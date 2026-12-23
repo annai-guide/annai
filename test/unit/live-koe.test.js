@@ -1442,7 +1442,7 @@ test('a quiet spell closes the session: the next is a fresh one, told of the tal
     k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     assert.equal(got(k, 'setup').length, 2);
-    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far[^\n]*:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
   } finally {
     await k.done();
   }

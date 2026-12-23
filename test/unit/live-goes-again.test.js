@@ -1515,7 +1515,7 @@ test("a session told to go (GoAway) in the middle of an answer that says nothing
 
 // What goes in is not in the fresh session's "conversation so far" as well: she answered it from there, and passed over the urgent note before it (real Gemini 3.8 Live, 2026-12-22).
 /** The conversation each session was told of at its start. @param {any} k @returns {string[]} */
-const toldOf = (k) => got(k, 'setup').map((/** @type {any} */ m) => /The conversation so far:\n((?:\[.*(?:\n|$))*)/.exec(m.setup.systemInstruction.parts[0].text)?.[1] ?? '');
+const toldOf = (k) => got(k, 'setup').map((/** @type {any} */ m) => /The conversation so far[^\n]*:\n((?:\[.*(?:\n|$))*)/.exec(m.setup.systemInstruction.parts[0].text)?.[1] ?? '');
 
 test("the first line of a session, and what waits as the link drops, typed or said, go in and are not in the session's conversation so far; what was said before is", () => live([
   { said: 'Hello.', audio: tone(0.2) },
