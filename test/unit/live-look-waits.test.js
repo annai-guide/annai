@@ -279,7 +279,7 @@ test('two turns that waited get nothing back: no sign of a dead session, as neit
   assert.equal(got(k, 'setup').length, 1);
 }));
 
-// What waits is older than what they say after it, so it goes in first, or with it, never after (review Y1: "No, day one." waited, a tap, "Day one!": the older correction went in last and was answered again).
+// What they said that waits is older than what they say after it, so it goes in first, or with it, never after (review Y1: "No, day one." waited, a tap, "Day one!": the older correction went in last and was answered again).
 const DAY1 = 'On day one you drove down from the city.';
 const AGAIN = { heard: 'Thanks. Day one!', said: DAY1, audio: tone(0.3) };
 
@@ -301,7 +301,7 @@ for (const car of [false, true]) {
 }
 
 // A typed line that waits goes in after her answer to what they say, and speech goes in at once: sent just ahead of their words, the line lost what it asked of her in 3 of 6 real runs (real Gemini 3.8 Live, 2026-12-23).
-test('a line of theirs waits and they speak over her looked-up answer in the car: what they say goes in at once, the line after her answer to it', () => looking([LOOKS, { ...FOUND, audio: tone(2.5) }, { ...AGAIN, delayMs: 1500 }, { said: 'Okay.', audio: tone(0.2) }], async (k) => {
+for (const twice of [false, true]) test(`a line of theirs waits and they speak over her looked-up answer in the car${twice ? ', and once more before her answer' : ''}: what they say goes in at once, the line after her answer to it`, () => looking([LOOKS, { ...FOUND, audio: tone(2.5) }, ...(twice ? [{ said: 'Never.', audio: tone(0.2), delayMs: 9000 }] : []), { ...AGAIN, delayMs: 1500 }, { said: 'Okay.', audio: tone(0.2) }], async (k) => {
   await k.agent.send('Thanks.');
   const streams = k.platform.streams.length;
   await until(() => k.platform.streams.length > streams, 8000); // she tells what she found
@@ -311,9 +311,13 @@ test('a line of theirs waits and they speak over her looked-up answer in the car
   await wait(100); // the stand-in has what was sent by now
   assert.deepEqual(wire(k), ['start', 'end', 'start'], 'at once, while they still speak; the line waits');
   k.platform.mic.feed(quiet(1), RATE);
+  if (twice) {
+    await until(() => wire(k).length === 4, 3000);
+    await says(k, hum(0.6));
+  }
   await soon(async () => (await words(k)).includes('Okay.'), 10_000);
   await wait(500);
-  assert.deepEqual([wire(k), (await words(k)).slice(-2)], [['start', 'end', 'start', 'end', '[typed] Thanks.'], [DAY1, 'Okay.']]);
+  assert.deepEqual([wire(k), (await words(k)).slice(-2)], [['start', 'end', 'start', 'end', ...(twice ? ['start', 'end'] : []), '[typed] Thanks.'], [DAY1, 'Okay.']]);
 }, { car: true }));
 
 // The words said at once go in with those that waited, as one turn, and the line after them, though it was typed before the newest words.
@@ -326,7 +330,7 @@ test('a turn and a line of theirs wait and they speak over her looked-up answer 
   await says(k, hum(0.6));
   await soon(async () => (await words(k)).includes('Okay.'), 15_000);
   await wait(500);
-  assert.deepEqual(wire(k), ['start', 'end', 'start', 'end', '[typed] Thanks.']);
+  assert.deepEqual([wire(k), (await words(k)).slice(-2)], [['start', 'end', 'start', 'end', '[typed] Thanks.'], [DAY1, 'Okay.']]);
   const [first, both] = sounds(k);
   assert.ok(both > first + 900, `the waiting turn and the new one: ${both} ms, the question is ${first}`);
 }, { car: true }));
