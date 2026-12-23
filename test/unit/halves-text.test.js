@@ -54,7 +54,7 @@ test("voice off, a typed question: Koe's first word, then Kokoro's answer as she
 
 test("voice off, words of hers written before a call of the same reply failed are not shown: only what she says once she has seen the error", async (t) => {
   useClock(t);
-  const bad = ['write', { path: '/nowhere/x.json', content: '{}' }];
+  const bad = /** @type {[string, any]} */ (['write', { path: '/nowhere/x.json', content: '{}' }]);
   for (const [tool, input] of /** @type {const} */ ([['speak', { text: 'Filed your booking.' }], ['show', { card: { title: 'Filed', text: 'Your booking.' } }]])) {
     const k = await slowKit([[calls(bad, [tool, input]), calls(['speak', { text: "Sorry, it isn't filed." }])]], { koe: { type: KOE } });
     k.agent.send('File my booking.');
