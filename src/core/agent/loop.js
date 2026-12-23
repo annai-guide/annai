@@ -2670,7 +2670,7 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
-    /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), a line Koe never had, and a tell_koe refused before anything of hers reached them. */
+    /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), and a line Koe never had. */
     let passed = false;
     const direct = () => this.#half.koe?.() === 'direct';
     this.#annais = wakes.every(byAnnai);
@@ -3046,9 +3046,8 @@ export class Agent {
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
-        if (breaks(c.name, Boolean(output.isError))) broke = true;
-        // Refused, she has told no one, whatever Koe had of hers before (voice went off). Owed only if nothing of hers reached them this turn: else "not answered" is untrue.
-        if (c.name === 'tell_koe' && output.isError) { passed ||= this.#reached === begun; if (direct()) this.#facts.told = false; }
+        // A refused tell_koe too, where she tells the user herself: she reads that it told no one, and only she knows whether they have those words.
+        if (breaks(c.name, Boolean(output.isError)) || (c.name === 'tell_koe' && output.isError && direct())) broke = true;
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;

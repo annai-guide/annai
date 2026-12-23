@@ -303,8 +303,11 @@ export class Halves {
           // From the turn's first wake line only: one it joins later (meanwhile) carries only what joined.
           const reasons = e.type === 'wake' && !e.data?.meanwhile ? e.data?.reasons ?? [] : [];
           if (reasons.length && reasons.every((/** @type {any} */ x) => x.kind === 'cue' && String(x.text).startsWith(NONSTOP_AT))) this.#nonstop.add(e.data.id);
-          // Her own words or card out (voice off): they answer the line from here on, not only from her turn's end.
-          if (reaches(e) && this.#direct()) this.#lineTold();
+          // Her own words or card out (voice off): they answer the line from here on, not only from her turn's end; a failure after them is a card, whatever was typed meanwhile.
+          if (reaches(e) && this.#direct()) {
+            this.#asked = false;
+            this.#lineTold();
+          }
           if (this.#split) await this.koe.observe(e, r);
         },
         // Anything that joins it (the user's words, a choice or a photo, Koe's question, a watch) makes it a turn of its own: its notes
@@ -1697,8 +1700,9 @@ export class Halves {
     // It talked to the user itself (Koe down): a "Koe can't speak" wake that came meanwhile is answered already.
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
     if (!this.#works()) return;
-    let told = t.told || t.spoke;
-    if (t.ok && t.finalText && !told && !t.slept) {
+    let told = t.told;
+    // Not where she has told the user herself (voice off): her plain words are her own notes then.
+    if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
       told = true;
       this.#note(t.finalText, 'final-text', t.wakeId, t.by);
     } else if (!told && this.koe.waiting) {
@@ -1713,7 +1717,7 @@ export class Halves {
     if (this.#newWords) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
     this.#answered = true;
     this.#asked = false;
-    if (this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').length) this.#setAside(false); // came in her turn's last step
+    if (this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').length) this.#setAside(false); // came while she answered
   }
 
   /**
