@@ -52,6 +52,12 @@ const says = async (k) => {
 };
 /** @param {any} k */
 const heard = async (k) => (await k.events(['heard', 'heard.text'])).map((/** @type {any} */ e) => e.data.text);
+/** Their spoken lines as the talk shows them: each with the words last written for it. @param {any} k */
+const lines = async (k) => {
+  const events = await k.events(['heard', 'heard.text']);
+  const later = new Map(events.filter((/** @type {any} */ e) => e.type === 'heard.text').map((/** @type {any} */ e) => [e.data.of, e.data.text]));
+  return events.filter((/** @type {any} */ e) => e.type === 'heard').map((/** @type {any} */ e) => later.get(e.data.id) ?? e.data.text);
+};
 /** @param {any} k */
 const asked = async (k) => {
   k.agent.tap();
@@ -1303,7 +1309,22 @@ test('they ask aloud and speak again with nothing of hers, so the first is writt
   await soon(async () => (await heard(k)).length === 1, 5000);
   drop(k);
   await soon(async () => (await words(k)).includes('At the pier.'), 10_000);
-  assert.deepEqual([toldOf(k)[1], named(k, 1)], ['', ['start', 'sound', 'end']]);
+  await idleAtOnce(k);
+  assert.deepEqual([toldOf(k)[1], named(k, 1), await lines(k)], ['', ['start', 'sound', 'end'], ['Where should we eat? Hello?']]);
+}));
+
+test('the first is written, they say "hello?" while annai connects again, and both go in as one: the talk shows their words once', () => live([
+  { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
+  { heard: 'Where should we eat? Hello?', said: 'At the pier.', audio: tone(0.3) },
+], async (k) => {
+  await asked(k);
+  await wait(100); // its words have come
+  drop(k);
+  await gone(k);
+  await says(k);
+  await soon(async () => (await words(k)).includes('At the pier.'), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(await lines(k), ['Where should we eat? Hello?']);
 }));
 
 for (const [begun, title] of /** @type {[boolean, string][]} */ ([[true, 'as she speaks on it: once back nothing opens for it'], [false, 'before anything of hers: it goes in once back']])) {
