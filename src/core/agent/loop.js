@@ -553,8 +553,8 @@ export class Agent {
   #rereadDue = false;
   /** The seq of its last model turn taken. */
   #lastTurn = 0;
-  /** The log's last entry its turn had when it last took lines from the queue, or its last request held, the later of the two: an error that ends the turn says it (#marked). 0: no turn since the open. */
-  #read = 0;
+  /** The log's last entry as its turn last took lines from the queue (join): an error that ends the turn says it (#marked). 0: no turn since the open. */
+  #taken = 0;
   /** @type {AbortController | null} cuts the model call running now, not the turn */
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: the sign says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
@@ -962,7 +962,7 @@ export class Agent {
     this.transcript = transcript;
     this.#seen = transcript.through;
     this.#inbox = [];
-    this.#lastTurn = this.#read = 0; // seqs are each conversation's own
+    this.#lastTurn = this.#taken = 0; // seqs are each conversation's own
     for (const l of this.#late.splice(0)) this.#joinLate(l.e, l.r);
     this.#snapshot = null;
     // The last conversation's housekeeping stays with it: it is checked again at its next turn, from this one's own log.
@@ -987,7 +987,7 @@ export class Agent {
       this.#queue.push({ kind: 'restart', text, scope, ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
     }
     // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent. Kokoro's half takes it, as it does the restart.
-    if (this.#half.name !== 'koe') for (const { page, wake } of transcript.heldLines.values()) if (page !== this.#page && !this.#queue.some((w) => w.line === wake.line)) this.#queue.push({ ...wake, scope, at: Date.now() });
+    if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#queue.some((w) => w.line === x.wake.line)) this.#queue.push({ ...x.wake, scope, at: Date.now() });
     this.#emit('open', { trip, scope });
   }
 
@@ -2443,12 +2443,13 @@ export class Agent {
 
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
-   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js). Not on a Stop's, which settles all before it.
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. Not on a
+   * Stop's, which settles all before it.
    * @param {Parameters<typeof record>[2]} ev
    */
   #marked(ev) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = this.#read && ev.type === 'error' && ev.data?.wake && ev.data.kind !== 'stopped' ? { to: this.#read } : {};
+    const to = this.#taken && ev.type === 'error' && ev.data?.wake && ev.data.kind !== 'stopped' ? { to: this.#taken } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2783,7 +2784,7 @@ export class Agent {
      * it began with (the Conversation's Undo line follows it from there). @param {Wake[]} more @param {boolean} [first]
      */
     const join = async (more, first = false) => {
-      this.#read = this.transcript.to;
+      this.#taken = this.transcript.to;
       if (!first) this.#half.joined?.(wakeId);
       const had = this.#handover;
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
@@ -2951,7 +2952,6 @@ export class Agent {
       const readMemo = new Map();
       try {
         this.#half.calling?.(context);
-        this.#read = context.to;
         this.#calling = true;
         this.#callCut = cut;
         result = await this.llm.call({

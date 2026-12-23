@@ -3,7 +3,8 @@
 // what the next page finds is only what was written by then.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce, refusing } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, refusing, holdAtDoor } from './agent-kit.js';
+import { liveKit, tone, soon } from './koe-live-kit.js';
 import { Agent } from '../../src/core/agent/loop.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
@@ -102,7 +103,7 @@ const counts = async (k, n, scope) => {
 };
 const ONCE = { written: 1, answered: 1 };
 /** The lines a conversation's log still holds for no turn, by their words. @param {any} k @param {string} [scope] */
-const heldIn = async (k, scope = k.trip) => [...(await Transcript.load(k.store, scope)).heldLines.values()].map((x) => x.wake.text);
+const heldIn = async (k, scope = k.trip) => [...(await Transcript.load(k.store, scope)).heldLines.values()].flatMap((x) => (x ? [x.wake.text] : []));
 /** Q1 sent and her request for it never answering, with two halves Koe's too, so what is sent next waits in memory. @param {string} setup @param {any} [o] */
 const working = async (setup, o = {}) => {
   const k = await kit(setup, { hang: () => true, ...o });
@@ -252,6 +253,22 @@ test('a line for a conversation no longer open is held and written there, and a 
   assert.deepEqual([await counts(w, 2, there), await heldIn(w, there)], [ONCE, []]);
 });
 
+test('a held copy that lands after its line (a line for another conversation is written outside the writes\' turn) is settled all the same', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  // A write of hers is slow: what comes after it in the writes' turn waits, the held copy with it.
+  let first = true;
+  const door = holdAtDoor(k, (_stores, mode) => mode === 'readwrite' && first && !(first = false));
+  k.agent.kokoro.log({ type: 'state', actor: 'system', data: { voice: 'on' } });
+  k.agent.send('Q2 And there?', { scope: kyoto });
+  while (!(await eventsIn(k, ['msg.user'], kyoto)).length) await pause(5);
+  door.open();
+  await pause();
+  assert.deepEqual((await eventsIn(k, ['msg.user', 'msg.held'], kyoto)).map((e) => e.type), ['msg.user', 'msg.held'], 'in that order');
+  assert.deepEqual(await heldIn(k, kyoto), []);
+});
+
 test('the page that holds a line keeps it to itself: opening its conversation again, twice in a row or by way of another, sends it once', async (t) => {
   useClock(t);
   const k = await working(ONE);
@@ -262,16 +279,39 @@ test('the page that holds a line keeps it to itself: opening its conversation ag
   await k.agent.open(k.trip);
   await idleAtOnce(k, 1e6);
   assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE], 'the page that holds it');
-  for (const again of [(/** @type {any} */ a) => [a.open(k.trip)], (/** @type {any} */ a) => [a.open(kyoto), a.open(k.trip)]]) {
+  // The last with the box typed in again: her turn waits for them, and the line in her queue.
+  for (const again of [(/** @type {any} */ a) => [a.open(k.trip)], (/** @type {any} */ a) => [a.open(kyoto), a.open(k.trip)], null]) {
     const w = await working(ONE);
     w.agent.send('Q2 And the museum?');
     await pause();
-    await nextPage(w, { idle: false, open: (a) => a.open(w.trip) });
-    await Promise.all(again(w.agent).map((x) => x.catch(() => {})));
+    await nextPage(w, { idle: false, open: (a) => { a.typing(!again); return a.open(w.trip); } });
+    if (!again) await pause(20); // less than typing counts for
+    await Promise.all((again?.(w.agent) ?? []).map((x) => x.catch(() => {})));
     await w.agent.open(w.trip);
+    w.agent.typing(false);
     await idleAtOnce(w, 1e6);
     assert.deepEqual([await counts(w, 1), await counts(w, 2)], [ONCE, ONCE], 'the next page');
   }
+});
+
+test("with Koe · Live a line is held as it is sent, and settled once the live voice has written it: the next page sends nothing again", async (t) => {
+  const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }]);
+  t.after(() => k.done());
+  await k.voice.unlock();
+  k.agent.send('Q2 And the museum?');
+  await soon(async () => (await eventsIn(k, ['out.speak'])).length === 1, 5000);
+  assert.deepEqual((await eventsIn(k, ['msg.held', 'msg.user'])).map((e) => [e.type, e.data.text ?? null]), [['msg.held', 'Q2 And the museum?'], ['msg.user', 'Q2 And the museum?'], ['msg.held', null]]);
+  assert.deepEqual(await heldIn(k), []);
+  // One typed while a session still opens waits for it, and is in the log all the same.
+  await soon(async () => k.agent.live.state === 'open' && !k.agent.busy, 5000);
+  k.agent.live.close('away');
+  let open = () => {};
+  k.agent.koe.opening = new Promise((r) => { open = () => r(undefined); });
+  k.agent.send('Q3 And lunch?');
+  await soon(async () => (await heldIn(k)).length === 1, 5000);
+  assert.equal((await counts(k, 3)).written, 0);
+  open();
+  await soon(async () => (await counts(k, 3)).written === 1 && !(await heldIn(k)).length, 5000);
 });
 
 test('a phone that refuses the held copy: the line goes on as it did, with no card; one that refuses the line itself gives the words back, and no later page sends them', async (t) => {
@@ -296,6 +336,18 @@ test('a phone that refuses the held copy: the line goes on as it did, with no ca
     await nextPage(w);
     assert.deepEqual([await counts(w, 2), w.asked.length], [ONCE, 0], setup);
   }
+});
+
+test('a line for another conversation, given back: its held copy is let go in the one it was sent for', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  const store = refusing(k);
+  store.full('lines');
+  k.agent.send('Q2 And there?', { typed: true, scope: kyoto });
+  await idleAtOnce(k);
+  assert.deepEqual(store.back.map((x) => x.words), ['Q2 And there?']);
+  assert.deepEqual([(await eventsIn(k, ['msg.held'], kyoto)).length, (await eventsIn(k, ['msg.held'])).length, await heldIn(k, kyoto)], [2, 0, []]);
 });
 
 test('a tap or a photo whose line the phone refused has no box to go back to: the next page brings it', async (t) => {
@@ -349,8 +401,8 @@ test('a line her requests never change for: with no page dying they are what the
   assert.deepEqual((await eventsIn(k, ['msg.user', 'tool.call', 'out.speak'])).map((e) => e.data.text ?? e.data.name), ['Q1 a?', 'list', 'Q2 b?', 'speak', 'A1 A2', 'sleep']);
 });
 
-// How a turn ends without a reply that read the line: whatever ended it, it settles what the turn had taken or its last request held, never a line written since, which
-// is Kokoro's still to answer (with two halves Koe writes it while she works). Not a rule for each ending: the record says how far the turn had read (`to`).
+// How a turn ends without a reply that read the line: whatever ended it, it settles what the turn had taken, never a line written since, which is Kokoro's still to
+// answer (with two halves Koe writes it while she works). Not a rule for each ending: the record says how far the turn had taken the log (`to`).
 const LIST = { calls: [{ name: 'list', input: { path: '/trip/' } }] };
 /** Kokoro works on Q1 until Q2 is in the log, Koe having written it; then her turn ends as `reply` has it, and Q2's own turn never answers. @param {any} o */
 const endedWith = async ({ reply, kit: more = {}, before = async () => {}, at = 1, start = (/** @type {any} */ k) => k.agent.send('Q1 a?') }) => {
@@ -420,6 +472,18 @@ test("two halves: a line typed during a turn annai started stays hers when anoth
     await idleAtOnce(k, 1e6);
     assert.equal(k.asked.length, asked, `${setup}: once`);
   }
+});
+
+test('how far a turn had read is each conversation\'s own: an error written in one just opened, with no turn of hers there yet, says none, and settles as before', async (t) => {
+  useClock(t);
+  const k = await kit(TWO);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q1 a?');
+  await idleAtOnce(k);
+  await k.agent.open(kyoto);
+  // Halves' record of a question of Koe's set aside.
+  const e = await k.agent.kokoro.log({ type: 'error', actor: 'system', data: { kind: 'answered', wake: 'w-9', message: 'x', quiet: true } });
+  assert.equal('to' in e.data, false);
 });
 
 test('a limit settles the line its turn had taken: the card is its end, and no later open takes the line up or shows the card again', async (t) => {
