@@ -146,6 +146,41 @@ test("Stop while a tap still waits for the way: nothing opens", async () => {
   }
 });
 
+test('voice off, a tap while the way is asked again: the hold it puts on voice is let go when the exchange ends', async () => {
+  const k = await liveKit([], { koe, voice: { mode: 'off' } });
+  try {
+    const ask = holdAsk(k);
+    const chose = k.agent.chooseKoe('realtime');
+    assert.equal(k.agent.tap(), 'listening');
+    ask.go();
+    await chose;
+    await soon(async () => k.agent.live.listening, 5000);
+    assert.equal(k.voice.mode.why, 'tapped');
+    k.agent.live.close('tap');
+    await soon(async () => !k.voice.on, 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+test('voice off: a tap, a Stop, a tap that waits for the way, and a Stop again: nothing opens, and voice goes off again', async () => {
+  const k = await liveKit([], { koe, voice: { mode: 'off' } });
+  try {
+    const ask = holdAsk(k);
+    assert.equal(k.agent.tap(), 'listening'); // holds voice on, and asks the way
+    k.agent.stop();
+    assert.equal(k.agent.tap(), 'listening'); // waits: the first's hold must stay for it, and end with it
+    k.agent.stop();
+    assert.equal(k.voice.on, true);
+    ask.go();
+    await soon(async () => !k.voice.on, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual([k.server.connections().length, micOpens(k)], [0, 0]);
+  } finally {
+    await k.done();
+  }
+});
+
 test('another conversation opened as the live model\'s rest has just ended, and tapped at once: live', async () => {
   const k = await liveKit([], { koe });
   try {
