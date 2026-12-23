@@ -102,7 +102,7 @@ for (const [name, whole, broken, note] of /** @type {[string, any, any, string][
   ['speak', { text: 'Nepenthe is open till ten.' }, '{"text":"Nepenthe is open till', 'Nepenthe is open till ten.'],
   ['speak', { text: 'Nepenthe is open till ten.' }, ['Nepenthe is open till ten.'], 'Nepenthe is open till ten.'],
   ['show', { card: { type: 'text', title: 'Nepenthe', text: 'Open till ten' } }, '{"card":{"type":"text","title":"Nepen', 'Open till ten'],
-  ['ask', { question: 'Shall I book Nepenthe?', options: ['Yes', 'No'] }, '{"question":"Shall I book', 'Shall I book Nepenthe? (Yes, No)'],
+  ['ask', { question: 'Shall I book Nepenthe?', options: ['Yes', 'No'] }, '{"question":"Shall I book', 'Shall I book Nepenthe? (options: ["Yes","No"])'],
 ])) {
   test(`Koe on, Kokoro's ${name} with ${Array.isArray(broken) ? 'a list for its arguments' : 'broken arguments'} is not passed on as said: she reads why, and her resend reaches Koe (claude-rest)`, async (t) => {
     useClock(t);
