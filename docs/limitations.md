@@ -1528,6 +1528,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses something that way.
 - **Approved:** 2026-11-19, chief's decision C131 (not the user's words), accepted as recommended.
 
+### On a nearly full phone, something they sent can be sent twice
+- **Kind:** known limitation.
+- **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then.
+- **Why:** what they send is held in the log before anything else is written (`msg.held`, holdLine in src/core/agent/loop.js), and what says that this copy is done is a write too, which a full phone refuses. It takes a phone that fills in that very moment: the held copy takes the last room, the phone has filled up by the next opening, or a photo fills it after its words were held. Room kept aside for that one write (a file of annai's own, freed when the phone is full) would be one more part for a rare case, in which nothing is lost.
+- **Revisit when:** a traveller reports something sent twice on a phone that isn't full.
+- **Approved:** 2026-12-23, chief's decision C1105 (not the user's words), Q-GS option (a); undo: "keep room aside so that annai never sends a line twice on a full phone".
+
 ### Two typed lines refused in the same instant come back in the wrong order
 - **Kind:** known limitation.
 - **What the traveller sees:** on a phone too full to write, two lines sent within the fraction of a second it takes the phone to refuse the first both come back to the type box, the later above the earlier; so do two conversations' lines given back as one conversation is left for another. Nothing is lost, and the box can be edited.
