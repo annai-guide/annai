@@ -229,6 +229,20 @@ test("Koe's plan rows show a flight's arrival, so an unsure end marks it: a flig
   assert.match(view, /\n2026-11-27 11:30\t\tArrive · sure Test Air\tcan't be moved\t\n/);
 });
 
+test("Koe's view reads the plan as the Itinerary does: a time with no zone in the trip's first zone, else in the caller's phone's; a booking file that can't be read left out", async () => {
+  const k = await agentKit([[{ text: '' }]], { open: true });
+  const zones = (/** @type {string[]} */ timezones) => k.ws.patch(k.trip, '/trip.json', { timezones }, { author: 'user' });
+  const asText = (/** @type {string} */ path, /** @type {string} */ v) => k.ws.write(k.trip, path, v, { author: 'user', type: 'text/plain' });
+  await k.ws.write(k.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/i.pdf', title: 'Inn', unsure: ['end'], start: at('2026-11-20T15:00:00'), end: { at: '2026-11-27T04:00:00+09:00', tz: 'Asia/Tokyo' } }, { author: 'user' });
+  // The check-out as a restored version has it, no offset and no zone: 04:00 on the 27th in Tokyo, the booking's unsure end, 11:00 on the 26th here.
+  await asText('/plan/out.json', JSON.stringify({ id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T04:00:00' } }));
+  await asText('/bookings/broken.json', '{');
+  await zones(['Asia/Tokyo']);
+  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), /\n2026-11-26 11:00\t\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  await zones([]);
+  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null }), /\n2026-11-27 04:00\t\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+});
+
 test("a conversation with no dates: the view says it has none and that the user's trips hold what is on, never \"nothing planned\" or \"none\", which read as the user's whole plan (real models, stage 5 finding 1)", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
