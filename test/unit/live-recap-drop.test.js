@@ -185,7 +185,7 @@ test('Koe live: a watch she owes a reminder for and the recap asked aloud went i
   }
 });
 
-// A watch whose reminder she owes: #again has it go in again, and #goAgain adds nothing: it goes in once more, never twice.
+// A watch whose reminder she owes: #again has it go in again: once more, never twice.
 test('Koe live: the session drops while she says a watch she owes a reminder for, and comes back: it goes in again once', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -348,7 +348,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
   }
 });
 
-// A line that comes while the session connects again: it is answered first, and then the recap the link cut goes in again (live.js #goAgain), once; nothing is left for a close to hand on.
+// A line that comes while the session connects again: it is answered first, and then the recap the link cut goes in again (live.js #idle), once; nothing is left for a close to hand on.
 test('Koe live: the session drops while she says the recap asked aloud and a line is typed while it connects again: the line is answered, then the recap is asked again, once, and told', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {

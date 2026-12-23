@@ -1,5 +1,5 @@
 // Koe live: a session is resumed only where it was left at rest. After a drop, and after a close with something of hers still owed, the next session starts fresh (a resumed Gemini is deaf then: real Gemini 3.8 Live,
-// 2026-12-22), and after a drop what she hasn't answered whole goes in again (live.js #goAgain, #closed, close; as it went in: live-goes-again.test.js).
+// 2026-12-22), and after a drop what she hasn't answered whole goes in again (live.js #notes, #closed, close; as it went in: live-goes-again.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
