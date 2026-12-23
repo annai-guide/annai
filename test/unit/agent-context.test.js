@@ -798,15 +798,23 @@ test("an undated conversation's text cuts each other conversation's name to trip
 test("her instructions' plan item and booking are records of their formats, which a write of hers would take as they are (real models, the released app's F4)", async () => {
   const { validate } = await import('../../src/core/schema.js');
   const { PLAN_ITEM_SCHEMA, BOOKING_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
-  const { shioriBooking, unalias } = await import('../../src/core/bookings.js');
+  const { shioriBooking, unalias, FILE_BOOKING } = await import('../../src/core/bookings.js');
+  const { KINDS, bookingRef } = await import('../../src/core/plan.js');
   const [item, booking] = [/A plan item is like (\{.*?\}), and a booking/, /and a booking like (\{.*?\}) \(kind/].map((re) => JSON.parse(/** @type {string} */ (re.exec(CORE)?.[1])));
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, item), []);
   assert.deepEqual(validate(BOOKING_SCHEMA, booking), []);
   assert.deepEqual(shioriBooking(undefined, unalias(booking, { schema: BOOKING_SCHEMA }), { schema: BOOKING_SCHEMA }), booking, 'nothing renamed, nothing refused');
   // The item names the booking beside it, the one place her instructions show the link for what she reads with no hand-over (typed or said):
   // without it Sonnet 5.6 linked none of its items (2026-12-22), and the Plan listed each booked thing twice.
-  const { bookingRef } = await import('../../src/core/plan.js');
   assert.equal(bookingRef(item.booking), `/bookings/${booking.id}.json`);
+  // It says its own kind, a word of the reminders' table and for a check-in the stay's: smaller models copy the example, and an item with none takes its
+  // booking's rules, an airport shuttle on a flight's booking read as a flight (Gemini 3.5 Flash-Lite gave a kind to 4 of 21 booked items, 2026-12-23).
+  assert.equal(KINDS.get(item.kind), item.kind);
+  assert.equal(item.kind, booking.kind);
+  // The booking names no file: it needs none, and the same model copied the example's path into bookings typed to it, naming files that don't exist.
+  // Of a file, the words that hand it over ask for the path.
+  assert.ok(!('source' in booking));
+  assert.match(FILE_BOOKING, /with source set to its path/);
   // It is booked, so it is fixed (plan-a-trip's rule): copied as false it gives a table no "Leave soon" or "Running late", and a check-in a false
   // "Off plan" (2026-12-22: every typed check-in was written flexible, and Haiku 5.5's booked dinner).
   assert.equal(item.fixed, true);
@@ -818,9 +826,14 @@ test("her instructions' plan item and booking are records of their formats, whic
 test("her instructions' line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a word the table lacks reads as no kind, so a flight loses its 2-hour margin)", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const line = CORE.split('\n').find((l) => l.startsWith("- A plan item's kind is"));
-  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it.`);
+  // The second sentence is for a ride's arrival: the example item, a check-in, has no end, and without the sentence the flight item from one
+  // confirmation had one in 12 of 20 runs, with it in 19 of 21 (Gemini 3.5 Flash-Lite, 2026-12-23). In words, not by an example that has an end: with a
+  // train as the example item every ride had its end, and so did taxis, shuttles, bag drops and check-ins, whose ends nothing gives.
+  // The third is for what a booking also holds and isn't: with the example alone, one bag drop in four put on a flight's confirmation was written
+  // "flight", the booking's kind (the same model and day).
+  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it. A flight's or ride's item ends when it arrives. An item that is another thing than its booking has its own: a shuttle "bus", a taxi or car "car", a meal "meal", a bag drop "other".`);
   const words = [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(words, ['flight', 'rail', 'ferry', 'bus', 'coach', 'lodging']);
+  assert.deepEqual(words, ['flight', 'rail', 'ferry', 'bus', 'coach', 'lodging', 'bus', 'car', 'meal', 'other']);
   for (const w of words) assert.equal(KINDS.get(w), w, w); // the table's own word for each, not an alias of another
 });
 

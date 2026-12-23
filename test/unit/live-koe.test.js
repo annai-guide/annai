@@ -1531,8 +1531,8 @@ test("a spoken turn answered by already_told alone, no note in flight: she is to
   } finally {
     await k.done();
   }
-  // An okay after a note: she calls it, and has nothing to say after its answer either.
-  const k1 = await liveKit([{ heard: 'Okay, cool.', tool: { name: 'already_told', args: {} } }]);
+  // An okay after a note: she calls it, and has nothing to say after its answer either. (The session's own seconds as short as the watchdog's: its limit on a dead link has run too.)
+  const k1 = await liveKit([{ heard: 'Okay, cool.', tool: { name: 'already_told', args: {} } }], { live: { secondMs: 125 } });
   try {
     k1.agent.tap();
     await until(() => k1.agent.live.listening && k1.platform.log.includes('mic open'));

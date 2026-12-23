@@ -534,6 +534,7 @@ export function safeId(id) {
  * @property {true} [realtime]  a realtime voice type (K4), with audio, open and attach: annai opens the socket, the type drives it;
  *   its tunable heardLive says its transcript of the user streams in while they speak, not after their turn (a live session's heardLive)
  * @property {true} [made]  a realtime type that emits `made` for each of her turns once the provider has made all of it (a live session's made)
+ * @property {true} [echoes]  a realtime type whose server answers each `activity('start')` and `activity('end')` with a message of its own at once (the start's ahead of the sound), and whose protocol emits `echo` for each, which alone pays for the edge: annai then notices a dead link while the user still speaks
  * @property {{ in: AudioFormat[], out: AudioFormat[] }} [audio]  what it sends and takes, preferred first (tunables input, output pick, K6)
  * @property {(c: SpeechSpec) => { url: string, protocols?: string[] }} [open]  a session's address and subprotocols
  * @property {(socket: LiveSocket, c: { endpoint: import('./config.js').Endpoint, model: import('./config.js').Model, tunables: Record<string, any>,
@@ -555,7 +556,7 @@ export function safeId(id) {
  *   with nothing else said (K5)
  * @typedef {{ type: 'audio', data: Uint8Array } | { type: 'heard' | 'said', text: string, final?: boolean } | { type: 'tool', id: string, name: string, input: any }
  *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> }
- *   | { type: 'goaway', ms: number } | { type: 'made' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; made: the turn being
+ *   | { type: 'goaway', ms: number } | { type: 'made' } | { type: 'echo', edge: 'start' | 'end' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; echo: the server's answer to that edge of the user's (a type with echoes; annai's own, told to no listener); made: the turn being
  *   made is all made, its sound, words and tool calls all sent (Gemini's generationComplete), not yet played, but after a call annai answers without
  *   `silent` more of that turn comes; usage: a turn's
  */

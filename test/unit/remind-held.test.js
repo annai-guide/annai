@@ -3003,11 +3003,17 @@ test('Koe live: a second line typed while her answer to the first is on its way,
 
 // The user's spoken turn under the rule (late-call-next's call 5): they speak over her while a call of her reply is on its way, it comes after their turn ended, and
 // the link dies. Their end marked her cut turn, so that call is no answer to their turn: not `already_told` alone ("calls came", which on main asked her again,
-// "answer them aloud", into the dead link, and dropped the session 8 s later for Koe's next model to answer), nor a card shown (#tool, which on main ended the wait
-// at once). At 8 s the turn is taken as let go, as one with nothing back, and no new connection comes for one such turn (the next test: at the second the watchdog resumes on one). On a healthy link her answer to
-// their words comes on the connection either way.
-for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (already_told)', { name: 'already_told', args: {} }], ['a card', CARD]])) {
-  test(`Koe live: the user speaks over Koe while ${what} of her reply is on its way, which comes after their turn ended, the link dead from then on: it is no answer to their turn, which is taken as let go at 8 s with no new connection yet, and nothing is asked aloud`, async () => {
+// "answer them aloud", into the dead link), nor a card shown (#tool, which on main ended the wait at once). Nor does it answer their turn for the session (openLive):
+// what comes before the server's answer to their start is of the turn they spoke over, so their end is still owed, the link is found dead at the session's limit and a
+// new session hears their turn (until 2026-12-23 a late message of her cut turn answered it, and the question was let go at 8 s with nothing said). 'dead': the link dies
+// after her call. 'cut': her call and its all-made come, the page answers the call and so ends her turn itself (#endNow: the provider's own end is swallowed,
+// #endedEarly), the provider's cut of that turn comes after that, and the link dies.
+for (const [what, tool, order] of /** @type {[string, any, 'dead' | 'cut'][]} */ ([
+  ['a call alone (already_told)', { name: 'already_told', args: {} }, 'dead'],
+  ['a card', CARD, 'dead'],
+  ["a call alone, which the page answers and so ends her turn, then the provider's cut of it", { name: 'already_told', args: {} }, 'cut'],
+])) {
+  test(`Koe live: the user speaks over Koe while her reply is on its way (${what}), which comes after their turn ended, the link dead from then on: it is no answer to their turn, the link is found dead and a new session hears them, and nothing is asked aloud`, async () => {
     const link = slowLink(); // before the session opens
     // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it
     const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
@@ -3023,53 +3029,14 @@ for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (alre
       await sayClip(k, 'gas-station'); // they speak over her: their start cuts her, and their end marks her cut turn
       await until(() => link.waiting().some((x) => x.includes('Is there gas nearby?')), 30_000); // the stand-in's answer to their turn is on the link
       beforeRelease(k);
-      link.go('dead'); // her call comes now; the stand-in's cut of her turn and its answer to theirs never do
-      await soon(async () => (await silences(k)).length > 0 || (await closes(k)).includes('quiet'), 30_000);
-      assert.deepEqual(await silences(k), [`The live session gave nothing back within ${SILENT_S} seconds of a turn: taken as let go.`], 'taken as let go: her call was no answer');
+      link.go(order); // her call comes now; 'cut': and, once the page has answered it, the stand-in's cut of her turn; never its answer to theirs
+      await soon(async () => (await words(k)).some((x) => x.includes('creek runs out')), 30_000);
+      assert.equal(k.server.connections().length, 2, 'a new session, which hears their turn');
+      if (order === 'cut') assert.ok(!link.waiting().some((x) => x.includes('"interrupted"')), 'the cut came, after the page ended her turn: else this is the dead order');
+      assert.equal(got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length, 2, 'their turn into each');
+      assert.deepEqual(await silences(k), [], 'their turn was not let go');
       assert.deepEqual(textsIn(k).filter((x) => /answer them aloud/.test(x)), [], 'nothing asked aloud');
       if (tool === CARD) assert.equal((await k.events(['out.show'])).length, 1, 'her card is shown');
-      assert.equal(k.server.connections().length, 1, 'no new connection: a spoken turn with nothing back is let go');
-    } finally {
-      link.restore();
-      await k.done();
-    }
-  });
-}
-
-// The same order, and the user speaks again (the final review's F1, and the re-review's N1): a late message of the turn they cut is no sign that the link gives anything back
-// (#noBack: only what was heard of them, or what answers an input, is one), so the second spoken turn with nothing back is the dead connection's (the watchdog resumes on a
-// new connection with the handle, as on an ordinary dead link), not the third. Two orders of the late messages. 'dead': her call alone, and the link dies after it; before F1's fix
-// the call reset the count, the second turn was let go too, and the quiet spell closed the session at the third. 'cut': her call and its all-made come, the page answers the call
-// and so ends her turn itself (#endNow: the provider's own end is swallowed, #endedEarly), the provider's cut of that turn comes after that, and the link dies; with no turn open
-// the cut is no marked turn's message, so before N1's fix it reset the count too.
-for (const [what, order] of /** @type {[string, 'dead' | 'cut'][]} */ ([
-  ['the link dead from then on', 'dead'],
-  ["the page answers it and so ends her turn, then the provider's cut of that turn comes, and the link is dead from then on", 'cut'],
-])) {
-  test(`Koe live: the user speaks over Koe while a call of her reply is on its way, which comes after their turn ended, ${what}, and they speak again with nothing back: the watchdog resumes on a new connection at their second turn`, async () => {
-    const link = slowLink(); // before the session opens
-    // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it; its answers to their turns never reach the page
-    const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool: { name: 'already_told', args: {} } }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
-    try {
-      k.platform.streamSpeed = 1;
-      await k.voice.unlock();
-      k.voice.route = async () => 'car'; // speaking cuts her (bargeIn, on by default)
-      k.agent.tap();
-      await until(() => k.agent.live.listening && k.platform.log.includes('mic open'), 3000);
-      link.match = /"toolCall"/;
-      k.agent.send('Show me the bridge');
-      await until(() => link.held && k.platform.streams.length === 1, 30_000); // her words play; her call is on its way
-      await sayClip(k, 'gas-station'); // they speak over her: their start cuts her, and their end marks her cut turn
-      await until(() => link.waiting().some((x) => x.includes('Is there gas nearby?')), 30_000); // the stand-in's answer to their turn is on the link
-      beforeRelease(k);
-      link.go(order); // her call comes now; 'cut': and, once the page has answered it, the stand-in's cut of her turn; never its answer to theirs
-      await soon(async () => (await silences(k)).length === 1, 30_000); // their first turn is taken as let go
-      if (order === 'cut') assert.ok(!link.waiting().some((x) => x.includes('"interrupted"')), 'the cut came, after the page ended her turn: else this is the dead order');
-      await sayClip(k, 'gas-station'); // they say it again, on the same dead link
-      await soon(async () => (await silences(k)).length === 2 || (await closes(k)).includes('quiet'), 30_000);
-      assert.equal((await silences(k)).length, 2, 'their second turn is taken as let go too, before the quiet spell closes the session');
-      await soon(async () => k.server.connections().length === 2 || (await closes(k)).includes('quiet'), 30_000);
-      assert.equal(k.server.connections().length, 2, 'the watchdog connected again at their second turn with nothing back: her late call, and the cut of her turn, were no sign the link was alive');
     } finally {
       link.restore();
       await k.done();
@@ -3182,12 +3149,9 @@ test('Koe live: Koe talks, an urgent reminder cuts in, the provider\'s cut comes
   }
 });
 
-// An uncut turn of hers whose link dies inside it (cut-bound-next's fix round 1, the second opinion's F1; the same on main): her first words are heard, and then the
-// link is dead with the socket up. Her turn is not cut and its end never comes, so the quiet spell found it hers and ran again, for as long as the socket lasted: "Speaking",
-// busy, until a tap. At the spell (#quietEnd) it lets her turn go once its end is overdue (TURN_END_S past where the sound she had ends: 1.6 s of it here) and no call of
-// hers is being answered, and the session closes at the next spell. A healthy turn is not cut that way: live-drive2-fix's H1 (a stalled stream) and the two tests above on a note
-// the session passed on in no words (a turn longer than the note's answer window) fail with a guard that doesn't wait for the overdue end.
-test('Koe live: her first words are heard and the link goes dead inside her turn, and the user says nothing: the session closes at the quiet spell, her line written cut', async () => {
+// An uncut turn of hers whose link dies inside it (cut-bound-next's fix round 1, the second opinion's F1): her first words are heard, and then the link is dead with the socket up. With no more of it for 5 s
+// the session ends as at a drop (openLive): what she had said is written cut, and a new session gets their line again, and answers it.
+test('Koe live: her first words are heard and the link goes dead inside her turn, and the user says nothing: her line is written cut, and a new session gets theirs again', async () => {
   const link = slowLink(); // before the session opens
   const k = await liveKit([{ said: LINE, audio: tone(3) }], { pace: 3 });
   try {
@@ -3196,13 +3160,13 @@ test('Koe live: her first words are heard and the link goes dead inside her turn
     link.match = /photographed/; // the burst from the words "photographed" on, and her line's end, never reach the page
     k.agent.send('Tell me about the bridge');
     await until(() => k.platform.streams.length === 1 && link.held, 30_000); // she talks, her first words heard
-    await soon(async () => (await lives(k, 'closed')).length === 1, 30_000);
-    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['quiet'], 'closed by the quiet spell');
-    assert.equal(k.server.connections().length, 1, 'no other connection');
-    assert.equal(k.agent.live.busy, false, 'nothing of hers is left open');
+    link.match = null; // the next link works
+    await soon(async () => (await words(k)).length === 2, 30_000);
+    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['nothing came back']);
+    assert.equal(k.server.connections().length, 2);
     const [first, ...rest] = await words(k);
     assert.ok(first.endsWith('✂') && LINE.startsWith(first.slice(0, -1)), `what she had said is written cut: ${first}`);
-    assert.deepEqual(rest, [], 'nothing else');
+    assert.deepEqual(rest, [LINE], 'and her answer whole');
   } finally {
     link.restore();
     await k.done();
@@ -3464,9 +3428,10 @@ test('Koe live: a note goes in as her line for the one before it is written, as 
 
 // The ask once more is owed from her first bare answer, and waits behind the urgent mark (#idle); her second bare answer follows at once (andThen: the stand-in's next turn,
 // with no input between), before the ask went in, so annai shows the reminder (#settle's unsaid branch). Shown, nothing is owed: the ask not yet gone in is stale and is never sent
-// (it would have her say the reminder, and the card shows it too).
+// (it would have her say the reminder, and the card shows it too). Her two answers are handled in one go (oneGo, Node's order): a browser takes a task a message, and there the ask
+// can go in between the two, she says the reminder in answer to it, and nothing is shown (main does the same).
 test('Koe live: an urgent reminder, her first bare answer owes the ask once more behind the urgent mark, and her second follows at once: annai shows it, and the ask is never sent', async () => {
-  const k = await liveKit([{ said: 'Silent.', audio: tone(0.3), andThen: true }, { said: 'Silent.', audio: tone(0.3) }, { said, audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 } });
+  const k = await liveKit([{ said: 'Silent.', audio: tone(0.3), andThen: true }, { said: 'Silent.', audio: tone(0.3) }, { said, audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, live: { oneGo: true } });
   try {
     await k.voice.unlock();
     await k.agent.wake({ ...train(), urgent: true });

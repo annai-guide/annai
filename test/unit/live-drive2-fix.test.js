@@ -214,45 +214,6 @@ test('the dock says she is working, not Listening, while the microphone is deaf 
   }
 });
 
-test('a dead session: the first turn with nothing back is let go, no line, no card, still listening; the second straight one starts a fresh one, and no words go again', async () => {
-  const k = await liveKit([{ silent: true }, { silent: true }, { heard: 'there', said: 'Back.', audio: tone(0.1) }]);
-  try {
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    await opened(k);
-    const n = k.notices.length;
-    await say(k, 'where-eat');
-    await soon(async () => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === 1, 4000);
-    assert.equal(k.server.connections().length, 1);
-    assert.equal(k.agent.live.view.name, 'listening');
-    assert.equal(k.notices.length, n);
-    assert.deepEqual(await lines(k), []);
-    await say(k, 'gas-station');
-    const setups = () => k.server.received().filter((/** @type {any} */ m) => m.setup);
-    await soon(async () => setups().length === 2, 4000);
-    assert.deepEqual(texts(k), [], 'no words sent again');
-    await wait(500); // past the fresh session's setup, where what waits would go in
-    assert.equal(starts(k), 2, 'nor as sound');
-    assert.equal(k.agent.live.listening, true);
-  } finally {
-    await k.done();
-  }
-});
-
-test('a heard word back keeps a session that lets go of turns: no reconnect', async () => {
-  const k = await liveKit([{ heardFirst: true, heard: 'la', silent: true }]);
-  try {
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    await opened(k);
-    for (const [i, c] of ['where-eat', 'gas-station'].entries()) {
-      await say(k, c);
-      await soon(async () => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === i + 1, 4000);
-    }
-    assert.equal(k.server.connections().length, 1);
-  } finally {
-    await k.done();
-  }
-});
-
 test('the speech pipeline leaves the audio session alone while a microphone is open', async () => {
   const k = await liveKit([{ heard: 'hello' }]);
   try {
