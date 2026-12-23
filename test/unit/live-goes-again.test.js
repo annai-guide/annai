@@ -456,6 +456,27 @@ test('a second drop before she answers: it goes in again into each session, once
   assert.deepEqual([await heard(k), await words(k)], [[ASK], [ANSWER]]);
 }));
 
+/** "Let me check." and a lookup, whose answer to it never comes. */
+const LOOKS = { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true };
+// The end of "Let me check." is no turn that shows the link is well: counted as one, a link that drops at each lookup opened sessions without end, 15 in 20 s.
+test('the link drops at each lookup she makes for their line: it gives up after three tries, with the one card', () => live(
+  Array.from({ length: 8 }, (_, i) => (i % 2 ? NEVER : LOOKS)),
+  async (k) => {
+    let n = 0;
+    const each = setInterval(() => {
+      const r = got(k, 'toolResponse').length;
+      if (r > n) { n = r; drop(k); }
+    }, 10);
+    try {
+      await k.agent.send(ASK);
+      await soon(async () => cards(k).length > 0 || k.server.connections().length > 4, 20_000);
+      await wait(300);
+    } finally {
+      clearInterval(each);
+    }
+    assert.deepEqual([k.server.connections().length, cards(k), k.agent.live.state], [4, ['If no answer comes, send your message again.'], 'closed']);
+  }));
+
 test('a question answered whole, then the link drops: nothing goes in again', () => live([
   { heard: ASK, said: ANSWER, audio: tone(0.3) },
 ], async (k) => {

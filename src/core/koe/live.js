@@ -339,7 +339,7 @@ export class LiveKoe {
   #calls = [];
   /** How many of her tool calls run. */
   get #tools() { return this.#calls.length; }
-  /** This session's drops since Koe's last turn ended. */
+  /** This session's drops since a turn of Koe's last ended, one that goes on after a call aside ("Let me check." is no turn of the three). */
   #tries = 0;
   /** The connection dropped and cut nothing of hers: what she says of what had all arrived goes to its end first (#closed), and its rest is one, as with the connection up (#hers). */
   #lost = false;
@@ -1790,7 +1790,7 @@ export class LiveKoe {
   #complete() {
     const t = (this.#trail = this.#t);
     this.#t = null;
-    this.#tries = 0;
+    if (!t?.goesOn) this.#tries = 0; // a session that drops at each lookup gives up after three, as any other
     if (t) t.done = true; // before its line is written below: the provider ended it
     if (t?.stream) this.#ending(t);
     else if (t?.spoken && !this.#waits(t)) this.#said(t, null);
