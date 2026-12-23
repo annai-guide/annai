@@ -2502,7 +2502,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### Something said aloud while she works on an earlier line can go unanswered after a reload
 - **Kind:** deferred.
 - **What the traveller sees:** with voice on, they say something while Shiori is still working on what they typed or said before, and Koe passes it on. If annai is closed or reloaded before Shiori gets to it, nobody takes it up when annai opens again: what they said is in the conversation and stays unanswered until they ask again.
-- **Why:** a reply of hers leaves owed only a typed line newer than what its request held. A spoken line is Koe's to answer, and Koe's note about it, which reached her after that request was made, is cleared by the reply. The fix: Koe's note takes the place of the newest line heard before it, not its own, so by reading the line she is answering isn't answered twice. Tried in a copy (one more number, two lines): the probe of this case goes from never taken up to taken up once; random spoken talks weren't run, nor Koe · Live.
+- **Why:** a reply of hers leaves owed only a typed line newer than what its request held. A spoken line is Koe's to answer, and Koe's note about it, which reached her after that request was made, is cleared by the reply, or by the request's error. The fix: Koe's note takes the place of the newest line heard before it, not its own, so by reading the line she is answering isn't answered twice. Tried in a copy (one more number, two lines): the probe of this case goes from never taken up to taken up once; random spoken talks weren't run, nor Koe · Live.
 - **Revisit when:** the next version.
 
 ### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
