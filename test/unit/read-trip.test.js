@@ -3535,6 +3535,7 @@ for (const [what, o] of /** @type {[string, Record<string, any>][]} */ ([['voice
     const k = await gateKit([sleep], { voice: {}, koe: { type: KOE_WAITS }, ...o, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-0' ? held : undefined) });
     k.agent.send('Where did we eat in Testville?');
     await until(() => k.agent.koe.waiting);
+    if (what === 'voice off') await voiceOff(k); // the wait is one that began with voice on: with voice off Koe's ends at once
     await pause(5 * k.agent.secondMs);
     k.agent.send('And is it open now?');
     await pause(30 * k.agent.secondMs);

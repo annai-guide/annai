@@ -274,6 +274,18 @@ test("voice off, a reminder Koe asks Kokoro about after Kokoro's turn on it ende
   assert.equal(k.sent['model-koe'].some((/** @type {any} */ r) => /Voice is off/.test(r.tail)), false);
 });
 
+test("voice off, Koe cuts Kokoro's reminder turn with the line they typed into it: she answers it herself", async (t) => {
+  useClock(t);
+  const cut = calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Is Nepenthe open?', mode: 'immediate' }]);
+  const k = await slowKit([[{ delayMs: 60_000, ...sleep }, REPLY]], { koe: { type: { rules: [{ match: 'the user wrote', reply: cut }, { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] } } });
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] });
+  await until(() => k.sent['model-0']?.length === 1);
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).at(-1), ['out.speak', 'kokoro', ANSWER]);
+  assert.match(k.sent['model-0'][1].tail, /^koe: gives the first word/m);
+});
+
 test("voice turned on while Kokoro works: her answer goes through Koe, aloud; turned off while Koe waits for it: through Koe too, in text. Once each way", async (t) => {
   useClock(t);
   for (const to of /** @type {const} */ (['on', 'off'])) {
