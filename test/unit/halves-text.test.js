@@ -112,19 +112,28 @@ test("voice off, a Koe slower than the 3.5 s Kokoro waits for it, passing the li
   assert.deepEqual([k.sent['model-0'].length, k.notices.length], [2, 0]);
 });
 
-test('voice off, "never mind" typed while Kokoro works, which Koe answers alone: the line before is not asked for again, and no card says she didn\'t answer', async (t) => {
+test('voice off, "never mind" typed while Kokoro works, which Koe answers alone: the line before, passed on, is not asked for again, and no card says she didn\'t answer', async (t) => {
   useClock(t);
-  let go = false;
-  const k = await slowKit([{ rules: [{ match: "hasn't been answered", reply: calls(['speak', { text: 'Again.' }]) }, { match: '.', reply: sleep }] }],
-    { koe: { type: [PASSED, calls(['speak', { text: 'Okay.' }]), sleep] }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await until(() => go, 60_000); } });
-  k.agent.send('Is Nepenthe open?');
-  await until(() => k.sent['model-0']?.length === 1 && !k.agent.koe.busy);
-  k.agent.send('never mind');
-  await until(() => k.sent['model-koe'].length === 2 && !k.agent.koe.busy);
-  go = true;
-  await idleAtOnce(k);
-  assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['msg.user', '', 'never mind'], ['out.speak', 'koe', 'Okay.']]);
-  assert.deepEqual([k.sent['model-0'].length, k.notices.length], [2, 0]);
+  const look = goesOn(['list', { path: '/trip/' }]);
+  const again = calls(['speak', { text: 'Again.' }]);
+  // It comes while her first step runs, so both of Koe's lines join her at once; or a step later, the passed one already hers.
+  for (const [script, at] of /** @type {[any, number][]} */ ([[{ rules: [{ match: "hasn't been answered", reply: again }, { match: '.', reply: sleep }] }, 1], [[look, look, sleep, again], 2]])) {
+    let go = false;
+    /** @type {any} */
+    let k = null;
+    k = await slowKit([script], { koe: { type: [PASSED, calls(['speak', { text: 'Okay.' }]), sleep] }, hold: async (/** @type {any} */ c) => {
+      const n = c.model.providerId === 'model-0' ? k.sent['model-0'].length : 0;
+      if (n && n <= at) await until(() => (n < at ? k.sent['model-koe']?.length === 1 && !k.agent.koe.busy : go), 60_000);
+    } });
+    k.agent.send('Is Nepenthe open?');
+    await until(() => k.sent['model-0']?.length === at && !k.agent.koe.busy);
+    k.agent.send('never mind');
+    await until(() => k.sent['model-koe'].length === 2 && !k.agent.koe.busy);
+    go = true;
+    await idleAtOnce(k);
+    assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['msg.user', '', 'never mind'], ['out.speak', 'koe', 'Okay.']], String(at));
+    assert.deepEqual([k.sent['model-0'].length, k.notices.length], [at === 1 ? 2 : 3, 0]);
+  }
 });
 
 test("voice off, a file handed over that Koe takes without passing anything on, and Kokoro files and reports in plain words: Koe says them, a clash among them", async (t) => {
@@ -169,6 +178,7 @@ test("voice off, Kokoro's search card (From Google Search) is her answer: Koe do
     await idleAtOnce(k);
     assert.equal((await k.events(['grounded'])).length, 1);
     assert.deepEqual([(await shown(k)).slice(1), k.notices.length], [lines, cards], voice);
+    assert.deepEqual((await k.events(['note'])).filter((e) => e.data.from === 'kokoro').map((e) => e.data.why), voice === 'on' ? ['final-text'] : []);
   }
 });
 
