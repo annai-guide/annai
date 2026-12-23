@@ -112,6 +112,43 @@ test('voice on, a tap: "Listening live"; a spoken question gets "checking" aloud
   }
 });
 
+// Both moments opened Koe · Chat's microphone every time, with no live connection, when the tap didn't wait for Koe's way (0 of 20 each, both browsers, 2026-12-23).
+// Neither waits on a clock: the tap comes in the same task as what the chip says, so a slow machine only widens the moment.
+test('Shiori tapped the moment the voice chip reads "Voice on", or as the Live chip is turned on, listens live', async ({ page }) => {
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'Hello.', audio: voice(0.3), usage }] });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
+  const chip = page.locator('.voice-chip');
+  const liveChip = page.locator('.koe-live-chip');
+  try {
+    await fakeMicrophone(page, [clipPath('where-eat')]);
+    await liveSetUp(page, kokoro.origin, s.origin);
+    await chip.click();
+    await expect(chip).toHaveText('Voice off');
+    await page.evaluate(() => {
+      const voiceChip = /** @type {HTMLButtonElement} */ (document.querySelector('.voice-chip'));
+      const seen = new MutationObserver(() => {
+        if (voiceChip.textContent !== 'Voice on') return;
+        seen.disconnect();
+        /** @type {HTMLButtonElement} */ (document.querySelector('.dock button.talk')).click();
+      });
+      seen.observe(voiceChip, { childList: true, characterData: true, subtree: true });
+      voiceChip.click();
+    });
+    await expect(chip).toHaveText('Listening live');
+    await liveChip.click();
+    await expect(liveChip).toHaveText('Live off');
+    await expect.poll(() => s.openCount()).toBe(0);
+    await page.evaluate(() => {
+      /** @type {HTMLButtonElement} */ (document.querySelector('.koe-live-chip')).click();
+      /** @type {HTMLButtonElement} */ (document.querySelector('.dock button.talk')).click();
+    });
+    await expect(chip).toHaveText('Listening live');
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
 test("a quick ask from Driving over a live session goes to the open conversation, and the session stays open", async ({ page }) => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'The next fuel is in Carmel.', audio: voice(0.6), usage }] });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep]), sse([sleep])] });
