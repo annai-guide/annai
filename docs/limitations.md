@@ -1076,6 +1076,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai says nothing to Koe about the running lookup as their line goes in. The plan: a sentence before a typed line while Kokoro's lookup runs or its note still waits to go in (over a lookup of her own a line waits), `[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.` Measured on real Gemini 3.8 Live, 2026-12-21: in 161 runs with it she made up no result and never asked Kokoro the same again. A spoken line can't carry it.
 - **Revisit when:** the next version.
 
+### With Koe · Live, an older typed request can win over a newer spoken one
+- **Kind:** deferred.
+- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. She says so aloud; saying it once more mends it.
+- **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already and acts on it, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
+- **Revisit when:** the next version, with the row on a question looked up by both halves (docs/progress.md): the mend belongs in what Kokoro is told of a line she has already read.
+
+### With Koe · Live, "Just a moment." can be all that a question asked again gets
+- **Kind:** deferred.
+- **What the traveller sees:** they ask something again, Koe says "Just a moment.", and nothing more comes, or half an answer after a lookup (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
+- **Why:** she says that word and then calls `already_told`. Before any word of hers annai answers such a call at once and she goes on; after one it takes the call for a note's, and her word for the answer.
+- **Revisit when:** the next change to the live voice.
+
 ### With Koe · Live, a lookup still running as annai goes away, or as the link drops, answers no session
 - **Kind:** known limitation.
 - **What the traveller sees:** they ask for a lookup aloud and lock the phone (or leave annai) while it runs, or before Koe speaks after it: once they are back nothing tells its answer, and they ask again. A typed line has the page's card. After a dropped link that comes back, their question goes in again, and Koe looks again.
@@ -1520,6 +1532,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a spoken line or a tap has no box to go back to, and photos can't be kept without room; each would need its own place to wait, for a case that needs a full phone.
 - **Revisit when:** a traveller loses something that way.
 - **Approved:** 2026-11-19, chief's decision C131 (not the user's words), accepted as recommended.
+
+### On a nearly full phone, something they sent can be sent twice
+- **Kind:** known limitation.
+- **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then.
+- **Why:** what they send is held in the log before anything else is written (`msg.held`, holdLine in src/core/agent/loop.js), and what says that this copy is done is a write too, which a full phone refuses. It takes a phone that fills in that very moment: the held copy takes the last room, the phone has filled up by the next opening, or a photo fills it after its words were held. Room kept aside for that one write (a file of annai's own, freed when the phone is full) would be one more part for a rare case, in which nothing is lost.
+- **Revisit when:** a traveller reports something sent twice on a phone that isn't full.
+- **Approved:** 2026-12-23, chief's decision C1105 (not the user's words), Q-GS option (a); undo: "keep room aside so that annai never sends a line twice on a full phone".
 
 ### Two typed lines refused in the same instant come back in the wrong order
 - **Kind:** known limitation.
@@ -2129,7 +2148,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with Koe · Realtime, they send a line (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over), then lock the phone or switch to another app before anything of hers has answered it: the session closes as the page goes out of view, and the line's card shows at that close, once: "Koe's live voice was interrupted. If no answer comes, send your message again." The card stays until they dismiss it, so it is there when they come back (probed on the stand-in, with the microphone listening or not, and in a browser with the page's visibility emulated; not verified on a real phone). The page's close lets go of every line of theirs, with the one card: nothing says a line again once the page is back, and no later session is sent one as an input (its setup lists the line with the conversation so far, as it lists every line, so Koe may answer it at their next input, beside the card: by reading, not verified with a real provider), so they send the line again themselves (a photo: attach it again). A wake, or a note of Kokoro's, that the close left unsaid still goes in again once back, as on main. One that still waited behind another as the page went is let go the same way (since 2026-12-22; until then it went in once back, beside the card). The card comes where no answer has come yet:
   - **The line's session was still connecting** (its own, or a silent session's fresh one), **or the line was still on its way in** (its open, the session's setup included, or `send()`'s own reads) when the page went, including where the page went and came back within a moment while the session was starting: the line is never queued for that session.
   - **A lookup, or another call she speaks after, is running or answered, and she has not spoken since** (a card, a question, a word to Kokoro, an `already_told` or a sleep is no lookup, and gives none): her words before the call ("Let me check", which her instructions ask for before every call) are no answer yet, however late they are written, and nothing she says while the call runs answers anything, so the card comes until her first word after it, or until annai's wait for her words after the call runs out (8 seconds of none, as a rule; not where a tap stopped her, which keeps their line). A write, an edit, a patch or a watch cancelled that was done takes the line with it, so it gets no card.
-  - **The line still waits behind another** as the page goes, and so do words they said while she looked something up, which wait to go in (no session heard them, so none of them is written anywhere; a mere "thanks" gets the card too).
+  - **The line still waits behind another** as the page goes, and so do words they said, or are still saying, while she looked something up, which wait to go in (no session heard them, so none of them is written anywhere; a mere "thanks" gets the card too).
   - **A reply to something earlier was still sounding when the line went in** (its first sound already at the phone): that reply answers nothing of the line, so the line gets its card.
   - **An urgent note of Kokoro's went in after the line, or they began to speak after it,** before her answer.
   - **Two lines or more** get one card, at the one close; so does the page going out of view twice while the line's session connects (a close ends the count of a line on its way in).
@@ -2418,12 +2437,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller is told that something settled is still open, or a trace shows it.
 - **Approved:** chief's decision C1079 (2026-12-22, not the user's words), Q-GK option (a); undo: "Shiori's search must show three turns beside a found place". In these wider words: chief's decision C1087 (2026-12-22, not the user's words), Q-GM option (a); undo: "Shiori's search must show two more of annai's own turns beside a found place".
 
-### Shiori's search of older talk doesn't see what stands only in a card's place or booking
-- **Kind:** deferred.
-- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
-- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
-- **Revisit when:** the next version: the change above, with its pin.
-
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
 - **Kind:** known limitation.
 - **What the traveller sees:** an update waits, they pick another language for annai's screens, the connection goes quiet, and they tap Restart now: after 5 seconds the old version comes back, with the card still there (8 of 8 tried, in both test browsers, 2026-12-22). A tap once the connection answers gives the new version; nothing is lost.
@@ -2463,34 +2476,30 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
-### A photo or file still being kept when annai closes doesn't go with the words
+### Two kinds of late line don't say when they were sent
 - **Kind:** deferred.
-- **What the traveller sees:** they send words with photos or files, and the phone closes annai while it still keeps them (a phone's photo takes seconds). At the next start the words are sent and answered without them; the files kept by then are in Files, but Shiori isn't told of them, nor that any was coming ("Is this dish vegetarian?" about a dish she never saw). A photo sent alone in that moment leaves nothing in the chat.
-- **Why:** what they send is held before the files are kept, as words alone: the message that names the files is written once all are kept. The fix: the held record says how many files were coming, for a photo alone too, and the next start tells her so in one sentence.
-- **Revisit when:** the next version.
+- **What the traveller sees:** they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent, so the 20 minutes count from then, and the chat's label has no time: (1) with Koe · Live, always; the last lines a fresh live session is told of have no times either; (2) elsewhere only where the line answers something of hers that stands open at that moment (her question, a wait of hers, annai's card), which takes a freeze in the seconds the line's files are being kept. Every other late line says when it was sent.
+- **Why:** (1) `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. (2) a line taken as an answer is written where it answers (`typedAs`, src/core/agent/loop.js), which keeps its id and not its time. The fix: both take the line's `sent` as every other road does (`#sentLate`).
+- **Revisit when:** the next version, once the live voice's work is in.
 
-### A line sent just before annai closed can read as just sent
-- **Kind:** deferred.
-- **What the traveller sees:** they send "Remind me in 20 minutes" and the phone closes annai while Shiori is answering. Opened hours later, annai takes the line up and tells her that it restarted, not when the line was sent, so the 20 minutes count from then. The same where the phone only froze the page for hours. A line still waiting for its turn when annai was closed does say when it was sent.
-- **Why:** only a line that another page held gets its time (`sent`); one already in the conversation is taken up by the restart's words, which name no time, and a frozen page writes its waiting line when it wakes. The fix: the restart's words say when the line was sent, and what is late is decided where a line is written.
-- **Revisit when:** the next version.
+### A photo annai was still keeping when the phone closed it has to be sent again
+- **Kind:** known limitation.
+- **What the traveller sees:** they send a photo or file and the phone closes annai in the moment it still keeps it (a 12-megapixel photo took 1.3 to 2.2 seconds in a test browser; not measured on a phone). When annai opens again their words are there and are answered, the chat says "1 file wasn't sent" under them, and Shiori asks for it once. Chosen from the phone's album, it is still there to choose again. Taken with annai's own camera button, it may not be in the album (not checked on a phone): then it is gone and has to be taken again. For a photo that matters: take it with the phone's camera app, then choose it.
+- **Why:** annai writes a photo anew as it keeps it (at its full size, as a smaller file: WebP, or JPEG), and that takes this time. Storing it first as the phone gave it would be one more part, and where writing it anew is what closed annai, it would close it again at every start.
+- **Revisit when:** a traveller reports photos lost this way often, or a phone shows that keeping one takes much longer.
+- **Approved:** 2026-12-23, chief's decision C1120 (not the user's words), Q-GU option (a); the user is told; undo: "keep a photo first as the phone gave it".
 
-### Something said while she works is lost when the phone closes annai before her step ends
-- **Kind:** deferred.
-- **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends: what they said isn't in the conversation when annai opens again, and nobody answers it. What they type, tap or send is kept the moment it is sent.
-- **Why:** a spoken line waits in memory as sound, and often has no words until a model has heard it; annai keeps sound only with Keep voice clips. The fix: the copy a typed line has (`msg.held`, holdLine in src/core/agent/loop.js) for a spoken line once it has words (phone dictation's at once, a recording's as they are written down). In the random spoken talks of 2026-12-23, about 26 of 6,900 lines said were lost this way.
-- **Revisit when:** the next version.
+### The words of a recording are lost when the phone closes annai before her step ends
+- **Kind:** known limitation.
+- **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends. When annai opens again the chat has their line with no words ("…", "spoken · not written down"), and Shiori says she couldn't make it out and that typing works: they are told, but what they said is gone, and they say it again. Only where annai records them for a model to hear ("Send audio to the model", or a transcription model, first in Settings → Models → Speech in). With phone dictation the words are kept at once and answered at the next start.
+- **Why:** a recording waits in memory as sound, with no words until a model has heard it, which is as her next request is made; annai keeps sound only with Keep voice clips, so what it holds says only that there was one. What would keep them: asking for the words as soon as a recording has to wait (`voice.writeDown`, as annai's own card does) and holding them as dictation's are (`Agent.#push`). It sends the recording while her own request is out, on the same link, and the words may come from another model than now. How many are lost depends on how long her steps are.
+- **Revisit when:** a traveller reports it, or a trace shows recordings lost this way.
+- **Approved:** 2026-12-23, chief's decision C1121 (not the user's words), Q-GV option (a); undo: "write down a recording while Shiori still works".
 
 ### Something said just before her last request, passed on while it is out, can go unanswered after a reload
 - **Kind:** deferred.
 - **What the traveller sees:** with voice on, they say a second thing while Shiori works, just before her last request of that turn goes out, and Koe passes it on while that request is out. If annai is closed or reloaded after her answer and before she takes Koe's note (at least 1.5 s after their last word, up to 20 s while they go on talking or typing), nobody takes it up: it is in the conversation and stays unanswered until they ask again. With Koe · Live, what they said can also be written down only after Koe has passed it on, and a reply of Kokoro's already on its way then settles it the same way.
 - **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read.
-- **Revisit when:** the next version.
-
-### A reminder that comes due in the instant her reply is written leaves that reply out of her next request
-- **Kind:** deferred.
-- **What the traveller sees:** rarely, Shiori goes on as if she hadn't said her last reply (she may say it again), after a reminder or a watch came due in the few milliseconds between her reply being written and her taking it. The conversation on screen has both, and after the conversation is opened again she has both too.
-- **Why:** the reminder's held copy (`reminder.held`, Agent.hold) is written through the path that moves the log's place she has read to, past her reply, which is then not added to what her next request holds. Older than this release (shown on the code before it). The fix: Agent.hold writes straight into the log, as holdLine does.
 - **Revisit when:** the next version.
 
 ### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it

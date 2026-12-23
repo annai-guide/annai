@@ -1,6 +1,7 @@
-import { t } from '../core/l10n.js';
+import { t, plural } from '../core/l10n.js';
 import { when } from '../core/intl.js';
 import { FILES_ONLY, PHOTO_ONLY } from '../core/handover.js';
+import { NOT_TRANSCRIBED } from '../core/voice/resolve.js';
 
 /**
  * @typedef {{ name?: string, first?: string | null, tried?: boolean } | null | undefined} By
@@ -35,21 +36,27 @@ export function lineKind(e, { names } = {}) {
   const d = e.data ?? {};
   /** @type {(kind: string, tint: Line['tint'], icon: Line['icon'], label: string) => Line} */
   const line = (kind, tint, icon, label) => ({ kind, tint, icon, label });
+  // One written late (loop.js #sentLate) stands where it was written: its label says when they sent it.
+  const late = d.sent ? sentAt(Date.parse(d.sent)) : '';
+  /** @param {(string | false | 0 | undefined)[]} parts */
+  const joined = (...parts) => parts.filter(Boolean).join(' · ');
   if (e.type === 'msg.user') {
     // Only a photo, or only files handed over: nothing was typed, so nothing says it was.
-    const said = d.claim ? line('spoken', 'blue', 'mic', t`spoken`)
+    // A recording that waited as annai was closed (loop.js #push) has no words, and never will: the label says so.
+    const said = d.claim ? line('spoken', 'blue', 'mic', d.text === NOT_TRANSCRIBED ? t`spoken · not written down` : t`spoken`)
       : d.chose ? line('tapped', '', '', t`tapped`)
         : d.text === PHOTO_ONLY || d.text === FILES_ONLY ? line('sent', '', '', '') : line('typed', '', 'keyboard', t`typed`);
-    // One taken up late (loop.js #open) stands where it was taken: its label says when they sent it.
-    return d.sent ? { ...said, label: [said.label, sentAt(Date.parse(d.sent))].filter(Boolean).join(' · ') } : said;
+    // And that its files weren't sent, when annai was closed while it still kept them (`coming`).
+    return { ...said, label: joined(said.label, late, d.coming && plural(d.coming, "# file wasn't sent", "# files weren't sent")) };
   }
   if (e.type === 'heard') {
     // Dismissed first: it is a quiet line with or without words. In a live session it means only that the model said nothing: no one judged the words.
     if (d.dismissed) return d.source === 'live' ? line('unanswered', '', 'ear', t`heard · she didn't answer`) : line('judged', '', 'ear', t`heard · judged not for her`);
     // The words may come later, or never (a clip kept, not yet written down): the label is true in both.
     if (typeof d.text !== 'string') return line('hearing', '', 'mic', t`spoken · no words yet`);
+    if (d.text === NOT_TRANSCRIBED) return line('spoken', 'blue', 'mic', joined(t`spoken · not written down`, late));
     const words = d.source === 'dictation' ? t`spoken · phone dictation` : d.source === 'live' ? t`spoken · live voice` : t`spoken`;
-    return line('spoken', 'blue', 'mic', words);
+    return line('spoken', 'blue', 'mic', joined(words, late));
   }
   if (e.type === 'out.speak' || e.type === 'out.show' || e.type === 'out.ask') {
     const model = modelWords(d.by, { names });

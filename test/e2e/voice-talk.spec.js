@@ -324,3 +324,18 @@ test('Keep my music playing (spec §10.1): shown only where annai can set the au
     await server.stop();
   }
 });
+
+test("the tests' fake microphone opens long after the last click, as a phone's does (fakeMicrophone)", async ({ page }) => {
+  await fakeMicrophone(page, [clipPath('where-eat')]);
+  await openApp(page, '#/voice');
+  await page.getByRole('heading', { level: 1, name: 'Voice' }).click();
+  const got = await page.evaluate(async () => {
+    // Waited in the page, past the 5 s in which WebKit starts new sound after a click: each call of the test's into the page counts as a click of its own.
+    await new Promise((r) => { setTimeout(r, 6_000); });
+    return Promise.race([
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { s.getTracks()[0].stop(); return 'opened'; }),
+      new Promise((r) => { setTimeout(() => r('no answer'), 10_000); }), // a healthy one answers in under a second
+    ]);
+  });
+  expect(got).toBe('opened');
+});

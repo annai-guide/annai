@@ -136,6 +136,7 @@ The user: "I expect tapping avatar starts a voice session". With voice off, a ta
 - [ ] **Recording.** The same with Send audio to the model first in Speech in (no dictation): the first tap asks for the microphone once (allow it); she hears you and answers aloud.
 - [ ] **The first tap, microphone refused.** Refuse the microphone (or turn it off in Settings) and tap Shiori: a card says why, the dock does not stay on Listening, and the chip goes back to **Voice off**. Allow it and tap again: it works.
 - [ ] **A call takes the microphone.** Tap Shiori, then ring the phone from another phone (or start a call) before you speak: a card says listening stopped, the dock goes back to asleep and does not say Listening, and nothing she says afterwards is spoken aloud on the speaker until you tap or speak again.
+- [ ] **A tap that waits.** Turn voice on (or **Live** on or off) and tap Shiori at once, in Safari and again in annai from the Home Screen: the microphone, or phone dictation, still starts after the wait (**Listening**, or **Listening live** with Live on).
 - [ ] **Live with voice off.** **Live** on, voice off: the first tap opens a live session (Listening live) and she answers aloud; two quick taps do the same, never Koe · Chat's microphone. With Live voice switched off on Google Gemini's page (or the key refused), the first tap lands on Koe · Chat's microphone instead: you are listened to, never left looking at nothing.
 
 ## On while driving, off when it ends (the second drive, 2026-11-05)

@@ -543,7 +543,8 @@ test("a silent session's first line goes into the fresh one again, a second wait
 });
 
 test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: the card, for the second, and once back only a note of Kokoro's goes in", async () => {
-  const k = await kit([{ silent: true }, { ...LOOKUP, andThen: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1 });
+  // Her words are sent only once the call has ended (goOn), so the first is answered and only the second is owed: the card is for it.
+  const k = await kit([{ silent: true }, LOOKUP, NEXT, NEXT], { pace: 1 });
   const h = heldCalls(k);
   try {
     await k.voice.unlock();
@@ -555,6 +556,8 @@ test("a silent session's first line goes into the fresh one again, and its answe
     await until(() => sends.length === 2, 5000);
     await sends[1];
     h.release();
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    k.server.goOn({ said: ANSWER, audio: tone(1.5) });
     await soon(async () => k.agent.live.view.name === 'speaking', 8000);
     assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, "a note of Kokoro's waits behind her answer");
     hidden(k, true);

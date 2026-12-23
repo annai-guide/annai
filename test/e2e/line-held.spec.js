@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp, startTrip, writeEvent } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
@@ -52,8 +52,8 @@ for (const halves of [false, true]) {
       await expect.poll(() => llm.bodies(main).length, { timeout: 30_000 }).toBe(1);
       await type(page, 'And the museum?');
       await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
-      // The chat shows them once a turn takes them, as ever; the log has them now.
-      await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(3);
+      // The chat shows them once a turn takes them, as ever; the log has them now, the photo twice: as it came, and once it was kept.
+      await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(4);
       expect(await entries(page, trip, 'msg.user')).toBe(1);
       expect(await lines(page)).toEqual(['Is Nepenthe open?']);
       await context.close();
@@ -71,9 +71,11 @@ for (const halves of [false, true]) {
       expect(asked.length).toBe(2);
       const sent = JSON.stringify(asked[1].messages);
       for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
-      expect(sent).toMatch(/\[sent by the user at [^\]]+\] And the museum\?/);
+      expect(sent).toMatch(/\[the user sent this at [^\]]+, not now\] And the museum\?/);
+      expect(sent).toMatch(/annai restarted before you answered\.[^\[]+The user's last message above was sent at [A-Z][a-z]{2} \d{4}-\d\d-\d\d/); // the first, in the conversation already
+      expect(sent).not.toContain("didn't reach you");
       expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
-      expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 3]);
+      expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 4]);
 
       // Started once more, nothing is left to do.
       await context.close();
@@ -91,3 +93,106 @@ for (const halves of [false, true]) {
     }
   });
 }
+
+test('words sent with two photos and one from the camera button, and annai is closed while it still keeps them: started again, the words are in the chat and answered, once, each line says what was not sent, and she is told where the one that was kept is', async ({ playwright, browserName }, testInfo) => {
+  test.setTimeout(180_000);
+  const answer = sse(anthropicToolReply([speak("Your photos didn't reach me. Can you send them again?"), sleep]));
+  const llm = await startModelServer({ '/b/v1/messages': [answer, sse(anthropicToolReply([sleep]))] });
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
+  const start = () => playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  let context = await start();
+  try {
+    let page = context.pages()[0] ?? await context.newPage();
+    await modelSetUp(page, llm.origin);
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    // A phone takes seconds to make a photo's kept copy: here the first is made as ever, and every later one is never done.
+    await page.evaluate(() => {
+      const real = window.createImageBitmap.bind(window);
+      let made = 0;
+      window.createImageBitmap = /** @type {any} */ ((/** @type {[any]} */ ...a) => (made++ ? new Promise(() => {}) : real(...a)));
+    });
+    const photo = (/** @type {string} */ name) => ({ name, mimeType: 'image/png', buffer: PNG });
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.getByLabel('Give Shiori photos or files').setInputFiles([photo('dish.png'), photo('menu.png')]);
+    await page.getByLabel('Message to Shiori').fill('Is this dish vegetarian?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('.type-sheet').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
+    await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);
+    await context.close();
+
+    context = await start();
+    page = context.pages()[0] ?? await context.newPage();
+    await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    const convo = page.locator('.convo');
+    await expect(convo.getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
+    await expect(convo.locator('.you')).toHaveText([/^Is this dish vegetarian\?typed · 2 files weren't sent$/, /^\(a photo\)1 file wasn't sent$/]);
+    const sent = JSON.stringify(llm.bodies('/b/v1/messages')[0].messages);
+    expect(sent).toContain("2 photos or files the user sent here didn't reach you");
+    expect(sent).toContain("A photo or file the user sent here didn't reach you");
+    // Where she is told to look: the one that was kept.
+    const kept = await page.evaluate(async (id) => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const store = await createIdbStore();
+      const files = await store.tx(['files'], 'readonly', (/** @type {any} */ t) => t.listFiles(id, '/files/'));
+      store.close();
+      return files.map((/** @type {any} */ f) => f.path);
+    }, trip);
+    expect(kept).toEqual(['/files/dish.webp']);
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([2, 1]);
+
+    // Started once more, nothing is left to do.
+    await context.close();
+    context = await start();
+    page = context.pages()[0] ?? await context.newPage();
+    await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.convo').getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(3000); // longer than the open and the plugins' start take here: a take-up would have asked by now
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([2, 1]);
+  } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
+    await llm.stop();
+  }
+});
+
+test('a photo from the camera button that annai was still keeping while the phone had it frozen for hours says when it was taken, to her and in the chat', async ({ page }) => {
+  const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([speak('A gate.'), sleep]))] });
+  try {
+    await page.clock.install(); // before the app, which takes Date.now as it starts
+    await modelSetUp(page, llm.origin);
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    // Keeping it waits, as on a phone that froze the page: nothing of annai's runs until the clock has jumped.
+    await page.evaluate(() => {
+      const real = window.createImageBitmap.bind(window);
+      const door = new Promise((r) => { /** @type {any} */ (window).thaw = r; });
+      window.createImageBitmap = /** @type {any} */ (async (/** @type {[any]} */ ...a) => { await door; return real(...a); });
+    });
+    await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(1);
+    await page.clock.setSystemTime(Date.now() + 3 * 3_600_000); // the time moves on, no timer of the page runs for it
+    await page.evaluate(() => /** @type {any} */ (window).thaw());
+    await expect(page.locator('.convo').getByText('A gate.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.convo .you')).toHaveText([/^\(a photo\)([A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d\d(\s?[AP]M)?$/]);
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[0].messages)).toMatch(/\[the user sent this at [^\]]+, not now\] \(a photo\)/);
+  } finally {
+    await llm.stop();
+  }
+});
+
+test('a photo or files alone that were never sent say so in the words of the screens, not in what the log keeps for her model', async ({ page }) => {
+  await openApp(page, '#/trips');
+  await startTrip(page, 'Kyoto');
+  const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '(a photo)', line: 'l-1', coming: 1 } });
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '(files)', line: 'l-2', coming: 3 } });
+  // A recording annai was closed with, and words the phone's dictation gave, both taken up later: their claim is their own id.
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '[audio, not transcribed]', line: 's-1', claim: 's-1' } });
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: 'And the museum?', line: 's-2', claim: 's-2' } });
+  await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+  await page.reload();
+  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
+});

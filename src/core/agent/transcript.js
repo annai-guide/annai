@@ -3,7 +3,7 @@ import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
 import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel } from './blocks.js';
 import { strayNote } from '../languages.js';
-import { handOverText } from '../handover.js';
+import { handOverText, comingText } from '../handover.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
@@ -113,6 +113,12 @@ export class Transcript {
    */
   #typedAt = 0;
   #heardAt = 0;
+  /**
+   * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
+   * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
+   * @type {number | undefined}
+   */
+  sentAt = undefined;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
@@ -162,10 +168,10 @@ export class Transcript {
    */
   owedReminders = [];
   /**
-   * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user`, or a `msg.held` with no
-   * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
+   * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
+   * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
    * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
-   * (Agent.open); at: when they sent it, ms (a record written again before a compaction says it, else it is the record's time).
+   * (Agent.open); at: when they sent it, ms: its record's `sent` (one an annai before this wrote has none: the record's own time).
    * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
   heldLines = new Map();
@@ -213,14 +219,20 @@ export class Transcript {
       }
       return;
     }
-    if (e.type === 'msg.user' && d.line) this.heldLines.set(d.line, null);
+    if ((e.type === 'msg.user' && d.line) || e.type === 'heard') this.heldLines.set(d.line ?? d.id, null);
     this.#at = e.seq;
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
     if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
+    // A line written late (loop.js #sentLate): when they sent it, so "in 20 minutes" counts from then. "not now": after "[sent by the user at …]" Gemini counted from
+    // the time of the request (3.6 Flash right in 4 of 8 runs so, in 8 of 8 with these words, 2026-12-23).
+    /* en */ const late = d.sent ? `[the user sent this at ${dueWords(d.sent)}, not now] ` : '';
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
-    if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) this.#fleeting = false;
+    if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
+      this.#fleeting = false;
+      this.sentAt = d.sent ? Date.parse(d.sent) : e.ts;
+    }
     if (e.type === 'msg.user' && typeof d.handover === 'string') this.#handover = this.#carried = d.handover;
     if (e.type === 'compaction') {
       this.messages = [];
@@ -259,7 +271,7 @@ export class Transcript {
       }
       if (!d.meanwhile) this.#fleeting = fleeting;
     } else if (e.type === 'msg.user' && this.half === 'kokoro' && d.split) {
-      this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }, ...this.#pictures(d, r), ...this.#handed(d)]);
+      this.#line([{ type: 'text', text: late + blockFor(e, texts) }, ...this.#pictures(d, r), ...this.#handed(d)]);
       this.unanswered = true;
       this.waiting = 'user';
       this.#joined();
@@ -269,9 +281,7 @@ export class Transcript {
       // (`split`), not by the call's id, which a provider that sends none gives to a call of hers too.
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
-        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
-        // One a page that died held, taken up late (loop.js #open): when they sent it, so "in 20 minutes" counts from then.
-        /* en */ const late = d.sent ? `[sent by the user at ${dueWords(d.sent)}] ` : '';
+        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text, d.claim === d.line) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
         this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
@@ -337,6 +347,7 @@ export class Transcript {
       this.#underway = false;
       this.#carried = undefined;
       if (d.handover === this.#handover) this.#handover = null;
+      if (!this.#owes) this.sentAt = undefined;
       return;
     } else if (e.type === 'note') {
       // One Shiori reads no notes, but owes Koe's question as Kokoro did, until her turn.
@@ -419,6 +430,7 @@ export class Transcript {
       // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
       else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
+      if (this.#mine(d) && d.kind === 'stopped') this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
       this.#line([{ type: 'text', text: STOP_LINE }]);
@@ -435,7 +447,7 @@ export class Transcript {
       }
       // A line Kokoro's card took reads as its answer, as a tap does, never [heard]: that marks a line Koe owes.
       /* en */ const label = d.dismissed ? asideLabel(d, this.half) : koe && d.answer && d.half === 'kokoro' ? '[the user chose]' : d.meanwhile && own ? '[heard while you were thinking]' : '[heard]';
-      this.#line([{ type: 'text', text: label }, speech]);
+      this.#line([{ type: 'text', text: late + label }, speech]);
       // Koe answers what it heard (or lets it pass), unless the other half's call took it (annai's card): Kokoro owes nothing for it; one Shiori, Koe since unset, until it is settled (#heardOwed).
       if (!d.dismissed && !d.answer && (this.half === 'koe' || this.#mine(d))) {
         this.unanswered = true;
@@ -556,11 +568,10 @@ export class Transcript {
     });
   }
 
-  /** What annai tells her of a message's files, after its words (handover.js), from its data. @param {any} d @returns {Part[]} */
+  /** What annai tells her of a message's files, after its words (handover.js), from its data: those that came with it, and that others never did. @param {any} d @returns {Part[]} */
   #handed(d) {
-    if (!Array.isArray(d.handed) || !d.handed.length) return [];
-    const text = handOverText(d.handed, { koe: this.half === 'koe' });
-    return text ? [{ type: 'text', text: /* en */ `[annai] ${text}` }] : [];
+    const came = Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
+    return [came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));
   }
 
   #waitsForResults() {
