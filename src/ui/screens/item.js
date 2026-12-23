@@ -7,6 +7,8 @@ import { isDate } from '../../core/schema.js';
 import { NotFoundError } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
 import { SPOT_M } from '../../core/live/plan-watches.js';
+import { LATE_MS } from '../../core/live/live.js';
+import { nowOf } from '../today.js';
 import { readAppSettings } from '../../core/settings.js';
 import { validZone, instantAt, timeIn } from '../../core/time.js';
 import { zone } from '../../core/intl.js';
@@ -86,7 +88,8 @@ export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWit
 
 /**
  * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
- * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take); and Say it, which says it now through the
+ * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and for one at its start, whether that has
+ * passed (live.js #firedOf: found LATE_MS late, it is not said); and Say it, which says it now through the
  * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
  * the real thing. Its tap unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {string} id the trip
  * @param {Record<string, any>} item @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
@@ -98,7 +101,9 @@ async function pieceSection(ctx, id, item, tz, mine) {
   const own = validZone(item.start?.tz) ? item.start.tz : tz;
   const whenSaid = moment === 'arrived' ? t`When you arrive` : moment === 'near' ? t`When you come within ${distance(SPOT_M / 1000)}`
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
-  const how = moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
+  const passed = moment === 'start' && nowOf(ctx.live) - instantAt(item.start?.at, own) >= LATE_MS;
+  const how = passed ? t`Its time has passed, so annai won't say it by itself.` : moment === 'start' ? t`annai says it by itself while it is on screen.`
+    : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
   const status = h('p', { class: 'sub', role: 'status' });
   const say = h('button', {
     class: 'btn', type: 'button',

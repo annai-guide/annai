@@ -102,6 +102,8 @@ export class Transcript {
   }
 
   #owes = false;
+  /** The log's place of the user's newest typed line or tap that she owes an answer: a reply, or a failed request's error, whose request held less than that leaves it owed. */
+  #typedAt = 0;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
@@ -233,8 +235,10 @@ export class Transcript {
       this.waiting = 'user';
       this.#joined();
     } else if (e.type === 'msg.user') {
-      // A message that answered an ask or a wait is already in that tool's result.
-      if (texts.text && !(d.answer && (this.half === 'one' || this.#calls.has(d.answer)))) {
+      // A message that answered an ask or a wait is already in that tool's result. One Shiori reads none of Koe's results, so a line typed to Koe is a line of
+      // its own there: a page just opened reads by her rules until Koe's are known (the plugins start), and would not take it up. She tells Koe's by their mark
+      // (`split`), not by the call's id, which a provider that sends none gives to a call of hers too.
+      if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
         this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
@@ -286,10 +290,12 @@ export class Transcript {
       this.#last = parts.flatMap((p) => (p.type === 'tool_call' ? [p.id] : []));
       this.#held.push(...late);
       this.#flushHeld();
-      this.unanswered = false;
+      // A typed line newer than what its request held (`to`) wasn't read: it stays owed, or a reload before she reads it would never take it up.
+      const unread = this.#typedAt > to;
+      if (!unread) this.unanswered = false;
       // Her turn is under way until the loop logs its end. A reply from before the loop logged one (no `endLogged` key) is read as its turn's end.
       this.#underway = 'endLogged' in d;
-      if (this.#underway) this.waiting = this.#last.length ? 'turn' : '';
+      if (this.#underway) this.waiting = unread ? 'user' : this.#last.length ? 'turn' : '';
       else if (this.#mine(d)) {
         if (!('handover' in d) || d.handover === this.#handover) this.#handover = null;
         this.#carried = undefined;
@@ -377,7 +383,9 @@ export class Transcript {
         this.#carried = undefined;
       }
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
-      else if (this.#mine(d)) this.#owes = false; // another error read nothing: it settles only what she owed
+      // Another error read nothing: it settles only what she owed, and of the typed lines only what its failed request held (`to`), so one written since stays owed.
+      // An error with no `to` (no request failed, or a record from before annai kept it) settles them all.
+      else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
@@ -480,8 +488,12 @@ export class Transcript {
     this.owedReminders.push(...list);
   }
 
-  /** A line of the user's joined a turn that carries none: join() (loop.js) takes the owed hand-over up for it, though its record may not be written yet (an older log, a kill between the writes). */
+  /**
+   * A typed line of the user's (or a tap) joined: its place is kept for the replies to come (model.turn). And for a turn that carries no hand-over,
+   * join() (loop.js) takes the owed one up, though its record may not be written yet (an older log, a kill between the writes).
+   */
   #joined() {
+    this.#typedAt = this.#at;
     if (this.#carried === null) this.#carried = this.#handover;
   }
 
