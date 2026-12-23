@@ -149,7 +149,7 @@ export function activate(annai) {
     }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
-    return (before, next) => shioriBooking(before, next, { schema, changes });
+    return (before, next) => shioriBooking(before, next, { schema, changes, notes });
   };
   /**
    * What renames this write's own keys written under other names, before it is merged (the drive-test follow-ups, section 3), with the
