@@ -46,14 +46,16 @@ test("fixedWords: what a plan item's fixed means, as a model is shown it; a flex
   assert.equal(fixedWords(null, { unsure: false, booked: true }), 'booked');
 });
 
-test("timeBooked: a row starts at the same moment as its booking's start or end; at another time, or with no booking or no time, it doesn't", () => {
+test("timeBooked: a row is booked for its time at its booking's start or end; not at another time, all day, with other places (a switch leaves them), or with no booking or no time", () => {
   const inn = { kind: 'lodging', start: { at: '2026-11-26T15:00:00-08:00', tz: LA }, end: { at: '2026-11-27T11:00:00', tz: 'Atlantis/Nowhere' } };
-  const on = (/** @type {any} */ t, /** @type {any} */ b = inn) => timeBooked(t, b, LA);
-  assert.equal(on({ at: '2026-11-26T18:00:00-05:00', tz: NY }), true); // the same moment, written in another zone
-  assert.equal(on({ at: '2026-11-27T11:00:00-08:00', tz: LA }), true); // its end, whose own zone annai doesn't know: the caller's
-  assert.equal(on({ at: '2026-11-26T18:30:00-08:00', tz: LA }), false); // dinner at the inn
-  assert.equal(on({ at: '2026-11-26T15:00:00-08:00', tz: LA }, null), false);
-  assert.equal(on(undefined, { kind: 'lodging' }), false); // neither has a time
+  const on = (/** @type {string | null} */ at, /** @type {any} */ o = {}) => timeBooked({ item: {}, booking: inn, time: '15:00', at: at && Date.parse(at), ...o }, LA);
+  assert.equal(on('2026-11-26T18:00:00-05:00'), true); // the same moment, written in another zone
+  assert.equal(on('2026-11-27T11:00:00-08:00'), true); // its end, whose own zone annai doesn't know: the caller's
+  assert.equal(on('2026-11-26T18:30:00-08:00'), false); // dinner at the inn
+  assert.equal(on('2026-11-26T15:00:00-08:00', { time: '' }), false); // a day ticket: midnight is no time
+  assert.equal(on('2026-11-26T15:00:00-08:00', { item: { alternatives: [{ title: 'Sushi Ichi' }] } }), false); // switched: the booking is at the first place
+  assert.equal(on('2026-11-26T15:00:00-08:00', { booking: null }), false);
+  assert.equal(on(null, { booking: { kind: 'lodging' } }), false); // neither has a time
 });
 
 test("timeUnsure: a time a row shows is the same moment as its booking's start or end, and the screens mark that one (an old booking, with no unsure, has every part it has marked)", () => {

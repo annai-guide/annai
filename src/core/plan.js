@@ -38,13 +38,11 @@ export const PLAN_FILE = /^\/plan\/[^/]+\.json$/;
 export const BOOKING_FILE = /^\/bookings\/[^/]+\.json$/;
 
 /**
- * A plan row's constraint, as every view shows a model it beside the row: what `fixed` means, not the field's name, which she translated
- * and said (「(固定)」, Sonnet and Koe, 2026-11-14). A flexible item gets no words: given "can be moved", she said so unasked (the user's
- * pick, 2026-11-14: only say what can't move). A time Shiori isn't sure of says so, beside "can't be moved" or alone. Only what
- * was said fixed can't be moved (the user's answer, 2026-11-15): a booking's own rows (null: nobody said) are "booked", not a flexible
- * item's empty words: given those, Opus 5.5 said a check-out could be moved (2026-12-22). A list's row is told with its words:
- * "can't be moved" became 「（時間固定）」 (Sonnet 5.6, 8 of 9), so there a fixed one at its booking's time is "booked for this time".
- * The stored field keeps its name. A spot (isSpot) says it is one, so neither half reads a place passed on the road as a stop (plan ahead, §9).
+ * A plan row's constraint, as every view shows a model it beside the row. A fixed item: "can't be moved", or in a list, at its booking's own time, "booked for
+ * this time". Nobody said (null, a booking's own rows): "booked". A flexible one: nothing. With it, that it is a spot (so neither half reads a place passed on
+ * the road as a stop; plan ahead, §9), and that Shiori isn't sure of the time. The words are what she says of the row, not the stored field's name: each of
+ * them was measured (docs/lessons-full.md, 2026-11-14 and 2026-11-16). "can't be moved" became 「（時間固定）」 in a list (Sonnet 5.6, 8 of 9 answers,
+ * 2026-12-22); with nothing on a booking's rows Opus 5.5 said a check-out could be moved; "can be moved" on a flexible one she said unasked.
  * @param {unknown} fixed @param {{ unsure: boolean, kind?: unknown, booked?: boolean }} o unsure: timeUnsure's, for the row's item; kind: the item's own; booked: timeBooked's
  */
 export const fixedWords = (fixed, { unsure, kind, booked }) => /* en */ [isSpot({ kind }) ? 'spot, passed on the road' : '', fixed ? (booked && !unsure ? 'booked for this time' : "can't be moved") : fixed === null ? 'booked' : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
@@ -69,8 +67,12 @@ export function timeUnsure(shown, booking, { fallbackTz }) {
   return shown.some((t) => marked.includes(moment(t)));
 }
 
-/** Whether a row starts at its booking's own start or end (a dinner on an inn's booking doesn't). @param {any} t @param {any} booking @param {string} fallbackTz */
-export const timeBooked = (t, booking, fallbackTz) => [booking?.start, booking?.end].some((x) => momentOf(x, fallbackTz) === momentOf(t, fallbackTz));
+/**
+ * Whether a list may say a row is booked for its time: it starts at its booking's own start or end (a dinner on an inn's booking doesn't), has a time (an
+ * all-day one's is midnight), and keeps no other places: a switch leaves them, and its booking is still at the first place.
+ * @param {any} r a row of planRows @param {string} fallbackTz
+ */
+export const timeBooked = (r, fallbackTz) => r.time !== '' && !alternativesOf(r.item).length && [r.booking?.start, r.booking?.end].some((x) => momentOf(x, fallbackTz) === r.at);
 
 /** A booking's title on the Plan when Shiori gave none: its kind's word. */
 const KIND_WORDS = /** @type {Record<string, string>} */ ({
