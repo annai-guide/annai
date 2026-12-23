@@ -210,6 +210,11 @@ test('a found place is shown with their next line behind it: a bare yes stays wi
   const next = await talk([['her: Shall I book the ferry?'], ['said: and a banana'], ['said: thanks']]);
   assert.match(await next.recall('banana'), /^#\d+ user said: and a banana\n#\d+ user said: thanks$/);
   assert.equal((await next.recall('ferry banana')).match(/and a banana/g)?.length, 1);
+  // Only their next line: not what else they said in that turn.
+  const more = await talk([['her: Shall I book the ferry?'], ['said: yes', 'her: Booked.']], null);
+  await more.add('msg.user', { meanwhile: true }, [['text', 'and a window seat']]);
+  await more.add('msg.user', {}, [['text', 'What was that again?']]);
+  assert.match(await more.recall('ferry'), /Shall I book the ferry\?\n#\d+ user said: yes$/);
   // A turn of annai's own is no reply of theirs.
   const own = await talk([['her: Shall I book the ferry?'], ['annai: Time to leave.', 'her: Time.']]);
   assert.doesNotMatch(await own.recall('ferry'), /Time to leave/);
@@ -284,4 +289,35 @@ test('a place is found by what a tool was asked and by what it gave', async () =
   const { recall } = await talk([['tool: Quiet hours start at ten; the sauna is free.'], ...chatter(6)]);
   assert.match(await recall('sauna'), /#\d+ read \{"path":"\/trip\/notes\/1\.md"\}\n#\d+ → Quiet hours start at ten; the sauna is free\./);
   assert.match(await recall('notes 1'), /Quiet hours/);
+});
+
+test('a wake that only carries her turn on opens no place: Koe asking Kokoro, Kokoro alone, a tap, a restart', async () => {
+  for (const kinds of [['user', 'note'], ['note'], ['halves'], ['choice'], ['user'], ['heard'], ['restart']]) {
+    const { recall, add } = await talk([['said: What about parking near the aquarium', 'her: Let me check.']], null);
+    await add('wake', { id: 'w-k', reasons: kinds.map((kind) => ({ kind, text: '' })) });
+    await add('out.speak', { id: 'o-k', wake: 'w-k', text: 'The Cannery Row Garage, $15 flat.' });
+    await add('msg.user', {}, [['text', 'What was that again?']]);
+    assert.match(await recall('aquarium parking'), /Cannery Row Garage/, kinds.join());
+  }
+});
+
+test('a long word is cut by three letters, not to its first four', async () => {
+  const { recall } = await talk([['said: The state park closes at six.'], ['said: The station is by the bridge.']]);
+  assert.deepEqual(heads(await recall('stations')), ['The station is by the bridge.']);
+});
+
+test('a number is a word: it is not found inside a longer one', async () => {
+  const { recall } = await talk([['said: Our room is 1204.']]);
+  assert.match(await recall('204'), /^Nothing found/);
+  assert.match(await recall('1204'), /Our room is 1204/);
+});
+
+test('one more for each word the user told, not one for the place', async () => {
+  const { recall } = await talk([['said: The ferry tickets are at the kiosk.'], ['user: How much?', 'her: The ferry tickets have a set price.']]);
+  assert.deepEqual(heads(await recall('ferry tickets price')), ['The ferry tickets are at the kiosk.', 'How much?']);
+});
+
+test('a question mark in the middle of a line makes it no question: what follows it is told', async () => {
+  const { recall } = await talk([['said: Is it far? I booked the lodge under the name Marlowe.'], ['user: Is the lodge near the station?', 'her: Yes.']]);
+  assert.match(heads(await recall('lodge'))[0] ?? '', /Is it far\? I booked/);
 });
