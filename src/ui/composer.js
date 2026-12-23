@@ -57,12 +57,13 @@ const nameOf = (a) => ('file' in a ? String(a.file.name ?? '') : a.name || (a.pa
 export async function handOver(ctx, text, items, o = {}) {
   const scope = /** @type {string} */ (ctx.agent.target);
   const here = location.hash; // a screen they go to meanwhile stands
-  // Their words first: keeping photos takes seconds (a 12 MP one 1.3 to 2.2 s in Chromium, four 5 to 8 s), and annai may be closed meanwhile.
-  const line = text.trim() ? ctx.agent.holdLine?.(text, { typed: true, scope }) : undefined;
-  const own = line ? { line } : {};
   /** @type {HandedFile[]} */
   const handed = [];
   const files = items.flatMap((a) => ('file' in a ? [a.file] : []));
+  // Their words first, and that files are coming: keeping photos takes seconds (a 12 MP one 1.3 to 2.2 s in Chromium, four 5 to 8 s), and annai may be closed meanwhile.
+  const line = text.trim() || files.length ? ctx.agent.holdLine?.(text.trim() || FILES_ONLY, { typed: Boolean(text.trim()), scope, coming: files.length }) : undefined;
+  const own = line ? { line } : {};
+  const letGo = () => void (line && ctx.agent.holdLine('', { line, scope })); // held no more
   /** @type {{ path: string, type: string, name: string, planned: number }[]} */
   const kept = [];
   for (const [i, file] of files.entries()) {
@@ -85,12 +86,12 @@ export async function handOver(ctx, text, items, o = {}) {
   for (const a of items) {
     if ('file' in a || a.scope !== scope) continue;
     const entry = await ctx.store.tx(['files'], 'readonly', (/** @type {any} */ x) => x.getFile(a.scope, a.path)).catch((/** @type {unknown} */ e) => {
-      if (line) ctx.agent.holdLine('', { line, scope }); // the words go back to the box: held no more
+      letGo(); // the words go back to the box
       throw e;
     });
     handed.push(handedOf(a, { type: entry?.type ?? 'application/octet-stream', name: nameOf(a) }));
   }
-  if (!text.trim() && !handed.length) return;
+  if (!text.trim() && !handed.length) return letGo(); // the card above said why
   const handover = handed.length ? { handed, handover: newId('h') } : {};
   // Another conversation was opened while the files were kept: the message goes to the one they were kept for, written into it, and
   // answered when it opens.

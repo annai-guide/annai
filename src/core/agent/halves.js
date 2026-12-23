@@ -1029,10 +1029,11 @@ export class Halves {
 
   /**
    * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
-   * files too; with no words, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, line?: string }} o @returns {string} its id
+   * files too. coming: how many files, for a page that dies before they are kept: the next one says so; with them alone, `text` is what a message with no words says
+   * (PHOTO_ONLY, FILES_ONLY). With no text, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string }} o @returns {string} its id
    */
   holdLine(text, o) {
-    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.line ? { line: o.line } : {}) }, o.scope);
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}) }, o.scope);
   }
 
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */

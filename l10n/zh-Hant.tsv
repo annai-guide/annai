@@ -508,65 +508,65 @@ yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/co
 13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:789	Note: Models is the Trace's Kind filter, as it is named there.
 bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1026	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1026	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1177	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1417	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:168	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
-1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:168	
-1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:168	
-89yydm	ok	Listening	聆聽中	src/core/agent/loop.js:168	Note: one of Shiori's states, as the dock shows her.
-bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 點一下說話	src/core/agent/loop.js:168	
-g8840o	ok	Waiting for your OK	等你確認	src/core/agent/loop.js:168	
-yydchc	ok	Hearing you	正在聽你說	src/core/agent/loop.js:168	Note: one of Shiori's states: she hears you speaking.
-izy3tv	ok	Offline · reminders still work	離線 · 提醒照常	src/core/agent/loop.js:169	
-1sq4zpb	draft	Sending…	傳送中…	src/core/agent/loop.js:181	Note: the sign's words (beside its Stop) while Kokoro's request sends photos, a PDF or a recording behind Koe, until the model has them; then Thinking.
-7diu6n	draft	Waiting {0} s	正在等待 {0} 秒	src/core/agent/loop.js:184	{0} = seconds; Note: the sign's words (beside its Stop) while Kokoro's call waits out a provider's per-minute limit behind Koe ({0} the seconds it asked for); then Thinking. Neither the provider nor the cause is said: the sign's words are cut with an ellipsis inside the screen, and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
-1080xlr	ok	Working on {0}	處理中：{0}	src/core/agent/loop.js:186	{0} = w.detail; Note: label: value, {0} is what she works on, in her words.
-1h2c64o	ok	Working on tidying up the conversation	正在整理對話	src/core/agent/loop.js:186	
-gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的聲音卡住了，點一下即可恢復。她說的話都在對話裡。	src/core/agent/loop.js:215	
-guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說話	src/core/agent/loop.js:215	
-vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:851	
-19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1555	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1932	
-oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1932	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2168	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2384	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2384	
-h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2384	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2592	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
-nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2619	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2619	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2619	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2719	
-1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次呼叫同一個工具，結果都一樣，所以這一輪結束了。請換個說法再問。	src/core/agent/loop.js:3158	Note: "Ask again" is the verb (再問), not the glossary's Ask, Safari's 詢問 choice.
-pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重複操作	src/core/agent/loop.js:3158	
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3203	
-2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3207	
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/loop.js:3297	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3358	{0} = names
-plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3427	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3428	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3428	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3429	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3430	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3437	
-19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:4161	
-1h2ina6	ok	Shiori couldn't speak aloud	Shiori 無法朗讀	src/core/agent/loop.js:4162	
-1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:4162	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4368	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4629	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4894	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4895	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4896	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4897	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4898	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4899	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:4909	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4917	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:4917	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:4927	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:4928	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:4929	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:4930	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1178	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1418	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:169	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
+1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:169	
+1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:169	
+89yydm	ok	Listening	聆聽中	src/core/agent/loop.js:169	Note: one of Shiori's states, as the dock shows her.
+bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 點一下說話	src/core/agent/loop.js:169	
+g8840o	ok	Waiting for your OK	等你確認	src/core/agent/loop.js:169	
+yydchc	ok	Hearing you	正在聽你說	src/core/agent/loop.js:169	Note: one of Shiori's states: she hears you speaking.
+izy3tv	ok	Offline · reminders still work	離線 · 提醒照常	src/core/agent/loop.js:170	
+1sq4zpb	draft	Sending…	傳送中…	src/core/agent/loop.js:182	Note: the sign's words (beside its Stop) while Kokoro's request sends photos, a PDF or a recording behind Koe, until the model has them; then Thinking.
+7diu6n	draft	Waiting {0} s	正在等待 {0} 秒	src/core/agent/loop.js:185	{0} = seconds; Note: the sign's words (beside its Stop) while Kokoro's call waits out a provider's per-minute limit behind Koe ({0} the seconds it asked for); then Thinking. Neither the provider nor the cause is said: the sign's words are cut with an ellipsis inside the screen, and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
+1080xlr	ok	Working on {0}	處理中：{0}	src/core/agent/loop.js:187	{0} = w.detail; Note: label: value, {0} is what she works on, in her words.
+1h2c64o	ok	Working on tidying up the conversation	正在整理對話	src/core/agent/loop.js:187	
+gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的聲音卡住了，點一下即可恢復。她說的話都在對話裡。	src/core/agent/loop.js:216	
+guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說話	src/core/agent/loop.js:216	
+vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:852	
+19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1562	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1948	
+oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1948	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2184	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2400	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2400	
+h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2400	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2609	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
+nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2636	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2636	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2636	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2736	
+1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次呼叫同一個工具，結果都一樣，所以這一輪結束了。請換個說法再問。	src/core/agent/loop.js:3175	Note: "Ask again" is the verb (再問), not the glossary's Ask, Safari's 詢問 choice.
+pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重複操作	src/core/agent/loop.js:3175	
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3220	
+2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3224	
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/loop.js:3314	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3375	{0} = names
+plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3444	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3445	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3445	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3446	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3447	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3454	
+19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:4181	
+1h2ina6	ok	Shiori couldn't speak aloud	Shiori 無法朗讀	src/core/agent/loop.js:4182	
+1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:4182	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4388	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4649	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4914	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4915	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4916	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4917	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4918	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4919	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:4929	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4937	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:4937	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:4947	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:4948	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:4949	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:4950	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:131	
@@ -1068,15 +1068,15 @@ wa8d8i#other	ok	# files	# 個檔案	src/ui/bring-in.js:51	plural; # = n; English
 io1qx	ok	Open the booking	開啟預訂	src/ui/cards.js:82	
 1ghy26u	ok	A photo Shiori showed	Shiori 展示的照片	src/ui/cards.js:85	
 1hvdy8q	ok	This card's kind ({0}) comes from a plugin that isn't on.	此卡片類型（{0}）所屬的外掛程式未開啟。	src/ui/cards.js:97	{0} = card.type
-rcp6ga	ok	A photo was kept as it is	照片已按原圖儲存	src/ui/composer.js:73	
-36fatd	ok	A calendar file couldn't be read	無法讀取行事曆檔案	src/ui/composer.js:74	
-17olkn2#other	ok	# files weren't kept	# 個檔案未能儲存	src/ui/composer.js:78	plural; # = left; English: "# file wasn't kept" (one), "# files weren't kept" (other); Note: Taiwan wording: 個檔案, 儲存 as Storage (儲存空間).
-1mv1z9a	ok	Put back as text	改回文字	src/ui/composer.js:138	Note: a pasted text's chip in the type box: turns the file back into words in the box.
-1e5dete	ok	Remove {0}	移除{0}	src/ui/composer.js:139	context: a file in the message; {0} = name; Note: a chip's button: takes the file out of the message only; {0} is a file name.
-1il2ncj	ok	Give Shiori photos or files	把照片或檔案交給 Shiori	src/ui/composer.js:150	Note: Taiwan wording: 檔案 for files, 交給 for hand over to.
-1uuz7zc	ok	Keeping {0} of {1}…	正在儲存 {0}/{1}…	src/ui/composer.js:189	{0} = num(Math.min(/** @type {number} */ (done) + 1, total)); {1} = num(total); Note: Taiwan wording: 儲存 as Storage (儲存空間).
-1npepge	ok	Read it again	再讀一遍	src/ui/composer.js:240	Note: Taiwan wording; what the user says to Shiori, one tap under a booking or file in the type box.
-158qnm7	ok	Ask Shiori about this	問問 Shiori	src/ui/composer.js:241	Note: Taiwan wording; the file is beside the button, so 問問 Shiori is enough.
+rcp6ga	ok	A photo was kept as it is	照片已按原圖儲存	src/ui/composer.js:74	
+36fatd	ok	A calendar file couldn't be read	無法讀取行事曆檔案	src/ui/composer.js:75	
+17olkn2#other	ok	# files weren't kept	# 個檔案未能儲存	src/ui/composer.js:79	plural; # = left; English: "# file wasn't kept" (one), "# files weren't kept" (other); Note: Taiwan wording: 個檔案, 儲存 as Storage (儲存空間).
+1mv1z9a	ok	Put back as text	改回文字	src/ui/composer.js:139	Note: a pasted text's chip in the type box: turns the file back into words in the box.
+1e5dete	ok	Remove {0}	移除{0}	src/ui/composer.js:140	context: a file in the message; {0} = name; Note: a chip's button: takes the file out of the message only; {0} is a file name.
+1il2ncj	ok	Give Shiori photos or files	把照片或檔案交給 Shiori	src/ui/composer.js:151	Note: Taiwan wording: 檔案 for files, 交給 for hand over to.
+1uuz7zc	ok	Keeping {0} of {1}…	正在儲存 {0}/{1}…	src/ui/composer.js:190	{0} = num(Math.min(/** @type {number} */ (done) + 1, total)); {1} = num(total); Note: Taiwan wording: 儲存 as Storage (儲存空間).
+1npepge	ok	Read it again	再讀一遍	src/ui/composer.js:241	Note: Taiwan wording; what the user says to Shiori, one tap under a booking or file in the type box.
+158qnm7	ok	Ask Shiori about this	問問 Shiori	src/ui/composer.js:242	Note: Taiwan wording; the file is beside the button, so 問問 Shiori is enough.
 1waossz	ok	Places nearby and along the itinerary, for Shiori's nearby tool and the offline pack, found through Overpass at overpass-api.de, and at maps.mail.ru, run by VK, while Settings → Tools has it on.	附近和行程沿途的地點，供 Shiori 的 nearby 工具和離線資料包使用，透過 Overpass 查詢（overpass-api.de）；在設定 → 工具中勾選時，也會透過 VK 營運的 maps.mail.ru 查詢。	src/ui/credits.js:19	Note: Tool names (nearby, geocode, web_search, fetch…) stay as written: they are the model's names.
 g4c01g	ok	Finds a place by name, and names the place at a point, for Shiori's geocode and reverse tools, and as free search's last resort looks for a place's own website. annai asks it once a second at most, as its usage policy asks.	依名稱查詢地點，或依位置查出地名，供 Shiori 的 geocode 和 reverse 工具使用；作為免費搜尋的最後備案，還會查詢地點的官網。annai 遵照其使用政策，每秒最多請求一次。	src/ui/credits.js:26	
 oa9m21	draft	Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak and in English. Each article Shiori reads comes with its address. Free search's last resort, on whatever you tick, sends it the words searched.	附近地點的相關文章，以及離線資料包中的文章摘要，來自你說的語言和英文的各語言版本。Shiori 讀到的每篇文章都附帶連結。免費搜尋的最後備案不受勾選影響，會把搜尋字詞傳給 Wikipedia。	src/ui/credits.js:33	Note: Settings → About, Wikipedia's credit. Since 2026-11-19 it names the editions read: the languages you speak, and English.
@@ -1090,17 +1090,17 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1a5kitj	ok	Web search for web_search, with your key, once the Serper Search plugin is installed.	安裝「Serper 搜尋」外掛程式後，用你的金鑰為 web_search 提供網頁搜尋。	src/ui/credits.js:89	Note: Names the plugin as its own zh name, Serper 搜尋 (L7).
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	讀取不允許網頁應用程式讀取的網頁，並進行網頁搜尋，供 Shiori 的 fetch 和 web_search 工具依設定 → 工具中的選擇使用。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shiori 的形象：用 AI 生成圖像為 annai 設計，再描繪成向量圖。	src/ui/credits.js:114	
-gb19et	ok	Message to Shiori	傳訊息給 Shiori	src/ui/dock.js:55	
-1vatbdb	ok	Send	傳送	src/ui/dock.js:82	
-12d978v	draft	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:138	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:138	Note: Taiwan wording: 檔案; built on 交給, as the + says.
-1m2zofh	ok	Type	輸入	src/ui/dock.js:161	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:205	
-1nyg58x	draft	Take the photo again.	請重新拍攝。	src/ui/dock.js:205	
-1dni2yt	draft	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:330	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:330	
-snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:352	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	相機	src/ui/dock.js:367	
+gb19et	ok	Message to Shiori	傳訊息給 Shiori	src/ui/dock.js:56	
+1vatbdb	ok	Send	傳送	src/ui/dock.js:83	
+12d978v	draft	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:139	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:139	Note: Taiwan wording: 檔案; built on 交給, as the + says.
+1m2zofh	ok	Type	輸入	src/ui/dock.js:162	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:206	
+1nyg58x	draft	Take the photo again.	請重新拍攝。	src/ui/dock.js:206	
+1dni2yt	draft	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:334	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:334	
+snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:356	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	相機	src/ui/dock.js:371	
 1rm0t76	ok	{0} isn't valid JSON.	「{0}」不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	「{0}」必須是物件：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在儲存…	src/ui/dom.js:268	
@@ -1332,27 +1332,28 @@ dc30do	ok	annai shows English until it is online.	連網前，annai 會先顯示
 1yysv2r	ok	spoken	語音	src/ui/line-kind.js:40	
 jsl5hz	ok	tapped	點選	src/ui/line-kind.js:41	
 1t64j2j	ok	typed	打字	src/ui/line-kind.js:42	
-1ec2jy4	ok	heard · she didn't answer	聽到的話 · 她沒有回答	src/ui/line-kind.js:48	
-1u1gp6u	ok	heard · judged not for her	聽到的話 · 判斷不是對她說的	src/ui/line-kind.js:48	
-xsou0a	ok	spoken · no words yet	語音 · 尚未轉成文字	src/ui/line-kind.js:50	
-1fa3yuu	ok	spoken · live voice	語音 · 即時語音	src/ui/line-kind.js:51	
-1ghff07	ok	spoken · phone dictation	語音 · 手機語音輸入	src/ui/line-kind.js:51	
-1xwq37m	ok	Koe · live · {0}	Koe · 即時 · {0}	src/ui/line-kind.js:57	{0} = model
-9fmy4t	ok	Koe · live	Koe · 即時	src/ui/line-kind.js:57	
-3ig4tx	ok	Koe · said aloud	Koe · 已朗讀	src/ui/line-kind.js:58	
-y7y6ka	ok	Koe · said aloud · {0}	Koe · 已朗讀 · {0}	src/ui/line-kind.js:58	{0} = model
-1q4d8o0	ok	Koe · text	Koe · 文字	src/ui/line-kind.js:59	
-jd5wod	ok	Koe · text · {0}	Koe · 文字 · {0}	src/ui/line-kind.js:59	{0} = model
-1fv2jmd	ok	Kokoro directly · {0}	Kokoro 直接回答 · {0}	src/ui/line-kind.js:60	{0} = model
-p9cdy0	ok	Kokoro directly	Kokoro 直接回答	src/ui/line-kind.js:60	
-139mu54	ok	said aloud · {0}	已朗讀 · {0}	src/ui/line-kind.js:62	{0} = model
-u35e3n	ok	said aloud	已朗讀	src/ui/line-kind.js:62	Note: the mark on a line of hers that was said aloud.
-eivwvh	ok	Kokoro's words · shown	Kokoro 的話 · 已顯示	src/ui/line-kind.js:66	
-r9j2ry	ok	Kokoro's words · said aloud	Kokoro 的話 · 已朗讀	src/ui/line-kind.js:66	
-175zvga	ok	Prepared by Shiori for {0} · shown	Shiori 為「{0}」預先準備的導覽 · 已顯示	src/ui/line-kind.js:70	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-phurpb	ok	Prepared by Shiori for {0} · said aloud	Shiori 為「{0}」預先準備的導覽 · 已朗讀	src/ui/line-kind.js:70	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
-1nbcw78	ok	annai · shown	annai · 已顯示	src/ui/line-kind.js:72	
-1t160od	ok	annai · said aloud	annai · 已朗讀	src/ui/line-kind.js:72	
+1mmwlaa#other	ok	# files weren't sent	# 個檔案未傳送	src/ui/line-kind.js:45	plural; # = d.coming; English: "# file wasn't sent" (one), "# files weren't sent" (other); Note: the label under the user's own line in the Conversation, after how and when it was sent: annai was closed while it still kept the photos or files sent with the line, so none reached Shiori; Taiwan wording: 檔案, and 未傳送 as the iPhone's Messages says it.
+1ec2jy4	ok	heard · she didn't answer	聽到的話 · 她沒有回答	src/ui/line-kind.js:49	
+1u1gp6u	ok	heard · judged not for her	聽到的話 · 判斷不是對她說的	src/ui/line-kind.js:49	
+xsou0a	ok	spoken · no words yet	語音 · 尚未轉成文字	src/ui/line-kind.js:51	
+1fa3yuu	ok	spoken · live voice	語音 · 即時語音	src/ui/line-kind.js:52	
+1ghff07	ok	spoken · phone dictation	語音 · 手機語音輸入	src/ui/line-kind.js:52	
+1xwq37m	ok	Koe · live · {0}	Koe · 即時 · {0}	src/ui/line-kind.js:58	{0} = model
+9fmy4t	ok	Koe · live	Koe · 即時	src/ui/line-kind.js:58	
+3ig4tx	ok	Koe · said aloud	Koe · 已朗讀	src/ui/line-kind.js:59	
+y7y6ka	ok	Koe · said aloud · {0}	Koe · 已朗讀 · {0}	src/ui/line-kind.js:59	{0} = model
+1q4d8o0	ok	Koe · text	Koe · 文字	src/ui/line-kind.js:60	
+jd5wod	ok	Koe · text · {0}	Koe · 文字 · {0}	src/ui/line-kind.js:60	{0} = model
+1fv2jmd	ok	Kokoro directly · {0}	Kokoro 直接回答 · {0}	src/ui/line-kind.js:61	{0} = model
+p9cdy0	ok	Kokoro directly	Kokoro 直接回答	src/ui/line-kind.js:61	
+139mu54	ok	said aloud · {0}	已朗讀 · {0}	src/ui/line-kind.js:63	{0} = model
+u35e3n	ok	said aloud	已朗讀	src/ui/line-kind.js:63	Note: the mark on a line of hers that was said aloud.
+eivwvh	ok	Kokoro's words · shown	Kokoro 的話 · 已顯示	src/ui/line-kind.js:67	
+r9j2ry	ok	Kokoro's words · said aloud	Kokoro 的話 · 已朗讀	src/ui/line-kind.js:67	
+175zvga	ok	Prepared by Shiori for {0} · shown	Shiori 為「{0}」預先準備的導覽 · 已顯示	src/ui/line-kind.js:71	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+phurpb	ok	Prepared by Shiori for {0} · said aloud	Shiori 為「{0}」預先準備的導覽 · 已朗讀	src/ui/line-kind.js:71	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+1nbcw78	ok	annai · shown	annai · 已顯示	src/ui/line-kind.js:73	
+1t160od	ok	annai · said aloud	annai · 已朗讀	src/ui/line-kind.js:73	
 15kmah9	ok	Simulation · moving fast	模擬 · 快速移動中	src/ui/live-chip.js:20	
 17gqu8c	ok	Simulation · stopped	模擬 · 已停下	src/ui/live-chip.js:20	
 he6p5i	ok	Simulation · walking	模擬 · 步行中	src/ui/live-chip.js:20	

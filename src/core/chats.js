@@ -1,7 +1,7 @@
 import { createTrip, talks, DRAFT_TITLE } from './scopes.js';
 import { storedTexts } from './agent/log.js';
 import { NOT_TRANSCRIBED } from './voice/resolve.js';
-import { PHOTO_ONLY } from './handover.js';
+import { NO_WORDS } from './handover.js';
 import { timeIn } from './time.js';
 import { isPhotoType } from './photos.js';
 import { blobJSON } from './reach.js';
@@ -234,7 +234,7 @@ export class Chats {
   /** A line's words, kept in it or beside it (a long one); a photo's stand-in is none. @param {any} e */
   async #text(e) {
     const text = String({ ...e.data, ...(await storedTexts(this.ws.store, e)) }.text ?? '');
-    return text === PHOTO_ONLY ? '' : text;
+    return NO_WORDS.includes(text) ? '' : text;
   }
 
   /** @param {string} scope @param {string | null} name null: its words are still to come */

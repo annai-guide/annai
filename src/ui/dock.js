@@ -16,6 +16,7 @@ import { parseHash } from './router.js';
 import { openDraft, tapShiori } from './plus.js';
 import { explainStorageFull } from './storage-full.js';
 import { sentences } from '../core/intl.js';
+import { PHOTO_ONLY } from '../core/handover.js';
 
 /** Her states the sign shows its Stop in without words of work: a tap's open, listening (a tap's, or for her answer), hearing, ignoring (Live's microphone keeping sound out) and speaking. */
 const SIGNED = new Set(['opening', 'listening', 'hearing', 'ignoring', 'speaking']);
@@ -209,14 +210,17 @@ export function createDock(ctx) {
     }
     ctx.agent.photoComing?.(true); // words said while the photo is made wait for it (spec §6.8)
     const scope = ctx.agent.target;
+    // Held before it is kept, as the box's files are (composer.js handOver): annai may be closed meanwhile.
+    const line = ctx.agent.holdLine?.(PHOTO_ONLY, { scope, coming: files.length });
     try {
       const { paths, failed } = await addFiles(ctx, scope, files);
       if (failed) throw failed;
       // Snap and ask: the photo goes to Shiori, who guesses why it was taken (spec §16.2), in the conversation it was kept in.
       ctx.agent.typing?.(false); // text left in the box isn't being typed now
-      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope });
+      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope, line });
       toTalk(ctx);
     } catch (e) {
+      if (line) ctx.agent.holdLine('', { line, scope });
       explainStorageFull(ctx, e, { said: t`The photo wasn't added` }) || ctx.notices.card({ tone: 'warn', title: t`The photo wasn't added`, body: messageOf(e) });
     } finally {
       ctx.agent.photoComing?.(false);

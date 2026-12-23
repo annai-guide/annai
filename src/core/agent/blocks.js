@@ -99,6 +99,7 @@ export function koeLine(d, text, { unseen = false, quoted = false, files: showFi
   if (d.claim) return escapeTags(claimLine(text));
   /* en */ const typed = `${d.meanwhile ? '[meanwhile, the user wrote]' : '[typed]'} ${body(words || text)}`;
   /* en */ const photo = d.images?.length ? `sent a photo${unseen ? '; Kokoro sees it' : ''}]` : '';
+  /* en */ if (!words && d.coming) return showFiles ? "[the user sent photos or files that didn't come through]" : '';
   if (!words) return [photo && `${user} ${photo}`, files(user)].filter(Boolean).join(' ') || (handed ? '' : typed);
   /* en */ return `${typed}${quoted && photo ? ` [the user ${photo}` : ''}${n ? ` ${files('[the user')}` : ''}`;
 }

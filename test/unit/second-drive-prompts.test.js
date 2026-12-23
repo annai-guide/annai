@@ -497,6 +497,10 @@ test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each 
   assert.equal(koeLine({ meanwhile: true, handed: [{}] }, 'this one'), '[meanwhile, the user wrote] this one [the user handed you a file; Kokoro reads them]');
   // Where the hand-over line says the files, the label doesn't repeat them.
   assert.equal(koeLine({ handed: [{}] }, '(files)', { files: false }), '');
+  // Sent alone, and annai was closed while it kept them: annai's placeholder is not the user's words.
+  assert.equal(koeLine({ coming: 1 }, '(a photo)', { quoted: true, unseen: true }), "[the user sent photos or files that didn't come through]");
+  assert.equal(koeLine({ coming: 2 }, '(files)', { files: false }), '');
+  assert.equal(koeLine({ coming: 1 }, 'what is this?'), '[typed] what is this?');
   assert.equal(koeLine({ handed: [{}] }, 'this one', { files: false }), '[typed] this one');
 });
 
