@@ -321,8 +321,9 @@ test('a turn and two lines of theirs wait, the lines together: they go in as one
 }));
 
 // OpenAI records her words where they were cut off: what goes in with what waited carries where her voice stopped, as any start does.
-test('a turn waits, they speak over her in the car: the provider is told where her voice stopped', async () => {
-  const k = await liveKit([LOOKS, { ...FOUND, audio: tone(2.5) }, AGAIN], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+for (const typed of [false, true]) {
+  test(`${typed ? 'a line' : 'a turn'} waits, they speak over her in the car: the provider is told where her voice stopped${typed ? ', with the line that goes ahead' : ''}`, async () => {
+  const k = await liveKit([LOOKS, { ...FOUND, audio: tone(2.5) }, ...(typed ? [{ said: 'Okay.', audio: tone(0.2), delayMs: 1500 }] : []), AGAIN], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
   try {
     k.platform.streamSpeed = 1;
     k.voice.route = async () => 'car';
@@ -333,6 +334,8 @@ test('a turn waits, they speak over her in the car: the provider is told where h
       const s = await connect(...a);
       const activity = s.activity.bind(s);
       s.activity = (/** @type {'start' | 'end'} */ edge, /** @type {any} */ o) => { if (edge === 'start') starts.push(o ?? {}); return activity(edge, o); };
+      const text = s.text.bind(s);
+      s.text = (/** @type {string} */ t, /** @type {any} */ o) => { if (o?.playedMs) starts.push(o); return text(t, o); };
       return s;
     };
     await k.voice.unlock();
@@ -340,17 +343,19 @@ test('a turn waits, they speak over her in the car: the provider is told where h
     await until(() => k.agent.live.listening, 3000);
     await says(k);
     await soon(async () => (await words(k)).length === 1, 10_000);
-    await says(k);
+    if (typed) await k.agent.send('Thanks.');
+    else await says(k);
     const streams = k.platform.streams.length;
     await until(() => k.platform.streams.length > streams, 8000);
     await wait(500);
     await says(k, hum(0.6));
-    assert.equal(starts.length, 2, 'the question, then what waited with what they say now');
-    assert.ok(starts[1].playedMs > 0, `where her voice stopped: ${JSON.stringify(starts[1])}`);
+    assert.ok(starts.length >= 2, 'the question, then what waited with what they say now');
+    assert.ok(starts[1].playedMs > 0, `where her voice stopped: ${JSON.stringify(starts)}`);
   } finally {
     await k.done();
   }
-});
+  });
+}
 
 // Words written late belong to the turn that was sent: one that waits was never heard (review Y2).
 test("the last words of their question come after their next turn began: the question's line keeps them, and the next line is its own", () => looking([
@@ -517,3 +522,62 @@ test('they speak while her turn is still open, after her call: it waits, and goe
   await soon(async () => (await words(k)).length === 3, 12_000);
   assert.deepEqual([await words(k), wire(k)], [DONE, ['start', 'end', 'start', 'end']]);
 }, { spoken: false }));
+
+// The line that goes ahead of what they are saying waits for no answer of its own while they talk on (its 8 seconds are 2.4 here): nothing is asked, no fresh session.
+test('a line of theirs waits, they tap and talk on past the silent limit: the line goes in ahead, and nothing is asked while they speak', () => looking([LOOKS, { ...FOUND, audio: tone(2.5) }, { silent: true }, AGAIN], async (k) => {
+  await k.agent.send('Thanks.');
+  const streams = k.platform.streams.length;
+  await until(() => k.platform.streams.length > streams, 8000);
+  await wait(200);
+  k.agent.tap();
+  k.platform.mic.feed(cat(quiet(0.6), hum(1)), RATE);
+  await until(() => k.agent.live.view.name === 'hearing', 3000);
+  await wait(3500);
+  assert.deepEqual([await silences(k), got(k, 'setup').length], [[], 1]);
+  k.platform.mic.feed(cat(hum(1), quiet(1)), RATE);
+  await soon(async () => (await words(k)).includes(DAY1), 10_000);
+}, { agent: { secondMs: 300 } }));
+
+// Words written late for a turn that went in before her call, and that nothing marked answered, are written though their next turn waits.
+test('their words come late for a turn that went in before her call, while their next one waits: they are written', async () => {
+  const k = await liveKit([{ said: 'Never.', delayMs: 60_000 }, { heard: 'And the bay?', said: 'Near.', audio: tone(0.2), delayMs: 3000 }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+  const calls = heldCalls(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await k.agent.send(ASK);
+    await wait(100);
+    const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+    k.platform.mic.feed(all.subarray(0, 16 * 1300), RATE);
+    await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
+    k.server.goOn({ said: 'Let me check.', audio: tone(0.3), tool: LIST, endAt: 400 });
+    await soon(async () => calls.came() === 1, 5000);
+    k.platform.mic.feed(all.subarray(16 * 1300), RATE);
+    await soon(async () => (await ended(k)) === 1, 5000);
+    await says(k, hum(0.6));
+    assert.equal(wire(k).filter((x) => x === 'start').length, 1, 'the next one waits');
+    await soon(async () => (await k.events(['heard', 'heard.text'])).some((/** @type {any} */ e) => e.data.text === 'And the bay?'), 8000);
+  } finally {
+    calls.release();
+    await k.done();
+  }
+});
+
+// Two calls in one message, a look-up and a word to Kokoro: she still speaks after the look-up, whichever is answered last.
+test('she looks something up and passes something to Kokoro in one message: what they say still waits for what she found', () => looking([{ ...LOOKS, andThen: false, also: { name: 'tell_kokoro', args: { text: ASK } } }], async (k) => {
+  await soon(async () => got(k, 'toolResponse').length === 2, 5000);
+  await wait(200);
+  await says(k);
+  assert.deepEqual(wire(k), ['start', 'end'], 'it waits');
+  k.server.goOn({ said: ANSWER, audio: tone(0.5) });
+  await soon(async () => wire(k).length === 4, 10_000);
+}, {
+  spoken: false,
+  before: (/** @type {any} */ k) => { // the word to Kokoro is answered after the look-up
+    const { koe } = k.agent.live.c;
+    const call = koe.liveCall.bind(koe);
+    koe.liveCall = async (/** @type {any} */ e, /** @type {any[]} */ ...a) => { if (e.name === 'tell_kokoro') await wait(500); return call(e, ...a); };
+  },
+}));
