@@ -52,6 +52,18 @@ test("voice off, a typed question: Koe's first word, then Kokoro's answer as she
   assert.deepEqual((await shown(k)).slice(3), [['msg.user', '', 'Thanks!'], ['out.speak', 'koe', "You're welcome."]], 'Koe answered it alone, and Kokoro is not asked for more');
 });
 
+test("voice off, words of hers written before a call of the same reply failed are not shown: only what she says once she has seen the error", async (t) => {
+  useClock(t);
+  const bad = ['write', { path: '/nowhere/x.json', content: '{}' }];
+  for (const [tool, input] of /** @type {const} */ ([['speak', { text: 'Filed your booking.' }], ['show', { card: { title: 'Filed', text: 'Your booking.' } }]])) {
+    const k = await slowKit([[calls(bad, [tool, input]), calls(['speak', { text: "Sorry, it isn't filed." }])]], { koe: { type: KOE } });
+    k.agent.send('File my booking.');
+    await idleAtOnce(k);
+    assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', "Sorry, it isn't filed."]], tool);
+    assert.match((await results(k, 'kokoro', tool))[0], /^Not shown: a call before it/);
+  }
+});
+
 test("voice off, Koe's note landing after Kokoro's turn began is no new line: a reply that answered without sleep is not asked for again", async (t) => {
   useClock(t);
   for (const first of [goesOn(['speak', { text: ANSWER }]), goesOn(['show', { card: { title: 'Nepenthe', text: 'Open till 10.' } }])]) {

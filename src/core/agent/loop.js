@@ -246,6 +246,7 @@ const ANSWERED = /* en */ 'Not asleep: your question came back answered or close
 const breaks = (name, failed) => failed && !['sleep', 'tell_koe', 'tell_kokoro'].includes(name);
 /** A note to Koe after a call of its reply failed: written before that error came back, it may call done what wasn't (Haiku told Koe "Filed" beside a write that failed). */
 const UNSENT = /* en */ 'Not sent to Koe: a call before it in this reply failed (its error is above), and you wrote this before you saw that. Tell Koe what holds now.';
+const UNSHOWN = /* en */ 'Not shown: a call before it in this reply failed (its error is above), and you wrote this before you saw that. Tell the user what holds now.';
 /** Her turn for the user's own message ended with nothing said to them: she is asked once more (spec §7.1). */
 export const UNANSWERED = /* en */ "The user hasn't been answered. Only speak, show and ask reach them; anything else you write is your private notes, which they never see.";
 /** The words a Try again wakes her with. */
@@ -3036,8 +3037,8 @@ export class Agent {
         const goesOn = broke && woke < AWAKE_MAX;
         // A sleep that doesn't run says why: a call failed, or her question came back (the user's answer is in its result, which she reads first).
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
-        // Held only while her turn goes on: a held note her sleep then ended reached no one.
-        const unsent = broke && c.name === 'tell_koe' && (!sleeping || goesOn);
+        // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one.
+        const unsent = broke && (c.name === 'tell_koe' || (direct() && ['speak', 'show', 'ask'].includes(c.name))) && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
@@ -3439,7 +3440,7 @@ export class Agent {
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
    * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean | 'ask', last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
-   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe after a failed call, which isn't sent
+   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
     const bad = unreadable(c.name, c.input);
@@ -3468,7 +3469,7 @@ export class Agent {
       output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
     }
     else if (o.awake) output = { content: o.awake };
-    else if (o.unsent) output = { content: UNSENT, isError: true };
+    else if (o.unsent) output = { content: c.name === 'tell_koe' ? UNSENT : UNSHOWN, isError: true };
     else {
       const scope = this.scope;
       const call = {
