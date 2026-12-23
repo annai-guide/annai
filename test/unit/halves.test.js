@@ -311,7 +311,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
 
 /** How a note that comes with a card of Kokoro's ends (halves.js cardUp), and annai's own ask where none came with it. */
 const UP = 'The user sees the card above on their screen already, its buttons too. Only speak: no show, no ask.';
-const ASKS = 'The user is looking at the card above. Tell them aloud, in one short sentence of your own, what matters on it, with its question if it asks one; if you have just told them, call already_told.';
+const ASKS = 'The user is looking at the card above. Tell them aloud, in one short sentence of your own, what matters on it, with its question if it asks one.';
 
 test("the code gate: Kokoro's speak and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; her show runs, first of the reply, and is all of hers the user gets", async (t) => {
   useClock(t);
@@ -325,8 +325,8 @@ test("the code gate: Kokoro's speak and ask while Koe works aren't run; each bec
   await idleAtOnce(k);
   assert.deepEqual((await shown(k)).filter(([type, half]) => type !== 'msg.user' && half !== 'koe').map(([type]) => type), ['out.show'], JSON.stringify(await shown(k)));
   const notes = await k.events(['note']);
-  assert.deepEqual(notes.map((e) => [e.data.why, e.data.mode, e.data.text]), [
-    ['gated:speak', 'append', `It is open till 10.\n${UP}`],
+  assert.deepEqual(notes.map((e) => [e.data.why, e.data.mode, e.data.text, ...(e.data.up ? [e.data.up] : [])]), [
+    ['gated:speak', 'append', 'It is open till 10.', UP],
     // A comma inside an option stays inside it, as a card's choices do.
     ['gated:ask', 'append', 'Kokoro wants to ask: Book a table? (options: ["Yes, book it","No"])'],
   ]);
@@ -351,7 +351,7 @@ test("Kokoro's card while Koe talks: on the screen once, whole, as show takes it
   const cards = await k.events(['out.show']);
   // Only what show keeps of a place (name, address, lat, lng).
   assert.deepEqual(cards.map((e) => [e.data.half, e.data.by?.name, e.data.card]), [['kokoro', 'model-0', { ...card, place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9 } }]]);
-  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.by, e.data.text]), [['card', null, `${ASKS}\n${UP}`]]);
+  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.by, e.data.text, e.data.up]), [['card', null, ASKS, UP]]);
   assert.deepEqual((await shown(k)).map(([type, half, text]) => [type, half, text].join(' ')), ['msg.user  Where should we eat?', "out.speak koe I'm looking.", 'out.show kokoro Seagull Cafe', 'out.speak koe Try the Seagull Cafe.'], 'the card, then her word');
   assert.equal((await k.events(['tool.result'])).find((e) => e.data.half === 'kokoro' && e.data.name === 'show')?.data.content, 'shown');
   // Koe's request holds the card once, before annai's ask.
@@ -359,7 +359,7 @@ test("Kokoro's card while Koe talks: on the screen once, whole, as show takes it
   const line = '[shown to the user] "Seagull Cafe: Chowder in a bread bowl. (links: [{\\"label\\":\\"Menu\\",\\"url\\":\\"https://example.org/menu\\"}]) (place: {\\"name\\":\\"Seagull Cafe\\",\\"address\\":\\"1 Pier Rd\\",\\"lat\\":36.62,\\"lng\\":-121.9})"';
   assert.equal(lines.filter((x) => x.includes('Chowder')).length, 1, JSON.stringify(lines));
   const at = lines.indexOf(line);
-  assert.ok(at >= 0 && lines[at + 1].startsWith('<from_kokoro') && lines[at + 1].includes(ASKS), JSON.stringify(lines));
+  assert.ok(at >= 0 && lines[at + 1].startsWith('<from_kokoro') && lines[at + 1].includes(`>${ASKS}\n${UP}</from_kokoro>`), JSON.stringify(lines));
   // A card with no place, or a place with no name, reads as before.
   const { cardText } = await import('../../src/core/agent/blocks.js');
   assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.' }), 'Fuel: Open until ten tonight.');
@@ -393,7 +393,7 @@ test("a card of Kokoro's with every part, her own words after it: the card whole
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
   assert.deepEqual((await k.events(['out.show'])).map((e) => [e.data.half, e.data.card]), [['kokoro', card]]);
-  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.text]), [['tool', `Ask them: soba or tempura?\n${UP}`]], 'one note: annai asks for no other word');
+  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.text, e.data.up]), [['tool', 'Ask them: soba or tempura?', UP]], 'one note, its words her own: annai asks for no other word');
   assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ["I'm looking.", 'Soba or tempura?']);
   const read = `Dinner: Which one? (choices: ["Soba Midori","Tempura Aoi","Yes, both of them"]) (links: [{"label":"Reserve","url":"${LONG_URL}"},{"label":"Menu","url":"https://example.org/menu"}]) (booking: "/trip/bookings/dinner.json") (photo: "/trip/files/pier.webp") (place: {"name":"Pier"})`;
   assert.equal(userTexts(k.sent['model-koe'][1]).filter((x) => x === `[shown to the user] ${JSON.stringify(read)}`).length, 1);

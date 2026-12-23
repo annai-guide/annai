@@ -58,8 +58,11 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
  * of Kokoro's (gated) is still Koe's to put up. @param {string} why
  */
 /* en */ const cardUp = (why) => `The user sees the card above on their screen already, its buttons too.${why === 'gated:ask' ? ' No show: say aloud what matters on it and the question, then ask.' : ' Only speak: no show, no ask.'}`;
-/** What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. */
-/* en */ const CARD_ALONE = 'The user is looking at the card above. Tell them aloud, in one short sentence of your own, what matters on it, with its question if it asks one; if you have just told them, call already_told.';
+/**
+ * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. It names no way out: with "if you have
+ * just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word.
+ */
+/* en */ const CARD_ALONE = 'The user is looking at the card above. Tell them aloud, in one short sentence of your own, what matters on it, with its question if it asks one.';
 /** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
@@ -103,7 +106,7 @@ export class Channel {
    *   skip?: (n: { from: Side, why: NoteWhy, wake?: string, forUser: string }) => string | null }} c
    *   deliver: false when the note went to another conversation than the open one (an immediate note then cuts nothing here);
    *   by: the model each half's call that is running was answered by, for the notes it sends; skip: a note that is nothing now, neither
-   *   written nor handed over, and what its sender is told instead; adds: annai's own line after a note's words, read by the half it goes to
+   *   written nor handed over, and what its sender is told instead; adds: annai's own line for the half a note goes to, kept beside the note's words (data.up), as they are Kokoro's
    */
   constructor({ log, deliver, cut, by, skip, adds }) {
     this.log = log;
@@ -128,11 +131,10 @@ export class Channel {
     const skipped = this.skip?.({ from, why, ...(wake ? { wake } : {}), forUser });
     if (skipped) return skipped;
     const to = from === 'koe' ? 'kokoro' : 'koe';
-    const more = this.adds?.(from, why);
-    if (more) text = `${noteText(text, forUser)}\n${more}`;
+    const up = this.adds?.(from, why);
     // Which model wrote it, taken now: annai's own notes to a half name none.
     const by = ANNAI_NOTES.includes(why) ? null : o.by !== undefined ? o.by : this.by?.[from]() ?? null;
-    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by, ...(o.deliver === false ? { quiet: true } : {}) }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
+    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by, ...(up ? { up } : {}), ...(o.deliver === false ? { quiet: true } : {}) }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
     if (o.deliver === false) return 'sent';
     // The other half's "woke for": Koe never mentions Kokoro, so its says only that a note came. It keeps the conversation it was written in (scope).
     const here = this.deliver[to]({ kind: 'note', logged: true, from, note: text, mode, why, seq: e?.seq, by, ...(e?.scope ? { scope: e.scope } : {}), ...(wake ? { turn: wake } : {}), ...(call ? { call } : {}), ...(forUser ? { forUser } : {}), text: from === 'koe' ? /* en */ `Koe ${asksOrNotes(text)}: ${quote(text.length > 120 ? `${text.slice(0, 120)}…` : text)}` : /* en */ 'a note from Kokoro' });
@@ -275,7 +277,7 @@ export class Halves {
         koe: (w) => {
           const cards = this.#cards.splice(0);
           if (this.#elsewhere(w)) return false; // another conversation opened while it was written: it stays in its own
-          if (cards.length) w = { ...w, note: [...cards, w.note].join('\n') };
+          if (cards.length) w = { ...w, note: [...cards, noteText(String(w.note), w.forUser), cardUp(String(w.why))].join('\n') };
           // Kokoro's note for a stretch of non-stop sound (its sleep) is Koe's alone, nothing the user is owed.
           const stretch = this.#ofStretch({ from: w.from, why: String(w.why ?? ''), wake: w.turn, forUser: w.forUser ?? '' });
           const owed = isForUser(w) && !stretch;
@@ -325,7 +327,7 @@ export class Halves {
           if (reaches(e) && this.#direct()) {
             this.#asked = false;
             this.#lineTold();
-          } else if (e.type === 'out.show' && !e.data?.tune && this.#works()) this.#cards.push(/** @type {string} */ (saidWithout(e, e.data)));
+          } else if (e.type === 'out.show' && !e.data?.tune) this.#cards.push(/** @type {string} */ (saidWithout(e, e.data)));
           if (this.#split) await this.koe.observe(e, r);
         },
         // Anything that joins it (the user's words, a choice or a photo, Koe's question, a watch) makes it a turn of its own: its notes
@@ -989,7 +991,7 @@ export class Halves {
       const line = e.type === 'msg.user' ? koeLine(d, String(d.text ?? ''))
         // The placeholder is annai's words, not the user's.
         : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : '[heard]'} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
-          : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? '') })
+          : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? ''), up: d.up })
             : e.type === 'tool.call' && d.half === 'koe' ? `[it calls] ${d.name} ${inputText(d)}`
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`
                 // Koe's own words are Koe's: "[said to the user]" is what Shiori said without it.

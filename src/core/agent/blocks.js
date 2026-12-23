@@ -29,9 +29,9 @@ export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u202
  */
 /* en */ export const noteText = (text, forUser = '') => (forUser && !text.includes(forUser) && (/for_user/i.test(text) || text.length * 2 < forUser.length) ? `${text}\nfor_user: ${forUser}` : text);
 
-/** A note from Kokoro as Koe reads it, in the one marker Koe trusts. @param {string} text @param {string} nonce @param {{ forUser?: string }} [o] */
-export function wrapNote(text, nonce, { forUser } = {}) {
-  return `<from_kokoro id="${nonce}">${escapeTags(noteText(text, forUser))}</from_kokoro>`;
+/** A note from Kokoro as Koe reads it, in the one marker Koe trusts; up: annai's line that a card of hers is on the screen (Halves' cardUp). @param {string} text @param {string} nonce @param {{ forUser?: string, up?: string }} [o] */
+export function wrapNote(text, nonce, { forUser, up } = {}) {
+  return `<from_kokoro id="${nonce}">${escapeTags(`${noteText(text, forUser)}${up ? `\n${up}` : ''}`)}</from_kokoro>`;
 }
 
 /** Koe's session nonce, fresh each time annai starts. */
