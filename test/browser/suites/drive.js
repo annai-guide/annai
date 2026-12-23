@@ -145,13 +145,18 @@ export default function (test, assert) {
     screen.remove();
   });
 
-  /** Kokoro's card, Koe's words, and what the user says, as the log keeps them. */
-  const LUNCH = { type: 'out.show', actor: 'shiori', data: { id: 'c1', half: 'kokoro', card: { title: 'Lunch near the pier', choice: ['Soba', 'Tempura'] } } };
+  /** Kokoro's card, Koe's words, what the user says and what wakes her, as the log keeps them. @param {string} title @param {string} [wake] its turn */
+  const cardOf = (title, wake) => ({ type: 'out.show', actor: 'shiori', data: { id: `c-${title}`, half: 'kokoro', ...(wake ? { wake } : {}), card: { title, choice: ['Soba', 'Tempura'] } } });
+  const LUNCH = cardOf('Lunch near the pier', 'w-1');
   /** @param {string} text @returns {any} */
   const words = (text) => ({ type: 'out.speak', actor: 'shiori', data: { id: `s-${text}`, half: 'koe', voice: true }, texts: [['text', text]] });
   const theirs = (/** @type {string} */ text, more = {}) => ({ type: 'heard', actor: 'user', data: { id: `h-${text}`, source: 'live', text, ...more } });
+  const typed = { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'The second one.']] };
+  const DUE = { type: 'reminder', actor: 'system', data: { watch: 'plan:dinner:leave', text: 'Leave now: Dinner at Big Sur Bakery.' } };
+  /** A wake annai started, or (kind) the user's own. @param {Record<string, any>} [more] */
+  const wake = (kind = 'trigger', more = {}) => ({ type: 'wake', actor: 'system', data: { id: 'w-2', reasons: [{ kind, text: 'The coast road is closed ahead.' }], ...more } });
 
-  test("with voice on, Kokoro's card stays on Driving with its buttons, and what Koe says about it goes under it; what she says after the user's next line, or a reminder, takes their place", async () => {
+  test("with voice on, Kokoro's card stays on Driving with its buttons, and what Koe says about it goes under it; what she says after the user's next line, a reminder or a wake annai started takes their place", async () => {
     const { ctx, agent, store, trip, release } = await kit();
     release();
     const screen = await renderDrive(ctx);
@@ -159,44 +164,74 @@ export default function (test, assert) {
     const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
     const has = (/** @type {string} */ x) => (latest.textContent ?? '').includes(x);
     const tell = async (/** @type {any} */ e) => agent.emit(await record(store, trip, e));
+    const said = async (/** @type {string} */ text) => { await tell(words(text)); await until(() => has(text), `"${text}" shown`); };
+    const up = async () => { await tell(LUNCH); await until(() => has('Lunch near the pier') && latest.children.length === 1, 'the card shown'); };
     await until(() => has('Lunch at Nepenthe'), 'the read card shown');
-    await tell(LUNCH);
-    await until(() => has('Lunch near the pier'), 'the card shown');
+    await up();
     assert.ok(!has('Nepenthe'), 'in place of the reminder');
-    await tell(words('Soba or tempura?'));
-    await until(() => has('Soba or tempura?'), 'her words shown');
+    const drawn = latest.firstElementChild;
+    await tell(theirs('What time is our hike?')); // a line spoken as the card comes, before she has said a word about it
+    await said('Soba or tempura?');
     assert.ok([...latest.querySelectorAll('button')].some((b) => b.textContent === 'Tempura'), `the card's buttons stay: ${latest.textContent}`);
+    assert.equal(latest.firstElementChild, drawn, 'the card stays as it was drawn');
+    assert.ok(String(latest.textContent).indexOf('Lunch near the pier') < String(latest.textContent).indexOf('Soba or tempura?'), `her words go under the card: ${latest.textContent}`);
     await tell(theirs('la la la', { dismissed: true })); // the radio is no line of theirs
-    await tell(words('Both are open.'));
-    await until(() => has('Both are open.'), 'her next words shown');
-    assert.ok(has('Lunch near the pier') && !has('Soba or tempura?'), `the card, and only her latest words: ${latest.textContent}`);
+    await tell(wake('note', { half: 'koe' })); // no wake of annai's
+    await tell(wake('trigger', { half: 'koe' })); // Koe's of a trigger may come after the card it brought
+    await tell(wake('trigger', { meanwhile: true })); // one that joins a turn starts none
+    await said('Both are open.');
+    assert.ok(has('Lunch near the pier') && !has('Soba or tempura?') && latest.firstElementChild === drawn, `the card, and only her latest words: ${latest.textContent}`);
     await tell(theirs('The second one.'));
     await new Promise((done) => setTimeout(done, 100));
     assert.ok(has('Lunch near the pier'), 'it stands while she has said nothing since');
-    await tell(words('Tempura it is.'));
-    await until(() => has('Tempura it is.'), 'her answer shown');
+    await said('Tempura it is.');
     assert.ok(!has('Lunch near the pier'), String(latest.textContent));
-    await tell(LUNCH);
-    await until(() => has('Lunch near the pier'), 'the card shown again');
-    await tell({ type: 'reminder', actor: 'system', data: { watch: 'plan:dinner:leave', text: 'Leave now: Dinner at Big Sur Bakery.' } });
+    for (const ends of [typed, wake()]) {
+      await up();
+      await said('Which one?');
+      await tell(ends);
+      await said('Done.');
+      assert.ok(!has('Lunch near the pier'), `${ends.type} ends the card: ${latest.textContent}`);
+    }
+    await up();
+    await tell(DUE);
     await until(() => has('Dinner'), 'the reminder shown');
     assert.ok(!has('Lunch near the pier'), 'a reminder takes its place');
+    await said('Time to go.');
+    assert.ok(!has('Lunch near the pier'), `the card does not come back after a reminder: ${latest.textContent}`);
+    // Every card of her turn stands, her words under them; a card of a later turn takes their place.
+    await tell(cardOf('Soba Midori', 'w-3'));
+    await tell(cardOf('Tempura Aoi', 'w-3'));
+    await said('Two places.');
+    assert.deepEqual([...latest.children].map((c) => ['Soba Midori', 'Tempura Aoi', 'Two places.'].find((x) => c.textContent?.includes(x))), ['Soba Midori', 'Tempura Aoi', 'Two places.']);
+    await tell(cardOf('Udon Kazane', 'w-4'));
+    await until(() => has('Udon Kazane') && latest.children.length === 1, `a later card alone: ${latest.textContent}`);
     screen.remove();
   });
 
-  test('Driving opened after Koe said a word about a card shows the card with the words; after a line of the user\'s between them, the words alone', async () => {
-    for (const between of [false, true]) {
+  test('Driving opened shows what a screen open all along shows: the card with her words under it, until the user spoke once she had said something, a reminder or a wake annai started', async () => {
+    const [A, B] = [cardOf('Soba Midori', 'w-3'), cardOf('Tempura Aoi', 'w-3')];
+    for (const [log, cards] of /** @type {[any[], string[]][]} */ ([
+      [[LUNCH, words('Tempura it is.')], ['Lunch near the pier']],
+      [[LUNCH, theirs('The second one.'), theirs('la la la', { dismissed: true }), words('Tempura it is.')], ['Lunch near the pier']], // as the card comes
+      [[LUNCH, words('Which one?'), theirs('The second one.'), words('Tempura it is.')], []],
+      [[LUNCH, words('Which one?'), typed, words('Tempura it is.')], []],
+      [[LUNCH, words('Which one?'), DUE, words('Tempura it is.')], []],
+      [[LUNCH, wake(), words('Tempura it is.')], []],
+      [[LUNCH, wake('trigger', { half: 'koe' }), words('Tempura it is.')], ['Lunch near the pier']],
+      [[A, B, words('Tempura it is.')], ['Soba Midori', 'Tempura Aoi']],
+      [[LUNCH, words('Tempura it is.'), theirs('Thanks.')], ['Lunch near the pier']], // nothing of hers since: it stays
+      [[LUNCH, theirs('The second one.')], ['Lunch near the pier']],
+    ])) {
       const { ctx, store, trip, release } = await kit();
       release();
-      await record(store, trip, LUNCH);
-      if (between) await record(store, trip, theirs('The second one.'));
-      await record(store, trip, theirs('la la la', { dismissed: true }));
-      await record(store, trip, words('Tempura it is.'));
+      for (const e of log) await record(store, trip, e);
       const screen = await renderDrive(ctx);
       document.body.append(screen);
       const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
-      await until(() => (latest.textContent ?? '').includes('Tempura it is.'), 'her words shown');
-      assert.equal((latest.textContent ?? '').includes('Lunch near the pier'), !between, String(latest.textContent));
+      const said = [...log].reverse().find((e) => e.type === 'out.speak')?.texts[0][1];
+      await until(() => latest.children.length === cards.length + (said ? 1 : 0), `${cards.length} cards${said ? ' and her words' : ''}; it shows "${latest.textContent}"`);
+      assert.deepEqual([...latest.children].map((c) => [...cards, said].find((x) => x && c.textContent?.includes(x))), [...cards, ...(said ? [said] : [])], String(latest.textContent));
       screen.remove();
     }
   });

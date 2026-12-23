@@ -128,12 +128,15 @@ test("with voice on, Kokoro's card is in the conversation once, as she made it, 
     await expect(hers.nth(1).locator('.line-label')).toHaveText(/^Kokoro directly/);
     await expect(hers.nth(2)).toContainText('Soba or tempura?');
     await expect(page.locator('.convo').getByRole('link', { name: 'Book the soba' })).toHaveAttribute('href', 'https://soba.example.test/book?party=2');
+    for (const choice of ['Soba', 'Tempura']) await expect(hers.nth(1).getByRole('button', { name: choice })).toBeVisible();
     await expect.poll(() => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input), { timeout: 20_000 }).toEqual(["I'm checking.", 'Soba or tempura?']);
-    // Koe read the card once, and what annai asked of her; the conversation's quiet line holds the ask alone.
+    // Koe read the card once, and what annai asked of her. That ask is no words of Kokoro's: the conversation shows no line of it, Koe's to Kokoro alone.
     const read = JSON.stringify(server.bodies('/koe/v1/messages')[1].messages);
     expect(read.split('Two places on foot').length).toBe(2);
+    expect(read).toContain('what matters on the card above');
     expect(read).toContain('Only speak of it: no show or ask of the card again.');
-    await expect(page.locator('.convo .halves-note').last()).toHaveText(/^Kokoro to Koe: The user is looking at the card above\./);
+    await expect(page.locator('.convo .halves-note', { hasText: 'Koe to Kokoro' })).toHaveCount(1);
+    await expect(page.locator('.convo .halves-note', { hasText: 'Kokoro to Koe' })).toHaveCount(0);
     // Driving: the card, with her words under it.
     await goToHash(page, '#/drive');
     const latest = page.locator('.drive-latest');
