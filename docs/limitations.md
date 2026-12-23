@@ -1826,17 +1826,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An address annai's own tools didn't write can link to another page or none
 - **Kind:** known limitation.
-- **What the traveller sees:** an article address Shiori writes herself, a web search's row, fetch's Source line, an OpenStreetMap or Nominatim website, or a card or recap written before 2026-11-20 can link short or wrong in chat: cut at a last `.,;:!?'"`, at one of the Japanese and Chinese marks that end an address (`。、，；！？（）」』”`, as in a raw `…/中国（上海）自由贸易试验区`), or at a second level of brackets (`Foo_(a_(b))`). Addresses from annai's places tools link whole.
+- **What the traveller sees:** an article address Shiori writes herself, a web search's row, fetch's Source line, an OpenStreetMap or Nominatim website, or a card or recap written before 2026-11-20 can link short or wrong in chat (in her own lines too, whose web addresses are links since 2026-12-22): cut at a last `.,;:!?'"`, at one of the Japanese and Chinese marks that end an address (`。、，；！？（）」』”`, as in a raw `…/中国（上海）自由贸易试验区`), or at a second level of brackets (`Foo_(a_(b))`). Addresses from annai's places tools link whole.
 - **Why:** the renderer can't tell a title's last stop from a sentence's; only the writer can encode it, and annai's tools do (`pageUrl`, src/core/wiki.js).
 - **Revisit when:** a traveller meets a wrong link, or a trace shows her writing article addresses no tool gave; the route that removes it is asking her for `[title](address)`, which needs a real-model check.
-- **Approved:** chief's decision C151 (2026-11-20, not the user's words), accepted as recommended.
+- **Approved:** chief's decision C151 (2026-11-20, not the user's words), accepted as recommended. Her own lines: chief's decision C1066 (2026-12-22, Q-GH option (a), not the user's words); undo: "no links in Shiori's own lines".
 
 ### Text right after an address with no space can be taken into its link
 - **Kind:** known limitation.
-- **What the traveller sees:** a Japanese or Chinese letter (`…/清水寺をご覧ください`), a mark outside the set that ends an address (`・ ー ： 【 「 〜 … 》 〉 〕 » ’`), or an ASCII `(…)` note (`…/清水寺(英語版)`) written right after an address is linked with it. Where annai shows Kokoro's words, or a reminder Shiori set, as plain words (the card at the top and the voice since answer-words-next, 2026-11-24; for her reminders also the phone's notification, the wake line and a watch's error line since watch-words-next, 2026-11-25), the address reads as its site and those words follow it, so they are still shown and said.
+- **What the traveller sees:** a Japanese or Chinese letter (`…/清水寺をご覧ください`), a mark outside the set that ends an address (`・ ー ： 【 「 〜 … 》 〉 〕 » ’`), or an ASCII `(…)` note (`…/清水寺(英語版)`) written right after an address is linked with it (in her own lines too since 2026-12-22). Where annai shows Kokoro's words, or a reminder Shiori set, as plain words (the card at the top and the voice since answer-words-next, 2026-11-24; for her reminders also the phone's notification, the wake line and a watch's error line since watch-words-next, 2026-11-25), the address reads as its site and those words follow it, so they are still shown and said.
 - **Why:** no rule can split a raw title from the text after it; titles are written raw on purpose (a model reads one %XX as several tokens).
 - **Revisit when:** as the entry above.
-- **Approved:** chief's decision C152 (2026-11-20, not the user's words), accepted as recommended. Widened to Shiori's own reminders where nothing is drawn, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written").
+- **Approved:** chief's decision C152 (2026-11-20, not the user's words), accepted as recommended. Widened to Shiori's own reminders where nothing is drawn, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written"), and to her own lines, chief's decision C1066 (2026-12-22, Q-GH option (a), not the user's words; undo: "no links in Shiori's own lines").
 
 ### An OpenRouter voice its list gives no voice for starts with Women KatKat
 - **Kind:** known limitation.
@@ -2425,6 +2425,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a fault of Chromium's own: a waiting service worker's skip-waiting is lost when anything reaches the old worker (a fetch, a message, the page's icon asked for again as the first tap's silent clip starts, the sound player's module) just as it is told to stop. Chromium mended it on 2026-12-03 (its commit 1d9fb2baf7ff, in version 161, by its source; 161 is planned for phones from 2027-01-12). What annai does until then: the restart waits up to 2 s for the sound player's module (`Voice.settled(2000)`, `loading()`), the one that reached the worker most often, and it reloads by itself after 5 s.
 - **A slow link, in any browser:** the old worker can't be replaced while it waits on a request, and the reload after 5 s then brings the old version back. Since sw-own-next (2026-12-22) the worker leaves to the browser whatever it doesn't hold, so only the words of a screens' language still being fetched keep it waiting (an entry of its own, below; 156 of 156 restarts with a request held for 5 to 20 s came back in the new version in Chromium 161, and 28 of 28 in WebKit). The update that brings that change is still run by the worker before it: on a slow link the old version can come back that once, now and then a blank page; Restart now works once the connection answers, or close annai and open it.
 - **Revisit when:** Chrome 161 is on phones: the restart's wait for the module can go then (24 of 24 restarts were fine without it on 161), and the reload after 5 s be weighed again.
+
+### Shiori's search of older talk doesn't see what stands only in a card's place or booking
+- **Kind:** deferred.
+- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
+- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
+- **Revisit when:** the next version: the change above, with its pin.
 
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
 - **Kind:** known limitation.
