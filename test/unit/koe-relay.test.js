@@ -146,6 +146,9 @@ test("Kokoro's card while Koe waits for her, and Koe silent on it: the card stan
   const k = await agentKit([gated('show', { card })], { koe: { type: [CHECK, sleep, sleep] } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
+  // In text a card says itself, but a Koe that waits is told, or it would wait on (its 600 s).
+  assert.deepEqual((await k.events(['note'])).filter((e) => e.data.from === 'kokoro').map((e) => e.data.why), ['card']);
+  assert.deepEqual((await k.events(['tool.result'])).filter((e) => e.data.name === 'wait').map((e) => e.data.content), ['Kokoro: see the note below.']);
   assert.equal(k.sent['model-koe'].length, 3, 'asked once more');
   const shows = await k.events(['out.show']);
   assert.equal(shows.length, 1);

@@ -82,7 +82,7 @@ test("Kokoro's own question beside her card: Koe is told the card is up, and sti
   const k = await agentKit([[calls(['ask', { question: 'Put it in the plan?', options: ['Yes', 'No'] }], ['show', { card: SPOT }]), sleep]], { voice: {}, koe: { type: KOE } });
   k.agent.send('Where can we eat?');
   await idleAtOnce(k);
-  assert.deepEqual(await notes(k), [['gated:ask', 'Kokoro wants to ask: Put it in the plan? (options: ["Yes","No"])', `${SEEN} No show: say aloud what matters on it and the question, then ask.`]]);
+  assert.deepEqual(await notes(k), [['gated:ask', 'Kokoro wants to ask: Put it in the plan? (options: ["Yes","No"])', `${SEEN} No show. Put the question with ask, as its buttons are not on the card; what matters on the card and the question are said aloud too.`]]);
 });
 
 test("a card after Kokoro's last words to Koe asks for its own word; what she tells Koe later carries no card that is told of already", async (t) => {
