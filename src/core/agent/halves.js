@@ -987,7 +987,7 @@ export class Halves {
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || this.kokoro.cardWaits || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
+      if (!this.#works() || this.kokoro.pendingId || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
       this.#koeOpen();
       if (this.koeState === 'live') {
         // Written here, in order; only the session may wait (for a reminder being said).

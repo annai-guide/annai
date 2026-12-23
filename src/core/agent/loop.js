@@ -1607,11 +1607,6 @@ export class Agent {
     return this.#pending?.id ?? null;
   }
 
-  /** annai's card waits, which a typed line ends; not her own question, which Koe's note of the line ends (#noted). */
-  get cardWaits() {
-    return this.#pending !== null && this.#askRun === null;
-  }
-
   /** The other half's event, added once by this half's rules, in the log's order (plan decision 2). @param {any} e @param {Resolved} r */
   async observe(e, r) {
     if (this.#opens && e.scope === (this.#target ?? ME)) {

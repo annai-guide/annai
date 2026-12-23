@@ -91,25 +91,18 @@ test("voice off: a tap Kokoro's question got is owed an answer: a turn that only
   assert.deepEqual((await shown(k)).at(-1), ['out.speak', 'kokoro', 'Added.']);
 });
 
-test("voice off, a line typed instead of a tap on Kokoro's question: Koe gives it a first word as ever, the question closes, and Kokoro answers the line; annai's own card still takes what is typed", async (t) => {
+test("voice off, a line typed instead of a tap on Kokoro's question, a yes too, goes straight to her as a tap does: Koe is not asked, she gets the words as her answer; annai's own card still takes what is typed", async (t) => {
   useClock(t);
-  const k = await slowKit([[goesOn(['ask', { question: 'Add it?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'The museum opens at 10.' }])]], { koe: { type: KOE } });
-  k.agent.send('The mission looks nice.');
-  await until(() => k.agent.kokoro.pendingId !== null);
-  k.agent.send('And the museum?');
-  await idleAtOnce(k);
-  assert.deepEqual((await shown(k)).slice(2), [['out.ask', 'kokoro', 'Add it?'], ['msg.user', '', 'And the museum?'], ['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', 'The museum opens at 10.']]);
-  assert.match((await results(k, 'kokoro', 'ask'))[0], /^Your question is closed, its buttons too/);
-  assert.equal(k.sent['model-koe'].length, 2);
-  // One Koe answers alone leaves the question up, for its tap.
-  const up = await slowKit([[goesOn(['ask', { question: 'Add it?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'Added.' }])]], { koe: { type: [PASSED, calls(['speak', { text: 'Carmel at nine.' }])] } });
-  up.agent.send('The mission looks nice.');
-  await until(() => up.agent.kokoro.pendingId !== null);
-  up.agent.send('And tomorrow?');
-  await until(() => up.sent['model-koe'].length === 2 && !up.agent.koe.busy);
-  up.agent.answer(/** @type {string} */ (up.agent.kokoro.pendingId), 'Yes');
-  await idleAtOnce(up);
-  assert.deepEqual((await shown(up)).slice(3), [['msg.user', '', 'And tomorrow?'], ['out.speak', 'koe', 'Carmel at nine.'], ['msg.user', '', 'Yes'], ['out.speak', 'kokoro', 'Added.']]);
+  for (const typed of ['yes', 'And the museum?']) {
+    const k = await slowKit([[goesOn(['ask', { question: 'Add it?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'Done.' }])]], { koe: { type: KOE } });
+    k.agent.send('The mission looks nice.');
+    await until(() => k.agent.kokoro.pendingId !== null);
+    k.agent.send(typed);
+    await idleAtOnce(k);
+    assert.deepEqual((await shown(k)).slice(2), [['out.ask', 'kokoro', 'Add it?'], ['msg.user', '', typed], ['out.speak', 'kokoro', 'Done.']], typed);
+    assert.match((await results(k, 'kokoro', 'ask'))[0], new RegExp(typed));
+    assert.equal(k.sent['model-koe'].length, 1);
+  }
   const c = await slowKit([[sleep]], { koe: { type: KOE } });
   const got = c.agent.confirm({ id: 'x-1', wake: 'w-1' }, { question: 'May I?', options: ['Yes', 'No'] });
   await until(() => c.agent.kokoro.pendingId !== null);
