@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp, startTrip, writeEvent } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
@@ -156,4 +156,16 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await rm(dir, { recursive: true, force: true });
     await llm.stop();
   }
+});
+
+test('a photo or files alone that were never sent say so in the words of the screens, not in what the log keeps for her model', async ({ page }) => {
+  await openApp(page, '#/trips');
+  await startTrip(page, 'Kyoto');
+  const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '(a photo)', line: 'l-1', coming: 1 } });
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '(files)', line: 'l-2', coming: 3 } });
+  await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+  await page.reload();
+  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした']);
 });

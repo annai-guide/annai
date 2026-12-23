@@ -476,6 +476,12 @@ test("the camera's photo that can't be kept shows its card, and nothing goes to 
   expect(await userLines(page, trip)).toEqual([]);
   await expect(page).not.toHaveURL(/\/talk/);
   expect(await filesEverywhere(page)).toEqual([]);
+  // Told, so what was held as it was taken is let go: annai started again takes nothing up.
+  await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Type', exact: true })).toBeVisible();
+  await page.waitForTimeout(3000); // longer than the open and the plugins' start take here
+  expect(await userLines(page, trip)).toEqual([]);
 });
 
 /** A share of one PDF and one photo, on the share screen: the photo is the one that fails in the tests below, so what is left to add is a photo. @param {import('@playwright/test').Page} page */

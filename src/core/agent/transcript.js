@@ -565,7 +565,7 @@ export class Transcript {
 
   /** What annai tells her of a message's files, after its words (handover.js), from its data: those that came with it, or that none did. @param {any} d @returns {Part[]} */
   #handed(d) {
-    const text = d.coming ? comingText(d.coming) : Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
+    const text = d.coming ? comingText(Number(d.coming)) : Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
     return text ? [{ type: 'text', text: /* en */ `[annai] ${text}` }] : [];
   }
 
