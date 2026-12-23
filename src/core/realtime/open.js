@@ -35,8 +35,8 @@ export const MAX_REOPENS = 2;
  */
 const BACK_S = 3;
 /**
- * The same while more of hers is owed: after annai's answer to a call she speaks after (4.1 s at the longest, of 1,207 look-ups that went on), and in the middle of what she says. Longest silences inside a reply, 2026-12-23,
- * over every record: over 5 s in 9 of 6,549 replies (on links of 70 to 300 kbit/s 1 of 253, an 8.3 s pause after "Let me check..."); the longest 28 s, a turn of empty lines. A pause past it ends the session, and what she
+ * The same while more of hers is owed: after annai's answer to a call she speaks after (4.5 s at the longest, of 1,834 look-ups that went on), and in the middle of what she says. Longest silences inside a reply, 2026-12-23,
+ * over every record: over 5 s in 9 of 7,544 replies (on links of 70 to 300 kbit/s 1 of 338, an 8.3 s pause after "Let me check..."); the longest 28 s, a turn of empty lines. A pause past it ends the session, and what she
  * was answering is asked again.
  */
 const MORE_S = 5;
