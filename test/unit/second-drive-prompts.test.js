@@ -400,6 +400,16 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
     assert.equal(lines.at(-1), '[heard] "My knee is bad."', 'forty with it');
     assert.deepEqual(lines.filter((l) => l.startsWith("[heard, you didn't answer]")), [20, 25, 30, 35, 40].map((n) => `[heard, you didn't answer] "song ${n}"`));
     assert.equal(lines.length, 45);
+    // One she let pass before the forty began stays out, though it is among the last five.
+    const k2 = await liveKit([{ said: 'Hello.', audio: tone() }]);
+    try {
+      await record(k2.store, k2.trip, { type: 'heard', actor: 'user', data: { id: 'h-0', ms: 900, source: 'live', dismissed: true, text: 'older than the forty' } });
+      for (let i = 1; i <= 40; i++) await record(k2.store, k2.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
+      const other = await k2.agent.sees('koe');
+      assert.ok(other.how === 'live' && /line 1"/.test(other.context) && !/older than the forty/.test(other.context));
+    } finally {
+      await k2.done();
+    }
   } finally {
     await k.done();
   }

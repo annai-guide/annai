@@ -184,7 +184,7 @@ test("item 13: in a session a note opened, her first answer is a lookup she spea
 });
 
 test('item 13: a session opened after a sleep is fresh: the sleep note is not in its context', async () => {
-  const k = await liveKit([{ tool: { name: 'sleep', args: {} }, handle: 'kept-after-sleep' }, { said: 'The fuel station is open until ten.', audio: tone(0.1) }]);
+  const k = await liveKit([{ tool: { name: 'sleep', args: {} } }, { said: 'The fuel station is open until ten.', audio: tone(0.1) }]);
   try {
     await k.agent.channel.send('kokoro', 'Go to sleep.', 'append', 'tool', undefined, undefined, '');
     await soon(async () => (await lives(k, 'closed')).length === 1, 3000);
@@ -193,7 +193,7 @@ test('item 13: a session opened after a sleep is fresh: the sleep note is not in
     await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
     const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
     assert.equal(setups.length, 2);
-    assert.equal(setups[1].setup.sessionResumption.handle, undefined, 'no handle after a sleep');
+    assert.doesNotMatch(setups[1].setup.systemInstruction.parts[0].text, /Go to sleep/);
   } finally {
     await k.done();
   }
