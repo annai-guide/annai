@@ -7,6 +7,7 @@ import { handOverText } from '../handover.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
+import { dueWords } from '../time.js';
 
 /**
  * The conversation as messages (spec §6.3, item 3): the latest compaction summary, then every
@@ -163,7 +164,8 @@ export class Transcript {
   /**
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user`, or a `msg.held` with no
    * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it.
-   * page: the page that holds it, whose own open leaves it to it (Agent.open). @type {Map<string, { page: string, wake: import('./loop.js').Wake } | null>}
+   * page: the page that holds it, whose own open leaves it to it (Agent.open); at: when they sent it, ms (a record written again says it, else it is its first
+   * record's time). @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
   heldLines = new Map();
   #koe = new WeakSet(); // Koe's
@@ -202,9 +204,9 @@ export class Transcript {
     const texts = { ...d, ...r.texts };
     const koe = this.half === 'koe';
     if (e.type === HELD) {
-      const { page, stored: _stored, ...sent } = texts;
+      const { page, stored: _stored, sent, ...line } = texts;
       if (!texts.text) this.heldLines.set(d.line, null);
-      else if (!this.heldLines.has(d.line)) this.heldLines.set(d.line, { page, wake: /** @type {any} */ ({ kind: 'user', ...sent }) });
+      else if (!this.heldLines.has(d.line)) this.heldLines.set(d.line, { page, at: sent ? Date.parse(sent) : e.ts, wake: /** @type {any} */ ({ kind: 'user', ...line }) });
       return;
     }
     if (e.type === 'msg.user' && d.line) this.heldLines.set(d.line, null);
@@ -212,7 +214,7 @@ export class Transcript {
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe' && !koe) this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
+    if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) this.#fleeting = false;
     if (e.type === 'msg.user' && typeof d.handover === 'string') this.#handover = this.#carried = d.handover;
@@ -264,7 +266,9 @@ export class Transcript {
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
-        this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
+        // One a page that died held, taken up late (loop.js #open): when they sent it, so "in 20 minutes" counts from then.
+        /* en */ const late = d.sent ? `[sent by the user at ${dueWords(d.sent)}, before annai restarted] ` : '';
+        this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
           this.unanswered = true;

@@ -947,6 +947,58 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
   }
 });
 
+test("a spoken second line her request had read, asked about again after her turn: the set-aside record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)", async (t) => {
+  useClock(t);
+  const { Transcript } = await import('../../src/core/agent/transcript.js');
+  let koe = 0;
+  /** @type {any} */
+  let k = null;
+  const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from);
+  k = await agentKit([{ rules: [
+    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
+    { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3, and parking is free.' }]) },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ['tell_kokoro', { text: 'Anything more about parking?' }]) },
+      { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Again: check-in is at 3, and parking is free.' }]) },
+      { match: '.', reply: calls() },
+    ] } },
+    voice: { speechIn: ['dictation'], dictation: true },
+    // Koe's reply to the second question is slow: its question to her comes once she has answered both.
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+    },
+  });
+  k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
+    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    return 'Check-in is at 3; parking is free.';
+  } }]);
+  await k.agent.voice?.unlock?.();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('when is check-in');
+  await until(() => (k.sent['model-0']?.length ?? 0) === 1, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('is there parking');
+  for (let i = 0; i < 2000 && (await notes('koe')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+  await idleAtOnce(k, 1e6);
+  assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
+  assert.equal((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).unanswered, false, 'nothing owed after a reload');
+  const requests = k.sent['model-0'].length;
+  const said = (await shown(k)).length;
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  for (const _ of [1, 2]) {
+    await k.agent.open(other);
+    await idleAtOnce(k, 1e6);
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+  }
+  assert.deepEqual([k.sent['model-0'].length, (await shown(k)).slice(said)], [requests, []], 'no restart turn, nothing said again');
+});
+
 test("typed: Kokoro's turn cut by opening another conversation while a tool of hers runs is taken up when the user comes back, with the paused line (the re-review: R3, its B2)", async (t) => {
   useClock(t);
   let lingering = false;

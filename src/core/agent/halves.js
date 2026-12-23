@@ -1017,7 +1017,6 @@ export class Halves {
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
         if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
-        if (own.line) this.kokoro.holdLine({ line: own.line, text: '' }, own.scope); // written, but the session's own write doesn't carry the id (LiveKoe.write)
         return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, own);

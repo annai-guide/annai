@@ -465,6 +465,8 @@ test("Koe's note is owed from the place of the newest line heard before it: a re
     ['a note after both', ['heard', 'heard', '|', 'note'], false],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
     ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
+    ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true],
+    ['a note of Kokoro\'s own after something Koe heard and handled itself', ['typed', '|', 'heard', 'own'], false],
   ])) {
     for (const end of ['reply', 'error']) {
       const store = createMemoryStore();
@@ -472,7 +474,7 @@ test("Koe's note is owed from the place of the newest line heard before it: a re
       for (const [i, x] of log.entries()) {
         if (x === '|') continue;
         const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
-          : x === 'note' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
+          : x === 'note' || x === 'own' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
             : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: 'koe', text: 'And the museum?', ...(x === 'aside' ? { dismissed: true } : {}) } });
         if (i < log.indexOf('|')) to = e.seq;
       }
