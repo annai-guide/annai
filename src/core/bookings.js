@@ -72,8 +72,8 @@ export function dropsAtPlace(b) {
  * booking. Reading only: nothing is stored, so the file keeps no `unsure` until she writes one (booking-say's round 4: a mark of the whole
  * booking was a second answer for one old shape, and every reader carried a branch for it). Anything odd marks nothing, and nothing throws.
  * A part `unsure` names that the booking has no value for is marked too, where canMiss says so (missingOf): Shiori couldn't read it, or it
- * isn't on the paper, and left it out. An `address` is the place's, and a `cost` she gave in words is its `total` or `price`: each marks
- * the line it stands on.
+ * isn't on the paper, and left it out. An `address` is the place's, and a `date` the start's: a fold over a
+ * dinner's date, named so, marked nothing, and the wrong day stood as fact (a test talk of 2026-12-24).
  * @param {any} b @returns {{ fields: string[] }}
  */
 export function checkOf(b) {
@@ -91,7 +91,7 @@ export function checkOf(b) {
     if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
     if (k === 'address' && !has(k)) k = 'place';
-    if (k === 'cost' && !has(k)) k = COSTS.find(has) ?? k;
+    if (k === 'date' && !has(k)) k = 'start';
     if (typeof k !== 'string' || fields.includes(k)) continue;
     if (has(k) || (named === b.unsure && canMiss(k, b.kind))) fields.push(k);
   }

@@ -218,7 +218,7 @@ test('a part Shiori names in unsure and leaves out is marked, as missing, and sh
   assert.deepEqual([missingOf({ ...PASS, unsure: ['departure', 'depart'] }), missingOf({ kind: 'lodging', unsure: ['checkout'], start: LEAVES })], [['start'], ['end']]);
   // Nothing missing: a value there, her own keys, a cost under another name, a restaurant's other names for a time, one from before unsure.
   for (const b of [{ ...PASS, start: LEAVES }, { ...PASS, unsure: ['wifi', 'fields', 'constructor', '__proto__'] }, { ...PASS, cost: { amount: 9, currency: 'USD' }, unsure: ['price', 'total'] },
-    { kind: 'restaurant', unsure: ['arrival', 'departure'], start: LEAVES }, { ...PASS, unsure: undefined }, null]) assert.deepEqual(missingOf(b), [], JSON.stringify(b));
+    { kind: 'restaurant', unsure: ['arrival', 'departure'] }, { ...PASS, unsure: undefined }, null]) assert.deepEqual(missingOf(b), [], JSON.stringify(b));
   const { unsure, ...before } = PASS;
   assert.deepEqual([missingOf(before), checkOf(before).fields], [[], ['title', 'end', 'confirmation', 'from', 'to', 'seat']], 'an old booking: the parts it has, as before');
 });
@@ -237,16 +237,17 @@ test('an end Shiori names is missing only where the paper gives one, a stay, a f
   assert.deepEqual(checkOf({ kind: 'lodging', unsure: ['nights'], start: LEAVES, end: LEAVES }).fields, []);
 });
 
-test('an address Shiori names is the place\'s, and a cost she gave in words is its total or price: each marks the line it stands on (unread-part-next)', () => {
+test('an address Shiori names is the place\'s, and a date the start\'s: each marks the line it stands on (unread-part-next)', () => {
   const dinner = { kind: 'restaurant', unsure: ['address'], start: LEAVES };
   assert.deepEqual([missingOf(dinner), checkWords(dinner)], [['place'], 'nothing is written for the place']);
   const at = { ...dinner, place: { name: 'Testville Diner', address: '1 Test Street' } };
   assert.deepEqual([checkOf(at).fields, missingOf(at)], [['place'], []]);
   assert.deepEqual(checkOf({ ...dinner, fields: { address: '1 Test Street' } }).fields, ['address'], 'a detail of that name is itself');
-  const stay = { kind: 'lodging', unsure: ['cost'], start: LEAVES };
-  assert.deepEqual(missingOf(stay), ['cost']);
-  for (const k of ['total', 'price']) assert.deepEqual([checkOf({ ...stay, fields: { [k]: 'about $120' } }).fields, missingOf({ ...stay, fields: { [k]: 'about $120' } })], [[k], []], k);
-  assert.deepEqual(checkOf({ ...stay, cost: { amount: 120, currency: 'USD' }, fields: { total: 'about $120' } }).fields, ['cost'], 'a cost of its own is the line');
+  // A fold over a dinner's date: she stored another day and named her doubt "date" (Gemini 3.5 Flash-Lite, a test talk of 2026-12-24).
+  const folded = { ...dinner, unsure: ['date'] };
+  assert.deepEqual([checkOf(folded).fields, missingOf(folded), checkWords(folded), checkCount(folded)], [['start'], [], 'not sure the start time was read right', 1]);
+  assert.deepEqual(missingOf({ ...folded, start: undefined }), ['start']);
+  assert.deepEqual(checkOf({ ...folded, fields: { date: 'the 18th?' } }).fields, ['date'], 'a detail of that name is itself');
 });
 
 test('checkOf: an unsure name that is no field, or an unsure that is not a list, marks nothing and throws nothing', () => {

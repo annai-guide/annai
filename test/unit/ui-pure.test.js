@@ -465,7 +465,7 @@ test("bookingFacts: a detail whose value is null or blank is no line, as checkOf
 
 test('bookingFacts: text of only spaces and an empty list are not there, as null is not: no blank Route, Place or Confirmation line, no blank detail, no check on one (words-next)', () => {
   const labels = (/** @type {any} */ b) => bookingFacts(b).map((x) => [x.key, x.value]);
-  // A route of blank parts has no line; one blank part leaves the other.
+  // A route of blank parts has no line; one she named stands as missing beside the other.
   assert.deepEqual(labels({ kind: 'flight', unsure: [], fields: { from: '  ', to: '  ' } }), []);
   assert.deepEqual(labels({ kind: 'flight', unsure: ['from', 'to'], fields: { from: '  ', to: 'Osaka' } }), [['route', 'Missing → Osaka']]);
   // A place with a blank name has no line, and a blank address is not added after a name.
