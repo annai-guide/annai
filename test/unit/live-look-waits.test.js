@@ -572,23 +572,21 @@ test('the same for a typed line: the link drops before she says the answer, and 
 });
 
 // A word of hers first ("Just a moment.") ends the wait, and was all that a question asked again got (real Gemini 3.8 Live, 2026-12-22 and 23): her call after it is answered as one with no word before it, and her word is no answer.
-/** Told there is no new note in a turn that had words already: they may be the answer, so it is said again only if not. */
-const AFTER_WORDS = 'no new note, after words';
 /** annai's answers to her calls: the words, and whether she goes on after them. @param {any} k */
-const toldBack = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => [/what you just said didn't answer them/.test(r.response.result) ? AFTER_WORDS : /There is no new note/.test(r.response.result) ? 'no new note' : r.response.result, r.scheduling ?? 'goes on']);
+const toldBack = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => [/There is no new note/.test(r.response.result) ? 'no new note' : r.response.result, r.scheduling ?? 'goes on']);
 const MOMENT = { heard: AGAIN_ASKED, said: 'Just a moment.', audio: tone(0.3), tool: { name: 'already_told', args: {} }, delayMs: 700, endAt: 300 };
 test('they ask the same again, she says "Just a moment." and calls already_told: she is told there is no new note, and says the answer', () => askedAgain(
   [ASKS_AGAIN[0], MOMENT, { said: 'At four, from the pier.', audio: tone(0.3) }],
   async (k) => {
     k.server.goOn({ said: 'At four, from the pier.', audio: tone(0.3) });
     await soon(async () => (await words(k)).length === 3, 10_000);
-    assert.deepEqual([await words(k), toldBack(k)], [['At four.', 'Just a moment.', 'At four, from the pier.'], [[AFTER_WORDS, 'goes on']]]);
+    assert.deepEqual([await words(k), toldBack(k)], [['At four.', 'Just a moment.', 'At four, from the pier.'], [['no new note', 'goes on']]]);
     assert.deepEqual([await silences(k), got(k, 'setup').length, textsIn(k)], [[], 1, []], 'nothing asked in annai\'s words, one session');
   },
 ));
 
-for (const [when, late] of /** @type {[string, any][]} */ ([['before the call', {}], ['after the call', { saidAt: 200, endAt: undefined }], ['with no sound', { audio: undefined }]])) test(`the same for a typed line, her word written ${when}, and the link drops: the line goes in again, as her word was no answer`, async () => {
-  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300, ...late }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+for (const [when, late] of /** @type {[string, any][]} */ ([['before', {}], ['after', { saidAt: 200 }]])) test(`the same for a typed line, her word written ${when} the call, and the link drops: the line goes in again, as her word was no answer`, async () => {
+  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300, ...late, ...(when === 'after' ? { endAt: undefined } : {}) }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -598,7 +596,7 @@ for (const [when, late] of /** @type {[string, any][]} */ ([['before the call', 
     await soon(async () => (await words(k)).length === 1, 10_000);
     await k.agent.send(ASK);
     await soon(async () => got(k, 'toolResponse').length === 1, 5000);
-    assert.deepEqual(toldBack(k), [[AFTER_WORDS, 'goes on']]);
+    assert.deepEqual(toldBack(k), [['no new note', 'goes on']]);
     await wait(600);
     k.server.close(1001, 'Connection lost.');
     await soon(async () => (await words(k)).length === 3, 10_000);

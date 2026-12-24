@@ -2092,7 +2092,7 @@ export class LiveKoe {
       await this.#answered(false, false);
       if (s !== this.#s) return; // gone while what was heard was written: no tool runs for a session that is over (Kokoro's lookup would show its sign again)
       // Always answered: the model waits for it.
-      /* en */ const out = await this.c.koe.liveCall(noNote ? { ...e, input: { noNote, spoke: Boolean(t.bytes || t.said) } } : e, this.#wake, work.signal).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
+      /* en */ const out = await this.c.koe.liveCall(noNote ? { ...e, input: { noNote } } : e, this.#wake, work.signal).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
       if (DID.includes(e.name) && !out.isError) this.#notes = this.#notes.filter((n) => !asked.includes(n)); // done, wherever it is by now
       if (s !== this.#s) return; // gone while it ran: its answer is for no session, and what it does to this one's state is not for the next
       // A card or question annai showed passes Kokoro's notes on, and answers the user; one it refused does neither. Her already_told is her word that
