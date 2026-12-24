@@ -24,15 +24,18 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
   if (!trip) return '<today>\n</today>'; // nothing open (no draft could be made): no turn runs then, and nothing is told
   const days = [local(now, timeZone).slice(0, 10), local(now + DAY, timeZone).slice(0, 10)];
   const e = (/** @type {unknown} */ v) => escapeTags(String(v ?? ''));
-  // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows.
+  // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows. What began
+  // before today and isn't over is here too, with its end (`until` where planRows took it off a row), as Kokoro's list has it on.
   const planned = await tripPlan(ws, trip, timeZone);
   /** A stored time: in its own zone, an end with none in its start's, else in the trip's, as the Itinerary reads it. @param {any} t @param {any} [start] */
   const at = (t, start) => instantAt(t?.at, [t?.tz, start?.tz, planned.tz].find(validZone));
-  const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
+  const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end')
+    && (days.includes(local(r.at, timeZone).slice(0, 10)) || (r.at < now && at(r.item.end ?? r.until, r.item.start) > now)))
     .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
     .map((r) => {
-      const end = r.from === 'item' ? at(r.item.end, r.item.start) : NaN;
-      const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: planned.tz });
+      const stop = r.item.end ?? r.until;
+      const end = r.from === 'item' ? at(stop, r.item.start) : NaN;
+      const unsure = timeUnsure([r.item.start, stop], r.booking, { fallbackTz: planned.tz });
       return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind, booked: timeBooked(r, planned.tz) }), e(r.item.place?.name)];
     });
   const bookings = planned.bookings.map((f) => f.booking)
