@@ -11,7 +11,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf, isSpot } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
 import { isOver } from '../now.js';
 
@@ -173,10 +173,11 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan by days, as TSV rows under a line for each day: what the Itinerary has today that isn't over (isOver, its own and Driving's strip's
- * answer), so what is on now too; then all of the next day with something, whichever it is; then how many are left after it, and where. The place
- * is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place registered yet"). piece "yes":
- * the item's own row, whose item holds words annai says there (plan ahead, §9).
+ * The now block's plan by days, as TSV rows under a line for each day: today's rows that aren't over, then whole days in the plan's order up to the first
+ * with more than an end annai draws itself, then how many are left, and where. A row is over when its item is (isOver, the Itinerary's and Driving's
+ * strip's answer, with the item's own end), an all-day one after its last day: what lasts past midnight or for days is on till it ends, and its time says
+ * until when. The place is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place
+ * registered yet"). piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string, passed?: Set<string> }} o fallbackTz: the phone's zone; passed: the spots annai saw them pass (Live.passed)
  * @returns {Promise<string[][]>} empty with nothing left
@@ -184,32 +185,44 @@ export async function planItems(ws, trip) {
 export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
   if (!trip) return [];
   const plan = await tripPlan(ws, trip, fallbackTz);
+  const items = new Map(plan.items.map((x) => [x.path, x.item]));
   const today = dayIn(now, fallbackTz) ?? '';
-  // Nobody is at a spot: it goes at its time, or once passed. An all-day row has no moment to be over at: it goes with its day.
-  const gone = (/** @type {PlanRow} */ r) => (isSpot(r.item) ? Number(r.at) < now || isOver(r, now, { passed }) : r.item.kind === 'all-day' ? String(r.day) < today : isOver(r, now));
+  const here = isoInZone(now, fallbackTz).slice(19); // the time: line's offset
+  /** A stored time on its own clock, else the zone `or`; null for none. Its zone is said where it isn't the time: line's. @param {any} t @param {string} or */
+  const read = (t, or) => {
+    const tz = validZone(t?.tz) ? t.tz : or;
+    const at = instantAt(t?.at, tz);
+    const iso = Number.isFinite(at) ? isoInZone(at, tz) : '';
+    return iso ? { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: iso.slice(19) === here ? '' : ` (GMT${iso.slice(19)})` } : null;
+  };
+  const zoneOf = (/** @type {PlanRow} */ r) => (validZone(r.item.start?.tz) ? r.item.start.tz : plan.tz);
+  // planRows takes the end off a set's start row, and off an item that stands for a booking of several days.
+  const endOf = (/** @type {PlanRow} */ r) => (r.from === 'item' ? items.get(r.path)?.end : r.from === 'booking' ? r.booking?.end : undefined);
+  // An all-day item's end is the day after its last, as calendars write it.
+  const lastDay = (/** @type {PlanRow} */ r) => { const last = dayIn(instantAt(r.item.end?.at, zoneOf(r)) - 1, zoneOf(r)) ?? ''; return last > String(r.day) ? last : String(r.day); };
+  const gone = (/** @type {PlanRow} */ r) => (r.item.kind === 'all-day' ? lastDay(r) < today : isOver({ ...r, item: { ...r.item, end: endOf(r) } }, now, { passed }));
   const left = plan.rows.filter((r) => r.at !== null && !gone(r)).sort((a, b) => Number(a.at) - Number(b.at));
   // Cut at the first row of another day still to come, not by comparing days: over the date line a later row can have an earlier one.
   const cut = left.findIndex((r) => Number(r.at) > now && r.day !== today);
   const after = cut < 0 ? [] : left.slice(cut);
-  const next = after.filter((r) => r.day === after[0].day);
-  const [on, later] = [left.length - after.length, after.length - next.length];
-  /** A time on its place's clock, with the zone where that isn't the phone's: "17:05 (GMT+09:00)". @param {any} t @param {string} or the zone when it has none annai knows */
-  const clock = (t, or) => {
-    const tz = validZone(t.tz) ? t.tz : or;
-    const at = instantAt(t.at, tz);
-    const iso = isoInZone(at, tz);
-    return `${iso.slice(11, 16)}${iso === isoInZone(at, fallbackTz) ? '' : ` (GMT${iso.slice(19)})`}`;
-  };
+  // To the last row of the first day that isn't only ends: over the date line a day comes again.
+  const day = (after.find((r) => r.from !== 'end') ?? after.at(-1))?.day;
+  const next = after.slice(0, after.findLastIndex((r) => r.day === day) + 1);
   const cells = (/** @type {PlanRow} */ r) => {
-    const { start, end, place } = r.item;
-    const tz = validZone(start.tz) ? start.tz : plan.tz;
-    const [title, where] = [rowWords(r), place?.name ?? ''];
-    /* en */ return [r.time ? `${clock(start, tz)}${r.end && `-${clock(end, tz)}`}` : 'all day', title.includes(where) ? title : `${title} (${where})`,
-      fixedWords(r.item.fixed, { unsure: timeUnsure([start, end], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
+    const { start, place } = r.item;
+    const end = endOf(r);
+    const [from, to, title, where] = [read(start, zoneOf(r)), read(end, zoneOf(r)), rowWords(r), place?.name ?? ''];
+    // The end where the row shows one, or where it is on another day; a zone both share is said once, after it.
+    const link = !to ? '' : to.day !== r.day ? ` until ${to.day} ` : r.end && '-';
+    /* en */ const time = !r.time ? `all day${lastDay(r) > String(r.day) ? ` through ${lastDay(r)}` : ''}`
+      : link ? `${from?.time}${from?.zone === to?.zone ? '' : from?.zone}${link}${to?.time}${to?.zone}` : `${from?.time}${from?.zone}`;
+    /* en */ return [time, title.includes(where) ? title : `${title} (${where})`,
+      fixedWords(r.item.fixed, { unsure: timeUnsure([start, link ? end : undefined], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
       r.from === 'item' && pieceOf(r.item) ? 'yes' : ''];
   };
+  const [on, later] = [left.length - after.length, after.length - next.length];
   /* en */ return left.length ? [[`today, on now and to come:${on ? '' : ' nothing more'}`], ...left.slice(0, on).map(cells),
-    ...(next.length ? [[`next planned day, ${next[0].day}:`], ...next.map(cells)] : []),
+    ...next.flatMap((r, k) => [...(r.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : 'next planned day,'} ${r.day}:`]]), cells(r)]),
     ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
 }
 

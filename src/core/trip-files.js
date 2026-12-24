@@ -34,7 +34,7 @@ export async function tripZoneOf(ws, id) {
 
 /**
  * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
- * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows and the rides (timedOf). A file that can't be read is left out.
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the plan items, the rows and the rides (timedOf). A file that can't be read is left out.
  * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
  */
 export async function tripPlan(ws, id, phone = deviceZone()) {
@@ -45,7 +45,7 @@ export async function tripPlan(ws, id, phone = deviceZone()) {
   const items = (await read('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
   const bookings = (await read('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
   const o = { fallbackTz: tz };
-  return { trip, tz, bookings, rows: planRows(items, bookings, o), rides: timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), o).filter((x) => x.ride) };
+  return { trip, tz, bookings, items, rows: planRows(items, bookings, o), rides: timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), o).filter((x) => x.ride) };
 }
 
 /**

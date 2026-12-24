@@ -1,5 +1,5 @@
 {
-  "build": "2e660e1a80fe",
+  "build": "5c3d97b1f586",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -40,7 +40,7 @@
     "/src/core/agent/blocks.js": "4b12a1c7e233",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
-    "/src/core/agent/context.js": "3347d267e3e6",
+    "/src/core/agent/context.js": "8019de5f36de",
     "/src/core/agent/halves.js": "7c080dea2e12",
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c75db20ac296",
@@ -165,7 +165,7 @@
     "/src/core/time.js": "f64301f388a7",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "862b0947d775",
+    "/src/core/trip-files.js": "0186526b692d",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",
