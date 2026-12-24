@@ -2600,6 +2600,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read.
 - **Revisit when:** the next version.
 
+### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
+- **Kind:** deferred.
+- **What the traveller sees:** Shiori has looked something up and passed the answer on, and the signal is gone before Koe's request for the words to say it. A card says "Shiori can't reach her model"; the answer itself isn't shown.
+- **Why:** the words wait as Koe's to say, and annai shows them itself only at a tap, a switch or an opening.
+- **Revisit when:** the next version: the same silent card as at an opening, when neither half can be reached.
+
 ### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
 - **Kind:** deferred.
 - **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
