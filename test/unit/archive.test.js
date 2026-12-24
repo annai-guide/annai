@@ -841,11 +841,11 @@ test('a Backup of everything holds a file moved while it is made, once, where it
   await sampleTrip(a.ws);
   await createTrip(a.ws, { title: 'Big Sur' });
   const [one, two] = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((s) => s.id).filter((id) => id.startsWith('trip-'));
-  const rounds = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).length;
+  const parts = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).length;
   // One file to move after each listing there could be, from the later listed trip to the earlier and back.
   /** @param {string} id @param {string} name */
   const put = (id, name) => a.ws.write(id, `/files/${name}.pdf`, utf8(name), { author: 'user', type: 'application/pdf' });
-  for (let n = 1; n <= rounds; n++) {
+  for (let n = 1; n <= parts; n++) {
     await put(two, `to ${n}`);
     await put(one, `fro ${n}`);
   }
@@ -862,12 +862,12 @@ test('a Backup of everything holds a file moved while it is made, once, where it
     }
     await a.ws.write(one, `/files/photo ${n}.jpg`, utf8(`photo ${n}`), { author: 'user' });
     await a.ws.write(one, '/notes/b.md', `written ${n} times`, { author: 'user' });
-  }, rounds);
+  }, parts);
   const { manifest } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
   assert.equal(listings, 1, 'one listing of everything, and no second try');
   assert.ok(since && !manifest.scopes.some((s) => s.record.id === since));
   const where = (/** @type {string} */ name) => manifest.files.filter((f) => f.path === `/files/${name}.pdf`).map((f) => f.scope);
-  for (let n = 1; n <= rounds; n++) assert.deepEqual([where(`to ${n}`), where(`fro ${n}`)], [[two], [one]], `moved after listing ${n}`);
+  for (let n = 1; n <= parts; n++) assert.deepEqual([where(`to ${n}`), where(`fro ${n}`)], [[two], [one]], `moved after listing ${n}`);
   assert.deepEqual(where('map').sort(), [one, two].sort());
 });
 

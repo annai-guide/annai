@@ -135,7 +135,7 @@ function makeTx(d, mode, allowed) {
 
 /**
  * The store, with `after` run right after each of the first `times` read-only transactions that list files and events together (an export's
- * listing of a trip, archive.js), as when a change on the phone ends just then. `after` is told which listing it is, from 1.
+ * one listing of everything it holds, archive.js), as when a change on the phone ends just then. `after` is told which listing it is, from 1.
  * @param {Store} store @param {(n: number) => Promise<unknown>} after @param {number} [times]
  * @returns {Store}
  */
