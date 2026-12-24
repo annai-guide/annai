@@ -22,13 +22,13 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../agent/loop.js').Wake} Wake
  * @typedef {{ said: string, bytes: number, held: Uint8Array[], stream: import('../voice/platform.js').PlayerStream | null, spoken: boolean, wordAt: number, soundAt: number,
  *   tools: boolean, cut: boolean, whole: boolean, logged: boolean, goesOn: boolean, calls: number, done: boolean, loud: import('./loud.js').Loud, made?: boolean, playedMs?: number, stalled?: boolean, audible?: boolean, playAt?: number, endBy?: any, first?: Wake,
- *   before?: boolean, more?: boolean }} Turn  one of Koe's; held: its sound until a real word;
+ *   before?: boolean, more?: boolean, due?: { text: string | null } | null }} Turn  one of Koe's; held: its sound until a real word;
  *   stalled: its sound stopped coming out, so its stream was let go, and its words are said by the speech voice;
  *   goesOn: it called a tool it speaks after; calls: its tool calls not answered yet; done: the provider ended it; made: the provider said all of it is made
  *   (its `made`), so no more of it comes (what a call answered without `silent` brings is the next turn, #endNow); loud: where its last loud frame of sound ends (#whole);
  *   playedMs: how much was heard, once its stream was stopped (#heardMs); whole: cut, but all of it was heard (#whole); audible: its sound has started playing, so its words may show; endBy: the timer that ends it if no turnComplete comes (#endLater);
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
- *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp)
+ *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp); due: the wait it began in, which its first word ends (#tool)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, theirs?: boolean, id?: string | number, images?: { mediaType: string, data: string }[], hear?: Hearing, s?: LiveSession | null, answered?: boolean }} Waiting  what goes into a session, kept until it is over (LiveKoe's #notes);
  *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn once it has ended (hear), which goes in as its sound; id: theirs in the log, a line's seq or a spoken turn's id (#connect);
@@ -1650,13 +1650,14 @@ export class LiveKoe {
 
   /**
    * A turn of hers begins; after a tap or the Stop cut her (#stopped), one never spoken: written as her answer.
-   * @param {{ more?: boolean } | null} due the wait as it was before this event: a first word ends it (#answers) before the turn is made
+   * @param {{ text: string | null, more?: boolean } | null} due the wait as it was before this event: a first word ends it (#answers) before the turn is made
    * @returns {Turn}
    */
   #begin(due) {
     const t = newTurn();
     t.first = this.#owed.sent[0];
     t.more = Boolean(due?.more);
+    t.due = due;
     if (this.#stopped) t.cut = true;
     return t;
   }
@@ -2058,17 +2059,17 @@ export class LiveKoe {
     const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
     const work = new AbortController();
     t.tools = true;
-    // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note), before any word of hers: the tool says there is no new note, she is told at once
+    // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note): the tool says there is no new note, she is told at once
     // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
+    // After a word of hers too, which has ended the wait: it was all they got ("Just a moment."; of the 7 such calls in every run kept to 2026-12-23, none came after an answer).
+    const wait = due ?? t.due;
     const noNote = e.name === 'already_told' && !t.before // before: her call is for what came before their words
-      && (due?.text === null || asked.some((n) => n.text && due?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
+      && (wait?.text === null || asked.some((n) => n.text && wait?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
     const silent = SILENT.includes(e.name);
     // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call).
     if (!silent || noNote) for (const n of this.#notes) n.answered = false;
-    if (!silent) {
-      t.goesOn = true;
-      Object.assign(work, { s }); // she looks something up in this session (#looksUp)
-    }
+    if (!silent || (noNote && t.spoken)) t.goesOn = true;
+    if (!silent) Object.assign(work, { s }); // she looks something up in this session (#looksUp)
     t.calls++;
     this.#calls.push(work);
     try {

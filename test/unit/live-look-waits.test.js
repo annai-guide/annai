@@ -571,6 +571,50 @@ test('the same for a typed line: the link drops before she says the answer, and 
   }
 });
 
+// A word of hers first ("Just a moment.") ends the wait, and was all that a question asked again got (real Gemini 3.8 Live, 2026-12-22 and 23): her call after it is answered as one with no word before it, and her word is no answer.
+/** annai's answers to her calls: the words, and whether she goes on after them. @param {any} k */
+const toldBack = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => [/There is no new note/.test(r.response.result) ? 'no new note' : r.response.result, r.scheduling ?? 'goes on']);
+const MOMENT = { heard: AGAIN_ASKED, said: 'Just a moment.', audio: tone(0.3), tool: { name: 'already_told', args: {} }, delayMs: 700, endAt: 300 };
+test('they ask the same again, she says "Just a moment." and calls already_told: she is told there is no new note, and says the answer', () => askedAgain(
+  [ASKS_AGAIN[0], MOMENT, { said: 'At four, from the pier.', audio: tone(0.3) }],
+  async (k) => {
+    k.server.goOn({ said: 'At four, from the pier.', audio: tone(0.3) });
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    assert.deepEqual([await words(k), toldBack(k)], [['At four.', 'Just a moment.', 'At four, from the pier.'], [['no new note', 'goes on']]]);
+    assert.deepEqual([await silences(k), got(k, 'setup').length, textsIn(k)], [[], 1, []], 'nothing asked in annai\'s words, one session');
+  },
+));
+
+test('the same for a typed line, and the link drops after her word: the line goes in again, as her word was no answer', async () => {
+  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300 }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await says(k);
+    await soon(async () => (await words(k)).length === 1, 10_000);
+    await k.agent.send(ASK);
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    assert.deepEqual(toldBack(k), [['no new note', 'goes on']]);
+    await wait(600);
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    assert.deepEqual([await words(k), textsIn(k).filter((t) => t === `[typed] ${ASK}`).length], [['Hello.', 'Just a moment.', ANSWER], 2]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('she tells a note of Kokoro\'s and calls already_told: never told that there is no new note, whatever they had asked before it', () => looking([
+  { heard: ASK, said: ANSWER, audio: tone(0.3) }, { said: 'The fuel station ahead is open until ten.', audio: tone(0.4), tool: { name: 'already_told', args: {} }, endAt: 200 },
+], async (k) => {
+  await tell(k);
+  await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+  await soon(async () => (await words(k)).length === 2, 5000);
+  assert.deepEqual(toldBack(k), [['Noted: the user has it already.', 'SILENT']]);
+}));
+
 // That wait for her answer is no look-up's and no work of Kokoro's: it ends at its 8 seconds while Kokoro works on another question, and what waits for her goes in.
 test("she is told there is no new note for what they ask again and says nothing, while Kokoro works on another question: a note of Kokoro's goes in once her 8 seconds are over", async () => {
   /** @type {() => void} */
