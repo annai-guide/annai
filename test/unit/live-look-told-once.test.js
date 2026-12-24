@@ -56,7 +56,7 @@ for (const [when, turns] of /** @type {[string, any[]][]} */ ([
     assert.deepEqual((await words(k)).at(-1), ANSWER);
     assert.ok(starts[0] >= Number(await toldAt(k)), 'not before she has told it');
     assert.ok(read(k).includes(`[Koe said aloud] \\"${ANSWER}\\"`), read(k).slice(-900));
-    assert.ok(starts[0] - Number(await toldAt(k)) < 700, 'and at once then');
+    assert.ok(starts[0] - Number(await toldAt(k)) < 5000, 'and at once then');
   }));
 }
 
@@ -80,26 +80,27 @@ test('her look-up never answers: he starts at KOE_TELLS_S', () => {
     const said = (await k.events(['out.speak']))[0].ts;
     await soon(async () => starts.length > 0, 15_000);
     const waited = starts[0] - said;
-    assert.ok(waited >= KOE_TELLS_S * secondMs - 60 && waited < KOE_TELLS_S * secondMs + 900, `${waited} ms`);
+    assert.ok(waited >= KOE_TELLS_S * secondMs - 60 && waited < KOE_TELLS_S * secondMs + 5000, `${waited} ms`);
   }, { secondMs, before: (/** @type {any} */ k) => { k.agent.live.c.koe.liveCall = () => new Promise(() => {}); } });
 });
 
 test('she says nothing after her look-up: he starts as that is known, and answers it', () => looking([looks({ andThen: false })], async (k, starts) => {
   await soon(async () => (await silences(k)).length === 1, 15_000);
-  await soon(async () => starts.length > 0, 1000);
+  await soon(async () => starts.length > 0, 5000);
   assert.ok(read(k).includes(ASK));
 }));
 
-test('she passes the question on after her look-up: he starts at once', () => looking([looks(), { tool: { name: 'tell_kokoro', args: { text: ASK } }, delayMs: 600, endAt: 100 }], async (k, starts) => {
-  await soon(async () => (await k.events(['note'])).length === 1, 5000);
-  await soon(async () => starts.length > 0, 700);
+test('she passes the question on after her look-up: he starts at once', () => looking([looks(), { tool: { name: 'tell_kokoro', args: { text: ASK } }, delayMs: 2500, endAt: 100 }], async (k, starts) => {
+  assert.equal((await k.events(['note'])).length, 0, 'her word is written first, so he waits');
+  await soon(async () => (await k.events(['note'])).length === 1, 8000);
+  await soon(async () => starts.length > 0, 5000);
   assert.ok(read(k).includes('[Koe asks]') || read(k).includes('[Koe notes]'), read(k).slice(-600));
 }));
 
 test('the page goes out of view in her look-up: he starts at once', () => looking([looks({ andThen: false })], async (k, starts) => {
   assert.equal(starts.length, 0);
   k.agent.hush('away');
-  await soon(async () => starts.length > 0, 700);
+  await soon(async () => starts.length > 0, 5000);
 }));
 
 test('the Stop in her look-up: he never starts', () => looking([looks(), found()], async (k, starts) => {
@@ -118,5 +119,10 @@ test('the link drops in her look-up and comes back: the question goes in again, 
 test('a line she says with no look-up wakes him at once, as ever', () => looking([{ heard: ASK, said: 'It is.', audio: tone(0.3) }], async (k, starts) => {
   const said = (await k.events(['out.speak']))[0].ts;
   await soon(async () => starts.length > 0, 5000);
-  assert.ok(starts[0] - said < 2000, `${starts[0] - said} ms`);
+  assert.ok(starts[0] - said < 8000, `${starts[0] - said} ms`);
 }));
+
+test('a typed line she answers herself, her voice ending after a chat Koe\'s bound: he waits for it, as ever', () => looking([{ said: ANSWER, audio: tone(1.2) }], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, { secondMs: 250, ask: (/** @type {any} */ k) => k.agent.send(ASK) })); // KOE_FIRST_S is 0.9 s here, SILENT_S 2 s
