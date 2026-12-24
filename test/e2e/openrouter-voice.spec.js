@@ -206,3 +206,29 @@ test("A voice added by id reads OpenRouter's list for the add: if the key change
     await p.getByRole('button', { name: 'Save' }).click();
   }, '/api/v1/audio/speech');
 });
+
+test.describe('on a French phone', () => {
+  test.use({ locale: 'fr-FR' });
+  test("A voice added from OpenRouter's list starts with a French voice of its list's (MAI Voice 2's fr-FR-Soleil), not the list's first: the phone's language reaches the add", async ({ page }) => {
+    const server = await startModelServer({ '/api/v1/models': () => speechList(true), '/api/v1/audio/speech': speaking });
+    try {
+      await openApp(page, '#/models');
+      await waitForServiceWorker(page);
+      await pickProvider(page, 'OpenRouter');
+      await page.getByLabel('Address', { exact: true }).fill(`${server.origin}/api/v1`);
+      await page.getByLabel('API key').fill('sk-or-test-key-123');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByLabel('API key')).toHaveAttribute('placeholder', /^saved/);
+      const voice = page.getByRole('region', { name: 'Voice', exact: true });
+      await voice.getByRole('button', { name: 'Fetch model list' }).click();
+      await voice.getByRole('button', { name: 'Add microsoft/mai-voice-2', exact: true }).click();
+      await voice.getByRole('link', { name: /^Microsoft AI: MAI-Voice-2(?![.-])/ }).click();
+      await expect(page.locator('#model-voice')).toHaveValue('fr-FR-Soleil:MAI-Voice-2');
+      await page.getByRole('button', { name: 'Play a sample' }).click();
+      await expect(page.getByText('It works: that was this voice.')).toBeVisible({ timeout: 20_000 });
+      expect(server.bodies('/api/v1/audio/speech').at(-1)).toEqual(expect.objectContaining({ model: 'microsoft/mai-voice-2', voice: 'fr-FR-Soleil:MAI-Voice-2' }));
+    } finally {
+      await server.stop();
+    }
+  });
+});

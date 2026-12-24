@@ -4,8 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { readConfig, modelOf, providerOf, removeModel, newModel, saveModel, saveProvider } from '../../src/core/llm/config.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { REQUEST_MS } from '../../src/core/llm/uploads.js';
 import { speechProblem } from '../../src/ui/speech-check.js';
+import { Voice } from '../../src/core/voice/voice.js';
+import { fakePlatform } from './voice-fakes.js';
 import { hostKit } from './package-kit.js';
 import { useClock } from './clock.js';
 import { SPEECH_LIST, KATKAT, PCM_TYPE, refusal, recordedType } from '../fakes/openrouter-speech.js';
@@ -64,10 +67,10 @@ function openRouter({ list = 'up' } = {}) {
   return { fetch, said, lists };
 }
 
-/** OpenRouter added with the stand-in's key, and its models as they are now. @param {ReturnType<typeof openRouter>} or */
-async function added(or) {
+/** OpenRouter added with the stand-in's key, and its models as they are now. @param {ReturnType<typeof openRouter>} or @param {string} [locale] the phone's language */
+async function added(or, locale) {
   const k = await hostKit();
-  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: or.fetch });
+  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: or.fetch, locale });
   const id = await llm.addProvider('provider-openrouter', { key: KEY });
   const model = async (/** @type {string} */ modelId) => modelOf((await readConfig(k.ws)).models[modelId]);
   /** The model whose provider model id this is, of the ones OpenRouter's description gave. @param {string} pid */
@@ -141,6 +144,45 @@ test("Online, a voice added by id starts with the voice OpenRouter's list gives 
   await assert.rejects(llm.addModelById(id, 'voice', 'HexGrad/Kokoro-82M'), { held: true });
 });
 
+test("A listed voice starts in a language of the traveller's (Shiori's fixed one, theirs in order, English), wherever the names say theirs: the list's own voice when it is in it, else one that is, a neutral one first; with no name saying one, the list's own. On the kept list, read by speech-openai as released; added from the list or by id", async () => {
+  const mai = 'microsoft/mai-voice-2.1';
+  const mai2 = 'microsoft/mai-voice-2'; // en-US, es-MX, fr-FR and de-DE only
+  const [aura, voxtral, kokoro, gemini] = ['deepgram/aura-2', 'mistralai/voxtral-mini-tts-3-0', 'hexgrad/kokoro-82m', 'google/gemini-3.8-flash-tts'];
+  /** @type {[string, Record<string, any> | null, Record<string, string>][]} the phone's language, the Languages setting, each model's voice */
+  const cases = [
+    ['en-US', null, { [mai]: 'en-US-Ethan:MAI-Voice-2.1', [aura]: 'aura-2-thalia-en', [voxtral]: 'en_paul_neutral', 'x-ai/grok-voice-tts-1.0': 'eve', [gemini]: 'Sulafat' }],
+    ['en-GB', null, { [mai]: 'en-GB-Emily:MAI-Voice-2.1' }],
+    // Voxtral's sad French voice is listed before its neutral one.
+    ['fr-FR', null, { [mai]: 'fr-FR-Grant:MAI-Voice-2.1', [aura]: 'aura-2-agathe-fr', [voxtral]: 'fr_marie_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    ['fr-CA', null, { [mai2]: 'fr-FR-Soleil:MAI-Voice-2' }],
+    ['cs-CZ', null, { [mai]: 'cs-CZ-Grant:MAI-Voice-2.1' }],
+    ['zh-TW', null, { [mai]: 'zh-CN-Bo:MAI-Voice-2.1' }],
+    // Their list wins over the phone's; a language no voice has gives the next listed, then English.
+    ['en-US', { spoken: ['ja', 'es'] }, { [aura]: 'aura-2-ama-ja', [mai2]: 'es-MX-Valeria:MAI-Voice-2' }],
+    ['ja-JP', { spoken: ['yue'] }, { [mai]: 'en-US-Ethan:MAI-Voice-2.1' }],
+    ['en-US', { spoken: ['en'], answer: 'de' }, { [mai2]: 'de-DE-Klaus:MAI-Voice-2' }],
+    // Kokoro's af_, am_ and jf_ say no language: an Amharic phone has no am_adam.
+    ['am-ET', null, { [kokoro]: 'af_heart' }],
+    ['af-ZA', null, { [kokoro]: 'af_heart' }],
+  ];
+  for (const [locale, languages, voices] of cases) {
+    const o = await added(openRouter(), locale);
+    if (languages) await updateAppSettings(o.k.ws, { languages });
+    const list = await o.llm.listModels(o.id, 'voice');
+    for (const [pid, voice] of Object.entries(voices)) {
+      const byId = await o.byId(pid);
+      assert.equal((await o.model(byId)).tunables?.voice, voice, `${pid}, by id: ${locale} ${JSON.stringify(languages)}`);
+      await removeModel(o.k.ws, byId);
+      const listed = await o.llm.addListedModel(o.id, 'voice', /** @type {any} */ (list.find((m) => m.providerId === pid)));
+      assert.equal((await o.model(listed)).tunables?.voice, voice, `${pid}, from the list: ${locale} ${JSON.stringify(languages)}`);
+    }
+  }
+  // Another list's own pick, in their language, stays: not the first of its voices in it.
+  const o = await added(openRouter(), 'en-US');
+  const made = await o.llm.addListedModel(o.id, 'voice', { providerId: 'acme/tts', tunables: { voice: 'en-US-Sage', voices: ['en-US-Aria', 'en-US-Sage', 'fr-FR-Alain'] } });
+  assert.equal((await o.model(made)).tunables?.voice, 'en-US-Sage');
+});
+
 test("With no list to read (offline, refused, or no answer in REQUEST_MS), a voice is added by id as before: Women KatKat, which each maker refuses, and the refused sample says what to change, its words as each maker's answer gives them", async (t) => {
   // [id, kind, status, the words a card shows]. HeyGen's, its free variant's and Kokoro's 400 say why; Grok's and Voxtral's 404 is the bare
   // "Provider returned 404", so the card says what to check: the model id, the base URL and the Voice.
@@ -187,6 +229,15 @@ test("An id the list doesn't have, and a model its list names no voice for (Byte
   assert.equal(or.said.at(-1).voice, KATKAT);
   assert.deepEqual([r.e.kind, r.e.status], ['bad-request', 400]);
   assert.equal(r.words, `The provider didn't accept the request: "Provider rejected the request: speaker ${KATKAT} not found in speaker_map, speaker_audio, or meg…".`, 'cut at 120, the voice named whole');
+});
+
+test("A refused sample of a voice that sends only uncompressed audio is one request, never the same one again: OpenRouter's voices offer one format, so there is no other to ask for", async () => {
+  const or = openRouter({ list: 'offline' });
+  const o = await added(or);
+  o.k.registry.add('voice-browser', 'voice-platform', fakePlatform({ plays: ['webm', 'ogg', 'mp4', 'aac', 'mp3', 'flac', 'wav'] }));
+  const voice = new Voice({ llm: o.llm, ws: o.k.ws, registry: o.k.registry, locale: 'en' });
+  await assert.rejects(voice.sample(await o.byId('heygen/heygen-voice-1'), 'Hi.'), { kind: 'bad-request' });
+  assert.deepEqual(or.said.map((b) => [b.model, b.voice, b.response_format]), [['heygen/heygen-voice-1', KATKAT, 'pcm']]);
 });
 
 test('ByteDance\'s voice speaks with "voice": null in its Extra request fields, as the README and its page say: saved by its page, it stays on the page and its request carries no voice; on the provider page, it does so for every voice of the ability', async () => {

@@ -134,8 +134,8 @@ function makeTx(d, mode, allowed) {
 }
 
 /**
- * The store, with `after` run right after each of the first `times` read-only transactions that list files and events together (an export's
- * listing of a trip, archive.js), as when a change on the phone ends just then. `after` is told which listing it is, from 1.
+ * The store, with `after` run right after the first read-only transaction that reads events (an export's one listing of everything it holds,
+ * archive.js: a read of them before it would be another moment), then after each that lists files with them, up to `times`, as when a change on the phone ends just then. `after` is told which listing it is, from 1.
  * @param {Store} store @param {(n: number) => Promise<unknown>} after @param {number} [times]
  * @returns {Store}
  */
@@ -145,7 +145,7 @@ export function afterListing(store, after, times = 1) {
     close: () => store.close(),
     tx(/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) {
       const out = store.tx(stores, mode, fn);
-      if (n >= times || mode !== 'readonly' || !stores.includes('files') || !stores.includes('events')) return out;
+      if (n >= times || mode !== 'readonly' || !stores.includes('events') || (n && !stores.includes('files'))) return out;
       const nth = ++n;
       return out.then(async (r) => { await after(nth); return r; });
     },
