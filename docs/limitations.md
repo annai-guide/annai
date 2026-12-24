@@ -1431,7 +1431,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Aboard a booked ride with no plan item, Driving's strip can still time a stop by car
 - **Kind:** deferred.
-- **What the traveller sees:** aboard a flight (or a train or ride) that is only a booking, the strip shows a drive's minutes for a stop timed before it lands: a hotel's check-in at 16:00 on a flight from 15:00 to 22:58. A round trip booked as one, from the day out to the day back, is one such ride all the way, so on the way out the stops where they are going show them too.
+- **What the traveller sees:** aboard a flight (or a train or ride) that is only a booking, the strip shows a drive's minutes for a stop timed before it lands: a hotel's check-in at 16:00 on a flight from 15:00 to 22:58. A round trip booked as one, from the day out to the day back, is one such ride all the way, so on the way out the stops where they are going show them too. A round trip written as one plan item does the opposite: from the way out until the way back lands, the stops show no distance, as the reminders hold what comes after it.
 - **Why:** a booked ride holds back only what comes after it lands, as the reminders do (`waitsFor`); otherwise a round trip's booking would hold back the whole week.
 - **Revisit when:** the next version.
 

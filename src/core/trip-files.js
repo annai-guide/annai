@@ -34,7 +34,7 @@ export async function tripZoneOf(ws, id) {
 
 /**
  * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
- * trip.json, the zone for a time whose own zone annai doesn't know, the bookings and the rows. A file that can't be read is left out.
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows and the rides (timedOf). A file that can't be read is left out.
  * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
  */
 export async function tripPlan(ws, id, phone = deviceZone()) {
@@ -127,7 +127,8 @@ function rowOf(t, file) {
   for (const p of madeFrom(t, file.path)) became.push({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day });
   if (!became.length) became.push(t.toRead.includes(file.path) ? { kind: 'waiting' } : isPhotoType(file.type) ? { kind: 'photo' } : { kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
-  // Else its bookings' titles; one booking's isn't cut (shown twice).
+  // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own. One booking's is never cut: its file's screen heads the
+  // block with the whole title, so a cut name showed it twice.
   const titles = became.every((b) => b.kind === 'booking') ? [...new Set(became.map((b) => b.title.trim()))].filter(Boolean).join(' · ') : '';
   const booked = became.length > 1 && titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
   return { path: file.path, name: Object.hasOwn(t.names, file.path) ? shortName(t.names, file.path) : booked || real, real, type: file.type, became };
