@@ -537,7 +537,7 @@ test('with Live chosen and no session open, a piece is said by annai, nothing is
     assert.ok(!texts(k).some((x) => /Reminders for the user/.test(x)));
     // A line the piece had gone into for her next turn would reach her only with it: one more user turn, then nothing about it but the told text.
     k.agent.send('Thanks');
-    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await soon(async () => (await k.events(['out.speak'])).length >= 2); // the stand-in answers the told text too: a loaded host can go from one to three between two looks
     await idleAtOnce(k);
     assert.ok(!texts(k).some((x) => /Reminders for the user/.test(x)));
     assert.equal(texts(k).filter((x) => /Gull Point: the seals/.test(x)).length, 1);
