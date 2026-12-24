@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, carries, isSpot, byTitle } from './plan.js';
+import { LEG_MAX_KM, RIDE_MAX_MS, carries, isSpot, byTitle } from './plan.js';
 import { waitsFor } from './live/plan-watches.js';
 
 /**
@@ -12,9 +12,6 @@ import { waitsFor } from './live/plan-watches.js';
  */
 
 const MIN = 60_000;
-/** A ride longer than this from start to end isn't under way on the strip (chief's C1203): the longest scheduled flights take about 19 hours (New York to
- * Singapore), so longer is a round trip written as one item, which took the distances away all week. A train of several days shows them too. */
-const RIDE_MAX_MS = 24 * 60 * MIN;
 /** @param {any} p @returns {p is Point} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**

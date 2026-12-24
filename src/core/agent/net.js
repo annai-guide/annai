@@ -363,7 +363,7 @@ export function tracedFetch(store, scope, who, get = (url, init) => fetch(url, i
       // No host when the keys couldn't be read, or when it held one (the trace's blanked host would read back as punycode).
       const host = known && !leaks(hostOf(String(url)), secrets) ? hostOf(base.url) : THE_ADDRESS;
       /* en */
-      const en = `annai couldn't reach ${host}${held ? '' : ` (${said})`}. Is the device offline?`;
+      const en = `annai couldn't reach ${host}${held ? '' : ` (${said})`}. Is the device offline, or the server down?`;
       // What it was goes with it (answer.js's vocabulary): a hold or a pack's failure keeps it, and a screen says it in its words.
       /** @type {import('../answer.js').AnswerSaid} */
       const what = { code: 'unreachable', where: host, ...(held ? {} : { info: said }) };

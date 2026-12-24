@@ -560,7 +560,7 @@ export class Halves {
     this.#left.push(shown);
   }
   get busy() { return this.#routes > 0 || this.#sending.size > 0 || this.kokoro.busy || this.koe.busy || this.live.busy; }
-  /** @param {(() => { place?: string, activity?: string }) | null} fn */
+  /** @param {(() => { place?: string, activity?: string, passed?: Set<string> }) | null} fn */
   set sense(fn) { this.kokoro.sense = fn; this.koe.sense = fn; }
   get sense() { return this.kokoro.sense; }
 
@@ -932,9 +932,9 @@ export class Halves {
   /** A live session's setup: Koe's live instructions and Shiori's personality; the conversation's last lines, the now block and the trip's view. @param {() => Set<string | number>} [goes] see #recent */
   async #liveSetup(goes) {
     const s = await takeSnapshot({ ws: this.ws, registry: this.registry, trip: this.koe.trip, personalityName: (await this.kokoro.settings()).personality, locale: this.voice?.locale });
-    const { place, activity } = this.sense?.() ?? {};
+    const { place, activity, passed } = this.sense?.() ?? {};
     const voice = this.voice?.on ? /* en */ 'on: you speak aloud in this live session' : /* en */ 'off: what you say shows as text';
-    const tail = await this.#koeTail({ now: this.koe.now(), timeZone: this.koe.timeZone(), voice, online: this.koe.online(), reasons: [/* en */ 'a live session opened'], place, activity });
+    const tail = await this.#koeTail({ now: this.koe.now(), timeZone: this.koe.timeZone(), voice, online: this.koe.online(), reasons: [/* en */ 'a live session opened'], place, activity, passed });
     // The protocol's own language fields (Gemini Live's transcription hints, OpenAI's transcription language) get the setting; the words are in the instructions.
     const languages = languageSettings(await readAppSettings(this.ws), this.voice?.locale);
     // How she sounds, as in Classic: one stable line while the voice's style is set (the description's, or the user's own).
@@ -1583,7 +1583,7 @@ export class Halves {
     const block = nowBlock({ ...now, plan: null, reasons: now.reasons.map(escapeTags), place: escapeTags(now.place ?? 'unknown'), activity: escapeTags(now.activity ?? 'unknown') });
     // Live mode's reminders wait for its own work: Koe never waits long on them.
     const next = this.next ? await Promise.race([this.next().catch(() => null), new Promise((r) => { setTimeout(() => r(null), 150); })]) : null;
-    const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, next: /** @type {any} */ (next) });
+    const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, passed: now.passed, next: /** @type {any} */ (next) });
     const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, or thanks, an “ok” or a “never mind” that answers no question of Shiori\'s (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
   }

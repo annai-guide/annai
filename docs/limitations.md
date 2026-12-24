@@ -587,12 +587,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### On a prepared day, Shiori's own "next in the plan" keeps a spot already passed, and leaves out an item already begun
-- **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the Itinerary's rows by time up to the end of the day of the fifth that counts (since 2026-12-22: a day she is shown is whole, and an end annai draws itself (a check-out or arrival with no plan item of its own) takes none of the five; its heading says how many of how many when later days are left), and a spot already passed stays listed until its time. A day of many spots makes that list long until it has passed (measured on a made-up day of 15 spots: 19 rows, about 1.2 to 1.3 KB more than five items in a request, on Claude in each step of a turn, 0.4 KB compressed), and when five or more rows that count (plan items, and bookings with no plan item) are left of a day, nothing of the next day is listed. An item already begun isn't in it either (it lists rows whose time is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
-- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30). The direction to weigh there, not built: a list by days, today and the next day that has something, with no count of rows and no rule for ends.
-- **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
-
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
 - **Kind:** known limitation (an extension of the user's limit (a) for plan ahead, "pieces, GPS and her voice only with annai in front", to the moments of part 2).
 - **What the traveller sees:** at an item's planned end annai says what comes next, how far and when to leave, and Shiori may add an idea when there is time to fill (the user's U192), only if annai is on screen while they are at the item's place and not moving fast (U195): then, or when they come back to annai there within an hour. With the phone away until they have left, or for longer than the hour, nothing is said for that end (but an idea of hers already handed to Koe can come later: "An idea of Shiori's already handed to Koe as annai leaves the screen can be said later"); a drive watch she set speaks as they set off, and the next item's reminders come as before. Her idea is now or never: it is dropped when annai leaves the front before she has said it, or when something is in its way then, unless the traveller answered her, typed or spoke in that turn, or another wake joined it; coming back to annai doesn't bring it back.
@@ -1378,12 +1372,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real model writes a booking this way (seen so far: a stay as strings with a top-level name and address; a car with the same place at both ends).
 - **Approved:** 2026-11-18, chief's decision C111, "accept" (booking-time-next's proposed known limitation; not the user's words).
 
-### A booking read from a picture can take her two tries to save
-- **Kind:** deferred.
-- **What the traveller sees:** nothing but a moment's wait: a booking Shiori reads from a photo, a screenshot or a PDF is now and then refused once, because she didn't say which parts she is unsure of, and she writes it again. One more request.
-- **Why:** only she knows what she couldn't read, so a booking from a file must say it. In the real runs of 2026-12-22 (typed-booking-next) 6 of 18 such first writes lacked it, and each time her second write said she was sure of everything. All those pictures were easy to read, so they can't show whether the question ever brings out a doubt.
-- **Revisit when:** the next version: a real run with pictures that are hard to read. If she names her doubts without being asked, the refusal goes, and such a booking is saved as a typed one is.
-
 ### A booking saved by an older annai keeps what it wrote
 - **Kind:** known limitation.
 - **What the traveller sees:** saved before 2026-11-17: a ferry, bus or coach saved as `other` with no ride item ends "Ends · …" at its port with a leg from there (its details say Starts and Ends); a stay written with Arrival and Departure keeps its check-in and check-out swapped; a flight's arrival written with no zone of its own keeps the departure's zone. Saved before 2026-11-18: a flight given a leg with no time of arrival keeps its end at the leg before it, so its Arrives line and the Plan's arrival show the earlier leg's time until Shiori writes its legs or its end again (the traveller's own trace, 2026-10-18 to 11-17, holds no such write: its two flight writes give each last leg its arrival). Telling Shiori the right kind or time fixes each.
@@ -1933,8 +1921,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A city stop's OpenStreetMap part may not finish within the pack's 60 s
 - **Kind:** deferred.
-- **What the traveller sees:** in a big city, the offline pack may hold no places for the stop itself: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails, and `nearby` there asks Overpass online, which takes about 35 s.
-- **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went.
+- **What the traveller sees:** in a big city, the offline pack may hold no places for the stop itself: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails. The stop then has what the pack holds of Wikipedia near it, which `nearby` lists without a connection (a stop within 7 km of an earlier one has no list of its own, so in a city it may have none); online, `nearby` there asks Overpass for the places, which takes about 35 s.
+- **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went. Still not measured on 2026-12-24: the public servers answered 502 "at capacity" or refused, from 03:37 to 05:16 PST.
 - **Revisit when:** the next build on the pack: run the pack's own query at a city centre and a built-up corridor, then a smaller radius or a split by kind, from the measurement.
 
 ### The pack treats Wikimedia's "too many requests" as the site being down
@@ -2617,6 +2605,38 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
+
+### On a small model, Shiori can say they are still at a meal they left early
+- **Kind:** known limitation.
+- **What the traveller sees:** they leave lunch early, drive on and ask what's next: she first says they are at lunch ("You're at lunch until 13:30"), then names the right next stop. Seen with Gemini 3.5 Flash-Lite (6 of 8 made-up runs, 2026-12-24); Claude Sonnet 5.6 doesn't (0 of 4: "Lunch at Harbour Grill is still on the plan until 13:30, if you haven't eaten").
+- **Why:** her list says what is planned for now, not what they did; three headings were tried. annai can't tell in a line that they left: "moving fast" is also true aboard a boat or a train tour, and a rule for "left" would be a state of its own in live mode.
+- **Revisit when:** it happens on a real trip.
+- **Approved:** 2026-12-24, chief's decision C1220 (not the user's words), Q-IE option (a); undo: "build a rule that notices when they have left".
+
+### A booking for another trip, photographed with annai's camera button, is filed in the trip that is open
+- **Kind:** deferred.
+- **What the traveller sees:** with one trip open (or a new conversation), they photograph the confirmation of a hotel of another trip: the booking lands where they are, and the other trip's Plan lacks it (by reading; no run had a second trip). The same photo added with + goes to its trip: there she is told to look first.
+- **Why:** the camera's photo gets the booking's own instructions (`FILE_BOOKING`), not a hand-over's "First look in list_trips", which would cost a request on every photo of a view.
+- **Revisit when:** the next version: one clause for a booking of another of their trips, measured with a second trip; and with it whether the camera's words can be much shorter, as her instructions hold most of them.
+
+### A misread date or code in a photo can be saved as fact
+- **Kind:** known limitation.
+- **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
+- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by another request was never tried (its measurement is a row in docs/progress.md).
+- **Revisit when:** a real booking is filed wrong, or that measurement shows that a second reading catches most of them.
+- **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it".
+
+### A part Shiori couldn't read, and left out of the booking, is marked nowhere
+- **Kind:** deferred.
+- **What the traveller sees:** a boarding pass with glare over the departure: she stores no departure and names it as unsure, asks once, and the screen shows no Departs line and nothing to check; the booking is under "Not on a day". If they don't answer, nothing reminds them.
+- **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
+- **Revisit when:** the next version: such a part shown as missing, to fill in.
+
+### With Koe · Live, a confirmation code can be read aloud wrong
+- **Kind:** deferred.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
+- **Why:** the model speaks the characters as words of its own; what she reads is right.
+- **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
 
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.

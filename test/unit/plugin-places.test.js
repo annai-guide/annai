@@ -13,7 +13,7 @@ import { NOMINATIM_GAP, ASK_MS, OVERPASS_MS } from '../../src/plugins/places/ind
 import { RESULT_MAX } from '../../src/core/agent/tools.js';
 import { articlesOf, merged } from '../../src/core/wiki.js';
 import { guideFile, downloadPack } from '../../src/core/pack/download.js';
-import { voyageWorld, wikidataOf, services, YUFUIN, yufuinStop, yufuinWikipedia } from './pack-kit.js';
+import { voyageWorld, wikidataOf, services, YUFUIN, yufuinStop, yufuinWikipedia, yufuinAnswer } from './pack-kit.js';
 import { meters } from '../../src/core/live/geo.js';
 
 /**
@@ -1516,6 +1516,105 @@ test("Koe's places tools (call.offline) read the offline pack only: never a requ
   assert.match(await run('guide', { place: 'Cambria (California)' }, nothing, offline), /offline pack of 2026-10-16/);
   assert.equal(await run('guide', { place: 'Big Sur' }, nothing, offline), 'Not in the offline pack: ask Kokoro.');
   assert.equal(asked.length, 0);
+});
+
+/**
+ * A trip of one stop at Yufuin Station, its pack downloaded while Overpass answered 502 all along: the stop's Wikipedia lists came (with two editions,
+ * its second stage too), its OpenStreetMap part didn't, and no leg's part reaches it.
+ * @param {string[]} editions
+ */
+async function noPlacesPack(editions) {
+  const s = await setup({ trip: true });
+  const id = /** @type {string} */ (s.trip);
+  await s.ws.write(id, '/plan/yufuin.json', yufuinStop('Yufuin Station', YUFUIN, 1), { author: 'user' });
+  await speaks(s.ws, editions.filter((e) => e !== 'en'));
+  const m = await downloadPack({ ws: s.ws, scope: id, ...services({ overpass: () => new Response('', { status: 502 }), wikipedia: yufuinWikipedia, wikidata: wikidataOf() }), version: '1', editions, gapMs: 0, now: () => Date.parse('2026-12-24T09:00:00Z') });
+  assert.deepEqual(m.files.filter((f) => f.kind === 'osm'), []);
+  return s;
+}
+const NO_PLACES = 'The offline pack holds no OpenStreetMap places of these kinds here.';
+const PACKED = 'offline pack (downloaded 2026-12-24)';
+const noNetwork = () => { throw new TypeError('Failed to fetch'); };
+/** The answer's rows are the pack's articles, each edition's address in the note. @param {string} out @param {string[]} editions */
+const onlyArticles = (out, editions) => {
+  const rows = rowsOf(out);
+  assert.ok(rows.length && rows.every((r) => r[5] === 'wikipedia'), out);
+  for (const e of editions) assert.ok(rows.some((r) => r[6].includes(`https://${e}.wikipedia.org/wiki/`)), `${e}: ${out}`);
+};
+
+for (const editions of [['en'], ['ja', 'en']]) {
+  const at = `${editions.length} edition${editions.length > 1 ? 's' : ''}`;
+
+  test(`a stop whose OpenStreetMap part didn't come, Koe's quick read, ${at}: the pack's articles, and that it holds no places there`, async () => {
+    const { run } = await noPlacesPack(editions);
+    const out = await run('nearby', YUFUIN, nothing, { offline: true });
+    onlyArticles(out, editions);
+    assert.deepEqual(endings(out), [`From the ${PACKED}, which holds only part of this circle. Kokoro can look further.`, NO_PLACES, HOLDS]);
+  });
+
+  test(`a stop whose OpenStreetMap part didn't come, no network, ${at}: the pack's articles, not an error`, async () => {
+    const { run } = await noPlacesPack(editions);
+    const out = await run('nearby', YUFUIN, noNetwork);
+    onlyArticles(out, editions);
+    assert.deepEqual(endings(out), [`OpenStreetMap and Wikipedia didn't answer, so these come from the ${PACKED}.`, NO_PLACES, HOLDS]);
+  });
+
+  test(`a stop whose OpenStreetMap part didn't come, online, ${at}: the pack fills in for Wikipedia alone, and says nothing of places it doesn't hold`, async () => {
+    const { run } = await noPlacesPack(editions);
+    const down = (/** @type {string} */ host) => (/** @type {string} */ url) => (url.includes(host) ? new Response('', { status: 503 }) : url.includes('overpass') ? { elements: [{ type: 'node', id: 1, lat: YUFUIN.lat, lon: YUFUIN.lng, tags: { name: 'A cafe', amenity: 'cafe' } }] } : url.includes('wikidata') ? wikidataOf()(url) : yufuinAnswer(url));
+    // OpenStreetMap down, Wikipedia answering: online's articles, none of the pack's, and no "its places come from the offline pack".
+    const osmDown = await run('nearby', YUFUIN, down('overpass'));
+    onlyArticles(osmDown, editions);
+    assert.deepEqual(endings(osmDown), ['OpenStreetMap is busy; these are Wikipedia articles only.']);
+    // Wikipedia down, OpenStreetMap answering: its places, and the pack's articles.
+    const wikiDown = await run('nearby', YUFUIN, down('wikipedia.org'));
+    assert.deepEqual(new Set(rowsOf(wikiDown).map((r) => r[5])), new Set(['osm', 'wikipedia']));
+    assert.deepEqual(endings(wikiDown), [`Wikipedia didn't answer, so its articles come from the ${PACKED}.`, HOLDS]);
+    // OpenStreetMap answering with no place there: what the pack holds of places isn't spoken of.
+    const empty = await run('nearby', YUFUIN, (url) => (url.includes('overpass') ? { elements: [] } : down('wikipedia.org')(url)));
+    assert.deepEqual(endings(empty), [`Wikipedia didn't answer, so its articles come from the ${PACKED}.`, HOLDS]);
+    if (editions.length < 2) return;
+    // OpenStreetMap down and one edition with it: that edition's articles from the pack.
+    const both = await run('nearby', YUFUIN, (url) => (url.includes('ja.wikipedia.org') ? new Response('', { status: 503 }) : down('overpass')(url)));
+    onlyArticles(both, editions);
+    assert.deepEqual(endings(both), ['OpenStreetMap is busy; these are Wikipedia articles only.', `ja.wikipedia.org didn't answer, so its articles come from the ${PACKED}, where it holds them.`, HOLDS]);
+  });
+}
+
+test("where the pack holds neither places nor an article, nearby answers as before; a pack's places near a point none of its areas holds aren't called none", async () => {
+  const { run, ws } = await noPlacesPack(['en']);
+  // Far from the stop, and beside it with no article within the radius.
+  for (const where of [{ lat: 34.0, lng: 131.0 }, { lat: 33.266, lng: 131.3553, radius: 50 }]) {
+    assert.equal(await run('nearby', where, nothing, { offline: true }), 'Not in the offline pack: ask Kokoro.');
+    await assert.rejects(run('nearby', where, noNetwork), /^Error: Neither OpenStreetMap nor Wikipedia answered\. Try again in a moment\.$/);
+  }
+  // An area beside the point, holding a place within the radius.
+  const mcway = await setup({ trip: true });
+  await mcwayPack(mcway.ws, /** @type {string} */ (mcway.trip));
+  await mcway.ws.write(/** @type {string} */ (mcway.trip), '/offline/osm/o1.json', JSON.stringify({ area: { points: [[36.171, -121.672]], radius: 1000 }, rows: [['n1', 'Waterfall House', 'cafe', 36.163, -121.672, '', 'food']] }), { author: 'system' });
+  const out = await mcway.run('nearby', McWay, nothing, { offline: true });
+  assert.match(out, /Waterfall House/);
+  const PART = 'From the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.';
+  assert.deepEqual(endings(out), [PART, HOLDS]);
+  // Of another kind it holds none there, and that is what is said, not that it holds no place at all.
+  assert.deepEqual(endings(await mcway.run('nearby', { ...McWay, kinds: ['fuel'] }, nothing, { offline: true })), [PART, NO_PLACES, HOLDS]);
+});
+
+test("the pack's places answer with no article within reach: beside its area and inside it, for Koe, with no network, and with OpenStreetMap alone down", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await mcwayPack(ws, /** @type {string} */ (trip));
+  await ws.write(/** @type {string} */ (trip), '/offline/osm/o1.json', JSON.stringify({ area: { points: [[36.3, -121.85]], radius: 1000 }, rows: [['n1', 'Ridge Cafe', 'cafe', 36.303, -121.85, '', 'food']] }), { author: 'system' });
+  const day = 'offline pack (downloaded 2026-10-16)';
+  for (const at of [{ lat: 36.312, lng: -121.85, radius: 2000 }, { lat: 36.3, lng: -121.85, radius: 10_000 }]) {
+    const said = async (/** @type {any} */ answer, /** @type {any} */ more = {}) => {
+      const out = await run('nearby', { ...at, kinds: ['food'] }, answer, more);
+      assert.deepEqual(rowsOf(out).map((r) => r[0]), ['Ridge Cafe'], out);
+      return endings(out)[0];
+    };
+    assert.equal(await said(nothing, { offline: true }), `From the ${day}, which holds only part of this circle. Kokoro can look further.`);
+    assert.equal(await said(noNetwork), `OpenStreetMap and Wikipedia didn't answer, so these come from the ${day}.`);
+    assert.equal(await said((/** @type {string} */ url) => (url.includes('overpass') ? new Response('', { status: 503 }) : { query: { geosearch: [] } })), `OpenStreetMap is busy, so its places come from the ${day}.`);
+  }
 });
 
 /** English Wikivoyage's real answers for a disambiguation name (2026-11-20): Georgia redirects to "Georgia (disambiguation)", flagged by its page props. */

@@ -2,7 +2,7 @@ import { CORE, DEFAULT_PERSONALITY } from './instructions.js';
 import { editedInstructions } from './her-instructions.js';
 import { ME, DRAFT_TITLE, TODO_FILE, listTrips } from '../scopes.js';
 import { phaseOf, talkedAt } from '../timeline.js';
-import { deviceZone } from '../time.js';
+import { deviceZone, instantAt, isoInZone, validZone } from '../time.js';
 import { quote } from './blocks.js';
 import { tsv } from '../tsv.js';
 import { sha256Hex } from '../hash.js';
@@ -13,6 +13,7 @@ import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
 import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
+import { isOver } from '../now.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -171,25 +172,73 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that counts, an end
- * annai draws itself (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked
- * train, and ends that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says
- * there (plan ahead, §9). coming: all still to come (unsaid, she left a sixth out).
- * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
+ * When a plan item or a booking is, one answer for all that both halves read of the plan: `at` and `end`, its instants (end: at, with none); `from` and `to`, its days, on its
+ * places' own clocks; and `words`, under the line of a day (today's, with none given): `12:30-13:30`, `22:00 until 2027-04-03 00:45`, and of what began on an earlier day only
+ * `until 2027-04-05 22:00` (with its start there, Gemini 3.5 Flash-Lite told a festival's second day at once in 15 of 64 runs, without in 27 of 52). A date is said where it
+ * isn't the one before it; the zones of both, where one's offset isn't the time: line's now (one alone reads as both's: a flight's 08:00 before its landing's zone).
+ * @param {any} x @param {number} now @param {{ fallbackTz: string, tz: string }} o fallbackTz: the phone's zone; tz: for a time whose own annai doesn't know
+ * @returns {{ at: number, end: number, from: string, to: string, words: (day?: string) => string } | null} null with no start annai can read
  */
-export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
-  if (!trip) return { rows: [], coming: 0 };
-  const plan = await tripPlan(ws, trip, fallbackTz);
-  const coming = plan.rows.filter((r) => r.at !== null && r.at >= now).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
-  const last = coming.filter((r) => r.from !== 'end')[limit - 1];
-  // By days, not by comparing them: over the date line a later row can have an earlier day.
-  const days = new Set((last ? coming.slice(0, coming.indexOf(last) + 1) : coming).map((r) => r.day));
-  const rows = coming.filter((r) => days.has(r.day)).map((r) => [r.item.start.at, rowWords(r),
-    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
-    r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
-  return { rows, coming: coming.length };
+export function whenOf(x, now, { fallbackTz, tz }) {
+  const own = validZone(x.start?.tz) ? x.start.tz : tz;
+  const at = instantAt(x.start?.at, own);
+  if (!Number.isFinite(at)) return null;
+  const allDay = x.kind === 'all-day';
+  const endTz = validZone(x.end?.tz) ? x.end.tz : own;
+  const till = instantAt(x.end?.at, endTz) - Number(allDay); // an all-day item's is the day after its last, as calendars write it
+  const ends = allDay ? till > at : Number.isFinite(till);
+  /** An instant on a zone's clock. @param {number} ms @param {string} zone */
+  const clock = (ms, zone) => { const iso = isoInZone(ms, zone); return { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: ` (GMT${iso.slice(19)})` }; };
+  const [start, stop] = [clock(at, own), ends ? clock(till, endTz) : clock(at, own)];
+  const [from, to] = [start.day, stop.day];
+  const here = clock(now, fallbackTz);
+  const zoned = [start, stop].some((t) => t.zone !== here.zone);
+  const say = (/** @type {typeof start} */ t, /** @type {string} */ after) => `${t.day === after ? '' : `${t.day} `}${t.time}${zoned ? t.zone : ''}`;
+  /* en */ return { at, end: ends ? till : at, from, to, words: (day = here.day) => (allDay ? `all day${from === to ? '' : ` through ${to}`}` : !ends ? say(start, day)
+    : at <= now && from < day ? `until ${say(stop, day)}` : `${say(start, day)}${from === to ? '-' : ' until '}${say(stop, from)}`) };
 }
+
+/**
+ * The plan by days, as both halves are told it, in TSV rows under a line for each day: the rows that aren't over, today's and those begun before, then whole days in the
+ * plan's order up to the first with more than an end annai draws itself, then how many are left, and where. A row is over when its item is (isOver, the
+ * Itinerary's and Driving's strip's answer, with the item's own end; a stay and a rental as the Itinerary draws them), an all-day one after its last day:
+ * what lasts past midnight or for days is on till it ends. The place is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place
+ * registered yet"). piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
+ * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
+ * @param {{ fallbackTz: string, passed?: Set<string>, plan?: Awaited<ReturnType<typeof tripPlan>> }} o fallbackTz: the phone's zone; passed: the spots annai saw them pass
+ *   (Live.passed); plan: tripPlan's, where the caller has it
+ * @returns {Promise<string[][]>} empty with nothing left
+ */
+export async function nextPlanItems(ws, trip, now, { fallbackTz, passed, plan }) {
+  if (!trip) return [];
+  const { rows, tz } = plan ?? await tripPlan(ws, trip, fallbackTz);
+  const today = isoInZone(now, fallbackTz).slice(0, 10);
+  const left = rows.flatMap((r) => {
+    const item = /** @type {Record<string, any>} */ ({ ...r.item, end: r.item.end ?? r.until });
+    const allDay = item.kind === 'all-day';
+    const when = whenOf(item, now, { fallbackTz, tz });
+    if (!when || (allDay ? when.to < today : isOver({ ...r, item }, now, { passed }))) return [];
+    // An all-day item is its date's, from that date's midnight here: its own, east of here, falls before tonight's flight there.
+    const at = allDay ? instantAt(`${when.from}T00:00:00`, fallbackTz) : when.at;
+    const day = at > now ? when.from : today; // the line it is under: what has begun is today's
+    const [title, place] = [rowWords(r), item.place?.name ?? ''];
+    /* en */ return [{ at, day, drawn: r.from === 'end', cells: [when.words(day), title.includes(place) ? title : `${title} (${place})`,
+      fixedWords(item.fixed, { unsure: timeUnsure([item.start, item.end], r.booking, { fallbackTz: tz }), kind: item.kind, booked: timeBooked(r, tz) }),
+      r.from === 'item' && pieceOf(item) ? 'yes' : ''] }];
+  }).sort((a, b) => a.at - b.at);
+  // Cut at the first row of another day, not by comparing days: over the date line a later row can have an earlier one, and a day comes again.
+  const cut = left.findIndex((x) => x.day !== today);
+  const after = cut < 0 ? [] : left.slice(cut);
+  const day = (after.find((x) => !x.drawn) ?? after.at(-1))?.day;
+  const next = after.slice(0, after.findLastIndex((x) => x.day === day) + 1);
+  const [on, later] = [left.slice(0, left.length - after.length), after.length - next.length];
+  /* en */ return left.length ? [[`today, planned now and to come:${on.length ? '' : ' nothing more'}`], ...on.map((x) => x.cells),
+    ...next.flatMap((x, k) => [...(x.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : 'next planned day,'} ${x.day}:`]]), x.cells]),
+    ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
+}
+
+/** nextPlanItems' rows as both halves read them. @param {string[][]} plan */
+/* en */ export const planWords = (plan) => (plan.length ? `next in the plan:\n${tsv(['time', 'title', 'constraint', 'piece'], plan)}` : 'next in the plan: nothing');
 
 /**
  * To the second: a reminder "in 1 minute" set from a time to the minute came up to 60 s early, or was refused as passed.
@@ -215,8 +264,8 @@ function localTime(now, timeZone) {
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.
- * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
- *   voiceWhy: why voice is on with its setting off (spec §10.5); plan null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
+ * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: string[][] | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
+ *   voiceWhy: why voice is on with its setting off (spec §10.5); plan: nextPlanItems' rows; null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
  *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
  *   given, no line (Koe's block)
@@ -231,7 +280,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/ and /trip/bookings/)` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [planWords(plan)]),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

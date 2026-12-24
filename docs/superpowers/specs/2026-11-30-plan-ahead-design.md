@@ -618,7 +618,7 @@ What a request carries of a prepared day:
   and a spot's constraint reads `spot, passed on the road`. One helper, so both halves read the same words (RULES #10), and the trip's
   recap, which writes its plan's constraint with it too (src/core/after/recap.js:126, checked), says the same.
 - **Which coming items speak for themselves:** "next in the plan" gains a `piece` column, `yes` for an item with one, so Kokoro knows where
-  the words are (`read` the item). A few bytes a request. Koe's view has no piece column.
+  the words are (`read` the item). A few bytes a request. Koe reads the same rows since 2026-12-24, the column too (it had a view of its own, without it).
 - **The words of each said piece,** in the conversation's line (§5), as an offline reminder's are today (the main session's call). Live
   Koe gets them in its told turn (§6.2).
 - **Not carried:** unsaid pieces and other days' pieces, only in the plan files (the snapshot carries no plan: context.js:39-74, checked).

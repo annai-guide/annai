@@ -16,6 +16,7 @@ import { modelOf } from '../../src/core/llm/config.js';
 import { useClock } from './clock.js';
 import { keysUnread } from '../fakes/store-memory.js';
 import { noReader } from '../../src/core/agent/reading.js';
+import { FILE_BOOKING } from '../../src/core/bookings.js';
 import { askIn } from '../../src/ui/today.js';
 import { askAbout } from '../../src/ui/composer.js';
 import { renderTrip } from '../../src/ui/screens/trip.js';
@@ -51,7 +52,21 @@ test("the now block's plan reads a restored time with no offset on the phone's z
   await k.ws.write(k.trip, '/plan/out.json', { id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T11:00:00' } }, { author: 'user', type: 'text/plain' });
   k.agent.send('Hello');
   await idleAtOnce(k);
-  assert.match(k.requests[0].tail, /\n2026-11-27T11:00:00\tCheck out\tcan't be moved; not sure the time was read right\t\t\n/);
+  assert.match(k.requests[0].tail, /\n11:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+});
+
+test("a spot annai saw them pass (live mode's sense) is out of the plan each request carries", async (t) => {
+  useClock(t);
+  const LA = 'America/Los_Angeles';
+  const k = await agentKit([[say('Noted.')]], { agent: { now: () => Date.parse('2026-11-26T12:00:00-08:00'), timeZone: () => LA } });
+  for (const [id, hour] of [['cove', 13], ['mill', 14]]) {
+    await k.ws.write(k.trip, `/plan/${id}.json`, { id, title: id, kind: 'spot', fixed: false, start: { at: `2026-11-26T${hour}:00:00-08:00`, tz: LA }, place: { name: id, lat: 36, lng: -121 } }, { author: 'user' });
+  }
+  k.agent.sense = () => ({ passed: new Set(['/trip/plan/cove.json']) });
+  k.agent.send('Hello');
+  await idleAtOnce(k);
+  assert.match(k.requests[0].tail, /\n14:00\tmill\t/);
+  assert.doesNotMatch(k.requests[0].tail, /\tcove\t/);
 });
 
 test('tool calls run in order, sleep last, and every call gets a result', async (t) => {
@@ -2451,11 +2466,24 @@ test('a photo the user sends goes in their message as a request copy, after an [
   const whole = '[annai] The photo "/trip/files/p.webp", 4032×3024, sent as 2000×1500.';
   const part = '[annai] The photo "/trip/files/p.webp", part [0, 0, 0.5, 0.5] (2016×1512 of 4032×3024), sent as 2000×1500.';
   const user = k.requests[0].messages.at(-1);
-  assert.deepEqual(user.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['What is this?', whole, 'image', part, 'image']);
+  assert.deepEqual(user.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['What is this?', whole, 'image', part, 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`]);
   assert.deepEqual(user.parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => p.hash), msg.data.images.map((/** @type {any} */ i) => i.hash));
   // The words are kept with the message as they were written, so the request holds the same bytes every time.
   assert.deepEqual(msg.data.images.map((/** @type {any} */ i) => i.told), [whole, part]);
   assert.deepEqual((await Transcript.load(k.store, k.trip)).messages, k.agent.transcript.messages);
+});
+
+test("a photo just taken comes with what to do with a booking, once, as one added with + does; a part she is shown of a stored photo comes without (photo-booking-next)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Two tickets.')], [say('Row 4.')]]);
+  for (const [p, width] of /** @type {[string, number][]} */ ([['a', 800], ['b', 640]])) await k.ws.write(k.trip, `/files/${p}.webp`, new TextEncoder().encode(`${width}x600`), { author: 'user', type: 'image/webp', meta: { width, height: 600 } });
+  const parts = (/** @type {number} */ n) => k.requests[n].messages.at(-1).parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type));
+  k.agent.send('', { photos: [{ path: '/trip/files/a.webp' }, { path: '/trip/files/b.webp' }] });
+  await idleAtOnce(k);
+  assert.deepEqual(parts(0), ['(a photo)', '[annai] The photo "/trip/files/a.webp", 800×600.', 'image', '[annai] The photo "/trip/files/b.webp", 640×600.', 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`]);
+  k.agent.send('Look at this part of /trip/files/a.webp.', { photos: [{ path: '/trip/files/a.webp', region: [0, 0, 0.5, 0.5] }] });
+  await idleAtOnce(k);
+  assert.deepEqual(parts(1).slice(-1), ['image'], 'nothing after the part');
 });
 
 test("a sent photo's path is quoted in its words, so a name its sender chose can't pass for annai's, and the path inside the quotes is the one her read takes (spec §4.8)", async (t) => {
@@ -2508,8 +2536,9 @@ test('a photo sent with no words says "(a photo)"; one sent while Shiori waits f
   assert.equal(msgs[1].data.images.length, 1);
   assert.equal(msgs[1].data.answer, undefined, 'not written as her question\'s answer');
   const last = k.requests[1].messages.at(-1).parts;
-  assert.deepEqual(last.map((/** @type {any} */ p) => p.type), ['tool_result', 'text', 'text', 'image']);
+  assert.deepEqual(last.map((/** @type {any} */ p) => p.type), ['tool_result', 'text', 'text', 'image', 'text']);
   assert.equal(last[2].text, '[annai] The photo "/trip/files/p.webp", 800×600.', 'within the limits: sent as it is');
+  assert.equal(last[4].text, `[annai] ${FILE_BOOKING} If none is, don't say so.`);
 });
 
 test('a wake for a trip that is not open is written into its conversation, and answered when it opens (spec §7.3)', async (t) => {
