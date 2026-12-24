@@ -1124,6 +1124,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a turn with nothing back for 8 seconds is taken as one she lets go, and nothing takes that back when her answer comes after all.
 - **Revisit when:** the next change to the live voice.
 
+### With Koe · Live, an urgent note that comes just before her answer to a typed line can go unsaid
+- **Kind:** known limitation.
+- **What the traveller sees:** they type a line, and an urgent note of Kokoro's ("Lunch at Nepenthe moved to half past one") comes in just before Koe answers. Where the note is about something already past, she says only one of the two (12 of 12 made-up runs on real Gemini 3.8 Live, 2026-12-23), and annai counts the note as said, so no card shows it either. A note about something still to come she told 32 of 32 times.
+- **Why:** her words say nothing of which input they answer; showing every urgent note on a card too would give each one twice.
+- **Revisit when:** a note that still mattered goes unsaid.
+- **Approved:** 2026-12-23, chief's decision C1168 (not the user's words), Q-HL option (a); undo: "show every urgent note on a card too".
+
 ### With Koe · Live, an older typed request can win over a newer spoken one
 - **Kind:** deferred.
 - **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. With Claude Sonnet 5.6 as Kokoro the plan was right in 6 of 6, but in 5 of them she said "eight" aloud before the correction was told, once as her last word. Saying it once more mends it.
