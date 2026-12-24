@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, FIRST_DRAW, pastWelcome, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, filterTrace, goToHash } from './helpers.js';
+import { openApp, FIRST_DRAW, pastWelcome, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, writeRecords, writeEvent, filterTrace, goToHash } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const sleep = { name: 'sleep', input: {} };
@@ -201,20 +201,42 @@ test('a plan item Shiori changed can be put back with one tap (spec §11.5)', as
   await expect(page.getByRole('button', { name: 'Changed by Shiori · Undo' })).toHaveCount(0);
 });
 
-test('Undo puts back the item as it was before all of Shiori\'s changes in a row, and removes one she added, after asking (B3)', async ({ page }) => {
+test('Undo takes back all that Shiori changed for the last request and nothing they have not seen, named as the item is after, and removes one she added, after asking (B3)', async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');
-  await writeRecords(page, trip, { write: { '/plan/mcway.json': { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z', tz: 'UTC' } } } });
-  await writeRecords(page, trip, { author: 'shiori', patch: { '/plan/mcway.json': { start: { at: '2026-11-27T22:00:00Z', tz: 'UTC' } } } });
-  await writeRecords(page, trip, { author: 'shiori', patch: { '/plan/mcway.json': { notes: 'Later, for the light.' } } });
-  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/pfeiffer.json': { id: 'pfeiffer', title: 'Pfeiffer Beach', fixed: false, start: { at: '2026-11-27T23:00:00Z', tz: 'UTC' } } } });
+  const start = (/** @type {string} */ at) => ({ at: `2026-11-27T${at}:00Z`, tz: 'UTC' });
+  await writeRecords(page, trip, { write: { '/plan/mcway.json': { id: 'mcway', title: 'McWay Falls', fixed: false, start: start('21:45') }, '/plan/bixby.json': { id: 'bixby', title: 'Bixby Bridge', fixed: false, start: start('22:30') } } });
+  // The traveller's line, logged before what she writes for it, as the loop does.
+  const asked = () => writeEvent(page, trip, { type: 'msg.user', data: {} });
+  const hers = (/** @type {Record<string, any>} */ patch) => writeRecords(page, trip, { author: 'shiori', patch });
+  await asked();
+  await hers({ '/plan/mcway.json': { start: start('22:00') } });
+  await hers({ '/plan/mcway.json': { notes: 'Later, for the light.' } });
+  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/pfeiffer.json': { id: 'pfeiffer', title: 'Pfeiffer Beach', fixed: false, start: start('23:00') } } });
+  await asked();
+  await hers({ '/plan/bixby.json': { title: 'Bixby Viewpoint' } });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
   await page.getByRole('tab').first().click();
-  const mcway = page.locator('.plan-row', { hasText: 'McWay Falls' });
+  const mcway = page.locator('.plan-row', { hasText: 'McWay' });
   await expect(mcway).toContainText('22:00');
+  // She writes for a new request while the Itinerary stands: the tap shows it, and takes nothing back that they haven't seen.
+  await asked();
+  await hers({ '/plan/mcway.json': { title: 'McWay Cove' } });
+  await hers({ '/plan/mcway.json': { start: start('22:20') } });
   await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
-  await expect(mcway).toContainText('21:45');
+  await expect(mcway).toContainText('McWay Cove');
+  await expect(mcway).toContainText('22:20');
+  await expect(page.locator('.toast')).toHaveCount(0);
+  // The next tap takes back that request, all its changes (one written since the row was drawn too), and not the one before it.
+  await hers({ '/plan/mcway.json': { notes: 'The view is best from the overlook.' } });
+  await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
   await expect(mcway.getByRole('button', { name: /Undo/ })).toHaveCount(0);
+  await expect(mcway).toContainText('McWay Falls');
+  await expect(mcway).toContainText('22:00');
+  await expect(page.locator('.toast')).toContainText("Undone: McWay Falls is back as it was before Shiori's last change.");
+  // Named as it is after the Undo: the place it is back at, not the one just left.
+  await page.locator('.plan-row', { hasText: 'Bixby Viewpoint' }).getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
+  await expect(page.locator('.toast').last()).toContainText("Undone: Bixby Bridge is back as it was before Shiori's last change.");
   await page.locator('.plan-row', { hasText: 'Pfeiffer Beach' }).getByRole('button', { name: 'Added by Shiori · Undo' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.locator('.plan-row', { hasText: 'Pfeiffer Beach' })).toHaveCount(0);

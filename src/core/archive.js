@@ -191,11 +191,17 @@ async function buildArchive(store, opts) {
   if (opts.secrets && (opts.kind !== 'everything' || !opts.passphrase)) {
     throw new ArchiveError(/* en */ `API keys can only be included in an encrypted backup of everything.`, { said: { code: 'keys-plain' } });
   }
-  const all = await store.tx(['scopes'], 'readonly', (t) => t.listScopes());
-  const scopes = opts.kind === 'trip'
-    ? all.filter((s) => s.kind === 'trip' && !s.draft && (opts.scopes ?? []).includes(s.id))
+  // One transaction lists every part, so all are of one moment and no file moves between listings; each log is read at its turn, up to its last number then.
+  const scopes = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => Promise.all((await t.listScopes()).filter((s) => (opts.kind === 'trip'
+    ? s.kind === 'trip' && !s.draft && (opts.scopes ?? []).includes(s.id)
     // This device's own scope never travels (spec §12.4), nor the standing draft, which is no conversation yet; the system log goes only with history.
-    : all.filter((s) => s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history));
+    : s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history))).map(async (scope) => ({
+    scope,
+    // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
+    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
+    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)),
+    last: include.history ? await t.lastSeq(scope.id) : 0,
+  }))));
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });
 
   /** @type {Manifest} */
@@ -209,18 +215,14 @@ async function buildArchive(store, opts) {
   /** @type {string[]} */ const skipped = [];
   /** @type {Map<string, number>} */ const seqs = new Map();
 
-  for (const scope of scopes) {
+  for (const { scope, files, last } of scopes) {
     const dir = dirFor(scope.id);
-    const { rec, files, events } = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => {
-      const rec = await t.getScope(scope.id); // none: the trip is gone
-      // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
-      // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
-      const files = rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)) : [];
-      return { rec, files, events: include.history ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
-    });
-    if (!rec) return null;
+    // Entries appended since have later numbers. No record: the trip was removed since, and its log with it.
+    const events = last ? await store.tx(['scopes', 'events'], 'readonly', async (t) => (await t.getScope(scope.id))
+      && (await t.listEvents(scope.id, { before: last + 1 })).map((e) => withoutPhotoMeta(e, include))) : [];
+    if (!events) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
-    const { backup: _, start: _s, end: _e, talked: _t, ...record } = rec;
+    const { backup: _, start: _s, end: _e, talked: _t, ...record } = scope;
     // A Share names who made it only as asked, never by a name an import brought; a Backup keeps the record.
     if (opts.share) {
       delete record.madeBy;
@@ -320,7 +322,7 @@ async function buildArchive(store, opts) {
   }
   let blob = zip.finish();
   if (opts.passphrase) blob = await encrypt(blob, opts.passphrase, opts.iterations);
-  const title = opts.kind === 'trip' ? scopes[0].title : '';
+  const title = opts.kind === 'trip' ? scopes[0].scope.title : '';
   return { blob, manifest, skipped, seqs, filename: archiveName({ kind: opts.kind, title, encrypted: Boolean(opts.passphrase), now }) };
 }
 

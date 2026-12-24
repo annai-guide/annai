@@ -339,7 +339,7 @@ test('a typed line she begins to answer within her 8 seconds: he waits until she
   }, { secondMs, car: true, ask: (/** @type {any} */ k) => k.agent.send(ASK) });
 });
 
-test('a typed line she answers herself, her voice ending after a chat Koe\'s bound: he waits for it, as ever', () => looking([{ said: ANSWER, audio: tone(1.2) }], async (k, starts) => {
+test('a typed line she answers herself, her voice beginning after a chat Koe\'s bound: he waits for it, as ever', () => looking([{ said: ANSWER, audio: tone(1.2), delayMs: 1400 }], async (k, starts) => {
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
 }, { secondMs: 250, ask: (/** @type {any} */ k) => k.agent.send(ASK) })); // KOE_FIRST_S is 0.9 s here, SILENT_S 2 s

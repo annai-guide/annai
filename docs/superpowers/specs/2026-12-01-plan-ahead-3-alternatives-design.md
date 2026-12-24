@@ -75,8 +75,8 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
 - **Shiori swaps with a new tool, `swap_place(path, to)`,** over the same function (asked aloud or typed, or told the place is closed or
   full: Open question 2); her core instructions' line on a picked place gains one sentence pointing to it. Koe asks Kokoro, as for any
   bigger change. A swap made by tap is told to no one: she meets it where she reads the plan.
-- **Undo:** the traveller's is the swap back. After hers, the row's Undo chip takes back all her writes on the item since the traveller's
-  last, the evening's prepare included (draft 5: making it stop at the swap needs a mark in the file's history).
+- **Undo:** the traveller's is the swap back. After hers, the row's Undo chip takes back the swap, and the evening's prepare
+  stays (§3.2).
 - **Offline the same:** the swap is a local file write; directions are Maps links; the new place's piece is in the file. Alternatives are no
   offline-pack stops.
 - **Her context:** one tool's definition and one sentence of her core instructions. Koe's: nothing.
@@ -99,8 +99,8 @@ planned time is over. Next on the itinerary: Gull Point at 14:30 …". Tapping G
 back as it was, value for value.
 
 With a connection they could also have told Shiori "Cliffside is full": she reads lunch's other places, switches to the one that fits best,
-and says which in a sentence (Open question 2; the recommended form). Go here instead under Cliffside Diner switches back; the row's "Changed
-by Shiori · Undo" would also take back her evening's prepare of lunch (§3.2, draft 5).
+and says which in a sentence (Open question 2; the recommended form). Go here instead under Cliffside Diner switches back, and so does the row's
+"Changed by Shiori · Undo" (§3.2).
 
 ## 2. The stored shape
 
@@ -230,7 +230,7 @@ Read: /mnt/optane/work/agent-rules/LESSONS.md whole and docs/lessons.md whole (1
   reads the same.
 - "When fixes keep finding another disagreement between two code paths that answer one question, remove one path": one swap function.
 - docs/lessons.md, 2026-11-06 ("A change the model made for the user shows where they look, with Undo"): her swap shows on the Itinerary with
-  its Undo chip, as any write of hers (src/ui/screens/plan.js:288-310, checked); what that chip takes back after her swap: §3.2, draft 5.
+  its Undo chip, as any write of hers (src/ui/screens/plan.js:288-310, checked); what that chip takes back after her swap: §3.2.
 - "Never quote words for a model to say" and docs/lessons.md 2026-11-14: the skill texts describe what to write; the tool's words are English.
 - A format's list of kinds (LESSONS; docs/lessons.md 2026-11-17): no new kind; "meal" and the stop kinds already read through `KINDS`.
 
@@ -276,20 +276,14 @@ lng) would stay on the new place, and swapping back would not give the same valu
   values (§3.1). Every write also stays in the file's history, which Change it opens (src/ui/screens/file.js:240-256, Restore per version,
   checked). The Itinerary's Undo chip is for Shiori's changes only (`beforeShiori`, src/core/plan.js, checked), so a swap by tap shows
   none, as any change by the traveller; the toast names where the old place went.
-- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo", or "Added by Shiori · Undo" on an item she added. That
-  chip brings back the version from before *all* her writes on the file in a row, or, when that run began by adding the file, offers to remove
-  it (`beforeShiori`; src/ui/screens/plan.js:288-310, checked). On a prepared day her evening's prepare is in that run, so the chip takes back
-  the piece, why, hours and other places with the swap, or offers to remove lunch. Change it's history still holds every version. The exact
-  way back from her swap is Go here instead under the old place; her tool's answer names where the old place went (§5.4).
-- **Why the chip isn't made to stop at her swap** (found for this revision): her run ends only at another author's write. The history
-  entries carry `seq`, `ts`, `actor`, `type`, `old`, `new` and `was` (`histories`, src/core/workspace.js:268-279, checked), and the log entry
-  under them `path`, `old`, `new`, `size`, `type` and `handoverOf`'s marks (`handover`, `moved`, `undo`, `with`, `name`:
-  src/core/workspace.js:380-397, 423-425, checked); none tells a swap from her other writes. The smallest fix is a `swap` mark on her swap's
-  log entry, passed on by `histories`, at which `beforeShiori` ends her run: about six lines over workspace.js, plan.js and `swapPlace`, but a
-  new field in every trip's log, its backups and shares (the archive's event schema is open, src/core/archive.js:160-164, checked, so an older
-  annai takes it): a stored format's change (RULES, "APIs"). Telling a swap from the content instead (a version that is `swapped` of the one
-  before) needs a read of a past version, which the workspace offers only through `restore`. So it is draft 5, written as a Deferred entry for
-  every write of hers on a prepared item (the main session's call: on main the same since part 1).
+- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo". The chip brings the item back as it was before what she
+  changed for the last request (`beforeShiori`, src/core/plan.js; since 2026-12-24, before which it took back all her writes in a row, the
+  evening's prepare with them): on a prepared day the lunch she prepared, on a lunch she added for an earlier request the lunch as she added it.
+  "Added by Shiori · Undo", which offers to remove the item, shows only when the request that added it is the one that changed it last. Go here instead under
+  the old place gives back the same values; her tool's answer names where the old place went (§5.4).
+- **How the chip knows the request:** from the log as it is. A write belongs to the newest thing before it that asked her for something (a line
+  of theirs, or a wake of annai's own: `asks`, src/core/scopes.js), a heard line counting from when its words began. This section first said that
+  only a new mark on her writes' log entries could tell, a change of the stored format; it had looked at the file's own entries alone.
 
 ### 3.3 What a swap resets and keeps
 
@@ -682,7 +676,7 @@ Part 3 differs from parts 1 and 2 nowhere:
 
 A map of the alternatives (limit (c)); a route through them (limit (d)); alternatives for spots, stays, rides, fixed or booked items; annai
 checking hours itself, or on the day; ratings, prices or menus stored; an alternative's piece said from the list (its first sentence is
-shown); an arrival noticed at an alternative not swapped in (draft 6); a mark that lets the Undo chip stop at her swap (draft 5); a wider
+shown); an arrival noticed at an alternative not swapped in (draft 6); a wider
 arrival window for a swapped item (draft 1); an action on the arrival card; Koe swapping; a conversation line or a wake for a swap by tap;
 alternatives as offline-pack stops; Prepare the day as one job (part 4); clips (part 5).
 
@@ -745,18 +739,9 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
   for the length of one session.
 - **Revisit when:** a trace shows her naming a place switched away within a Live session.
 
-### 5. After Shiori switches a place, the row's Undo takes back all her changes to the item since the traveller's last
-- **Kind:** deferred (the main session's call, 2026-12-01: the same holds on main since part 1 for any change of hers on the day to an item she prepared the evening before, say lunch moved later, so it is fixed for every write of hers, not for the swap alone: her run ends where a new turn of hers began, a mark on her writes' log entries that `beforeShiori` reads; the next version, with its lessons entry). Part 3 builds the chip as it is.
-- **What the traveller sees:** after "Cliffside is full" and her switch, the row's "Changed by Shiori · Undo" brings lunch back as it was
-  before all her writes on it in a row: on a prepared day that is before the evening's prepare, so lunch returns to Cliffside without its
-  piece, why, hours or other places; on a lunch she added, the chip ("Added by Shiori · Undo") offers to remove it. Go here instead under the
-  old place gives back exactly the lunch before her switch, and Change it's history holds every version.
-- **Why:** the file's history can't tell her swap from her other writes (§3.2). The fix, a `swap` mark on her swap's log entry at which
-  `beforeShiori` ends her run, is about six lines and their tests, but a new field in every trip's log, backups and shares: a stored format's
-  change, with its lessons entry (RULES, "APIs").
-- **Did the user ask for it:** in part: the agreed shape says a swap is "a patch, so Undo works" (part 1, "The five parts"); after her swap,
-  Undo works exactly through Go here instead, and the chip does more.
-- **Revisit when:** the next version (Deferred), or sooner if a trace or the user shows the chip tapped after a change of hers on a prepared item.
+### 5. What the row's Undo takes back after Shiori switches a place
+- **Built, 2026-12-24:** the chip takes back what she changed for the last request alone, for every change of hers, not the swap's alone (§3.2). The
+  edges of "request" are §11.5's (the annai design).
 
 ### 6. Going to one of the other places without switching to it: annai treats it as off the plan
 - **Kind:** known limitation.
@@ -821,7 +806,7 @@ merge (§4.4).
 **Not changed (checked):** the watches' own construction in src/core/live/plan-watches.js (`planWatches` takes the item's current place:
 rebuilt on every plan change), the offline pack (`planStops`, §3.6), src/core/ics.js, Driving (src/ui/screens/drive.js), the conversation (talk.js), both halves' context
 (context.js, koe/context.js), transcript.js, halves.js, the push relay (it mirrors leave and coming-up only: live.js:614, checked),
-the workspace and its log (draft 5), backups and import (§2.5).
+the workspace and its log, backups and import (§2.5).
 
 **Docs**
 - The main spec: §4.4 (a plan item's `why`, `hours`, `alternatives`), §7.2 (the tools: `swap_place`; Koe's light changes refuse a new item with
@@ -857,8 +842,8 @@ the workspace and its log (draft 5), backups and import (§2.5).
   entry found again in the lock by what it holds (found: swapped, also in a list with an entry added in front, one before it taken away,
   reordered, or the entry's keys in another order; changed or gone: `not-among` and nothing written); her name matching two:
   `ambiguous`, nothing written; the write recorded under the author who swapped (`user`, `shiori`); a schema refusal (an item with no place)
-  leaves the file as it was. `beforeShiori` after her swap on an item she prepared: the swap written, then the version before the prepare; on
-  one she added: the swap written, then remove (draft 5, pinned).
+  leaves the file as it was. The row's Undo (`shioriUndos`) after her swap, asked for by a line of its own, on an item she prepared: the
+  prepared version; on one she added for an earlier request: the version she added, not remove.
 - **schema.test.js:** `why` with a non-space; `hours` needs `text` and `checked`, `checked` a real date; `alternatives` an array of objects
   with a `title` and a `place`; an alternative's fields checked as the item's; extra fields accepted, and read back as written.
 - **live engine** (test/unit/live-alternatives.test.js, on the kit of live-kit.js): an arrival made at the first place; the item's place swapped: arriving at the second makes its
@@ -941,7 +926,7 @@ a piece, one with no hours), and Gull Point at 14:30:
   end line (part 2); the conversation holds the two pieces and no line for the swap.
 - A swap by Shiori (the stand-in calls `swap_place`) on a lunch the stand-in prepared the evening before (her write: piece, why, hours, other
   places): the row's "Changed by Shiori · Undo"; Go here instead under Cliffside Diner gives back the prepared lunch; in a second run, the
-  chip brings back lunch as before her prepare (draft 5, pinned).
+  chip does too, and is gone.
 - A list changed after the details were drawn (a write by the stand-in), the entry's words changed, then the entry taken away: each tap's toast
   says the place has changed or isn't among them (one sentence, true for both), nothing written; one reordered instead: the tap swaps the place
   they tapped, its toast true; the item deleted meanwhile: "This isn't on the itinerary".

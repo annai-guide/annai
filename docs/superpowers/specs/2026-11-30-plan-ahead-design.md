@@ -463,7 +463,7 @@ loop.js:2165-2181 and the voice spec, Spec §10):
   shows a quiet "Not heard" beside its piece line, so after a stretch with the phone locked the traveller sees which they missed. Read
   from the conversation's record, nothing new stored: the trip conversation's `reminder` entries (the plan's firings are logged and
   reminded in the trip that is playing, live.js:1438, 1646-1664, and `remind` writes its entry there, loop.js:2178, checked), read once
-  with `listEvents(trip, { types: ['reminder'] })`, as the Itinerary already reads the log once for its Undo chips (`shioriUndos`, ui
+  with `listEvents(trip, { types: ['reminder'] })`, as the Itinerary already reads the log for its Undo chips (`shioriUndos`, ui
   plan.js:44-45; core plan.js:377, checked) and live mode reads `trigger.fired` (live.js:1265, checked). One core helper,
   `heardPieces(entries)` in plan.js, gives the item paths whose entry has `prepared` and `aloud`. A row is marked when it has a piece that annai says by itself (not an
   all-day or untimed item's: `pieceMoment` is null there, and `isOver`, now.js, is false for a row with no moment), it is over (`isOver`, with the

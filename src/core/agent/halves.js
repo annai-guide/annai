@@ -82,9 +82,8 @@ const THEIRS = ['user', 'choice', 'file', 'live'];
  */
 export const KOE_FIRST_S = 3.5;
 /**
- * The longest Kokoro's turn waits while a live Koe, having spoken, still owes them an answer (#koeOwes Infinity), in seconds from her word before a look-up ("Let me check.") or from a line they typed:
- * about twice the longest of 88 tellings measured, 20.7 s from that word (a recap in Japanese took 19.9; the median was 12.4; real Gemini 3.8 Live, 2026-12-23). A look-up that never answers comes to
- * it, as does their typing or speaking meanwhile; whatever else keeps her from answering ends the wait sooner (#koeSaid). Owing nothing, GATHER's cap holds.
+ * The longest Kokoro's turn waits while a live Koe still owes the answer she is telling (#koeOwes Infinity), in seconds: about twice the longest of 88 tellings, 20.7 s from
+ * "Let me check." (the median was 12.4; real Gemini 3.8 Live, 2026-12-23). A look-up that never answers comes to it; whatever else keeps her from answering ends the wait sooner (#koeSaid).
  */
 export const KOE_TELLS_S = 40;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
@@ -437,7 +436,7 @@ export class Halves {
       changed: () => this.#liveChanged(),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
-      // Kokoro works on her question, not while his turn only waits for her: else each waits for the other.
+      // Kokoro works on her question, not while his turn waits for her to finish telling: else each waits for the other.
       asked: () => this.#asked && this.kokoro.busy && (this.kokoro.turning || this.#koeOwes !== Infinity), looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
@@ -665,7 +664,7 @@ export class Halves {
   #liveChanged() {
     this.#endTapHold();
     this.kokoro.poke(); // the user speaking into it holds Kokoro
-    // She is speaking to them while he waits for her: her line is written only as her voice ends, and he reads it first, however long it is.
+    // She is speaking to them while he waits for her: her line is written only as her voice ends, and he reads it first (KOE_TELLS_S at most).
     if (this.#koeOwes && this.live.view.name === 'speaking') this.#koeOwes = Infinity;
     // Her turn may end with nothing to write (empty, or already_told alone): Kokoro's wait for her answer ends all the same, once what she did say is written.
     if (this.#koeOwes === Infinity && !this.live.owesAnswer) void this.live.written().then(() => { if (!this.live.owesAnswer) this.#koeSaid(); });
@@ -1406,12 +1405,12 @@ export class Halves {
     // (real models, and a recorded drive). A Koe waiting on her has said all its reply holds (one with no words: its question, then wait); its
     // wait's state pokes her (#stateOf). Live, the bound until she begins to speak is the session's own for no answer, SILENT_S: a live line is written as her voice ends,
     // and in a recorded drive 15 of Koe's own answers were written 2.6 to 5.8 s after the user's turn ended (median 4.0 s), so KOE_FIRST_S would
-    // have missed 8 of them. What she looks up herself she tells after that, and he reads it told: started at her "Let me check.", he looked the same up and it came twice (Sonnet 5.6, 9 of 9).
+    // have missed 8 of them.
     const first = this.#koeOwes && !this.koe.waiting ? this.#koeOwes - Date.now() : 0;
     return Math.max(0, first, this.#input.at + (this.#input.photo ? GATHER.photo : GATHER.quiet) * this.secondMs - Date.now());
   }
 
-  /** Koe has answered (its first words, its question to Kokoro), or can't any more (its turn ended, the session closed): Kokoro's turn waits no longer. */
+  /** Koe has answered (a chat Koe's first words, a live one's whole answer, its question to Kokoro), or can't any more (its turn ended, the session closed): Kokoro's turn waits no longer. */
   #koeSaid() {
     if (!this.#koeOwes) return;
     this.#koeOwes = 0;

@@ -339,7 +339,7 @@ for (const connection of ['online', 'offline']) {
 }
 
 for (const undo of ['Go here instead', 'the Undo chip']) {
-  test(`Shiori told "Cliffside Diner is full" switches lunch with swap_place: the row says "Changed by Shiori · Undo"; ${undo === 'Go here instead' ? 'Go here instead under Cliffside Diner gives back the lunch she prepared' : 'its Undo chip brings back lunch as it was before her prepare (draft 5, pinned)'} (part 3, §3.2, §5.4)`, async ({ page }) => {
+  test(`Shiori told "Cliffside Diner is full" switches lunch with swap_place: the row says "Changed by Shiori · Undo"; ${undo === 'Go here instead' ? 'Go here instead under Cliffside Diner gives back the lunch she prepared' : 'its Undo chip brings back the lunch she prepared too, and is gone'} (part 3, §3.2, §5.4)`, async ({ page }) => {
     const server = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([{ name: 'swap_place', input: { path: '/trip/plan/lunch.json', to: 'Harbour Grill' } }])), sse(anthropicToolReply([sleep]))] });
     try {
       await page.clock.install({ time: new Date(iso('11:00')) });
@@ -370,11 +370,12 @@ for (const undo of ['Go here instead', 'the Undo chip']) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Cliffside Diner');
         expect(await stored(page, trip)).toEqual(LUNCH);
       } else {
-        // The chip takes back her whole run of writes on lunch, the evening's prepare included (draft 5, Deferred): lunch as the traveller had it.
+        // The chip takes back what she changed last, the switch alone: the evening's prepare stays.
         await row.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
         await expect(day.locator('.plan-row', { hasText: 'Lunch at Cliffside Diner' })).toBeVisible();
-        expect(await stored(page, trip)).toEqual(PLAIN);
-        await expect(day.locator('.others-line')).toHaveCount(0);
+        expect(await stored(page, trip)).toEqual(LUNCH);
+        await expect(day.locator('.others-line')).toHaveCount(1);
+        await expect(day.getByRole('button', { name: /Undo/ })).toHaveCount(0);
       }
     } finally {
       await server.stop();
