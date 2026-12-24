@@ -174,8 +174,9 @@ export async function planItems(ws, trip) {
 
 /**
  * The now block's plan by days, as TSV rows under a line for each day: what the Itinerary has today that isn't over (isOver, its own and Driving's strip's
- * answer), so what is on now too; then all of the next day with something, whichever it is; then how many are left after it, and where. A place its
- * title names isn't said twice. piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
+ * answer), so what is on now too; then all of the next day with something, whichever it is; then how many are left after it, and where. The place
+ * is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place registered yet"). piece "yes":
+ * the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string }} o fallbackTz: the phone's zone
  * @returns {Promise<string[][]>} empty with nothing left
@@ -203,9 +204,9 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz }) {
     const { start, end, place } = r.item;
     const tz = validZone(start.tz) ? start.tz : plan.tz;
     const [title, where] = [rowWords(r), place?.name ?? ''];
-    /* en */ return [r.time ? `${clock(start, tz)}${r.end && `-${clock(end, tz)}`}` : 'all day', title,
+    /* en */ return [r.time ? `${clock(start, tz)}${r.end && `-${clock(end, tz)}`}` : 'all day', title.includes(where) ? title : `${title} (${where})`,
       fixedWords(r.item.fixed, { unsure: timeUnsure([start, end], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
-      title.includes(where) ? '' : where, r.from === 'item' && pieceOf(r.item) ? 'yes' : ''];
+      r.from === 'item' && pieceOf(r.item) ? 'yes' : ''];
   };
   /* en */ return left.length ? [[`today, on now and to come:${on ? '' : ' nothing more'}`], ...left.slice(0, on).map(cells),
     ...(next.length ? [[`next planned day, ${next[0].day}:`], ...next.map(cells)] : []),
@@ -252,7 +253,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.length ? `plan:\n${tsv(['time', 'title', 'constraint', 'place', 'piece'], plan)}` : 'plan: nothing more']),
+    ...(plan === null ? [] : [plan.length ? `next in the plan:\n${tsv(['time', 'title', 'constraint', 'piece'], plan)}` : 'next in the plan: nothing']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

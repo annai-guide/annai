@@ -162,7 +162,7 @@ test('the now block: local time to the second and zone, voice, connection, why s
   // Koe's block has no plan of its own.
   assert.doesNotMatch(nowBlock({ now, timeZone: 'America/Los_Angeles', voice: 'off', online: true, reasons: [], plan: null }), /plan/);
   // The piece column (plan ahead): empty for an item that carries none.
-  assert.match(block, /\nplan:\ntime\ttitle\tconstraint\tplace\tpiece\ntoday, on now and to come:\n16:53\tsunset\t\tsunset place\t\n18:30\tdinner\tcan't be moved\tdinner place\t\n<\/now>$/);
+  assert.match(block, /\nnext in the plan:\ntime\ttitle\tconstraint\tpiece\ntoday, on now and to come:\n16:53\tsunset \(sunset place\)\t\t\n18:30\tdinner \(dinner place\)\tcan't be moved\t\n<\/now>$/);
 });
 
 /**
@@ -175,7 +175,7 @@ async function planWith(files, { now = '2026-11-26T12:00:00-08:00', phone = 'Ame
   for (const [path, value] of Object.entries(files)) await ws.write(trip, path, value, { author: 'user', ...(typeof value === 'string' ? { type: 'text/plain' } : {}) });
   const plan = await nextPlanItems(ws, trip, Date.parse(now), { fallbackTz: phone });
   const block = nowBlock({ now: Date.parse(now), timeZone: phone, voice: 'off', online: true, reasons: [], plan });
-  return { rows: plan.filter((r) => r.length > 1), words: block.slice(block.indexOf('plan:'), block.indexOf('\n</now>')) };
+  return { rows: plan.filter((r) => r.length > 1), words: block.slice(block.indexOf('next in the plan:'), block.indexOf('\n</now>')) };
 }
 /** A start on a day of November 2026, at an hour, in Los Angeles. */
 const nov = (/** @type {number} */ day, /** @type {number} */ hour, minute = 0) => ({ at: `2026-11-${day}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00-08:00`, tz: 'America/Los_Angeles' });
@@ -184,7 +184,7 @@ const booked = (/** @type {string} */ id, /** @type {any} */ b) => ({ id, status
 /** The plan of a trip with an item at each start (item n is "Item n"; an item's other fields may come with it): each line that names a day, and each row's n. */
 async function planOf(/** @type {any[]} */ starts, /** @type {Parameters<typeof planWith>[1]} */ o = {}) {
   const { words } = await planWith(Object.fromEntries(starts.map((s, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, ...(s.at ? { start: s } : s) }])), o);
-  return words.split('\n').slice(2).map((l) => (/\tItem (\d+)\t/.exec(l) ? Number(/\tItem (\d+)\t/.exec(l)?.[1]) : l));
+  return words.split('\n').slice(2).map((l) => (/\tItem (\d+)\b/.exec(l) ? Number(/\tItem (\d+)\b/.exec(l)?.[1]) : l));
 }
 const TODAY = 'today, on now and to come:';
 const next = (/** @type {number} */ day) => `next planned day, 2026-11-${day}:`;
@@ -220,11 +220,12 @@ test("the now block's plan: a time is its place's own clock, start and end, with
   const tokyo = (/** @type {number} */ day, /** @type {number} */ hour) => ({ at: `2026-11-${day}T${String(hour).padStart(2, '0')}:00:00+09:00`, tz: 'Asia/Tokyo' });
   const { words } = await planWith({
     '/plan/here.json': { id: 'here', title: 'Here', fixed: false, start: nov(26, 13), end: nov(26, 14) },
-    '/plan/there.json': { id: 'there', title: 'There', fixed: false, start: tokyo(27, 13), end: tokyo(27, 15) },
+    // Its end with no zone and no offset, as a restored version may have it: on its start's clock.
+    '/plan/there.json': JSON.stringify({ id: 'there', title: 'There', fixed: false, start: tokyo(27, 13), end: { at: '2026-11-27T15:00:00' } }),
     '/plan/across.json': { id: 'across', title: 'Across', kind: 'flight', fixed: false, start: nov(27, 13), end: { at: '2026-11-27T16:30:00-07:00', tz: 'America/Denver' } },
   });
-  assert.equal(words, ['plan:', 'time\ttitle\tconstraint\tplace\tpiece', TODAY, '13:00-14:00\tHere\t\t\t', next(27),
-    '13:00 (GMT+09:00)-15:00 (GMT+09:00)\tThere\t\t\t', '13:00-16:30 (GMT-07:00)\tAcross\t\t\t'].join('\n'));
+  assert.equal(words, ['next in the plan:', 'time\ttitle\tconstraint\tpiece', TODAY, '13:00-14:00\tHere\t\t', next(27),
+    '13:00 (GMT+09:00)-15:00 (GMT+09:00)\tThere\t\t', '13:00-16:30 (GMT-07:00)\tAcross\t\t'].join('\n'));
   // In Tokyo, Friday 10:00: a zone annai doesn't know, 16:00Z on the 27th, is Saturday 01:00 there; no offset and no zone, 09:00 has passed there.
   const files = { '/plan/i0.json': { id: 'i0', title: 'Item 0', fixed: false, start: tokyo(27, 11) }, '/plan/i1.json': { id: 'i1', title: 'Item 1', fixed: false, start: { at: '2026-11-27T16:00:00+00:00', tz: 'Mars/Olympus' } },
     // The last file's type skips the format check, as a restore does.
@@ -232,8 +233,8 @@ test("the now block's plan: a time is its place's own clock, start and end, with
   for (const o of [{ zones: ['Asia/Tokyo'], phone: 'America/Los_Angeles' }, { phone: 'Asia/Tokyo' }]) {
     const { words: there } = await planWith(files, { now: '2026-11-27T10:00:00+09:00', ...o });
     assert.deepEqual(there.split('\n').slice(2), o.zones
-      ? [`${TODAY} nothing more`, next(27), '11:00 (GMT+09:00)\tItem 0\t\t\t', later(1)] // the phone's day is still the 26th
-      : [TODAY, '11:00\tItem 0\t\t\t', next(28), '01:00\tItem 1\t\t\t'], JSON.stringify(o));
+      ? [`${TODAY} nothing more`, next(27), '11:00 (GMT+09:00)\tItem 0\t\t', later(1)] // the phone's day is still the 26th
+      : [TODAY, '11:00\tItem 0\t\t', next(28), '01:00\tItem 1\t\t'], JSON.stringify(o));
   }
 });
 
@@ -279,7 +280,7 @@ test("the now block's plan marks the times a row shows: a stay item's start is u
   assert.deepEqual(rows.map((r) => r.slice(0, 3)), [['11:00 (GMT+09:00)', 'Check out', "can't be moved; not sure the time was read right"]]);
 });
 
-test("the now block's plan is the Itinerary's rows: a stay's check-in and check-out, an arrival, a car and a booking no item stands for, each named as the Itinerary names it, marked at its own time; a place its title names isn't said twice", async () => {
+test("the now block's plan is the Itinerary's rows: a stay's check-in and check-out, an arrival, a car and a booking no item stands for, each named as the Itinerary names it, marked at its own time; the place in brackets after a title that doesn't name it", async () => {
   const { words } = await planWith({
     '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Harbor Inn', start: nov(26, 15), end: nov(27, 11), place: { name: 'Inn Road' } }),
     '/bookings/train.json': booked('train', { kind: 'rail', title: 'Coast train', status: 'unverified', unsure: ['end'], start: nov(27, 12), end: nov(27, 15), place: { name: 'Test Station' } }),
@@ -293,18 +294,18 @@ test("the now block's plan is the Itinerary's rows: a stay's check-in and check-
   // The check-out and the booked train are what she told tomorrow without (2026-12-22); an arrival has no place; the piece is the item's own row's.
   // A booking's own times are "booked", beside "can't be moved" and a flexible item's empty words; the car's return is two days on.
   assert.equal(words, [
-    'plan:',
-    'time\ttitle\tconstraint\tplace\tpiece',
+    'next in the plan:',
+    'time\ttitle\tconstraint\tpiece',
     TODAY,
-    '15:00\tCheck in · Harbor Inn\tbooked\tInn Road\t',
-    "18:00\tFest\tcan't be moved\tField\tyes",
+    '15:00\tCheck in · Harbor Inn (Inn Road)\tbooked\t',
+    "18:00\tFest (Field)\tcan't be moved\tyes",
     next(27),
-    '11:00\tCheck out · Harbor Inn\tbooked\tInn Road\t',
-    '12:00\tCoast train\tbooked\tTest Station\t',
-    '15:00\tArrive · Coast train\tbooked; not sure the time was read right\t\t',
-    '16:00\tPick up · Test Car\tbooked\t\t',
-    "17:00\tEnds · Fest\tcan't be moved\tField\t",
-    '19:00-20:00\tSupper at Cliff House\t\t\t',
+    '11:00\tCheck out · Harbor Inn (Inn Road)\tbooked\t',
+    '12:00\tCoast train (Test Station)\tbooked\t',
+    '15:00\tArrive · Coast train\tbooked; not sure the time was read right\t',
+    '16:00\tPick up · Test Car\tbooked\t',
+    "17:00\tEnds · Fest (Field)\tcan't be moved\t",
+    '19:00-20:00\tSupper at Cliff House\t\t',
     later(1),
   ].join('\n'));
 });
@@ -312,8 +313,8 @@ test("the now block's plan is the Itinerary's rows: a stay's check-in and check-
 test("the now block's plan: with no trip open, or nothing left, it says so", async () => {
   const { ws } = await setup();
   const plan = await nextPlanItems(ws, null, 0, { fallbackTz: 'UTC' });
-  assert.match(nowBlock({ now: 0, timeZone: 'UTC', voice: 'off', online: true, reasons: [], plan }), /\nplan: nothing more\n/);
-  assert.equal((await planWith({ '/plan/past.json': { id: 'past', title: 'Past', fixed: false, start: nov(25, 9) } })).words, 'plan: nothing more');
+  assert.match(nowBlock({ now: 0, timeZone: 'UTC', voice: 'off', online: true, reasons: [], plan }), /\nnext in the plan: nothing\n/);
+  assert.equal((await planWith({ '/plan/past.json': { id: 'past', title: 'Past', fixed: false, start: nov(25, 9) } })).words, 'next in the plan: nothing');
 });
 
 test('warmth: warm within the lifetime of the same prefix; cold after it, or for another prefix', async () => {
