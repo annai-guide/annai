@@ -1721,18 +1721,18 @@ sxc7mr	ok	The road ahead	前方的路	src/ui/screens/drive.js:108
 lawr3a	ok	You	我的位置	src/ui/screens/drive.js:130	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
 ugf9pe	ok	at {0}	预定 {0}	src/ui/screens/drive.js:142	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
 102oezx	ok	Nothing more is planned with a place.	之后没有带地点的安排了。	src/ui/screens/drive.js:169	
-vifbq3	ok	Your next stop isn't a drive away.	下一站不能从这里直接开车过去。	src/ui/screens/drive.js:169	Note: shown aboard a plane, train or ferry too, so it doesn't speak of distance.
-l329ve	ok	Directions to {0}	前往 {0} 的路线	src/ui/screens/drive.js:177	{0} = next.name
-kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	还没有下载地图链接，需要先联网一次。	src/ui/screens/drive.js:179	
-1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提问：{0}	src/ui/screens/drive.js:185	{0} = text
-1imrexv	ok	Shiori wasn't asked	未能向 Shiori 提问	src/ui/screens/drive.js:187	
-bigbss	ok	Try again.	请重试。	src/ui/screens/drive.js:187	
-ah9gez	ok	Turn GPS on	开启 GPS	src/ui/screens/drive.js:192	Note: 开启, as "你开启了 GPS" and the chip's GPS 开启.
-14ltb7u	ok	The itinerary has no places to choose from yet.	行程里还没有可选的地点。	src/ui/screens/drive.js:195	
-1sedy1m	ok	Where are you?	你在哪里？	src/ui/screens/drive.js:195	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
-1w8zbso	ok	annai now knows you're at {0}.	已将你的位置设为 {0}。	src/ui/screens/drive.js:200	{0} = p.name
-16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:299	
-1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:300	
+1mx989x	ok	Nothing more is planned within a day's drive.	一天车程内没有后续安排了。	src/ui/screens/drive.js:169	
+l329ve	ok	Directions to {0}	前往 {0} 的路线	src/ui/screens/drive.js:178	{0} = next.name
+kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	还没有下载地图链接，需要先联网一次。	src/ui/screens/drive.js:180	
+1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提问：{0}	src/ui/screens/drive.js:186	{0} = text
+1imrexv	ok	Shiori wasn't asked	未能向 Shiori 提问	src/ui/screens/drive.js:188	
+bigbss	ok	Try again.	请重试。	src/ui/screens/drive.js:188	
+ah9gez	ok	Turn GPS on	开启 GPS	src/ui/screens/drive.js:193	Note: 开启, as "你开启了 GPS" and the chip's GPS 开启.
+14ltb7u	ok	The itinerary has no places to choose from yet.	行程里还没有可选的地点。	src/ui/screens/drive.js:196	
+1sedy1m	ok	Where are you?	你在哪里？	src/ui/screens/drive.js:196	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
+1w8zbso	ok	annai now knows you're at {0}.	已将你的位置设为 {0}。	src/ui/screens/drive.js:201	{0} = p.name
+16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:300	
+1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:301	
 1py6vf8	ok	Unfinished translations	未完成的翻译	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	仍在试验中的功能，可能有问题，修复速度也可能比 annai 的其他部分慢。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	还没有懂该语言的人检查过的翻译。开启后，可以在设置 → 语言中选择。措辞可能有误，尚未翻译的部分仍显示英文。	src/ui/screens/experimental.js:25	Note: the place moved from 设置 → Shiori → 语言 to 设置 → 语言 (2026-10-28).
@@ -1837,19 +1837,19 @@ fy5l1z	ok	When you come within {0}	距离 {0} 以内时	src/ui/screens/item.js:1
 o9jf29	ok	When you arrive	到达时	src/ui/screens/item.js:105	
 cuki22	ok	Not said by itself: it has no time.	没有设定时间，所以不会自动朗读。	src/ui/screens/item.js:106	
 hil4uo	ok	At {0}	{0} 时	src/ui/screens/item.js:106	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:109	
-mvw0og	ok	Its time has passed, so annai won't say it by itself.	时间已过，annai 不会再自动朗读。	src/ui/screens/item.js:109	Note: under a piece said at its start once that has passed, after "At 18:10 · "; Say it below still speaks it.
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:110	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:120	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:121	
-11trkwd	ok	Say it	朗读	src/ui/screens/item.js:128	
-kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:129	
-1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:147	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:149	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:164	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:175	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:177	
-p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:183	
+mvw0og	ok	Its time has passed, so annai won't say it by itself.	时间已过，annai 不会再自动朗读。	src/ui/screens/item.js:111	Note: under a piece once annai won't say it by itself any more, after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:112	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:112	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:122	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:123	
+11trkwd	ok	Say it	朗读	src/ui/screens/item.js:130	
+kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:131	
+1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:149	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:151	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:166	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:177	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:179	
+p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:185	
 1xtp0n4	ok	Headers, kept on this device	请求头（保存在本设备上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	无密钥	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearer 令牌（保存在本设备上）	src/ui/screens/mcp.js:5	

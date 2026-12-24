@@ -156,8 +156,8 @@ export async function renderDrive(ctx) {
       youAt = behind.length;
     } else {
       const stops = routeStrip(rows, here, now, activity, 3, seen);
-      // An empty strip says what is true: with a stop left out (farther than a day's drive, or after the ride they are on), the next stop isn't a drive away,
-      // not nothing at all.
+      // An empty strip says what is true: a stop farther than a day's drive is left out of the strip, so with one on the plan nothing is
+      // planned within a day's drive, not nothing at all (a position mid-flight, or a manual one far from the trip).
       const farOnly = !stops.length && Boolean(here) && routeStrip(rows, null, now, 'unknown', 1).length > 0;
       strip.classList.remove('prepared');
       youAt = -1;
@@ -166,11 +166,12 @@ export async function renderDrive(ctx) {
         ...stops.map((s) => h('li', {},
           h('span', { class: 'name', text: s.name }),
           h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
-        ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Your next stop isn't a drive away.` : t`Nothing more is planned with a place.` })]));
+        ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
     }
-    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length.
+    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length. With no distance (aboard), the
+    // maps app is left to take where they are.
     const next = nextStop(rows, here, now, activity, seen);
-    const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
+    const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here && next.km !== null ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
     if (asked === (asked = next ? next.name : null)) maps.querySelectorAll('a').forEach((a, i) => { a.href = go[i].url; });
     else {
       maps.replaceChildren(...(!next ? [] : links ? [

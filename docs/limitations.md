@@ -1429,6 +1429,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai reads a position in the air (the trace's speeds in flight, after the trip), or a traveller reports the shape.
 - **Approved:** 2026-11-17, chief's decision C91 (the leave re-review's proposed known limitation 3, with the design check's "Running late" line, accepted as worded; not the user's words).
 
+### Aboard a booked ride with no plan item, Driving's strip can still time a stop by car
+- **Kind:** deferred.
+- **What the traveller sees:** aboard a flight (or a train or ride) that is only a booking, the strip shows a drive's minutes for a stop timed before it lands: a hotel's check-in at 16:00 on a flight from 15:00 to 22:58. A round trip booked as one, from the day out to the day back, is one such ride all the way, so on the way out the stops where they are going show them too.
+- **Why:** a booked ride holds back only what comes after it lands, as the reminders do (`waitsFor`); otherwise a round trip's booking would hold back the whole week.
+- **Revisit when:** the next version.
+
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
 - **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or speak: Shiori and Koe are quiet until annai is back on screen, and then catch up. Only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.

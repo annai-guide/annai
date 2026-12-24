@@ -73,7 +73,7 @@ test("an empty plan: today's Itinerary and Driving say nothing is planned, with 
   await expect(page.locator('.notice', { hasText: 'Something went wrong' })).toHaveCount(0);
 });
 
-test("Driving with only a stop a flight away (a position far from the trip) says the next stop isn't a drive away, not that nothing is planned", async ({ page, context }) => {
+test("Driving with only a stop a flight away (a position far from the trip) says nothing is planned within a day's drive, not nothing at all", async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 36.27, longitude: -121.807, accuracy: 10 }); // Big Sur
   await openApp(page);
@@ -87,32 +87,45 @@ test("Driving with only a stop a flight away (a position far from the trip) says
   await goToHash(page, '#/drive');
   await expect(page.getByRole('heading', { name: 'Driving' })).toBeVisible();
   const strip = page.getByRole('list', { name: 'The road ahead' });
-  await expect(strip).toContainText("Your next stop isn't a drive away.");
+  await expect(strip).toContainText("Nothing more is planned within a day's drive.");
   await expect(strip).not.toContainText('Nothing more is planned with a place.');
 });
 
-test("Driving aboard a train: the stops after it, and directions to them, come once it arrives (it timed them by car from the train)", async ({ page, context }) => {
+test("Driving aboard a train: what comes after it is listed with no car time, on a prepared day too, and its directions leave out where the train is; once it arrives, as on any drive (it timed them by car from the train)", async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 36.27, longitude: -121.807, accuracy: 10 });
+  await page.clock.install({ time: NOON });
   await openApp(page);
   const trip = await happeningTrip(page, 'Coast'); // dated today: its Itinerary has the GPS chip at its top
-  const train = (/** @type {number} */ to) => ({ '/plan/train.json': { id: 'train', title: 'Coast train', kind: 'rail', fixed: true, start: { at: soon(-60), tz: 'UTC' }, end: { at: soon(to), tz: 'UTC' }, place: { name: 'Test Station', lat: 36.6, lng: -121.89 } } });
-  // Made up: the tour, about 65 km from where the train is.
-  await writeRecords(page, trip, { write: { ...train(60), '/plan/tour.json': { id: 'tour', title: 'Lighthouse tour', fixed: true, start: { at: soon(150), tz: 'UTC' }, place: { name: 'Old Lighthouse', lat: 35.69, lng: -121.8 } } } });
+  // Made up: a train from 11:00, and the tour it goes to at 15:00, about 65 km from where it is.
+  const train = (/** @type {string} */ to) => ({ '/plan/train.json': { id: 'train', title: 'Coast train', kind: 'rail', fixed: true, start: { at: at(11), tz: 'UTC' }, end: { at: to, tz: 'UTC' }, place: { name: 'Test Station', lat: 36.6, lng: -121.89 } } });
+  const tour = { id: 'tour', title: 'Lighthouse tour', fixed: true, start: { at: at(15), tz: 'UTC' }, place: { name: 'Old Lighthouse', lat: 35.69, lng: -121.8 } };
+  await writeRecords(page, trip, { write: { ...train(at(13)), '/plan/tour.json': tour } });
   await expect(page.locator('main.view > *')).toBeVisible(FIRST_DRAW);
   await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
   await page.locator('.live-chip').click();
   await expect(page.locator('.live-chip')).toHaveText(/^GPS on\b/);
   await goToHash(page, '#/drive');
   const strip = page.getByRole('list', { name: 'The road ahead' });
-  await expect(strip).toContainText("Your next stop isn't a drive away.");
-  await expect(strip).not.toContainText('Old Lighthouse');
-  await expect(page.locator('.maps-card')).toBeEmpty();
-  // Arrived: the strip and its directions, as on any drive.
-  await writeRecords(page, trip, { write: train(-5) });
+  const links = page.locator('.maps-card a');
+  const fromHere = page.locator('.maps-card a[href*="origin="], .maps-card a[href*="saddr="]');
+  await expect(strip.locator('li')).toHaveText([/^You/, /^Old Lighthouse/]);
+  await expect(strip).not.toContainText('≈');
+  await expect(page.locator('.maps-card')).toContainText('Directions to Old Lighthouse');
+  await expect(links).not.toHaveCount(0);
+  await expect(fromHere).toHaveCount(0);
+  // A prepared day (a piece on the tour): the day's numbered list, the tour listed with no distance.
+  await writeRecords(page, trip, { write: { '/plan/tour.json': { ...tour, piece: 'The light was lit in 1889.' } } });
+  await page.reload();
+  await expect(strip).toHaveClass(/\bprepared\b/);
+  await expect(strip.locator('li', { hasText: 'Old Lighthouse' })).toHaveCount(1);
+  await expect(strip).not.toContainText('≈');
+  // Arrived: the strip and its directions, from where they are.
+  await writeRecords(page, trip, { write: train('2030-11-27T11:55:00Z') });
   await page.reload();
   await expect(strip).toContainText(/Old Lighthouse.*about 1 hr/);
   await expect(page.locator('.maps-card')).toContainText('Directions to Old Lighthouse');
+  await expect(fromHere).toHaveCount(await links.count());
 });
 
 test('a trip with thousands of location points: Driving, the Itinerary and the conversation still show the latest card and the plan', async ({ page }) => {

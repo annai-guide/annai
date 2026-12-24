@@ -1721,18 +1721,18 @@ sxc7mr	ok	The road ahead	この先の道	src/ui/screens/drive.js:108
 lawr3a	ok	You	現在地	src/ui/screens/drive.js:130	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
 ugf9pe	ok	at {0}	{0}予定	src/ui/screens/drive.js:142	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
 102oezx	ok	Nothing more is planned with a place.	場所の決まった予定はもうありません。	src/ui/screens/drive.js:169	
-vifbq3	ok	Your next stop isn't a drive away.	次の立ち寄り先へは、ここから車では行けません。	src/ui/screens/drive.js:169	Note: shown aboard a plane, train or ferry too, so it doesn't speak of distance.
-l329ve	ok	Directions to {0}	{0}への経路	src/ui/screens/drive.js:177	{0} = next.name
-kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	地図のリンクがまだダウンロードされていません。一度インターネットに接続すると使えるようになります。	src/ui/screens/drive.js:179	
-1tuqp1	ok	Asked Shiori: {0}	Shioriに聞きました：{0}	src/ui/screens/drive.js:185	{0} = text
-1imrexv	ok	Shiori wasn't asked	Shioriに聞けませんでした	src/ui/screens/drive.js:187	
-bigbss	ok	Try again.	もう一度お試しください。	src/ui/screens/drive.js:187	
-ah9gez	ok	Turn GPS on	GPSをオンにする	src/ui/screens/drive.js:192	
-14ltb7u	ok	The itinerary has no places to choose from yet.	旅程にはまだ選べる場所がありません。	src/ui/screens/drive.js:195	
-1sedy1m	ok	Where are you?	いまどこにいますか？	src/ui/screens/drive.js:195	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
-1w8zbso	ok	annai now knows you're at {0}.	現在地を{0}に設定しました。	src/ui/screens/drive.js:200	{0} = p.name
-16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:299	
-1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:300	
+1mx989x	ok	Nothing more is planned within a day's drive.	車で1日以内に行ける場所の予定は、もうありません。	src/ui/screens/drive.js:169	
+l329ve	ok	Directions to {0}	{0}への経路	src/ui/screens/drive.js:178	{0} = next.name
+kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	地図のリンクがまだダウンロードされていません。一度インターネットに接続すると使えるようになります。	src/ui/screens/drive.js:180	
+1tuqp1	ok	Asked Shiori: {0}	Shioriに聞きました：{0}	src/ui/screens/drive.js:186	{0} = text
+1imrexv	ok	Shiori wasn't asked	Shioriに聞けませんでした	src/ui/screens/drive.js:188	
+bigbss	ok	Try again.	もう一度お試しください。	src/ui/screens/drive.js:188	
+ah9gez	ok	Turn GPS on	GPSをオンにする	src/ui/screens/drive.js:193	
+14ltb7u	ok	The itinerary has no places to choose from yet.	旅程にはまだ選べる場所がありません。	src/ui/screens/drive.js:196	
+1sedy1m	ok	Where are you?	いまどこにいますか？	src/ui/screens/drive.js:196	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
+1w8zbso	ok	annai now knows you're at {0}.	現在地を{0}に設定しました。	src/ui/screens/drive.js:201	{0} = p.name
+16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:300	
+1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:301	
 1py6vf8	ok	Unfinished translations	未完成の翻訳	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	開発中の機能です。不具合が起きることがあり、その修正もほかの機能より遅れる場合があります。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	その言語がわかる人がまだ確認していない翻訳です。オンにすると、「設定 → 言語」で選べるようになります。表現に誤りが含まれる場合があり、未翻訳の部分は英語で表示されます。	src/ui/screens/experimental.js:25	Note: the place moved from 設定 → Shiori → 言語 to 設定 → 言語 (2026-10-28).
@@ -1837,19 +1837,19 @@ fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens
 o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:105	
 cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:106	
 hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:106	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:109	
-mvw0og	ok	Its time has passed, so annai won't say it by itself.	予定の時刻を過ぎたため、annaiは自動では読み上げません。	src/ui/screens/item.js:109	Note: under a piece said at its start once that has passed, after "At 18:10 · "; Say it below still speaks it.
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:110	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:120	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:121	
-11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:128	
-kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:129	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:147	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:149	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:164	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:175	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:177	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:183	
+mvw0og	ok	Its time has passed, so annai won't say it by itself.	予定の時刻を過ぎたため、annaiは自動では読み上げません。	src/ui/screens/item.js:111	Note: under a piece once annai won't say it by itself any more, after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:112	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:112	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:122	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:123	
+11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:130	
+kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:131	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:149	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:151	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:166	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:177	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:179	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:185	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearerトークン（この端末に保存）	src/ui/screens/mcp.js:5	

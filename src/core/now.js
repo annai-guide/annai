@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, carries, isSpot, byTitle, kindOf } from './plan.js';
+import { LEG_MAX_KM, carries, isSpot, byTitle } from './plan.js';
 import { waitsFor } from './live/plan-watches.js';
 
 /**
@@ -51,23 +51,20 @@ export function upcoming(rows, now, limit = 4, { passed } = {}) {
  * The route strip (spec §16.2): the next stops with places, with the straight-line distance from
  * where the user is and about how long it takes, by the rough estimate (§11.3). A stop farther than a day's drive (LEG_MAX_KM, the
  * Plan's line between a leg and a flight) is no stop on this drive and is left out: it said "about 3 d 21 h" for a stay a flight away.
- * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed). From aboard,
- * what comes after is no drive until it arrives, as the reminders wait for it (waitsFor): it said 858 min to a tour from the plane.
+ * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed). What comes after it
+ * stays listed with no distance until it arrives, by the reminders' waitsFor (it said 858 min to a tour from the plane): the plan can't say who is aboard.
+ * A row is asked as no flight, so it waits for booked rides too (a connection where one flight alone has an item).
  * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
  * @param {number} [limit] @param {Seen} [o]
  * @returns {{ row: PlanRow, name: string, place: Point, km: number | null, minutes: number | null }[]}
  */
 export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides = [] } = {}) {
-  const aboard = (/** @type {PlanRow} */ r) => {
-    const at = r.at ?? 0;
-    const gone = rides.filter((x) => x.at <= Math.min(now, at));
-    return (waitsFor(gone, { at, booked: r.from === 'booking' && carries(r), flight: kindOf(r.item, r.booking) === 'flight' }) ?? now) > now;
-  };
-  const reach = (/** @type {PlanRow} */ r) => !here || (meters(here, r.item.place) / 1000 <= LEG_MAX_KM && !aboard(r));
+  const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at)), { at, flight: false }) ?? now) > now;
+  const reach = (/** @type {PlanRow} */ r) => !here || meters(here, r.item.place) / 1000 <= LEG_MAX_KM;
   const left = (/** @type {PlanRow} */ r) => r.at !== null && r.at <= now && carries(r);
   return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r)), now, limit, { passed }).map((row) => {
     const p = row.item.place;
-    const km = here ? meters(here, p) / 1000 : null;
+    const km = here && !aboard(row.at ?? 0) ? meters(here, p) / 1000 : null;
     return { row, name: String(p.name ?? row.item.title), place: { lat: p.lat, lng: p.lng }, km, minutes: km === null ? null : travelMinutes(km, modeFor(km, activity)) };
   });
 }
@@ -102,7 +99,7 @@ function lands(rows, r) {
  * @param {string} activity @param {Seen} [o]
  */
 export function dayStrip(rows, numbered, here, now, activity, o) {
-  const ahead = routeStrip(rows, here, now, activity, Infinity, o).filter((s) => numbered.includes(s.row));
+  const ahead = routeStrip(rows, here, now, activity, Infinity, o).filter((s) => numbered.includes(s.row) && (!here || s.km !== null));
   const kept = new Set(ahead.map((s) => s.row));
   const underway = (/** @type {PlanRow} */ r) => (lands(rows, r) ?? -Infinity) >= now;
   const behind = numbered.filter((r) => isOver(r, now, o) && !underway(r));
