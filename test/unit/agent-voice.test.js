@@ -2749,76 +2749,43 @@ test("voice goes off over her words while her wait's microphone waits for them t
   assert.match((await results(k, 'wait'))[0].data.content, /The user wrote: "?To the coast/);
 });
 
-// A reply cut off inside her speak, whose call never comes (the test model's unfinished): the words that streamed waited for their end for ever, so the dock said
-// Speaking until a tap. The sentences that arrived whole are said and the half one dropped, written once, cut, before what follows, and she reads it (spec §10.4).
+// A reply cut off inside a call its provider never gives (the test model's unfinished): callOnce gives it with its text so far, so it takes the road of a call cut short
+// (agent-cut-call.test.js): not run, her words stopped and written as cut, and she reads what they heard (spec §10.1). Without it her words waited for their end: Speaking
+// until a tap.
 const CUT = 'Where to next? The coast road is clear. The cafe opens at ni';
-const WHOLE = ['Where to next?', 'The coast road is clear.'];
-const WHOLE_CUT = `${WHOLE.join(' ')} [cut]`;
+const HEARD = 'Where to next? The coast road is clear.';
 const AFTER = 'It opens at nine.';
-const cutOff = (/** @type {any[]} */ before, text = CUT) => ({ stream: true, stop: 'length', toolCalls: [...before, { name: 'speak', input: { text }, unfinished: true }] });
-const toldCut = (/** @type {any} */ k) => k.requests.filter((/** @type {any} */ r) => /woke for: your reply was cut off after: Where to next\? The coast road is clear\./.test(r.tail)).length;
-const CARD = { name: 'show', input: { card: { title: 'Nepenthe', text: 'On the cliffs.' } } };
-const WAITS = { name: 'wait', input: { seconds: 5 } };
-/** What her cut reply has before its speak, the replies after it, and what she then says. @type {[string, any[], any[], string[]][]} */
-const CUTS = [
-  ['alone, so she is asked once more', [], [say(AFTER)], [AFTER]],
-  ['after a card', [CARD], [say(AFTER)], [AFTER]],
-  ['after a wait, then a card', [WAITS], [{ toolCalls: [CARD, ...sleep.toolCalls] }], []],
-  ['after a wait, then a wait', [WAITS], [{ toolCalls: [WAITS] }, say(AFTER)], [AFTER]],
-];
+// Its pieces come slower than its sentences play, so the whole ones have been heard by the reply's end.
+const cutOff = (/** @type {any[]} */ before, name = 'speak', /** @type {any} */ input = { text: CUT }) => ({ stream: true, pieceMs: 100, stop: 'length', toolCalls: [...before, { name, input, unfinished: true }] });
+const notJson = (/** @type {string} */ name) => `Error: the input for ${name} wasn't valid JSON.`;
+const TOLD = `${notJson('speak')} They heard "${HEARD}", so go on from there.`;
+
 for (const who of ['one Shiori', 'Koe · Chat']) {
-  for (const [shape, before, then, says] of CUTS) {
-    test(`${who}, a speak cut off in the reply ${shape}: the whole sentences are said, written once as cut and told to her, and the turn goes on with no tap (spec §10.4)`, async (t) => {
-      useClock(t);
-      const script = [cutOff(before), ...then];
-      const voice = { speechIn: ['m-hear'], hears: [], playMs: 300 };
-      const k = who === 'one Shiori' ? await agentKit([script], { voice }) : await agentKit([[sleep]], { voice, koe: { talk: script } });
-      const over = overHer(k);
-      k.agent.send('Plan the day');
-      await idleAtOnce(k, 120_000);
-      assert.deepEqual(plays(k), [...WHOLE, ...says]);
-      assert.deepEqual(await saidAloud(k), [WHOLE_CUT, ...says]);
-      const next = (await k.events(['out.speak', 'tool.call'])).find((/** @type {any} */ e) => e.type === 'out.speak' || ['show', 'wait'].includes(e.data.name));
-      assert.equal(next?.type, 'out.speak', 'written before what follows in the reply');
-      assert.equal(toldCut(k), 1);
-      assert.ok(!over.includes(true), 'no microphone opened over her words');
-      assert.equal(k.agent.state.name, 'sleeping');
-    });
-  }
+  test(`${who}, a speak cut off in the reply, after a wait, then alone, then before a whole sentence of it: she is told each time, with what they heard of it, and goes on with no tap (spec §10.1)`, async (t) => {
+    useClock(t);
+    const script = [cutOff([{ name: 'wait', input: { seconds: 5 } }]), cutOff([]), cutOff([], 'speak', { text: 'The coast ro' }), say(AFTER)];
+    const voice = { speechIn: ['m-hear'], hears: [], playMs: 10 };
+    const k = who === 'one Shiori' ? await agentKit([script], { voice }) : await agentKit([[sleep]], { voice, koe: { talk: script } });
+    k.agent.send('Plan the day');
+    await idleAtOnce(k, 120_000);
+    assert.deepEqual((await results(k, 'speak')).slice(0, 3).map((/** @type {any} */ e) => e.data.content), [TOLD, TOLD, notJson('speak')]);
+    assert.deepEqual(await saidAloud(k), [`${HEARD} [cut]`, `${HEARD} [cut]`, AFTER]);
+    const sound = k.platform.log.filter((/** @type {string} */ l) => /^(play|mic) /.test(l)).map((/** @type {string} */ l) => l.replace(/^play m-say:/, ''));
+    const said = ['Where to next?', 'The coast road is clear.'];
+    assert.deepEqual(sound, [...said, 'mic open', 'mic close', ...said, AFTER], 'her words, then the wait listens');
+    assert.equal(k.agent.state.name, 'sleeping');
+  });
 }
 
-test('a speak cut off in the reply, with a voice that streams: the whole sentences play to their ends (spec §10.4)', async (t) => {
+test("a turn annai started by itself: a write cut off in its reply isn't run, and after a speak cut off in the next she goes on and finishes (spec §10.1)", async (t) => {
   useClock(t);
-  const k = await agentKit([[cutOff([]), say(AFTER)]], { voice: {} });
-  /** @type {string[]} */
-  const voiced = [];
-  /** @type {any} */ (k.llm).synthesize = async (/** @type {any} */ c) => {
-    voiced.push(c.text);
-    return { stream: { rate: 24_000, chunks: (async function* () { yield new Int16Array(24_000); })() }, cost: 0, ms: 1 };
-  };
-  k.agent.send('Plan the day');
-  await idleAtOnce(k, 120_000);
-  assert.deepEqual(voiced, [...WHOLE, AFTER]);
-  assert.deepEqual(k.platform.streams.map((/** @type {any} */ s) => s.stopped), [false, false, false]);
-  assert.deepEqual(await saidAloud(k), [WHOLE_CUT, AFTER]);
-});
-
-test('a speak cut off before a whole sentence of it arrived: nothing of it is said, written or told, and she is asked again (spec §10.4)', async (t) => {
-  useClock(t);
-  const k = await agentKit([[cutOff([], 'The coast ro'), say(AFTER)]], { voice: {} });
-  k.agent.send('Plan the day');
-  await idleAtOnce(k, 120_000);
-  assert.deepEqual([plays(k), await saidAloud(k)], [[AFTER], [AFTER]]);
-  assert.ok(k.requests.every((/** @type {any} */ r) => !String(r.tail).includes('cut off')));
-});
-
-// A turn annai started, which owes nothing, ends right at the cut: the turn's end stops what is still being said, so the words are waited for first.
-test("a speak cut off in a turn annai started by itself: the turn ends once the whole sentences are said, not in the middle of them (spec §10.4)", async (t) => {
-  useClock(t);
-  const k = await agentKit([[cutOff([]), say(AFTER)]], { voice: { playMs: 3000 } });
+  const k = await agentKit([[cutOff([], 'write', { path: '/trip/notes/a.md', content: 'Lunch' }), cutOff([]), say(AFTER)]], { voice: { playMs: 10 } });
   k.agent.wake({ kind: 'plugin', plugin: 'gate', text: 'the gate opened' });
   await idleAtOnce(k, 120_000);
-  assert.deepEqual([plays(k), await saidAloud(k), k.requests.length], [WHOLE, [WHOLE_CUT], 1]);
+  assert.deepEqual((await results(k, 'write')).map((/** @type {any} */ e) => e.data.content), [notJson('write')]);
+  assert.equal(await k.ws.read(k.trip, '/notes/a.md'), undefined);
+  assert.deepEqual(await saidAloud(k), [`${HEARD} [cut]`, AFTER]);
+  assert.deepEqual([k.requests.length, k.agent.state.name], [3, 'sleeping']);
 });
 
 // The Stop opens nothing, whoever asked for the microphone: one count of the Stop (Agent#stops), read when an open is asked, lets every open asked before it go
