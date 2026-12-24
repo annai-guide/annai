@@ -745,6 +745,32 @@ test('its answer to their end, once their turn is over, answers every edge: two 
   assert.equal(s.ended(), null);
 });
 
+// At about 70 kbit/s each of two turns close behind each other got an answer of its own, the second's end about 27 s after the first's (real Gemini 3.8 Live, 2026-12-23, 5 of 5 with a second start's answer right behind the first end's; 14 of 14 without one were
+// taken as one). The first end's answer had ended the wait, so the question was marked "she didn't answer" while its second part was still going up, and a link that died then was not found.
+test("two turns close behind each other, each answered by itself: the second start's answer, come after the first end's, says that the last turn is still going up, and its end is waited on", async (t) => {
+  for (const comes of [true, false]) await t.test(comes ? 'its answer comes' : 'the link dies', async (tt) => {
+    const s = await speaks(tt, 1000, { type: ANSWERS_STARTS }); // 10,000 bytes in a second: 0.1 ms a byte
+    const from = Date.now();
+    for (let i = 0; i < 2; i++) {
+      s.session.activity('start');
+      if (!i) s.echo('start');
+      s.session.audio(new Uint8Array(100_000)); // 10 s to go up
+      s.session.activity('end');
+    }
+    await sleep(9_000);
+    s.echo('end');
+    assert.equal(s.session.behind, false, 'one answer for both, as far as it says');
+    s.echo('start');
+    assert.equal(s.session.behind, true);
+    await sleep(from + 20_000 + 2900 - Date.now());
+    assert.equal(s.ended(), null, 'all their sound is given its time');
+    if (comes) s.echo('end');
+    assert.equal(s.session.behind, !comes);
+    await sleep(60_000);
+    assert.equal(s.ended()?.kind ?? null, comes ? null : 'network');
+  });
+});
+
 test('without `echoes` her words pay for one end, as the message that brings them: the second of two turns is still waited on', async (t) => {
   const s = await speaks(t);
   for (let i = 0; i < 2; i++) {

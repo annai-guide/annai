@@ -1440,6 +1440,7 @@ export class LiveKoe {
 
   /** The wait runs, or runs on. */
   #wait() {
+    clearTimeout(this.#due?.timer);
     if (this.#due) this.#due.timer = setTimeout(() => this.#silent(), SILENT_S * Math.max(125, this.c.secondMs ?? 1000));
   }
 
@@ -1601,6 +1602,7 @@ export class LiveKoe {
       if (!this.#calls.some((c) => c.s === this.#s)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
     }
     if (e.type === 'heard') {
+      if (this.#due?.text === null) this.#wait(); // the 8 s run from when she heard them: on a slow link that is long after their last word
       const now = (this.#hear ??= hearing());
       // A turn that waits was never sent: what is written meanwhile is of the last one that was (a question's words, come late).
       const h = (now.waits && this.#notes.findLast((n) => n.hear && this.#has(n))?.hear) || now;

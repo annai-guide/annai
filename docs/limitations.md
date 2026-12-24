@@ -1118,12 +1118,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a provider always answers a start at once.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HI option (a); undo: "build the upload measuring for poor links first".
 
-### With Koe · Live, a question taken as let go keeps its mark after she answers it
-- **Kind:** deferred.
-- **What the traveller sees:** on a very slow link (about 70 kbit/s) a question with a pause in it is marked "heard · she didn't answer" about 8 seconds after they stop, and the mark stays when she answers it half a minute later (5 of 8 such runs on real Gemini 3.8 Live, 2026-12-23; she answered in all).
-- **Why:** a turn with nothing back for 8 seconds is taken as one she lets go, and nothing takes that back when her answer comes after all.
-- **Revisit when:** the next change to the live voice.
-
 ### With Koe · Live, an older typed request can win over a newer spoken one
 - **Kind:** deferred.
 - **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. With Claude Sonnet 5.6 as Kokoro the plan was right in 6 of 6, but in 5 of them she said "eight" aloud before the correction was told, once as her last word. Saying it once more mends it.

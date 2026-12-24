@@ -177,6 +177,7 @@ export function openLive(c) {
   let ended = 0; // when their last turn ended
   let goingOn = false; // they went on soon after it, unanswered: nothing is waited for until this turn ends too
   let mark = 0; // upBy as their turn ended
+  let whole = 0; // upBy as it was before an answer to their end took all their sound for up
   let more = ''; // hers still to come: 'first', after annai's answer to a call she speaks after; 'rest', once her sound has begun
   let hushed = false; // a tap stopped her: nothing of hers is owed until the next input
   /** @type {LiveDriver | null} */
@@ -201,10 +202,15 @@ export function openLive(c) {
   /** Usage priced and traced, then every listener told. @param {LiveEvent} e */
   const emit = (e) => {
     if (done) return; // a late timer's
-    // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge: two turns close behind each other can get one answer for both. (At about 70 kbit/s each can get its own, the first with the second still on its way up, 5 of 8 real runs: the wait is then over early, docs/limitations.md.) Her sound, words or a call answer an end too, once the start before it is
+    // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge: two turns close behind each other can get one answer for both. Where each gets its own (at about 70 kbit/s), the second start's comes right behind it and says so: that
+    // turn is still on its way up, and its end is owed (real Gemini 3.8 Live, 2026-12-23: a start's within 40 ms, 5 of 5 where a second end's came, about 27 s later; none, 14 of 14 where none did). Her sound, words or a call answer an end too, once the start before it is
     // answered: what she was still saying as they spoke over her comes before that (real Gemini 3.8 Live, 2026-12-23: 8 of 8), and answers nothing of theirs.
     if (e?.type === 'echo') {
-      if (type.echoes === true) answered(e.edge === 'end' && turn === 'end' ? edges : 1);
+      if (type.echoes !== true) return;
+      if (e.edge === 'start' && turn === 'end' && !edges) {
+        edges = 1;
+        upBy = Math.max(upBy, whole);
+      } else answered(e.edge === 'end' && turn === 'end' ? edges : 1);
       return;
     }
     if (type.echoes === true && turn === 'end' && edges === 1 && (e?.type === 'audio' || e?.type === 'said' || e?.type === 'tool')) answered(1);
@@ -256,7 +262,10 @@ export function openLive(c) {
     if (!edges) return;
     edges = Math.max(0, edges - n);
     if (edges) return;
-    if (turn === 'end') upBy = Math.min(upBy, now() + upBy - mark);
+    if (turn === 'end') {
+      whole = upBy;
+      upBy = Math.min(upBy, now() + upBy - mark);
+    }
     if (!more) unexpect();
   };
   /** Nothing of hers is owed now: a wait for it alone ends. */
