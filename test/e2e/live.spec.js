@@ -201,25 +201,35 @@ test('a plan item Shiori changed can be put back with one tap (spec §11.5)', as
   await expect(page.getByRole('button', { name: 'Changed by Shiori · Undo' })).toHaveCount(0);
 });
 
-test('Undo puts back the item as it was before all of Shiori\'s changes of one turn, and removes one she added, after asking (B3)', async ({ page }) => {
+test('Undo takes back what Shiori changed for the last request, asked again at the tap and named as the item is after, and removes one she added, after asking (B3)', async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');
-  await writeRecords(page, trip, { write: { '/plan/mcway.json': { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z', tz: 'UTC' } } } });
-  // One turn's calls, logged before what each writes, as the loop does.
-  const call = () => writeEvent(page, trip, { type: 'tool.call', data: { id: 'c', name: 'patch', wake: 'w-1' } });
-  await call();
-  await writeRecords(page, trip, { author: 'shiori', patch: { '/plan/mcway.json': { start: { at: '2026-11-27T22:00:00Z', tz: 'UTC' } } } });
-  await call();
-  await writeRecords(page, trip, { author: 'shiori', patch: { '/plan/mcway.json': { notes: 'Later, for the light.' } } });
-  await call();
-  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/pfeiffer.json': { id: 'pfeiffer', title: 'Pfeiffer Beach', fixed: false, start: { at: '2026-11-27T23:00:00Z', tz: 'UTC' } } } });
+  const start = (/** @type {string} */ at) => ({ at: `2026-11-27T${at}:00Z`, tz: 'UTC' });
+  await writeRecords(page, trip, { write: { '/plan/mcway.json': { id: 'mcway', title: 'McWay Falls', fixed: false, start: start('21:45') }, '/plan/bixby.json': { id: 'bixby', title: 'Bixby Bridge', fixed: false, start: start('22:30') } } });
+  // The traveller's line, logged before what she writes for it, as the loop does.
+  const asked = () => writeEvent(page, trip, { type: 'msg.user', data: {} });
+  const hers = (/** @type {Record<string, any>} */ patch) => writeRecords(page, trip, { author: 'shiori', patch });
+  await asked();
+  await hers({ '/plan/mcway.json': { start: start('22:00') } });
+  await hers({ '/plan/mcway.json': { notes: 'Later, for the light.' } });
+  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/pfeiffer.json': { id: 'pfeiffer', title: 'Pfeiffer Beach', fixed: false, start: start('23:00') } } });
+  await asked();
+  await hers({ '/plan/bixby.json': { title: 'Bixby Viewpoint' } });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
   await page.getByRole('tab').first().click();
-  const mcway = page.locator('.plan-row', { hasText: 'McWay Falls' });
+  const mcway = page.locator('.plan-row', { hasText: 'McWay' });
   await expect(mcway).toContainText('22:00');
+  // She writes for a new request while the Itinerary stands: the tap takes that back alone, not the request before it, which the drawn chip held.
+  await asked();
+  await hers({ '/plan/mcway.json': { title: 'McWay Cove' } });
   await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
-  await expect(mcway).toContainText('21:45');
+  await expect(page.locator('.toast')).toContainText("Undone: McWay Falls is back as it was before Shiori's last change.");
+  await expect(mcway).toContainText('22:00');
+  await expect(mcway).toContainText('McWay Falls');
   await expect(mcway.getByRole('button', { name: /Undo/ })).toHaveCount(0);
+  // Named as it is after the Undo: the place it is back at, not the one just left.
+  await page.locator('.plan-row', { hasText: 'Bixby Viewpoint' }).getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
+  await expect(page.locator('.toast').last()).toContainText("Undone: Bixby Bridge is back as it was before Shiori's last change.");
   await page.locator('.plan-row', { hasText: 'Pfeiffer Beach' }).getByRole('button', { name: 'Added by Shiori · Undo' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.locator('.plan-row', { hasText: 'Pfeiffer Beach' })).toHaveCount(0);
