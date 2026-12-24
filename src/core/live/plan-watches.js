@@ -8,7 +8,7 @@ import { notJSON } from '../workspace.js';
 
 /**
  * The plan's own watches (spec §11.3): leave in X minutes, arrived, running late, coming up, an item's end; and off plan (§11.5). Worked out from
- * the plan, and from a booked ride's booking when no item stands for it, whenever it changes and never stored; the log's trigger.fired entries say which have fired. fallback is annai's English for Shiori; say
+ * the plan (and a booked ride's booking with no item) whenever it changes and never stored; the log's trigger.fired entries say which have fired. fallback is annai's English for Shiori; say
  * is the data the user's words are made from where they are shown (planWords).
  * @typedef {import('./watches.js').Watch} Watch
  * @typedef {import('./triggers.js').Moment} Moment
@@ -108,9 +108,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     .map((x) => ({ ...x, at: instantAt(x.item.start?.at, zone(x.item)) }))
     .filter((x) => Number.isFinite(x.at));
   const written = read(items);
-  // A booked flight, train or ride, or a taxi, she wrote no item for (she does leave one out) has its reminders from its booking: of several legs
-  // the first's, and one for a kind and a moment (two confirmations of one flight). Only a fixed item that is that ride at that moment (isRide)
-  // stands for it, as only a fixed one reminds; its kind is read with its own booking (a check-in with no kind on a hotel's is no train).
+  // A booked ride or taxi with no item has its reminders from its booking (of several legs the first's), one for a kind and a moment. Only a fixed
+  // item that is that ride at that moment (isRide), its kind read with its own booking, stands for it.
   const taken = new Set();
   const booked = read([...bookings].filter(([, b]) => {
     const kind = kindOf(null, b);
@@ -127,14 +126,12 @@ export function planWatches(items, bookings, { fallbackTz }) {
   let prev = null;
   /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
   let landed = null;
-  // A booking with no item only adds: what an item waits for and counts from is what the items alone say (an old booking left beside its
-  // rebooking silenced the new flight). A booked one waits for what arrives before it departs, an item's ride or a booked one: one that departs
-  // while another is on its way is no connection of it ("be at the airport" 12:05 silenced the 14:05 booked there).
-  /** @type {number[]} when the fixed carriers so far arrive, the items' and the booked ones */
+  // A booking with no item only adds: items wait for and count from items alone (an old booking beside its rebooking silenced the new flight). A
+  // booked one waits for any ride that arrives before it departs.
+  /** @type {number[]} when the fixed carriers so far arrive */
   const arrivals = [];
-  // The flight legs on each booking, its flight items: one that several of them link (a trip out and back, with connections, on one confirmation)
-  // names none of them. An item's own known kind decides (kindOf), so a shuttle, a car or a hotel on a flight's booking is no leg; one with no
-  // kind, or a word the table doesn't know, takes the booking's.
+  // The legs on each booking, its flight items: one that several of them link (a trip out and back, with connections, on one confirmation) names
+  // none of them. An item's own known kind decides (kindOf), so a shuttle on a flight's booking is no leg.
   /** @type {Map<string, number>} */
   const onBooking = new Map();
   for (const x of written) {
@@ -232,7 +229,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
       // That holds whether the check-in sorts after the flight that takes the traveller there or before it, as one timed before the landing
       // does (the carrier rule below keeps it). One a flight away from that item is none (leaving()): a check-in sorts between two flights,
-      // 2475 km from the second. A booked one with no item is none: it sets nothing an item reads.
+      // 2475 km from the second.
       if (!x.booked) prev = place;
       places.push(place);
     } else {
@@ -249,7 +246,6 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
-    // A booked one only says when it arrives, for the booked rides after it.
     if (carrier && base.fixed) arrivals.push(base.end ?? base.at);
     if (carrier && !x.booked) {
       prev = place && before && far(before, { place }) ? before : null;

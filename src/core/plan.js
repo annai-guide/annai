@@ -79,7 +79,7 @@ const KIND_WORDS = /** @type {Record<string, string>} */ ({
   flight: t`Flight`, lodging: t`Stay`, car: t`Car`, rail: t`Train`, ferry: t`Ferry`, bus: t`Bus`, coach: t`Coach`, event: t`Event`, restaurant: t`Restaurant`, other: t`Booking`,
 });
 
-/** A booking's name on the screens and in its reminders: its title, or the word for its kind. @param {any} b @param {string} [kind] */
+/** A booking's title, or the word for its kind. @param {any} b @param {string} [kind] */
 export const bookingTitle = (b, kind = b.kind) => (typeof b.title === 'string' && b.title.trim() ? b.title : KIND_WORDS[kind] ?? t`Booking`);
 
 /** "/trip/bookings/x.json" and "/bookings/x.json" both name the trip's /bookings/x.json. @param {unknown} ref */
@@ -404,11 +404,9 @@ export function rowWords(r) {
  */
 const RIDES = new Set(['ferry', 'bus', 'coach']);
 /**
- * Whether a plan item is the booked flight, train or ride itself at one of its times, not something beside it (a bag drop, a taxi) or at another time:
- * its kind, or its booking's when it says none (a ferry, a bus and a coach are one another's words), starting at that very instant. The Plan
- * (standsFor) and the reminders (planWatches) both ask here; the reminders ask for a fixed item too, as only that one reminds, while the Plan would
- * show a flexible one twice.
- * @param {any} it @param {any} booking @param {string} kind the ride's @param {number | null} at the item's start @param {number | null} booked the ride's time
+ * Whether a plan item is the booked flight, train or ride itself at that instant, not something beside it (a bag drop, a taxi): its kind, or its
+ * booking's when it says none (a ferry, a bus and a coach are one another's words). The reminders want a fixed one too.
+ * @param {any} it @param {any} booking the item's @param {string} kind the ride's @param {number | null} at the item's start @param {number | null} booked the ride's
  */
 export const isRide = (it, booking, kind, at, booked) => {
   const own = kindOf(it, booking);
@@ -427,10 +425,7 @@ export const anotherThing = (it, booking) => {
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
 
-/**
- * A car kept this long is a rental, its place its desk; a shorter one is a ride. 4 h: the longest taxi or shuttle in the kept runs takes 40 min
- * (12:20 to 13:00, 2026-12-23) and a long airport transfer is still under it, while a day's hire is over it.
- */
+/** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min, a long transfer stays under 4 h. */
 const RENTAL_MS = 4 * 3_600_000;
 
 /**
@@ -479,7 +474,7 @@ function spanOf(x) {
   return { apart, between, ms: to - from };
 }
 
-/** Whether a car's times, an item's or a booking's, make it a rental (RENTAL_MS). @param {Record<string, any>} x */
+/** @param {Record<string, any>} x an item or a booking */
 const isRental = (x) => (spanOf(x)?.ms ?? 0) >= RENTAL_MS;
 
 /**
@@ -493,9 +488,8 @@ const setOf = (x, kind, sameDay = false) => {
 };
 
 /**
- * Whether a ride can come for them: a taxi, a shuttle, a bus. Its place may be where it goes (39 of 42 in the real runs of 2026-12-23) or where it
- * leaves, and nothing says which, so no reminder tells them to leave or that they are late. A rental's is its desk (isRental, its own times or its
- * car booking's). A coach is a scheduled ride, as a train.
+ * Whether a ride can come for them: a taxi, a shuttle, a bus. Its place may be where it goes (39 of 42 in the real runs of 2026-12-23) or leaves
+ * from, so no reminder tells them to leave or that they are late. A rental's is its desk. A coach is scheduled, as a train.
  * @param {any} it @param {any} booking
  */
 export const comesForThem = (it, booking) => {
