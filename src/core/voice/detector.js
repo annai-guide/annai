@@ -25,8 +25,10 @@ const SILENT_DB = -90;
 const DIP_DB = 10;
 const DIP_FRAMES = 5;
 /**
- * How far under the loudest of their speech quiet must stand for no soft last word to hide in it (spent). Of about 600 made-up turns in the sound of a car or a street 5 to 15 dB under the voice, none lost a sound that could be heard at 20;
- * one did at 15, 8 at 10; with every quiet spent, real Gemini 3.8 Live lost the last word of 12 of the 22 worst (2026-12-23).
+ * How far under the loudest frame of their turn quiet must stand for no soft last word to hide in it (spent). Of 629 made-up turns in the sound of a car or a street 5 to 15 dB under the voice, none lost a sound that could be heard at 20;
+ * 2 did at 15, 5 at 10; with every quiet spent, real Gemini 3.8 Live lost the last word of 12 of the 22 worst (2026-12-23).
+ * The loudest frame, whatever made it: a knock or a cough 20 dB over the voice lifts it, and a soft last word was cut in 25 of 2,241 such made-up turns. Counting from the 16th loudest frame, which passes over both, halved the seconds saved
+ * in turns with neither (115 against 224) and shortened no word under 0.8 s.
  */
 const CLEAR_DB = 20;
 /** A floor this many frames old (one second) is learned: before, it may have come from speech, and falls freely. */
@@ -129,7 +131,7 @@ export class Detector {
   }
 
   /**
-   * The quiet going on is past what a segment keeps of it (tailMs), and holds nothing of theirs: it stands CLEAR_DB under the loudest of their speech. In a loud room it doesn't, and the last word may still be going on in it.
+   * The quiet going on is past what a segment keeps of it (tailMs), and holds nothing of theirs: it stands CLEAR_DB under the turn's loudest frame. In a loud room it doesn't, and the last word may still be going on in it.
    */
   get spent() {
     const s = this.#seg;
