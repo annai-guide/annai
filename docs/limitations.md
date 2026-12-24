@@ -1466,7 +1466,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air. A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
 - **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
 - **Revisit when:** a booking gets a cancelled state.
-- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings".
+- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings". Its last two cases (a connection where only one of the two flights has a plan item; a flight that isn't the traveller's): C1175, the same day, chief's too; undo for the second: "annai must know whose flight it is".
 
 ### A booked ride you keep can't be silenced
 - **Kind:** known limitation.
