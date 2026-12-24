@@ -282,6 +282,7 @@ for (const type of ['gemini-live', 'openai-realtime']) {
       k.agent.send('Tell me about the bridge');
       await until(() => k.agent.live.view.name === 'speaking', 5000);
       await new Promise((r) => setTimeout(r, 300));
+      await until(() => !k.agent.kokoro.busy, 5000); // Kokoro waits for her typed answer, to his cap on this kit's seconds: the sign's work after the tap is then hers alone
       const views = dock(k);
       assert.equal(k.agent.tap(), 'cut');
       await new Promise((r) => setTimeout(r, 400)); // the rest of her turn may still be coming
