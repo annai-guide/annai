@@ -1581,7 +1581,7 @@ for (const editions of [['en'], ['ja', 'en']]) {
 test("where the pack holds neither places nor an article, nearby answers as before; a pack's places near a point none of its areas holds aren't called none", async () => {
   const { run, ws } = await noPlacesPack(['en']);
   // Far from the stop, and beside it with no article within the radius.
-  for (const where of [{ lat: 34.0, lng: 131.0 }, { ...YUFUIN, radius: 50 }]) {
+  for (const where of [{ lat: 34.0, lng: 131.0 }, { lat: 33.266, lng: 131.3553, radius: 50 }]) {
     assert.equal(await run('nearby', where, nothing, { offline: true }), 'Not in the offline pack: ask Kokoro.');
     await assert.rejects(run('nearby', where, noNetwork), /^Error: Neither OpenStreetMap nor Wikipedia answered\. Try again in a moment\.$/);
   }
