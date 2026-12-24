@@ -1140,6 +1140,9 @@ export class LiveKoe {
     return !this.#stopped && (this.#calls.some((c) => c.s === this.#s) || Boolean(this.#due?.more) || [this.#pending, ...this.#queue].some((t) => t?.more));
   }
 
+  /** She still owes them an answer: one is due after a look-up, something of hers goes on (#hers: her turn, its voice, a call), or she hasn't begun on what they said or typed (Halves: Kokoro's turn waits for it). */
+  get owesAnswer() { return Boolean(this.#due?.more) || this.#hers() || this.#notes.some((n) => n.theirs && !n.answered); }
+
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
 
