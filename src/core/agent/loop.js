@@ -3139,12 +3139,6 @@ export class Agent {
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
-      // A speak cut off in the reply has no call to end its words: what arrived whole is said, written as cut, and told to her.
-      if (this.#streaming && !calls.some((/** @type {any} */ c) => c.id === this.#streaming)) {
-        for (const u of this.#utterances.values()) { u.end(''); await u.done; }
-        const said = await this.#cutSpeech(wakeId, this.#by);
-        if (said) reasons.push(/* en */ `your reply was cut off after: ${said}`);
-      }
       if (!calls.length) {
         if (result.reply.stop === 'pause') continue;
         this.#facts.finalText = String(result.reply.text ?? '').trim();
