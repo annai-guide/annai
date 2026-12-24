@@ -374,7 +374,7 @@ function undoChip(ctx, id, r, u) {
   return h('button', {
     class: 'chip undo', type: 'button',
     onclick: async () => {
-      // Asked again at the tap: where she has written for another request since the Itinerary was drawn (as she works), the row is only drawn as it is now.
+      // Asked again at the tap: where she has written it for another request since the Itinerary was drawn (as she works), the row is only drawn as it is now.
       const now = /** @type {any} */ ((await shioriUndos(ctx.ws, id, [{ path: r.path, author: 'shiori' }])).get(r.path));
       if (now?.restore === u.restore) {
         await ctx.ws.restore(id, r.path, u.restore, { author: 'user' });

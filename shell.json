@@ -1,5 +1,5 @@
 {
-  "build": "3b3606aa2c00",
+  "build": "13d1aa33d144",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -153,7 +153,7 @@
     "/src/core/request-photos.js": "a4c9212adc70",
     "/src/core/schema.js": "638f5de9738e",
     "/src/core/search.js": "62a0a393233e",
-    "/src/core/scopes.js": "2c3e0eefb3f1",
+    "/src/core/scopes.js": "79f2205e41d6",
     "/src/core/chats.js": "6876429dc920",
     "/src/core/settings.js": "55b554145f84",
     "/src/core/shown.js": "450af0a8c563",
@@ -267,7 +267,7 @@
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
-    "/src/ui/screens/plan.js": "8b30ced43f68",
+    "/src/ui/screens/plan.js": "1a07ef268f3c",
     "/src/ui/screens/plugin-install.js": "13c0ce053a4b",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",

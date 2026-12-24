@@ -227,7 +227,8 @@ test('Undo takes back all that Shiori changed for the last request and nothing t
   await expect(mcway).toContainText('McWay Cove');
   await expect(mcway).toContainText('22:20');
   await expect(page.locator('.toast')).toHaveCount(0);
-  // The next tap takes back that request, both its changes, and not the one before it.
+  // The next tap takes back that request, all its changes (one written since the row was drawn too), and not the one before it.
+  await hers({ '/plan/mcway.json': { notes: 'The view is best from the overlook.' } });
   await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
   await expect(mcway.getByRole('button', { name: /Undo/ })).toHaveCount(0);
   await expect(mcway).toContainText('McWay Falls');
