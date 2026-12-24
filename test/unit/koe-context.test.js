@@ -84,10 +84,10 @@ test("Koe's view has each booking till it ends, whatever stands for it in the pl
   await booking('Dinner', 'restaurant', at('2026-11-26T19:00:00'), null);
   await booking('Air', 'flight', at('2026-11-27T08:00:00'), { at: '2026-11-27T16:30:00-05:00', tz: 'America/New_York' });
   await booking('Later', 'event', at('2026-11-29T10:00:00'), null);
-  const [inn, dinner, air] = ['2026-11-26 15:00 until 2026-11-28 11:00 Inn C-Inn', '2026-11-26 19:00 Dinner C-Dinner', '2026-11-27 08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air'];
-  assert.deepEqual(await told('2026-11-26T10:00:00'), [inn, dinner, air]);
-  assert.deepEqual(await told('2026-11-27T00:50:00'), [inn, dinner, air]);
-  assert.deepEqual(await told('2026-11-27T21:00:00'), [inn, '2026-11-29 10:00 Later C-Later']);
+  // Today's with no date, what began earlier until when, another day's with its date: as the list's rows under today's line.
+  assert.deepEqual(await told('2026-11-26T10:00:00'), ['15:00 until 2026-11-28 11:00 Inn C-Inn', '19:00 Dinner C-Dinner', '2026-11-27 08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air']);
+  assert.deepEqual(await told('2026-11-27T00:50:00'), ['until 2026-11-28 11:00 Inn C-Inn', '2026-11-26 19:00 Dinner C-Dinner', '08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air']);
+  assert.deepEqual(await told('2026-11-27T21:00:00'), ['until 2026-11-28 11:00 Inn C-Inn', '2026-11-29 10:00 Later C-Later']);
   assert.deepEqual(await told('2026-11-28T11:30:00'), ['2026-11-29 10:00 Later C-Later']);
 });
 
@@ -124,7 +124,7 @@ test("a car rental of kind car on the booking of a flight with a start and an en
   assert.match(back, /\n10:00\tReturn · Car rental \(Airport lot\)\tcan't be moved\t\n/);
   const out = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-20T06:00:00-08:00'), timeZone: LA, next: null });
   assert.match(out, /\n10:00\tPick up · Car rental \(Airport lot\)\tcan't be moved\t\n/); // its start row, named as the Itinerary names it, whose end is the Return row's
-  assert.match(out, /\nbookings now and in the next 48 hours:\ntime\tkind\ttitle[^\n]*\n2026-11-20 07:00-09:00\tflight\tANNAI AIR AN 123\t/); // and the flight is the booking's, as it was
+  assert.match(out, /\nbookings now and in the next 48 hours:\ntime\tkind\ttitle[^\n]*\n07:00-09:00\tflight\tANNAI AIR AN 123\t/); // and the flight is the booking's, as it was
 });
 
 test("an overnight ride of kind bus ends in Koe's view as a flight's or train's does, \"Arrive · Night ride to Osaka\" with no place, not \"Ends\" at the terminal it left (the review of kind-next, F2)", async () => {
@@ -142,7 +142,7 @@ test("a ferry's, a bus's or a coach's booking with no ride item linked ends in t
     const view = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-21T05:00:00-08:00'), timeZone: LA, next: null });
     assert.match(view, /\nuntil 07:00\tFerry ticket \(Port A\)\tbooked; not sure the time was read right\t\n07:00\tArrive · Ferry ticket\tbooked; not sure the time was read right\t\n/, kind);
     const back = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-20T10:00:00-08:00'), timeZone: LA, next: null });
-    assert.match(back, new RegExp(`\\n2026-11-20 19:00 until 2026-11-21 07:00\\t${kind}\\tFerry ticket\\tnot sure the arrival time was read right\\t\\n`), kind);
+    assert.match(back, new RegExp(`\\n19:00 until 2026-11-21 07:00\\t${kind}\\tFerry ticket\\tnot sure the arrival time was read right\\t\\n`), kind);
   }
 });
 
