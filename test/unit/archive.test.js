@@ -786,68 +786,89 @@ test('an export that finds the trip changing again as it lists again says so, an
   assert.equal(manifest.files.find((f) => f.path === '/notes/案内.md')?.hash, await sha256Hex(utf8('third 2')));
 });
 
-test("a trip removed while it is exported gives the trip's files whole or no trip, never an empty one", async () => {
+test("a trip removed while it is exported gives the trip's files whole or no trip, never an empty one, nor one without its log", async () => {
   const a = await device();
   const trip = await sampleTrip(a.ws);
   // Removed right after the export listed it: what it listed is gone, so the export lists again and finds no trip.
   const racing = afterListing(a.store, () => removeTrip(a.store, trip));
   await assert.rejects(exportArchive(racing, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: '0.1.0' }), (e) => e instanceof ArchiveError && e.said?.code === 'nothing');
-  // Removed after the trips were listed and before its own listing, in a Backup of everything: the other trip comes whole, this one not at all.
+  // Removed after a Backup of everything listed it: the other trip comes whole, this one not at all.
   const kept = await sampleTrip(a.ws);
   const gone = await createTrip(a.ws, { title: 'Soon gone' });
   await a.ws.write(gone, '/notes/x.md', 'x', { author: 'user' });
-  const first = afterListing(a.store, () => removeTrip(a.store, gone));
-  const { manifest, blob } = await exportArchive(first, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
-  assert.deepEqual(manifest.scopes.filter((s) => s.dir.startsWith('trips/')).map((s) => s.dir), [`trips/${kept}`]);
-  assert.ok(manifest.files.some((f) => f.scope === kept && f.path === '/notes/案内.md'));
-  const b = await device();
-  const trips = (await importArchive(b.store, await peekArchive(await bytesOf(blob)))).trips;
-  assert.equal(trips.length, 1);
-  assert.deepEqual(await snapshot(b.ws, trips[0]), await snapshot(a.ws, kept));
+  const without = async (/** @type {string} */ id) => {
+    const { manifest, blob } = await exportArchive(afterListing(a.store, () => removeTrip(a.store, id)), { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+    assert.deepEqual(manifest.scopes.filter((s) => s.dir.startsWith('trips/')).map((s) => s.dir), [`trips/${kept}`]);
+    assert.ok(manifest.files.some((f) => f.scope === kept && f.path === '/notes/案内.md'));
+    const b = await device();
+    const trips = (await importArchive(b.store, await peekArchive(await bytesOf(blob)))).trips;
+    assert.equal(trips.length, 1);
+    assert.deepEqual(await snapshot(b.ws, trips[0]), await snapshot(a.ws, kept));
+  };
+  await without(gone);
+  // The same where every content of the removed trip stays stored, another trip holding it too: its log is gone with it, so it lists again.
+  const twin = await createTrip(a.ws, { title: 'Twin of another' });
+  for (const f of await a.ws.list(twin)) await a.ws.write(kept, `/files/twin${f.path}`, /** @type {Uint8Array} */ ((await a.ws.read(twin, f.path))?.bytes), { author: 'user' });
+  await without(twin);
 });
 
-test("a trip archived while a Backup of everything is under way is written as its files and log are: its record is the one its own listing read", async () => {
+test("a trip changed while a Backup of everything is under way is written as it was at the listing: a plan item replaced meanwhile comes back whole, and its record, its files and its log are of one moment", async () => {
   const a = await device();
   const trip = await sampleTrip(a.ws);
-  // After the first scope's listing (this device's), before the trip's own: the trip is archived, which its log records.
-  const racing = afterListing(a.store, () => setTripStatus(a.store, trip, 'archived'));
-  const { manifest, blob } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
-  assert.equal(manifest.scopes.find((s) => s.dir === `trips/${trip}`)?.record.status, 'archived');
+  const item = (/** @type {string} */ id) => ({ id, title: id, fixed: true });
+  for (const id of ['hotel-a', 'nepenthe']) await a.ws.write(trip, `/plan/${id}.json`, item(id), { author: 'shiori' });
+  const last = await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip));
+  // She replaces a hotel and a dinner, and the trip is archived, which its log records.
+  const racing = afterListing(a.store, async () => {
+    for (const [out, in_] of [['hotel-a', 'hotel-b'], ['nepenthe', 'bakery']]) {
+      await a.ws.delete(trip, `/plan/${out}.json`, { author: 'shiori' });
+      await a.ws.write(trip, `/plan/${in_}.json`, item(in_), { author: 'shiori' });
+    }
+    await setTripStatus(a.store, trip, 'archived');
+  }, Infinity);
+  const { manifest, blob, seqs } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  assert.equal(manifest.scopes.find((s) => s.dir === `trips/${trip}`)?.record.status, 'active');
+  assert.equal(seqs.get(trip), last);
   const b = await device();
   const [copy] = (await importArchive(b.store, await peekArchive(await bytesOf(blob)))).trips;
-  assert.ok((await b.store.tx(['events'], 'readonly', (t) => t.listEvents(copy))).some((e) => e.type === 'scope.archive'), 'and its log holds the archiving');
+  assert.deepEqual((await b.ws.list(copy, '/plan/')).map((f) => f.path), ['/plan/dinner.json', '/plan/hotel-a.json', '/plan/nepenthe.json']);
+  const events = await b.store.tx(['events'], 'readonly', (t) => t.listEvents(copy));
+  assert.ok(!events.some((e) => e.type === 'scope.archive' || /\/(hotel-b|bakery)\./.test(e.data?.path ?? '')), 'its log ends where its files do');
 });
 
-test('a Backup of everything holds a file moved while it is made, once: from a trip not listed yet to one already listed, to a trip begun since, and between two already listed; on a phone where every listing meets a new photo and a note written again, it is made at the first try', async () => {
+test('a Backup of everything holds a file moved while it is made, once, where it was at the listing, whichever way it goes and to a trip begun since; two trips holding the same file both keep it; on a phone where a new photo and a note written again arrive meanwhile, it is made at the first try', async () => {
   const a = await device();
   await sampleTrip(a.ws);
   await createTrip(a.ws, { title: 'Big Sur' });
-  const parts = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((s) => s.id).filter((id) => id !== SYS_DEVICE);
-  const [early, last] = parts.filter((id) => id.startsWith('trip-'));
-  assert.equal(parts.at(-1), last, 'the trip the files leave is listed last');
-  for (const name of ['ferry', 'hotel', 'lunch']) await a.ws.write(last, `/files/${name}.pdf`, utf8(name), { author: 'user', type: 'application/pdf' });
+  const [one, two] = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((s) => s.id).filter((id) => id.startsWith('trip-'));
+  const rounds = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).length;
+  // One file to move after each listing there could be, from the later listed trip to the earlier and back.
+  /** @param {string} id @param {string} name */
+  const put = (id, name) => a.ws.write(id, `/files/${name}.pdf`, utf8(name), { author: 'user', type: 'application/pdf' });
+  for (let n = 1; n <= rounds; n++) {
+    await put(two, `to ${n}`);
+    await put(one, `fro ${n}`);
+  }
+  for (const id of [one, two]) await put(id, 'map');
   let since = '';
   let listings = 0;
   const racing = afterListing(a.store, async (n) => {
     listings = n;
-    if (n === parts.indexOf(early) + 1) {
-      await moveFile(a.ws, { scope: last, path: '/files/ferry.pdf' }, early);
+    await moveFile(a.ws, { scope: two, path: `/files/to ${n}.pdf` }, one);
+    await moveFile(a.ws, { scope: one, path: `/files/fro ${n}.pdf` }, two);
+    if (n === 1) {
       since = await createTrip(a.ws, { title: 'Monterey' });
-      await moveFile(a.ws, { scope: last, path: '/files/hotel.pdf' }, since);
+      await moveFile(a.ws, { scope: one, path: '/files/to 1.pdf' }, since);
     }
-    if (n === parts.length) await moveFile(a.ws, { scope: last, path: '/files/lunch.pdf' }, early);
-    await a.ws.write(early, `/files/photo ${n}.jpg`, utf8(`photo ${n}`), { author: 'user' });
-    await a.ws.write(early, '/notes/b.md', `written ${n} times`, { author: 'user' });
-  }, Infinity);
-  const { manifest, blob } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
-  assert.equal(listings, 2 * parts.length + 1, 'every scope twice, and the trip begun since: no third round, and no second try');
-  const where = (/** @type {string} */ path) => manifest.files.filter((f) => f.path === path).map((f) => f.scope);
-  assert.deepEqual([where('/files/ferry.pdf'), where('/files/hotel.pdf'), where('/files/lunch.pdf')], [[early], [since], [last]]);
-  assert.deepEqual(manifest.scopes.map((s) => s.record.id), [...parts, since], 'one part each');
-  const b = await device();
-  const { trips } = await importArchive(b.store, await peekArchive(await bytesOf(blob)));
-  const files = (await Promise.all(trips.map((id) => b.ws.list(id, '/files/')))).flat().map((f) => f.path);
-  for (const name of ['ferry', 'hotel', 'lunch']) assert.equal(files.filter((p) => p === `/files/${name}.pdf`).length, 1, name);
+    await a.ws.write(one, `/files/photo ${n}.jpg`, utf8(`photo ${n}`), { author: 'user' });
+    await a.ws.write(one, '/notes/b.md', `written ${n} times`, { author: 'user' });
+  }, rounds);
+  const { manifest } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  assert.equal(listings, 1, 'one listing of everything, and no second try');
+  assert.ok(since && !manifest.scopes.some((s) => s.record.id === since));
+  const where = (/** @type {string} */ name) => manifest.files.filter((f) => f.path === `/files/${name}.pdf`).map((f) => f.scope);
+  for (let n = 1; n <= rounds; n++) assert.deepEqual([where(`to ${n}`), where(`fro ${n}`)], [[two], [one]], `moved after listing ${n}`);
+  assert.deepEqual(where('map').sort(), [one, two].sort());
 });
 
 test("an export whose file's content is missing for good, and its entry is still there, says so", async () => {
