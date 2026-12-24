@@ -479,7 +479,8 @@ loop.js:2165-2181 and the voice spec, Spec §10):
 A section "What Shiori says here", after Notes: the piece in full (its plain words, §5), then one line, the when and the how joined with " · ":
 the when from `pieceMoment` ("When you arrive", "When you come within 1 km" (the Distances setting's unit, `distance()` in format.js), "At
 17:10", or "Not said by itself: it has no time"), and the how, "annai says it by itself while it is on screen, with GPS on." (no GPS words for
-a time piece; none for an item that has no time); and **Say it**. Ask Shiori
+a time piece; none for an item that has no time), or, once live mode would no longer say it (the item's own watch: `windowCloses`, and for a time piece
+2 minutes, `LATE_MS`), "Its time has passed, so annai won't say it by itself."; and **Say it**. Ask Shiori
 about this and Change it stay as they are (item.js:54-55, checked): tuning is asking her, or Change it.
 
 **Say it** calls `Voice.say` with the piece's plain words (src/core/voice/voice.js:439, checked) without `{ test: true }`, so the speaking bar follows it and a

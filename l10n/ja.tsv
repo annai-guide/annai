@@ -1833,23 +1833,23 @@ qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	sr
 1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
 dqozwm	ok	All day	終日	src/ui/screens/item.js:52	
 13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:65	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: a link from a plan item to the booking it stands for; {0} its title.
-fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:102	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:102	
-cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:103	
-hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:103	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:105	
-mvw0og	ok	Its time has passed, so annai won't say it by itself.	予定の時刻を過ぎたため、annaiは自動では読み上げません。	src/ui/screens/item.js:105	Note: under a piece said at its start once that has passed, after "At 18:10 · "; Say it below still speaks it.
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:106	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:116	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:117	
-11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:124	
-kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:125	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:143	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:145	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:160	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:171	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:173	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:179	
+fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:108	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:108	
+cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:109	
+hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:109	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:112	
+mvw0og	ok	Its time has passed, so annai won't say it by itself.	予定の時刻を過ぎたため、annaiは自動では読み上げません。	src/ui/screens/item.js:112	Note: under a piece said at its start once that has passed, after "At 18:10 · "; Say it below still speaks it.
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:113	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:123	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:124	
+11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:131	
+kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:132	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:150	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:152	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:167	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:178	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:180	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:186	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearerトークン（この端末に保存）	src/ui/screens/mcp.js:5	

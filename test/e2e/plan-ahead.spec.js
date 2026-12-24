@@ -141,10 +141,19 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/harbor.json')}`);
     await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText('When you arrive · annai says it by itself while it is on screen, with GPS on.');
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
-    // A time piece found 2 minutes late isn't said (live.js LATE_MS): from then its details say so.
-    for (const [now, words] of /** @type {const} */ ([['18:11', /At 18:10 · annai says it by itself while it is on screen\./], ['18:12', /At 18:10 · Its time has passed, so annai won't say it by itself\./]])) {
+    // Once live mode would no longer say it, the details say so: arriving, past that window (the harbor's 3 hours, the diner's end, a spot's 3 hours), and a
+    // time piece found 2 minutes late (live.js LATE_MS).
+    for (const [now, id, words] of /** @type {const} */ ([
+      ['13:31', 'harbor', /When you arrive · Its time has passed, so annai won't say it by itself\./],
+      ['13:59', 'diner', /When you arrive · annai says it by itself while it is on screen, with GPS on\./],
+      ['14:01', 'diner', /When you arrive · Its time has passed, so annai won't say it by itself\./],
+      ['15:09', 'kestrel', /When you come within (0\.6 mi|1 km) · annai says it by itself while it is on screen, with GPS on\./],
+      ['15:11', 'kestrel', /When you come within (0\.6 mi|1 km) · Its time has passed, so annai won't say it by itself\./],
+      ['18:11', 'sunset', /At 18:10 · annai says it by itself while it is on screen\./],
+      ['18:12', 'sunset', /At 18:10 · Its time has passed, so annai won't say it by itself\./],
+    ])) {
       await page.clock.setSystemTime(new Date(iso(now)));
-      await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/sunset.json')}`);
+      await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent(`/plan/${id}.json`)}`);
       await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText(words);
       await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
     }

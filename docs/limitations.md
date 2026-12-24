@@ -2626,12 +2626,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
 
-### An item's details still promise its piece on arriving after the time for it has passed
-- **Kind:** deferred.
-- **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
-- **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
-- **Revisit when:** the next version.
-
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
 - **What the traveller sees:** now and then her card is up with its buttons and Shiori says nothing of it. Koe puts only Kokoro's question, or stays silent, or a full phone refuses the ask, or the page closes first. If Kokoro's question has the card's own buttons and Koe stays silent, that question isn't said or shown either. On a drive nobody looks at the screen, so it can go unnoticed.

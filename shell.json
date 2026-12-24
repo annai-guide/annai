@@ -1,5 +1,5 @@
 {
-  "build": "9b0d074df252",
+  "build": "92981f848774",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -262,7 +262,7 @@
     "/src/ui/screens/ext.js": "2bf551b1f41f",
     "/src/ui/screens/file.js": "d1ab60130b75",
     "/src/ui/screens/import.js": "ec5da1a0274b",
-    "/src/ui/screens/item.js": "6e5f7403cbe2",
+    "/src/ui/screens/item.js": "ff455a33e7ad",
     "/src/ui/screens/mcp.js": "8594db2419e8",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
