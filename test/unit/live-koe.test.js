@@ -719,6 +719,66 @@ for (const tapped of [false, true]) {
   });
 }
 
+// Two cuts that are not the user's: what they stop before it sounds is written, shown and not spoken. Each starts with her answer to a spoken question all made and waiting to
+// sound for as long as the test needs: a word has begun that is not yet sure enough to be their turn, and the microphone hears no more of it (mayPlay). No clock decides it.
+
+/** Settles once the session has handled the stand-in's next message that holds this key: this listener is added after the session's own, so it runs after it. @param {any} k @param {string} key */
+const handled = (k, key) => new Promise((resolve) => k.sockets.at(-1).addEventListener('message', (/** @type {any} */ e) => { if (new TextDecoder().decode(e.data).includes(`"${key}"`)) resolve(undefined); }));
+/** Her lines, once all said so far is written: the words, and whether they were spoken. @param {any} k */
+const herLines = async (k) => {
+  await k.agent.live.written();
+  return (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, e.data.voice]);
+};
+/** @param {any[]} turns */
+async function waiting(turns) {
+  const k = await liveKit(turns, { pace: 0, agent: { secondMs: 1000 } }); // a second of annai's own waits as long as it is: none runs out in the test
+  k.agent.tap();
+  await soon(async () => k.agent.live.listening && k.platform.log.includes('mic open'));
+  const asks = cat(quiet(0.5), await clip('where-eat'), quiet(0.8));
+  const begins = (await clip('gas-station')).subarray(0, 3200); // 200 ms of speech
+  const answered = handled(k, 'turnComplete');
+  k.platform.mic.feed(asks, 16_000);
+  k.platform.mic.feed(begins, 16_000);
+  await answered;
+  assert.deepEqual([k.platform.streams.length, await herLines(k)], [0, []], 'it waits');
+  return k;
+}
+const TACOS = { heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(0.5) };
+
+// Kokoro's own urgent note takes an answer's place, being most often a correction of what she was about to say; annai's urgent reminder does not.
+for (const [name, cutIn, left] of /** @type {const} */ ([
+  ["annai's urgent reminder cuts in while her answer waits for them to have done: the answer is written, not lost with nothing said to their question",
+    (/** @type {any} */ k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true }), [["There's a taco stand ahead.", undefined]]],
+  ["Kokoro's urgent note cuts in while her answer waits: it takes the answer's place, which is not written", (/** @type {any} */ k) => k.agent.live.note('Leave now', 'immediate'), []],
+])) {
+  test(name, async () => {
+    const k = await waiting([TACOS, { silent: true }]);
+    try {
+      await cutIn(k);
+      await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Leave now'))); // it has gone in, so it has cut
+      assert.deepEqual(await herLines(k), left);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test("a piece of annai's cuts in while a line of hers waits to sound and her next turn has sound and no word yet: both lines are written, that turn's once its words come", async () => {
+  const k = await waiting([TACOS]);
+  try {
+    const sound = handled(k, 'modelTurn');
+    k.server.goOn({ audio: tone(0.3), noEnd: true });
+    await sound;
+    assert.equal(k.agent.live.giveWay(), true);
+    const ended = handled(k, 'turnComplete');
+    k.server.goOn({ said: 'It opens at noon.' });
+    await ended;
+    assert.deepEqual(await herLines(k), [["There's a taco stand ahead.", undefined], ['It opens at noon.', undefined]]);
+  } finally {
+    await k.done();
+  }
+});
+
 test('with "Keep voice clips", what was said live is kept with its line, in the smallest format the phone makes and plays', async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said: 'Tacos.', audio: tone(0.2) }], { voice: { keepClips: true, encoder: { makes: ['ogg'] }, plays: ['ogg', 'mp3', 'wav'] } });
   try {

@@ -1214,7 +1214,8 @@ export class LiveKoe {
         // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
         // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
         this.#moveOn();
-        cut = this.#cutIn(false, replaces);
+        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but where Kokoro's own urgent note takes its place.
+        cut = this.#cutIn(false, replaces, !replaces);
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
         ok = mine();
@@ -1279,7 +1280,7 @@ export class LiveKoe {
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
    * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
-   * is written, not let go (annai's own voice gives way: giveWay). With the connection gone it always is: it had all arrived, and the drop would have written it (#closed)
+   * is written, not let go (annai cuts in: giveWay, its urgent reminder). With the connection gone it always is: it had all arrived, and the drop would have written it (#closed)
    * @returns {{ playedMs?: number }}
    */
   #cutIn(begins = false, replaces = false, keep = false) {
