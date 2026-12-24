@@ -1394,9 +1394,9 @@ export class Halves {
     const last = wakes.findLast((w) => isTheirs(w) || w.text === ANSWERED || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
-    // they typed, her first words (#unseen), until her turn ends or waits on him. What she passed on last is his at once.
+    // they typed, her first words (#unseen), until her turn ends. What she passed on last is his at once.
     const live = this.koeState === 'live';
-    const owes = last && last.kind !== 'note' && (live ? this.live.owesAnswer : isTheirs(last) && this.koe.turning && !this.koe.waiting && !this.#unseen);
+    const owes = last && last.kind !== 'note' && (live ? this.live.owesAnswer : isTheirs(last) && this.koe.turning && !this.#unseen);
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : Number(last?.at) + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
