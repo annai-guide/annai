@@ -1064,10 +1064,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the next version: a listening opens no microphone while her words play, and opens it when they end.
 
 ### With Koe · Live, a line said while Kokoro still looks can make Koe ask Kokoro again, or get no reply
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, say "What did you find?": Koe may ask Kokoro the same again, and urgently, which starts the running lookup over, so they wait longer. And where Koe answers what they said with a note of Kokoro's that she made up, annai doesn't say it (design §10.8), and what they said may go unanswered: Kokoro's real note goes in and is waited for in its place. Neither was seen with a spoken line; the first came 4 times with a typed one in the real runs of 2026-12-21.
 - **Why:** a line they type or send goes in behind annai's sentence that the lookup still runs (design §10.8, Tools), and with it neither came in 161 real runs. What they say goes in as sound, which carries no words of annai's.
 - **Revisit when:** it is seen with a spoken line.
+- **Approved:** 2026-12-23, chief's decision C1177 (not the user's words), Q-HU option (a); undo: "look at it in the next version all the same".
+
+### With Koe · Live, an answer more than 8 seconds late leaves "she didn't answer" on the question
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe's answer is said and shown, but the question above it keeps the mark "heard · she didn't answer". Seen in 5 of 3,638 answers of the test talks, 8.7 to 17.6 seconds after she had heard the question, on links that weren't slow. (The two causes on a slow link are mended, 2026-12-23: her 8 seconds run from when she has heard the words, and a question with a pause in it is waited for whole.)
+- **Why:** taking a mark back needs a second record in the log, for one answer in 700, and nothing is lost.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1176 (not the user's words), Q-HT option (a); undo: "take the mark back when her answer comes".
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
