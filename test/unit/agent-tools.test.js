@@ -463,12 +463,12 @@ test("tracedFetch: when the keys annai keeps can't be read, a request's record k
   await ok('https://api.weather.test/v1/WXSECRET9876/forecast?q=big+sur');
   const failing = tracedFetch(store, 'sys', { tool: 'plugin:weather' }, async () => { throw new TypeError('Failed to fetch https://api.weather.test/?k=WXSECRET9876'); });
   const e = await failing('https://api.weather.test/?k=WXSECRET9876').catch((/** @type {any} */ x) => x);
-  assert.equal(e.message, "annai couldn't reach the address. Is the device offline?");
+  assert.equal(e.message, "annai couldn't reach the address. Is the device offline, or the server down?");
   assert.deepEqual(e.said, { code: 'unreachable', where: 'the address' });
   assert.equal(e.cause, undefined, 'no browser words');
   // A stored key can be the host's own name (a provider's per-account address): neither the trace nor the tool's error, which Shiori reads, may show it.
   const named = await tracedFetch(store, 'sys', { tool: 'plugin:weather' }, async () => { throw new TypeError('Failed to fetch'); })('https://HOSTKEY7654321.weather.test/forecast').catch((/** @type {any} */ x) => x);
-  assert.equal(named.message, "annai couldn't reach the address. Is the device offline?");
+  assert.equal(named.message, "annai couldn't reach the address. Is the device offline, or the server down?");
   assert.doesNotMatch(JSON.stringify([named.message, named.said, named.shown]), /hostkey|weather\.test/i);
   // A key handed over to blank (in an address being tried) is still blanked, in the host too.
   await tracedFetch(store, 'sys', { tool: 'plugins', blank: ['TRIEDKEY55'] }, async () => new Response('ok'))('https://TRIEDKEY55.example.test/x');
@@ -530,7 +530,7 @@ test('tracedFetch: fails closed when any decoding of the traced address could st
   await ok(`https://a.test/p/${key}/end?q=1`);
   await ok('https://a.test\\p\\BACKSLASH99\\x');
   const failing = tracedFetch(store, 'sys', { tool: 'plugin:x' }, async () => { throw new TypeError(`Failed: a%20b|c/d-SECRET%60x`); });
-  await assert.rejects(failing('https://a.test/'), (/** @type {any} */ e) => e.message === "annai couldn't reach a.test. Is the device offline?");
+  await assert.rejects(failing('https://a.test/'), (/** @type {any} */ e) => e.message === "annai couldn't reach a.test. Is the device offline, or the server down?");
   const evs = await store.tx(['events'], 'readonly', (t) => t.listEvents('sys', { types: ['net.request'] }));
   const squash = (/** @type {string} */ s) => s.toLowerCase().replace(/[\s/\\]+/g, '');
   for (const e of evs) {
@@ -691,14 +691,14 @@ test("tracedFetch: a kept address with a name and password, and an address neste
   const lines = () => kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }));
   const refuse = async (/** @type {string} */ url) => { throw new TypeError(`Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: ${url}`); };
   const e = await tracedFetch(kept, SYS, { tool: 'plugin:cal' }, refuse)(whole).catch((x) => x);
-  // "Is the device offline?" is annai's one sentence for any fetch that fails with no answer (answer.js 'unreachable'): offline, CORS, a bad
+  // "Is the device offline, or the server down?" is annai's one sentence for any fetch that fails with no answer (answer.js 'unreachable'): offline, CORS, a bad
   // address and a refused name and password reject alike, with a TypeError annai can't tell apart; the engine's words in the brackets say which.
-  assert.equal(e.message,"annai couldn't reach the address (Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»). Is the device offline?");
+  assert.equal(e.message,"annai couldn't reach the address (Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»). Is the device offline, or the server down?");
   // An engine that can't parse the request quotes it as given, the address inside it encoded as the query wrote it.
   const nested = `https://proxy.example:99999/get?url=${encodeURIComponent('https://alice:hunter2x@nas.example/x')}`;
   const e2 = await tracedFetch(kept, SYS, { tool: 'plugin:cal' }, async (/** @type {string} */ url) => { throw new TypeError(`Failed to parse URL from ${url}`); })(nested).catch((x) => x);
   // An address that doesn't parse and holds another's name and password (here in its query, encoded) is traced as nothing (userinfo-fix2: checked whole, before it is cut at the query).
-  assert.equal(e2.message, "annai couldn't reach the address (Failed to parse URL from «key»). Is the device offline?");
+  assert.equal(e2.message, "annai couldn't reach the address (Failed to parse URL from «key»). Is the device offline, or the server down?");
   const seen = await lines();
   assert.deepEqual(seen.map((l) => [l.data.url, l.data.error]), [
     ['https://«key»', "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»"],

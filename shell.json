@@ -1,5 +1,5 @@
 {
-  "build": "bbc310ed1a37",
+  "build": "aa2dcfbe9244",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -40,7 +40,7 @@
     "/src/core/agent/blocks.js": "4b12a1c7e233",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
-    "/src/core/agent/context.js": "5576ae483f8c",
+    "/src/core/agent/context.js": "2a51df3c2ff0",
     "/src/core/agent/halves.js": "4a2b19fc02e5",
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c75db20ac296",
@@ -52,7 +52,7 @@
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "f816e35facc1",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
-    "/src/core/agent/net.js": "295dbee00d7b",
+    "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "01b9aa478ab8",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "eadb5e4b64d8",
@@ -60,7 +60,7 @@
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
-    "/src/core/answer.js": "f8a90a19b416",
+    "/src/core/answer.js": "595c153d483d",
     "/src/core/archive.js": "3fe1c2ac2d56",
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
@@ -111,7 +111,7 @@
     "/src/core/imports.js": "a9874ed57d1c",
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
-    "/src/core/koe/context.js": "f853064cc7ff",
+    "/src/core/koe/context.js": "b91c5e3a0fca",
     "/src/core/koe/instructions.js": "2264cbba632f",
     "/src/core/koe/live.js": "83a74268888c",
     "/src/core/koe/loud.js": "5ef2922e048e",
@@ -199,7 +199,7 @@
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "37f890a092ce",
-    "/src/plugins/places/index.js": "656999af766b",
+    "/src/plugins/places/index.js": "12aa86db4faa",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "5d8d931a5814",
-    "/l10n/zh-Hans.json": "cc0ef37fd02e",
-    "/l10n/zh-Hant.json": "af448d591ca3"
+    "/l10n/ja.json": "a924f1a7fa01",
+    "/l10n/zh-Hans.json": "fe1849fd6014",
+    "/l10n/zh-Hant.json": "7549de591cf4"
   }
 }
