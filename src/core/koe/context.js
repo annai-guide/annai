@@ -1,63 +1,37 @@
 import { tsv } from '../tsv.js';
 import { escapeTags } from '../agent/blocks.js';
-import { rowWords, fixedWords, timeUnsure, timeBooked } from '../plan.js';
+import { nextPlanItems, planWords, whenOf } from '../agent/context.js';
 import { tripPlan } from '../trip-files.js';
 import { checkWords } from '../bookings.js';
-import { instantAt, validZone } from '../time.js';
 
-/** Koe's compact view of the trip, in its tail; its words escaped. */
-export const VIEW_MAX = 2000;
-const DAY = 86_400_000;
-
-/** A moment as "YYYY-MM-DD HH:MM" where the user is. @param {number} ms @param {string} timeZone */
-function local(ms, timeZone) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(ms).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
-}
+const HOUR = 3_600_000;
 
 /**
- * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, next: { when: string, text: string } | null }} c
- *   next: the next reminder of this conversation, if any: its time in the words Kokoro reads for it (dueWords), and what it says
- * @returns {Promise<string>} `<today>…</today>`, at most VIEW_MAX characters
+ * Koe's view of the trip, in its tail; its words escaped: the plan as Kokoro is told it (nextPlanItems), and what that leaves out and Koe answers at once: each
+ * booking's code and what to check of it, from its record (a plan item can stand in the plan for its booking and name no inn), from 48 hours before it starts till it ends,
+ * and for 6 hours after its start at least: someone comes late, or its end wasn't read.
+ * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, passed?: Set<string>, next: { when: string, text: string } | null }} c
+ *   passed: as nextPlanItems takes it; next: the next reminder of this conversation, if any: its time in the words Kokoro reads for it (dueWords), and what it says
+ * @returns {Promise<string>} `<today>…</today>`
  */
-export async function compactView({ ws, trip, now, timeZone, next }) {
+export async function compactView({ ws, trip, now, timeZone, passed, next }) {
   if (!trip) return '<today>\n</today>'; // nothing open (no draft could be made): no turn runs then, and nothing is told
-  const days = [local(now, timeZone).slice(0, 10), local(now + DAY, timeZone).slice(0, 10)];
-  const e = (/** @type {unknown} */ v) => escapeTags(String(v ?? ''));
-  // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows.
-  const planned = await tripPlan(ws, trip, timeZone);
-  /** A stored time: in its own zone, an end with none in its start's, else in the trip's, as the Itinerary reads it. @param {any} t @param {any} [start] */
-  const at = (t, start) => instantAt(t?.at, [t?.tz, start?.tz, planned.tz].find(validZone));
-  const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
-    .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
-    .map((r) => {
-      const end = r.from === 'item' ? at(r.item.end, r.item.start) : NaN;
-      const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: planned.tz });
-      return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind, booked: timeBooked(r, planned.tz) }), e(r.item.place?.name)];
-    });
-  const bookings = planned.bookings.map((f) => f.booking)
-    .filter((b) => at(b.start) >= now - 6 * 3_600_000 && at(b.start) <= now + 2 * DAY)
-    .sort((a, b) => at(a.start) - at(b.start))
-    .map((b) => [local(at(b.start), timeZone), e(b.kind), e(b.title), checkWords(b), e(b.confirmation ?? b.fields?.confirmation)]);
-  const tj = planned.trip;
-  /* en */ const title = e(tj.title ?? 'this trip');
+  const e = (/** @type {unknown[][]} */ rows) => rows.map((r) => r.map((v) => escapeTags(/** @type {string} */ (v))));
+  const read = await tripPlan(ws, trip, timeZone);
+  const plan = e(await nextPlanItems(ws, trip, now, { fallbackTz: timeZone, passed, plan: read }));
+  const bookings = e(read.bookings.flatMap(({ booking: b }) => {
+    const when = whenOf(b, now, { fallbackTz: timeZone, tz: read.tz });
+    return when && when.at <= now + 48 * HOUR && Math.max(when.end, when.at + 6 * HOUR) >= now ? [{ b, when }] : [];
+  }).sort((p, q) => p.when.at - q.when.at).map(({ b, when }) => [when.words(), b.kind, b.title, checkWords(b), b.confirmation ?? b.fields?.confirmation]));
   // A conversation with no dates has no plan of its own: an empty one there says nothing of the user's trips, which Kokoro reads (Koe
   // answered "nothing planned for tomorrow" from it, first and wrong, in stage 5's real-model pass).
-  const dated = Boolean(tj.start);
-  /** @param {number} n how many plan rows */
-  const render = (n) => [
+  const dated = Boolean(read.trip.start);
+  /* en */ return [
     '<today>',
-    /* en */ `trip: ${title}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
-    ...(dated || plan.length ? [
-      /* en */ `plan for ${days.join(' and ')}:`,
-      plan.length ? tsv(['start', 'end', 'title', 'constraint', 'place'], plan.slice(0, n)) + (n < plan.length ? /* en */ `\n…and ${plan.length - n} more (read /trip/plan/)` : '') : /* en */ 'nothing planned',
-    ] : []),
-    ...(dated || bookings.length ? [/* en */ 'bookings in the next 48 hours:', bookings.length ? tsv(['start', 'kind', 'title', 'check', 'confirmation'], bookings) : 'none'] : []),
-    /* en */ `next reminder: ${next ? `${e(next.when)} ${e(next.text)}` : 'none'}`,
+    `trip: ${escapeTags(read.trip.title ?? 'this trip')}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
+    ...(dated || plan.length ? [planWords(plan)] : []),
+    ...(dated || bookings.length ? [`bookings now and in the next 48 hours:${bookings.length ? `\n${tsv(['time', 'kind', 'title', 'check', 'confirmation'], bookings)}` : ' none'}`] : []),
+    `next reminder: ${next ? escapeTags(`${next.when} ${next.text}`) : 'none'}`,
     '</today>',
   ].join('\n');
-  let n = plan.length;
-  let out = render(n);
-  while (out.length > VIEW_MAX && n > 0) out = render(--n);
-  return out.length > VIEW_MAX ? `${out.slice(0, VIEW_MAX - 12)}…\n</today>` : out;
 }

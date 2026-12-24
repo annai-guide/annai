@@ -2625,11 +2625,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
 - **Revisit when:** the next version: such a part shown as missing, to fill in.
 
-### Koe's own view of today leaves out things Kokoro's list has
+### With Koe · Live, a confirmation code can be read aloud wrong
 - **Kind:** deferred.
-- **What the traveller sees:** asked quickly in the live voice or by Koe · Chat, she can say too little of today: a festival or a night train that began before today isn't in what Koe reads (a booked one with no plan item not even on its day); on a prepared day of 15 spots her view is cut at 2,000 characters, before tonight's dinner and all of tomorrow, while the morning's spots are still in it. She then says less than is planned, or asks Kokoro, whose list has it all.
-- **Why:** Koe's view (`compactView`, src/core/koe/context.js) picks and words the plan's rows by a rule of its own; Kokoro's list (`nextPlanItems`, src/core/agent/context.js) goes by days since 2026-12-24. One list for both, measured with Koe's models, would take that rule away and is shorter (1,831 characters at most on the fullest day tried).
-- **Revisit when:** the next version: one list for both halves (docs/progress.md).
+- **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
+- **Why:** the model speaks the characters as words of its own; what she reads is right.
+- **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
 
 ### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
 - **Kind:** deferred.
