@@ -120,7 +120,16 @@ for (const [what, last] of /** @type {[string, any][]} */ ([
   assert.ok(starts[0] - said < KOE_TELLS_S * 500 / 2, `${starts[0] - said} ms`);
 }, { secondMs: 500 }));
 
-test('a card she shows as she tells: he waits for her words all the same', () => looking([looks(), found({ audio: tone(3), delayMs: 1500, tool: { name: 'show', args: CARD } })], async (k, starts) => {
+test('"Just a moment." and already_told on their words is no answer: he waits for the one she then gives', () => looking([
+  { heard: ASK, said: 'Just a moment.', audio: tone(0.3), tool: { name: 'already_told', args: {} }, endAt: 400, andThen: true },
+  { said: ANSWER, audio: tone(3), delayMs: 1500 },
+], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] >= Number(await toldAt(k)), 'not before she has told it');
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, { car: true }));
+
+test('a card she shows as she tells: he waits for her words all the same',() => looking([looks(), found({ audio: tone(3), delayMs: 1500, tool: { name: 'show', args: CARD } })], async (k, starts) => {
   await soon(async () => starts.length > 0, 15_000);
   assert.equal((await k.events(['out.show'])).length, 1, 'she showed it');
   assert.ok(starts[0] >= Number(await toldAt(k)), 'not before she has told it');
