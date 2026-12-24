@@ -587,11 +587,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### On a prepared day, Shiori's own "next in the plan" keeps a spot already passed, and leaves out an item already begun
+### A spot passed ahead of its time stays in Shiori's list until that time
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the Itinerary's rows by time up to the end of the day of the fifth that counts (since 2026-12-22: a day she is shown is whole, and an end annai draws itself (a check-out or arrival with no plan item of its own) takes none of the five; its heading says how many of how many when later days are left), and a spot already passed stays listed until its time. A day of many spots makes that list long until it has passed (measured on a made-up day of 15 spots: 19 rows, about 1.2 to 1.3 KB more than five items in a request, on Claude in each step of a turn, 0.4 KB compressed), and when five or more rows that count (plan items, and bookings with no plan item) are left of a day, nothing of the next day is listed. An item already begun isn't in it either (it lists rows whose time is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
-- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30). The direction to weigh there, not built: a list by days, today and the next day that has something, with no count of rows and no rule for ends.
-- **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
+- **What the traveller sees:** nothing on screen: Driving's strip and the Itinerary have it as passed. Ahead of the plan's times, asked what is next, Shiori may name a spot they have just driven past (made-up drives, two spots passed 10 to 20 minutes early: Gemini 3.5 Flash-Lite named one in 6 of 16 runs; Claude Sonnet 5.6, which reads that annai said its piece, in none of 2).
+- **Why:** her list takes a spot out at its time; that it was passed before is known to live mode alone (`Live.passed`), and has to reach her list through her loop, which other changes were in at the time. With it handed on, she named none in 8 of 8.
+- **Revisit when:** the loop is free: six lines (main.js `agent.sense`, loop.js `#nowFor` and `#tailFor`, context.js `nextPlanItems`), written and measured on 2026-12-24.
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
 - **Kind:** known limitation (an extension of the user's limit (a) for plan ahead, "pieces, GPS and her voice only with annai in front", to the moments of part 2).
