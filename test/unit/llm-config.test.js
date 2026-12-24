@@ -378,6 +378,16 @@ test('Extra request fields keep a nested null through the layers too: a field ty
   assert.deepEqual(endpointOf(p, 'voice').extraBody, { generation_config: { seed: null, top_k: 3, speech_config: null } });
 });
 
+test('A reasoning level keeps the nulls inside it through the layers, as Extra request fields do; a null for a whole level still removes the level (spec §9.4)', () => {
+  const levels = { low: { effort: 'low' }, high: { effort: 'high', summary: null }, max: { effort: 'max' } };
+  const m = newModel('pv-1', 'chat', { template: { id: 'p/chat/x', version: '1.0.0', values: { providerId: 'x', reasoning: levels } } });
+  assert.deepEqual(modelBase(m).reasoning, levels);
+  const typed = { low: { effort: 'low', stream: null }, high: { effort: 'high', summary: null } };
+  const mine = { ...m, user: diffLayer({ reasoning: typed }, modelBase(m)) };
+  assert.deepEqual(mine.user, { reasoning: { max: null, low: { stream: null } } }, 'as the model page stores it: the level deleted there is a null of its own');
+  assert.deepEqual(modelOf(mine).reasoning, typed, 'what the page shows, and what a call gets: no max');
+});
+
 // The user, 2026-11-16: "I have official a\\ api and openrouter, they both have opus 5.5 and stuff, hard to distinguish which one if from
 // openrouter and which one if from official api". Every screen names a model by its provider's name, then its own.
 test("a model is named by its provider's name first, from the one rule every screen takes: Anthropic's Opus and OpenRouter's are told apart", async () => {

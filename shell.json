@@ -1,5 +1,5 @@
 {
-  "build": "1468ad6bc93c",
+  "build": "ad8b6225a889",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -78,7 +78,7 @@
     "/src/core/html-text.js": "ad9b5709befa",
     "/src/core/llm/call.js": "635280cd3097",
     "/src/core/llm/check.js": "5a581d686cbf",
-    "/src/core/llm/config.js": "18e92d4dc09c",
+    "/src/core/llm/config.js": "d984c602a493",
     "/src/core/llm/contract.js": "2083eab580b4",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "fdc8efd97d8f",

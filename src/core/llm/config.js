@@ -218,10 +218,11 @@ export function newModel(provider, ability, { template = null, user = {} } = {},
 /** @param {any} v */
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
-/** A record's layer (§9.2), keeping the nulls of Extra request fields: a request patch's null removes the field (§9.4). @param {any} base @param {any} layer */
+/** A record's layer (§9.2), keeping the nulls of its request patches, Extra request fields and each reasoning level: there a null removes the field (§9.4); one for a whole level, the level. @param {any} base @param {any} layer */
 function over(base, layer) {
   const v = mergePatch(base, layer);
   if (isObject(layer.extraBody)) v.extraBody = mergePatch(base.extraBody, layer.extraBody, { keepNull: true });
+  if (isObject(layer.reasoning)) v.reasoning = Object.fromEntries(Object.entries(mergePatch(base.reasoning, layer.reasoning, { keepNull: true })).filter(([, level]) => level !== null));
   return v;
 }
 

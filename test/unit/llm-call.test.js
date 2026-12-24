@@ -98,6 +98,17 @@ test("a chat request from the stored records: a null in the ability's or the mod
   assert.deepEqual(JSON.parse(sent.init.body), { model: 'test-1', messages: request.messages, tools: [{ type: 'own' }] });
 });
 
+test("a null inside a reasoning level removes that field from the requests at that level alone (spec §9.4)", async () => {
+  const m = newModel('pv-1', 'chat', { user: { providerId: 'test-1', extraBody: { temperature: 0.5 }, reasoning: { low: { effort: 'low' }, high: { effort: 'high', temperature: null, stream: null } } } });
+  const type = httpType([{ type: 'text', text: 'ok' }, { type: 'stop', reason: 'end' }], {
+    build: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/v1/chat`, headers: {}, body: { model: c.model.providerId, stream: true } }),
+  });
+  /** @type {any[]} */
+  const sent = [];
+  for (const level of ['low', 'high']) await callOnce({ type, endpoint: endpoint(), model: modelOf(m), key: null, request, level, fetch: async (_url, init) => { sent.push(JSON.parse(String(init?.body))); return new Response('streamed'); } });
+  assert.deepEqual(sent, [{ model: 'test-1', stream: true, temperature: 0.5, effort: 'low' }, { model: 'test-1', effort: 'high' }]);
+});
+
 test('an error response becomes a ProviderError, sharpened by the endpoint type', async () => {
   const type = httpType([], { classify: (/** @type {number} */ _s, /** @type {string} */ body) => (body.includes('special') ? 'context' : null) });
   await assert.rejects(callOnce({ type, endpoint: endpoint(), model: model(), key: null, request, fetch: async () => new Response(JSON.stringify({ error: { message: 'x', code: 'special' } }), { status: 400 }) }),
