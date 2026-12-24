@@ -1124,10 +1124,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already and acts on it, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
 - **Revisit when:** the next version, with the row on a question looked up by both halves (docs/progress.md): the mend belongs in what Kokoro is told of a line she has already read.
 
-### With Koe · Live, "Just a moment." can be all that a question asked again gets
+### With Koe · Live, a question she has looked something up for can end without its answer
 - **Kind:** deferred.
-- **What the traveller sees:** they ask something again, Koe says "Just a moment.", and nothing more comes, or half an answer after a lookup (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
-- **Why:** she says that word and then calls `already_told`. Before any word of hers annai answers such a call at once and she goes on; after one it takes the call for a note's, and her word for the answer.
+- **What the traveller sees:** they ask something Koe looks up; she says "It's a quick trip..." as she looks, and nothing more comes (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
+- **Why:** once the lookup is answered she calls `already_told` and says nothing. Where she calls it for their words, annai tells her there is no new note and to say the answer now (design §10.8); after a lookup it takes the call for a note's, because her whole answer can stand before it (3 of the 6 such calls in the runs kept to that day) and would be said twice.
 - **Revisit when:** the next change to the live voice.
 
 ### With Koe · Live, a lookup still running as annai goes away, or as the link drops, answers no session
