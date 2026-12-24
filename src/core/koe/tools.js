@@ -23,7 +23,7 @@ const TIMING = ['start', 'end'];
   run: async (/** @type {{ noNote?: boolean, spoke?: boolean }} */ input) => (!input?.noNote ? 'Noted: the user has it already.' : input.spoke ? NO_NOTE_SPOKEN : NO_NOTE),
 });
 /** A photo a live Koe reads: the answer to a session's call is words alone, and a picture sent beside it would hold up what they say next on the same link, so no copy is made. As a PDF's (loop.js). */
-/* en */ const UNSEEN = "You can't see photos here; ask Kokoro about it.";
+/* en */ const UNSEEN = "read shows you no picture; ask Kokoro about it.";
 const NOTE = /^\/trip\/notes\/(?!\.\.?$)[^/]+$/;
 const ITEM = /^\/trip\/plan\/(?!\.\.?\.json$)[^/]+\.json$/;
 

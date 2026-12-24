@@ -968,8 +968,8 @@ test("a live Koe that reads a photo of the trip's: no copy is made and no pictur
       await soon(async () => got(k, 'toolResponse').length === n, 10_000);
     }
     const answers = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => r.response.result);
-    assert.equal(answers[0], "The photo /trip/files/p.webp, 4032×3024.\nYou can't see photos here; ask Kokoro about it.");
-    assert.match(answers[1], /The photo \/trip\/files\/p\.webp, 4032×3024\.\nYou can't see photos here; ask Kokoro about it\.$/);
+    assert.equal(answers[0], "The photo /trip/files/p.webp, 4032×3024.\nread shows you no picture; ask Kokoro about it.");
+    assert.match(answers[1], /The photo \/trip\/files\/p\.webp, 4032×3024\.\nread shows you no picture; ask Kokoro about it\.$/);
     assert.deepEqual([k.codec.calls, got(k, 'clientContent').some((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].inlineData)], [[], false]);
     assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'read').map((/** @type {any} */ e) => [e.data.ok, e.data.images]), [[true, undefined], [true, undefined]]);
   } finally {

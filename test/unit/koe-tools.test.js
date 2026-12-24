@@ -35,6 +35,10 @@ test("a live Koe has no watch_set: told the time once as its session opens, it p
   const live = (await k.agent.koe.liveTools()).map((t) => t.name);
   assert.ok(!live.includes('watch_set'), live.join());
   for (const n of ['watch_list', 'watch_cancel', 'tell_kokoro']) assert.ok(live.includes(n), n);
+  // An answer to a session's call is words alone: its read says so, where a chat Koe's promises a photo and a PDF.
+  const read = /** @type {(tools: any[]) => string} */ ((tools) => tools.find((t) => t.name === 'read').description);
+  assert.ok(read(await k.agent.koe.liveTools()).endsWith(' Photos and PDFs give you words only here: ask Kokoro about them.'));
+  assert.ok(!read(k.sent['model-koe'][0].tools).includes('words only here'));
 });
 
 test('a tool switched off is off for both halves; a helper (task) is never offered the tell tools', async () => {

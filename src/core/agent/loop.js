@@ -200,6 +200,8 @@ const NOT_FOR_USER = ['nothing-to-add', 'stopped'];
 
 /** A live Koe's sleep (the drive-test follow-ups). */
 /* en */ const LIVE_SLEEP = 'Stop listening: the live session closes, the microphone with it. Only when the user asks you to sleep or stop listening, or a note from Kokoro tells you to.';
+/** A live Koe's read, after its description: an answer to a live session's call is words alone, so neither a photo nor a PDF comes with it. */
+/* en */ const LIVE_READ = 'Photos and PDFs give you words only here: ask Kokoro about them.';
 /** A note from Kokoro that Koe owes the user (spec §6.8): what Kokoro found, or couldn't. @param {Wake} w */
 export const isForUser = (w) => w.kind === 'note' && w.from === 'kokoro' && !NOT_FOR_USER.includes(String(w.why));
 /** What Koe is asked when Kokoro's note for the user ended its turn unsaid, text or live: only what the note adds (§6.8), or already_told. */
@@ -1619,7 +1621,8 @@ export class Agent {
    */
   async liveTools() {
     // A live session's sleep closes it, the microphone with it, as a tap does (the drive-test follow-ups).
-    return (await this.#toolsNow()).tools.filter((t) => !['speak', 'wait', 'watch_set'].includes(t.name)).map((t) => (t.name === 'sleep' ? { ...t, description: LIVE_SLEEP } : t));
+    return (await this.#toolsNow()).tools.filter((t) => !['speak', 'wait', 'watch_set'].includes(t.name))
+      .map((t) => (t.name === 'sleep' ? { ...t, description: LIVE_SLEEP } : t.name === 'read' ? { ...t, description: `${t.description} ${LIVE_READ}` } : t));
   }
 
   /** A live session's tool call, run and recorded as this half's own, and answered at once (plan decision 10). @param {{ id: string, name: string, input: any }} c @param {string} wake @param {AbortSignal} [signal] the session's: aborts when the user's Stop or another conversation ends it */
