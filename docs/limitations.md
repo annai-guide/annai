@@ -1456,29 +1456,29 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A ride timed differently in its plan item and in its booking is reminded at both times
 - **Kind:** known limitation.
-- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: both times are said, "Leave soon" and "In 15 min" for the old one too (and "Running late" for it when that one has a place). With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time.
+- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time.
 - **Why:** nothing says which of the two is current. In the kept test runs every moved ride that had an item was moved in both.
 - **Revisit when:** a real trip hits it.
 - **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins".
 
 ### A cancelled flight's booking left in place still speaks
 - **Kind:** known limitation.
-- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: a connection booked with no plan item, after a first flight that has one, gets "Leave soon" while the traveller is still in the air.
+- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air. A booked flight that isn't the traveller's own counts too: a plan item to meet it, timed after it lands, is told only as it lands.
 - **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
 - **Revisit when:** a booking gets a cancelled state.
 - **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings".
 
 ### A booked ride you keep can't be silenced
 - **Kind:** known limitation.
-- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; asked to stop one, Shiori says it will still come.
+- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; Shiori is told so when she tries to cancel the reminder.
 - **Why:** silencing one reminder of a booking is not built.
 - **Revisit when:** somebody asks for it.
 - **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride".
 
 ### A booked train, ferry or coach with no plan item and no place says only "In 15 min"
 - **Kind:** known limitation.
-- **What the traveller sees:** for such a ride one line, "In 15 min", and never "Leave soon" or "Running late". A booked flight gets "Leave soon" 2.5 hours before, with a place or without one.
-- **Why:** a train or a ferry needs to know where it leaves from, and no booking in the kept test runs has a place.
+- **What the traveller sees:** for such a ride one line, "In 15 min", and never "Leave soon" or "Running late". A booked flight gets "Leave soon" without a place too, 2.5 hours before.
+- **Why:** a train or a ferry needs to know where it leaves from, and in the kept test runs no train or coach booking has a place, and few ferry bookings do.
 - **Revisit when:** bookings carry the station's place.
 - **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
 

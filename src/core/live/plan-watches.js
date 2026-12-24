@@ -126,8 +126,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
   let prev = null;
   /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
   let landed = null;
-  // A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection), as do items that are no
-  // flight (lunch at a booked train's end). A flight item waits for items alone (an old booking beside its rebooking silenced the new flight).
+  // A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection). Items that are no flight
+  // wait for them too (lunch at a booked train's end), a flight item for items alone (an old booking beside its rebooking silenced the new flight).
   /** @type {number[]} when the booked carriers so far arrive */
   const arrivals = [];
   // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
@@ -194,8 +194,9 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const follows = [...(x.booked || landed === null ? [] : [landed]), ...(flight && !x.booked ? [] : arrivals.filter((t) => t <= x.at))];
     const waits = follows.length ? Math.max(...follows) : null;
     const carried = carrier && waits !== null && by < waits;
-    // What comes next names a booked ride only where no item links its booking (a moved item has the time now).
-    if (!x.booked || !written.some((w) => bookingRef(w.item.booking) === x.path)) upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
+    // What comes next names a booked ride only where no item of its own kind links its booking: a moved item has the time now, but a shuttle on a
+    // flight's booking hid the flight ("Nothing more is on the itinerary.").
+    if (!x.booked || !written.some((w) => bookingRef(w.item.booking) === x.path && isRide(w.item, booking, kind, x.at, x.at))) upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
     // fallback: annai's English, for Shiori; say: the data the user's words are made from.
     /* en */
     if (place) {
@@ -474,8 +475,15 @@ function leaving(w, m) {
   return { due: Math.max(w.by - (t.minutes + LEAVE_LEAD_MIN) * MIN, after), km, minutes: t.minutes, words: t.words, mode: t.mode };
 }
 
-/** When a coming-up is due: COMING_UP_MIN before; with a place (a ride's: comesForThem), when leave would be. @param {any} w @param {Moment} m */
-const comingUp = (w, m) => (w.place ? leaving(w, m) : null) ?? { due: w.at - COMING_UP_MIN * MIN, km: null, minutes: null, words: '', mode: '' };
+/**
+ * When a coming-up is due: COMING_UP_MIN before; with a place (a ride's: comesForThem), when leave would be, if that is before it starts (one timed
+ * before the flight it waits for lands was never said).
+ * @param {any} w @param {Moment} m
+ */
+const comingUp = (w, m) => {
+  const l = w.place ? leaving(w, m) : null;
+  return l && l.due < w.at ? l : { due: w.at - COMING_UP_MIN * MIN, km: null, minutes: null, words: '', mode: '' };
+};
 
 /** What fired, for Shiori, and its fallback: annai's English. @type {Record<string, (w: any, m: Moment, mem: Record<string, any>) => Firing | null>} */
 /* en */
