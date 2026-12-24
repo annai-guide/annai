@@ -1532,7 +1532,7 @@ async function noPlacesPack(editions) {
   assert.deepEqual(m.files.filter((f) => f.kind === 'osm'), []);
   return s;
 }
-const NO_PLACES = 'The offline pack holds no OpenStreetMap places here.';
+const NO_PLACES = 'The offline pack holds no OpenStreetMap places of these kinds here.';
 const PACKED = 'offline pack (downloaded 2026-12-24)';
 const noNetwork = () => { throw new TypeError('Failed to fetch'); };
 /** The answer's rows are the pack's articles, each edition's address in the note. @param {string} out @param {string[]} editions */
@@ -1594,7 +1594,27 @@ test("where the pack holds neither places nor an article, nearby answers as befo
   await mcway.ws.write(/** @type {string} */ (mcway.trip), '/offline/osm/o1.json', JSON.stringify({ area: { points: [[36.171, -121.672]], radius: 1000 }, rows: [['n1', 'Waterfall House', 'cafe', 36.163, -121.672, '', 'food']] }), { author: 'system' });
   const out = await mcway.run('nearby', McWay, nothing, { offline: true });
   assert.match(out, /Waterfall House/);
-  assert.deepEqual(endings(out), ['From the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.', HOLDS]);
+  const PART = 'From the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.';
+  assert.deepEqual(endings(out), [PART, HOLDS]);
+  // Of another kind it holds none there, and that is what is said, not that it holds no place at all.
+  assert.deepEqual(endings(await mcway.run('nearby', { ...McWay, kinds: ['fuel'] }, nothing, { offline: true })), [PART, NO_PLACES, HOLDS]);
+});
+
+test("the pack's places answer with no article within reach: beside its area and inside it, for Koe, with no network, and with OpenStreetMap alone down", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await mcwayPack(ws, /** @type {string} */ (trip));
+  await ws.write(/** @type {string} */ (trip), '/offline/osm/o1.json', JSON.stringify({ area: { points: [[36.3, -121.85]], radius: 1000 }, rows: [['n1', 'Ridge Cafe', 'cafe', 36.303, -121.85, '', 'food']] }), { author: 'system' });
+  const day = 'offline pack (downloaded 2026-10-16)';
+  for (const at of [{ lat: 36.312, lng: -121.85, radius: 2000 }, { lat: 36.3, lng: -121.85, radius: 10_000 }]) {
+    const said = async (/** @type {any} */ answer, /** @type {any} */ more = {}) => {
+      const out = await run('nearby', { ...at, kinds: ['food'] }, answer, more);
+      assert.deepEqual(rowsOf(out).map((r) => r[0]), ['Ridge Cafe'], out);
+      return endings(out)[0];
+    };
+    assert.equal(await said(nothing, { offline: true }), `From the ${day}, which holds only part of this circle. Kokoro can look further.`);
+    assert.equal(await said(noNetwork), `OpenStreetMap and Wikipedia didn't answer, so these come from the ${day}.`);
+    assert.equal(await said((/** @type {string} */ url) => (url.includes('overpass') ? new Response('', { status: 503 }) : { query: { geosearch: [] } })), `OpenStreetMap is busy, so its places come from the ${day}.`);
+  }
 });
 
 /** English Wikivoyage's real answers for a disambiguation name (2026-11-20): Georgia redirects to "Georgia (disambiguation)", flagged by its page props. */

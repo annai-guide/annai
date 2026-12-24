@@ -582,8 +582,8 @@ mowdsi	ok	Read {0}, last talked {1}?	Shioriが、{1}に最後に話した「{0}�
 c9wfke	ok	Not now	今はしない	src/core/agent/trip-tools.js:385	
 nfb55e	ok	Allow	許可	src/core/agent/trip-tools.js:385	
 n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:491	
-18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	{0}に接続できませんでした。オフラインか、サーバーが停止していませんか？	src/core/answer.js:19	{0} = where
-1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	{0}に接続できませんでした（{1}）。オフラインか、サーバーが停止していませんか？	src/core/answer.js:19	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
+18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	{0}に接続できませんでした。端末がオフラインか、サーバーが停止している可能性があります。	src/core/answer.js:19	{0} = where
+1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	{0}に接続できませんでした（{1}）。端末がオフラインか、サーバーが停止している可能性があります。	src/core/answer.js:19	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0}が{1}を返しました。	src/core/answer.js:20	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
 1nhf5ew	ok	{0} sent an answer annai can't read.	{0}から読み取れない応答が返されました。	src/core/answer.js:21	{0} = where
 17yvnnz	ok	{0} sent more than annai reads ({1}).	{0}からの応答が、読み取れる上限（{1}）を超えています。	src/core/answer.js:22	{0} = where; {1} = size(s.mb * 1_048_576)

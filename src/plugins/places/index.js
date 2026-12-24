@@ -252,10 +252,13 @@ export function activate(annai) {
         const fromPack = (p) => [nearestOf(p.places(i, radius, kinds), ROWS), nearestOf(p.pages(i, radius, editions), ARTICLES)];
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(editions) ? ONE_SIDED : ''}`;
-        /** Its articles answer too where none of its OpenStreetMap areas holds the point: a stop's part may not have come. @param {import('../../core/pack/read.js').Pack} p */
-        const listed = (p) => p.articles(i, radius, editions).length > 0;
-        /** Said there when it gives no place either, so that articles alone aren't taken for all there is. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places */
-        const bare = (p, places) => (places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places here.');
+        /**
+         * Whether the pack answers for what is asked of it: one of its OpenStreetMap areas holds the point, or it has a row within the radius all the
+         * same (a stop's part may not have come). @param {import('../../core/pack/read.js').Pack} p @param {boolean} [places] @param {boolean} [articles]
+         */
+        const gives = (p, places = true, articles = true) => { const [a, b] = fromPack(p); return p.touches(i) || (places && a.rows.length > 0) || (articles && b.rows.length > 0); };
+        /** Said outside its areas when it gives no place, so that articles alone aren't taken for all there is. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places */
+        const bare = (p, places) => (places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
         /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
          * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach: a pack's rows hold each edition's
@@ -277,7 +280,7 @@ export function activate(annai) {
         }
         // Koe's quick reads (the Koe and Kokoro design): the pack only, never the network.
         if (call.offline) {
-          if (!pack || !(pack.touches(i) || listed(pack))) return 'Not in the offline pack: ask Kokoro.';
+          if (!pack || !gives(pack)) return 'Not in the offline pack: ask Kokoro.';
           const [places, articles] = fromPack(pack);
           return whole(places, articles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${bare(pack, places)}${holds(pack)}${reach(places, a, radius)}`);
         }
@@ -423,7 +426,7 @@ export function activate(annai) {
         // What didn't answer comes from the pack, where the pack reaches (spec §17 rule 2).
         const missing = [osm === null ? 'OpenStreetMap' : '', wiki === null ? 'Wikipedia' : ''].filter(Boolean);
         const why = busy ? `OpenStreetMap is busy${wiki === null ? " and Wikipedia didn't answer" : ''}` : `${missing.join(' and ')} didn't answer`;
-        if (missing.length && pack && (pack.touches(i) || (wiki === null && listed(pack)))) {
+        if (missing.length && pack && gives(pack, osm === null, wiki === null)) {
           const what = missing.length === 2 ? 'these come' : osm === null ? 'its places come' : 'its articles come';
           const [placesHere, articlesHere] = fromPack(pack);
           const places = osm ?? placesHere;
