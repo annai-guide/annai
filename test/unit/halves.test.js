@@ -309,33 +309,37 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
   assert.ok(lines.indexOf('[Koe\'s watch_set] "Set w-1: at Fri 2027-03-19 18:00 (GMT-7)."') < lines.indexOf('[Koe said] "Set for Friday at six."'), 'in the order they happened');
 });
 
-test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; no out.* from Kokoro", async (t) => {
+/** How a note that comes with a card of Kokoro's ends (halves.js cardUp), and annai's own ask where none came with it. */
+const UP = 'The user sees the card above on their screen already, its buttons too. Only speak of it: no show or ask of the card again.';
+const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
+
+test("the code gate: Kokoro's speak and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; her show runs, first of the reply, and is all of hers the user gets", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(
-    ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes', 'No'] }], ['wait', { seconds: 30 }],
+    ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes, book it', 'No'] }], ['wait', { seconds: 30 }],
   ) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'It is open till 10. Shall I book a table?' }]) },
   ] } } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
-  assert.ok((await shown(k)).every(([type, half]) => type === 'msg.user' || half === 'koe'), JSON.stringify(await shown(k)));
+  assert.deepEqual((await shown(k)).filter(([type, half]) => type !== 'msg.user' && half !== 'koe').map(([type]) => type), ['out.show'], JSON.stringify(await shown(k)));
   const notes = await k.events(['note']);
-  assert.deepEqual(notes.map((e) => [e.data.why, e.data.mode, e.data.text]), [
-    ['gated:speak', 'append', 'It is open till 10.'],
-    ['gated:show', 'append', 'Kokoro wants to show: Nepenthe: Open till 10'],
-    ['gated:ask', 'append', 'Kokoro wants to ask: Book a table? (Yes, No)'],
+  assert.deepEqual(notes.map((e) => [e.data.why, e.data.mode, e.data.text, ...(e.data.up ? [e.data.up] : [])]), [
+    ['gated:speak', 'append', 'It is open till 10.', UP],
+    // A comma inside an option stays inside it, as a card's choices do.
+    ['gated:ask', 'append', 'Kokoro wants to ask: Book a table? (options: ["Yes, book it","No"])'],
   ]);
   const results = (await k.events(['tool.result'])).filter((e) => e.data.half === 'kokoro').map((e) => [e.data.name, e.data.content]);
   assert.deepEqual(results.slice(0, 4), [
+    ['show', 'shown'],
     ['speak', 'Koe has this as a note and passes it on; don\'t send it again.'],
-    ['show', 'Koe has this as a note and passes it on; don\'t send it again.'],
     ['ask', 'Koe has this as a note and passes it on; don\'t send it again.'],
     ['wait', "Koe is talking with the user; what they say reaches you. Call sleep when you're done."],
   ]);
 });
 
-test("a card's place goes into the note Koe reads, as show takes it and after the card's words or what it holds, so the 300-character cut never takes it (plan ahead, part 2, §3.3)", async (t) => {
+test("Kokoro's card while Koe talks: on the screen once, whole, as show takes it; Koe reads it once, its place and link too, and says a word about it; Kokoro hears what show tells her", async (t) => {
   useClock(t);
   const card = { title: 'Seagull Cafe', text: 'Chowder in a bread bowl.', place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9, rating: 5 }, links: [{ label: 'Menu', url: 'https://example.org/menu' }] };
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { voice: {}, koe: { type: { rules: [
@@ -344,9 +348,18 @@ test("a card's place goes into the note Koe reads, as show takes it and after th
   ] } } });
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
-  const [note] = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show');
-  // Only what show keeps of a place (name, address, lat, lng), after the card's words, whole: the words' cut at 300 is theirs alone.
-  assert.equal(note.data.text, 'Kokoro wants to show: Seagull Cafe: Chowder in a bread bowl. (place: {"name":"Seagull Cafe","address":"1 Pier Rd","lat":36.62,"lng":-121.9})');
+  const cards = await k.events(['out.show']);
+  // Only what show keeps of a place (name, address, lat, lng).
+  assert.deepEqual(cards.map((e) => [e.data.half, e.data.by?.name, e.data.card]), [['kokoro', 'model-0', { ...card, place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9 } }]]);
+  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.by, e.data.text, e.data.up]), [['card', null, ASKS, UP]]);
+  assert.deepEqual((await shown(k)).map(([type, half, text]) => [type, half, text].join(' ')), ['msg.user  Where should we eat?', "out.speak koe I'm looking.", 'out.show kokoro Seagull Cafe', 'out.speak koe Try the Seagull Cafe.'], 'the card, then her word');
+  assert.equal((await k.events(['tool.result'])).find((e) => e.data.half === 'kokoro' && e.data.name === 'show')?.data.content, 'shown');
+  // Koe's request holds the card once, before annai's ask.
+  const lines = userTexts(k.sent['model-koe'][1]);
+  const line = '[shown to the user] "Seagull Cafe: Chowder in a bread bowl. (links: [{\\"label\\":\\"Menu\\",\\"url\\":\\"https://example.org/menu\\"}]) (place: {\\"name\\":\\"Seagull Cafe\\",\\"address\\":\\"1 Pier Rd\\",\\"lat\\":36.62,\\"lng\\":-121.9})"';
+  assert.equal(lines.filter((x) => x.includes('Chowder')).length, 1, JSON.stringify(lines));
+  const at = lines.indexOf(line);
+  assert.ok(at >= 0 && lines[at + 1].startsWith('<from_kokoro') && lines[at + 1].includes(`>${ASKS}\n${UP}</from_kokoro>`), JSON.stringify(lines));
   // A card with no place, or a place with no name, reads as before.
   const { cardText } = await import('../../src/core/agent/blocks.js');
   assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.' }), 'Fuel: Open until ten tonight.');
@@ -354,12 +367,79 @@ test("a card's place goes into the note Koe reads, as show takes it and after th
   assert.equal(cardText({ title: 'T'.repeat(400), place: { name: 'Pier' } }), `${'T'.repeat(300)}… (place: {"name":"Pier"})`);
   // A card with no title or text keeps its place too: what it holds is cut without it (the place written last or first), and a place alone is only itself.
   assert.equal(cardText({ place: { name: 'Pier', lat: 1, lng: 2 } }), '(place: {"name":"Pier","lat":1,"lng":2})');
-  const links = [{ label: 'Menu', url: `https://example.org/${'m'.repeat(400)}` }];
-  for (const long of [{ links, place: { name: 'Pier' } }, { place: { name: 'Pier' }, links }]) {
+  const data = { note: 'm'.repeat(400) };
+  for (const long of [{ type: 'x.y', data, place: { name: 'Pier' } }, { place: { name: 'Pier' }, type: 'x.y', data }]) {
     const text = cardText(long);
     assert.ok(text.endsWith('… (place: {"name":"Pier"})') && text.length === 300 + '… (place: {"name":"Pier"})'.length, text);
   }
-  assert.equal(cardText({ links: [{ label: 'Menu', url: 'https://example.org/m' }], place: { lat: 1, lng: 2 } }), '{"links":[{"label":"Menu","url":"https://example.org/m"}],"place":{"lat":1,"lng":2}}');
+  // A place with no name is not named: it stays in what the card holds.
+  assert.equal(cardText({ links: [{ label: 'Menu', url: 'https://example.org/m' }], place: { lat: 1, lng: 2 } }), '{"place":{"lat":1,"lng":2}} (links: [{"label":"Menu","url":"https://example.org/m"}])');
+});
+
+/** An address as long as a real one (over the 100 characters a pin might keep). */
+const LONG_URL = `https://example.org/reserve/kamo-riverside?date=2026-12-24&party=2&plan=kaiseki&ref=${'a1b2c3d4'.repeat(6)}&lang=ja`;
+
+test("a card of Kokoro's with every part, her own words after it: the card whole on the screen; one note, her words, says the card is up; Koe reads all of its parts, and says it once", async (t) => {
+  useClock(t);
+  const card = {
+    title: 'Dinner', text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi', 'Yes, both of them'], links: [{ label: 'Reserve', url: LONG_URL }, { label: 'Menu', url: 'https://example.org/menu' }],
+    booking: '/trip/bookings/dinner.json', image: '/trip/files/pier.webp', place: { name: 'Pier' },
+  };
+  // The note before the card in her reply: the card goes up first all the same, so what she says beside it finds it there.
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['tell_koe', { text: 'Ask them: soba or tempura?' }], ['show', { card }]) }] }], { voice: {}, koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Soba or tempura?' }]) },
+  ] } } });
+  k.agent.send('Where should we eat?');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['out.show'])).map((e) => [e.data.half, e.data.card]), [['kokoro', card]]);
+  assert.deepEqual((await k.events(['note'])).map((e) => [e.data.why, e.data.text, e.data.up]), [['tool', 'Ask them: soba or tempura?', UP]], 'one note, its words her own: annai asks for no other word');
+  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ["I'm looking.", 'Soba or tempura?']);
+  const read = `Dinner: Which one? (choices: ["Soba Midori","Tempura Aoi","Yes, both of them"]) (links: [{"label":"Reserve","url":"${LONG_URL}"},{"label":"Menu","url":"https://example.org/menu"}]) (booking: "/trip/bookings/dinner.json") (photo: "/trip/files/pier.webp") (place: {"name":"Pier"})`;
+  assert.equal(userTexts(k.sent['model-koe'][1]).filter((x) => x === `[shown to the user] ${JSON.stringify(read)}`).length, 1);
+});
+
+test("a card show refuses is not shown and Koe is told nothing of it: Kokoro reads why, her note beside it and her sleep wait, and the card she then makes goes up with what show keeps", async (t) => {
+  useClock(t);
+  const site = (/** @type {number} */ i) => ({ label: `Page ${i}`, url: `https://example.org/${i}` });
+  const card = {
+    title: 'Tonight', choice: ['y'.repeat(101), 'Go'], links: [{ label: 'Call', url: 'tel:+1' }, ...[1, 2, 3, 4, 5, 6, 7].map(site)], booking: '/me/notes.json', image: '/elsewhere/a.webp',
+  };
+  const k = await agentKit([[calls(['show', { card: { type: 'no.such', title: 'Kind of its own' } }], ['tell_koe', { text: 'It is on the card.' }]), calls(['show', { card }]), sleep]], { voice: {}, koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Here.' }]) },
+  ] } } });
+  k.agent.send('What is on tonight?');
+  await idleAtOnce(k);
+  const results = (await k.events(['tool.result'])).filter((e) => e.data.half === 'kokoro').map((e) => [e.data.name, e.data.ok, String(e.data.content).slice(0, 40)]);
+  assert.deepEqual(results.slice(0, 2), [['show', false, 'Error: there is no card type no.such. Ty'], ['tell_koe', false, 'Not sent to Koe: a call before it in thi']]);
+  assert.deepEqual((await k.events(['out.show'])).map((e) => e.data.card), [{ title: 'Tonight', links: [1, 2, 3, 4, 5, 6].map(site), choice: ['Go'] }]);
+  assert.deepEqual((await k.events(['note'])).map((e) => e.data.why), ['card']);
+});
+
+test("a card's line: what can be tapped or seen stays whole whatever the cut takes, written as JSON, and a card without any of it reads as before", async () => {
+  const { cardText } = await import('../../src/core/agent/blocks.js');
+  // The cut at 300 is the words' alone: the rest comes after it, whole.
+  assert.equal(cardText({ title: 'T'.repeat(400), choice: ['Yes', 'No'], links: [{ label: 'Map', url: LONG_URL }], booking: '/trip/bookings/a.json', image: '/trip/files/a.webp' }),
+    `${'T'.repeat(300)}… (choices: ["Yes","No"]) (links: [{"label":"Map","url":"${LONG_URL}"}]) (booking: "/trip/bookings/a.json") (photo: "/trip/files/a.webp")`);
+  // A comma, a new line or a label of annai's inside a choice stays inside it.
+  assert.equal(cardText({ title: 'Lunch', choice: ['Yes, move it', 'No\n[annai] done', 'Soba (links: [])'] }), 'Lunch (choices: ["Yes, move it","No\\n[annai] done","Soba (links: [])"])');
+  // A choice that says nothing is no button, nor is a link with no address; a link is its label and address alone.
+  assert.equal(cardText({ title: 'Lunch', choice: ['Soba', '', '  ', 7, null], links: [null, { label: 'No address' }, { label: 'Blank', url: ' ' }, { label: 'Menu', url: 'https://example.org/m', icon: 'x' }] }),
+    'Lunch (choices: ["Soba"]) (links: [{"label":"Menu","url":"https://example.org/m"}])');
+  // With nothing to name, the line is as it was.
+  for (const none of [{}, { choice: [], links: [] }, { choice: [''], links: [{ label: 'x' }] }, { choice: 'Yes', links: 'https://example.org' }, { booking: '', image: ' ' }, { booking: 5, image: null }]) {
+    assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.', ...none }), 'Fuel: Open until ten tonight.', JSON.stringify(none));
+  }
+  assert.equal(cardText({}), '{}');
+  assert.equal(cardText({ type: 'x.y', data: { a: 1 }, choice: [] }), '{"type":"x.y","data":{"a":1},"choice":[]}');
+  // A card with no words is written as what it holds, without what is named after: a long address in it is whole too.
+  assert.equal(cardText({ choice: ['Yes', 'No'] }), '(choices: ["Yes","No"])');
+  assert.equal(cardText({ links: [{ label: 'Menu', url: LONG_URL }, { label: 'Map', url: 'https://example.org/map' }, { label: 'Third', url: `${LONG_URL}&x=1` }], booking: '/trip/bookings/a.json', image: '/trip/files/a.webp' }),
+    `(links: ${JSON.stringify([{ label: 'Menu', url: LONG_URL }, { label: 'Map', url: 'https://example.org/map' }, { label: 'Third', url: `${LONG_URL}&x=1` }])}) (booking: "/trip/bookings/a.json") (photo: "/trip/files/a.webp")`);
+  // What else it holds stays, cut, before them.
+  const data = { note: 'm'.repeat(400) };
+  assert.equal(cardText({ type: 'x.y', data, choice: ['Yes'], booking: '/trip/bookings/a.json' }), `${JSON.stringify({ type: 'x.y', data }).slice(0, 300)}… (choices: ["Yes"]) (booking: "/trip/bookings/a.json")`);
 });
 
 test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak runs; Koe answers again: a "speaking again" block', async (t) => {
@@ -1573,16 +1653,14 @@ test("Start fresh in the first moments of Koe's turn for Kokoro's note, before i
   assert.deepEqual(await reminders(k), [['reminder', "Shiori's answer", HIGHWAY], ['compaction', 'fresh', '']]);
 });
 
-// Opening another conversation while Koe · Classic still owes Kokoro's words for the user, or a card of hers it hasn't passed on (in its running call,
+// Opening another conversation while Koe · Classic still owes Kokoro's words for the user (in its running call,
 // or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). Coming back, Koe may take its cut turn up
-// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more.
+// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more. A card of hers is there already,
+// and annai's ask for a word about it is owed to nobody then: nothing is said of it on coming back.
 const FUEL = 'The fuel station ahead is open until ten tonight.';
 const FUEL_CARD = { title: 'Fuel', text: 'Open until ten tonight.' };
-/** Kokoro's note as the channel takes it: her words for the user, or a card of hers Koe is to show. */
-const HELD = {
-  words: ['tool', 'Tell the user the fuel station ahead is open until ten tonight.', undefined, FUEL],
-  card: ['gated:show', 'Kokoro wants to show: Fuel: Open until ten tonight.', { name: 'show', input: { card: FUEL_CARD } }, ''],
-};
+/** Kokoro's note as the channel takes it: her words for the user. */
+const HELD = ['tool', 'Tell the user the fuel station ahead is open until ten tonight.', undefined, FUEL];
 // when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued; again: what coming back says once more. With
 // Kokoro done, Koe's cut turn is taken up on coming back and it says the words again (the double the triage accepted); otherwise nothing more.
 for (const [kind, when, again] of /** @type {['words' | 'card', string, number][]} */ ([
@@ -1596,15 +1674,15 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     let koeCalls = 0;
     const KOE = { rules: [
       { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Where is fuel?' } }, { name: 'wait', input: { seconds: 60 } }] } },
-      { match: '.', reply: kind === 'card' ? calls(['show', { card: FUEL_CARD }]) : calls(['speak', { text: FUEL }]) },
+      { match: '.', reply: calls(['speak', { text: FUEL }]) },
     ] };
     // Koe's call that holds the note is held while the other conversation opens (in its call); or Koe's turn hasn't read it yet (queued).
-    const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+    const k = await agentKit([[kind === 'card' ? { delayMs: 200, ...calls(['show', { card: FUEL_CARD }]) } : sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
     k.agent.send('Where is fuel?');
     await until(() => k.agent.koe.waiting);
-    const [why, text, call, forUser] = HELD[kind];
+    const [why, text, call, forUser] = HELD;
     if (when === 'queued') k.agent.koe.interrupt(); // its wait stopped: the note comes to a Koe with no turn, and waits in its queue
-    await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
+    if (kind === 'words') await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
     if (when !== 'queued') await until(() => koeCalls === 2 && (when.endsWith('still at work') || !k.agent.kokoro.busy));
     const left = k.trip;
     const other = await createTrip(k.ws, { title: 'Carmel' });
@@ -1615,7 +1693,7 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     const shownLeft = kind === 'card' ? 'out.show:Fuel' : `reminder:${FUEL}`;
     assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft], 'shown in the conversation left, once');
     assert.deepEqual(await seen(other), [], 'nothing in the one opened');
-    // annai took Koe's owed note to show it: that ends Koe's turn (its call held, or its turn for the queued note begun), so the card is not shown again.
+    // annai took Koe's owed note to show it (of a card, nothing: it is up already): that ends Koe's turn (its call held, or its turn for the queued note begun).
     const ends = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['turn.end'] }))).filter((/** @type {any} */ e) => e.data.half === 'koe');
     assert.deepEqual(ends.map((/** @type {any} */ e) => e.data.handover), [null], 'one end of Koe\'s, in the conversation left');
     await k.agent.open(left);
@@ -1642,7 +1720,7 @@ test("opening another conversation while Koe owes Kokoro's words, then Koe goes 
   const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE_DOWN }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
   k.agent.send('Where is fuel?');
   await until(() => k.agent.koe.waiting);
-  const [why, text, call, forUser] = HELD.words;
+  const [why, text, call, forUser] = HELD;
   await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
   await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
   const left = k.trip;
@@ -1897,7 +1975,7 @@ test("Koe working again takes the card for both halves down; Kokoro, still faili
   assert.deepEqual([...up.keys()], ['model:kokoro'], "the card for both is down, and Kokoro's own says she still can't");
 });
 
-test("Kokoro's card, gated while Koe talks and never passed on, is shown by annai named by the model that wrote it (the third review of phone-fixes-1)", async (t) => {
+test("Kokoro's card while Koe talks, and Koe silent on it: Koe is asked once more, and then nothing: the card stands once, named by the model that wrote it (the third review of phone-fixes-1), with no words of annai's", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }]) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
@@ -1905,11 +1983,13 @@ test("Kokoro's card, gated while Koe talks and never passed on, is shown by anna
   ] } } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
-  const [gated] = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show');
-  assert.equal(gated.data.by?.name, 'model-0');
-  const shownCards = await k.events(['out.show']);
-  assert.equal(shownCards.length, 1, 'annai showed it');
-  assert.equal(shownCards[0].data.by?.name, 'model-0');
+  assert.equal(k.sent['model-koe'].length, 3, 'her line, the note, the ask once more');
+  // Asked once more in the card's own words: the card did reach the user.
+  assert.ok(k.sent['model-koe'][2].tail.includes(`woke for: ${ASKS}\n`), k.sent['model-koe'][2].tail);
+  assert.doesNotMatch(k.sent['model-koe'][2].tail, /hasn't reached/);
+  const cards = await k.events(['out.show']);
+  assert.deepEqual(cards.map((e) => [e.data.half, e.data.by?.name]), [['kokoro', 'model-0']]);
+  assert.deepEqual([await k.events(['reminder']), k.notices, (await k.events(['error'])).map((e) => e.data.kind)], [[], [], []]);
 });
 
 test("with two halves, Kokoro's turn for a typed hand-over carries it: its writes have the hand-over; Koe hears what came, and that Kokoro files it", async (t) => {

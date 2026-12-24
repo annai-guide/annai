@@ -358,10 +358,12 @@ export class Transcript {
       }
       if (d.from === (koe ? 'koe' : 'kokoro') || this.half === 'one') return;
       /** @type {Part} */
-      const part = { type: 'text', text: koe ? wrapNote(texts.text ?? '', this.nonce, { forUser: texts.forUser }) : /** @type {string} */ (blockFor(e, texts)) };
+      const part = { type: 'text', text: koe ? wrapNote(texts.text ?? '', this.nonce, { forUser: texts.forUser, up: d.up }) : /** @type {string} */ (blockFor(e, texts)) };
       if (koe) this.#wrapped.add(part);
       this.#line([part]);
-      if (d.quiet) return; // written only (a Stop's note): read at the next call, owed to no one, so opening the conversation takes nothing up
+      // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
+      // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
+      if (d.quiet || d.why === 'card') return;
       this.unanswered = true;
       this.waiting = 'wake';
     } else if (e.type === 'halves') {

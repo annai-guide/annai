@@ -101,8 +101,8 @@ const KOE = { rules: [
 for (const [name, whole, broken, note] of /** @type {[string, any, any, string][]} */ ([
   ['speak', { text: 'Nepenthe is open till ten.' }, '{"text":"Nepenthe is open till', 'Nepenthe is open till ten.'],
   ['speak', { text: 'Nepenthe is open till ten.' }, ['Nepenthe is open till ten.'], 'Nepenthe is open till ten.'],
-  ['show', { card: { type: 'text', title: 'Nepenthe', text: 'Open till ten' } }, '{"card":{"type":"text","title":"Nepen', 'Open till ten'],
-  ['ask', { question: 'Shall I book Nepenthe?', options: ['Yes', 'No'] }, '{"question":"Shall I book', 'Shall I book Nepenthe? (Yes, No)'],
+  ['show', { card: { title: 'Nepenthe', text: 'Open till ten' } }, '{"card":{"title":"Nepen', 'what matters on the card above'],
+  ['ask', { question: 'Shall I book Nepenthe?', options: ['Yes', 'No'] }, '{"question":"Shall I book', 'Shall I book Nepenthe? (options: ["Yes","No"])'],
 ])) {
   test(`Koe on, Kokoro's ${name} with ${Array.isArray(broken) ? 'a list for its arguments' : 'broken arguments'} is not passed on as said: she reads why, and her resend reaches Koe (claude-rest)`, async (t) => {
     useClock(t);
@@ -113,8 +113,9 @@ for (const [name, whole, broken, note] of /** @type {[string, any, any, string][
     const said = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro' && e.data.name === name);
     assert.deepEqual(said.map((/** @type {any} */ e) => e.data.ok), [false, true]);
     assert.equal(said[0].data.content, `Error: the input for ${name} wasn't valid JSON.`);
-    const notes = (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.why === `gated:${name}`);
+    const notes = (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.why === (name === 'show' ? 'card' : `gated:${name}`));
     assert.equal(notes.length, 1, 'only the whole call reached Koe');
+    assert.equal((await k.events(['out.show'])).length, name === 'show' ? 1 : 0);
     assert.ok(notes[0].data.text.includes(note), notes[0].data.text);
     assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === "It's open till ten."), 'the traveller hears the answer');
   });

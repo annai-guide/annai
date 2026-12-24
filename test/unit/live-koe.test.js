@@ -1435,6 +1435,29 @@ test("a tap that closes the session while the user speaks ends their turn first 
   }
 });
 
+test("a card's choices are in the talk a live session is told of as it opens, and in the lines since its setup that the What each half sees screen shows", async () => {
+  const card = (/** @type {string} */ title) => ({ title, text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi'], booking: '/trip/bookings/soba.json' });
+  // Quoted, as a said line is: the JSON inside is escaped.
+  const line = (/** @type {string} */ title) => JSON.stringify(`${title}: Which one? (choices: ["Soba Midori","Tempura Aoi"]) (booking: "/trip/bookings/soba.json")`);
+  const k = await liveKit([{ said: 'Here.', audio: tone(0.1), tool: { name: 'show', args: { card: card('Supper') } } }, { said: 'Have a look.', audio: tone(0.1) }, { said: 'Sure.', audio: tone(0.1) }]);
+  try {
+    // Kokoro's card, up before the session opens: shown, not said, as annai may ask for a word about it in this session (a card said already gets none).
+    await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c1', card: card('Lunch') } });
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.show'])).length === 2);
+    await idleAtOnce(k);
+    assert.ok(got(k, 'setup')[0].setup.systemInstruction.parts[0].text.includes(`[shown to the user] ${line('Lunch')}`), got(k, 'setup')[0].setup.systemInstruction.parts[0].text);
+    await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c2', card: card('Dinner') } });
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    assert.ok(seen.lines.includes(`[you said] ${line('Supper')}`), JSON.stringify(seen.lines));
+    assert.ok(seen.lines.includes(`[shown to the user] ${line('Dinner')}`), JSON.stringify(seen.lines));
+  } finally {
+    await k.done();
+  }
+});
+
 test('a quiet spell closes the session: the next is a fresh one, told of the talk so far', async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
   try {

@@ -1,6 +1,6 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
+import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
@@ -28,7 +28,7 @@ import { modelOf, saveKoeMode, KOE_CLASSIC, KOE_REALTIME } from '../llm/config.j
  * @typedef {'koe-up' | 'koe-down'} Told
  * @typedef {Told | 'live-open' | 'live-closed' | 'live-dropped'} Block
  * @typedef {'koe' | 'kokoro'} Side
- * @typedef {'tool' | 'gated:speak' | 'gated:show' | 'gated:ask' | 'final-text' | 'kokoro-failed' | 'nothing-to-add' | 'stopped'} NoteWhy
+ * @typedef {'tool' | 'gated:speak' | 'gated:ask' | 'card' | 'final-text' | 'kokoro-failed' | 'nothing-to-add' | 'stopped'} NoteWhy
  */
 
 /** The events a half marks as its own while Shiori is two halves. */
@@ -53,6 +53,21 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
  * @param {boolean} said whether annai said it aloud, else only showed it (sound not unlocked)
  */
 /* en */ const lineTold = (r, said) => `annai has just ${said ? 'said this to the user itself' : 'shown this to the user itself, on a card'}, ${r.prepared ? `word for word, written ahead for ${JSON.stringify(String(r.prepared.title ?? ''))}` : `as its own line at the end of ${JSON.stringify(String(r.plan?.title ?? ''))}`}: ${JSON.stringify(r.text)}. It is ${said ? 'said' : 'shown'}: call already_told and say nothing more; if they ask about it, answer.`;
+/**
+ * What a note of Kokoro's that comes with a card of hers ends with (#cards): without it Koe put up the card, or its question, a second time (Gemini 3.8 Live 6 of 8, 2026-12-23). A question
+ * of Kokoro's (gated) is still Koe's: a chat Koe's ask is said aloud, a live one's is silent. Whether the card has the question's buttons is annai's to say (onCard): left to Koe ("put it
+ * with ask only if the card has no buttons for it"), Live and Gemini's chat model put the same buttons up twice in 3 of 4; told, Live 0 of 8 and Gemini 1 of 8. Another note's line
+ * speaks of the card alone, as her question may follow it: told "no ask", a chat Koe said the question with no buttons (Sonnet 5.6 3 of 4). @param {string} why @param {boolean} [buttons]
+ */
+/* en */ const cardUp = (why, buttons) => `The user sees the card above on their screen already, its buttons too.${why !== 'gated:ask' ? ' Only speak of it: no show or ask of the card again.' : `${buttons ? ' No show, no ask: its buttons put the question.' : ' No show. Put the question with ask.'} Say aloud what matters on the card, and the question.`}`;
+/** Whether every answer of Kokoro's question (a gated ask's options) is a button on one of her cards. @param {{ choice: string[] }[]} cards @param {unknown} options */
+const onCard = (cards, options) => Array.isArray(options) && options.length > 0 && cards.some((c) => options.every((o) => c.choice.includes(String(o).trim())));
+/**
+ * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. One sentence, whatever they have said since the
+ * card came up (a tap on one of its choices takes the card out instead, as annai knows that for certain: #koeLogged). It names no way out but for a question they have answered: with "if you
+ * have just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word (real Live and Gemini, 2026-12-23).
+ */
+/* en */ const CARD_ASK = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
 /** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
@@ -84,7 +99,7 @@ const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask'];
 /** The key of Kokoro's card for a turn its models all failed. */
 const KOKORO_CARD = 'model:kokoro';
 /** The notes annai writes to a half, which no model wrote (notes between the halves: a refused one tells, as #note does). @type {string[]} */
-const ANNAI_NOTES = ['kokoro-failed', 'nothing-to-add', 'stopped'];
+const ANNAI_NOTES = ['card', 'kokoro-failed', 'nothing-to-add', 'stopped'];
 /** The key of the card for both halves' models failing. */
 const BOTH_CARD = 'model:both';
 /** What the dock shows of a state: her look, the words under her and in the sign; a change of any is told. @param {import('./loop.js').State} s */
@@ -92,18 +107,19 @@ const shownKey = (s) => `${s.name}\n${s.label}\n${s.over ?? ''}\n${s.work ?? ''}
 
 export class Channel {
   /**
-   * @param {{ log: Record<Side, (ev: any) => Promise<any>>, deliver: Record<Side, (w: Wake) => boolean | void>, cut: Record<Side, () => void>, by?: Record<Side, () => any>,
+   * @param {{ log: Record<Side, (ev: any) => Promise<any>>, deliver: Record<Side, (w: Wake) => boolean | void>, cut: Record<Side, () => void>, by?: Record<Side, () => any>, adds?: (from: Side, why: NoteWhy, call?: { name: string, input: any }) => string,
    *   skip?: (n: { from: Side, why: NoteWhy, wake?: string, forUser: string }) => string | null }} c
    *   deliver: false when the note went to another conversation than the open one (an immediate note then cuts nothing here);
    *   by: the model each half's call that is running was answered by, for the notes it sends; skip: a note that is nothing now, neither
-   *   written nor handed over, and what its sender is told instead
+   *   written nor handed over, and what its sender is told instead; adds: annai's own line for the half a note goes to, kept beside the note's words (data.up), as they are Kokoro's
    */
-  constructor({ log, deliver, cut, by, skip }) {
+  constructor({ log, deliver, cut, by, skip, adds }) {
     this.log = log;
     this.deliver = deliver;
     this.cut = cut;
     this.by = by;
     this.skip = skip;
+    this.adds = adds;
   }
 
   /**
@@ -120,9 +136,10 @@ export class Channel {
     const skipped = this.skip?.({ from, why, ...(wake ? { wake } : {}), forUser });
     if (skipped) return skipped;
     const to = from === 'koe' ? 'kokoro' : 'koe';
+    const up = this.adds?.(from, why, call);
     // Which model wrote it, taken now: annai's own notes to a half name none.
     const by = ANNAI_NOTES.includes(why) ? null : o.by !== undefined ? o.by : this.by?.[from]() ?? null;
-    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by, ...(o.deliver === false ? { quiet: true } : {}) }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
+    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by, ...(up ? { up } : {}), ...(o.deliver === false ? { quiet: true } : {}) }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
     if (o.deliver === false) return 'sent';
     // The other half's "woke for": Koe never mentions Kokoro, so its says only that a note came. It keeps the conversation it was written in (scope).
     const here = this.deliver[to]({ kind: 'note', logged: true, from, note: text, mode, why, seq: e?.seq, by, ...(e?.scope ? { scope: e.scope } : {}), ...(wake ? { turn: wake } : {}), ...(call ? { call } : {}), ...(forUser ? { forUser } : {}), text: from === 'koe' ? /* en */ `Koe ${asksOrNotes(text)}: ${quote(text.length > 120 ? `${text.slice(0, 120)}…` : text)}` : /* en */ 'a note from Kokoro' });
@@ -200,6 +217,13 @@ export class Halves {
   #unsaid = [];
   /** Kokoro's notes with no words for the user that Koe never passed on: each goes to Koe once more, with the user's next words (§7.1). @type {Wake[]} */
   #retell = [];
+  /**
+   * Kokoro's cards of her turn now, on the screen while Koe talks, that no note has told Koe of yet: each's line, as a chat Koe reads it in its transcript, and its choices (onCard).
+   * Her next note takes them along to a live Koe, which reads no transcript; with none by her turn's end, failed or not, annai asks Koe for a word about them, with voice on
+   * (CARD_ASK). A tap on one of its choices takes a card out: it is answered. A turn that is cut (a Stop, another conversation, Start fresh) asks nothing.
+   * @type {{ line: string, choice: string[] }[]}
+   */
+  #cards = [];
   #failTold = false;
   #nothingTold = false;
   /** Why each half's list last failed, while it is down (a failure only of models resting keeps the reason before). @type {{ koe: Why | null, kokoro: Why | null }} */
@@ -258,11 +282,15 @@ export class Halves {
       by: { koe: () => this.koe.by, kokoro: () => this.kokoro.by },
       deliver: {
         koe: (w) => {
+          const cards = w.retold ? [] : this.#cards.splice(0); // an old note told again is not about a card of her turn now
           if (this.#elsewhere(w)) return false; // another conversation opened while it was written: it stays in its own
+          // With them, the lines a live Koe reads (bare: Kokoro's words without them). buttons: her question's answers are on one of the cards, so annai never puts it up.
+          const buttons = onCard(cards, w.call?.input?.options);
+          if (cards.length) w = { ...w, bare: w.note, buttons, note: [...cards.map((c) => c.line), noteText(String(w.note), w.forUser), cardUp(String(w.why), buttons)].join('\n') };
           // Kokoro's note for a stretch of non-stop sound (its sleep) is Koe's alone, nothing the user is owed.
           const stretch = this.#ofStretch({ from: w.from, why: String(w.why ?? ''), wake: w.turn, forUser: w.forUser ?? '' });
           const owed = isForUser(w) && !stretch;
-          if (owed && !w.retold) this.#unsaid.push(w.text);
+          if (owed && !w.retold && w.why !== 'card') this.#unsaid.push(w.text); // a card reached the user, whatever became of the word about it
           this.#koeOpen();
           // A route that fails (the session's open threw, by no cause known now: a refused read doesn't fail it; live.js #go took the note out of its list, and #now
           // never had it in one) shows Kokoro's words for the user, as Agent.wakeFailed shows a wake's reminders, then tells the failure: no later session gets the
@@ -276,6 +304,7 @@ export class Halves {
           this.#wakeKokoro(w);
         },
       },
+      adds: (from, why, call) => (from === 'kokoro' && this.#cards.length ? cardUp(why, onCard(this.#cards, call?.input?.options)) : ''),
       // A live session's immediate note cuts Koe off itself.
       cut: { koe: () => { if (this.koeState !== 'live') this.koe.cutIn(); }, kokoro: () => this.kokoro.cutIn() },
       // Kokoro's note for a stretch of non-stop sound that is over (the user and Koe talked since, or the session closed): nothing, not a
@@ -307,7 +336,7 @@ export class Halves {
           if (reaches(e) && this.#direct()) {
             this.#asked = false;
             this.#lineTold();
-          }
+          } else if (e.type === 'out.show' && !e.data?.tune && this.#works()) this.#cards.push({ line: /** @type {string} */ (saidWithout(e, e.data)), choice: (e.data.card?.choice ?? []).map((/** @type {unknown} */ x) => String(x).trim()) });
           if (this.#split) await this.koe.observe(e, r);
         },
         // Anything that joins it (the user's words, a choice or a photo, Koe's question, a watch) makes it a turn of its own: its notes
@@ -931,7 +960,7 @@ export class Halves {
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
-      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
+      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' ? /* en */ '[shown to the user]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
 
@@ -971,7 +1000,7 @@ export class Halves {
       const line = e.type === 'msg.user' ? koeLine(d, String(d.text ?? ''))
         // The placeholder is annai's words, not the user's.
         : e.type === 'heard' ? `${d.dismissed ? asideLabel(d, 'koe') : '[heard]'} ${heard === NOT_TRANSCRIBED ? heard : theirs(heard)}`
-          : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? '') })
+          : e.type === 'note' && d.from === 'kokoro' ? wrapNote(String(d.text ?? ''), this.nonce, { forUser: String(d.forUser ?? ''), up: d.up })
             : e.type === 'tool.call' && d.half === 'koe' ? `[it calls] ${d.name} ${inputText(d)}`
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`
                 // Koe's own words are Koe's: "[said to the user]" is what Shiori said without it.
@@ -1410,6 +1439,7 @@ export class Halves {
     if (!again) this.#stopped = { on: true, seq: Infinity, noted: false }; // a second Stop keeps the first's own object: the refusal of its note clears that one (no copy to miss)
     this.#stopHeld = true;
     this.#cue = this.#owed = false; // what was heard before it wakes Kokoro no more, answered or not
+    this.#cards = []; // a Stop means quiet: her card stands, and no note says a thing of it, the stopped one neither
     // Still gathering (GATHER): its turn never starts, and a waiting Koe hears so. What it gathered, Koe's question too, is written with a
     // quiet "stopped" (interrupt), so reopening takes nothing up; then Koe's notes left, and wakes queued while a conversation opened (or housekeeping ran)
     // go: what the user sent among them is written as stopped the same way, and their reminders shown silently, as the Stop's own are: it stops her, not what
@@ -1506,7 +1536,7 @@ export class Halves {
   cacheState() { return this.kokoro.cacheState(); }
   /** Kokoro's notes held for the user's next words go to Koe again, as appends. */
   #retold() {
-    for (const w of this.#retell.splice(0)) this.channel.deliver.koe({ ...w, retold: true, mode: 'append' });
+    for (const w of this.#retell.splice(0)) this.channel.deliver.koe({ ...w, note: w.bare ?? w.note, retold: true, mode: 'append' }); // never with the lines of a card long up
   }
 
   /** For Settings → Tools: tell_koe only while Shiori is two halves. */
@@ -1593,7 +1623,10 @@ export class Halves {
     const typed = e.type === 'msg.user' && e.data?.split;
     // A tap of theirs that Koe has written (Koe's question, a card's choice, a quick ask): annai's card ends, and Kokoro, whose turn stood on it, goes on.
     // Only now: its next call has the line.
-    if (typed && e.data.chose) this.kokoro.endCard();
+    if (typed && e.data.chose) {
+      this.kokoro.endCard();
+      this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
+    }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
     if (e.type.startsWith('out.')) this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
@@ -1636,13 +1669,16 @@ export class Halves {
     else if (now - this.#unseen >= REVIEW_MS) this.#wakeKokoro({ kind: 'cue', text: REVIEW, logged: true });
   }
 
-  /** Kokoro's speak, show and ask while Koe talks become notes to Koe (not #direct); its wait is answered (plan decision 15). @param {{ id: string, name: string, input: any, wake: string }} call */
+  /**
+   * Kokoro's speak and ask while Koe talks become notes to Koe (not #direct), and her wait is answered (plan decision 15). Her show runs: the card goes on the screen once, as she
+   * made it, and Koe says a word about it (#cards; chief's decision C1114, 2026-12-23): a Koe that had to write it again lost its links and bookings, or showed it without a word (real models).
+   * @param {{ id: string, name: string, input: any, wake: string }} call
+   */
   async #gate({ name, input, wake }) {
     if (!this.#works()) return null;
     if (name === 'wait') return { content: /* en */ "Koe is talking with the user; what they say reaches you. Call sleep when you're done." };
     const text = name === 'speak' ? String(input?.text ?? '')
-      : name === 'show' ? /* en */ `Kokoro wants to show: ${cardText(input?.card)}`
-        : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (${(Array.isArray(input?.options) ? input.options : []).join(', ')})` : null;
+      : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (options: ${JSON.stringify((Array.isArray(input?.options) ? input.options : []).map(String))})` : null;
     if (text === null || this.#direct()) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
     return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };
@@ -1650,9 +1686,9 @@ export class Halves {
 
   /**
    * Kokoro's notes for the user that Koe never passed on, asked once more (spec §6.8): annai shows what Kokoro meant the user to have,
-   * a note's for_user or a gated speak as "Shiori's answer", a gated card or question as itself, checked as show and ask check Shiori's
-   * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
-   * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
+   * a note's for_user or a gated speak as "Shiori's answer", a gated question as itself, checked as ask checks Shiori's
+   * own; one it would refuse, as its words, or with none only a Trace line. Her card is on the screen already: a word about it that never came is let go, and a note that came with one leaves the user not empty-handed. A note's
+   * own text is for Koe, never shown or said: with no for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
    * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
    * @returns {Promise<boolean>} a note was given the user here
    */
@@ -1665,9 +1701,12 @@ export class Halves {
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently
-        else if (await this.#present(w, false)) gave = true;
-        else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
-        else if (w.why === 'tool') await this.#unshown(/* en */ "Kokoro's note wasn't passed on: Koe didn't say it, twice, and it had no words for the user (for_user).");
+        else {
+          if (await this.#present(w, false)) gave = true;
+          else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
+          else if (w.why === 'tool') await this.#unshown(/* en */ "Kokoro's note wasn't passed on: Koe didn't say it, twice, and it had no words for the user (for_user).");
+          gave ||= w.bare !== undefined && !w.retold; // the card that came with it is on the screen: no "Shiori didn't answer" beside it
+        }
       } catch (e) {
         await this.#gone(e); // this one is gone, said; the next still shows
       }
@@ -1676,26 +1715,23 @@ export class Halves {
   }
 
   /**
-   * What Kokoro meant the user to have of a note Koe never said, as annai shows it: a gated card or question as itself (checked as show and ask check
-   * Shiori's own; one they would refuse, as its words, or only a Trace line), a gated speak's words or a note's for_user as "Shiori's answer". A note's
+   * What Kokoro meant the user to have of a note Koe never said, as annai shows it: a gated question as itself, unless its answers are buttons on a card the note brought (checked as ask checks
+   * Shiori's own; one it would refuse, as its words, or only a Trace line), a gated speak's words or a note's for_user as "Shiori's answer". A note's
    * own text is for Koe, never shown: false. @param {Wake} w @param {boolean} silent never aloud
    * @param {string} [scope] the conversation its words go into; the open one if not given @returns {Promise<boolean>}
    */
   async #present(w, silent, scope) {
     const i = w.call?.input ?? {};
-    const card = w.why === 'gated:show' ? checkCard(i.card, this.registry) : null;
-    const ask = w.why === 'gated:ask' ? checkAsk(i) : null;
-    const words = forUserText(w.forUser || (w.why === 'gated:speak' ? w.note : ''));
+    const ask = w.why === 'gated:ask' && !w.buttons ? checkAsk(i) : null;
+    const words = forUserText(w.forUser || (w.why === 'gated:speak' ? i.text : ''));
     const log = (/** @type {any} */ ev) => this.kokoro.log(ev, { scope });
-    // Kokoro's card or question, shown by annai: named by the model that wrote it.
-    if (card && !('error' in card)) await log({ type: 'out.show', actor: 'shiori', data: { id: newId('c'), card: card.card, by: w.by ?? null } });
-    else if (ask && !('error' in ask)) await log({ type: 'out.ask', actor: 'shiori', data: { id: newId('c'), question: ask.question, options: ask.options, by: w.by ?? null } });
-    else if (card || ask) {
+    // Kokoro's question, shown by annai: named by the model that wrote it.
+    if (ask && !('error' in ask)) await log({ type: 'out.ask', actor: 'shiori', data: { id: newId('c'), question: ask.question, options: ask.options, by: w.by ?? null } });
+    else if (ask) {
       // Too broken to show: its words instead, as long as a card's text at most; with none, only the Trace has it.
-      const said = card ? [i.card?.title, i.card?.text].filter((x) => typeof x === 'string' && x.trim()).join(': ')
-        : typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
+      const said = typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
       if (said) await this.kokoro.remind([{ watch: '', text: capped(said, CAPS.text), answer: true }], scope, { unsaid: true, silent });
-      else return this.#unshown(/* en */ `Kokoro's ${card ? 'card' : 'question'} wasn't shown: annai couldn't show it, and it had no words to give instead.`, scope).then(() => false);
+      else return this.#unshown(/* en */ "Kokoro's question wasn't shown: annai couldn't show it, and it had no words to give instead.", scope).then(() => false);
     } else if (words) await this.kokoro.remind([{ watch: '', text: capped(words, CAPS.text), answer: true }], scope, { unsaid: true, silent, aloud: !silent });
     else if (w.why === 'gated:speak') return this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope).then(() => false);
     else return false;
@@ -1728,7 +1764,7 @@ export class Halves {
   /**
    * Koe tells the user Kokoro couldn't check, once, in plain words; no card (plan decision 21). Only while
    * someone waits for Kokoro (Koe asked it, or waits): a check nobody waited for, one her words answered already among them (#lineTold), gets a card
-   * instead. Koe reads it, so it is annai's English. @param {Why} why @param {unknown} e
+   * instead, and so does one that failed with a card of hers up that no note has told of. Koe reads it, so it is annai's English. @param {Why} why @param {unknown} e
    */
   #kokoroFailed(why, e) {
     if (!this.#works()) return false;
@@ -1738,6 +1774,7 @@ export class Halves {
     const plain = whyWords(why, true);
     // Only resting models: why they rest is the failure before.
     if (rest || kind || !attempts.length) this.#why = rest ? `${rest.name}: ${rest.error}.` : kind && kind !== 'plugin' ? explainPlain(new ProviderError(/** @type {any} */ (kind), plain)) : plain;
+    if (this.#cards.length) return false; // her card is up and its word is asked at the turn's end: the failure gets her card, never "couldn't check" beside the answer
     if (!this.#failTold && (this.#asked || this.koe.waiting)) {
       this.#failTold = true;
       this.#asked = false;
@@ -1781,10 +1818,14 @@ export class Halves {
     }
     // It talked to the user itself (Koe down): a "Koe can't speak" wake that came meanwhile is answered already.
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
+    const card = !t.cut && this.#works() && this.#cards.length > 0; // one no note of hers came with, her turn failed or not; cut, nothing is asked
+    const asks = card && (this.voice?.on || this.koe.waiting); // in text a card says itself
+    if (!asks) this.#cards = [];
     if (!this.#works()) return;
-    let told = t.told;
+    let told = t.told || card;
+    if (asks) this.#note(CARD_ASK, 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
     // Not where she has told the user herself (voice off): her plain words are her own notes then.
-    if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
+    else if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
       told = true;
       this.#note(t.finalText, 'final-text', t.wakeId, t.by);
     } else if (!told && this.koe.waiting) {

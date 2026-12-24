@@ -1,6 +1,8 @@
 import { h, crumb, t, tc, asUser, messageOf } from '../dom.js';
 import { reminderParts } from './talk.js';
 import { storedTexts } from '../../core/agent/log.js';
+import { annais } from '../../core/agent/loop.js';
+import { talks } from '../../core/scopes.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -15,6 +17,32 @@ import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
 const CARDS = ['out.show', 'out.speak', 'reminder'];
+/** What else it reads, to know how long her cards stand: the user's lines and the wakes. */
+const ENDS = ['msg.user', 'heard', 'wake'];
+
+/**
+ * @typedef {{ cards: any[], shown: any[] }} Latest  cards: her last turn's, which her words go under (with voice on she says a word about them once they are
+ *   up); shown: the entries drawn, her words last once she has said something since the newest of the cards
+ */
+/** @type {Latest} */
+const NOTHING = { cards: [], shown: [] };
+
+/**
+ * What Driving shows, after one more entry. Her cards stand, her latest words under them, until a newer card, a reminder, a wake annai started by itself, or a line of the
+ * user's once she has said something since: a line spoken as the card comes ends nothing. One rule for the screen as it listens and as it is opened.
+ * @param {Latest} was @param {any} e @returns {Latest}
+ */
+function after(was, e) {
+  if (e.type === 'out.show') {
+    const cards = e.data?.wake && e.data.wake === was.cards[0]?.data?.wake ? [...was.cards, e] : [e];
+    return { cards, shown: cards };
+  }
+  if (e.type === 'out.speak') return { cards: was.cards, shown: [...was.cards, e] };
+  if (e.type === 'reminder') return { cards: [], shown: [e] };
+  // A turn's own first wake, and Kokoro's: Koe's of the same thing is written once she is free, which may be after the card it brought.
+  const ends = e.type === 'wake' ? !e.data?.meanwhile && e.data?.half !== 'koe' && annais((e.data?.reasons ?? []).map((/** @type {any} */ r) => r.kind)) : talks(e) && was.shown.at(-1)?.type === 'out.speak';
+  return ends ? { ...was, cards: [] } : was; // what is on the screen stays until the next thing of hers
+}
 
 /** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words. @param {boolean} speaks @param {{ name: string } | undefined} next */
 const quickAsks = (speaks, next) => [
@@ -174,26 +202,52 @@ export async function renderDrive(ctx) {
       }, p.name))]));
   };
   draw();
-  // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the newest by its place in the log
-  // is shown, whichever drawing ends first. While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left.
+  // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the entries are taken in their order in the log,
+  // the newest drawing kept, whichever ends first. While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left.
   let drawing = true;
-  let at = -1; // the log's seq of the card shown, or being drawn
-  const show = async (/** @type {any} */ e) => {
-    if (e.seq <= at) return;
+  let held = NOTHING;
+  let at = -1; // the log's seq of the newest entry taken
+  let draws = 0;
+  /** What came while the log was read, to take after it; null: read. @type {any[] | null} */
+  let early = [];
+  /** An entry's drawing, kept while it is on the screen: her words landing leave the card as it is (its photo doesn't blank, and a tap on its button isn't lost). @type {Map<number, Promise<HTMLElement>>} */
+  const nodes = new Map();
+  const drawLatest = async () => {
+    const mine = ++draws;
+    const { shown } = held;
+    for (const seq of nodes.keys()) if (!shown.some((e) => e.seq === seq)) nodes.delete(seq);
+    const drawn = await Promise.all(shown.map((e) => nodes.get(e.seq) ?? /** @type {Promise<HTMLElement>} */ (nodes.set(e.seq, eventCard(ctx, e)).get(e.seq))));
+    if (mine !== draws) return;
+    for (const el of [...latest.children]) if (!drawn.includes(/** @type {HTMLElement} */ (el))) el.remove();
+    for (const [i, el] of drawn.entries()) if (latest.children[i] !== el) latest.insertBefore(el, latest.children[i] ?? null);
+  };
+  /** @param {any} e @returns {boolean} whether what is shown changed */
+  const take = (e) => {
+    if (e.seq <= at) return false;
     at = e.seq;
-    const card = await eventCard(ctx, e);
-    if (at === e.seq) latest.replaceChildren(card);
+    const was = held.shown;
+    held = after(held, e);
+    return held.shown !== was;
   };
   const offEvents = ctx.agent.on('event', (/** @type {any} */ e) => {
     if (!drawing && !strip.isConnected) {
       offEvents();
       return;
     }
-    if (e.scope === id && CARDS.includes(e.type)) show(e);
+    if (e.scope !== id || !(CARDS.includes(e.type) || ENDS.includes(e.type))) return;
+    if (early) early.push(e);
+    else if (take(e)) drawLatest();
   });
   try {
-    const [last] = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: CARDS, reverse: true, limit: 1 }));
-    if (last) await show(last);
+    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o }));
+    const [last] = await newest({ types: CARDS, limit: 1 });
+    // What stood before it: past 20 entries (a drive's radio, let pass, between a card and her word) her words show alone.
+    const before = last ? await newest({ types: [...CARDS, ...ENDS], before: last.seq, limit: 20 }) : [];
+    // And what came after it: a line or a wake that ends it, and a card written while the log was read.
+    const since = last ? await newest({ types: [...CARDS, ...ENDS], after: last.seq }) : [];
+    for (const e of [...before.reverse(), ...(last ? [last] : []), ...since.reverse(), ...early]) take(e);
+    early = null;
+    await drawLatest();
   } catch (e) {
     offEvents(); // no screen: the shell draws the error
     throw e;

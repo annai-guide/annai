@@ -22,15 +22,17 @@ export const theirs = (text) => escapeTags(text).replace(/^(\s*)\[/gm, '$1\\[');
 export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 /**
- * A note from Kokoro as Koe reads it, in the one marker Koe trusts, with her words for the user (tell_koe's for_user) when its text only points
+ * A note's text with Kokoro's words for the user (tell_koe's for_user) when it only points
  * at them, as Koe sees them nowhere else: it names for_user, or is under half their length. In 2026-11-10's runs a pointer was at most 27% of
  * it and a note holding the answer at least 36%; the cut is half, not between the two, as a pointer missed leaves Koe nothing while one copy
- * too many is one line, and five pointers are too few to trust 27% as their limit.
- * @param {string} text @param {string} nonce @param {{ forUser?: string }} [o]
+ * too many is one line, and five pointers are too few to trust 27% as their limit. A text that holds them gets no second copy: a live Koe's
+ * note with a card passes here twice (Halves' deliver, then wrapNote). @param {string} text @param {string} [forUser]
  */
-export function wrapNote(text, nonce, { forUser = '' } = {}) {
-  const points = forUser && (/for_user/i.test(text) || text.length * 2 < forUser.length);
-  /* en */ return `<from_kokoro id="${nonce}">${escapeTags(points ? `${text}\nfor_user: ${forUser}` : text)}</from_kokoro>`;
+/* en */ export const noteText = (text, forUser = '') => (forUser && !text.includes(forUser) && (/for_user/i.test(text) || text.length * 2 < forUser.length) ? `${text}\nfor_user: ${forUser}` : text);
+
+/** A note from Kokoro as Koe reads it, in the one marker Koe trusts; up: annai's line that a card of hers is on the screen (Halves' cardUp). @param {string} text @param {string} nonce @param {{ forUser?: string, up?: string }} [o] */
+export function wrapNote(text, nonce, { forUser, up } = {}) {
+  return `<from_kokoro id="${nonce}">${escapeTags(`${noteText(text, forUser)}${up ? `\n${up}` : ''}`)}</from_kokoro>`;
 }
 
 /** Koe's session nonce, fresh each time annai starts. */
@@ -44,18 +46,31 @@ export function asksOrNotes(text) {
 }
 
 /**
- * A card in a line: its title and text, else what it holds, cut; and its place as show takes it (a name, an address, lat and lng) after the cut, so the card the
- * user sees keeps its place (Open in Maps) where the other half reads the card to pass it on. @param {any} card @param {number} [max]
+ * A card in a line, for the other half: its title and text, else what it holds, cut; then, after the cut and whole, what can be tapped or seen besides: its
+ * choices, its links as show takes them, a booking's and a photo's path, and its place as show takes it (a name, an address, lat and lng). Each is JSON under
+ * its label, so a comma or a new line inside one stays inside it, and is left out of what a card with no words holds. A half that reads a card without its
+ * buttons passes it on without them: it made up choices of its own, and given a link's label alone it made up the address. @param {any} card @param {number} [max]
  */
 export function cardText(card, max = 300) {
   const c = card && typeof card === 'object' ? card : {};
   const words = [c.title, c.text].filter((x) => typeof x === 'string' && x.trim()).join(': ');
+  const said = (/** @type {unknown} */ x) => typeof x === 'string' && x.trim() !== '';
+  const choices = Array.isArray(c.choice) ? c.choice.filter(said) : [];
+  const links = Array.isArray(c.links) ? c.links.filter((l) => said(l?.url)).map(({ label, url }) => ({ label, url })) : [];
   const p = c.place;
   const place = p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim()
     ? { name: p.name, ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address } : {}), ...(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : {}) } : null;
-  const out = words || JSON.stringify(place ? { ...c, place: undefined } : c);
-  const text = out.length > max ? `${out.slice(0, max)}…` : out;
-  /* en */ return place ? `${text === '{}' ? '' : `${text} `}(place: ${JSON.stringify(place)})` : text;
+  // Named after the cut: the card's field, its label and what it holds.
+  const named = /** @type {[string, string, unknown][]} */ ([
+    ['choice', 'choices', choices.length && choices],
+    ['links', 'links', links.length && links],
+    ['booking', 'booking', said(c.booking) && c.booking],
+    ['image', 'photo', said(c.image) && c.image],
+    ['place', 'place', place],
+  ]).filter(([, , v]) => v);
+  const held = words || JSON.stringify(named.length ? { ...c, ...Object.fromEntries(named.map(([field]) => [field, undefined])) } : c);
+  const cut = held.length > max ? `${held.slice(0, max)}…` : held;
+  /* en */ return [cut === '{}' && named.length ? '' : cut, ...named.map(([, label, v]) => `(${label}: ${JSON.stringify(v)})`)].filter(Boolean).join(' ');
 }
 
 /** Where the user's own lines are in the log, typed or heard, with the words written down for a heard line later: conversationLines makes them lines. */
