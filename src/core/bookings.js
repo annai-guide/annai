@@ -12,9 +12,9 @@ import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
 
 /**
  * What Shiori is told to do with a booking she reads (a hand-over, a photo from the camera button, and files added on the trip screen). The sentence on photos:
- * a date washed out by a fold was marked in 1 of 22 runs without it (wrong in 20, as fact), in 4 of 5 with it (Gemini 3.5 Flash-Lite, 2026-12-24).
+ * a date washed out by a fold was marked in 1 of 22 runs without it (wrong in 20, as fact), in 2 of 2 with it, still read wrong (Gemini 3.5 Flash-Lite, 2026-12-24).
  */
-/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. In a photo, name in unsure every date, time, name or code that could be read another way, and give no value for one you can't read. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each.";
+/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. In a photo, name in unsure every date, time, name or code that could be read another way. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each.";
 
 /** A booking's own fields, besides those in its `fields` object, that `unsure` may name. */
 export const TOP = ['title', 'start', 'end', 'place', 'confirmation', 'cost'];
