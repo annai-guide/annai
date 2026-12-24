@@ -1945,12 +1945,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went.
 - **Revisit when:** the next build on the pack: run the pack's own query at a city centre and a built-up corridor, then a smaller radius or a split by kind, from the measurement.
 
-### A refused voice sample is asked again in other formats, the same request for a voice that only sends uncompressed audio
-- **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; a refused sample or sentence of a HeyGen or Gemini voice through OpenRouter makes three identical requests (the format retry asks MP3 then WAV, and both are asked as uncompressed audio for these voices) before the next voice speaks.
-- **Why:** the retry (src/core/voice/voice.js `#clip`) retries any 400 in other formats; it was written before voices that take one format. Found by voice-id-next's unit review (2026-11-20); it spends requests, not correctness.
-- **Revisit when:** the next build on voices: retry only a refusal about the format, or not at all for a voice that asks one format.
-
 ### The pack treats Wikimedia's "too many requests" as the site being down
 - **Kind:** deferred.
 - **What the traveller sees:** rarely: if Wikipedia or Wikivoyage answers the pack's download with 429, the parts it was fetching are counted as failed and wait for the next download, instead of the download waiting and going on.

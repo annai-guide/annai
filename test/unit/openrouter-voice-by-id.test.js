@@ -7,6 +7,8 @@ import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js
 import { updateAppSettings } from '../../src/core/settings.js';
 import { REQUEST_MS } from '../../src/core/llm/uploads.js';
 import { speechProblem } from '../../src/ui/speech-check.js';
+import { Voice } from '../../src/core/voice/voice.js';
+import { fakePlatform } from './voice-fakes.js';
 import { hostKit } from './package-kit.js';
 import { useClock } from './clock.js';
 import { SPEECH_LIST, KATKAT, PCM_TYPE, refusal, recordedType } from '../fakes/openrouter-speech.js';
@@ -218,6 +220,15 @@ test("An id the list doesn't have, and a model its list names no voice for (Byte
   assert.equal(or.said.at(-1).voice, KATKAT);
   assert.deepEqual([r.e.kind, r.e.status], ['bad-request', 400]);
   assert.equal(r.words, `The provider didn't accept the request: "Provider rejected the request: speaker ${KATKAT} not found in speaker_map, speaker_audio, or meg…".`, 'cut at 120, the voice named whole');
+});
+
+test("A refused sample of a voice that sends only uncompressed audio is one request, never the same one again: OpenRouter's voices offer one format, so there is no other to ask for", async () => {
+  const or = openRouter({ list: 'offline' });
+  const o = await added(or);
+  o.k.registry.add('voice-browser', 'voice-platform', fakePlatform({ plays: ['webm', 'ogg', 'mp4', 'aac', 'mp3', 'flac', 'wav'] }));
+  const voice = new Voice({ llm: o.llm, ws: o.k.ws, registry: o.k.registry, locale: 'en' });
+  await assert.rejects(voice.sample(await o.byId('heygen/heygen-voice-1'), 'Hi.'), { kind: 'bad-request' });
+  assert.deepEqual(or.said.map((b) => [b.model, b.voice, b.response_format]), [['heygen/heygen-voice-1', KATKAT, 'pcm']]);
 });
 
 test('ByteDance\'s voice speaks with "voice": null in its Extra request fields, as the README and its page say: saved by its page, it stays on the page and its request carries no voice; on the provider page, it does so for every voice of the ability', async () => {
