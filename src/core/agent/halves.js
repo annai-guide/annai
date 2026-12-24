@@ -430,7 +430,7 @@ export class Halves {
       changed: () => this.#liveChanged(),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
-      asked: () => this.#asked && this.kokoro.busy, ws: c.ws,
+      asked: () => this.#asked && this.kokoro.busy, looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
@@ -1438,7 +1438,7 @@ export class Halves {
     const again = this.#stopped.on && this.#stopped.noted; // a second Stop while the first's note stands writes no second one (the sign's Stop stays up until her last write ends)
     if (!again) this.#stopped = { on: true, seq: Infinity, noted: false }; // a second Stop keeps the first's own object: the refusal of its note clears that one (no copy to miss)
     this.#stopHeld = true;
-    this.#cue = this.#owed = this.#asked = false; // what was heard before it wakes Kokoro no more, answered or not, and nobody waits for him
+    this.#cue = this.#owed = false; // what was heard before it wakes Kokoro no more, answered or not
     this.#cards = []; // a Stop means quiet: her card stands, and no note says a thing of it, the stopped one neither
     // Still gathering (GATHER): its turn never starts, and a waiting Koe hears so. What it gathered, Koe's question too, is written with a
     // quiet "stopped" (interrupt), so reopening takes nothing up; then Koe's notes left, and wakes queued while a conversation opened (or housekeeping ran)
@@ -1818,8 +1818,6 @@ export class Halves {
     }
     // It talked to the user itself (Koe down): a "Koe can't speak" wake that came meanwhile is answered already.
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
-    // His turn is over, told or not: unless a question of Koe's still waits for him, nobody does (a line typed later would be told that he still looks). With voice off the mark stays: it keeps Koe from waiting for a note (gate).
-    if (!this.#direct() && !this.kokoro.queued((w) => w.kind === 'note' && w.from === 'koe')) this.#asked = false;
     const card = !t.cut && this.#works() && this.#cards.length > 0; // one no note of hers came with, her turn failed or not; cut, nothing is asked
     const asks = card && (this.voice?.on || this.koe.waiting); // in text a card says itself
     if (!asks) this.#cards = [];

@@ -41,11 +41,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ koe: import('../agent/loop.js').Agent, llm: any, voice: import('../voice/voice.js').Voice | null, store: import('../types.js').Store,
  *   nonce: string, model: () => string | null, setup: (goes?: () => Set<string | number>) => Promise<{ instructions: string, context: string, languages?: import('../llm/contract.js').Languages, known?: import('../languages.js').LanguageSettings }>, visible: () => boolean,
  *   release: () => void, notice: (n: import('../agent/loop.js').Notice) => void, told: (state: 'live-open' | 'live-closed') => void,
- *   dropped: (cut: boolean) => void, changed: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: () => boolean, secondMs?: number,
+ *   dropped: (cut: boolean) => void, changed: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: () => boolean, looks: () => boolean, secondMs?: number,
  *   unsaid: (notes: Wake[]) => void, owed: (notes: Wake[]) => void, left?: (notes: Wake[], here?: boolean) => void, spoke?: () => void, ws?: import('../workspace.js').Workspace,
  *   held?: () => Promise<void> | null, voiceOut?: () => Promise<void> | null, saying?: (words: string) => void, noisy?: (heard: string) => void,
  *   heard?: (line: { id: string, text: string, at: number, her: boolean }) => void, speech?: (on: boolean, line?: { id: string, at: number, her: boolean }) => void }} LiveHost
- *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Kokoro works on Koe's question; unsaid: Kokoro's notes for the user Koe never
+ *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Kokoro works on Koe's question; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
  *   passed on, asked once more; owed: those a session closed on before Koe passed them on, to hand on; left: those a switch to another
  *   conversation leaves, shown there, and those a tap or a sound cut her off in (here), shown silently, as the conversation still open's; spoke: the user's spoken turn ended; ws: where this device keeps that the talk-over card was shown;
  *   held: Start fresh runs, until it settles: a session opens only after it, from the fresh start; voiceOut: annai's other voice is saying something, until it settles
@@ -1120,7 +1120,7 @@ export class LiveKoe {
 
   /** Lines of theirs go in as one text, their photos first; before them, once, that Kokoro still looks (LOOKS): he works on what she asked him. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
   #line(lines, cut) {
-    const looks = this.#looksTold !== this.#s && this.c.asked() ? [LOOKS] : [];
+    const looks = this.#looksTold !== this.#s && this.c.looks() ? [LOOKS] : [];
     if (looks.length) this.#looksTold = this.#s;
     for (const n of lines) {
       n.s = this.#s;
@@ -1604,7 +1604,8 @@ export class LiveKoe {
       if (!this.#calls.some((c) => c.s === this.#s)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
     }
     if (e.type === 'heard') {
-      if (this.#due?.text === null) this.#wait(); // the 8 s run from when she heard them: on a slow link that is long after their last word
+      // The 8 s run from when she heard them, on a slow link long after their last word, and nothing of theirs is on its way up then: a step that found it so before is over.
+      if (this.#due?.text === null) { this.#due.behind = false; this.#wait(); }
       const now = (this.#hear ??= hearing());
       // A turn that waits was never sent: what is written meanwhile is of the last one that was (a question's words, come late).
       const h = (now.waits && this.#notes.findLast((n) => n.hear && this.#has(n))?.hear) || now;

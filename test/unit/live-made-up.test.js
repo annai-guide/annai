@@ -249,6 +249,21 @@ test('she answers a typed line with a made-up note and Kokoro then ends with not
   }
 });
 
+// Her question stays open when Kokoro's turn ends telling nobody: a made-up note answering a line typed then is none all the same (real Gemini 3.8 Live, 2026-12-23: "There is no hike scheduled for today.", with a hike that day).
+test('Kokoro has ended on her question telling nobody, a line is typed and she answers it with a made-up note: nothing of it is said, shown or kept', async () => {
+  const { k, release, bubble } = await kit([ASKS, MADE_UP, NOT_LOOKED], NOTHING);
+  try {
+    await working(k);
+    release();
+    await until(() => !k.agent.kokoro.busy, 10_000);
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1);
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
 test('her made-up note is still open as Kokoro ends and the 8-second rule runs out (its sound is long): she is asked again then, and her answer is told', async () => {
   const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, audio: tone(8) }, NOT_LOOKED], { pace: 1, ...NOTHING });
   try {

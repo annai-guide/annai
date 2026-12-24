@@ -535,6 +535,22 @@ test("voice off, Kokoro's turn on a typed line ends telling nobody before Koe wa
   assert.deepEqual(await results(k, 'koe', 'wait'), ['Kokoro tells the user itself.']);
 });
 
+test("voice off, Undo's Stop falls after Koe passed the line on and before her wait: the wait ends at once all the same, so Undo doesn't sit it out", async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let go = () => {};
+  const gate = new Promise((r) => { go = () => r(undefined); });
+  let asks = 0;
+  const k = await slowKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [goesOn(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Is Nepenthe open?' }]), goesOn(['wait', { seconds: 30 }]), sleep] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++asks === 2) await gate; } });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => asks === 2, 5000);
+  k.agent.stopKokoro();
+  go();
+  await idleAtOnce(k);
+  assert.deepEqual(await results(k, 'koe', 'wait'), ['Kokoro tells the user itself.']);
+});
+
 test("voice off, after a reminder's turn, a line Koe passes on before Kokoro's turn has begun: its wait ends on it as for any typed line", async (t) => {
   useClock(t);
   // A fast Koe here: its tell_kokoro and wait run before Kokoro's turn starts, so the turn that counts is not the reminder's before it.

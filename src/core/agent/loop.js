@@ -587,9 +587,9 @@ export class Agent {
   /**
    * What the running turn did (Half.ended). until: when the window after she spoke ends (#say sets it from her last sound; a line heard in that window
    * carries it in, Wake.window), else 0: no later turn's wait runs on to it (#listenFor). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
-   * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer).
+   * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer). toldAt: how many of its wakes it had taken as it last told the other half (untold).
    */
-  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]) };
+  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0 };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
   #userStop = false;
   /** The user's stops so far (stop(), interrupt()): a microphone open asked before one opens nothing (#openEar). */
@@ -1537,8 +1537,8 @@ export class Agent {
     return out;
   }
 
-  /** Whether a wake that `which` picks is queued, no turn having taken it yet. @param {(w: Wake) => boolean} which */
-  queued(which) { return this.#queue.some(which); }
+  /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
+  get untold() { return this.#queue.some((w) => w.kind === 'note') || (this.#turning && this.#facts.kinds.lastIndexOf('note') >= this.#facts.toldAt); }
 
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
@@ -2681,7 +2681,7 @@ export class Agent {
       await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind) };
+      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
@@ -3645,6 +3645,7 @@ export class Agent {
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;
+    else if (c.name === 'tell_koe' || gated?.told) this.#facts.toldAt = this.#facts.kinds.length;
     /** @type {{ hash?: string, bytes?: Uint8Array, type: string }[]} */
     const blobs = [];
     const media = async (/** @type {any} */ m) => {

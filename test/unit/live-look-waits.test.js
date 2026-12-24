@@ -788,6 +788,46 @@ test("a question of hers asked during Kokoro's last call is still looked for whe
   }
 });
 
+// He can tell her and work on in the same turn (149 of 204 turns in the test talks had another model call after it): from then a line goes in as it is, until she passes him another question, which that turn can take up.
+test('once Kokoro has told her, a line goes in as it is though his turn goes on, until a question she passes on after that joins it', async () => {
+  /** @type {((v?: unknown) => void)[]} */
+  const calls = [];
+  const tellsHer = { toolCalls: TELLS_HER.toolCalls.slice(0, 1) };
+  const goesOn = { toolCalls: [{ name: 'recall', input: { query: 'ferry' } }] };
+  const again = { said: 'Let me ask.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: 'Is the ferry running?' } }, endAt: 200 };
+  const k = await liveKit([HANDS_ON, { said: ANSWER, audio: tone(0.2) }, { said: 'You are welcome.', audio: tone(0.2) }, again, { said: 'Not yet.', audio: tone(0.2) }], { koe: { type: [asleep] }, agent: { secondMs: 1000 },
+    hold: async () => { await new Promise((r) => { calls.push(r); }); }, kokoro: [[tellsHer, goesOn, asleep]] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => calls.length === 1, 10_000);
+    await idleAtRest(k);
+    calls[0]();
+    await soon(async () => (await words(k)).length === 2, 10_000);
+    await until(() => calls.length === 2, 10_000);
+    await idleAtRest(k);
+    await types(k, 'Thanks.');
+    await types(k, 'And the ferry?'); // passed on: it joins the turn at its next step
+    calls[1]();
+    await until(() => calls.length === 3, 10_000);
+    await types(k, 'Any news?');
+    assert.deepEqual(textsIn(k).filter((t) => t.includes('[typed]')).slice(1), ['[typed] Thanks.', '[typed] And the ferry?', `${STILL}\n[typed] Any news?`]);
+  } finally {
+    for (const go of calls) go();
+    await k.done();
+  }
+});
+
+test('another conversation is opened while Kokoro still gathers her question: a line typed there goes in as it is', () => handedOn(
+  [{ said: 'Good morning.', audio: tone(0.2) }],
+  async (k) => {
+    await k.agent.open(null);
+    await k.agent.send('Good morning.');
+    await soon(async () => textsIn(k).some((t) => t.includes('Good morning.')), 10_000);
+    assert.equal(textsIn(k).at(-1), '[typed] Good morning.');
+  },
+));
+
 // Words still being said as the page goes away, begun while she looked something up, are in no list yet: they get the card too (second review, sa F2).
 test('the page goes out of view while they still speak during her look-up: it gets the card', () => looking([LOOKS, { ...FOUND, delayMs: 6000 }], async (k) => {
   k.platform.mic.feed(cat(quiet(0.3), hum(1.2)), RATE);
