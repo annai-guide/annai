@@ -4138,10 +4138,7 @@ export class Agent {
       this.#streaming = ev.id;
       // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait: its next event after that ends begins it, else its call (#say); after a tap (#cut) never (#unsaid).
       if (this.#cut || this.voice.speaker.speaking) return;
-      u = this.voice.speaker.begin({ reply: wakeId });
-      this.#utterances.set(ev.id, u);
-      this.#closeEar('speaking'); // half-duplex (spec §10.4)
-      this.#setState('speaking');
+      this.#utterances.set(ev.id, (u = this.#begin(wakeId)));
     }
     if (ev.type === 'tool_input') {
       const text = parsePartialJSON(ev.partial)?.text;
@@ -4149,6 +4146,18 @@ export class Agent {
     } else {
       u.end(String(ev.input?.text ?? ''));
     }
+  }
+
+  /**
+   * Her words begin (a speak's, her question's): the microphone closes, a tap's still opening too, and none opens by itself until they end (half-duplex,
+   * spec §10.4: #openEarNow). @param {string} reply the reply they are part of (Speaker.begin)
+   */
+  #begin(reply) {
+    const u = /** @type {import('../voice/voice.js').Voice} */ (this.voice).speaker.begin({ reply });
+    this.#tapping = null;
+    this.#closeEar('speaking');
+    this.#setState('speaking');
+    return u;
   }
 
   /**
@@ -4192,14 +4201,10 @@ export class Agent {
     let u = this.#utterances.get(call.id);
     this.#utterances.delete(call.id);
     if (!u) {
-      u = voice.speaker.begin({ reply: call.wake });
+      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays.
+      u = this.#cut ? voice.speaker.begin({ reply: call.wake }) : this.#begin(call.wake);
       if (this.#cut) u.stop();
-    }
-    // While her words are said the microphone closes; one open after they ended (a tap's, or an earlier call's listening) stays.
-    if (!u.stopped && voice.speaker.speaking) {
-      this.#closeEar('speaking');
-      this.#setState('speaking');
-    }
+    } else if (!u.stopped && voice.speaker.speaking) this.#setState('speaking'); // an earlier call's work may have taken the dock
     u.end(text);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4246,10 +4251,7 @@ export class Agent {
    * @param {string} question @param {any} call
    */
   async #askAloud(question, call) {
-    const voice = /** @type {import('../voice/voice.js').Voice} */ (this.voice);
-    const u = voice.speaker.begin({ reply: call.wake });
-    this.#closeEar('speaking');
-    this.#setState('speaking');
+    const u = this.#begin(call.wake);
     u.end(question);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4416,6 +4418,9 @@ export class Agent {
     const moved = () => owner !== 'tap' && (this.#opens || scope !== (this.#target ?? ME));
     if (moved()) return /* en */ 'another conversation is opening.';
     const how = await voice.howToListen(this.#half.role);
+    // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
+    // stopped them.
+    if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
     if (!voice.on) return /* en */ 'voice mode is off.';
     if (moved()) return /* en */ 'another conversation is opening.';
     if (gone()) return /* en */ 'Listening stopped.';

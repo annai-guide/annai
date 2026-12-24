@@ -316,10 +316,11 @@ test("the user's Stop while her reply still streams in, during her first sentenc
 
 test('a speak whose call never ran, cut before it began (a Stop while an earlier call of the reply waits): what was said as it streamed is written once, cut, named by the model that answered (spec §10.4)', async (t) => {
   useClock(t);
-  const k = await agentKit([[{ stream: true, pieceMs: 100, toolCalls: [{ name: 'wait', input: { seconds: 30 } }, { name: 'speak', input: { text: LONG } }] }]], { voice: {} });
+  const k = await agentKit([[{ stream: true, pieceMs: 100, toolCalls: [{ name: 'wait', input: { seconds: 30 } }, { name: 'speak', input: { text: LONG } }] }]], { voice: { playMs: 200 } });
   k.agent.send('Hi');
-  await until(() => plays(k).length > 0 && k.agent.state.name !== 'speaking');
-  await until(() => k.agent.state.name === 'listening' || k.agent.state.name === 'waiting');
+  await until(() => plays(k).length === 3); // her last sentence plays as the wait's call runs
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['wait']);
   k.agent.interrupt();
   await idleAtOnce(k);
   assert.deepEqual((await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.'], 'the call never ran');
@@ -2484,15 +2485,27 @@ test("her speech streams and ends 3 s before her speak's call runs, then her wai
   assert.equal(dockAndMic(k), 'sleeping mic=closed', '20 s after her last words it closed, not 20 s after her call ran');
 });
 
-test("her speak's call runs while her streamed words still play (a wait before it in the same reply): the dock says Speaking, not Thinking", async (t) => {
+test("her speak's call runs while her streamed words still play, after a tap's line cut as they began took the dock to her work: the dock says Speaking again, not Thinking", async (t) => {
   useClock(t);
-  const k = await agentKit([[{ stream: true, toolCalls: [{ name: 'wait', input: { seconds: 1 } }, { name: 'speak', input: { text: 'Where to?' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 3000 } });
+  const c = heldCall(1);
+  const k = await agentKit([[speakStep('Where to? The coast is clear today.', { pieceMs: 20 }), sleep]], { voice: { speechIn: ['m-hear'], hears: ['find me gas'], playMs: 3000 }, hold: c.hold });
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (/** @type {any} */ s) => states.push(s.name));
+  /** @type {string[]} */
+  const atCall = [];
+  k.agent.on('event', (e) => { if (e.type === 'tool.call' && e.data.name === 'speak') atCall.push(k.agent.state.name); });
   k.agent.send('Plan the day');
-  await until(() => k.voice.speaker.speaking, 20_000);
-  const t0 = Date.now();
-  await atS(k, t0, 1.5); // the wait's 1 s has ended and her call has run; her words (3 s) still play
+  await until(() => c.calls === 1);
+  k.agent.tap();
+  await opened(k);
+  await midLine(k); // a line under way: her words' beginning cuts it, and it joins her turn
+  c.release();
+  await until(() => atCall.length > 0, 20_000);
+  assert.deepEqual(atCall, ['thinking'], 'the line took the dock');
+  await atS(k, Date.now(), 1);
   assert.equal(k.voice.speaker.speaking, true, 'her words still play');
-  assert.match(dockAndMic(k), /^speaking/, 'the dock says Speaking while her words play');
+  assert.equal(dockAndMic(k), 'speaking mic=closed', 'the dock says Speaking while her words play');
 });
 
 test("her wait(30) answered 2 s in leaves its microphone open; her next speak in the same reply (not the first, so not streamed) closes it as it runs, and it stays closed while her words play", async (t) => {
@@ -2572,6 +2585,124 @@ function gateHow(k) {
   k.voice.howToListen = async (/** @type {any[]} */ ...a) => { g.reached++; await gate; return how(...a); };
   return g;
 }
+
+// Half-duplex (spec §10.4): no microphone opens while her streamed words play, whoever asked for it (#openEarNow); it opens as they end. In these her reply has its wait before its speak,
+// so her words play (30 s here) while the wait's call runs.
+const waitFirst = (/** @type {number} */ seconds) => ({ stream: true, toolCalls: [{ name: 'wait', input: { seconds } }, { name: 'speak', input: { text: 'Where to?' } }] });
+/** Whether she was speaking at each opening of the microphone, in order. @param {any} k @returns {boolean[]} */
+const overHer = (k) => {
+  /** @type {boolean[]} */
+  const at = [];
+  const open = k.platform.mic.open;
+  k.platform.mic.open = (/** @type {any} */ o) => { at.push(k.voice.speaker.speaking); return open(o); };
+  return at;
+};
+/** Her words play and her wait's call has run into them. @param {any} k @returns {Promise<number>} when */
+const waitsUnderWords = async (k) => {
+  await until(() => k.voice.speaker.speaking, 20_000);
+  const t0 = Date.now();
+  await atS(k, t0, 5);
+  assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['wait'], "her wait's call runs");
+  assert.equal(dockAndMic(k), 'speaking mic=closed', 'her words play, and no microphone is open under them');
+  return t0;
+};
+
+test("a wait before her speak in one reply: no microphone opens over her streamed words; it opens as they end, with the wait's whole time, and what is said then answers it (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[waitFirst(5), sleep]], { voice: { speechIn: ['m-hear'], hears: ['to the coast'], playMs: 300 } });
+  const over = overHer(k);
+  k.agent.send('Plan the day');
+  await waitsUnderWords(k);
+  const t0 = await opened(k);
+  assert.deepEqual(over, [false], 'it opened once her words had ended');
+  await atS(k, t0, 4);
+  assert.equal(dockAndMic(k), 'listening mic=open', "the wait's 5 s count from when it can hear, not from under her words");
+  await hear(k, 'where-eat');
+  await until(() => k.voice.speaker.speaking === false && k.transcribed.length > 0, 20_000);
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual((await results(k, 'wait')).map((/** @type {any} */ e) => e.data.content), ['The user said:']);
+  assert.deepEqual(plays(k), ['Where to?'], 'her words are said once');
+});
+
+test("a tap over her words while her wait's microphone waits for them to end: they stop and it opens at once, for the tap's 8 s (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[waitFirst(5), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 300 } });
+  const over = overHer(k);
+  k.agent.send('Plan the day');
+  await waitsUnderWords(k);
+  const t0 = Date.now();
+  assert.equal(k.agent.tap(), 'cut');
+  await atS(k, t0, 1);
+  assert.equal(dockAndMic(k), 'listening mic=open');
+  await atS(k, t0, 7);
+  assert.equal(dockAndMic(k), 'listening mic=open', "past the wait's 5 s: the microphone is the tap's");
+  assert.deepEqual([over, mics(k)], [[false], ['mic open']], 'one microphone, opened with her words stopped');
+});
+
+test('a tap whose microphone still reads how to listen as her words begin: it is let go, as one further on in opening is, and her own opens as they end (spec §10.4)', async (t) => {
+  useClock(t);
+  const c = heldCall(1);
+  const k = await agentKit([[speakStep('Where to?'), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 300 }, hold: c.hold });
+  const over = overHer(k);
+  const g = gateHow(k);
+  k.agent.send('Plan the day');
+  await until(() => c.calls === 1);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => g.reached === 1);
+  c.release();
+  await until(() => k.voice.speaker.speaking, 20_000);
+  const t0 = Date.now();
+  g.release();
+  await atS(k, t0, 20);
+  assert.equal(dockAndMic(k), 'speaking mic=closed', 'her words play: no microphone under them');
+  assert.equal(k.agent.tapOpening, false);
+  await opened(k);
+  assert.deepEqual(over, [false], 'her listening opened it, once they had ended');
+});
+
+test("her words that never end (a voice stuck) before her wait's microphone: none opens over them, and a tap stops them and listens at once (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[waitFirst(5), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 100_000_000 } });
+  const over = overHer(k);
+  k.agent.send('Plan the day');
+  const t0 = await waitsUnderWords(k);
+  await atS(k, t0, 600);
+  assert.equal(dockAndMic(k), 'speaking mic=closed', 'ten minutes on');
+  const t1 = Date.now();
+  assert.equal(k.agent.tap(), 'cut');
+  await atS(k, t1, 1);
+  assert.equal(dockAndMic(k), 'listening mic=open');
+  assert.deepEqual(over, [false]);
+});
+
+for (const how of ['the Stop', 'another conversation opens']) {
+  test(`${how} over her words while her wait's microphone waits for them to end: none opens (spec §10.4)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[waitFirst(60), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 300 } });
+    const other = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Plan the day');
+    const t0 = await waitsUnderWords(k);
+    if (how === 'the Stop') k.agent.stop();
+    else await k.agent.open(other);
+    await idleAtOnce(k);
+    await atS(k, t0, 100);
+    assertStopOpenedNoMic(k, 0);
+    assertDockNotListening(k);
+  });
+}
+
+test("voice goes off over her words while her wait's microphone waits for them to end: none opens, and typing answers the wait (spec §10.4, §10.5)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[waitFirst(60), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 300 } });
+  k.agent.send('Plan the day');
+  await waitsUnderWords(k);
+  await k.voice.choose('off');
+  await until(() => k.agent.state.name === 'waiting', 20_000);
+  k.agent.send('To the coast');
+  await idleAtOnce(k, 60_000);
+  assert.equal(micOpens(k), 0);
+  assert.match((await results(k, 'wait'))[0].data.content, /The user wrote: "?To the coast/);
+});
 
 // The Stop opens nothing, whoever asked for the microphone: one count of the Stop (Agent#stops), read when an open is asked, lets every open asked before it go
 // (a tap's, the turn's own listening, the window after her line), and a tap after the Stop is its own.
