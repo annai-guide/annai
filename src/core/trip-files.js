@@ -1,4 +1,5 @@
-import { shortName, readNames } from './names.js';
+import { shortName, readNames, NAME_MAX } from './names.js';
+import { cut } from './web-search.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
 import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js';
@@ -15,7 +16,7 @@ import { timedOf } from './live/plan-watches.js';
  * @typedef {{ at: number | null, day: string | null }} When  at: the instant; day: "YYYY-MM-DD"
  * @typedef {{ kind: 'booking', bookingKind: string, path: string, title: string, at: number | null, day: string | null }
  *   | { kind: 'plan', path: string, title: string, at: number | null, day: string | null } | { kind: 'photo' } | { kind: 'waiting' } | { kind: 'nothing' }} Became
- * @typedef {{ path: string, name: string, real: string, type: string, became: Became[] }} FileRow  name: Shiori's short name, else the title of the one booking, else real
+ * @typedef {{ path: string, name: string, real: string, type: string, became: Became[] }} FileRow  name: Shiori's short name, else its bookings' titles, else real
  * @typedef {{ files: import('./types.js').FileEntry[], bookings: { path: string, booking: any }[],
  *   items: { path: string, item: any, source?: string }[], names: Record<string, string>, toRead: string[], fallbackTz: string }} TripFiles
  * @typedef {{ path: string, item: Record<string, any>, at: number | null, day: string | null }} Planned
@@ -127,8 +128,10 @@ function rowOf(t, file) {
   for (const p of madeFrom(t, file.path)) became.push({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day });
   if (!became.length) became.push(t.toRead.includes(file.path) ? { kind: 'waiting' } : isPhotoType(file.type) ? { kind: 'photo' } : { kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
-  const only = became.length === 1 && became[0].kind === 'booking' ? became[0].title.trim() : '';
-  return { path: file.path, name: Object.hasOwn(t.names, file.path) ? shortName(t.names, file.path) : only || real, real, type: file.type, became };
+  // With no short name of hers, its bookings name it: their titles, in time order, each once, as long as her names may be. A calendar keeps its own.
+  const titles = became.every((b) => b.kind === 'booking') ? [...new Set(became.map((b) => b.title.trim()))].filter(Boolean).join(' · ') : '';
+  const booked = titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
+  return { path: file.path, name: Object.hasOwn(t.names, file.path) ? shortName(t.names, file.path) : booked || real, real, type: file.type, became };
 }
 
 /** The earliest day of what a file became, or null. @param {FileRow} r */

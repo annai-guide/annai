@@ -30,7 +30,7 @@ What they saw:
 1. **Files lists one row per file the user gave**, and nothing else.
    - That means the files under `/files/`, as today.
    - Photos follow today's rule: a photo that became a booking, or waits to be read, is in Files. Any other photo is among the trip's photos (spec check F2).
-   - **The row's name** is Shiori's short name for the file. Without one, it is the booking's title when the file became one booking that has a title. Otherwise it is the file's real name.
+   - **The row's name** is Shiori's short name for the file. Without one, it is the titles of the bookings the file became, in time order, each once ("Portland to New York · New York to Portland · Harbor Inn"), cut at 80 characters, the longest a short name of hers may be. With no title, or when plan items came from it too (a calendar), it is the file's real name.
    - **Beneath the name, what the file is:**
      - one booking: its kind and day ("Stay · Nov 23");
      - several of one kind: their count and days ("2 flights · Nov 20, Nov 27");

@@ -1,5 +1,5 @@
 {
-  "build": "92981f848774",
+  "build": "8be15a20edde",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -165,7 +165,7 @@
     "/src/core/time.js": "f64301f388a7",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "7f82a724e0cd",
+    "/src/core/trip-files.js": "54ff56c18fd5",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",

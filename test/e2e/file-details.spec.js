@@ -288,6 +288,20 @@ async function deleteIt(page, label = 'Delete') {
   await page.getByRole('button', { name: 'Tap again to delete' }).click();
 }
 
+test('a file with several bookings and no short name of hers is called by their titles: in Files, on its screen and by its Delete (it read "itinerary.pdf")', async ({ page }) => {
+  await openApp(page);
+  const trip = await fileTrip(page);
+  await writeRecords(page, trip, { write: { '/names.json': {} } });
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Files', exact: true }).locator('.trip-file .name')).toHaveText(['ANNAI AIR AN 123 · ANNAI AIR AN 124', 'Hotel Aurora Test', 'walks.ics', 'new.pdf']);
+  await openRow(page, 'ANNAI AIR AN 123');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ANNAI AIR AN 123 · ANNAI AIR AN 124');
+  await expect(page.locator('.booking-block h2')).toHaveText(['ANNAI AIR AN 123', 'ANNAI AIR AN 124']);
+  await expect(page.getByRole('region', { name: 'The file', exact: true })).toContainText('From itinerary.pdf');
+  await deleteIt(page);
+  await expect(page.getByText(/^Deleted ANNAI AIR AN 123 · ANNAI AIR AN 124, 2 bookings,? and 1 itinerary item\. /)).toBeVisible();
+});
+
 test('Delete removes the file, its bookings and their plan items, says what went, and goes back to the trip', async ({ page }) => {
   await openApp(page);
   const trip = await fileTrip(page);

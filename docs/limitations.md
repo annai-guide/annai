@@ -1499,12 +1499,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-23, chief's decision C1178 (not the user's words), Q-HV option (a), in place of C1162; undo: "read the legs of one booking too".
 
-### A file with several bookings and no short name shows its file name
-- **Kind:** deferred.
-- **What the traveller sees:** a confirmation added on the trip screen, with a return trip in it, stands in Files as "IMG_3021.PNG" where one with a single booking stands as "Portland to New York": with one booking its title names the file, with several nothing does, unless Shiori gave the file a short name, which she is asked for only when the file is handed to her in the conversation.
-- **Why:** found with the rule of a booking for each flight (2026-12-23); Claude has always written them so.
-- **Revisit when:** the next version: the first booking's title names the file, or she is asked for a short name there too.
-
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.
 - **What the traveller sees:** the files kept before the stop (storage full, say) sit in a first conversation, named after its first file, which the share screen doesn't open; Shiori's note for them is written there and she answers it when that conversation is opened. "New conversation" again puts the rest in a second one. Nothing is doubled or lost (before share-retry-next, the second held the whole share and the first a doubled part).
