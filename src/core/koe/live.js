@@ -2285,7 +2285,7 @@ export class LiveKoe {
   }
 
   /**
-   * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
+   * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s, or the 0.2 s of it that goes up: LiveInput) and begins with what
    * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their ended turns' words isn't written is written first (✂ too, #ends), so a
    * drop loses none of those; the new ones correct that line.
    * @param {{ playedMs?: number }} [cut] how far her voice got, where the turn being spoken cut her (#activity)

@@ -53,8 +53,8 @@ test('2 s of speech in 30 s of quiet: activityStart, the pre-roll and 100 ms chu
   assert.ok(chunks.slice(0, -1).every((c) => c.length === 3200), '100 ms chunks of 16 kHz PCM16');
   const ms = msOf(chunks);
   const said = (speech.length / RATE) * 1000;
-  // The speech, about 0.3 s before it, and the 0.7 s pause that ends it: never the rest of the 28 s of quiet.
-  assert.ok(ms > said + 600 && ms < said + 1400, `${ms} ms sent for ${said} ms of speech`);
+  // The speech, about 0.3 s before it, and 0.2 s of the 0.7 s pause that ends it: never the rest of the 28 s of quiet.
+  assert.ok(ms > said + 100 && ms < said + 700, `${ms} ms sent for ${said} ms of speech`);
   r.input.stop();
   assert.ok(r.closed, 'the microphone closes');
 });
@@ -73,6 +73,71 @@ test('the audio sent is the speech: its loudest part is where the speech is', as
   const peak = Math.max(...all.map(Math.abs));
   const want = Math.max(...lunch.map((x) => Math.abs(x))) * 0x7fff;
   assert.ok(peak > want * 0.7 && peak < want * 1.3, `peak ${peak} vs ${want}`);
+});
+
+/** The 16-bit samples of what a rig sent, in one piece. @param {(string | Uint8Array)[]} xs */
+const samplesOf = (xs) => Int16Array.from(xs.flatMap((x) => (typeof x === 'string' ? [] : [...new Int16Array(x.buffer, x.byteOffset, x.length / 2)])));
+
+test('the 0.7 s of quiet that ends a turn goes up as 0.2 s: the turn ends when it did, and less is sent', async () => {
+  /** @type {any[]} */
+  const turns = [];
+  const r = rig({ onTurn: (/** @type {any} */ t) => turns.push(t) });
+  await r.input.start();
+  const over = Math.round(hum(1).length * 3);
+  r.feed(up3(cat(quiet(1), hum(1), quiet(2))).subarray(0, 48_000 + over + 48_000 * 0.6));
+  assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start'], '0.6 s of quiet ends no turn');
+  r.feed(up3(quiet(0.2)));
+  assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], '0.7 s does');
+  const ms = msOf(r.sent);
+  // Up to 0.4 s before the word, the second of it, 0.2 s after it and a batch of the microphone's (43 ms).
+  assert.ok(ms >= 1000 + 200 && ms <= 400 + 1000 + 200 + 60, `${Math.round(ms)} ms sent`);
+  assert.equal(turns[0].ms, Math.round(ms), 'the Trace says what was sent');
+  r.input.stop();
+});
+
+test('a pause inside a turn, 0.3 to 0.6 s, goes up whole once they go on: not a sample of the turn is missing or out of its place', async () => {
+  for (const pause of [0.3, 0.45, 0.6]) {
+    const r = rig();
+    await r.input.start();
+    const all = cat(quiet(1), lunch, quiet(pause), gas, quiet(1.5));
+    r.feed(all, RATE);
+    assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], `${pause} s: one turn`);
+    const got = samplesOf(r.sent);
+    const fed = Int16Array.from(all, (v) => Math.round(Math.max(-1, Math.min(1, v)) * (v < 0 ? 0x8000 : 0x7fff)));
+    // One place in what was heard where all that was sent stands, sample for sample.
+    let from = 0;
+    while (from < fed.length && !got.every((v, i) => v === fed[from + i])) from++;
+    assert.ok(from < fed.length, `${pause} s: what was sent is what was heard, with no gap`);
+    assert.ok(from + got.length >= RATE + lunch.length + pause * RATE + gas.length, `${pause} s: to the end of their words`);
+    r.input.stop();
+  }
+});
+
+// Quiet that is not far under their voice may hold their last word, too soft for the detector: with only 0.2 s of every pause sent, real Gemini 3.8 Live lost the end of 12 of 22 questions in a car or a street 5 to 8 dB under the
+// voice ("The lighthouse tour is closed today." heard as "is closed."; 2026-12-23).
+test('in a loud room the whole pause goes up as it did: a soft last word can hide in it', async () => {
+  const r = rig();
+  await r.input.start();
+  const n = RATE * 4;
+  const noise = burst(4, 0.03); // about 16 dB under the voice, in the detector's band
+  const voice = cat(quiet(1.5), hum(1), quiet(1.5));
+  r.feed(Float32Array.from({ length: n }, (_, i) => noise[i] + voice[i]), RATE);
+  assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end']);
+  assert.ok(msOf(r.sent) >= 1000 + 700, `${Math.round(msOf(r.sent))} ms sent`);
+  r.input.stop();
+});
+
+test('a turn cut while its last quiet waits (her voice begins, an urgent note) sends none of that quiet', async () => {
+  const r = rig();
+  await r.input.start();
+  r.feed(cat(quiet(1), hum(1), quiet(0.6)), RATE);
+  r.input.cut('voice');
+  assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end']);
+  assert.ok(msOf(r.sent) <= 400 + 1000 + 200 + 130, `${Math.round(msOf(r.sent))} ms`);
+  const n = r.sent.length;
+  r.feed(cat(quiet(1), hum(1), quiet(1.5)), RATE);
+  assert.ok(msOf(r.sent.slice(n)) <= 400 + 1000 + 200 + 130, 'nor does the next turn');
+  r.input.stop();
 });
 
 test('a sentence still going on when listening stops is ended, and nothing more is sent', async () => {
@@ -187,8 +252,8 @@ test('half-duplex: a quick "yes" 100 or 200 ms after her voice ends is sent whol
     r.feed(cat(quiet(after / 1000), yes, quiet(1.5)), RATE);
     assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], `${after} ms after`);
     const ms = msOf(r.sent);
-    // The yes, and the pause that ends it (700 ms), at least: nothing of it lost to the 300 ms after her voice.
-    assert.ok(ms >= 450 + 700 - 20, `${after} ms after: ${Math.round(ms)} ms sent for a 450 ms yes`);
+    // The yes, and 200 ms of the pause that ends it, at least: nothing of it lost to the 300 ms after her voice.
+    assert.ok(ms >= 450 + 200 - 20, `${after} ms after: ${Math.round(ms)} ms sent for a 450 ms yes`);
     r.input.stop();
   }
 });
@@ -325,7 +390,7 @@ test('half-duplex: a word that has counted as speech (250 ms) by her voice\'s fi
   for (const [lead, herMs] of [[300, 0], [240, 43]]) {
     const o = await asSheBegins(yes, lead);
     assert.deepEqual([o.edges, o.cut, o.herMs], [['start', 'end'], true, herMs], `${lead} ms before her`);
-    assert.ok(o.ms >= 450 + 700 - 20, `${lead} ms before her: ${o.ms} ms sent for a 450 ms word`);
+    assert.ok(o.ms >= 450 + 200 - 20, `${lead} ms before her: ${o.ms} ms sent for a 450 ms word`);
     // A turn is traced as before: one line, ended by its pause, the keys a turn's line has, and no line for a dropped run.
     assert.deepEqual(o.turns.map((t) => t.end), ['pause'], `${lead} ms before her`);
     assert.deepEqual(Object.keys(o.turns[0]).sort(), ['end', 'floorDb', 'keptFrames', 'keptPeakDb', 'minDb', 'ms', 'peakDb']);
@@ -365,7 +430,7 @@ test('half-duplex: her stream runs dry for 150 ms mid-answer and plays on: her e
 test('full duplex: a word begun 40 ms before her voice cuts her, as speech over her does; drive 3\'s bump is thrown away as a click: neither changed by the speaker\'s rule', async () => {
   const word = await asSheBegins(yes, 40, { duplex: true });
   assert.deepEqual([word.edges, word.cut], [['start', 'end'], true]);
-  assert.ok(word.ms >= 450 + 700 - 20 && word.herMs > 43, `${word.ms} ms sent, after ${word.herMs} ms of her voice`);
+  assert.ok(word.ms >= 450 + 200 - 20 && word.herMs > 43, `${word.ms} ms sent, after ${word.herMs} ms of her voice`);
   const bumped = await asSheBegins(bump, 150, { duplex: true });
   assert.deepEqual([bumped.edges, bumped.ms, bumped.cut], [[], 0, false]);
   assert.deepEqual([...word.turns, ...bumped.turns].filter((t) => t.end === 'dropped'), [], 'no run is dropped as her voice begins where annai hears her');
@@ -404,7 +469,7 @@ test('her voice tapped off mid-word (a tap cut): the user speaking at once is se
   r.input.tapped();
   r.feed(cat(yes, quiet(1.5)), RATE);
   assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end']);
-  assert.ok(msOf(r.sent) >= 450 + 700 - 20, `${Math.round(msOf(r.sent))} ms`);
+  assert.ok(msOf(r.sent) >= 450 + 200 - 20, `${Math.round(msOf(r.sent))} ms`);
   r.input.stop();
 });
 

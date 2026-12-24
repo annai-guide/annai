@@ -69,7 +69,7 @@ test('the link died before they speak: the next session gets their question whol
   await idleAtOnce(k);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms`);
   assert.deepEqual([await words(k), await heard(k), textsIn(k), cards(k)], [['Good morning.', ANSWER], ['Good morning.', ASK], [], []]);
   assert.equal(k.server.connections().length, 2);
   const [closed] = await lives(k, 'closed');
@@ -80,14 +80,14 @@ test('the link died before they speak: the new session is there while they still
   await exchanged(k);
   k.server.goDead();
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
-  k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+  k.platform.mic.feed(all.subarray(0, 16 * 900), 16_000);
   await soon(async () => (await ready(k)) === 2, 10_000);
   assert.equal(k.agent.live.view.name, 'hearing');
-  k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
+  k.platform.mic.feed(all.subarray(16 * 900), 16_000);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms`);
 }));
 
 test('they say it again before the wait ends: the next session gets both as one turn', () => live([HELLO, ANSWERED], async (k) => {
@@ -101,14 +101,14 @@ test('they say it again before the wait ends: the next session gets both as one 
   await idleAtOnce(k);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end'], 'one turn');
-  assert.ok(Number(second[1]) >= 3800, `both: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 2700, `both: ${second[1]} ms`);
   assert.equal(k.server.connections().length, 2);
 }));
 
-// Their 2.2 s, fed at once, are given 5.9 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
+// Their 2.3 s, fed at once, are given 6.2 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
 test('the first words of a session, a long question: her silence is not taken for an answer while the session may still be sending it, so it is not let go before the link is found dead', () => live([ANSWERED], async (k) => {
   k.server.goDead();
-  await say(k, 'where-eat');
+  await say(k, 'where-lunch');
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   assert.deepEqual([await silences(k), k.server.connections().length], [[], 2]);
 }, { agent: { secondMs: 125 } }));

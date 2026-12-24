@@ -4,7 +4,8 @@ import { Detector } from '../voice/detector.js';
 /**
  * A live session's microphone (spec §10.8: realtime sessions stream no silence). annai's end-of-sentence detector drives the API's
  * manual turns (decision 9): once a run has minSpeechMs of speech in it, activityStart and everything since just before it; then
- * 100 ms chunks of 16-bit PCM at the session's rate; at the cut, the rest and activityEnd. A noise thrown away sooner sends nothing.
+ * 100 ms chunks of 16-bit PCM at the session's rate; at the cut, the rest and activityEnd. A noise thrown away sooner sends nothing, and
+ * of the pause that ends a turn only the first 0.2 s go up, where it is quiet enough to hold none of their words (Detector's spent).
  * Half-duplex and full duplex: spec §10.4. Full duplex only where duplex() says, and there a start needs bargeInDb more over the floor (decision 13).
  * A turn lasts maxMs at most, and cut() ends one the model has stopped transcribing; onTurn hears why each ended, in numbers.
  * @typedef {'pause' | 'cap' | 'transcript' | 'close' | 'voice' | 'noise' | 'kept' | 'dropped'} TurnEnd  voice: Koe's began (half-duplex); noise: thrown away once sent;
@@ -47,6 +48,8 @@ export class LiveInput {
   #startFloor = null;
   /** Samples sent in the turn going on. */
   #sent = 0;
+  /** Quiet in the turn going on that goes up only if they go on (Detector's spent). @type {Int16Array[]} */
+  #waiting = [];
   /** Speech going on now is the user's, not begun over her: a tap stopped her voice, or what was let go ended in a quiet. */
   #theirs = false;
   /** She played in the last frames, and when she last did (the clock); speech let go as begun over her: 1, not yet counted, 2: counted. */
@@ -201,10 +204,12 @@ export class LiveInput {
     }
     d.startDb = this.startDb + (playing ? this.bargeInDb : 0);
     const out = Int16Array.from(/** @type {StreamResampler} */ (this.#resampler).push(pcm), (v) => Math.round(Math.max(-1, Math.min(1, v)) * (v < 0 ? 0x8000 : 0x7fff)));
-    if (this.active) this.#add(out);
-    else this.#hold(out);
+    if (!this.active) this.#hold(out);
+    else if (d.spent) this.#waiting.push(out);
+    else this.#add(out);
     const kept = d.keptFrames;
     this.#events(d.push(pcm));
+    if (!d.spent) for (const b of this.#waiting.splice(0)) this.#add(b); // they go on
     if (d.keptFrames > kept) this.onKept?.();
     // Speech that began in her voice's tail starts a turn only once it is still going on past the gate.
     if (this.#held && d.speechMs >= this.minSpeechMs && (!this.#tailRun || (this.#clock >= this.#gate && d.quietMs < 100))) {
@@ -307,6 +312,7 @@ export class LiveInput {
 
   /** @param {TurnEnd} why @param {number | null} [peak] the run's, once the detector has let go of it */
   #end(why, peak = this.#detector?.peakDb ?? null) {
+    this.#waiting = [];
     this.#flush();
     this.#mark = (this.#detector?.blips ?? 0) + this.#thrown;
     this.active = false;

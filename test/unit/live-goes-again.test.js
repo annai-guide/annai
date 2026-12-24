@@ -121,7 +121,7 @@ for (const [when, ready] of /** @type {[string, (k: any) => Promise<unknown>][]}
   k.agent.tap();
   await until(() => k.agent.live.listening, 3000);
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
-  const at = 16 * 1300;
+  const at = 16 * 900;
   k.platform.mic.feed(all.subarray(0, at), 16_000);
   await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
   drop(k);
@@ -131,7 +131,7 @@ for (const [when, ready] of /** @type {[string, (k: any) => Promise<unknown>][]}
   const [first, second] = perConnection(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
   assert.ok(Number(second[1]) > Number(first[1]) + 500, `${first} | ${second}`);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms`);
   assert.deepEqual(await heard(k), [ASK]);
 }));
 
@@ -1075,7 +1075,7 @@ test('they are speaking as a silent session is replaced: the next one hears thei
   k.agent.tap();
   await until(() => k.agent.live.listening, 3000);
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
-  const at = 16 * 1300;
+  const at = 16 * 900;
   k.platform.mic.feed(all.subarray(0, at), 16_000);
   await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
   await k.agent.send(ASK);
@@ -1084,7 +1084,7 @@ test('they are speaking as a silent session is replaced: the next one hears thei
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   const [first, second] = perConnection(k);
   assert.deepEqual(second.map((x) => (typeof x === 'number' ? 'sound' : x)), ['start', 'sound', 'end', `[typed] ${ASK}`]);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms after ${first}`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms after ${first}`);
 }, { agent: { secondMs: 125 } }));
 
 for (const [when, finish] of /** @type {[string, boolean][]} */ ([['they are still speaking', false], ['they have finished', true]])) {
@@ -1166,7 +1166,7 @@ test('they ask aloud, nothing comes, and the link drops as they speak again, on 
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   await idleAtOnce(k);
   assert.deepEqual([named(k, 1), await words(k)], [['start', 'sound', 'end'], [ANSWER]]);
-  assert.ok(soundIn(k, 1) >= 3700, `both turns: ${soundIn(k, 1)} ms`);
+  assert.ok(soundIn(k, 1) >= 2700, `both turns: ${soundIn(k, 1)} ms`);
 }));
 
 test('a line unanswered, then they speak twice, and the link drops: the line goes in, then what they said as one turn; each is answered, nothing twice', () => live([
@@ -1192,7 +1192,7 @@ test('a line unanswered, then they speak twice, and the link drops: the line goe
   await idleAtOnce(k);
   await wait(300);
   assert.deepEqual([named(k, 1), await words(k)], [[`[typed] ${ASK}`, 'start', 'sound', 'end'], ['Hello.', 'Ten minutes on.', ANSWER]]);
-  assert.ok(soundIn(k, 1) >= 3700, `both turns: ${soundIn(k, 1)} ms`);
+  assert.ok(soundIn(k, 1) >= 2700, `both turns: ${soundIn(k, 1)} ms`);
 }));
 
 test('turns she never rules on, as music gives, are kept to what one turn can hold (15.5 s) before the last one, however many there were', () => live([
