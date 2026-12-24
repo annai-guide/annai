@@ -218,8 +218,10 @@ export class Halves {
   #asked = false;
   /** Why Kokoro's list last failed, in plain words: what its models rest for. */
   #why = '';
-  /** When the first line Kokoro hasn't read came, since he was last woken; 0: none. */
+  /** When the first line Kokoro hasn't read came; 0: none. */
   #unseen = 0;
+  /** Whether Koe has said or shown anything since Kokoro was last woken: a chat Koe's first words to a typed line (#hold). */
+  #koeSpoke = false;
   /** @type {string[]} what Kokoro told Koe for the user that Koe hasn't passed on since */
   #unsaid = [];
   /** Kokoro's notes with no words for the user that Koe never passed on: each goes to Koe once more, with the user's next words (§7.1). @type {Wake[]} */
@@ -437,8 +439,8 @@ export class Halves {
       changed: () => this.#liveChanged(),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
-      // works: his turn on it runs, it isn't one that may wait for her (#hold), or each would wait for the other.
-      asked: (works = false) => this.#asked && (works ? this.kokoro.turning : this.kokoro.busy), looks: () => this.kokoro.untold, ws: c.ws,
+      // works: his turn on it runs, or waits only for them to end typing: never one that waits for her (#hold), or each would wait for the other.
+      asked: (works = false) => this.#asked && (works ? this.kokoro.turning || (this.kokoro.busy && this.kokoro.typingNow && !this.live.owesAnswer) : this.kokoro.busy), looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
@@ -1085,7 +1087,8 @@ export class Halves {
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
         if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
-        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
+        // Refused, it goes on to another Koe (#live): his quiet, and a chat Koe's KOE_FIRST_S, count from then, set before his next look, so nothing between the two starts him (#hold).
+        return this.#alongside(this.#live(async () => (await this.live.send(e, text)) || !(this.#input.at = Date.now()), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, own);
     }, (e) => {
@@ -1397,10 +1400,10 @@ export class Halves {
     const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
-    // they typed, her first words (#unseen), until her turn ends. What she passed on last is his at once.
-    const live = this.koeState === 'live';
-    const owes = last && last.kind !== 'note' && (live ? this.live.owesAnswer : isTheirs(last) && this.koe.turning && !this.#unseen);
-    const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : Number(last?.at) + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
+    // they typed, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
+    const live = this.koeState === 'live' || this.live.owesAnswer;
+    const owes = last && last.kind !== 'note' && (live ? this.live.owesAnswer : isTheirs(last) && this.koe.turning && !this.#koeSpoke);
+    const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
     return Math.max(0, answer, this.#input.at + (this.#input.photo ? GATHER.photo : GATHER.quiet) * this.secondMs - Date.now());
@@ -1600,7 +1603,7 @@ export class Halves {
 
   /** Its next call reads every line so far. @param {Wake} w */
   #wakeKokoro(w) {
-    this.#cue = this.#owed = false;
+    this.#cue = this.#owed = this.#koeSpoke = false;
     this.#unseen = 0;
     this.kokoro.enqueue(w);
     this.#emitHalves(); // the sign, while it still gathers the user's messages too
@@ -1628,6 +1631,7 @@ export class Halves {
     }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
+    if (typed) this.#input.at = Date.now(); // the quiet counts from the written line: one written late (its photos' copies, annai just started) goes to her only after this
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.
     if (e.type === 'heard' && e.data?.dismissed && e.data.source === 'live' && e.data.ownLevel && !this.#stopHeld && !this.#ownCued) {
@@ -1647,6 +1651,7 @@ export class Halves {
       this.#stopped.on = this.#stopHeld = false;
     }
     if (e.type.startsWith('out.')) this.#up('koe'); // a live Koe that spoke works
+    this.#koeSpoke ||= e.type.startsWith('out.');
     // A reply that asks Kokoro wakes it with the question, not the answer before it; with the answer, if the question fails
     // (refused while the user's Stop holds, or cut short by an open or a Stop, it didn't fail).
     const out = e.type.startsWith('out.') && this.#cue;

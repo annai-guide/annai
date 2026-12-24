@@ -691,13 +691,13 @@ test("a typed line Koe passes on (tell_kokoro, no words): Kokoro starts at the t
 
 test("a typed line Koe ends an empty turn on: no answer is to come, and Kokoro starts as it ends, not at the live session's own bound", async () => {
   const { starts, hold } = kokoroStarts();
-  const k = await liveKit([{}], { agent: { secondMs: SECOND }, hold });
+  const k = await liveKit([{ delayMs: 1500 }], { agent: { secondMs: SECOND }, hold });
   try {
     const sent = Date.now();
     k.agent.send('hello?');
     await until(() => starts.length > 0, 12_000);
     const at = starts[0] - sent;
-    assert.ok(at < 8 * SECOND - 500, `started ${at} ms after the line`);
+    assert.ok(at >= 1400 && at < 8 * SECOND - 500, `started ${at} ms after the line`); // not before it ends, 1.5 s on
     await idleAtOnce(k);
   } finally {
     await k.done();

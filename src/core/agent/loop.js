@@ -1003,7 +1003,7 @@ export class Agent {
               : transcript.waiting === 'wake' ? `You haven't answered this yet: it came before annai restarted. ${quiet}`
                 : `annai restarted before you answered. ${quiet}`;
       // A hand-over still owed is the restart turn's, so what she does with it can be undone (the page closed before she was done).
-      this.#queue.push({ kind: 'restart', text: text + when, scope, ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
+      this.#queue.push({ kind: 'restart', text: text + when, scope, at: Date.now(), ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
     }
     // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
     // the restart.
