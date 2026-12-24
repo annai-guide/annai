@@ -2618,12 +2618,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
 
-### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
-- **Kind:** deferred.
-- **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).
-- **Why:** Kokoro's turn waits for the whole of an answer Koe has begun to tell, but only 8 seconds for a typed line's to begin. One rule for both, "he waits while she owes them an answer", would take that clock away.
-- **Revisit when:** the next version: the look at Kokoro's wait from the top (docs/progress.md).
-
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
 - **What the traveller sees:** now and then her card is up with its buttons and Shiori says nothing of it. Koe puts only Kokoro's question, or stays silent, or a full phone refuses the ask, or the page closes first. If Kokoro's question has the card's own buttons and Koe stays silent, that question isn't said or shown either. On a drive nobody looks at the screen, so it can go unnoticed.
