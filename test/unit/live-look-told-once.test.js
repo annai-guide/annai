@@ -20,14 +20,15 @@ const found = (more) => ({ said: ANSWER, audio: tone(0.5), delayMs: 1200, ...mor
 
 /**
  * They have asked aloud, and "Let me check." is written. starts: when each of Kokoro's requests went out. @param {any[]} turns @param {(k: any, starts: number[]) => Promise<void>} fn
- * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void, written?: number }} [o] ask: how they ask, aloud if not given; written: how many of her lines are, as fn begins
+ * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void, written?: number, car?: boolean }} [o] ask: how they ask, aloud if not given; car: her word is written as it ends (else her voice waits HOLD_MS first); written: how many of her lines are, as fn begins
  */
-async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, written = 1 } = {}) {
+async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, written = 1, car = false } = {}) {
   /** @type {number[]} */
   const starts = [];
   const k = await liveKit(turns, { pace: 1, agent: { secondMs }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
   try {
     k.platform.streamSpeed = 1;
+    if (car) k.voice.route = async () => 'car';
     await k.voice.unlock();
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
@@ -64,6 +65,14 @@ test('a typed question she looks up herself: the same', () => looking([looks({ h
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
 }, { ask: (/** @type {any} */ k) => k.agent.send(ASK) }));
+
+test('they type while she looks it up, and her telling runs past a typed line\'s bound: he waits until she has told it', () => looking([looks(), found({ audio: tone(2), delayMs: 900 }), { said: 'Sure.', audio: tone(0.2) }], async (k, starts) => {
+  assert.ok(k.agent.live.looksUp && !k.platform.streams[1], 'she has begun to tell nothing yet');
+  await k.agent.send('Thanks.');
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  assert.ok(read(k).includes('Thanks.'));
+}, { secondMs: 250, car: true })); // SILENT_S is 2 s here, GATHER's cap 5 s, and she has told it about 3 s after they typed
 
 test('her telling runs past the cap of every other wait: he still starts only once she has told it', () => {
   const secondMs = 100;

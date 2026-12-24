@@ -1666,7 +1666,7 @@ export class Halves {
     }
     const answered = (out && !(this.#owed = this.#asking)) || failed;
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
-    if (typed) this.#koeOwes = Date.now() + (this.koeState === 'live' ? SILENT_S : KOE_FIRST_S) * this.secondMs;
+    if (typed) this.#koeOwes = Math.max(this.#koeOwes, Date.now() + (this.koeState === 'live' ? SILENT_S : KOE_FIRST_S) * this.secondMs); // never sooner than what she looks up is told
     if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', seq: e.seq, text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
     else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true, ...(looks ? { most: KOE_TELLS_S } : {}) });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
