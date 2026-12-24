@@ -1433,6 +1433,54 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports the false alarm at a layover as a bother, or annai comes to know where the traveller is after a landing.
 - **Approved:** 2026-11-17, the user's pick "Keep as built (Recommended)" (through chief; the leave re-review's proposed known limitation 4).
 
+### Late for a taxi, a shuttle or a bus, you aren't told
+- **Kind:** known limitation.
+- **What the traveller sees:** for a taxi, a shuttle or a local bus whose plan item or booking has a place, one line when "Leave soon" would have come ("In 27 min: Taxi to the hotel at 12:20. About 12 min by car."), and never "Leave soon" or "Running late". A long ride is told that early (70 minutes away at 05:00: at 03:35). Someone who has to walk to a bus terminal and is late hears nothing more after that line. A rental car's pick-up or return with no rental booking behind it reads as a taxi too. A train, a ferry, a coach and a booked rental keep all they have.
+- **Why:** such an item's place is where the ride goes in 39 of 42 test runs on real models, and nothing says which end it is, so someone waiting in time at the airport was told "Running late" for the taxi that picks them up there (187 such lines in 38 of 305 test plans).
+- **Revisit when:** taxis, shuttles and buses get kinds of their own.
+- **Approved:** 2026-12-23, chief's decision C1161 (not the user's words), Q-HM option (a); undo: "keep running late for taxis and buses".
+
+### A booked ride can be said twice
+- **Kind:** known limitation.
+- **What the traveller sees:** two "In 15 min" (or two "Leave soon") for one flight, train or ride: its plan item is written after the reminder already came (a boarding pass pasted shortly before departure), or the same flight is also in the plan from a calendar file. A shuttle booked as a bus whose plan item says it is a car is said twice too.
+- **Why:** nothing safely ties the two.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1163 (not the user's words), Q-HO option (a); undo: "say a booked ride once".
+
+### A ride timed differently in its plan item and in its booking is reminded at both times
+- **Kind:** known limitation.
+- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: both times are said, "Leave soon" and "In 15 min" for the old one too (and "Running late" for it when that one has a place). With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time.
+- **Why:** nothing says which of the two is current. In the kept test runs every moved ride that had an item was moved in both.
+- **Revisit when:** a real trip hits it.
+- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins".
+
+### A cancelled flight's booking left in place still speaks
+- **Kind:** known limitation.
+- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: a connection booked with no plan item, after a first flight that has one, gets "Leave soon" while the traveller is still in the air.
+- **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
+- **Revisit when:** a booking gets a cancelled state.
+- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings".
+
+### A booked ride you keep can't be silenced
+- **Kind:** known limitation.
+- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; asked to stop one, Shiori says it will still come.
+- **Why:** silencing one reminder of a booking is not built.
+- **Revisit when:** somebody asks for it.
+- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride".
+
+### A booked train, ferry or coach with no plan item and no place says only "In 15 min"
+- **Kind:** known limitation.
+- **What the traveller sees:** for such a ride one line, "In 15 min", and never "Leave soon" or "Running late". A booked flight gets "Leave soon" 2.5 hours before, with a place or without one.
+- **Why:** a train or a ferry needs to know where it leaves from, and no booking in the kept test runs has a place.
+- **Revisit when:** bookings carry the station's place.
+- **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
+
+### A booking of several legs reminds of the first only
+- **Kind:** deferred.
+- **What the traveller sees:** a return or a connection on one booking, with no plan item, gets the reminders of its first leg only: the way back gets none, while the way out has them.
+- **Why:** a booking has one start and one end; the legs are written on it, and the reminders don't read them yet.
+- **Revisit when:** the next small build, which reads the legs of one booking too (chief's decision C1162, 2026-12-23, not the user's words; undo: "legs of one booking stay a known limitation").
+
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.
 - **What the traveller sees:** the files kept before the stop (storage full, say) sit in a first conversation, named after its first file, which the share screen doesn't open; Shiori's note for them is written there and she answers it when that conversation is opened. "New conversation" again puts the rest in a second one. Nothing is doubled or lost (before share-retry-next, the second held the whole share and the first a doubled part).
