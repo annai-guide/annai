@@ -745,7 +745,7 @@ async function waiting(turns) {
 }
 const TACOS = { heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(0.5) };
 
-// Kokoro's own urgent note takes an answer's place, being most often a correction of what she was about to say; annai's urgent reminder does not.
+// Kokoro's own urgent note takes the place of what waits, being most often a correction of a note of his she was about to say; an answer to their own question goes with it (Deferred, docs/limitations.md). annai's urgent reminder does not.
 for (const [name, cutIn, left] of /** @type {const} */ ([
   ["annai's urgent reminder cuts in while her answer waits for them to have done: the answer is written, not lost with nothing said to their question",
     (/** @type {any} */ k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true }), [["There's a taco stand ahead.", undefined]]],
