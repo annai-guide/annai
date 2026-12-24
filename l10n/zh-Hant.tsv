@@ -855,17 +855,17 @@ apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it 
 14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
-1009iza	ok	Restaurant	餐廳	src/core/plan.js:79	
-1cyh7n5	draft	Coach	長途客運	src/core/plan.js:79	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
-1imb8nt	draft	Bus	巴士	src/core/plan.js:79	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
-1lq4x97	draft	Ferry	渡輪	src/core/plan.js:79	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
-1lrcegv	ok	Event	活動	src/core/plan.js:79	
-56ee40	ok	Booking	預訂	src/core/plan.js:79	
-8cdq15	ok	Train	火車	src/core/plan.js:79	
-d57q3n	ok	Flight	航班	src/core/plan.js:79	
-jj8u9s	ok	Stay	住宿	src/core/plan.js:79	Note: A kind of booking: a hotel or other lodging.
-sksosh	ok	Car	租車	src/core/plan.js:79	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:453	{0} = String(own ?? ''); {1} = fallbackTz
+1009iza	ok	Restaurant	餐廳	src/core/plan.js:80	
+1cyh7n5	draft	Coach	長途客運	src/core/plan.js:80	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
+1imb8nt	draft	Bus	巴士	src/core/plan.js:80	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
+1lq4x97	draft	Ferry	渡輪	src/core/plan.js:80	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
+1lrcegv	ok	Event	活動	src/core/plan.js:80	
+56ee40	ok	Booking	預訂	src/core/plan.js:80	
+8cdq15	ok	Train	火車	src/core/plan.js:80	
+d57q3n	ok	Flight	航班	src/core/plan.js:80	
+jj8u9s	ok	Stay	住宿	src/core/plan.js:80	Note: A kind of booking: a hotel or other lodging.
+sksosh	ok	Car	租車	src/core/plan.js:80	Note: A kind of booking: a car, nearly always a rental.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:454	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -926,11 +926,11 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:224	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:227	Note: Remove → 移除, as annai's Remove buttons say.
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:229	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:117	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系統日誌	src/core/scopes.js:118	
-ktdb8o	ok	Settings	設定	src/core/scopes.js:119	
-13w3r95	ok	This device	這台裝置	src/core/scopes.js:121	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:122	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
+stkvyf	ok	Me	我	src/core/scopes.js:120	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系統日誌	src/core/scopes.js:121	
+ktdb8o	ok	Settings	設定	src/core/scopes.js:122	
+13w3r95	ok	This device	這台裝置	src/core/scopes.js:124	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:125	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
 ulzb3n	ok	Midnight sun	極晝	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -2037,10 +2037,10 @@ zpxk10	draft	No other places	還沒有其他選擇	src/ui/screens/plan.js:352	No
 1u7blsq	ok	Shiori added this to the itinerary. Remove it?	這一項是 Shiori 加進行程的。要移除嗎？	src/ui/screens/plan.js:367	
 kmmqyh	ok	Undone: {0} is off the itinerary.	已復原，「{0}」已從行程中移除。	src/ui/screens/plan.js:369	{0} = title
 19uog97	ok	Added by Shiori · Undo	Shiori 新增 · 復原	src/ui/screens/plan.js:372	
-1j6c9nb	ok	Undone: {0} is back as it was before Shiori changed it.	已復原，「{0}」已恢復成 Shiori 修改前的樣子。	src/ui/screens/plan.js:378	{0} = title
-1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 復原	src/ui/screens/plan.js:381	
-pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:392	{0} = distance(km)
-1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:393	
+1dqrqyu	ok	Undone: {0} is back as it was before Shiori's last change.	已復原，「{0}」已恢復成 Shiori 上次修改前的樣子。	src/ui/screens/plan.js:382	{0} = name
+1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 復原	src/ui/screens/plan.js:386	
+pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:397	{0} = distance(km)
+1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:398	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此外掛程式可以完整存取所有旅行和 API 金鑰。	src/ui/screens/plugin-install.js:17	
 h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:44	{0} = list(names)
 7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:45	
