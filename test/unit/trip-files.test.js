@@ -53,8 +53,9 @@ test('fileRows: a file with two flights is one row, its bookings in time order w
 
 test("a file with several bookings and no short name of Shiori's is named by their titles, in time order, each once, several no longer than her names may be and one whole; a calendar, and one with no titles, by its own", () => {
   const start = (/** @type {number} */ day) => ({ at: `2026-11-${day}T10:00:00-09:00`, tz: AK });
-  /** The name of a file that became these bookings. @param {any[]} made @param {Partial<import('../../src/core/trip-files.js').TripFiles>} [o] */
-  const named = (made, o = {}) => fileDetails({ files, items: [], names: {}, toRead: [], fallbackTz: AK, bookings: made.map((b, i) => ({ path: `/bookings/b${i}.json`, booking: { source: '/files/trip.ics', ...b } })), ...o }, '/files/trip.ics')?.file?.name;
+  /** The row of a file that became these bookings, and its name. */
+  const row = (/** @type {any[]} */ made, o = {}) => fileDetails({ files, items: [], names: {}, toRead: [], fallbackTz: AK, bookings: made.map((b, i) => ({ path: `/bookings/b${i}.json`, booking: { source: '/files/trip.ics', ...b } })), ...o }, '/files/trip.ics')?.file;
+  const named = (/** @type {any[]} */ made, o = {}) => row(made, o)?.name;
   const [there, inn, back] = [{ kind: 'flight', title: 'Portland to New York', start: start(20) }, { kind: 'lodging', title: ' Harbor Inn ', start: start(21) }, { kind: 'flight', title: 'New York to Portland', start: start(27) }];
   assert.equal(named([back, there, inn]), 'Portland to New York · Harbor Inn · New York to Portland');
   assert.equal(named([there, { ...back, title: there.title }]), 'Portland to New York');
@@ -70,6 +71,11 @@ test("a file with several bookings and no short name of Shiori's is named by the
   assert.equal(named([{ ...inn, title: `${'a'.repeat(78)}🏨 hotel` }, back]), `${'a'.repeat(78)}…`);
   // One booking's title is whole, however long: its screen heads the block with it (cut, it showed it twice).
   assert.equal(named([{ ...inn, title: `The ${'very '.repeat(20)}long inn` }]), `The ${'very '.repeat(20)}long inn`);
+  // titled: its name names every booking whole, so the Delete toast has none left to count.
+  const titled = (/** @type {any[]} */ made, o = {}) => row(made, o)?.titled;
+  assert.deepEqual([titled([there]), titled([there, inn, back])], [true, true]);
+  for (const made of [[there, { ...back, title: there.title }], [there, { ...inn, title: '' }], [there, { ...inn, title: `The ${'very '.repeat(12)}long inn` }, back], [{ kind: 'flight' }]]) assert.equal(titled(made), false);
+  assert.equal(titled([there, back], { names: { '/files/trip.ics': 'Flights' } }), false);
 });
 
 test('fileDetails: a file with two bookings has two blocks in time order, each with the plan items that stand for it', () => {
