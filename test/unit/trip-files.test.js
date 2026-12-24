@@ -51,7 +51,7 @@ test('fileRows: a file with two flights is one row, its bookings in time order w
   assert.equal(rows[1].name, 'Hotel Aurora Test');
 });
 
-test("a file with several bookings and no short name of Shiori's is named by their titles, in time order, each once, no longer than her names may be; a calendar, and one with no titles, by its own", () => {
+test("a file with several bookings and no short name of Shiori's is named by their titles, in time order, each once, several no longer than her names may be and one whole; a calendar, and one with no titles, by its own", () => {
   const start = (/** @type {number} */ day) => ({ at: `2026-11-${day}T10:00:00-09:00`, tz: AK });
   /** The name of a file that became these bookings. @param {any[]} made @param {Partial<import('../../src/core/trip-files.js').TripFiles>} [o] */
   const named = (made, o = {}) => fileDetails({ files, items: [], names: {}, toRead: [], fallbackTz: AK, bookings: made.map((b, i) => ({ path: `/bookings/b${i}.json`, booking: { source: '/files/trip.ics', ...b } })), ...o }, '/files/trip.ics')?.file?.name;
@@ -67,7 +67,9 @@ test("a file with several bookings and no short name of Shiori's is named by the
   const long = named([there, { ...inn, title: `The ${'very '.repeat(12)}long inn` }, back]);
   assert.equal(long, `Portland to New York · The ${'very '.repeat(10)}ve…`);
   assert.equal(long?.length, 80);
-  assert.equal(named([{ ...inn, title: `${'a'.repeat(78)}🏨 hotel` }]), `${'a'.repeat(78)}…`);
+  assert.equal(named([{ ...inn, title: `${'a'.repeat(78)}🏨 hotel` }, back]), `${'a'.repeat(78)}…`);
+  // One booking's title is whole, however long: its screen heads the block with it (cut, it showed it twice).
+  assert.equal(named([{ ...inn, title: `The ${'very '.repeat(20)}long inn` }]), `The ${'very '.repeat(20)}long inn`);
 });
 
 test('fileDetails: a file with two bookings has two blocks in time order, each with the plan items that stand for it', () => {

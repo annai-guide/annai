@@ -127,9 +127,9 @@ function rowOf(t, file) {
   for (const p of madeFrom(t, file.path)) became.push({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day });
   if (!became.length) became.push(t.toRead.includes(file.path) ? { kind: 'waiting' } : isPhotoType(file.type) ? { kind: 'photo' } : { kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
-  // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own.
+  // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own. A single booking's is never cut: its screen showed it twice.
   const titles = became.every((b) => b.kind === 'booking') ? [...new Set(became.map((b) => b.title.trim()))].filter(Boolean).join(' · ') : '';
-  const booked = titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
+  const booked = became.length > 1 && titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
   return { path: file.path, name: Object.hasOwn(t.names, file.path) ? shortName(t.names, file.path) : booked || real, real, type: file.type, became };
 }
 

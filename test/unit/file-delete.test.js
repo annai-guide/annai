@@ -255,7 +255,7 @@ test('Deleted names a kept file by the short name it had, though the name goes w
   assert.deepEqual([gone.real, gone.name], ['hotel.pdf', 'Hotel stay']);
 });
 
-test("a file of several bookings with no short name is called by their titles in Files, on its screen, by its Delete, under Deleted and on the deleted file's screen", async () => {
+test("a file of several bookings with no short name is called by their titles in Files, on its screen, by its Delete, under Deleted and in Delete for good's line", async () => {
   const { ws, trip, details } = await hotel();
   syncNames(ws);
   await ws.write(trip, '/names.json', {}, { author: 'shiori' });
