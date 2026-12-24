@@ -189,7 +189,7 @@ test('PLAN_FILE and BOOKING_FILE: records sit directly in their folder, as the f
   assert.equal(BOOKING_FILE.test('/bookings/hotel.pdf'), false);
 });
 
-test("a plan item Shiori changed last can go back to the version before her changes: with no call of hers in the log to tell her turns by, all of them in a row (spec §11.5: every replan can be undone)", () => {
+test("a plan item Shiori changed last can go back to the version before her changes: with nothing that asked her in the log to tell her requests by, all of them in a row (spec §11.5: every replan can be undone)", () => {
   const w = (/** @type {string} */ actor, /** @type {string | null} */ old, /** @type {string | null} */ next, type = 'file.write') => ({ seq: 1, ts: 1, actor, type, old, new: next });
   assert.deepEqual(beforeShiori([w('user', null, 'a'), w('shiori', 'a', 'b')]), { restore: 'a' });
   assert.deepEqual(beforeShiori([w('user', null, 'a'), w('shiori', 'a', 'b'), w('shiori', 'b', 'c')]), { restore: 'a' }); // moved, then a note: both go (B3)
@@ -200,27 +200,50 @@ test("a plan item Shiori changed last can go back to the version before her chan
   assert.equal(beforeShiori([]), null);
 });
 
-// The log as annai writes it: each call of hers (its turn's id, `wake`) before what it writes (loop.js #runCall). A step: the traveller's version ('mine'), hers in a turn ('w1'), or
-// a call of hers that writes nothing (no version). what one Undo leaves: a version, or null for none (it takes the item off).
-for (const [what, steps, left] of /** @type {[string, [string, string?][], string | null][]} */ ([
-  ['a prepared day changed on the day: the evening\'s work stays', [['mine', 'plain'], ['w1', 'prepared'], ['w2', 'moved']], 'prepared'],
-  ['a lunch she added, moved in a later turn: back as she added it, not taken off', [['w1', 'added'], ['w2', 'moved']], 'added'],
-  ['a lunch she added and moved in one turn: taken off', [['w1', 'added'], ['w1', 'moved']], null],
-  ['two changes in one turn: both go (B3)', [['mine', 'plain'], ['w1', 'moved'], ['w1', 'moved, with a note']], 'plain'],
-  ["the traveller's own change between two of one turn: theirs stays", [['mine', 'plain'], ['w1', 'moved'], ['mine', 'their own'], ['w1', 'moved again']], 'their own'],
-  ["another turn's call between two changes of one turn (Koe's, while Kokoro works): both go", [['mine', 'plain'], ['w1', 'moved'], ['w2'], ['w1', 'moved, with a note']], 'plain'],
-  ['three turns: the last alone', [['mine', 'plain'], ['w1', 'prepared'], ['w2', 'moved'], ['w3', 'switched']], 'moved'],
-  ['a change with no call before it in the log, then one of a turn: that turn alone', [['mine', 'plain'], ['none', 'filed'], ['w1', 'moved']], 'filed'],
+// The log as annai writes it: what asked her before what she writes for it. A step: a version, the traveller's ('mine') or hers, or an entry of the log by name. left: what one Undo
+// leaves, or null for none (it takes the item off).
+const ENTRIES = /** @type {Record<string, [string, Record<string, any>?]>} */ ({
+  line: ['msg.user'],
+  answer: ['msg.user', { answer: 'call-1' }], // typed to a question of hers, or tapped
+  'line while she works': ['msg.user', { meanwhile: true }],
+  heard: ['heard', {}],
+  'line set aside': ['heard', { dismissed: true }],
+  reminder: ['wake', { reasons: [{ kind: 'trigger' }] }],
+  'files added': ['wake', { reasons: [{ kind: 'file' }] }],
+  // Every kind of wake that asks nothing: it carries a line (the line itself is in the log) or her work on.
+  carries: ['wake', { reasons: ['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].map((kind) => ({ kind })) }],
+  call: ['tool.call', { id: 'c', name: 'patch', wake: 'w' }],
+  location: ['location', { lat: 36, lng: -121 }],
+});
+for (const [what, steps, left] of /** @type {[string, (string | [string, string])[], string | null][]} */ ([
+  ["a prepared day changed on the day: the evening's work stays", [['mine', 'plain'], 'line', ['hers', 'prepared'], 'line', ['hers', 'moved']], 'prepared'],
+  ['a lunch she added, moved at a later request: back as she added it, not taken off', ['line', ['hers', 'added'], 'line', ['hers', 'moved']], 'added'],
+  ['a lunch she added and moved for one request: taken off', ['line', ['hers', 'added'], ['hers', 'moved']], null],
+  ['two changes for one request: both go (B3)', [['mine', 'plain'], 'line', ['hers', 'moved'], ['hers', 'moved, with a note']], 'plain'],
+  ["the traveller's own change between two of one request: theirs stays", [['mine', 'plain'], 'line', ['hers', 'moved'], ['mine', 'their own'], ['hers', 'moved again']], 'their own'],
+  ['three requests: the last alone', [['mine', 'plain'], 'line', ['hers', 'prepared'], 'line', ['hers', 'moved'], 'line', ['hers', 'switched']], 'moved'],
+  ['changes with nothing asking before them are one request\'s', [['mine', 'plain'], ['hers', 'moved'], ['hers', 'moved, with a note']], 'plain'],
+  ['a change with nothing asking before it, then one for a request: that request\'s alone', [['mine', 'plain'], ['hers', 'filed'], 'line', ['hers', 'moved']], 'filed'],
+  // One request is more than one turn: Koe writes, Kokoro is woken by her note; a turn cut off is taken up by a restart's wake.
+  ['one request both halves write, Kokoro woken by Koe\'s note: both go', [['mine', 'plain'], 'line', ['hers', 'moved'], 'carries', ['hers', 'moved, with a note']], 'plain'],
+  ['a turn cut off and taken up again: both parts go', [['mine', 'plain'], 'line', ['hers', 'prepared'], 'carries', ['hers', 'prepared, the piece']], 'plain'],
+  // One turn is more than one request: a question of hers left open, a line typed while she works, two lines in one Live session.
+  ["a question of hers left open, answered the next day: the answer is a new request, so the evening's work stays", [['mine', 'plain'], 'line', ['hers', 'prepared'], 'answer', ['hers', 'moved']], 'prepared'],
+  ['a line typed while she prepares is a request of its own', [['mine', 'plain'], 'line', ['hers', 'prepared'], 'line while she works', ['hers', 'moved']], 'prepared'],
+  ['two lines heard in one Live session: the later\'s alone', [['mine', 'plain'], 'heard', ['hers', 'half past twelve'], 'heard', ['hers', 'one']], 'half past twelve'],
+  ['another half\'s call between two changes of hers, a location fix, a line set aside and a wake that asks nothing: none splits them', [['mine', 'plain'], 'line', ['hers', 'moved'], 'call', 'location', 'line set aside', 'carries', 'call', ['hers', 'moved, with a note']], 'plain'],
+  ["a reminder of annai's asks: what she changes at it goes alone", [['mine', 'plain'], 'line', ['hers', 'prepared'], 'reminder', ['hers', 'moved']], 'prepared'],
+  ['files the traveller adds ask too', [['mine', 'plain'], 'line', ['hers', 'prepared'], 'files added', ['hers', 'moved']], 'prepared'],
 ])) {
-  test(`one Undo takes back what Shiori changed last, her last turn's changes to the item: ${what}`, async () => {
+  test(`one Undo takes back what Shiori changed since the last thing that asked her: ${what}`, async () => {
     const store = createMemoryStore();
     const ws = new Workspace(store);
     await ensureBaseScopes(ws);
     const trip = await createTrip(ws, { title: 'Test coast' });
     const path = '/plan/lunch.json';
-    for (const [who, notes] of steps) {
-      if (/^w\d$/.test(who)) await logEvent(store, trip, { type: 'tool.call', actor: 'shiori', data: { id: 'c', name: 'patch', wake: who } });
-      if (notes) await ws.write(trip, path, { id: 'lunch', title: 'Lunch', notes }, { author: who === 'mine' ? 'user' : 'shiori' });
+    for (const step of steps) {
+      if (Array.isArray(step)) await ws.write(trip, path, { id: 'lunch', title: 'Lunch', notes: step[1] }, { author: step[0] === 'mine' ? 'user' : 'shiori' });
+      else await logEvent(store, trip, { type: ENTRIES[step][0], actor: 'system', data: ENTRIES[step][1] ?? {} });
     }
     /** As the Itinerary reads its files: with who wrote each last. */
     const undos = async () => shioriUndos(ws, trip, (await ws.list(trip, '/plan/')).map((f) => ({ path: f.path, author: f.author })));
@@ -234,8 +257,18 @@ for (const [what, steps, left] of /** @type {[string, [string, string?][], strin
   });
 }
 
-test("Shiori's real turns: a small change on the day after the evening's prepare is one Undo, and Koe's own turn inside Kokoro's cuts Kokoro's in two for no Undo", async () => {
-  const { agentKit, idleAtOnce } = await import('./agent-kit.js');
+test('a heard line counts from when its words began: one written after her call has written, as a live session can, still asked for what she wrote', () => {
+  const w = (/** @type {number} */ seq, /** @type {number} */ ts, /** @type {string} */ actor, /** @type {string | null} */ old, /** @type {string} */ next) => ({ seq, ts, actor, type: 'file.write', old, new: next });
+  const history = [w(1, 1000, 'user', null, 'plain'), w(3, 2000, 'shiori', 'plain', 'prepared'), w(5, 9000, 'shiori', 'prepared', 'noted')];
+  const typed = { seq: 2, type: 'msg.user', data: {} };
+  // Words begun at 8000, written after her change at 9000: hers is theirs, and the evening's prepare stays.
+  assert.deepEqual(beforeShiori(history, [typed, { seq: 6, type: 'heard', data: { at: 8000 } }]), { restore: 'prepared' });
+  // Begun after her change: not what it was for.
+  assert.deepEqual(beforeShiori(history, [typed, { seq: 6, type: 'heard', data: { at: 9500 } }]), { restore: 'plain' });
+});
+
+test("Shiori's real turns: a small change after the evening's prepare is one Undo, one with her question left open too; a request both halves write is one Undo", async () => {
+  const { agentKit, idleAtOnce, until } = await import('./agent-kit.js');
   const path = '/plan/lunch.json';
   const plain = { id: 'lunch', title: 'Lunch', fixed: false, start: { at: '2026-11-27T12:00:00-08:00', tz: LA } };
   const patch = (/** @type {any} */ changes) => ({ name: 'patch', input: { path: `/trip${path}`, changes } });
@@ -246,48 +279,73 @@ test("Shiori's real turns: a small change on the day after the evening's prepare
     await k.ws.restore(k.trip, path, undo.restore, { author: 'user' });
     return k.ws.readJSON(k.trip, path);
   };
-  const one = await agentKit([[{ toolCalls: [patch({ why: 'The view.' }), patch({ piece: 'On your left is the lookout.' }), ...done] }, { toolCalls: [patch({ notes: 'Moved.' }), ...done] }]]);
-  await one.ws.write(one.trip, path, plain, { author: 'user' });
-  one.agent.send('Please prepare Friday for us.');
-  await idleAtOnce(one);
   const prepared = { ...plain, why: 'The view.', piece: 'On your left is the lookout.' };
-  assert.deepEqual(await one.ws.readJSON(one.trip, path), prepared);
-  one.agent.send('Cliffside is full.');
-  await idleAtOnce(one);
-  assert.deepEqual(await one.ws.readJSON(one.trip, path), { ...prepared, notes: 'Moved.' });
-  assert.deepEqual(await undone(one), prepared);
-
-  // Kokoro's second step waits until Koe has answered another line in a turn of its own.
-  /** @type {() => void} */
-  let go = () => {};
-  const held = new Promise((r) => { go = () => r(undefined); });
-  let steps = 0;
-  const two = await agentKit([[{ toolCalls: [patch({ why: 'The view.' })] }, { toolCalls: [patch({ notes: 'Prepared.' }), ...done] }, { toolCalls: done }]], {
+  const prepare = [patch({ why: 'The view.' }), patch({ piece: 'On your left is the lookout.' })];
+  // Her question ends the evening's turn and stays open: the next day's line answers it, in the same turn still.
+  for (const question of [false, true]) {
+    const k = await agentKit([[
+      { toolCalls: [...prepare, ...(question ? [{ name: 'ask', input: { question: 'Shall I add a sunset stop?', options: ['Yes', 'No'] } }] : done)] },
+      { toolCalls: [patch({ notes: 'Moved.' }), ...done] },
+    ]]);
+    await k.ws.write(k.trip, path, plain, { author: 'user' });
+    k.agent.send('Please prepare Friday for us.');
+    if (question) await until(() => Boolean(k.agent.pendingId));
+    else await idleAtOnce(k);
+    assert.deepEqual(await k.ws.readJSON(k.trip, path), prepared);
+    k.agent.send('Cliffside is full.');
+    await idleAtOnce(k);
+    assert.deepEqual(await k.ws.readJSON(k.trip, path), { ...prepared, notes: 'Moved.' });
+    assert.deepEqual(await undone(k), prepared);
+  }
+  // Koe moves the start herself and tells Kokoro, who writes the note: one request, two turns.
+  const later = { at: '2026-11-27T13:00:00-08:00', tz: LA };
+  const two = await agentKit([[{ toolCalls: [patch({ notes: 'Table moved.' })] }, { toolCalls: [{ name: 'sleep', input: {} }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
     koe: { type: [
-      { toolCalls: [{ name: 'speak', input: { text: 'One moment.' } }, { name: 'tell_kokoro', input: { text: 'Prepare lunch.' } }, { name: 'sleep', input: {} }] },
-      { toolCalls: [{ name: 'list', input: { path: '/trip/plan' } }, ...done] },
-      { toolCalls: done },
+      { toolCalls: [patch({ start: later }), { name: 'speak', input: { text: 'Moved to one.' } }, { name: 'tell_kokoro', input: { text: 'I moved lunch to one; note it.' } }, { name: 'sleep', input: {} }] },
+      { toolCalls: [{ name: 'sleep', input: {} }] },
+      { toolCalls: [{ name: 'sleep', input: {} }] },
     ] },
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++steps === 2) await held; },
   });
   await two.ws.write(two.trip, path, plain, { author: 'user' });
-  /** Resolves at the first entry of the log that is asked for. @param {(e: any) => boolean} is */
-  const logged = (is) => new Promise((r) => { two.agent.on('event', (/** @type {any} */ e) => { if (is(e)) r(e); }); });
-  const first = logged((e) => e.type === 'tool.result' && e.data.half === 'kokoro' && e.data.name === 'patch');
-  two.agent.send('Please prepare Friday for us.');
-  await first;
-  const koes = logged((e) => e.type === 'turn.end' && e.data.half === 'koe');
-  two.agent.send('Thanks!');
-  await koes;
-  go();
+  two.agent.send('Move lunch to one.');
   await idleAtOnce(two);
-  const calls = (await two.events(['tool.call', 'file.write'])).filter((e) => e.type === 'file.write' ? e.data.path === path : true).map((e) => (e.type === 'file.write' ? e.actor : `${e.data.half} ${e.data.name}`));
-  assert.ok(calls.join(', ').includes('kokoro patch, shiori, koe list'), `Koe called between Kokoro's two changes: ${calls.join(', ')}`);
-  assert.deepEqual(await two.ws.readJSON(two.trip, path), { ...plain, why: 'The view.', notes: 'Prepared.' });
+  assert.deepEqual(await two.ws.readJSON(two.trip, path), { ...plain, start: later, notes: 'Table moved.' });
   assert.deepEqual(await undone(two), plain);
 });
 
-test("the Plan's Undos come from two reads of the log, its writes and her calls, however many items Shiori changed (B7)", async () => {
+test("Koe live's words written after her call has written: one Undo takes back that change alone, not the evening's prepare", async () => {
+  const { liveKit, soon, say, tone } = await import('./koe-live-kit.js');
+  const { idleAtOnce, until } = await import('./agent-kit.js');
+  const path = '/plan/lunch.json';
+  const plain = { id: 'lunch', title: 'Lunch', fixed: false, start: { at: '2026-11-27T12:00:00-08:00', tz: LA } };
+  const patch = (/** @type {any} */ changes) => ({ name: 'patch', input: { path: `/trip${path}`, changes } });
+  const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+  const k = await liveKit([
+    { said: 'On it.', audio: tone(0.2) },
+    { said: 'Noted.', audio: tone(0.2), heardAfter: 'Note the table.', tool: { name: 'patch', args: { path: `/trip${path}`, changes: { notes: 'Table at one.' } } } },
+  ], { kokoro: [[{ toolCalls: [patch({ why: 'The view.' }), patch({ piece: 'On your left is the lookout.' }), { name: 'sleep', input: {} }] }, sleep, sleep]] });
+  try {
+    await k.ws.write(k.trip, path, plain, { author: 'user' });
+    k.agent.send('Please prepare Friday for us.');
+    await soon(async () => (await k.events(['file.write'])).filter((e) => e.data.path === path).length === 3);
+    await idleAtOnce(k);
+    const prepared = { ...plain, why: 'The view.', piece: 'On your left is the lookout.' };
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await say(k, 'thanks');
+    await soon(async () => (await k.events(['heard'])).length === 1 && (await k.events(['file.write'])).filter((e) => e.data.path === path).length === 4);
+    const [write] = (await k.events(['file.write'])).filter((e) => e.data.path === path).slice(-1);
+    const [line] = await k.events(['heard']);
+    assert.ok(line.seq > write.seq && line.data.at < write.ts, 'the words were written after her change, and begun before it');
+    const undo = /** @type {any} */ ((await shioriUndos(k.ws, k.trip, [{ path, author: 'shiori' }])).get(path));
+    await k.ws.restore(k.trip, path, undo.restore, { author: 'user' });
+    assert.deepEqual(await k.ws.readJSON(k.trip, path), prepared);
+  } finally {
+    await k.done();
+  }
+});
+
+test("the Plan's Undos come from two reads of the log, its writes and what asked her, however many items Shiori changed (B7)", async () => {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
@@ -1610,29 +1668,29 @@ test("swapPlace through a workspace: in the file's lock, the tap's entry is foun
   assert.deepEqual(await ws.readJSON(trip, '/plan/walk.json'), placeless);
 });
 
-test("Undo after her swap, a turn of its own, takes back the swap alone: on an item she prepared the evening before, the prepared lunch comes back, its piece, why, hours and other places; on one she added, the lunch as she added it, not removed (part 3, §3.2)", async () => {
+test("Undo after her swap, asked for by a line of its own, takes back the swap alone: on an item she prepared the evening before, the prepared lunch comes back, its piece, why, hours and other places; on one she added, the lunch as she added it, not removed (part 3, §3.2)", async () => {
   const { swapPlace, swapped } = await part3();
   const { liveKit } = await import('./live-kit.js');
   const { ws, trip, live } = await liveKit({ live: false });
   live.dispose();
-  /** A call of hers in a turn, as the loop logs it before the write. @param {string} name @param {string} wake */
-  const called = (name, wake) => logEvent(ws.store, trip, { type: 'tool.call', actor: 'shiori', data: { id: 'c', name, wake } });
+  /** The traveller's line that asks her, logged before what she writes. */
+  const asked = () => logEvent(ws.store, trip, { type: 'msg.user', actor: 'user', data: {} });
   const undo = async (/** @type {string} */ path) => (await shioriUndos(ws, trip, [{ path, author: 'shiori' }])).get(path);
   const { alternatives: _, why: __, hours: ___, piece: ____, ...plain } = LUNCH;
   // The traveller's lunch; her prepare the evening before (piece, why, hours, other places); her swap on the day.
   await ws.write(trip, '/plan/lunch.json', plain, { author: 'user' });
-  await called('write', 'evening');
+  await asked();
   const prepared = (await ws.write(trip, '/plan/lunch.json', LUNCH, { author: 'shiori' })).hash;
-  await called('swap_place', 'day');
+  await asked();
   await swapPlace(ws, trip, '/plan/lunch.json', { to: 'Harbour Grill' }, { author: 'shiori' });
   // Her swap is written (a swap that wrote nothing would leave these histories as they are, and the chip's answers the same).
   assert.deepEqual(await ws.readJSON(trip, '/plan/lunch.json'), swapped(LUNCH, 0));
   assert.deepEqual(await undo('/plan/lunch.json'), { restore: prepared });
-  // A lunch she added and, in a later turn, switched.
-  await called('write', 'day');
+  // A lunch she added and, at a later request, switched.
+  await asked();
   const added = (await ws.write(trip, '/plan/added.json', { ...LUNCH, id: 'added' }, { author: 'shiori' })).hash;
   assert.deepEqual(await undo('/plan/added.json'), { remove: true });
-  await called('swap_place', 'later');
+  await asked();
   await swapPlace(ws, trip, '/plan/added.json', { to: 'Dune Café' }, { author: 'shiori' });
   assert.deepEqual(await ws.readJSON(trip, '/plan/added.json'), swapped({ ...LUNCH, id: 'added' }, 1));
   assert.deepEqual(await undo('/plan/added.json'), { restore: added });

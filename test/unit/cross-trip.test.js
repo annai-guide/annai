@@ -623,16 +623,16 @@ test('a stored record with no bytes (left by an older annai) is written again by
   }
 });
 
-test("Undo of Shiori's last turn is the same in an imported Backup, whose log carries her calls; a Share without History carries no log, so it offers none", async () => {
+test("Undo of Shiori's last request's changes is the same in an imported Backup, whose log carries the traveller's lines; a Share without History carries no log, so it offers none", async () => {
   const x = await twoTrips();
-  /** @param {string} title @param {string} wake */
-  const hers = async (title, wake) => {
-    await logEvent(x.store, x.a, { type: 'tool.call', actor: 'shiori', data: { id: 'c', name: 'patch', wake } });
+  /** A line of the traveller's, then what she wrote for it. @param {string} title */
+  const hers = async (title) => {
+    await logEvent(x.store, x.a, { type: 'msg.user', actor: 'user', data: {} });
     await x.ws.write(x.a, '/plan/lunch.json', { id: 'lunch', title }, { author: 'shiori' });
   };
   await x.ws.write(x.a, '/plan/lunch.json', { id: 'lunch', title: 'Lunch' }, { author: 'user' });
-  await hers('Lunch, prepared', 'evening');
-  await hers('Lunch, moved', 'day');
+  await hers('Lunch, prepared');
+  await hers('Lunch, moved');
   const lunch = [{ path: '/plan/lunch.json', author: 'shiori' }];
   for (const share of [false, true]) {
     const { blob } = await exportArchive(x.store, { kind: 'trip', scopes: [x.a], include: share ? PRESETS.share : PRESETS.backup, ...(share ? { share: { places: true } } : {}), app: '0.1.0' });

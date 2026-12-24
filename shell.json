@@ -1,5 +1,5 @@
 {
-  "build": "b4f9abc4c52d",
+  "build": "666c7d3555a6",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -50,7 +50,7 @@
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
-    "/src/core/agent/self-tools.js": "59c15d2c07da",
+    "/src/core/agent/self-tools.js": "f816e35facc1",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "295dbee00d7b",
     "/src/core/agent/tools.js": "01b9aa478ab8",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "a151508d1c33",
+    "/src/core/plan.js": "44ace4f349bb",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
@@ -153,7 +153,7 @@
     "/src/core/request-photos.js": "a4c9212adc70",
     "/src/core/schema.js": "638f5de9738e",
     "/src/core/search.js": "62a0a393233e",
-    "/src/core/scopes.js": "1650ca6c0568",
+    "/src/core/scopes.js": "6266dd0ceb51",
     "/src/core/chats.js": "6876429dc920",
     "/src/core/settings.js": "55b554145f84",
     "/src/core/shown.js": "450af0a8c563",

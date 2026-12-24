@@ -4,6 +4,7 @@ import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 import { mergePatch } from './patch.js';
+import { asks } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -666,18 +667,19 @@ export function legKm(a, b) {
 }
 
 /**
- * What Undo does for a file whose last changes are Shiori's (spec §11.5): brings back the version from before her last turn's writes in a row,
- * or, when those began by adding it, removes it. Null when the user changed it last, or her last change was a delete. A write's turn is the
- * `wake` of the last call of hers before it, as each call is logged before it writes (loop.js #runCall): never a wake's or a turn's end's record,
- * as Koe's turns begin and end inside Kokoro's. Writes with no call before them are one turn's.
- * @param {{ seq: number, actor: string, type: string, old: string | null, was?: { old?: string } }[]} history oldest first
- * @param {{ seq: number, data?: any }[]} [calls] the log's tool.call entries, oldest first
+ * What Undo does for a file whose last changes are Shiori's (spec §11.5): brings back the version from before what she wrote in a row for the last
+ * thing that asked her (asks), or, when that began by adding it, removes it. Null when the user changed it last, or her last change was a delete.
+ * A write belongs to the newest asking entry before it, never to a turn: one request can be two turns' (both halves) and one turn two requests'
+ * (a question of hers left open). A heard line counts from when its words began, too, as a live session's words may be written after her call has
+ * written. Writes before any asking entry are one request's.
+ * @param {{ seq: number, ts: number, actor: string, type: string, old: string | null, was?: { old?: string } }[]} history oldest first
+ * @param {{ seq: number, data?: any }[]} [asked] the log's asking entries (asks), oldest first
  * @returns {{ restore: string } | { remove: true } | null}
  */
-export function beforeShiori(history, calls = []) {
-  const turn = (/** @type {{ seq: number }} */ e) => calls.findLast((c) => c.seq < e.seq)?.data?.wake;
+export function beforeShiori(history, asked = []) {
+  const request = (/** @type {{ seq: number, ts: number }} */ e) => asked.findLast((a) => a.seq < e.seq || a.data?.at < e.ts)?.seq;
   let k = history.length;
-  while (k > 0 && history[k - 1].actor === 'shiori' && history[k - 1].type === 'file.write' && turn(history[k - 1]) === turn(history[history.length - 1])) k--;
+  while (k > 0 && history[k - 1].actor === 'shiori' && history[k - 1].type === 'file.write' && request(history[k - 1]) === request(history[history.length - 1])) k--;
   if (k === history.length) return null;
   const first = history[k];
   if (first.old) return { restore: first.old };
@@ -686,7 +688,7 @@ export function beforeShiori(history, calls = []) {
 }
 
 /**
- * What Undo does for each plan file Shiori changed last, from two reads of the log, its writes and her calls (B7: not one for
+ * What Undo does for each plan file Shiori changed last, from two reads of the log, its writes and what asked her (B7: not one for
  * each item). @param {import('./workspace.js').Workspace} ws @param {string} scope
  * @param {{ path: string, author: string }[]} files the plan's files, with who wrote each last
  * @returns {Promise<Map<string, { restore: string } | { remove: true }>>}
@@ -697,9 +699,10 @@ export async function shioriUndos(ws, scope, files) {
   const hers = files.filter((f) => f.author === 'shiori');
   if (!hers.length) return out;
   const all = await ws.histories(scope);
-  const calls = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['tool.call'] })); // read after the writes, so none lacks its call
+  const lines = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'wake'] })); // read after the writes, so none lacks what asked for it
+  const asked = lines.filter(asks);
   for (const f of hers) {
-    const u = beforeShiori(all.get(f.path) ?? [], calls);
+    const u = beforeShiori(all.get(f.path) ?? [], asked);
     if (u) out.set(f.path, u);
   }
   return out;
