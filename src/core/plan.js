@@ -594,9 +594,9 @@ export function planRows(items, bookings, { fallbackTz }) {
     // Its end is its own row, or its booking's; an item that is neither keeps its end (a second one for a booking with no times).
     const view = draws || (span && booking && spanOf(booking)) ? withoutEnd(item) : item;
     const times = timesOf(view, fallbackTz);
-    // An item with no end that starts with its booking ends with it: a concert's, written with a start alone, was over half an hour in.
-    const whole = view !== item ? item : held && times.at !== null && momentOf(held.start, fallbackTz) === times.at ? held : null;
-    out.push({ ...base, item: view, from: 'item', ...times, set: draws ? { kind, part: 'start' } : null, line: null, until: whole ? untilOf(whole, kind) : undefined });
+    // An item with no end that starts with its booking ends with it (a concert's, written with a start alone, was over half an hour in), by the booking's kind: a car's pick-up written `other` isn't on till its return.
+    const whole = view !== item ? item : held && momentOf(held.start, fallbackTz) === times.at ? held : null;
+    out.push({ ...base, item: view, from: 'item', ...times, set: draws ? { kind, part: 'start' } : null, line: null, until: whole ? untilOf(whole, whole === held ? kindOf(null, held) : kind) : undefined });
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
   }
   for (const [path, b] of byPath) {

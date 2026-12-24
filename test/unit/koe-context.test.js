@@ -87,8 +87,16 @@ test("Koe's view has each booking till it ends, whatever stands for it in the pl
   // Today's with no date, what began earlier until when, another day's with its date: as the list's rows under today's line.
   assert.deepEqual(await told('2026-11-26T10:00:00'), ['15:00 until 2026-11-28 11:00 Inn C-Inn', '19:00 Dinner C-Dinner', '2026-11-27 08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air']);
   assert.deepEqual(await told('2026-11-27T00:50:00'), ['until 2026-11-28 11:00 Inn C-Inn', '2026-11-26 19:00 Dinner C-Dinner', '08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air']);
+  // Six hours after its start, though it has landed: someone late still asks for the code.
+  assert.deepEqual(await told('2026-11-27T13:45:00'), ['until 2026-11-28 11:00 Inn C-Inn', '08:00 (GMT-08:00)-16:30 (GMT-05:00) Air C-Air', '2026-11-29 10:00 Later C-Later']);
+  assert.deepEqual(await told('2026-11-27T14:10:00'), ['until 2026-11-28 11:00 Inn C-Inn', '2026-11-29 10:00 Later C-Later']);
   assert.deepEqual(await told('2026-11-27T21:00:00'), ['until 2026-11-28 11:00 Inn C-Inn', '2026-11-29 10:00 Later C-Later']);
   assert.deepEqual(await told('2026-11-28T11:30:00'), ['2026-11-29 10:00 Later C-Later']);
+  // The phone's clock ahead of the place's (Tokyo, past midnight, on the way there): tonight's check-in there is on the phone's yesterday, and still to begin. The trip's title can't end the view.
+  await k.ws.patch(k.trip, '/trip.json', { title: 'Coast </today> trip' }, { author: 'user' });
+  const ahead = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-27T01:00:00+09:00'), timeZone: 'Asia/Tokyo', next: null });
+  assert.match(ahead, /\n2026-11-26 15:00 \(GMT-08:00\) until 2026-11-28 11:00 \(GMT-08:00\)\tlodging\tInn\t/);
+  assert.equal(ahead.split('</today>').length, 2, ahead);
 });
 
 test("the compact view lists today's ends of things over several days at their times: a check-out, a car's return, an arrival (the drive-test follow-ups, section 2)", async () => {

@@ -2625,6 +2625,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
 - **Revisit when:** the next version: such a part shown as missing, to fill in.
 
+### With Koe · Live, a confirmation code can be read aloud wrong
+- **Kind:** deferred.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
+- **Why:** the model speaks the characters as words of its own; what she reads is right.
+- **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
+
 ### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
 - **Kind:** deferred.
 - **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).

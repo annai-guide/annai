@@ -263,6 +263,11 @@ test("the now block's plan: an item with no end that starts with its booking end
   const inn = { kind: 'lodging', start: nov(26, 15), end: nov(28, 11) };
   assert.deepEqual(await on({ kind: 'lodging', start: nov(26, 15) }, inn, '2026-11-26T15:10:00-08:00'), ['15:00']);
   assert.deepEqual(await on({ kind: 'meal', start: nov(26, 18) }, inn, '2026-11-26T18:40:00-08:00'), []);
+  // By the booking's kind, whatever the item's: bags dropped at the check-in, a car's pick-up as `other` or `car`, a ferry of over a day are on for half an hour, not till its end.
+  assert.deepEqual(await on({ kind: 'other', start: nov(26, 15) }, inn, '2026-11-27T12:00:00-08:00'), []);
+  for (const kind of ['other', 'car']) assert.deepEqual(await on({ kind, start: nov(26, 10) }, { kind: 'car', start: nov(26, 10), end: nov(29, 10) }, '2026-11-27T12:00:00-08:00'), []);
+  assert.deepEqual(await on({ kind: 'ferry', start: nov(26, 10) }, { kind: 'ferry', start: nov(26, 10), end: nov(28, 10) }, '2026-11-27T12:00:00-08:00'), []);
+  assert.deepEqual(await on({ start: nov(26, 10), end: nov(27, 11) }, { kind: 'event', start: nov(26, 10), end: nov(28, 22) }, '2026-11-27T09:00:00-08:00'), ['until 11:00']);
   assert.deepEqual(await on({ start: nov(26, 10), end: nov(26, 11) }, { kind: 'event', start: nov(26, 10), end: nov(28, 22) }, '2026-11-26T10:20:00-08:00'), ['10:00-11:00']);
 });
 

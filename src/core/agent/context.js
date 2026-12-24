@@ -195,7 +195,7 @@ export function whenOf(x, now, { fallbackTz, tz }) {
   const zoned = [start, stop].some((t) => t.zone !== here.zone);
   const say = (/** @type {typeof start} */ t, /** @type {string} */ after) => `${t.day === after ? '' : `${t.day} `}${t.time}${zoned ? t.zone : ''}`;
   /* en */ return { at, end: ends ? till : at, from, to, words: (day = here.day) => (allDay ? `all day${from === to ? '' : ` through ${to}`}` : !ends ? say(start, day)
-    : from < day ? `until ${say(stop, day)}` : `${say(start, day)}${from === to ? '-' : ' until '}${say(stop, from)}`) };
+    : at <= now && from < day ? `until ${say(stop, day)}` : `${say(start, day)}${from === to ? '-' : ' until '}${say(stop, from)}`) };
 }
 
 /**
