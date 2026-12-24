@@ -140,8 +140,9 @@ test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of wha
   const hotel = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/h.pdf', title: 'Test Harbor Hotel', unsure: [], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') };
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
-  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).rows.map((r) => [r[1], r[2]]),
-    [['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', 'booked'], ['Ends · Hut trek', ''], ['Check out · Test Harbor Hotel', 'booked'], ['Ends · Festival pass', "can't be moved"]]);
+  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => [r[1], r[2]]),
+    // The trek and the festival, begun yesterday, are on now.
+    [['Hut trek (Test Hut)', ''], ['Festival pass', "can't be moved"], ['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', 'booked'], ['Ends · Hut trek (Test Hut)', ''], ['Check out · Test Harbor Hotel', 'booked'], ['Ends · Festival pass', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
   // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
   assert.deepEqual(watches.map((w) => [w.id, w.when.fixed]), [['plan:trek:off-plan', false], ['plan:trek:arrived', false], ['plan:trek:ended', false], ['plan:festival:coming-up', true], ['plan:ticket:coming-up', true], ['plan:linger', undefined]]);
@@ -259,8 +260,8 @@ test("Koe's view reads the plan as the Itinerary does: a time with no zone in th
   // Her list and Koe's view alike: without its zones, the caller's.
   await asText('/trip.json', '{');
   assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null }), /\n2026-11-27 04:00\t2026-11-27 05:00\tCheck out\t/);
-  const { rows } = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: 'Asia/Tokyo' });
-  assert.deepEqual(rows.map((r) => r[1]), ['Check out', 'Ferry', 'Bus']);
+  const rows = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: 'Asia/Tokyo' });
+  assert.deepEqual(rows.filter((r) => r.length > 1).map((r) => r[1]), ['Check out', 'Ferry', 'Bus']);
 });
 
 test("a conversation with no dates: the view says it has none and that the user's trips hold what is on, never \"nothing planned\" or \"none\", which read as the user's whole plan (real models, stage 5 finding 1)", async () => {
@@ -315,11 +316,11 @@ test("plan ahead (§9): both halves' views say which items are spots, so neither
   assert.match(view, /\tKestrel Bridge\tspot, passed on the road\tKestrel Bridge\n/);
   assert.match(view, /\tLunch at Cliffside Diner\tcan't be moved\tCliffside Diner\n/);
   assert.doesNotMatch(view, /piece|Look left/); // Koe's view has no piece column, and no piece's words
-  const { rows: next } = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA });
+  const next = (await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).filter((r) => r.length > 1);
   assert.deepEqual(next.map((r) => r.slice(1)), [
-    ['Kestrel Bridge', 'spot, passed on the road', 'Kestrel Bridge', 'yes'],
-    ['Lunch at Cliffside Diner', "can't be moved", 'Cliffside Diner', 'yes'],
-    ['Walk on the beach', '', '', ''],
+    ['Kestrel Bridge', 'spot, passed on the road', 'yes'],
+    ['Lunch at Cliffside Diner', "can't be moved", 'yes'],
+    ['Walk on the beach', '', ''],
   ]);
 
 });
