@@ -377,6 +377,19 @@ test('a question typed in a look-up of hers that takes long: he starts once both
   },
 }));
 
+test('they ask on and on, each time over her answer to the last: he starts at KOE_TELLS_S from the first line', () => {
+  const secondMs = 100; // KOE_TELLS_S is 4 s here
+  let sent = 0;
+  return looking([{ said: ANSWER, audio: tone(4) }, { said: SECOND, audio: tone(4) }, { said: 'Seven.', audio: tone(4) }], async (k, starts) => {
+    for (const line of ['When is dinner?', 'And where?']) {
+      await wait(1500);
+      await k.agent.send(line);
+    }
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(starts[0] - sent >= KOE_TELLS_S * secondMs - 60 && starts[0] - sent < KOE_TELLS_S * secondMs + 1500, `${starts[0] - sent} ms`);
+  }, { secondMs, car: true, written: null, ask: (/** @type {any} */ k) => { sent = Date.now(); return k.agent.send(ASK); } });
+});
+
 test('a typed line she gives nothing back to, and a fresh session answers: he waits for that answer', () => looking([{ silent: true }, { said: ANSWER, audio: tone(0.5) }], async (k, starts) => {
   assert.equal((await silences(k)).length, 1);
   await soon(async () => starts.length > 0, 15_000);
