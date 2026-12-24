@@ -132,10 +132,13 @@ test('a question she passed on that he is still at work on: her 8 seconds run on
   const work = new Promise((r) => { done = r; });
   return looking([REMARK, looks(), found({ delayMs: 500 }), { silent: true }], async (k) => {
     k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat'), quiet(1)), 16_000); // talk around them
-    await soon(async () => (await words(k)).includes(ANSWER), 15_000);
-    await wait(SILENT_S * secondMs * 3);
-    assert.deepEqual(await silences(k), []);
-    done();
+    try {
+      await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+      await wait(SILENT_S * secondMs * 3);
+      assert.deepEqual(await silences(k), []);
+    } finally {
+      done();
+    }
   }, { secondMs, car: true, written: 2, busy: (n) => (n === 0 ? work : undefined), ask: passedOnFirst((k) => soon(async () => Boolean(k.sent['model-0']?.length), 10_000)) });
 });
 
@@ -295,6 +298,11 @@ test('she passes the question on after her look-up: he starts at once', () => lo
   await soon(async () => starts.length > 0, 5000);
   assert.ok(read(k).includes('[Koe asks]') || read(k).includes('[Koe notes]'), read(k).slice(-600));
 }));
+
+test('she passes the question on as her voice still plays: he starts at once, not as it ends', () => looking([{ heard: ASK, said: 'I will ask.', audio: tone(4), tool: { name: 'tell_kokoro', args: { text: ASK } } }], async (k, starts) => {
+  await soon(async () => starts.length > 0, 10_000);
+  assert.deepEqual(await words(k), [], 'her line is not written yet');
+}, { secondMs: 300, car: true, written: 0 }));
 
 test('the page goes out of view in her look-up: he starts at once', () => looking([looks({ andThen: false })], async (k, starts) => {
   assert.equal(starts.length, 0);
