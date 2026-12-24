@@ -11,7 +11,7 @@ import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
 import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
-import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES, NOT_FOR_USER } from './transcript.js';
+import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
 import { toolList, definitions, runTool, unreadable, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
@@ -30,7 +30,7 @@ import { cardSchema } from '../ui-slots.js';
 import { validate } from '../schema.js';
 import { anySignal } from '../signals.js';
 import { t, plural } from '../l10n.js';
-import { sentences, list, num } from '../intl.js';
+import { sentences, list, num, when } from '../intl.js';
 import { plainReminder } from '../live/plan-watches.js';
 import { LATE_MS } from '../live/live.js';
 import { isoInZone, dueWords } from '../time.js';
@@ -48,9 +48,9 @@ import { thrownWords } from '../errors.js';
  * @typedef {'user' | 'choice' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
- * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
+ * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, sent?: number, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
  *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers; answer: her words annai shows for her, called "Shiori's
- *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
+ *   answer" in place of "Reminder"; sent: when she wrote them, ms by the log's clock, for one shown as a conversation opens; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
  *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
@@ -142,7 +142,7 @@ import { thrownWords } from '../errors.js';
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
  * @property {() => Promise<unknown>} [ready] waited for before each turn
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
- * @property {(transcript: Transcript) => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
+ * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
@@ -195,6 +195,9 @@ const workWords = (w, up, rate) => {
 const LINES = new Set(['out.speak', 'out.show', 'out.ask', 'note']);
 export const SPEAK_RESULT = /* en */ "Shown on screen. Voice is off, so you didn't listen; the user may type.";
 /** What Start fresh did: done; nothing, no line yet; already, none since the last fresh start; opening, the conversation still opens. @typedef {'done' | 'nothing' | 'already' | 'opening'} Fresh */
+
+/** Kokoro's notes that aren't for the user: Koe hears them, and may end quietly. */
+const NOT_FOR_USER = ['nothing-to-add', 'stopped'];
 
 /** A live Koe's sleep (the drive-test follow-ups). */
 /* en */ const LIVE_SLEEP = 'Stop listening: the live session closes, the microphone with it. Only when the user asks you to sleep or stop listening, or a note from Kokoro tells you to.';
@@ -961,18 +964,19 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken up whatever its
-    // transcript says, unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart, asked first: Koe's open waits for Kokoro's, so her reading has
+    // what annai shows below). A turn annai was killed in is taken up whatever its transcript says (Koe's only by it: one that waited for an answer annai now shows is
+    // over), unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
     // ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
-    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.(transcript) ?? true));
+    const owed = scope !== ME && (await (this.#half.restart?.() ?? true)) && Boolean((repaired && this.#half.name !== 'koe') || transcript.unanswered) && !transcript.fleeting;
     if (generation !== this.#generation) return;
-    // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
-    // in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
+    // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it; an answer of
+    // Kokoro's Koe never said, silently) is shown now, in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
     // restart either queues says so (SHOWN) and carries none.
     const owes = transcript.owedReminders.filter((r) => r.held !== this.#page);
-    const showing = owes.length > 0;
-    if (showing && this.#half.name !== 'koe') {
-      await this.remind(owes, scope, { unsaid: true });
+    const showing = owes.some((r) => !r.answer);
+    if (owes.length && this.#half.name !== 'koe') {
+      for (const r of owes) await this.remind([r], scope, { unsaid: true, silent: r.answer });
       if (generation !== this.#generation) return;
     }
     this.trip = trip;
@@ -2260,7 +2264,6 @@ export class Agent {
   takeOwed() {
     const queued = this.#queue.filter((w) => w.scope === this.scope && isForUser(w));
     this.#queue = this.#queue.filter((w) => !queued.includes(w));
-    if (this.transcript.noted?.every((w) => w.forUser)) this.transcript.settle(); // annai shows them all: nothing is paused for them. One with no words is still hers
     return [...queued, ...(this.#owing?.() ?? [])];
   }
 
@@ -2421,12 +2424,13 @@ export class Agent {
       // answer; the recommended form is written here). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
+      const sent = this.#sentLate(r.sent, scope); // Kokoro's answer, shown long after she wrote it, says when she did
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
-      const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
+      const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: sent ? `${when(Date.parse(sent))} · ${words}` : words }, { own: true });
       this.#emit('notice', card);
       // A piece plays her voice kept for it in the trip it is said for (plan ahead, part 5), from the phone with no request, when there is one.
       if (loud) this.voice?.say(card.body, kept.prepared ? { trip: scope } : {}).catch(() => {});

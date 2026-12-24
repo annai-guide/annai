@@ -31,6 +31,13 @@ export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u202
  */
 /* en */ export const noteText = (text, forUser = '') => (forUser && !text.includes(forUser) && (/for_user/i.test(text) || text.length * 2 < forUser.length) ? `${text}\nfor_user: ${forUser}` : text);
 
+/**
+ * The words for the user in a note of Kokoro's, as annai shows them when Koe doesn't say it: its for_user, or a `speak` of hers while Koe talked; '' for none. A leading "Say:" (an
+ * instruction to Koe) goes, and the first letter is a capital. One reading for the page that lives (halves.js #present) and for the log (transcript.js #owing), so the card settles its note.
+ * @param {unknown} why @param {unknown} forUser @param {unknown} text
+ */
+export const answerIn = (why, forUser, text) => String(forUser || (why === 'gated:speak' && text) || '').replace(/^\s*say\s*:\s*/i, '').trim().replace(/^./u, (c) => c.toUpperCase());
+
 /** A note from Kokoro as Koe reads it, in the one marker Koe trusts; up: annai's line that a card of hers is on the screen (Halves' cardUp). @param {string} text @param {string} nonce @param {{ forUser?: string, up?: string }} [o] */
 export function wrapNote(text, nonce, { forUser, up } = {}) {
   return `<from_kokoro id="${nonce}">${escapeTags(`${noteText(text, forUser)}${up ? `\n${up}` : ''}`)}</from_kokoro>`;

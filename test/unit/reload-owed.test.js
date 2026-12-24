@@ -1,8 +1,8 @@
 // What annai still owes the traveller after a phone closed it. A talk is run again and again, the page dying (its store answers nothing more) as soon as one entry of its
 // log is written, each entry in turn, and annai is opened twice as main.js opens it, its plugins starting after: each question in the log is answered at the first
-// opening, and twice only where its line was written and not yet said. With the two halves it is run once more with no signal at that first opening (every model
-// call fails), and two openings with signal after: an answer Kokoro had told Koe is said at the first of them. The models are functions of what their requests
-// hold, as a sensible Koe and Kokoro. Then a Koe that is live, or that has no chat model, and what Koe's reading of the log takes to be still owed.
+// opening, and twice only where its line was written and not yet said. With the two halves it is run once more with no signal at the first opening (every model call
+// fails) and two openings with signal after: an answer Kokoro had told Koe is on annai's silent card at the first of the three. The models are functions of what their
+// requests hold, as a sensible Koe and Kokoro. Then who is woken for such an answer (nobody), a Koe that is live or has no chat model, and what the log is read to owe.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce, until } from './agent-kit.js';
@@ -10,11 +10,12 @@ import { liveKit, tone, soon, say, ARRIVING } from './koe-live-kit.js';
 import { useClock } from './clock.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
+import { lineKind } from '../../src/ui/line-kind.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, createTrip } from '../../src/core/scopes.js';
-import { record } from '../../src/core/agent/log.js';
+import { record, TALK_TAG } from '../../src/core/agent/log.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { syncNames } from '../../src/core/names.js';
 import { Voice } from '../../src/core/voice/voice.js';
@@ -47,7 +48,7 @@ function lines(req) {
 
 /**
  * Kokoro, or one Shiori: answers what was typed or passed on and has no answer yet; what was only heard is Koe's to pass on, unless annai says that she has not answered.
- * @param {any} req @param {any} o look: she looks something up before her first answer; goesOn: and does more after it; bare: she gives Koe no words for the user
+ * @param {any} req @param {any} o look: she looks something up before her first answer; goesOn: and does more after it
  */
 function kokoro(req, o) {
   const two = String(req.system).includes('# Working behind Koe');
@@ -63,7 +64,7 @@ function kokoro(req, o) {
   const words = [...asked].filter((n) => !answered.has(n)).map((n) => `A${n}`).join(' ');
   if (o.look && !looked) return [LOOK];
   if (!words) return [SLEEP];
-  return [two ? { name: 'tell_koe', input: { text: words, ...(o.bare ? {} : { for_user: words }) } } : { name: 'speak', input: { text: words } }, o.goesOn ? LOOK : SLEEP];
+  return [two ? { name: 'tell_koe', input: { text: words, for_user: words } } : { name: 'speak', input: { text: words } }, o.goesOn ? LOOK : SLEEP];
 }
 
 /** Koe: passes a question on, once, with a word; says a note, once. @param {any} req @param {any} o sleeps: she waits for no note */
@@ -101,10 +102,10 @@ async function page(k, llm0, o = {}) {
 }
 
 /**
- * The talk, its page dying once `at` entries are written (0: it lives), then two pages more. @param {any} k @param {any} o the talk
+ * The talk, its page dying once `at` entries are written (0: it lives), then two pages more (three with no signal at the first). @param {any} k @param {any} o the talk
  * @param {number} at @param {(k: any, sent: number[], gone: () => boolean) => Promise<unknown>} talk
  * @returns {Promise<{ cut: any, told: number[], all: any[], answered: Record<number, [number, number]> }>} the line of theirs written and not yet said as it died; the
- *   questions whose answer Kokoro had told Koe by then; the log at the end; how often each question was answered, at the first opening with signal and in the end (said, or on annai's card)
+ *   questions whose answer Kokoro had told Koe by then; the log at the end; how often each question was answered, at the first opening and in the end (said, or on annai's card)
  */
 async function run(k, o, at, talk) {
   let pages = 1;
@@ -159,16 +160,15 @@ async function run(k, o, at, talk) {
     k.llm.call = never;
     await wait(3000); // what the dead page had under way meets its dead store
     k.store.tx = real;
-    const signal = o.offline ? 3 : 2; // the first page after the death that has signal
-    for (pages = 2; pages <= signal + 1; pages++) {
-      if (o.offline && pages === signal) await wait(3_600_000); // signal comes back an hour on: her models are no longer resting from the page without it
+    for (pages = 2; pages <= (o.offline ? 4 : 3); pages++) {
+      if (o.offline && pages === 3) await wait(3_600_000); // signal comes back an hour on: her models are no longer resting from the page without it
       const fresh = await page(k, llm0, { store: { ...k.store, tx: real } }); // its own workspace: the dead page's may hold its turn for good
       k.agent = fresh.agent;
       await k.agent.open(k.trip);
       fresh.started();
       await wait(1);
       await idleAtOnce(k, 1e6);
-      if (pages === signal) first = await log();
+      if (pages === 2) first = await log();
       k.agent.leaving(true);
     }
   }
@@ -199,12 +199,12 @@ const TALKS = {
   'one Shiori, a second line while she works': { one: true, says: [[0], [40]], k: [60, 60, 40], look: true },
   'Koe · Chat, one question': { says: [[0]], k: [80] },
   "Koe · Chat, Kokoro's turn going on after she told Koe": { says: [[0]], k: [80, 100], koe: [15, 60], goesOn: true },
-  "Koe · Chat, Kokoro's note come while Koe's word was being made, and Koe asleep after it": { says: [[0]], k: [10], koe: [120, 60], sleeps: true, bare: true },
+  "Koe · Chat, Kokoro's answer come while Koe's word on the next line was being made": { says: [[0], [70]], k: [80, 60], koe: [15, 60, 30], sleeps: true },
   'Koe · Chat, a second line spoken while her last request is out': { says: [[0], [140, true]], k: [80, 80, 60], koe: [15, 20, 30], look: true },
 };
 for (const [name, talk] of Object.entries(TALKS)) for (const offline of 'one' in talk ? [false] : [false, true]) {
   const o = { ...talk, offline };
-  test(`${name}${offline ? ', no signal at the first opening' : ''}: the page dies after any one entry of the talk, and each question in the log is answered at the first opening with signal, and twice only where its line was not said`, async (t) => {
+  test(`${name}${offline ? ', no signal at the first opening' : ''}: the page dies after any one entry of the talk, and ${offline ? "each answer Kokoro had told Koe is there at the first opening" : 'each question in the log is answered at the first opening'}, and twice only where its line was not said`, async (t) => {
     useClock(t);
     const kit = () => agentKit([[{ text: '' }]], 'one' in o ? { halves: true } : { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] } });
     const says = saying(/** @type {[number, boolean?][]} */ (o.says));
@@ -216,7 +216,7 @@ for (const [name, talk] of Object.entries(TALKS)) for (const offline of 'one' in
       const { cut, told, answered } = await run(await kit(), o, at, says);
       // A line of theirs written, and the page gone before it was said: annai can't know that it was read, so what it names is said again.
       for (const [q, [first, n]] of Object.entries(answered)) {
-        // With no signal, a question that was still Kokoro's to answer ends in her error, with its Try again (spec §6.7): only an answer she had told Koe is annai's to keep.
+        // With no signal, a question that was still Kokoro's to answer waits for her, as ever: only an answer she had told Koe is annai's to show.
         if (offline && !told.includes(Number(q))) continue;
         assert.ok(first >= 1, `Q${q} not answered at the first opening, the page gone after entry ${at}`);
         assert.ok(n === 1 || (n === 2 && cut && nums(cut.data.text, 'A').includes(Number(q))), `Q${q} answered ${n} times, the page gone after entry ${at}`);
@@ -225,197 +225,138 @@ for (const [name, talk] of Object.entries(TALKS)) for (const offline of 'one' in
   });
 }
 
-test('Koe · Chat: a note never said is taken up at the first opening, Kokoro taken up too, and Koe is told when the line was sent, though her own turn had ended before the note', async (t) => {
-  useClock(t);
-  const k = await agentKit([[{ toolCalls: [SLEEP] }]], { open: false, koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'A1' } }, SLEEP] } }] } }, voice: {} });
-  const at = Date.now() - 12 * 3600_000;
-  const log = (/** @type {any} */ ev) => record(k.store, k.trip, { now: at, ...ev });
-  const m = await log({ type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true }, texts: [['text', 'Q1 line']] });
-  await log({ type: 'model.turn', actor: 'shiori', data: { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to: m.seq }, usage: {} }, texts: [['parts', '[]']] });
-  await log({ type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'koe', handover: null } });
-  await log({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'kokoro', half: 'kokoro', mode: 'append', why: 'tool', by: null }, texts: [['text', 'A1'], ['forUser', 'A1']] });
-  await k.agent.open(k.trip);
-  await idleAtOnce(k, 1e6);
-  const koes = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'koe').flatMap((/** @type {any} */ e) => e.data.reasons);
-  assert.match(koes.find((/** @type {any} */ r) => r.kind === 'restart')?.text ?? '', /The user's last message above was sent at /);
-  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['A1']);
-});
-
 const RAMEN = 'Ramen Nagi is open until ten.';
-/** A live kit with a conversation a dead page left: a line of theirs, and notes of Kokoro's for the user Koe never said. @param {any[]} notes [why, text, forUser] each */
-async function owing(notes) {
-  const k = await liveKit([{ said: 'x', audio: tone(0.3) }], { open: false, kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.3) } } } });
-  const at = Date.now() - 3600_000;
-  const log = (/** @type {any} */ ev) => record(k.store, k.trip, { now: at, ...ev });
-  await log({ type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true }, texts: [['text', 'Where shall we eat?']] });
-  for (const [i, [why, text, forUser]] of notes.entries()) await log({ type: 'note', actor: 'shiori', data: { id: `n${i}`, from: 'kokoro', half: 'kokoro', mode: 'append', why, by: null }, texts: [['text', text], ...(forUser ? [['forUser', forUser]] : [])] });
-  return k;
-}
+const HOURS = 12 * 3600_000;
+/** An entry a page that is gone wrote. @param {any} k @param {any} ev @param {number} [ago] ms */
+const wrote = (k, ev, ago = HOURS) => record(k.store, k.trip, { now: Date.now() - ago, ...ev });
+/** A note of Kokoro's for Koe. @param {string} text @param {string} [forUser] @param {any} [data] */
+const fromKokoro = (text, forUser, data = {}) => ({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'kokoro', half: 'kokoro', mode: 'append', why: 'tool', by: null, ...data }, texts: [['text', text], ...(forUser ? [['forUser', forUser]] : [])] });
 /** What a trip's log shows of annai's own cards, and the errors. @param {any} k @param {string} [trip] */
 const shown = async (k, trip = k.trip) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(trip, { types: ['reminder', 'out.speak', 'out.ask', 'error'] })))
   .map((/** @type {any} */ e) => `${e.type}${e.data.aloud ? ' aloud' : ''} ${e.data.text ?? e.data.question ?? e.data.message ?? ''}`);
-/** Nothing annai started by itself: no session, the microphone never opened, nothing said to it. @param {any} k @param {Halves} a @param {number} [before] sessions opened before */
-const quiet = (k, a, before = 0) => assert.deepEqual([k.server.connections().length - before, k.platform.mic.isOpen(), a.live.state], [0, false, 'closed'], 'no session, no microphone');
+/**
+ * annai opened again on the kit's trip, or on another first and switched to it with sound unlocked, once Koe is there too; it opened no session and no microphone by itself; then the page goes.
+ * @param {any} k @param {any} llm0 @param {{ other?: string, before?: number }} [o] before: sessions opened before
+ */
+async function reopened(k, llm0, { other, before = 0 } = {}) {
+  const a = await page(k, llm0, { secondMs: 1000 });
+  /** @type {any[]} */
+  const cards = [];
+  a.agent.on('notice', (/** @type {any} */ x) => cards.push(x));
+  await a.agent.open(other ?? k.trip);
+  a.started();
+  if (other) {
+    await a.voice?.unlock();
+    await a.agent.open(k.trip);
+  }
+  if (a.agent.koeState !== 'off') await soon(async () => a.agent.koe.scope === k.trip, 5000);
+  await a.agent.idle();
+  assert.deepEqual([k.server.connections().length - before, k.platform.mic.isOpen(), a.agent.live.state], [0, false, 'closed'], 'no session, no microphone');
+  a.agent.hush('away');
+  a.agent.leaving(true);
+  return cards;
+}
 
-const NOTES = [['tool', 'Ramen Nagi is open until ten', RAMEN], ['gated:speak', 'Ichiran is open all night.'], ['gated:ask', 'Kokoro wants to ask: which? (options: ["a","b"])'], ['tool', 'a note with no words for the user']];
-for (const how of ['opened on that trip', 'opened on another and switched to it, with sound unlocked']) {
-  test(`Koe · Live, ${how}: the answers never said are on silent cards, once, with no session, microphone or sound, and no error in the log`, async () => {
-    const k = await owing(NOTES);
-    const other = await createTrip(k.ws, { title: 'Kyoto' });
+for (const signal of [true, false]) {
+  test(`Koe · Chat, voice on, ${signal ? 'with' : 'no'} signal: an answer Koe was still waiting for is on annai's silent card when annai opens again, once, with when Kokoro wrote it, and no model is called for it`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[{ text: '' }]], { open: false, koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] } });
+    let calls = 0;
+    k.llm.types().get('scripted').run = async function* () {
+      calls++;
+      if (!signal) throw new ProviderError('network', 'no signal');
+      yield { type: 'tool_call', id: `c${calls}`, name: 'speak', input: { text: 'A1' } };
+      yield { type: 'stop', reason: 'tool' };
+    };
+    const line = await wrote(k, { type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true }, texts: [['text', 'Q1 line']] });
+    // Koe passed it on and waits; Kokoro told her, and her own turn is over: only the answer is left.
+    const reply = (/** @type {'koe' | 'kokoro'} */ half, /** @type {string} */ tag, /** @type {any[]} */ parts) => wrote(k, { type: 'model.turn', actor: 'shiori', data: { tag, half, wake: `${half}1`, endLogged: true, context: { from: 1, to: line.seq }, usage: {} }, texts: [['parts', JSON.stringify(parts)]] });
+    await reply('koe', 'koe', [{ type: 'tool_call', id: 'k1', name: 'wait', input: { seconds: 60 } }]);
+    await reply('kokoro', TALK_TAG, []);
+    await wrote(k, fromKokoro('Tell them A1', 'say: a1 is open until ten'));
+    await wrote(k, { type: 'turn.end', actor: 'system', data: { wake: 'kokoro1', half: 'kokoro', handover: null } });
     const llm0 = { ...k.llm };
     for (let opening = 1; opening <= 2; opening++) {
-      const a = await page(k, llm0, { secondMs: 1000 });
-      if (how.startsWith('opened on another')) {
-        await a.agent.open(other);
-        a.started();
-        await a.voice?.unlock();
-        await a.agent.open(k.trip);
-      } else {
-        await a.agent.open(k.trip);
-        a.started();
-      }
-      await soon(async () => (await shown(k)).length >= 2, 5000);
-      await a.agent.idle();
-      quiet(k, a.agent);
-      assert.deepEqual((await shown(k)).filter((/** @type {string} */ x) => /^(reminder|error)/.test(x)), [`reminder ${RAMEN}`, 'reminder Ichiran is open all night.'], `opening ${opening}`);
-      a.agent.hush('away');
+      const a = await page(k, llm0);
+      k.agent = a.agent;
+      /** @type {any[]} */
+      const cards = [];
+      a.agent.on('notice', (/** @type {any} */ x) => cards.push(x));
+      await a.agent.open(k.trip);
+      a.started();
+      await wait(1);
+      await idleAtOnce(k, 1e6);
       a.agent.leaving(true);
+      assert.deepEqual([calls, await shown(k)], [0, ['reminder A1 is open until ten']], `opening ${opening}`);
+      assert.deepEqual(cards.map((x) => [x.title, /^\w+ \d+, \d+, \d+:\d\d.[AP]M · A1 is open until ten$/.test(x.body)]), opening === 1 ? [["Shiori's answer", true]] : []);
+    }
+    const [card] = await k.events(['reminder']);
+    assert.match(lineKind({ type: 'reminder', data: card.data })?.label ?? '', /^Kokoro's words · shown · .*\d:\d\d/);
+  });
+}
+
+/** A live kit with a conversation a dead page left: a line of theirs, and notes of Kokoro's Koe never said. @param {any[]} notes fromKokoro's, each @param {any} [voice] */
+async function owing(notes, voice) {
+  const k = await liveKit([{ said: 'x', audio: tone(0.3) }], { open: false, ...(voice ? { voice } : {}), kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.3) } } } });
+  await wrote(k, { type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true }, texts: [['text', 'Where shall we eat?']] });
+  for (const n of notes) await wrote(k, fromKokoro(.../** @type {[string]} */ (n)));
+  return k;
+}
+
+for (const how of ['opened on that trip', 'opened on another and switched to it, with sound unlocked']) {
+  test(`Koe · Live, ${how}: the answers never said are on silent cards, the oldest first, once, with no session, microphone or sound, and no error in the log`, async () => {
+    const k = await owing([['Ramen Nagi is open until ten', RAMEN], ['Ichiran is open all night.', undefined, { why: 'gated:speak' }], ['Kokoro wants to ask: which? (options: ["a","b"])', undefined, { why: 'gated:ask' }], ['a note with no words for the user']]);
+    const other = how.startsWith('opened on another') ? await createTrip(k.ws, { title: 'Kyoto' }) : undefined;
+    const llm0 = { ...k.llm };
+    for (let opening = 1; opening <= 2; opening++) {
+      await reopened(k, llm0, { other });
+      assert.deepEqual(await shown(k), [`reminder ${RAMEN}`, 'reminder Ichiran is open all night.'], `opening ${opening}`);
     }
     await k.done();
   });
 }
 
-test('Koe · Live: a line cut as the phone locked leaves its answer owed, shown silently when annai opens again', async () => {
-  const k = await liveKit([{ said: 'x', audio: tone(0.1) }], { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(4), ...ARRIVING } } } });
+test('a Koe with a Live list alone and voice off: the answer is on the card at the first opening, with no card saying that there is no model', async () => {
+  const k = await owing([['Ramen Nagi is open until ten', RAMEN]], { mode: 'off' });
+  assert.deepEqual((await reopened(k, { ...k.llm })).map((x) => x.title), ["Shiori's answer"]);
+  assert.deepEqual(await shown(k), [`reminder ${RAMEN}`]);
+  await k.done();
+});
+
+/** Kokoro's answer goes to a live Koe, whose turn for it is given; the page goes once `over`, and annai is opened twice. @param {any} turn @param {(k: any) => Promise<unknown>} over @param {any[]} [turns] */
+async function toldLive(turn, over, turns = [{ said: 'x', audio: tone(0.1) }]) {
+  const k = await liveKit(turns, { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn } } });
   await k.agent.voice?.unlock();
   await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
-  await soon(async () => k.agent.live.view.name === 'speaking', 20_000);
-  await wait(300); // some of the line has been said when it is cut
-  k.agent.hush('away'); // the phone locks: what she had not said of the line is cut
-  await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.cut), 20_000);
+  await over(k);
+  k.agent.hush('away');
   k.agent.leaving(true);
-  const n = k.server.connections().length;
-  const a = await page(k, { ...k.llm }, { secondMs: 1000 });
-  await a.agent.open(k.trip);
-  a.started();
-  await soon(async () => (await k.events(['reminder'])).length === 1, 10_000);
-  await a.agent.idle();
-  quiet(k, a.agent, n);
-  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [RAMEN]);
-  a.agent.hush('away');
-  a.agent.leaving(true);
+  const llm0 = { ...k.llm };
+  const before = k.server.connections().length;
+  for (let opening = 1; opening <= 2; opening++) await reopened(k, llm0, { before });
   await k.server.stop();
-});
-
-for (const [name, tool] of Object.entries({
-  card: { name: 'show', args: { card: { title: 'Ramen Nagi', text: 'Open until ten.' } } },
-  question: { name: 'ask', args: { question: 'Ramen Nagi or Ichiran?', options: ['Ramen Nagi', 'Ichiran'] } },
-})) {
-  test(`Koe · Live: a ${name} Koe put up with no word, then three openings: no session, and nothing more after the first`, async () => {
-    const k = await liveKit([{ said: 'x', audio: tone(0.1) }], { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { tool } } } });
-    await k.agent.voice?.unlock();
-    await k.agent.channel.send('kokoro', 'Ramen Nagi is open until ten, or Ichiran.', 'append', 'tool', undefined, undefined, RAMEN);
-    await soon(async () => (await k.events([name === 'card' ? 'out.show' : 'out.ask'])).length === 1, 10_000);
-    k.agent.hush('away');
-    k.agent.leaving(true);
-    const llm0 = { ...k.llm };
-    const n = k.server.connections().length;
-    /** @type {number[]} */
-    const after = [];
-    for (let opening = 1; opening <= 3; opening++) {
-      const a = await page(k, llm0, { secondMs: 1000 });
-      await a.agent.open(k.trip);
-      a.started();
-      if (opening === 1) await soon(async () => (await k.events(['reminder'])).length === 1, 10_000);
-      await a.agent.idle();
-      quiet(k, a.agent, n);
-      after.push((await k.events()).filter((/** @type {any} */ e) => ['reminder', 'out.speak', 'out.show', 'out.ask'].includes(e.type)).length);
-      a.agent.hush('away');
-      a.agent.leaving(true);
-    }
-    assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [RAMEN]);
-    assert.deepEqual(after, [2, 2, 2]); // her card or question, and annai's card of the words she never said
-    await k.server.stop();
-  });
-}
-
-test('a Koe with a Live list alone, voice turned off: opening the conversation shows the answer on a card, with no card saying that there is no model', async () => {
-  const k = await owing([['tool', 'Ramen Nagi is open until ten', RAMEN]]);
-  const other = await createTrip(k.ws, { title: 'Kyoto' });
-  const a = await page(k, { ...k.llm }, { secondMs: 1000 });
-  /** @type {string[]} */
-  const notices = [];
-  a.agent.on('notice', (/** @type {any} */ x) => notices.push(String(x.title ?? x.key)));
-  await a.agent.open(other);
-  a.started();
-  await soon(async () => a.agent.koeState === 'live' && !a.agent.busy, 10_000);
-  await updateAppSettings(k.ws, { voice: { mode: 'off' } });
-  await a.voice?.refresh();
-  await soon(async () => a.agent.koeState === 'off' && !a.agent.busy, 10_000);
-  await a.agent.open(k.trip);
-  await soon(async () => (await shown(k)).length >= 1, 5000);
-  await a.agent.idle();
-  quiet(k, a.agent);
-  assert.deepEqual([await shown(k), notices], [[`reminder ${RAMEN}`], ["Shiori's answer"]]);
-  a.agent.hush('away');
-  a.agent.leaving(true);
-  await k.done();
-});
-
-test('another conversation opened as annai is about to show what one owes: the card goes into its own, and nothing into the one opened', async () => {
-  const k = await owing([['tool', 'Ramen Nagi is open until ten', RAMEN]]);
-  const other = await createTrip(k.ws, { title: 'Kyoto' });
-  const a = await page(k, { ...k.llm }, { secondMs: 1000 });
-  // Koe has read the conversation, and waits for Kokoro's open, when the other one is opened.
-  let go = () => {};
-  const { koe: talks, kokoro: thinks } = a.agent;
-  const open = talks.open.bind(talks);
-  let waits = false;
-  talks.open = (/** @type {any[]} */ ...args) => {
-    talks.open = open;
-    const real = thinks.opening;
-    const held = new Promise((r) => { go = () => r(real); });
-    thinks.opening = Object.assign(held, { catch: (/** @type {any} */ f) => { waits = true; return Promise.prototype.catch.call(held, f); } });
-    return open(.../** @type {[any, any]} */ (args));
-  };
-  const opening = a.agent.open(k.trip);
-  a.started();
-  await soon(async () => waits, 5000);
-  const switched = a.agent.open(other);
-  go();
-  await Promise.all([opening, switched]);
-  await soon(async () => (await shown(k)).length >= 1, 5000);
-  await a.agent.idle();
-  assert.deepEqual([await shown(k), await shown(k, other)], [[`reminder ${RAMEN}`], []]);
-  a.agent.hush('away');
-  a.agent.leaving(true);
-  await k.done();
-});
-
-test('a Koe opened late on a page that lives, for a note of Kokoro\'s: her voice says it, and annai puts up no card beside it', async () => {
-  const k = await liveKit([{ said: 'x', audio: tone(0.1) }], { voice: { mode: 'off' }, server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.5) } } } });
-  await updateAppSettings(k.ws, { voice: { mode: 'on' } });
-  await k.agent.voice?.refresh();
-  await soon(async () => k.agent.koeState === 'live', 5000);
-  await k.agent.voice?.unlock();
-  await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
-  await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
-  await k.agent.idle();
-  assert.deepEqual(await shown(k), [`out.speak ${RAMEN}`]);
-  await k.done();
-});
-
-/** A live Koe says Kokoro's answer whole, and the traveller then speaks: what the server answers is the turn's. @param {any} turn */
-async function saidThen(turn) {
-  const k = await liveKit([turn], { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.3) } } } });
-  await k.agent.voice?.unlock();
-  await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
-  await soon(async () => (await k.events(['out.speak'])).length === 1, 20_000);
-  await soon(async () => k.platform.mic.isOpen() && k.agent.live.view.name === 'listening', 10_000);
-  await say(k, 'where-eat');
-  await soon(async () => (await k.events(['heard'])).length === 1, 20_000);
   return k;
 }
+/** @param {any} k @param {string} type @param {(e: any) => boolean} [is] */
+const logged = (k, type, is = () => true) => soon(async () => (await k.events([type])).some(is), 20_000);
+
+test('Koe · Live: a line cut as the phone locked leaves its answer owed, shown silently and once when annai opens again', async () => {
+  const k = await toldLive({ said: RAMEN, audio: tone(4), ...ARRIVING }, async (k) => {
+    await soon(async () => k.agent.live.view.name === 'speaking', 20_000);
+    await wait(300); // some of the line has been said when it is cut
+    k.agent.hush('away'); // the phone locks: what she had not said of the line is cut
+    await logged(k, 'out.speak', (e) => e.data.cut);
+  });
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [RAMEN]);
+});
+
+for (const [type, tool] of Object.entries({
+  'out.show': { name: 'show', args: { card: { title: 'Ramen Nagi', text: 'Open until ten.' } } },
+  'out.ask': { name: 'ask', args: { question: 'Ramen Nagi or Ichiran?', options: ['Ramen Nagi', 'Ichiran'] } },
+})) test(`Koe · Live: an answer she put up with no word (${type}) counts as passed on, as on the page that lives: no card at the next openings`, async () => {
+  assert.deepEqual(await (await toldLive({ tool }, (k) => logged(k, type))).events(['reminder']), []);
+});
+
 for (const [name, turn, over] of /** @type {[string, any, (k: any) => Promise<unknown>][]} */ ([
   ['they say that is all, and she sleeps with no word', { heard: 'That is all, stop listening.', tool: { name: 'sleep', args: {} } }, (k) => soon(async () => k.agent.live.state === 'closed', 20_000)],
   ['the phone locks as she answers their next question', { heard: 'And how far is it?', said: 'About three hundred metres down the road to the left.', audio: tone(4), ...ARRIVING }, async (k) => {
@@ -425,191 +366,96 @@ for (const [name, turn, over] of /** @type {[string, any, (k: any) => Promise<un
     await soon(async () => k.agent.live.state === 'closed', 20_000);
     await k.agent.idle();
   }],
-])) {
-  test(`Koe · Live: an answer she said does not come back when ${name}`, async () => {
-    const k = await saidThen(turn);
+])) test(`Koe · Live: an answer she said does not come back when ${name}`, async () => {
+  const k = await toldLive({ said: RAMEN, audio: tone(0.3) }, async (k) => {
+    await logged(k, 'out.speak');
+    await soon(async () => k.platform.mic.isOpen() && k.agent.live.view.name === 'listening', 10_000);
+    await say(k, 'where-eat');
+    await logged(k, 'heard');
     await over(k);
-    k.agent.hush('away');
-    k.agent.leaving(true);
-    const n = k.server.connections().length;
-    const llm0 = { ...k.llm };
-    for (let opening = 1; opening <= 2; opening++) {
-      const a = await page(k, llm0, { secondMs: 1000 });
-      await a.agent.open(k.trip);
-      a.started();
-      await a.agent.idle();
-      quiet(k, a.agent, n);
-      a.agent.hush('away');
-      a.agent.leaving(true);
-    }
-    assert.deepEqual(await k.events(['reminder']), []);
-    // Wherever in that talk the page might have died: the answer is owed from its note until her line, and never after it, whatever was said then.
-    const all = await k.events();
-    const note = all.findIndex((/** @type {any} */ e) => e.type === 'note' && e.data.from === 'kokoro');
-    const line = all.findIndex((/** @type {any} */ e) => e.type === 'out.speak');
-    assert.ok(note >= 0 && line > note && all.length > line + 1, 'the talk has her note, her line and more after it');
-    for (const [i, e] of all.entries()) {
-      const t = await Transcript.load(k.store, k.trip, { before: e.seq + 1, half: 'koe' });
-      assert.deepEqual(t.noted?.map((/** @type {any} */ w) => w.forUser) ?? null, i >= note && i < line ? [RAMEN] : null, `after entry ${i + 1}, ${e.type}`);
-    }
-    await k.server.stop();
-  });
-}
-
-test('Koe · Chat: an answer Kokoro had told Koe, closed, opened with no signal, opened again with signal: said once', async (t) => {
-  useClock(t);
-  const k = await agentKit([[{ text: '' }]], { open: false, koe: { type: [{ text: '' }] }, voice: {} });
-  let signal = false;
-  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request }) {
-    if (!signal) throw new ProviderError('network', 'no signal');
-    for (const c of model.providerId === 'model-koe' ? koe(request, {}) : kokoro(request, {})) yield { type: 'tool_call', id: `c${++calls}`, ...c };
-    yield { type: 'usage', usage: { input: 1, output: 1 } };
-    yield { type: 'stop', reason: 'tool' };
-  };
-  let calls = 0;
-  const log = (/** @type {any} */ ev) => record(k.store, k.trip, { now: Date.now() - 3600_000, ...ev });
-  await log({ type: 'msg.user', actor: 'user', data: { wake: 'w1', split: true }, texts: [['text', 'Q1 line']] });
-  await log({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'kokoro', half: 'kokoro', mode: 'append', why: 'tool', by: null }, texts: [['text', 'A1'], ['forUser', 'A1']] });
-  const llm0 = { ...k.llm };
-  for (let opening = 1; opening <= 3; opening++) {
-    signal = opening > 1;
-    const a = await page(k, llm0);
-    k.agent = a.agent;
-    await a.agent.open(k.trip);
-    a.started();
-    await wait(1);
-    await idleAtOnce(k, 1e6);
-    a.agent.leaving(true);
-    assert.deepEqual((await k.events(['out.speak', 'reminder'])).map((/** @type {any} */ e) => e.data.text), signal ? ['A1'] : [], `opening ${opening}`);
-  }
-});
-
-test('Koe · Live after a Koe · Chat turn that never ended: what Koe then says whole comes on no card', async () => {
-  const k = await owing([['tool', 'Ramen Nagi is open until ten', RAMEN]]);
-  const log = (/** @type {any} */ ev) => record(k.store, k.trip, ev);
-  const [line] = await k.events(['msg.user']);
-  // A chat Koe's reply, its turn cut by the page dying: no turn.end. Then the Live Koe says the note.
-  await log({ type: 'model.turn', actor: 'shiori', data: { tag: 'koe', half: 'koe', wake: 'w2', endLogged: true, context: { from: 1, to: line.seq }, usage: {} }, texts: [['parts', '[]']] });
-  await log({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'kokoro', half: 'kokoro', mode: 'append', why: 'tool', by: null }, texts: [['text', 'Ichiran is open all night.'], ['forUser', 'Ichiran is open all night.']] });
-  await log({ type: 'out.speak', actor: 'shiori', data: { half: 'koe', live: true }, texts: [['text', 'Ramen Nagi is open until ten, and Ichiran all night.']] });
-  const llm0 = { ...k.llm };
-  for (let opening = 1; opening <= 2; opening++) {
-    const a = await page(k, llm0, { secondMs: 1000 });
-    await a.agent.open(k.trip);
-    a.started();
-    await a.agent.idle();
-    quiet(k, a.agent);
-    a.agent.hush('away');
-    a.agent.leaving(true);
-  }
+  }, [turn]);
   assert.deepEqual(await k.events(['reminder']), []);
-  await k.done();
+  // Wherever in that talk the page might have died: the answer is owed from its note until her line, and never after it, whatever was said then.
+  const all = await k.events();
+  const note = all.findIndex((/** @type {any} */ e) => e.type === 'note' && e.data.from === 'kokoro');
+  const line = all.findIndex((/** @type {any} */ e) => e.type === 'out.speak');
+  assert.ok(note >= 0 && line > note && all.length > line + 1, 'the talk has her note, her line and more after it');
+  for (const [i, e] of all.entries()) assert.deepEqual((await Transcript.load(k.store, k.trip, { before: e.seq + 1 })).owedReminders.map((r) => r.text), i >= note && i < line ? [RAMEN] : [], `after entry ${i + 1}, ${e.type}`);
 });
 
-test('Koe · Chat: another conversation opened as Koe holds a note with no words for the user: annai says she was in the middle of something, and coming back she takes it up', async (t) => {
+test("Koe · Chat: another conversation opened as Koe holds a question of Kokoro's and an answer: the answer is on the card in the one left, and coming back she asks the question", async (t) => {
   useClock(t);
   let release = () => {};
   const go = new Promise((r) => { release = () => r(undefined); });
   let koeCalls = 0;
   const KOE = { rules: [
     { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Where is fuel?' } }, { name: 'wait', input: { seconds: 60 } }] } },
-    { match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Said after waking.' } }, SLEEP] } },
+    { match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Which fuel do you want?' } }, SLEEP] } },
   ] };
   const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
   k.agent.send('Where is fuel?');
   await until(() => k.agent.koe.waiting);
   await k.agent.channel.send('kokoro', 'Ask which fuel they want.', 'append', 'tool');
+  await k.agent.channel.send('kokoro', 'The station is open until ten', 'append', 'tool', undefined, undefined, 'The station is open until ten.');
   await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
   const left = k.trip;
   const other = await createTrip(k.ws, { title: 'Carmel' });
   await k.agent.open(other);
   release();
   await idleAtOnce(k);
-  const of = async (/** @type {string} */ type) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: [type] })));
-  assert.equal((await of('paused')).length, 1);
+  const paused = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['paused'] }));
+  assert.equal(paused.length, 1, 'she picks the question up');
   await k.agent.open(left);
   await idleAtOnce(k);
-  assert.deepEqual((await of('out.speak')).map((/** @type {any} */ e) => e.data.text), ['Let me look.', 'Said after waking.']);
+  assert.deepEqual(await shown(k, left), ['out.speak Let me look.', 'reminder The station is open until ten.', 'out.speak Which fuel do you want?']);
 });
 
-test('Koe · Chat: another conversation opened before she answers what they asked aloud, after an answer she had said: annai says she was in the middle of something', async (t) => {
-  useClock(t);
-  let release = () => {};
-  const go = new Promise((r) => { release = () => r(undefined); });
-  let holds = false;
-  const KOE = { rules: [
-    { match: 'a note from Kokoro', reply: { toolCalls: [{ name: 'speak', input: { text: RAMEN } }, SLEEP] } },
-    { match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'About five minutes.' } }, SLEEP] } },
-  ] };
-  const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] }, hold: async (/** @type {any} */ c) => { if (holds && c.model.providerId === 'model-koe') await go; } });
-  await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
-  await idleAtOnce(k, 1e6);
-  k.agent.tap();
-  await until(() => k.agent.state.name === 'listening', 5000);
-  holds = true;
-  k.platform.dictation.say('And how far is it?');
-  await until(() => k.agent.koe.busy && k.agent.state.name === 'thinking', 20_000);
-  const left = k.trip;
-  const other = await createTrip(k.ws, { title: 'Carmel' });
-  await k.agent.open(other);
-  holds = false;
-  release();
-  await idleAtOnce(k, 1e6);
-  const of = async (/** @type {string} */ type) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: [type] })));
-  assert.equal((await of('paused')).length, 1);
-});
-
-test("what Koe's reading takes to be still owed of Kokoro's notes", () => {
+test("what the log is read to owe of Kokoro's answers, by each half's rules, and what is left for Koe to take up", () => {
   let seq = 0;
   /** @param {string} type @param {any} data @param {Record<string, string>} [texts] */
-  const ev = (type, data, texts = {}) => [{ type, seq: ++seq, ts: 1000 * seq, scope: 't1', data }, { texts, images: [] }];
-  const said = () => ev('msg.user', { split: true, wake: 'w1' }, { text: 'Q?' });
-  const note = (/** @type {number} */ n, why = 'tool', data = {}) => ev('note', { from: 'kokoro', why, ...data }, { text: `n${n}`, forUser: `A${n}` });
-  const herLine = (/** @type {any} */ data = {}) => ev('out.speak', { half: 'koe', live: true, ...data }, { text: 'A' });
-  const card = (/** @type {any} */ data = { answer: true }) => ev('reminder', data, { text: 'A' });
-  const reply = (/** @type {number} */ to) => ev('model.turn', { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to } }, { parts: '[]' });
-  const ended = () => ev('turn.end', { half: 'koe', wake: 'w1' });
+  const ev = (type, data, texts = {}, actor = 'shiori') => [{ type, seq: ++seq, ts: 1000 * seq, scope: 't1', actor, data }, { texts, images: [] }];
+  const typed = () => ev('msg.user', { split: true, wake: 'w1' }, { text: 'Q?' });
   const heard = () => ev('heard', { half: 'koe', id: `h${seq}`, text: 'thanks' });
-  /** @param {any[][]} log */
-  const reading = (...log) => {
-    const t = new Transcript({ half: 'koe' });
-    for (const [e, r] of /** @type {any} */ (log)) t.apply(e, r);
-    return t;
-  };
-  /** @param {() => any[][]} log */
-  const of = (log) => { seq = 0; return reading(...log()).noted?.map((/** @type {any} */ w) => w.forUser) ?? null; };
-  /** Whether anything at all is left of it, so a page opening takes it up. @param {() => any[][]} log */
-  const owes = (log) => { seq = 0; return reading(...log()).unanswered; };
-  assert.deepEqual(of(() => [said(), note(1)]), ['A1']);
-  assert.deepEqual(of(() => [said(), note(1), note(2)]), ['A1', 'A2'], 'two in a row, both');
-  assert.deepEqual(of(() => [said(), note(1), said(), note(2)]), ['A2'], 'the note after their later line, not the one before it');
-  assert.equal(of(() => [said(), note(1), said()]), null, 'a note older than what they typed');
-  assert.equal(of(() => [said(), note(1), heard()]), null, 'or than what they said');
-  assert.deepEqual(of(() => [said(), note(1), note(2, 'tool', { mode: 'immediate' })]), ['A2'], 'an immediate note takes back the ones before it');
-  assert.deepEqual(of(() => [said(), note(1), herLine(), note(2)]), ['A2'], 'one already said is not on the next card');
-  assert.deepEqual(of(() => [said(), note(1), reply(1)]), ['A1'], 'a reply whose request did not hold it');
-  assert.deepEqual(of(() => [said(), note(1), reply(1), ended()]), ['A1'], 'nor its turn ending');
-  assert.deepEqual(of(() => [said(), note(1), reply(2)]), ['A1'], 'a reply that held it, its turn not ended');
-  assert.equal(of(() => [said(), note(1), reply(2), ended()]), null, 'a reply that held it, and ended');
-  const spoken = () => ev('model.turn', { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to: 2 } }, { parts: JSON.stringify([{ type: 'tool_call', id: 'c1', name: 'speak', input: { text: 'A1' } }]) });
-  const result = (/** @type {any} */ data = {}) => ev('tool.result', { half: 'koe', id: 'c1', name: 'speak', ok: true, ...data }, { content: 'Said aloud.' });
-  assert.equal(of(() => [said(), note(1), spoken(), result()]), null, 'a chat Koe said it whole, her turn not ended');
-  assert.deepEqual(of(() => [said(), note(1), spoken(), result({ ok: false, cut: true })]), ['A1'], 'her line cut short');
-  assert.deepEqual(of(() => [said(), spoken(), note(1), result()]), ['A1'], 'a line from a reply that did not hold it');
-  assert.deepEqual(of(() => [said(), note(1), note(2), card()]), ['A2'], 'annai shows one: the one waiting stays');
-  assert.deepEqual(of(() => [said(), note(1), note(2), card(), ended()]), ['A2'], "and past her turn's end");
-  assert.equal(owes(() => [said(), note(1), card()]), false, 'the only one shown: nothing is owed');
-  assert.deepEqual(of(() => [said(), note(1), card({})]), ['A1'], "a timer's card settles no note");
-  assert.deepEqual(of(() => [said(), note(1), ev('grounded', { wake: 'w2', links: [] }, { text: 'x' })]), ['A1'], "a search card of Kokoro's is not Koe saying it");
-  assert.deepEqual(of(() => [said(), note(1), ev('out.speak', { half: 'koe', live: true, cut: true }, { text: 'A✂' })]), ['A1'], 'her line cut short');
-  assert.equal(of(() => [said(), note(1), ev('out.speak', { half: 'koe', live: true }, { text: 'A1' })]), null, 'said');
-  assert.equal(of(() => [said(), note(1), ev('reminder', { answer: true }, { text: 'A1' })]), null, 'shown by annai');
-  assert.equal(of(() => [said(), note(1), ev('out.ask', { half: 'kokoro', question: 'Q?', options: ['a', 'b'] })]), null, 'asked on the screen for Kokoro');
-  assert.deepEqual(of(() => [said(), note(1), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })]), ['A1'], "a card of Kokoro's is not Koe saying it");
-  assert.equal(of(() => [said(), note(1), ev('conversation.moved', { title: 'Kyoto' })]), null, 'carried on elsewhere');
-  assert.equal(of(() => [said(), note(1), ev('error', { half: 'koe', wake: 'w2', kind: 'stopped' })]), null, 'their Stop');
-  assert.equal(owes(() => [said(), note(1), ev('error', { half: 'koe', wake: 'w2', kind: 'model' })]), true, 'a model that fails takes nothing off');
-  assert.equal(of(() => [said(), ev('note', { from: 'kokoro', why: 'nothing-to-add' }, { text: 'nothing' })]), null);
-  assert.deepEqual(of(() => [said(), ev('note', { from: 'kokoro', why: 'gated:speak' }, { text: 'Her own words.' })]), ['Her own words.']);
+  const note = (/** @type {number} */ n, /** @type {any} */ data = {}) => ev('note', { from: 'kokoro', half: 'kokoro', why: 'tool', mode: 'append', ...data }, { text: `n${n}`, forUser: `A${n}` });
+  const bare = (why = 'gated:ask') => ev('note', { from: 'kokoro', half: 'kokoro', why }, { text: 'Kokoro wants to ask: which?' });
+  /** A chat Koe's reply, which had read the log to `to`. @param {number} to @param {string} [call] */
+  const reply = (to, call = 'speak') => ev('model.turn', { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to } }, { parts: JSON.stringify([{ type: 'tool_call', id: `c${seq}`, name: call, input: {} }]) });
+  const line = (type = 'out.speak') => ev(type, { half: 'koe', id: 'c1', wake: 'w1', card: { title: 'x' }, question: 'q', options: [] }, { text: 'A' });
+  const live = (/** @type {any} */ data = {}, type = 'out.speak') => ev(type, { half: 'koe', wake: 'l1', live: true, card: { title: 'x' }, ...data }, { text: 'A' });
+  const card = (text = 'A1', data = {}) => ev('reminder', { watch: '', answer: true, ...data, text }, {}, 'system');
+  const error = (/** @type {string} */ kind) => ev('error', { half: 'koe', wake: 'w1', kind }, {}, 'system');
+  /** @type {[string, () => any[][], string, boolean][]} what is owed, and whether Koe is woken for something of hers */
+  const rows = [
+    ['told, never said', () => [typed(), reply(1), note(1)], 'A1', true], // her turn was cut at something else
+    ['told as she waited for it', () => [typed(), reply(1, 'wait'), note(1)], 'A1', false],
+    ['two in a row', () => [typed(), reply(1, 'wait'), note(1), note(2)], 'A1 A2', false],
+    ['an urgent one takes back the one before it', () => [typed(), reply(1, 'wait'), note(1), note(2, { mode: 'immediate' })], 'A2', false],
+    ["an urgent question of Koe's does not", () => [typed(), reply(1, 'wait'), note(1), ev('note', { from: 'koe', half: 'koe', why: 'tool', mode: 'immediate' }, { text: 'Q2' })], 'A1', false],
+    ['said whole in Live, then they speak', () => [typed(), note(1), live(), heard()], '', true],
+    ['cut in Live', () => [typed(), note(1), live({ cut: true })], 'A1', false],
+    ['a card of a live Koe, after a chat reply that had not read it', () => [typed(), reply(1), note(1), live({}, 'out.show')], '', true],
+    ['said by a chat Koe who had read it', () => [typed(), note(1), reply(2), line()], '', true],
+    ["a chat Koe's word from a reply that had not", () => [typed(), note(1), reply(1), line()], 'A1', true],
+    ['the next one comes as she says the first', () => [typed(), note(1), reply(2), note(2), line()], 'A2', true],
+    ['her question with buttons', () => [typed(), note(1), reply(2, 'ask'), line('out.ask'), error('left')], '', false],
+    ['a model that fails', () => [typed(), note(1), error('model')], 'A1', false],
+    ["a question of Kokoro's, then an answer, then its card", () => [typed(), reply(1, 'wait'), bare(), note(2), card('A2')], '', true],
+    ['two, the first on its card', () => [typed(), reply(1, 'wait'), note(1), note(2), card()], 'A2', false],
+    ["an older annai's card, known by its title", () => [typed(), reply(1, 'wait'), note(1), card('A1', { answer: undefined, title: "Shiori's answer" })], '', false],
+    ["a timer's card", () => [typed(), reply(1, 'wait'), note(1), card('pill', { watch: 'w', answer: undefined })], 'A1', false],
+    ["Kokoro's own card", () => [typed(), reply(1, 'wait'), note(1), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })], 'A1', false],
+    ["Kokoro's own words", () => [typed(), reply(1, 'wait'), note(1), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
+    ["annai's own question", () => [typed(), reply(1, 'wait'), note(1), ev('out.ask', { half: 'kokoro', own: true, question: 'Remove it?', options: ['Yes'] }, {}, 'system')], 'A1', false],
+    ['no words for them', () => [typed(), reply(1, 'wait'), bare('tool')], '', true],
+  ];
+  for (const [name, log, owed, takesUp] of rows) {
+    for (const half of /** @type {('one' | 'kokoro' | 'koe')[]} */ (['one', 'kokoro', 'koe'])) {
+      seq = 0;
+      const t = new Transcript({ half });
+      for (const [e, r] of /** @type {any} */ (log())) t.apply(e, r);
+      assert.equal(t.owedReminders.map((r) => r.text).join(' '), owed, `${name}, ${half}`);
+      if (half === 'koe') assert.equal(t.unanswered, takesUp, name);
+    }
+  }
 });
 after(() => { setTimeout(() => process.exit(), 300).unref(); }); // a dead page leaves waits that nothing ends

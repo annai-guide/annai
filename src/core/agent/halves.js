@@ -1,7 +1,7 @@
 import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords } from './blocks.js';
-import { linesOf, STOPPED, reaches, SENT } from './transcript.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn } from './blocks.js';
+import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
@@ -93,8 +93,6 @@ const REVIEW = /* en */ "a review: 3 minutes or more of conversation since you l
 const NONSTOP_AT = "the live session's microphone has heard non-stop sound";
 /** Non-stop sound in a live session (a user turn begins after the quiet spell ran out on one): Kokoro decides whether Koe sleeps. @param {string} heard */
 /* en */ const NONSTOP = (heard) => `the live session's microphone has heard non-stop sound, with no exchange for a while${heard ? `; the speech recognition made of the last turn it let go: ${heard}` : ''}. If it is music, other people or noise and not the user talking to Shiori, tell Koe to go to sleep; otherwise do nothing.`;
-/** Words for the user as annai shows them: a leading "Say:" (an instruction to Koe) goes, and the first letter is a capital. @param {unknown} text */
-const forUserText = (text) => String(text ?? '').replace(/^\s*say\s*:\s*/i, '').trim().replace(/^./u, (c) => c.toUpperCase());
 /** A wake handed on after a close is answered by the voice mode then, not as it asked (`aloud` stays on the wake for routing). @param {Wake} w */
 const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** The conversation's lines, for the review. */
@@ -281,8 +279,6 @@ export class Halves {
   constructor(c) {
     this.nonce = newNonce();
     this.clock = c.now ?? Date.now;
-    /** The log's time as this page was made: a note written before it is from a page that is gone. One written since, its own roads bring to the user (restart). */
-    this.born = this.clock();
     this.secondMs = c.secondMs ?? 1000;
     this.channel = new Channel({
       log: { koe: (ev) => this.koe.log(ev), kokoro: (ev) => this.kokoro.log(ev) },
@@ -377,13 +373,10 @@ export class Halves {
         tail: (now) => this.#koeTail(now),
         sendRule: () => this.#koeRule(),
         mark: (type) => (type === 'msg.user' ? { split: true } : MARKED.has(type) ? { half: 'koe' } : {}),
-        // After a restart Kokoro takes up what is owed, and tells Koe; Koe's open calls are answered quietly. A note of Kokoro's Koe hadn't passed on (Transcript.noted):
-        // a chat Koe is woken for it, Kokoro taken up or not; else annai shows its words for the user on a silent card: no session, microphone, sound or model.
-        restart: async ({ noted }) => {
+        // After a restart Kokoro takes up what is owed, and tells Koe; Koe's open calls are answered quietly.
+        restart: async () => {
           await this.kokoro.opening.catch(() => {});
-          const card = this.koeState === 'text' ? null : noted?.filter((w) => w.forUser && w.ts < this.born); // [], no words in them: still annai's to show, so no Koe turn
-          if (card?.length) this.#leftUnsaid(card, true, card[0].scope);
-          return !card && (Boolean(noted) || !this.kokoro.owed) && this.koeState !== 'live';
+          return !this.kokoro.owed && this.koeState !== 'live';
         },
         logged: (e, r) => this.#koeLogged(e, r),
         replied: (names) => { this.#asking = names.includes('tell_kokoro'); },
@@ -1699,7 +1692,7 @@ export class Halves {
       : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (options: ${JSON.stringify((Array.isArray(input?.options) ? input.options : []).map(String))})` : null;
     if (text === null || this.#direct()) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
-    return { content: SENT, told: true };
+    return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };
   }
 
   /**
@@ -1741,7 +1734,7 @@ export class Halves {
   async #present(w, silent, scope) {
     const i = w.call?.input ?? {};
     const ask = w.why === 'gated:ask' && !w.buttons ? checkAsk(i) : null;
-    const words = forUserText(w.forUser || (w.why === 'gated:speak' ? i.text : ''));
+    const words = answerIn(w.why, w.forUser, i.text);
     const log = (/** @type {any} */ ev) => this.kokoro.log(ev, { scope });
     // Kokoro's question, shown by annai: named by the model that wrote it.
     if (ask && !('error' in ask)) await log({ type: 'out.ask', actor: 'shiori', data: { id: newId('c'), question: ask.question, options: ask.options, by: w.by ?? null } });

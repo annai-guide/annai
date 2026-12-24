@@ -70,7 +70,7 @@ export function lineKind(e, { names } = {}) {
     return line('one', '', '', model);
   }
   if (e.type === 'reminder') {
-    if (kokorosWords(d)) return line('kokoros-words', 'violet', '', d.aloud ? t`Kokoro's words · said aloud` : t`Kokoro's words · shown`);
+    if (kokorosWords(d)) return line('kokoros-words', 'violet', '', joined(d.aloud ? t`Kokoro's words · said aloud` : t`Kokoro's words · shown`, late));
     // A piece Shiori wrote ahead for an item (plan ahead, §7.4): hers, said by annai as written, for that item by its title as it stood.
     if (d.prepared) {
       const title = String(d.prepared.title ?? '');

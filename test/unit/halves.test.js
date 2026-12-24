@@ -1210,9 +1210,7 @@ const reloadedAt = async (t, setup, rule, hung = 2, fails = false) => {
   await fresh.open(k.trip);
   started();
   await idleAtOnce({ agent: fresh }, 1e6);
-  // Hers: a chat Koe has a restart of its own where a note of Kokoro's is still owed (the first answer, written while her own request for the second line was out; or
-  // that she couldn't check, where that request failed), and none with voice off and the request answered.
-  const restarts = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half !== 'koe').flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart').map((/** @type {any} */ r) => r.text);
+  const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart').map((/** @type {any} */ r) => r.text);
   // Hers: by two halves' Kokoro or one Shiori's own, said or passed to Koe.
   const answers = (await k.events(['out.speak', 'note'])).filter((/** @type {any} */ e) => e.type === 'note' ? e.data.from === 'kokoro' : e.data.half !== 'koe').map((/** @type {any} */ e) => e.data.text);
   return { restarts, answers };
