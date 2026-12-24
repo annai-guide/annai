@@ -1074,10 +1074,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
-- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
+- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. A request in it ("move dinner to eight") is begun by Kokoro only once she has told what she found, 8 to 20 seconds later than if he began at once: so an answer comes once, not twice. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
 - **Why:** real Gemini answers only the last thing it was given: without the wait, a "thanks" in that moment lost the question in 10 of 13 made-up runs; with it she told the answer in 15 of 16 and passed one on to Kokoro (2026-12-22 and 23).
 - **Revisit when:** something has to be said twice on a drive, or a provider says which input a reply answers.
-- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up".
+- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up". The request begun later: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up".
 
 ### In live voice, a song about as loud as your quiet words is taken for a line
 - **Kind:** known limitation.
@@ -1137,9 +1137,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, an older typed request can win over a newer spoken one
 - **Kind:** deferred.
-- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. With Claude Sonnet 5.6 as Kokoro the plan was right in 6 of 6, but in 5 of them she said "eight" aloud before the correction was told, once as her last word. Saying it once more mends it.
-- **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already and acts on it, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
-- **Revisit when:** the next version, with the row on a question looked up by both halves (docs/progress.md): the mend belongs in what Kokoro is told of a line she has already read.
+- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (28 of 28 made-up runs on real Gemini 3.8 Live, 2026-12-23), and with Gemini 3.5 Flash-Lite as Kokoro dinner ended at eight in 2 of 18. With Claude Sonnet 5.6 as Kokoro the plan was right in 10 of 10; she said "eight" aloud before the correction was told in 5 of the first 6, and in none of the 4 since Kokoro waits until she has told what she found (it was past nine in the evening by then, his reason in 2 of them). Saying it once more mends it.
+- **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
+- **Revisit when:** the next version: the mend belongs in what Kokoro is told of a line already read.
 
 ### With Koe · Live, a question she has looked something up for can end without its answer
 - **Kind:** deferred.
@@ -1198,10 +1198,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Koe and Kokoro can now and then say the same thing
 - **Kind:** known limitation.
-- **What the traveller sees:** with two halves, at an arrival or a reminder, or when they type a line while Kokoro still works on the one before (with voice off, only where Koe answers that line itself), both halves can say the same thing: the second a moment after the first, in its own words.
+- **What the traveller sees:** with two halves, at an arrival or a reminder, or when they type a line or ask her something while Kokoro still works on what they asked before (with voice off, only where Koe answers that line itself), both halves can say the same thing: the second a moment after the first, in its own words.
 - **Why:** both start at once there, so that neither waits for the other. Kokoro reads what Koe said before she speaks, which ended most of it (two releases of November 2026); what is left is rare. Silencing her there would lose what she often adds: a moved time, a new forecast, directions. Making her wait for Koe's words was built and taken out in November: it held up the queue and left reminders unanswered.
 - **Revisit when:** the user finds the repeats bothersome.
-- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice".
+- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up".
 
 ### With voice off, what Shiori adds to a reminder waits while a question of hers is on the screen
 - **Kind:** known limitation.
@@ -2611,6 +2611,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
+
+### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
+- **Kind:** deferred.
+- **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).
+- **Why:** Kokoro's turn waits for the whole of an answer Koe has begun to tell, but only 8 seconds for a typed line's to begin. One rule for both, "he waits while she owes them an answer", would take that clock away.
+- **Revisit when:** the next version: the look at Kokoro's wait from the top (docs/progress.md).
 
 ### An urgent note of Kokoro's can take the place of her answer to the traveller's own question
 - **Kind:** deferred.

@@ -1554,3 +1554,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: the plugin chose the voice, and it doesn't know the traveller's languages. The first fix had the plugin sort its list for annai to pick from: with the plugin version phones already had (a plugin updates only when it is tapped) annai then picked a sad voice, and kept it.
 - Lesson: what depends on the traveller is decided where they are known, from whatever the plugin gives. A rule that needs a new plugin version doesn't reach a phone that still has the old one: try the new annai with the released plugin first.
 - API changes: a listed model's `tunables.voice` is the list's proposal, not the final voice.
+
+## 2026-12-24 Kokoro waits for what a live Koe looks up herself
+- Changed: with Koe · Live, Kokoro's turn on something the traveller said or typed waits until Koe has told it (`#koeOwes`, `most`, src/core/agent/halves.js; `owesAnswer`, src/core/koe/live.js): it ends as her answer is written, at 8 s of silence, as she passes the question on or as the session closes; 40 s at most. Before, her first words ended the wait.
+- Why we had to change: at "Let me check." Kokoro started, looked the same thing up and told it again as a card: 9 of 9 test talks with Claude Sonnet 5.6 as Kokoro, 0 of 29 since.
+- Original design was wrong because: it took any words of hers for her answer. Under a live voice those are most often the word before a look-up, and her answer is written only as her voice ends.
+- Lesson: "I'm on it" is not an answer: wait for the answer itself, and ask it of the state that already knows every way it can fail to come, not of a clock of one's own. When one half waits for the other, the other must not count that waiting as work, or each waits for the other (40 s, found by the second review). Every review round found its faults in this one wait, and what helped each time was taking a part out of it (a stamp on each wake, a second clock), not adding one.
+- API changes: a half's `most(wake)`: the longest a turn waits from a wake, in seconds, where not the loop's own; `LiveKoe.owesAnswer`.
