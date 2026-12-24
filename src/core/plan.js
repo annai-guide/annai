@@ -425,7 +425,7 @@ export const anotherThing = (it, booking) => {
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
 
-/** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min, a long transfer stays under 4 h. */
+/** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min. A longer private transfer reads as a rental, as on main. */
 const RENTAL_MS = 4 * 3_600_000;
 
 /**
