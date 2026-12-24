@@ -437,10 +437,11 @@ export class Halves {
       told: (state) => this.#block(state),
       dropped: (cut) => this.#dropped(cut),
       changed: () => this.#liveChanged(),
+      back: () => this.#heardNow(this.#input.photo),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
-      // works: his turn on it runs, or waits only for them to end typing: never one that waits for her (#hold), or each would wait for the other.
-      asked: (works = false) => this.#asked && (works ? this.kokoro.turning || (this.kokoro.busy && this.kokoro.typingNow && !this.live.owesAnswer) : this.kokoro.busy), looks: () => this.kokoro.untold, ws: c.ws,
+      // works: his turn on it runs, or waits for something else than her (#hold; they type, a photo is made, he tidies up), or each would wait for the other.
+      asked: (works = false) => this.#asked && this.kokoro.busy && (!works || this.kokoro.turning || !this.live.owesAnswer), looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
@@ -922,6 +923,7 @@ export class Halves {
    * @param {boolean} cut
    */
   #dropped(cut) {
+    if (cut) this.#input.at = Date.now(); // the next Koe takes it up: his quiet, and her KOE_FIRST_S, count from here (#hold)
     this.#block('live-dropped');
     this.#route(async () => {
       await this.#refresh();
@@ -1087,8 +1089,7 @@ export class Halves {
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
         if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
-        // Refused, it goes on to another Koe (#live): his quiet, and a chat Koe's KOE_FIRST_S, count from then, set before his next look, so nothing between the two starts him (#hold).
-        return this.#alongside(this.#live(async () => (await this.live.send(e, text)) || !(this.#input.at = Date.now()), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
+        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, own);
     }, (e) => {
@@ -1401,8 +1402,8 @@ export class Halves {
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
     // they typed, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
-    const live = this.koeState === 'live' || this.live.owesAnswer;
-    const owes = last && last.kind !== 'note' && (live ? this.live.owesAnswer : isTheirs(last) && this.koe.turning && !this.#koeSpoke);
+    const live = this.live.owesAnswer;
+    const owes = last && last.kind !== 'note' && (live || (isTheirs(last) && this.koe.turning && !this.#koeSpoke));
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
@@ -1651,7 +1652,7 @@ export class Halves {
       this.#stopped.on = this.#stopHeld = false;
     }
     if (e.type.startsWith('out.')) this.#up('koe'); // a live Koe that spoke works
-    this.#koeSpoke ||= e.type.startsWith('out.');
+    this.#koeSpoke ||= reaches(e); // not a live line cut as Koe · Chat takes over
     // A reply that asks Kokoro wakes it with the question, not the answer before it; with the answer, if the question fails
     // (refused while the user's Stop holds, or cut short by an open or a Stop, it didn't fail).
     const out = e.type.startsWith('out.') && this.#cue;

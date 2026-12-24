@@ -1121,6 +1121,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
+### With Koe · Live, other people's talk that cuts her answer can leave them waiting up to 40 seconds
+- **Kind:** deferred.
+- **What the traveller sees:** where speaking cuts her (in a car), they ask something, she begins to answer, and others talk. Their talk cuts her, she lets it pass, and it goes on with short pauses: half an answer, then nothing from Shiori until the talk has stopped for 8 seconds, or 40 have passed since they asked. They can ask again. (On a stand-in for the live model, 2026-12-24; what real Gemini does after such a cut isn't measured.)
+- **Why:** each stretch of talk that Koe lets pass counts as something she may still answer, and starts her 8 seconds again; Kokoro waits while she owes an answer. A case of its own in that wait would be the wrong place: the question is whether she takes her cut answer up again.
+- **Revisit when:** the next version, after a look at real Gemini Live.
+
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
 - **What the traveller sees:** they say "hello?" a few seconds after a question she is still receiving; annai can take the link for dead, connect again and send both, one of its three tries. Nothing is lost; the answer comes a little later.
