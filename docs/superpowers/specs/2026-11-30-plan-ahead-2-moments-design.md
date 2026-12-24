@@ -1037,7 +1037,7 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   once, and the end's line is not told to that session; Kokoro has her add-on while Koe's answer sounds; the reminders a budget shows
   read its reason (quiet hours, the hourly limit), and an entry with no field reads "you couldn't be reached"; Kokoro told of no reminders; the `reminder` line of an `ended` gives its own reason and "don't say it again unless they ask" (halves-transcript, for
   one Shiori, Kokoro and Koe; live-agent).
-- **halves:** a gated card's place reaches Koe's note; the gate's reply.
+- **halves:** a gated card's place reaches Koe's note; the gate's reply. (Since 2026-12-23 Kokoro's card goes up itself, its place with it: the main spec's §6.8.)
 - **builtin-skills.test.js:** `BUILT_IN` has `on-the-day`; the skill the wake text names is a built-in one; "45 minutes" in prepare-a-day and
   driving-companion stands for `FREE_MIN`, and on-the-day says none; the skills' end lines (annai's line while they are there and not moving fast,
   the add-on with no arrival named (U245) and when the item's piece wasn't said (C475), never its line again, Quiet sleeps there, inside the end's paragraph; no "saw them arrive" in
@@ -1189,7 +1189,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     runs passed a file to a skill with none and got "no files", and 18 never read it. On main too (self-tools.js `loadSkill`).
 23. **A card's place** is kept after the cut in `cardText`, also for a card with no title or text (its links, a booking or choices): the gate's note and the
     transcript lines read it. Words only, as fix round 1's hand-back's Call 3 says (the place in the note Koe reads, as JSON she can copy into her own
-    `show`; annai showing Kokoro's card itself, the sturdier fix, is a change to Halves not made); the second real check's row B had 13 of 13 cards with a
+    `show`; annai showing Kokoro's card itself, the sturdier fix, was a change to Halves not made then; made on 2026-12-23, the main spec's §6.8); the second real check's row B had 13 of 13 cards with a
     place reach the traveller with it.
 24. **Quiet and a sight:** the on-the-day skill says a personality that speaks only when asked gives no suggestion (4 of 10 Quiet runs added one; since the
     design check the skill's last line reads "A personality that speaks only when asked sleeps here, unless what is next isn't on": she sleeps at her

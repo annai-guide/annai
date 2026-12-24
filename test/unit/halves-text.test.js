@@ -486,7 +486,11 @@ test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes thro
     const k = await slowKit([[adds, REPLY]], { koe: { type: koe } });
     k.agent.wake(wake);
     await idleAtOnce(k);
-    assert.deepEqual(await shown(k), [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'And bring a coat.']]);
+    // Her card goes up as she made it, and in text says itself: Koe is asked for no word about it.
+    const card = adds.toolCalls?.[0].name === 'show';
+    // (With this slow Koe it is up before her line, as Kokoro's turn starts at once.)
+    assert.deepEqual(await shown(k), card ? [['out.show', 'kokoro', 'Bring a coat'], ['out.speak', 'koe', 'Time to leave.']] : [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'And bring a coat.']]);
+    assert.equal((await k.events(['note'])).length, card ? 0 : 1);
     assert.match(k.sent['model-0'][0].tail, /^koe: talking with the user \(use tell_koe\)$/m);
     k.agent.send('Is Nepenthe open?'); // the next line is Kokoro's to answer again
     await idleAtOnce(k);

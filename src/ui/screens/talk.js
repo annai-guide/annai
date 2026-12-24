@@ -546,8 +546,9 @@ export async function renderTalk(ctx, route) {
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       return h('li', { class: lineClass(line, 'note') }, h('p', {}, reminderWords(d, mine, hers)), lineLabel(line));
     }
-    // What the halves tell each other, set apart from her reminders; annai's own blocks to them stay in the Trace.
-    if (e.type === 'note') return halves ? h('li', { class: 'halves-note' }, h('strong', { text: d.from === 'koe' ? t`Koe to Kokoro:` : t`Kokoro to Koe:` }), sentenceGap(), h('span', { ...hers(String(texts.text ?? '')), text: String(texts.text ?? '') })) : null;
+    // What the halves tell each other, set apart from her reminders; annai's own blocks to them, and its ask for a word about a card (no words of Kokoro's),
+    // stay in the Trace.
+    if (e.type === 'note') return halves && d.why !== 'card' ? h('li', { class: 'halves-note' }, h('strong', { text: d.from === 'koe' ? t`Koe to Kokoro:` : t`Kokoro to Koe:` }), sentenceGap(), h('span', { ...hers(String(texts.text ?? '')), text: String(texts.text ?? '') })) : null;
     if (e.type === 'wake') {
       // What Shiori said of a trip before, written into the trip she started or opened for a hand-over: her line, in her words.
       const recap = (d.reasons ?? []).find((/** @type {any} */ r) => typeof r?.recap === 'string' && r.recap);
