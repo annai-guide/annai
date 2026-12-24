@@ -2612,12 +2612,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
 
-### Koe's own view of today leaves out things Kokoro's list has
-- **Kind:** deferred.
-- **What the traveller sees:** asked quickly in the live voice or by Koe · Chat, she can say too little of today: a festival or a night train that began before today isn't in what Koe reads (a booked one with no plan item not even on its day); on a prepared day of 15 spots her view is cut at 2,000 characters, before tonight's dinner and all of tomorrow, while the morning's spots are still in it. She then says less than is planned, or asks Kokoro, whose list has it all.
-- **Why:** Koe's view (`compactView`, src/core/koe/context.js) picks and words the plan's rows by a rule of its own; Kokoro's list (`nextPlanItems`, src/core/agent/context.js) goes by days since 2026-12-24. One list for both, measured with Koe's models, would take that rule away and is shorter (1,831 characters at most on the fullest day tried).
-- **Revisit when:** the next version: one list for both halves (docs/progress.md).
-
 ### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
 - **Kind:** deferred.
 - **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).

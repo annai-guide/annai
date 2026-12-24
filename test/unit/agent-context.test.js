@@ -215,7 +215,8 @@ test("the now block's plan has what is on now, by the Itinerary's and Driving's 
   assert.deepEqual((await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: 'America/Los_Angeles', passed })).map((r) => r[1] ?? r[0]), [TODAY, 'mill (Cove)', 'inn']);
   const allDay = (/** @type {number} */ day) => ({ kind: 'all-day', start: nov(day, 0) });
   assert.deepEqual(await planOf([allDay(25), allDay(26), allDay(27), nov(26, 14)]), [TODAY, 1, 3, next(27), 2]);
-  assert.equal((await planWith({ '/plan/fair.json': { id: 'fair', title: 'Fair', fixed: false, ...allDay(26) } })).rows[0][0], 'all day');
+  // Its end missing, or written as its own date: that day.
+  for (const end of [undefined, nov(26, 0)]) assert.equal((await planWith({ '/plan/fair.json': { id: 'fair', title: 'Fair', fixed: false, ...allDay(26), end } })).rows[0][0], 'all day');
   // An all-day item of several days is on till its last, and says which: its end is the day after, as calendars write it.
   const days = (/** @type {string} */ title, /** @type {number} */ from, /** @type {number} */ to) => ({ id: title, title, fixed: false, ...allDay(from), end: nov(to, 0) });
   assert.deepEqual((await planWith({ '/plan/conf.json': days('Conf', 24, 27), '/plan/done.json': days('Done', 23, 26) })).rows.map((r) => r.slice(0, 2)), [['all day through 2026-11-26', 'Conf']]);
