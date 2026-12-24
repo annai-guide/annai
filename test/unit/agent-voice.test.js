@@ -2660,6 +2660,31 @@ test('a tap whose microphone still reads how to listen as her words begin: it is
   assert.deepEqual(over, [false], 'her listening opened it, once they had ended');
 });
 
+// The open itself can be slow (a permission prompt, a slow iPhone): a tap whose open comes back over her words is let go without a word to the dock.
+test('a tap whose microphone is still opening as her words begin: when the open comes back the dock goes on saying Speaking, not Thinking (spec §10.4)', async (t) => {
+  useClock(t);
+  const c = heldCall(1);
+  const k = await agentKit([[speakStep('Where to?'), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 3000 }, hold: c.hold });
+  const open = k.platform.mic.open;
+  const prompt = latch();
+  let asked = 0;
+  k.platform.mic.open = async (/** @type {any} */ o) => {
+    if (!asked++) await prompt.held;
+    return open(o);
+  };
+  k.agent.send('Plan the day');
+  await until(() => c.calls === 1);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => asked === 1);
+  c.release();
+  await until(() => k.voice.speaker.speaking, 20_000);
+  const t0 = Date.now();
+  prompt.release();
+  await atS(k, t0, 5);
+  assert.equal(dockAndMic(k), 'speaking mic=closed');
+  assert.equal(k.agent.tapOpening, false);
+});
+
 // A phone's player can hang as it starts (a play() that never settles), so its stop is never told: the tap's microphone waits for no such word.
 test("her words that never end, not even when stopped (a voice stuck), before her wait's microphone: none opens over them, and a tap listens at once (spec §10.4)", async (t) => {
   useClock(t);
