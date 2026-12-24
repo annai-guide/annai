@@ -116,8 +116,8 @@ test('a pause inside a turn, 0.3 to 0.6 s, goes up whole once they go on: not a 
 // Quiet that is not far under their voice may hold their last word, too soft for the detector: with only 0.2 s of every pause sent, real Gemini 3.8 Live lost the end of 12 of 22 questions in a car or a street 5 to 8 dB under the
 // voice ("The lighthouse tour is closed today." heard as "is closed."; 2026-12-23).
 test('in a loud room the whole pause goes up as it did: a soft last word can hide in it', async () => {
-  // About 16 and 24 dB under the voice, in the detector's band: at 24 a voice that starts loud and falls lost its end when 20 dB was enough (61 of 953 made-up turns, 2026-12-23).
-  for (const loud of [0.03, 0.012]) {
+  // About 16, 24 and 27 dB under the voice, in the detector's band: at 24 a voice that starts loud and falls lost its end when 20 dB was enough (61 of 953 made-up turns, 2026-12-23).
+  for (const loud of [0.03, 0.012, 0.0085]) {
     const r = rig();
     await r.input.start();
     const noise = burst(4, loud);
