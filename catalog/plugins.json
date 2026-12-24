@@ -635,7 +635,7 @@
     {
       "id": "scripted-model",
       "name": "Scripted model",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "description": "A model that replies from a script, for tests and plugin authors. It never uses the network.",
       "category": "developer",
       "keywords": [],
@@ -643,7 +643,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 7132,
+      "size": 7242,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -651,8 +651,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "e8ebfab59c80a8001aea23584d4ab8f8ea05e1e041640665d3a4f3e04a865f6f",
-        "index.js": "15f1c65de8d8fb15ee52e97d50e028fd251226c08b7d56b01c8614a33d00e69a"
+        "annai-plugin.json": "8050d4c7d82667115e8f62cd91aacf6fb858a0e55da4bc956ce63c436377255c",
+        "index.js": "81212a67a16cf89c0b785320ae79772cfdd13e3336da92f8b32b9c957b4cc135"
       }
     },
     {

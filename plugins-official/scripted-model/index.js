@@ -7,6 +7,7 @@
  *   { text, cut: true }                                                 says text, then the connection drops
  *   logprobs: [{ token, logprob }] reports the first token's alternatives; stop: the stop reason (default "tool" or "end").
  *   stream: true gives each tool call's arguments as tool_input events first, pieceMs apart; breakAt: n drops the connection after n of them.
+ *   A tool call with unfinished: true gets no tool_call: the reply was cut off inside it.
  * With a rules tunable instead ([{ match, reply, then, times }]), the step depends on what woke her: the first
  * rule whose match (a case-insensitive regular expression) finds the request's "woke for:" line replies; a call
  * that follows tool results gets the then (default: sleep) of the rule that replied last (the "woke for:" line
@@ -90,7 +91,7 @@ export function activate(annai) {
             yield { type: 'tool_input', id, name: c.name, partial: json.slice(0, at) };
           }
         }
-        yield { type: 'tool_call', id, name: c.name, input: c.input ?? {} };
+        if (!c.unfinished) yield { type: 'tool_call', id, name: c.name, input: c.input ?? {} };
       }
       yield { type: 'usage', usage: step.usage ?? { input: 12, output: 6 } };
       yield { type: 'stop', reason: step.stop ?? (toolCalls.length ? 'tool' : 'end') };
