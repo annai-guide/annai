@@ -1,6 +1,6 @@
 // A question a live Koe looks up herself: her "Let me check." wakes Kokoro as any line of hers does, and his turn waits until she has told what she found, so he reads it told (halves.js #koeOwes, #hold). Started at
 // once, he looked the same up and told it too: the traveller got it twice, 9 of 9 (real Gemini 3.8 Live with Sonnet 5.6, 2026-12-23). The goal: the user, 2026-11-29, "the koe-kokoro split sometimes produce rather
-// redundant results". Whatever keeps her from telling it lets him go. Lines are synthetic.
+// redundant results". It goes on until she owes them nothing (live.js owesAnswer), so a question typed meanwhile is answered first. Whatever keeps her from telling it lets him go. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
@@ -12,6 +12,8 @@ import { KOE_TELLS_S } from '../../src/core/agent/halves.js';
 
 const ASK = 'Is the museum open?';
 const ANSWER = 'The museum is open until five today.';
+const SECOND = 'Dinner is at seven.';
+const CARD = { card: { title: 'The museum', text: 'Open until five today.' } };
 const LIST = { name: 'list', args: { path: '/trip/' } };
 /** "Let me check." and a look-up; what she says after it comes by itself, as real Gemini's does. @param {any} [more] */
 const looks = (more) => ({ heard: ASK, said: 'Let me check.', audio: tone(0.3), tool: LIST, endAt: 400, andThen: true, ...more });
@@ -43,8 +45,8 @@ async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, wri
 }
 /** The user's lines of Kokoro's nth request. @param {any} k @param {number} [n] @returns {string} */
 const read = (k, n = 0) => JSON.stringify(k.sent['model-0']?.[n]?.messages ?? null);
-/** When she told it, by its entry. @param {any} k */
-const toldAt = async (k) => (await k.events(['out.speak'])).find((/** @type {any} */ e) => e.data.text === ANSWER)?.ts;
+/** When she told it (or another line of hers), by its entry. @param {any} k @param {string} [text] */
+const toldAt = async (k, text = ANSWER) => (await k.events(['out.speak'])).find((/** @type {any} */ e) => e.data.text === text)?.ts;
 
 for (const [when, turns] of /** @type {[string, any[]][]} */ ([
   ['a while after it', [looks(), found()]],
@@ -61,18 +63,25 @@ for (const [when, turns] of /** @type {[string, any[]][]} */ ([
   }));
 }
 
-test('a typed question she looks up herself: the same', () => looking([looks({ heard: undefined }), found()], async (k, starts) => {
+test('a typed question she looks up herself, her telling past the cap of every other wait: the same', () => looking([looks({ heard: undefined }), found({ audio: tone(3.9), delayMs: 300 })], async (k, starts) => {
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
-}, { ask: (/** @type {any} */ k) => k.agent.send(ASK) }));
+}, { secondMs: 150, car: true, ask: (/** @type {any} */ k) => k.agent.send(ASK) })); // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 4.7 s after they typed
 
-test('they type while she looks it up, and her telling runs past a typed line\'s bound: he waits until she has told it', () => looking([looks(), found({ audio: tone(2), delayMs: 900 }), { said: 'Sure.', audio: tone(0.2) }], async (k, starts) => {
-  assert.ok(k.agent.live.looksUp && !k.platform.streams[1], 'she has begun to tell nothing yet');
+test('they type while she looks it up, and her telling runs past the cap of every other wait: he waits until she has told it', () => looking([looks(), found({ audio: tone(4.2), delayMs: 900 }), { said: 'Sure.', audio: tone(0.2) }], async (k, starts) => {
+  assert.ok(k.agent.live.owesAnswer && !k.platform.streams[1], 'she has begun to tell nothing yet');
   await k.agent.send('Thanks.');
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
   assert.ok(read(k).includes('Thanks.'));
-}, { secondMs: 250, car: true })); // SILENT_S is 2 s here, GATHER's cap 5 s, and she has told it about 3 s after they typed
+}, { secondMs: 200, car: true })); // GATHER's cap is 4 s here, KOE_TELLS_S 8 s; she has told it about 5 s after they typed
+
+test('a question they type in her look-up: he starts once she has answered both, and reads both', () => looking([looks(), found(), { said: SECOND, audio: tone(1), delayMs: 500 }], async (k, starts) => {
+  await k.agent.send('When is dinner?');
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER) && read(k).includes(SECOND), read(k).slice(-900));
+  assert.ok(starts[0] >= Number(await toldAt(k, SECOND)), 'not before her second answer');
+}, { car: true }));
 
 test('her telling runs past the cap of every other wait: he still starts only once she has told it', () => {
   const secondMs = 100;
@@ -96,6 +105,72 @@ test('her look-up never answers: he starts at KOE_TELLS_S', () => {
 test('she says nothing after her look-up: he starts as that is known, and answers it', () => looking([looks({ andThen: false })], async (k, starts) => {
   await soon(async () => (await silences(k)).length === 1, 15_000);
   await soon(async () => starts.length > 0, 5000);
+  const silent = (await k.events(['error'])).find((/** @type {any} */ e) => e.data.kind === 'live-silent').ts;
+  assert.ok(starts[0] >= silent, `began ${silent - starts[0]} ms before it was known`);
+  assert.ok(read(k).includes(ASK));
+}));
+
+for (const [what, last] of /** @type {[string, any][]} */ ([
+  ['an empty turn', {}],
+  ['already_told alone', { tool: { name: 'already_told', args: {} } }],
+  ['sound with no word', { pieces: ['<no ', 'speech>{pause}'], audio: tone(0.3) }],
+])) test(`her turn after the look-up brings ${what}: nothing is to be written, so he starts as it ends`, () => looking([looks(), { delayMs: 1500, ...last }], async (k, starts) => {
+  const said = (await k.events(['out.speak']))[0].ts;
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] - said < KOE_TELLS_S * 500 / 2, `${starts[0] - said} ms`);
+}, { secondMs: 500 }));
+
+test('a card she shows as she tells: he waits for her words all the same', () => looking([looks(), found({ audio: tone(3), delayMs: 1500, tool: { name: 'show', args: CARD } })], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.equal((await k.events(['out.show'])).length, 1, 'she showed it');
+  assert.ok(starts[0] >= Number(await toldAt(k)), 'not before she has told it');
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, { car: true }));
+
+test('she does what they asked and says so after: he waits for that word, though the call did it', () => looking([
+  { heard: 'Note that we need water.', said: 'Let me add that.', audio: tone(0.3), tool: { name: 'write', args: { path: '/trip/notes/water.md', content: 'Bring water.' } }, endAt: 400, andThen: true },
+  { said: 'Added.', audio: tone(0.5), delayMs: 2000 },
+], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.equal(await k.ws.readText(k.trip, '/notes/water.md'), 'Bring water.');
+  assert.ok(read(k).includes('Added.'), read(k).slice(-900));
+}, { car: true }));
+
+test('a reminder that comes while she tells keeps its own 20 seconds: he starts then', () => {
+  const secondMs = 150; // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 5.7 s after her word
+  return looking([looks(), found({ audio: tone(5), delayMs: 300 }), { said: 'Time to leave.', audio: tone(0.2) }], async (k, starts) => {
+    const came = Date.now();
+    await k.agent.wake({ kind: 'trigger', text: 'Check out is at nine.', fallbacks: [{ watch: 'w', text: 'Check out is at nine.' }] });
+    await soon(async () => starts.length > 0, 15_000);
+    const waited = starts[0] - came;
+    assert.ok(waited >= GATHER.most * secondMs - 100 && waited < GATHER.most * secondMs + 2000, `${waited} ms`);
+    assert.equal(await toldAt(k), undefined, 'she has not told it by then');
+  }, { secondMs, car: true });
+});
+
+for (const [when, holding] of /** @type {[string, number][]} */ ([['while "Let me check." plays', 1.5], ['after it', 0.3]])) test(`a tap ${when}: her answer still comes, written, and he waits for it`, () => looking([looks({ audio: tone(holding), endAt: 100 }), found({ delayMs: 1500 })], async (k, starts) => {
+  await wait(100);
+  k.agent.tap();
+  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] >= Number(await toldAt(k)), 'not before it is written');
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, { car: true, written: holding > 1 ? 0 : 1 }));
+
+test('they talk over "Let me check.": he starts once she has told what she found and answered them', () => looking([looks({ audio: tone(1.5), endAt: 100 }), found({ delayMs: 1500 }), { heard: 'Thanks.', said: 'You are welcome.', audio: tone(0.5) }], async (k, starts) => {
+  await wait(100);
+  k.platform.mic.feed(cat(await clip('where-eat'), quiet(1.5)), 16_000);
+  await soon(async () => (await words(k)).includes('You are welcome.'), 15_000);
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] >= Number(await toldAt(k, 'You are welcome.')), 'not before both are told');
+  assert.ok(read(k).includes(ANSWER) && read(k).includes('You are welcome.'), read(k).slice(-900));
+}, { car: true, written: 0 }));
+
+test('the link drops in her look-up and stays off: he starts as annai gives the session up', () => looking([looks({ andThen: false })], async (k, starts) => {
+  const off = Date.now();
+  await k.server.stop();
+  await soon(async () => starts.length > 0, 20_000);
+  assert.ok(starts[0] - off < KOE_TELLS_S * 1000 / 2, `${starts[0] - off} ms`);
   assert.ok(read(k).includes(ASK));
 }));
 

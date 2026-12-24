@@ -82,8 +82,9 @@ const THEIRS = ['user', 'choice', 'file', 'live'];
  */
 export const KOE_FIRST_S = 3.5;
 /**
- * The longest Kokoro's turn waits for a live Koe to tell what she looks up herself, in seconds from her word before it ("Let me check."): about twice the longest of 88 measured, 20.7 s (a recap
- * in Japanese took 19.9; the median was 12.4; real Gemini 3.8 Live, 2026-12-23). Only a look-up that never answers comes to it: whatever else keeps her from telling it ends the wait (#koeSaid).
+ * The longest Kokoro's turn waits for a live Koe's answer, in seconds from her word before a look-up ("Let me check.") or from a line they typed: about twice the longest of 88 tellings measured,
+ * 20.7 s from that word (a recap in Japanese took 19.9; the median was 12.4; real Gemini 3.8 Live, 2026-12-23). A look-up that never answers comes to it, and a typed line's turn while they go on
+ * typing or speaking; whatever else keeps her from answering ends the wait sooner (#koeSaid).
  */
 export const KOE_TELLS_S = 40;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
@@ -205,7 +206,7 @@ export class Halves {
   #aside = null;
   /** Heard words Kokoro hasn't woken for: Koe answering them wakes it. */
   #cue = false;
-  /** Until when Kokoro's turn waits for Koe's answer (0: it doesn't): to a line they typed, KOE_FIRST_S from it (live, SILENT_S); Infinity while Koe looks something up herself (#koeLogged). */
+  /** Until when Kokoro's turn waits for Koe's answer (0: it doesn't): to a line they typed, KOE_FIRST_S from it (live, SILENT_S); Infinity while a live Koe, having spoken, still owes them one (#koeLogged). */
   #koeOwes = 0;
   /** The ids of Kokoro's turns woken for non-stop sound alone: their notes with no words for the user belong to that stretch (#ofStretch). @type {Set<string>} */
   #nonstop = new Set();
@@ -662,6 +663,8 @@ export class Halves {
   #liveChanged() {
     this.#endTapHold();
     this.kokoro.poke(); // the user speaking into it holds Kokoro
+    // Her turn may end with nothing to write (empty, or already_told alone): Kokoro's wait for her answer ends all the same, once what she did say is written.
+    if (this.#koeOwes === Infinity && !this.live.owesAnswer) void this.live.written().then(() => { if (!this.live.owesAnswer) this.#koeSaid(); });
     this.#emitHalves();
     if (this.live.state === this.#liveWas) return;
     this.#liveWas = this.live.state;
@@ -1632,9 +1635,9 @@ export class Halves {
       this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
-    // A live Koe's word before a look-up of her own is no answer: that comes once she has looked, or she says nothing more (live-silent).
-    const looks = e.type.startsWith('out.') && this.live.looksUp;
-    if (looks) this.#koeOwes = Infinity;
+    // What a live Koe says while she still owes them an answer ("Let me check.", a line typed meanwhile) is not it: the wait goes on until she has told, says nothing (live-silent) or passes it on.
+    const owes = e.type.startsWith('out.') && this.live.owesAnswer;
+    if (owes) this.#koeOwes = Infinity;
     else if (e.type.startsWith('out.') || e.data?.kind === 'live-silent') this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
@@ -1667,8 +1670,8 @@ export class Halves {
     const answered = (out && !(this.#owed = this.#asking)) || failed;
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
     if (typed) this.#koeOwes = Math.max(this.#koeOwes, Date.now() + (this.koeState === 'live' ? SILENT_S : KOE_FIRST_S) * this.secondMs); // never sooner than what she looks up is told
-    if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', seq: e.seq, text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
-    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true, ...(looks ? { most: KOE_TELLS_S } : {}) });
+    if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', seq: e.seq, text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(this.koeState === 'live' ? { most: KOE_TELLS_S } : {}), ...(e.data.handover ? { handover: e.data.handover } : {}) });
+    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true, ...(owes ? { most: KOE_TELLS_S } : {}) });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
     if (typed || answered || !LINES.includes(e.type) || !this.#works()) return;
     const now = this.clock();
