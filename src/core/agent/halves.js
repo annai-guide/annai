@@ -1820,7 +1820,7 @@ export class Halves {
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
     // His turn is over, told or not: unless a question of Koe's still waits for him, nobody does (a line typed later would be told that he still looks). With voice off the mark stays: it keeps Koe from waiting for a note (gate).
     if (!this.#direct() && !this.kokoro.queued((w) => w.kind === 'note' && w.from === 'koe')) this.#asked = false;
-    const card =!t.cut && this.#works() && this.#cards.length > 0; // one no note of hers came with, her turn failed or not; cut, nothing is asked
+    const card = !t.cut && this.#works() && this.#cards.length > 0; // one no note of hers came with, her turn failed or not; cut, nothing is asked
     const asks = card && (this.voice?.on || this.koe.waiting); // in text a card says itself
     if (!asks) this.#cards = [];
     if (!this.#works()) return;
