@@ -6,6 +6,7 @@ import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
 import { NotFoundError } from './workspace.js';
+import { timedOf } from './live/plan-watches.js';
 
 /**
  * A trip's Files (the file-details design): each file the user gave, what Shiori read from it, and the plan items that stand for those,
@@ -32,7 +33,8 @@ export async function tripZoneOf(ws, id) {
 
 /**
  * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
- * trip.json, the zone for a time whose own zone annai doesn't know, the bookings and the rows. A file that can't be read is left out.
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows, and the rides that what comes after them waits for, as the
+ * reminders read them (timedOf). A file that can't be read is left out.
  * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
  */
 export async function tripPlan(ws, id, phone = deviceZone()) {
@@ -42,7 +44,8 @@ export async function tripPlan(ws, id, phone = deviceZone()) {
   const tz = zoneOf(trip, phone);
   const items = (await read('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
   const bookings = (await read('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
-  return { trip, tz, bookings, rows: planRows(items, bookings, { fallbackTz: tz }) };
+  const rides = timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), { fallbackTz: tz }).filter((x) => x.ride);
+  return { trip, tz, bookings, rows: planRows(items, bookings, { fallbackTz: tz }), rides };
 }
 
 /**

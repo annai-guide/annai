@@ -501,7 +501,7 @@ on the link.
   spot's circle fired), shown with their number, name and time, quieter; **ahead** the stops the strip keeps (`routeStrip` with no limit and the
   passed set: a place within a day's drive, a flight, train or ride not yet left), soonest first, with their distance and time as today
   ("≈ 4 km · about 4 min", drive.js:84); and a numbered row that is neither (a stop farther than a day's drive, an all-day item with a place, a
-  ride under way) comes after the rows ahead with its time and no distance. Rows with the same start time come in the Itinerary's order, by title
+  ride under way and what comes after it) comes after the rows ahead with its time and no distance. Rows with the same start time come in the Itinerary's order, by title
   (`upcoming` breaks the tie as `planDays` does), so the strip, Directions and the numbers agree. The "You" row (drive.js:81) sits before the
   first stop ahead, and the strip opens scrolled to it. The strip's box keeps
   about three stops' height and scrolls within itself, so the maps card and the big quick-ask buttons stay on the first screen (today's

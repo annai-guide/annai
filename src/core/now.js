@@ -1,12 +1,14 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, carries, isSpot, byTitle } from './plan.js';
+import { LEG_MAX_KM, carries, isSpot, byTitle, kindOf } from './plan.js';
+import { waitsFor } from './live/plan-watches.js';
 
 /**
  * What the Itinerary's today, Driving and the conversation's Next line show (spec §16.2), from the Itinerary's rows: what is next,
  * and the stops ahead with how far each is from where the user is.
  * @typedef {import('./plan.js').PlanRow} PlanRow
  * @typedef {{ lat: number, lng: number }} Point
+ * @typedef {{ at: number, end: number | null, booked?: true }} Ride
  */
 
 const MIN = 60_000;
@@ -49,13 +51,19 @@ export function upcoming(rows, now, limit = 4, { passed } = {}) {
  * The route strip (spec §16.2): the next stops with places, with the straight-line distance from
  * where the user is and about how long it takes, by the rough estimate (§11.3). A stop farther than a day's drive (LEG_MAX_KM, the
  * Plan's line between a leg and a flight) is no stop on this drive and is left out: it said "about 3 d 21 h" for a stay a flight away.
- * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed).
+ * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed). From aboard
+ * one, what comes after it is no drive from here until it arrives, by the reminders' own rule (waitsFor): it said 858 min to a tour from the plane.
  * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
- * @param {number} [limit] @param {{ passed?: Set<string> }} [o] passed: the spots passed (over)
+ * @param {number} [limit] @param {{ passed?: Set<string>, rides?: Ride[] }} [o] passed: the spots passed (over); rides: tripPlan's
  * @returns {{ row: PlanRow, name: string, place: Point, km: number | null, minutes: number | null }[]}
  */
-export function routeStrip(rows, here, now, activity, limit = 3, { passed } = {}) {
-  const reach = (/** @type {PlanRow} */ r) => !here || meters(here, r.item.place) / 1000 <= LEG_MAX_KM;
+export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides = [] } = {}) {
+  const aboard = (/** @type {PlanRow} */ r) => {
+    const at = r.at ?? 0;
+    const gone = rides.filter((x) => x.at <= Math.min(now, at));
+    return (waitsFor(gone, { at, booked: r.from === 'booking' && carries(r), flight: kindOf(r.item, r.booking) === 'flight' }) ?? now) > now;
+  };
+  const reach = (/** @type {PlanRow} */ r) => !here || (meters(here, r.item.place) / 1000 <= LEG_MAX_KM && !aboard(r));
   const left = (/** @type {PlanRow} */ r) => r.at !== null && r.at <= now && carries(r);
   return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r)), now, limit, { passed }).map((row) => {
     const p = row.item.place;
@@ -67,10 +75,10 @@ export function routeStrip(rows, here, now, activity, limit = 3, { passed } = {}
 /**
  * The next stop ahead that isn't a spot (plan ahead, §7.3): what directions go to, and "How long?" asks of. Found past the strip's own length, so
  * three spots ahead still leave a stop (a spot is never the answer, so a passed one changes nothing: no `passed`).
- * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
+ * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity @param {{ rides?: Ride[] }} [o] rides: tripPlan's
  */
-export function nextStop(rows, here, now, activity) {
-  return routeStrip(rows, here, now, activity, Infinity).find((s) => !isSpot(s.row.item)) ?? null;
+export function nextStop(rows, here, now, activity, { rides } = {}) {
+  return routeStrip(rows, here, now, activity, Infinity, { rides }).find((s) => !isSpot(s.row.item)) ?? null;
 }
 
 /**
@@ -90,11 +98,11 @@ function lands(rows, r) {
  * A prepared day's strip (plan ahead, §7.3; Q-BF 1's recommended form): the day's numbered rows (stopNumbers' keys, in the Itinerary's order) as the
  * road reads them. `behind`: the rows that are over (isOver), but not a ride still under way; `ahead`: the stops the strip keeps (routeStrip's rules),
  * soonest first, each with how far it is; `other`: the rest, in the day's order with no distance (a stop farther than a day's drive, an all-day item,
- * a ride under way until it lands). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
- * @param {string} activity @param {{ passed?: Set<string> }} [o] passed: the spots passed
+ * a ride under way until it lands, and what waits for it). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
+ * @param {string} activity @param {{ passed?: Set<string>, rides?: Ride[] }} [o] passed: the spots passed; rides: tripPlan's
  */
-export function dayStrip(rows, numbered, here, now, activity, { passed } = {}) {
-  const ahead = routeStrip(rows, here, now, activity, Infinity, { passed }).filter((s) => numbered.includes(s.row));
+export function dayStrip(rows, numbered, here, now, activity, { passed, rides } = {}) {
+  const ahead = routeStrip(rows, here, now, activity, Infinity, { passed, rides }).filter((s) => numbered.includes(s.row));
   const kept = new Set(ahead.map((s) => s.row));
   const underway = (/** @type {PlanRow} */ r) => (lands(rows, r) ?? -Infinity) >= now;
   const behind = numbered.filter((r) => isOver(r, now, { passed }) && !underway(r));

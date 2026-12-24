@@ -101,7 +101,7 @@ export async function renderDrive(ctx) {
     return h('div', { class: 'screen' }, h('h1', { class: 'title', text: t`Driving` }),
       h('p', { class: 'empty' }, t`Open a trip to see the road ahead.`, sentenceGap(), h('a', { href: '#/trips' }, t`Go to Trips`)));
   }
-  const { rows } = await tripPlan(ctx.ws, id);
+  const { rows, rides } = await tripPlan(ctx.ws, id);
   const live = ctx.live;
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
@@ -138,7 +138,7 @@ export async function renderDrive(ctx) {
       // and quieter, then You, then the stops ahead with how far each is, then any that are neither (farther than a day's drive, all day) with no distance;
       // in a box about three stops high that scrolls in itself, so the maps card and the quick asks stay on the first screen. No Say it and no tappable
       // names: a screen used while moving. Today's stops only: what comes after the day (tomorrow's first stop) is no part of its list. now.js decides which.
-      const { behind, ahead, other } = dayStrip(rows, [...numbers.keys()], here, now, activity, { passed });
+      const { behind, ahead, other } = dayStrip(rows, [...numbers.keys()], here, now, activity, { passed, rides });
       const at = (/** @type {import('../../core/plan.js').PlanRow} */ r) => (r.time ? t`at ${r.time}` : '');
       const name = (/** @type {import('../../core/plan.js').PlanRow} */ r) => String(r.item.place?.name ?? r.item.title ?? '');
       const numbered = (/** @type {import('../../core/plan.js').PlanRow} */ r) => (numbers.has(r) ? [h('span', { class: 'stop-n', text: num(/** @type {number} */ (numbers.get(r))) }), ' '] : []);
@@ -155,9 +155,9 @@ export async function renderDrive(ctx) {
       else strip.scrollTop = held;
       youAt = behind.length;
     } else {
-      const stops = routeStrip(rows, here, now, activity, 3, { passed });
-      // An empty strip says what is true: a stop farther than a day's drive is left out of the strip, so with one on the plan nothing is
-      // planned within a day's drive, not nothing at all (a position mid-flight, or a manual one far from the trip).
+      const stops = routeStrip(rows, here, now, activity, 3, { passed, rides });
+      // An empty strip says what is true: a stop farther than a day's drive, or after the flight or train they are on, is left out of the strip, so with
+      // one on the plan the next stop isn't a drive away, not nothing at all (a position mid-flight, or a manual one far from the trip).
       const farOnly = !stops.length && Boolean(here) && routeStrip(rows, null, now, 'unknown', 1).length > 0;
       strip.classList.remove('prepared');
       youAt = -1;
@@ -166,10 +166,10 @@ export async function renderDrive(ctx) {
         ...stops.map((s) => h('li', {},
           h('span', { class: 'name', text: s.name }),
           h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
-        ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
+        ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Your next stop isn't a drive away.` : t`Nothing more is planned with a place.` })]));
     }
     // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length.
-    const next = nextStop(rows, here, now, activity);
+    const next = nextStop(rows, here, now, activity, { rides });
     const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
     if (asked === (asked = next ? next.name : null)) maps.querySelectorAll('a').forEach((a, i) => { a.href = go[i].url; });
     else {

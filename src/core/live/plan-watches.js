@@ -96,16 +96,23 @@ const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng 
 const slug = (path) => path.replace(/^\/plan\//, '').replace(/\.json$/, '');
 
 /**
+ * What the reminders are made for, in start order: the timed plan items, and each booked ride or taxi that no item stands for (booked). ride: what comes after
+ * it waits until it arrives (waitsFor): one of what carries them (CARRIERS) that can't be moved; a flexible one may move and holds nothing back.
  * @param {{ path: string, item: any }[]} items the plan files @param {Map<string, any>} bookings by path, such as "/bookings/hearst.json"
  * @param {{ fallbackTz: string }} o the zone for an item whose own zone annai doesn't know
- * @returns {Watch[]}
  */
-export function planWatches(items, bookings, { fallbackTz }) {
+export function timedOf(items, bookings, { fallbackTz }) {
   const zone = (/** @type {any} */ it) => (validZone(it.start?.tz) ? it.start.tz : fallbackTz);
   // Read as every screen reads a stored time (instantAt): a time with no offset is on its zone's clock.
   const read = (/** @type {{ path: string, item: any, booked?: true }[]} */ list) => list
     .filter((x) => x.item && typeof x.item === 'object' && !Array.isArray(x.item) && x.item.kind !== 'all-day')
-    .map((x) => ({ ...x, at: instantAt(x.item.start?.at, zone(x.item)) }))
+    .map((x) => {
+      const tz = zone(x.item);
+      const at = instantAt(x.item.start?.at, tz);
+      const end = instantAt(x.item.end?.at, validZone(x.item.end?.tz) ? x.item.end.tz : tz);
+      const ride = x.item.fixed === true && CARRIERS.has(kindOf(x.item, bookings.get(bookingRef(x.item.booking) ?? '')));
+      return { ...x, tz, at, end: end > at ? end : null, ride };
+    })
     .filter((x) => Number.isFinite(x.at));
   const written = read(items);
   // A booked ride or taxi with no item has its reminders from its booking (of several legs the first's), one for a kind and a moment. Only a fixed
@@ -119,17 +126,30 @@ export function planWatches(items, bookings, { fallbackTz }) {
     taken.add(once);
     return true;
   }).map(([path, b]) => ({ path, booked: /** @type {const} */ (true), item: /** @type {any} */ ({ title: bookingTitle(b), fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
-  const timed = [...written, ...booked].sort((a, b) => a.at - b.at);
+  return [...written, ...booked].sort((a, b) => a.at - b.at);
+}
+
+/**
+ * When the rides before a stop have all arrived (each its end, else its start), which the stop waits for; null: none. One rule for the reminders and Driving's
+ * strip (routeStrip). A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection). Items that are
+ * no flight wait for them too (lunch at a booked train's end), a flight item for items alone (an old booking beside its rebooking silenced the new flight).
+ * @param {{ at: number, end: number | null, booked?: true }[]} rides those before it (timedOf's) @param {{ at: number, booked?: boolean, flight: boolean }} x
+ */
+export function waitsFor(rides, x) {
+  const ends = rides.filter((r) => (r.booked ? (x.booked || !x.flight) && (r.end ?? r.at) <= x.at : !x.booked)).map((r) => r.end ?? r.at);
+  return ends.length ? Math.max(...ends) : null;
+}
+
+/** The plan's watches. @param {{ path: string, item: any }[]} items @param {Map<string, any>} bookings @param {{ fallbackTz: string }} o as timedOf's @returns {Watch[]} */
+export function planWatches(items, bookings, { fallbackTz }) {
+  const timed = timedOf(items, bookings, { fallbackTz });
+  const written = timed.filter((x) => !x.booked);
   /** @type {Watch[]} */
   const out = [];
   /** @type {Place | null} */
   let prev = null;
-  /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
-  let landed = null;
-  // A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection). Items that are no flight
-  // wait for them too (lunch at a booked train's end), a flight item for items alone (an old booking beside its rebooking silenced the new flight).
-  /** @type {number[]} when the booked carriers so far arrive */
-  const arrivals = [];
+  /** The rides so far that what comes after waits for (waitsFor). @type {typeof timed} */
+  const rides = [];
   // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
   // out and back, with connections, on one confirmation) names none of them. An item's own known kind decides (kindOf).
   /** @type {Map<string, number>} */
@@ -145,8 +165,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
   /** The plan's stops in start order, filled as the loop goes: linger's and an end's "next" read this one list. @type {Stop[]} */
   const upcoming = [];
   for (const x of timed) {
-    const it = x.item;
-    const tz = zone(it);
+    const { item: it, tz, end } = x;
     const title = String(it.title ?? slug(x.path));
     const place = hasPoint(it.place) ? { name: String(it.place.name ?? title), lat: it.place.lat, lng: it.place.lng } : null;
     const ref = bookingRef(it.booking) ?? '';
@@ -158,11 +177,10 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const carrier = CARRIERS.has(kind);
     const ride = comesForThem(it, booking);
     const instant = (/** @type {any} */ t) => instantAt(t?.at, validZone(t?.tz) ? t.tz : tz);
-    const end = instant(it.end);
     // A flight is named by its booking, unless the booking has several legs: then by the item's own title, as any item.
     const short = whatOf(title, booking, flight && (onBooking.get(ref) ?? 0) < 2, x.at, tz, place?.name ?? '');
     const base = {
-      type: 'plan', item: slug(x.path), title, at: x.at, end: Number.isFinite(end) && end > x.at ? end : null, tz, fixed: it.fixed === true,
+      type: 'plan', item: slug(x.path), title, at: x.at, end, tz, fixed: it.fixed === true,
       unsure: timeUnsure([it.start], marked, { fallbackTz }), // the start: the time a wake says (the off-plan wake reads the end too, when it says one)
       what: whatText(short), short,
     };
@@ -191,8 +209,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // it arrives) is carried there: it gets neither leave nor running late.
     const by = flight ? x.at - AIRPORT_EARLY_MIN * MIN : x.at;
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
-    const follows = [...(x.booked || landed === null ? [] : [landed]), ...(flight && !x.booked ? [] : arrivals.filter((t) => t <= x.at))];
-    const waits = follows.length ? Math.max(...follows) : null;
+    const waits = waitsFor(rides, { at: x.at, booked: x.booked, flight });
     const carried = carrier && waits !== null && by < waits;
     // What comes next names a booked ride only where no item of its own kind links its booking: a moved item has the time now, but a shuttle on a
     // flight's booking hid the flight ("Nothing more is on the itinerary.").
@@ -245,15 +262,12 @@ export function planWatches(items, bookings, { fallbackTz }) {
       if (base.fixed) add('coming-up', `In ${COMING_UP_MIN} min: ${base.what}.`, { event: 'coming-up', what: short });
     }
     // A carrier (CARRIERS) carries the traveller: what comes after it doesn't count from its place, where it leaves from,
-    // and a fixed one waits for it to arrive (its end, else its start). A flexible one may move: it holds nothing back (the second opinion's N2).
+    // and a fixed one waits for it to arrive (waitsFor), unless it may move itself (timedOf's ride; the second opinion's N2).
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
-    if (carrier && x.booked) arrivals.push(base.end ?? base.at);
-    if (carrier && !x.booked) {
-      prev = place && before && far(before, { place }) ? before : null;
-      if (base.fixed) landed = Math.max(landed ?? -Infinity, base.end ?? base.at);
-    }
+    if (x.ride) rides.push(x);
+    if (carrier && !x.booked) prev = place && before && far(before, { place }) ? before : null;
   }
   /* en */
   if (places.length) {
