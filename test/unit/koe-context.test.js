@@ -30,7 +30,8 @@ test("the compact view: today's plan, bookings within 48 hours, the place, the t
   await booking('far', { kind: 'event', title: 'Castle tour', start: at('2026-11-29T10:00:00') });
   // A booking from before annai marked fields (no unsure) has every part it has marked, each named; one of hers she is sure of, nothing.
   await booking('car', { kind: 'car', status: 'unverified', title: 'Cambria Test Car', start: at('2026-11-27T08:00:00') });
-  await booking('ferry', { kind: 'other', status: 'unverified', unsure: [], title: 'Bay Test Ferry', start: at('2026-11-27T07:00:00') });
+  // Models write the code among the fields (727 of 1,007 recorded bookings, 14 as the booking's own, 2026-12-23): Koe has it from there too.
+  await booking('ferry', { kind: 'other', status: 'unverified', unsure: [], title: 'Bay Test Ferry', start: at('2026-11-27T07:00:00'), fields: { confirmation: 'BT77' } });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: { when: 'Thu 2026-11-26 12:00 (GMT-8)', text: 'Leave for lunch in 30 minutes' } });
   assert.ok(view.startsWith('<today>\n') && view.endsWith('\n</today>'));
   assert.ok(view.length <= VIEW_MAX);
@@ -42,7 +43,7 @@ test("the compact view: today's plan, bookings within 48 hours, the place, the t
   // A booking's check as the screens mark it, never its status word (Koe said 「未確認」 for unverified, 2026-11-14): nothing when nothing is marked.
   assert.match(view, /start\tkind\ttitle\tcheck\tconfirmation\n/);
   assert.match(view, /lodging\tDeetjen's Big Sur Inn\t\tDJ42/);
-  assert.match(view, /other\tBay Test Ferry\t\t\n/);
+  assert.match(view, /other\tBay Test Ferry\t\tBT77\n/);
   assert.match(view, /car\tCambria Test Car\tnot sure the name or the pick-up time was read right\t\n/);
   assert.doesNotMatch(view, /not sure it was read right/, 'no phrase for the whole booking');
   assert.doesNotMatch(view, /Castle tour/);

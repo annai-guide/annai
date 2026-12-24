@@ -10,8 +10,9 @@ import { mergePatch } from './patch.js';
  * its day (the bookings-and-trips design, goal 5). Anything over several days is a set: its start row on its day, a quiet line on each
  * day between, and its end as a row of its own: a stay's check-in, nights and check-out; a car's pick-up, days and return; a red-eye's
  * departure and arrival. A booked flight, train or ride is one whatever the day (a plan item of one that ends the same day stays one row,
- * with its end). A booking with no time is "Not on a day". A plan item that links a booking
- * stands for it on the item's own day, unless it is another thing than the booking (`anotherThing`: a car rental on a flight's): it draws its own set, the booking its own rows.
+ * with its end). A booking with no time is "Not on a day". A plan item that links a booking stands for it on the item's own day (for a
+ * flight, a train or a ride, only at the very time it leaves or arrives: standsFor), unless it is another thing than the booking
+ * (`anotherThing`: a car rental on a flight's): it draws its own set, the booking its own rows.
  * @typedef {{ path: string, item: Record<string, any> }} PlanFile
  * @typedef {{ path: string, booking: Record<string, any> }} BookingFile
  * @typedef {{ path: string, item: Record<string, any>, from: 'item' | 'booking' | 'end' | 'line', at: number | null, day: string | null,
@@ -77,6 +78,9 @@ export const timeBooked = (r, fallbackTz) => r.time !== '' && !alternativesOf(r.
 const KIND_WORDS = /** @type {Record<string, string>} */ ({
   flight: t`Flight`, lodging: t`Stay`, car: t`Car`, rail: t`Train`, ferry: t`Ferry`, bus: t`Bus`, coach: t`Coach`, event: t`Event`, restaurant: t`Restaurant`, other: t`Booking`,
 });
+
+/** A booking's title, or the word for its kind. @param {any} b @param {string} [kind] */
+export const bookingTitle = (b, kind = b.kind) => (typeof b.title === 'string' && b.title.trim() ? b.title : KIND_WORDS[kind] ?? t`Booking`);
 
 /** "/trip/bookings/x.json" and "/bookings/x.json" both name the trip's /bookings/x.json. @param {unknown} ref */
 export function bookingRef(ref) {
@@ -382,8 +386,10 @@ export async function swapPlace(ws, scope, path, pick, opts) {
  * booking-next, when a booking had no kind for a ride, takes it from a ride item linked to it (planRows).
  */
 export const CARRIERS = new Set(['flight', 'rail', 'ferry', 'bus', 'coach']);
-/** Whether a Plan row is of what carries the traveller: one with a place is its departure. A set's kind is planRows'. @param {PlanRow} r */
-export const carries = (r) => CARRIERS.has(r.set?.kind ?? kindOf(r.item, r.booking));
+/** A Plan row's kind: a set's is planRows'. @param {PlanRow} r */
+const kindOfRow = (r) => r.set?.kind ?? kindOf(r.item, r.booking);
+/** Whether a Plan row is of what carries the traveller: one with a place is its departure. @param {PlanRow} r */
+export const carries = (r) => CARRIERS.has(kindOfRow(r));
 /** A row's name for a model: ui/format.js rowName's, in English. @param {PlanRow} r */
 export function rowWords(r) {
   const { kind = '', part } = r.set ?? {};
@@ -397,6 +403,15 @@ export function rowWords(r) {
  * when a mode goes, keep only what old data needs).
  */
 const RIDES = new Set(['ferry', 'bus', 'coach']);
+/**
+ * Whether a plan item is the booked flight, train or ride itself at that instant, not something beside it (a bag drop, a taxi): its kind, or its
+ * booking's when it says none (a ferry, a bus and a coach are one another's words). The reminders want a fixed one too.
+ * @param {any} it @param {any} booking the item's @param {string} kind the ride's @param {number | null} at the item's start @param {number | null} booked the ride's
+ */
+export const isRide = (it, booking, kind, at, booked) => {
+  const own = kindOf(it, booking);
+  return at === booked && (own === kind || (RIDES.has(own) && RIDES.has(kind)));
+};
 /** The kinds with a day, a place and an end of their own: a plan item of one on a booking of another is not that booking's (anotherThing). */
 const THINGS = new Set(['flight', 'rail', 'car', 'lodging']);
 /**
@@ -409,6 +424,9 @@ export const anotherThing = (it, booking) => {
   const [a, b] = [kindOf(it, booking), kindOf(null, booking)];
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
+
+/** A car kept this long is a rental, its place its desk: the longest taxi or shuttle in kept runs takes 40 min. A longer private transfer reads as a rental, as on main. */
+const RENTAL_MS = 4 * 3_600_000;
 
 /**
  * One row's times and where it stands: the start in its own zone (else the fallback's, with a note), the end in its own.
@@ -453,16 +471,30 @@ function spanOf(x) {
   /** @type {string[]} */
   const between = [];
   for (let k = 1; k < apart && between.length < NIGHTS_MAX; k++) between.push(new Date(Date.parse(`${first}T00:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10));
-  return { apart, between };
+  return { apart, between, ms: to - from };
 }
+
+/** @param {Record<string, any>} x an item or a booking */
+const isRental = (x) => (spanOf(x)?.ms ?? 0) >= RENTAL_MS;
 
 /**
  * A good span that ends on a later day: a set; a carrier booking's also the same day (`sameDay`), never a plan item's, so an item is the
- * row it was. One that ends on an earlier local day (an eastbound flight over the date line) stays one row. @param {Record<string, any>} x @param {boolean} [sameDay]
+ * row it was. One that ends on an earlier local day (an eastbound flight over the date line) stays one row, and so does a taxi
+ * over midnight (isRental). @param {Record<string, any>} x @param {string} kind kindOf's @param {boolean} [sameDay]
  */
-const setOf = (x, sameDay = false) => {
+const setOf = (x, kind, sameDay = false) => {
   const s = spanOf(x);
-  return s && (s.apart > 0 || (sameDay && s.apart === 0)) ? s : null;
+  return s && (s.apart > 0 ? kind !== 'car' || isRental(x) : sameDay && s.apart === 0) ? s : null;
+};
+
+/**
+ * Whether a ride can come for them: a taxi, a shuttle, a bus. Its place may be where it goes (39 of 42 in the real runs of 2026-12-23) or leaves
+ * from, so no reminder tells them to leave or that they are late. A rental's is its desk. A coach is scheduled, as a train.
+ * @param {any} it @param {any} booking
+ */
+export const comesForThem = (it, booking) => {
+  const kind = kindOf(it, booking);
+  return kind === 'bus' || (kind === 'car' && !isRental(it) && !(kindOf(null, booking) === kind && isRental(booking)));
 };
 
 /** The item without its end: a set's start row. @param {Record<string, any>} x */
@@ -482,34 +514,33 @@ export function planRows(items, bookings, { fallbackTz }) {
     const ref = bookingRef(x.item.booking);
     return { ...x, ref, other: anotherThing(x.item, ref ? byPath.get(ref) : null) };
   });
-  /** @type {Map<string, { path: string, at: number | null }[]>} the plan items that stand for each booking, with their instants */
+  /** @type {Map<string, { path: string, item: Record<string, any>, at: number | null }[]>} the plan items that stand for each booking, with their instants */
   const linked = new Map();
   for (const x of own) {
-    if (x.ref && byPath.has(x.ref) && !x.other) linked.set(x.ref, [...(linked.get(x.ref) ?? []), { path: x.path, at: timesOf(x.item, fallbackTz).at }]);
+    if (x.ref && byPath.has(x.ref) && !x.other) linked.set(x.ref, [...(linked.get(x.ref) ?? []), { path: x.path, item: x.item, at: timesOf(x.item, fallbackTz).at }]);
   }
   // One set per thing. A booking with a good start and end draws its own; one without has the earliest item standing for it that runs
-  // over several days draw it, and adds no rows of its own. An item that is another thing than its booking draws its own set (below).
+  // over several days draw it, and adds no rows of its own but a ride's departure. An item that is another thing than its booking draws its own set (below).
   /** @type {Map<string, string>} booking path → the plan item that draws its set */
   const drawer = new Map();
   for (const [path, b] of byPath) {
     if (spanOf(b)) continue;
-    const by = own.filter((x) => x.ref === path && !x.other && setOf(x.item))
+    const by = own.filter((x) => x.ref === path && !x.other && setOf(x.item, kindOf(x.item, b)))
       .sort((p, q) => instantAt(p.item.start.at, p.item.start.tz) - instantAt(q.item.start.at, q.item.start.tz))[0];
     if (by) drawer.set(path, by.path);
   }
   /**
-   * Whether a plan item standing for the booking is on this row's day, taken in the row's own zone (an item written in the arrival's
-   * zone, or UTC, is still that flight). Each item stands for one row: the first it is on the day of. A row with no day is stood for by
-   * any item. @param {string} path the booking @param {PlanRow} r @param {string} [not] the item drawing the set, which stands for none
-   * @param {PlanRow} [also] a row the item must be on the day of too: a same-day carrier's Arrive is stood for only by an item on its
-   * departure's day as well (across zones, an item can be on the arrival's day and not on the departure's, both ways: one written the evening before the departure is already the arrival's day there, and one after landing is already the next day at the departure's clock; the arrival showed nowhere)
+   * Whether a plan item standing for the booking stands for this row. A flight, a train or a ride always shows when it leaves and arrives: only the
+   * ride itself at that very moment (isRide) stands for one (a bag drop, a taxi or a second leg hid them). For the rest, an item on the
+   * row's day, in the row's own zone. Each item stands for one row; a row with no day is stood for by any.
+   * @param {string} path the booking @param {PlanRow} r @param {string} [not] the item drawing the set, which stands for none
    */
-  const standsFor = (path, r, not, also) => {
+  const standsFor = (path, r, not) => {
     const on = linked.get(path);
     if (!on) return false;
     if (!r.day) return true;
-    const onDay = (/** @type {{ at: number | null }} */ x, /** @type {PlanRow} */ row) => dayIn(/** @type {number} */ (x.at), validZone(row.item.start?.tz) ? row.item.start.tz : fallbackTz) === row.day;
-    const k = on.findIndex((x) => x.path !== not && x.at !== null && onDay(x, r) && (!also || onDay(x, also)));
+    const tz = validZone(r.item.start?.tz) ? r.item.start.tz : fallbackTz;
+    const k = on.findIndex((x) => x.path !== not && x.at !== null && (carries(r) ? isRide(x.item, byPath.get(path), kindOfRow(r), x.at, r.at) : dayIn(x.at, tz) === r.day));
     if (k >= 0) on.splice(k, 1);
     return k >= 0;
   };
@@ -542,7 +573,8 @@ export function planRows(items, bookings, { fallbackTz }) {
   };
   for (const { path, item, ref, other } of own) {
     const booking = ref ? byPath.get(ref) ?? null : null;
-    const span = setOf(item);
+    const kind = kindOf(item, booking); // as the reminders read it: a car on a flight's booking is a car's set
+    const span = setOf(item, kind);
     // An item that is another thing than its booking is not that booking's: its rows carry no booking, so a tap opens the item and no chip
     // counts the booking's facts. Its link stays in the file, and `missing` still reads it.
     const held = other ? null : booking;
@@ -550,7 +582,6 @@ export function planRows(items, bookings, { fallbackTz }) {
       path, bookingPath: other ? null : ref, booking: held, checkFields: checkOf(held).fields,
       missing: item.booking !== undefined && item.booking !== '' && !booking,
     };
-    const kind = kindOf(item, booking); // as the reminders read it: a car on a flight's booking is a car's set
     const draws = span && (!booking || other || (ref && drawer.get(ref) === path));
     // Its end is its own row, or its booking's; an item that is neither keeps its end (a second one for a booking with no times).
     const view = draws || (span && booking && spanOf(booking)) ? withoutEnd(item) : item;
@@ -558,7 +589,6 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
   }
   for (const [path, b] of byPath) {
-    if (drawer.has(path)) continue;
     const marks = checkOf(b);
     const place = record(b.place) ? b.place : undefined;
     // A booking of kind "other" (written before booking-next, when the format had no kind for a ferry, a bus or a coach) is the ride a plan
@@ -567,22 +597,23 @@ export function planRows(items, bookings, { fallbackTz }) {
     const ride = kindOf(null, b) === 'other' ? own.find((x) => x.ref === path && RIDES.has(kindOf(x.item, b))) : undefined;
     const kind = kindOf(ride?.item, b);
     // Untitled, it is named by its kind: the ride an item says it is, as a ride booking's own kind (not "Booking").
-    const title = typeof b.title === 'string' && b.title.trim() ? b.title : KIND_WORDS[ride ? kind : b.kind] ?? t`Booking`;
+    const title = bookingTitle(b, ride ? kind : b.kind);
     // A stay is always its check-in and its check-out (as before); anything else that ends on a later day, its start and its end, and a
     // booked flight, train or ride whatever the day.
-    const split = kind === 'lodging' || setOf(b, CARRIERS.has(kind));
+    const split = kind === 'lodging' || setOf(b, kind, CARRIERS.has(kind));
     const base = { path, bookingPath: path, booking: b, checkFields: marks.fields, missing: false };
     // A booking says nothing of what can move (null: nobody said): a plan item Shiori stored as fixed does (the user's answer, 2026-11-15).
     // A row that stays one is a booking's ('booking'), but of a ride an item says it is, the ride's own kind: Driving's strip reads it (carries).
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null };
+    if (drawer.has(path) && !carries(start)) continue;
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;
     // The end is a plan item's when one standing for the booking ends where it does (a same-day one keeps its end on its own row): as fixed
     // as that item, true or false. With none, nobody said.
     const said = own.find((x) => x.ref === path && !x.other && momentOf(x.item.end, fallbackTz) === momentOf(b.end, fallbackTz));
-    rest(base, { ...view, fixed: said ? said.item.fixed : null }, b.end, kind, spanOf(b), (end) => standsFor(path, end, undefined, CARRIERS.has(kind) && end.day === start.day ? start : undefined));
+    rest(base, { ...view, fixed: said ? said.item.fixed : null }, b.end, kind, spanOf(b), (end) => standsFor(path, end));
   }
   return out;
 }

@@ -101,6 +101,18 @@ test("an item that ends on a later day than it starts is two rows, each lasting 
   assert.deepEqual(next(within, '23:41', '2026-11-27'), []);
 });
 
+test("the Next line moves on as a flight, a train or a ride arrives: its Arrive hid the taxi after it for half an hour, past the taxi's own time", () => {
+  for (const kind of ['flight', 'rail', 'ferry', 'bus', 'coach']) {
+    const rows = planRows([{ path: '/plan/taxi.json', item: { id: 'taxi', title: 'Taxi', kind: 'car', fixed: true, start: { at: iso('12:20'), tz: LA } } }],
+      [{ path: '/bookings/f.json', booking: { id: 'f', kind, status: 'confirmed', source: '/files/f.pdf', title: 'F', start: { at: iso('09:05'), tz: LA }, end: { at: iso('11:50'), tz: LA } } }], { fallbackTz: LA });
+    const next = (/** @type {string} */ hhmm) => upcoming(rows, at(hhmm), 1).map((r) => [r.from, r.item.title]);
+    assert.deepEqual(next('09:35'), [['booking', 'F']], kind);
+    assert.deepEqual(next('09:36'), [['end', 'F']], kind);
+    assert.deepEqual(next('11:50'), [['end', 'F']], kind);
+    assert.deepEqual(next('11:51'), [['item', 'Taxi']], kind);
+  }
+});
+
 test("today is live mode's: a simulation's clock and zone while one runs, so the Itinerary's today follows it", () => {
   const sim = { clock: { now: () => Date.parse('2030-11-27T07:30:00Z') }, timeZone: () => LA };
   assert.equal(nowOf(sim), Date.parse('2030-11-27T07:30:00Z'));

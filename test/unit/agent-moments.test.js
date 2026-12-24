@@ -477,7 +477,7 @@ test("Koe · Realtime, a session open with sound not unlocked: an item's end is 
     const cards = raw(k);
     assert.equal(k.voice.unlocked, false);
     k.agent.send('Hi');
-    await soon(async () => k.agent.live.state === 'open');
+    await soon(async () => (await k.events(['out.speak'])).length === 1); // her answer is in: a session busy with one is told of no line (told now or never)
     await idleAtOnce(k);
     assert.equal(k.agent.live.voiced, false, 'a session with sound locked is not voiced');
     await k.agent.remind([LUNCH_LINE], k.trip, { aloud: true });
