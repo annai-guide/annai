@@ -141,7 +141,8 @@ test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of wha
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
   assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => [r[1], r[2]]),
-    [['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', 'booked'], ['Ends · Hut trek (Test Hut)', ''], ['Check out · Test Harbor Hotel', 'booked'], ['Ends · Festival pass', "can't be moved"]]);
+    // The trek and the festival, begun yesterday, are on now.
+    [['Hut trek (Test Hut)', ''], ['Festival pass', "can't be moved"], ['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', 'booked'], ['Ends · Hut trek (Test Hut)', ''], ['Check out · Test Harbor Hotel', 'booked'], ['Ends · Festival pass', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
   // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
   assert.deepEqual(watches.map((w) => [w.id, w.when.fixed]), [['plan:trek:off-plan', false], ['plan:trek:arrived', false], ['plan:trek:ended', false], ['plan:festival:coming-up', true], ['plan:ticket:coming-up', true], ['plan:linger', undefined]]);
