@@ -606,6 +606,16 @@ for (const [when, late] of /** @type {[string, any][]} */ ([['before', {}], ['af
   }
 });
 
+// After a look-up with no word before it, the wait for their question still stands as she says the answer: her call after it, in the same turn, is not taken for theirs.
+test('after a look-up with no word before it she says the whole answer and calls already_told: nothing tells her to say it again', () => looking([
+  { heard: ASK, tool: LIST, endAt: 200, andThen: true }, { said: ANSWER, audio: tone(0.5), delayMs: 800, tool: { name: 'already_told', args: {} }, endAt: 300 },
+], async (k) => {
+  await soon(async () => got(k, 'toolResponse').length === 2, 10_000);
+  assert.deepEqual(toldBack(k)[1], ['Noted: the user has it already.', 'SILENT']);
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  assert.deepEqual(await words(k), [ANSWER]);
+}, { spoken: false }));
+
 test('she tells a note of Kokoro\'s and calls already_told: never told that there is no new note, whatever they had asked before it', () => looking([
   { heard: ASK, said: ANSWER, audio: tone(0.3) }, { said: 'The fuel station ahead is open until ten.', audio: tone(0.4), tool: { name: 'already_told', args: {} }, endAt: 200 },
 ], async (k) => {

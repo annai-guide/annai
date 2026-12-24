@@ -2073,7 +2073,8 @@ export class LiveKoe {
     // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note): the tool says there is no new note, she is told at once
     // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
     // After a word of hers too, which has ended the wait: it was all they got ("Just a moment."; of the 7 such calls in every run kept to 2026-12-23, none came after an answer).
-    const wait = due ?? t.due;
+    // Not after a look-up: the wait for their question stands on through it, and her whole answer can come before the call.
+    const wait = due ?? (t.more ? null : t.due);
     const noNote = e.name === 'already_told' && !t.before // before: her call is for what came before their words
       && (wait?.text === null || asked.some((n) => n.text && wait?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
     const silent = SILENT.includes(e.name);
