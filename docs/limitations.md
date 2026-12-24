@@ -1121,6 +1121,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
+### With Koe · Live, other people's talk that cuts her answer can leave them waiting up to 40 seconds
+- **Kind:** deferred.
+- **What the traveller sees:** where speaking cuts her (with headphones or in a car), they ask something, she begins to answer, and others talk. Their talk cuts her, she lets it pass, and it goes on with short pauses: half an answer, then nothing from Shiori until the talk has stopped for 8 seconds, or 40 have passed since they asked. They can ask again. (On a stand-in for the live model, 2026-12-24; what real Gemini does after such a cut isn't measured.)
+- **Why:** each stretch of talk that Koe lets pass counts as something she may still answer, and starts her 8 seconds again; Kokoro waits while she owes an answer. A case of its own in that wait would be the wrong place: the question is whether she takes her cut answer up again.
+- **Revisit when:** the next version, after a look at real Gemini Live.
+
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
 - **What the traveller sees:** they say "hello?" a few seconds after a question she is still receiving; annai can take the link for dead, connect again and send both, one of its three tries. Nothing is lost; the answer comes a little later.
@@ -2625,18 +2631,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
 - **Why:** the model speaks the characters as words of its own; what she reads is right.
 - **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
-
-### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
-- **Kind:** deferred.
-- **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).
-- **Why:** Kokoro's turn waits for the whole of an answer Koe has begun to tell, but only 8 seconds for a typed line's to begin. One rule for both, "he waits while she owes them an answer", would take that clock away.
-- **Revisit when:** the next version: the look at Kokoro's wait from the top (docs/progress.md).
-
-### An urgent note of Kokoro's can take the place of her answer to the traveller's own question
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live, they ask something, her answer is ready and waits for them to have done speaking, and an urgent note of Kokoro's cuts in at that moment. They hear the note only; their question stands with no answer, and nothing shows it (probed on the stand-in; not seen in a test talk).
-- **Why:** Kokoro's urgent note replaces what she was about to say, as it most often corrects a note of Kokoro's own ("Kokoro's immediate note replaces the note she was saying"). An answer to the traveller's own question is no such note, and Kokoro hasn't seen it. The fix: only a note of Kokoro's in flight is replaced; any other answer that waits is written, shown and not spoken, as for annai's urgent reminder (`#now`, src/core/koe/live.js; one condition, tried).
-- **Revisit when:** the next version, with the other entries on the live voice.
 
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
