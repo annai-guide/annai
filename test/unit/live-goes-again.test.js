@@ -1085,7 +1085,7 @@ test('they are speaking as a silent session is replaced: the next one hears thei
   const [first, second] = perConnection(k);
   assert.deepEqual(second.map((x) => (typeof x === 'number' ? 'sound' : x)), ['start', 'sound', 'end', `[typed] ${ASK}`]);
   assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms after ${first}`);
-}, { agent: { secondMs: 125 } }));
+}, { agent: { secondMs: 125 }, live: { secondMs: 1000 } }));
 
 for (const [when, finish] of /** @type {[string, boolean][]} */ ([['they are still speaking', false], ['they have finished', true]])) {
   test(`the link drops while they are still asking, and it does not come back, ${when} by then: the words heard so far are written once, cut (✂)`, () => live([

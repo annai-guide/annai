@@ -80,7 +80,7 @@ export function fakeCodec(formats) {
  *   halves: Shiori as Halves (the Koe and Kokoro design), the scripts' models as Kokoro's (main); koe: scripts for two chat models in
  *   Koe · Classic, talk's (m-koet, model-koet) before type's (m-koe, model-koe), and the inputs Koe's models take;
  *   live: a realtime model (m-live, Gemini Live's protocol) at the stand-in realtime server's origin, in Koe · Realtime, the mode chosen;
- *   secondMs: a second of the session's own waits for anything to come back (openLive), a real one if not given; first false chooses Koe · Classic; key and tunables, for the real service (test/live); type: OpenAI's protocol
+ *   secondMs: a second of the session's own waits for anything to come back (openLive), ten real ones if not given: in Node a timer that is due goes before the messages that came while a loaded host stood still, so a live link was taken for dead (no browser does: a message goes first), and a test that is about a dead link says 1000 or less; first false chooses Koe · Classic; key and tunables, for the real service (test/live); type: OpenAI's protocol
  *   (gpt-realtime-2.1, at <origin>/v1) in place of Gemini's; oneGo: Node's own delivery, the messages of one read handed on in one go, which no browser does, for a test whose premise is that order; registry: the one its sessions watch for their protocol (openLive), so a test can stop it
  */
 export async function agentKit(scripts, { models = [], open = true, agent: agentOpts = {}, utility, utilityModel = {}, codecFormats, voice: v, halves = false, koe, live, fetch, hold, ready, waits = false } = {}) {
@@ -215,7 +215,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       const endpoint = endpointOf(pRec, rec.ability, type.tunables);
       const s = openLive({
         type, endpoint, model: modelOf(rec), key: live?.key ?? 'k-live', tunables: { ...type.tunables, proactive: false, ...live?.tunables },
-        setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output, registry: live?.registry, secondMs: live?.secondMs,
+        setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output, registry: live?.registry, secondMs: live?.secondMs ?? 10_000,
         socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = live?.oneGo ? new WebSocket(url, protocols) : browserSocket(url, protocols); sockets.push(w); return w; },
       });
       restOnRefusal(s, () => bench.bench(modelId, COOLDOWN_MS));
