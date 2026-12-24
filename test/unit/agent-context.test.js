@@ -229,10 +229,12 @@ test("the now block's plan: what lasts past midnight or for days is on till it e
   // Half an hour into each, the Itinerary's rows alone had none of them: a set's start row carries no end.
   const show = { '/plan/show.json': item('Night show', nov(26, 22), nov(27, 0, 45)) };
   assert.deepEqual(await lasts(show, '2026-11-26T23:30:00-08:00'), [TODAY, '22:00 until 2026-11-27 00:45\tNight show\t\t', next(27), '00:45\tEnds · Night show\t\t']);
+  // Its end written with the start's date: shown as the Itinerary shows it, and over by its start's half hour.
+  assert.deepEqual(await lasts({ '/plan/show.json': item('Night show', nov(26, 22), nov(26, 0, 45)) }, '2026-11-26T22:10:00-08:00'), [TODAY, '22:00-00:45\tNight show\t\t']);
   // Gone once it ends; its "Ends" row stays its half hour.
   assert.deepEqual(await lasts(show, '2026-11-27T00:55:00-08:00'), [TODAY, '00:45\tEnds · Night show\t\t']);
   assert.deepEqual(await lasts({ '/plan/fest.json': item('Fest', nov(25, 10), nov(28, 22)) }, '2026-11-26T12:00:00-08:00'),
-    [TODAY, '10:00 until 2026-11-28 22:00\tFest\t\t', next(28), '22:00\tEnds · Fest\t\t']);
+    [TODAY, '2026-11-25 10:00 until 2026-11-28 22:00\tFest\t\t', next(28), '22:00\tEnds · Fest\t\t']);
   // A booked night train, aboard: its departure row is on, and its Arrive row is tomorrow's.
   assert.deepEqual(await lasts({ '/bookings/train.json': booked('train', { kind: 'rail', title: 'Night train', start: nov(26, 22), end: nov(27, 7) }) }, '2026-11-26T23:00:00-08:00'),
     [TODAY, '22:00 until 2026-11-27 07:00\tNight train\tbooked\t', next(27), '07:00\tArrive · Night train\tbooked\t']);
@@ -240,18 +242,20 @@ test("the now block's plan: what lasts past midnight or for days is on till it e
   const lands = { at: '2026-11-27T17:00:00+09:00', tz: 'Asia/Tokyo' };
   assert.deepEqual(await lasts({ '/bookings/fly.json': booked('fly', { kind: 'flight', title: 'Flight', start: nov(26, 13), end: lands }),
     '/plan/fly.json': item('Flight', nov(26, 13), lands, { kind: 'flight', booking: '/trip/bookings/fly.json' }) }, '2026-11-26T15:00:00-08:00'),
-  [TODAY, '13:00 until 2026-11-27 17:00 (GMT+09:00)\tFlight\t\t', next(27), '17:00 (GMT+09:00)\tArrive · Flight\t\t']);
+  [TODAY, '13:00 (GMT-08:00) until 2026-11-27 17:00 (GMT+09:00)\tFlight\t\t', next(27), '17:00 (GMT+09:00)\tArrive · Flight\t\t']);
 });
 
-test("the now block's plan: a stay and a rental aren't on all through (she was no better for it): their rows go half an hour in, and their ends are rows of their own", async () => {
+test("the now block's plan: a stay, a rental and a ride of more than a day aren't on all through (she was no better for it): their rows go half an hour in, and their ends are rows of their own", async () => {
   // Thursday evening of a stay and a rental begun the day before: booked ones, and a stay written as an item.
   const { words } = await planWith({
     '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Inn', start: nov(25, 15), end: nov(28, 11) }),
     '/bookings/car.json': booked('car', { kind: 'car', title: 'Car', start: nov(25, 9), end: nov(29, 10) }),
     '/plan/camp.json': { id: 'camp', title: 'Camp', kind: 'hotel', fixed: false, start: nov(25, 16), end: nov(29, 9) },
+    // A round trip on one booking, out on the 25th and back on the 29th: they aren't aboard all week.
+    '/bookings/trip.json': booked('trip', { kind: 'flight', title: 'Out and back', start: nov(25, 8), end: nov(29, 20) }),
     '/plan/walk.json': { id: 'walk', title: 'Walk', fixed: false, start: nov(27, 10), end: nov(27, 11) },
   }, { now: '2026-11-26T21:00:00-08:00' });
-  assert.deepEqual(words.split('\n').slice(2), [`${TODAY} nothing more`, next(27), '10:00-11:00\tWalk\t\t', later(3)]);
+  assert.deepEqual(words.split('\n').slice(2), [`${TODAY} nothing more`, next(27), '10:00-11:00\tWalk\t\t', later(4)]);
 });
 
 test("the now block's plan: after today come whole days up to the first with more than an end annai draws itself, a line for each, so neither an \"Ends\" row nor a flight over the date line hides what comes next", async () => {
@@ -285,7 +289,7 @@ test("the now block's plan: a time is its place's own clock, start and end, with
     '/plan/across.json': { id: 'across', title: 'Across', kind: 'flight', fixed: false, start: nov(27, 13), end: { at: '2026-11-27T16:30:00-07:00', tz: 'America/Denver' } },
   });
   assert.equal(words, ['next in the plan:', 'time\ttitle\tconstraint\tpiece', TODAY, '13:00-14:00\tHere\t\t', next(27),
-    '13:00-15:00 (GMT+09:00)\tThere\t\t', '13:00-16:30 (GMT-07:00)\tAcross\t\t'].join('\n'));
+    '13:00-15:00 (GMT+09:00)\tThere\t\t', '13:00 (GMT-08:00)-16:30 (GMT-07:00)\tAcross\t\t'].join('\n'));
   // In Tokyo, Friday 10:00: a zone annai doesn't know, 16:00Z on the 27th, is Saturday 01:00 there; no offset and no zone, 09:00 has passed there.
   const files = { '/plan/i0.json': { id: 'i0', title: 'Item 0', fixed: false, start: tokyo(27, 11) }, '/plan/i1.json': { id: 'i1', title: 'Item 1', fixed: false, start: { at: '2026-11-27T16:00:00+00:00', tz: 'Mars/Olympus' } },
     // The last file's type skips the format check, as a restore does.
