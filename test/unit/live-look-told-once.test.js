@@ -632,6 +632,24 @@ test('her live model gives nothing back to a typed line, twice, and Koe · Chat 
   }
 });
 
+test('a typed line opens her session, longer than his quiet, and she passes it on: he starts at once, his quiet counted from their line', async () => {
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ tool: { name: 'tell_kokoro', args: { text: ASK } } }, { silent: true }], { pace: 1, agent: { secondMs: 1000 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    const open = /** @type {(...a: any[]) => any} */ (k.llm.live);
+    k.llm.live = async (/** @type {string} */ id, /** @type {any[]} */ ...rest) => { await wait((GATHER.quiet + 0.5) * 1000); return open(id, ...rest); };
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 20_000);
+    const note = (await k.events(['note'])).find((/** @type {any} */ e) => e.data.from === 'koe');
+    assert.ok(starts[0] - note.ts < GATHER.quiet * 1000 / 2, `${starts[0] - note.ts} ms`);
+  } finally {
+    await k.done();
+  }
+});
+
 test('a line typed with the link dead: no session takes it, she owes no answer, and he starts at once', async () => {
   const secondMs = 200; // KOE_TELLS_S is 8 s here
   /** @type {number[]} */
