@@ -1,5 +1,5 @@
 {
-  "build": "d61ffc07b52e",
+  "build": "1dfcc3b57658",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -100,7 +100,7 @@
     "/src/core/live/activity.js": "9e8f9b62e9ad",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
-    "/src/core/live/live.js": "c355058eb0ee",
+    "/src/core/live/live.js": "be4751d77e11",
     "/src/core/live/plan-watches.js": "a96b30581683",
     "/src/core/live/sim-run.js": "143a4fc41e4c",
     "/src/core/live/simulate.js": "bcfb897dd644",
@@ -122,7 +122,7 @@
     "/src/core/links.js": "636b0aeadab9",
     "/src/core/lock.js": "dd40df3552c7",
     "/src/core/markdown.js": "f38ec8fa407a",
-    "/src/core/now.js": "f82432830215",
+    "/src/core/now.js": "75109c10bcbe",
     "/src/core/names.js": "0d8fc0903f5c",
     "/src/core/official-names.js": "13fd35baa42b",
     "/src/core/package-updates.js": "8f89ad67d762",
@@ -165,7 +165,7 @@
     "/src/core/time.js": "f64301f388a7",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "d74985b8f8b5",
+    "/src/core/trip-files.js": "c38cc0b6c66a",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",
@@ -257,12 +257,12 @@
     "/src/ui/screens/add.js": "07eeb328461d",
     "/src/ui/screens/backups.js": "a024dc2772e2",
     "/src/ui/screens/booking.js": "39b1b3507f7c",
-    "/src/ui/screens/drive.js": "a792f897d8e9",
+    "/src/ui/screens/drive.js": "d54207f77066",
     "/src/ui/screens/experimental.js": "48f75a37ecf3",
     "/src/ui/screens/ext.js": "2bf551b1f41f",
     "/src/ui/screens/file.js": "d1ab60130b75",
     "/src/ui/screens/import.js": "ec5da1a0274b",
-    "/src/ui/screens/item.js": "e596418fcba2",
+    "/src/ui/screens/item.js": "cbe5b1c8d972",
     "/src/ui/screens/mcp.js": "8594db2419e8",
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "17895740d06e",
-    "/l10n/zh-Hans.json": "fc9f96740793",
-    "/l10n/zh-Hant.json": "fd2ff7e955d0"
+    "/l10n/ja.json": "0093c73ec577",
+    "/l10n/zh-Hans.json": "aeecbe3dac07",
+    "/l10n/zh-Hant.json": "809b52512a0a"
   }
 }
