@@ -198,26 +198,6 @@ test('the caller can stop a call, and what it said so far is kept with a cut-off
   await assert.rejects(callOnce({ type: cut, endpoint: endpoint(), model: model(), key: null, request }), (e) => e instanceof ProviderError && e.kind === 'network' && e.partial === 'Kyoto is');
 });
 
-// A reply that ends inside a call (cut off, its provider never giving it): annai gives it with its text so far, which doesn't run, and tells her (spec §10.1).
-test('a call the reply began and never gave is given with its text so far at its end; one given is given once; a reply that failed gives none', async () => {
-  const events = [
-    { type: 'tool_input', id: 'c1', name: 'show', partial: '{"card":' },
-    { type: 'tool_call', id: 'c1', name: 'show', input: { card: {} } },
-    { type: 'tool_input', id: 'c2', name: 'speak', partial: '{"text":"Where' },
-    { type: 'tool_input', id: 'c2', name: 'speak', partial: '{"text":"Where to' },
-  ];
-  /** @type {any[]} */
-  const seen = [];
-  const ask = (/** @type {() => AsyncGenerator<any>} */ run) => callOnce({ type: runType(run), endpoint: endpoint(), model: model(), key: null, request, onEvent: (e) => seen.push(e) });
-  const reply = await ask(async function* () { yield* events; yield { type: 'stop', reason: 'length' }; });
-  const cut = { type: 'tool_call', id: 'c2', name: 'speak', input: '{"text":"Where to' };
-  assert.deepEqual(reply.parts, [{ type: 'tool_call', id: 'c1', name: 'show', input: { card: {} } }, cut]);
-  assert.deepEqual(seen.at(-1), cut);
-  seen.length = 0;
-  await assert.rejects(ask(async function* () { yield* events; throw new ProviderError('network', 'dropped'); }), { kind: 'network' });
-  assert.deepEqual(seen, events);
-});
-
 test("a bug in an endpoint type counts against its plugin, and the call fails as 'plugin'", async () => {
   /** @type {any[]} */
   const logged = [];

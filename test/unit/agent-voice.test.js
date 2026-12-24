@@ -2749,45 +2749,6 @@ test("voice goes off over her words while her wait's microphone waits for them t
   assert.match((await results(k, 'wait'))[0].data.content, /The user wrote: "?To the coast/);
 });
 
-// A reply cut off inside a call its provider never gives (the test model's unfinished): callOnce gives it with its text so far, so it takes the road of a call cut short
-// (agent-cut-call.test.js): not run, her words stopped and written as cut, and she reads what they heard (spec §10.1). Without it her words waited for their end: Speaking
-// until a tap.
-const CUT = 'Where to next? The coast road is clear. The cafe opens at ni';
-const HEARD = 'Where to next? The coast road is clear.';
-const AFTER = 'It opens at nine.';
-// Its pieces come slower than its sentences play, so the whole ones have been heard by the reply's end.
-const cutOff = (/** @type {any[]} */ before, name = 'speak', /** @type {any} */ input = { text: CUT }) => ({ stream: true, pieceMs: 100, stop: 'length', toolCalls: [...before, { name, input, unfinished: true }] });
-const notJson = (/** @type {string} */ name) => `Error: the input for ${name} wasn't valid JSON.`;
-const TOLD = `${notJson('speak')} They heard "${HEARD}", so go on from there.`;
-
-for (const who of ['one Shiori', 'Koe · Chat']) {
-  test(`${who}, a speak cut off in the reply, after a wait, then alone, then before a whole sentence of it: she is told each time, with what they heard of it, and goes on with no tap (spec §10.1)`, async (t) => {
-    useClock(t);
-    const script = [cutOff([{ name: 'wait', input: { seconds: 5 } }]), cutOff([]), cutOff([], 'speak', { text: 'The coast ro' }), say(AFTER)];
-    const voice = { speechIn: ['m-hear'], hears: [], playMs: 10 };
-    const k = who === 'one Shiori' ? await agentKit([script], { voice }) : await agentKit([[sleep]], { voice, koe: { talk: script } });
-    k.agent.send('Plan the day');
-    await idleAtOnce(k, 120_000);
-    assert.deepEqual((await results(k, 'speak')).slice(0, 3).map((/** @type {any} */ e) => e.data.content), [TOLD, TOLD, notJson('speak')]);
-    assert.deepEqual(await saidAloud(k), [`${HEARD} [cut]`, `${HEARD} [cut]`, AFTER]);
-    const sound = k.platform.log.filter((/** @type {string} */ l) => /^(play|mic) /.test(l)).map((/** @type {string} */ l) => l.replace(/^play m-say:/, ''));
-    const said = ['Where to next?', 'The coast road is clear.'];
-    assert.deepEqual(sound, [...said, 'mic open', 'mic close', ...said, AFTER], 'her words, then the wait listens');
-    assert.equal(k.agent.state.name, 'sleeping');
-  });
-}
-
-test("a turn annai started by itself: a write cut off in its reply isn't run, and after a speak cut off in the next she goes on and finishes (spec §10.1)", async (t) => {
-  useClock(t);
-  const k = await agentKit([[cutOff([], 'write', { path: '/trip/notes/a.md', content: 'Lunch' }), cutOff([]), say(AFTER)]], { voice: { playMs: 10 } });
-  k.agent.wake({ kind: 'plugin', plugin: 'gate', text: 'the gate opened' });
-  await idleAtOnce(k, 120_000);
-  assert.deepEqual((await results(k, 'write')).map((/** @type {any} */ e) => e.data.content), [notJson('write')]);
-  assert.equal(await k.ws.read(k.trip, '/notes/a.md'), undefined);
-  assert.deepEqual(await saidAloud(k), [`${HEARD} [cut]`, AFTER]);
-  assert.deepEqual([k.requests.length, k.agent.state.name], [3, 'sleeping']);
-});
-
 // The Stop opens nothing, whoever asked for the microphone: one count of the Stop (Agent#stops), read when an open is asked, lets every open asked before it go
 // (a tap's, the turn's own listening, the window after her line), and a tap after the Stop is its own.
 test('the Stop while the window after her line still reads how to listen, and she is no longer busy: no microphone opens and the dock never says Listening', async (t) => {

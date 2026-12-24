@@ -350,8 +350,6 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   const linked = signal ? anySignal([signal, timer.signal]) : timer.signal;
   /** @type {Part[]} */
   const parts = [];
-  /** The calls begun and not yet given. @type {Map<string, any>} */
-  const begun = new Map();
   /** @type {{ token: string, logprob: number }[] | undefined} */
   let logprobs;
   /** @type {{ url: string, title?: string }[]} */
@@ -395,10 +393,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       else parts.push({ type: 'text', text: ev.text });
     } else if (ev.type === 'reasoning') {
       parts.push({ type: 'reasoning', text: ev.text, ...(ev.signature ? { signature: ev.signature } : {}), ...(ev.redacted ? { redacted: ev.redacted } : {}), model: model.providerId });
-    } else if (ev.type === 'tool_input') {
-      begun.set(ev.id, ev);
     } else if (ev.type === 'tool_call') {
-      begun.delete(ev.id);
       // What the provider wrote on the call to have back (Gemini 3's thought signature) goes back only to this model.
       parts.push({ type: 'tool_call', id: ev.id, name: ev.name, input: ev.input, ...(ev.extra !== undefined ? { extra: ev.extra, model: model.providerId } : {}) });
     } else if (ev.type === 'provider') {
@@ -460,8 +455,6 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
         for await (const ev of untilAborted(/** @type {NonNullable<EndpointType['read']>} */ (type.read)(reply.res, spec), linked)) take(ev);
       }
     }
-    // A call the reply ended inside: given with its text so far, which doesn't run, and she is told (spec §10.1).
-    for (const { id, name, partial } of begun.values()) take({ type: 'tool_call', id, name, input: partial });
   } catch (e) {
     clearTimeout(t);
     // A run type's own unparsable address (annai checks none for it): the user's, as sameOrigin's.

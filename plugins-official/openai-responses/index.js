@@ -261,8 +261,7 @@ async function* read(res, sse, ProviderError, errorFromResponse, keep, chained) 
       yield* cite(e.annotation);
     } else if (type === 'response.output_item.added') {
       if (e.item?.type === 'function_call') {
-        // A server with no call_id: the call's pieces and the call itself get one of ours, the same.
-        const cur = { id: String(e.item.call_id || `call_${e.output_index}`), name: String(e.item.name ?? ''), args: String(e.item.arguments ?? '') };
+        const cur = { id: String(e.item.call_id ?? ''), name: String(e.item.name ?? ''), args: String(e.item.arguments ?? '') };
         calls.set(e.output_index, cur);
         yield { type: 'tool_input', id: cur.id, name: cur.name, partial: cur.args };
       }
@@ -324,7 +323,7 @@ function* readWhole(text, ProviderError, errorFromResponse, name) {
   let sentLogprobs = false;
   /** @type {Set<string>} */
   const cited = new Set();
-  for (const [i, item] of /** @type {any[]} */ (r.output).entries()) {
+  for (const item of /** @type {any[]} */ (r.output)) {
     if (!item || typeof item !== 'object') continue;
     if (item.type === 'reasoning') {
       const said = /** @type {any[]} */ (itemDone(item, undefined));
@@ -352,8 +351,7 @@ function* readWhole(text, ProviderError, errorFromResponse, name) {
     } else {
       if (item.type === 'function_call') {
         called = true;
-        item.call_id ||= `call_${i}`;
-        yield { type: 'tool_input', id: String(item.call_id), name: String(item.name ?? ''), partial: String(item.arguments ?? '') };
+        yield { type: 'tool_input', id: String(item.call_id ?? ''), name: String(item.name ?? ''), partial: String(item.arguments ?? '') };
       }
       if (item.type === 'web_search_call' && (!item.action || item.action.type === 'search')) searches++;
       yield* itemDone(item, undefined);
@@ -367,10 +365,10 @@ function* readWhole(text, ProviderError, errorFromResponse, name) {
 /**
  * The events of one output item, given whole: a call, reasoning (its summary as text, the item
  * as its signature when it can go back), or a search.
- * @param {any} item @param {{ id: string, args: string } | undefined} streamed
+ * @param {any} item @param {{ args: string } | undefined} streamed
  */
 function itemDone(item, streamed) {
-  if (item.type === 'function_call') return [{ type: 'tool_call', id: String(item.call_id || streamed?.id), name: String(item.name), input: parseArgs(item.arguments ?? streamed?.args ?? '') }];
+  if (item.type === 'function_call') return [{ type: 'tool_call', id: String(item.call_id), name: String(item.name), input: parseArgs(item.arguments ?? streamed?.args ?? '') }];
   if (item.type === 'web_search_call') return [{ type: 'provider', block: item }];
   if (item.type !== 'reasoning') return [];
   const texts = (Array.isArray(item.summary) && item.summary.length ? item.summary : item.content ?? []).map((/** @type {any} */ s) => s?.text).filter(Boolean);

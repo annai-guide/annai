@@ -27,7 +27,7 @@
     {
       "id": "chat-completions",
       "name": "Chat Completions",
-      "version": "0.12.1",
+      "version": "0.12.0",
       "description": "Talks to OpenAI-style chat completion endpoints: OpenAI, OpenRouter, Gemini, Groq, DeepSeek, Mistral and local servers.",
       "category": "developer",
       "keywords": [],
@@ -35,7 +35,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 30118,
+      "size": 30072,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -43,8 +43,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "b26d7a676dc739904c166d21f6163a299f20c3e2589d167dd619d6a5ba7829af",
-        "index.js": "84a61f9a5039dc841b8cf6a3a2c6580224b3f5ac339a3cbb0c70fde0d925b750"
+        "annai-plugin.json": "14366a3656325fbb6aa6509ae74e04ac771daf92ba9095102d514e99e3015580",
+        "index.js": "b57617754b1ae43e4ca04a913a6079817327e7d6298d99d5344ec5121e138a42"
       }
     },
     {
@@ -127,7 +127,7 @@
     {
       "id": "openai-responses",
       "name": "OpenAI Responses",
-      "version": "0.8.2",
+      "version": "0.8.1",
       "description": "Talks to OpenAI's Responses API and to servers that speak it, OpenAI keeping the conversation between turns, so each sends only what is new, and the stored responses deleted when annai is told to.",
       "category": "developer",
       "keywords": [],
@@ -135,7 +135,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25952,
+      "size": 25753,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -143,8 +143,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "026ab2a9e3b9745fc00d1a23b368cfea16505015f4752a8f42da88f41dab39f7",
-        "index.js": "f3e1cf0640f34c6116a6e179fcc74303aeccbf93766b7a3a52ca43cde55ab6fa"
+        "annai-plugin.json": "af689f565baeafd5a105b3fe70ff7704e69082d2098b681f29e6a6e334f9b630",
+        "index.js": "37edd795e572e441c8bcaa952ccf80db3e2a6c4782ed46f05d399dcce8cbfb01"
       }
     },
     {
@@ -635,7 +635,7 @@
     {
       "id": "scripted-model",
       "name": "Scripted model",
-      "version": "0.5.2",
+      "version": "0.5.1",
       "description": "A model that replies from a script, for tests and plugin authors. It never uses the network.",
       "category": "developer",
       "keywords": [],
@@ -643,7 +643,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 7242,
+      "size": 7132,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -651,8 +651,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "8050d4c7d82667115e8f62cd91aacf6fb858a0e55da4bc956ce63c436377255c",
-        "index.js": "81212a67a16cf89c0b785320ae79772cfdd13e3336da92f8b32b9c957b4cc135"
+        "annai-plugin.json": "e8ebfab59c80a8001aea23584d4ab8f8ea05e1e041640665d3a4f3e04a865f6f",
+        "index.js": "15f1c65de8d8fb15ee52e97d50e028fd251226c08b7d56b01c8614a33d00e69a"
       }
     },
     {
