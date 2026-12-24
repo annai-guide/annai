@@ -1483,11 +1483,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
 
 ### Several flights on one booking are read as one
-- **Kind:** known limitation.
-- **What the traveller sees:** a booking that holds more than one flight, train or other ride (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and only the first departure is reminded of, unless each of the others has a plan item of its own. A return transfer on one booking is read as a rental car and not reminded of at all. Shiori is told to write a booking for each (2026-12-23): Claude Sonnet 5.6 did in every test run, before and since; Gemini 3.5 Flash-Lite in FIGURE since, in 13 of 24 before. A booking written as one before that stays as it is.
+- **Kind:** deferred.
+- **What the traveller sees:** a booking that holds more than one flight, train or other ride (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and only the first departure is reminded of, unless each of the others has a plan item of its own. A return transfer on one booking is read as a rental car and not reminded of at all. Shiori is told to write a booking for each (2026-12-23): Claude Sonnet 5.6 did in every test run, before and since; Gemini 3.5 Flash-Lite in all 24 since, in 13 of 24 before. A booking written as one before that stays as it is.
 - **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: of the 22 such bookings in 83 test runs on real models 19 held no list of flights and 2 no time zone.
-- **Revisit when:** it is seen in use.
-- **Approved:** PENDING Q-HV
+- **Revisit when:** the question on it (Q-HV, docs/progress.md) is answered: a known limitation, or the reader after all.
 
 ### A file with several bookings and no short name shows its file name
 - **Kind:** deferred.
