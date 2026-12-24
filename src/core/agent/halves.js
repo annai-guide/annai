@@ -82,8 +82,8 @@ const THEIRS = ['user', 'choice', 'file', 'live'];
  */
 export const KOE_FIRST_S = 3.5;
 /**
- * The longest Kokoro's turn waits for a live Koe to tell what she looks up herself, in seconds from her word before it ("Let me check."): twice the longest measured, 19.9 s (a recap in Japanese;
- * the median of 18 was 13.9; real Gemini 3.8 Live, 2026-12-23). Only a look-up that never answers comes to it: whatever else keeps her from telling it ends the wait (#koeSaid).
+ * The longest Kokoro's turn waits for a live Koe to tell what she looks up herself, in seconds from her word before it ("Let me check."): about twice the longest of 88 measured, 20.7 s (a recap
+ * in Japanese took 19.9; the median was 12.4; real Gemini 3.8 Live, 2026-12-23). Only a look-up that never answers comes to it: whatever else keeps her from telling it ends the wait (#koeSaid).
  */
 export const KOE_TELLS_S = 40;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
