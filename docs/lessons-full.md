@@ -1547,3 +1547,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it took "in a row" for "at once". The Deferred entry then asked for a new stored field, having looked only at the file's own entries. The first build went by her turn (the id of the call before each write), the unit the code runs in: one request both halves worked on was half undone, and a question of hers left open overnight made one turn of two days.
 - Lesson: group what a program did for a person by what asked for it, the unit they think in. The log had it already: the newest line or wake before a write. A line whose words can be written late (a live session's) counts from when it was said. What a button does is checked against what it showed when it was drawn.
 - API changes: `beforeShiori(history, asked)`; `asks(entry)`.
+
+## 2026-12-24 A listed voice starts in the traveller's language
+- Changed: a voice model added from a provider's list (OpenRouter's) starts with a voice in the first of the traveller's languages that a voice's name says (`inTheirLanguage`, src/core/llm/providers.js): the list's own `voice` when it is in it, else one of its `voices`, a neutral one first, whatever order they came in; where no name says a language, the list's own as before.
+- Why we had to change: Microsoft's voices started in Czech, the first of the list, and a French traveller's Mistral voice in English.
+- Original design was wrong because: the plugin chose the voice, and it doesn't know the traveller's languages. The first fix had the plugin sort its list for annai to pick from: with the plugin version phones already had (a plugin updates only when it is tapped) annai then picked a sad voice, and kept it.
+- Lesson: what depends on the traveller is decided where they are known, from whatever the plugin gives. A rule that needs a new plugin version doesn't reach a phone that still has the old one: try the new annai with the released plugin first.
+- API changes: a listed model's `tunables.voice` is the list's proposal, not the final voice.

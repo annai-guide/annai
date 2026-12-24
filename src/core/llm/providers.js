@@ -328,7 +328,7 @@ function refuseHeld(cfg, providerId, abilityId, providerModelId) {
 
 /** The language a voice's name says: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja; Kokoro's af_heart says none. */
 const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_[a-z]+_))|(?<=-)[a-z]{2}$/;
-/** A listed voice's tunables, its voice in a language of the traveller's (readingOrder), by the rule for the phone's own voices: the list's if it is, else one that is, a neutral one first; else the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
+/** A listed voice's tunables, its voice in the first of the traveller's languages (readingOrder) that a name says, by the rule for the phone's own voices: the list's own when it is in it, else one that is, a neutral one first; with none, the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
 async function inTheirLanguage({ ws, locale }, tunables) {
   const said = (/** @type {unknown} */ v) => ({ id: String(v), name: '', lang: VOICE_LANG.exec(String(v))?.[0] ?? '', local: true });
   const own = [].concat(tunables.voice ?? []).map(said);
