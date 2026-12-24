@@ -109,6 +109,8 @@ test("Driving aboard a train: what comes after it is listed with no car time, on
   const strip = page.getByRole('list', { name: 'The road ahead' });
   const links = page.locator('.maps-card a');
   const fromHere = page.locator('.maps-card a[href*="origin="], .maps-card a[href*="saddr="]');
+  // With a position: the row reads "You" alone (before one, nothing is timed from here either).
+  await expect(strip.locator('li.you')).toHaveText('You');
   await expect(strip.locator('li')).toHaveText([/^You/, /^Old Lighthouse/]);
   await expect(strip).not.toContainText('≈');
   await expect(page.locator('.maps-card')).toContainText('Directions to Old Lighthouse');
@@ -118,6 +120,7 @@ test("Driving aboard a train: what comes after it is listed with no car time, on
   await writeRecords(page, trip, { write: { '/plan/tour.json': { ...tour, piece: 'The light was lit in 1889.' } } });
   await page.reload();
   await expect(strip).toHaveClass(/\bprepared\b/);
+  await expect(strip.locator('li.you')).toHaveText('You');
   await expect(strip.locator('li', { hasText: 'Old Lighthouse' })).toHaveCount(1);
   await expect(strip).not.toContainText('≈');
   // Arrived: the strip and its directions, from where they are.
