@@ -60,7 +60,7 @@ export async function renderItem(ctx, route) {
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { dir: 'auto', text: v })])) : null,
     ...placeLines(item, mine),
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
-    await pieceSection(ctx, id, path, item, has ? new Map([[/** @type {string} */ (ref), booking]]) : new Map(), tz, mine),
+    await pieceSection(ctx, id, path, item, new Map(has ? [[ref ?? '', booking]] : []), tz, mine),
     otherPlaces(ctx, id, path, item, mine),
     has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
     await original(ctx, id, source, here),
@@ -86,16 +86,16 @@ function timeText(time, tz, dayOnly) {
  */
 export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWithoutSecrets(ctx.store, words, { own: true }), { trip });
 
-/** Whether annai won't say a piece by itself any more: past its window, or at its start, LATE_MS late (live.js #firedOf). @param {any} when its watch's @param {number} now */
+/** Past saying by itself (#firedOf). @param {any} when @param {number} now */
 export const pieceGone = (when, now) => (when.event === 'start' ? now - when.at >= LATE_MS : now > windowCloses(when));
 
 /**
  * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
- * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and whether that has passed or annai has said
- * it already, from the item's own watch; and Say it, which says it now through the
+ * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and, from the item's own watch, whether that
+ * still holds; and Say it, which says it now through the
  * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
  * the real thing. Its tap unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {string} id the trip
- * @param {string} path @param {Record<string, any>} item @param {Map<string, any>} booked its booking, by path @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
+ * @param {string} path @param {Record<string, any>} item @param {Map<string, any>} booked @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
  */
 async function pieceSection(ctx, id, path, item, booked, tz, mine) {
   const piece = plainWords(pieceSaid(item, { fallbackTz: tz }));
@@ -104,10 +104,9 @@ async function pieceSection(ctx, id, path, item, booked, tz, mine) {
   const own = validZone(item.start?.tz) ? item.start.tz : tz;
   const whenSaid = moment === 'arrived' ? t`When you arrive` : moment === 'near' ? t`When you come within ${distance(SPOT_M / 1000)}`
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
-  await ctx.live?.tripsRead; // spent() is so once live mode's start has read the log (it is not awaited at boot)
+  await ctx.live?.tripsRead;
   const watch = planWatches([{ path, item }], booked, { fallbackTz: tz }).find((w) => w.prepared);
-  const passed = Boolean(watch) && pieceGone(watch?.when, nowOf(ctx.live));
-  // Once annai has made it (at a stay, days before its time passes), the when alone: no promise.
+  const passed = watch && pieceGone(watch.when, nowOf(ctx.live));
   const how = passed ? t`Its time has passed, so annai won't say it by itself.` : watch && ctx.live?.spent(id, watch) ? null
     : moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
   const status = h('p', { class: 'sub', role: 'status' });

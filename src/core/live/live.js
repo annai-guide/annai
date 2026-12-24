@@ -89,11 +89,11 @@ const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.w
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 /** Whether a position still says where the user is at `now`: one they gave themselves, or a fix no older than FRESH_MS. @param {Fix} f @param {number} now */
 const fresh = (f, now) => f.source === 'manual' || now - f.at <= FRESH_MS;
-/** The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (#spent, #loadPlan).
+/** The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (spent, #loadPlan).
  * Not a circle, as a town's other places often sit within 300 m of each other; and the name too, as two stalls in one hall have one point. Two
  * with no place are the same. @param {any} a @param {any} b */
 const samePlace = (a, b) => a?.lat === b?.lat && a?.lng === b?.lng && a?.name === b?.name;
-/** Fired, and at p when given: one kept with no place counts as there (#spent, Moment.fired). @param {any} f @param {any} [p] */
+/** Fired, and at p when given: one kept with no place counts as there (spent, Moment.fired). @param {any} f @param {any} [p] */
 const madeAt = (f, p) => Boolean(f) && (!p || !f.place || samePlace(f.place, p));
 
 export class Live {
@@ -207,8 +207,8 @@ export class Live {
   /**
    * Settles once start() has tried its first read of the trips, or failed before it: from then the trip in play (play) is chosen from them, where until
    * then the open conversation stands in for it, and passed() holds the spots whose piece was made before this start (the log's firings recalled). A cold
-   * load at "#/now" waits for it (shell.js), and so do the screens that read passed() or spent(), each for its whole first draw: home's card, the conversation's
-   * Next line, the Itinerary (whose piece lines are read last), Driving's strip and an item's details (start is not awaited at boot). A first read that fails settles it too,
+   * load at "#/now" waits for it (shell.js), and so do the four screens that read passed(), each for its whole first draw: home's card, the conversation's
+   * Next line, the Itinerary (whose piece lines are read last) and Driving's strip (start is not awaited at boot). A first read that fails settles it too,
    * with what was read (#follow catches it, #missed tells it): passed() may then lack spots until the next read of the trips, which tries again.
    * @type {Promise<void>}
    */
@@ -621,7 +621,7 @@ export class Live {
       for (const [scope, list, here] of plans) {
         for (const w of list) {
           const event = /** @type {any} */ (w.when).event;
-          if ((event !== 'coming-up' && event !== 'leave') || this.#spent(scope, w) || found.has(this.#keyOf(scope, w))) continue;
+          if ((event !== 'coming-up' && event !== 'leave') || this.spent(scope, w) || found.has(this.#keyOf(scope, w))) continue;
           /** @type {number | null} */
           let due = null;
           try {
@@ -648,11 +648,6 @@ export class Live {
     const play = this.#trip;
     if (!trip || trip !== play) return new Set();
     return new Set(this.#plan.filter((w) => w.prepared && /** @type {any} */ (w.when).event === 'near' && this.#fired.has(this.#key(play, w.id))).map((w) => /** @type {{ path: string }} */ (w.prepared).path));
-  }
-
-  /** Whether an item's piece is spent (#spent), so annai won't make it by itself again: of the trip in play only, as passed(). @param {string} trip @param {Watch} w */
-  spent(trip, w) {
-    return trip === this.#trip && this.#spent(trip, w);
   }
 
   /** The reminders annai said itself on screen, or in a catch-up that ended with the page in view, by key, with when: the push mirror writes them down for the service worker. @returns {[string, number][]} */
@@ -1665,7 +1660,7 @@ export class Live {
       }
     }
     for (const w of this.#plan) {
-      if (!w.repeat && this.#spent(play, w)) continue;
+      if (!w.repeat && this.spent(play, w)) continue;
       // A piece, or an item's end, is made only with the page in view: a hidden look (a plan file read again) would spend it where nobody heard it.
       if (onScreen(w) && !this.shown) continue;
       const f = this.#try(PLAN, w, play, m);
@@ -1866,7 +1861,7 @@ export class Live {
    * so its piece is said.
    * @param {string} scope @param {Watch} w
    */
-  #spent(scope, w) {
+  spent(scope, w) {
     const f = this.#fired.get(this.#key(scope, w.id));
     if (!f) return false;
     const when = /** @type {any} */ (w.when);
@@ -1942,7 +1937,7 @@ export class Live {
     }
     for (const w of this.#plan) {
       const mem = this.#mem.get(this.#key(play, w.id));
-      if (mem && (w.repeat || !this.#spent(play, w))) consider(PLAN.next?.(w.when, m, mem));
+      if (mem && (w.repeat || !this.spent(play, w))) consider(PLAN.next?.(w.when, m, mem));
     }
     if (next === Infinity) return;
     this.#timer = this.clock.set(() => {

@@ -168,8 +168,7 @@ export async function renderDrive(ctx) {
           h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
         ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
     }
-    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length. With no distance (aboard), the
-    // maps app is left to take where they are.
+    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length.
     const next = nextStop(rows, here, now, activity, seen);
     const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here && next.km !== null ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
     if (asked === (asked = next ? next.name : null)) maps.querySelectorAll('a').forEach((a, i) => { a.href = go[i].url; });

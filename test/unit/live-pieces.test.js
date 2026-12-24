@@ -302,6 +302,6 @@ test("the item's details ask live mode, by the item's own watch, whether its pie
   assert.equal(k.live.spent(k.trip, own('diner', { place: GULL })), false);
   await k.to(at('17:10:05'));
   assert.deepEqual(asked(), [true, true, true]);
-  assert.equal(k.live.spent('another-trip', own('sunset')), false);
+  assert.equal(k.live.spent('another-trip', own('sunset')), false); // firings are each trip's own
   k.live.dispose();
 });

@@ -8,7 +8,7 @@ import { waitsFor } from './live/plan-watches.js';
  * and the stops ahead with how far each is from where the user is.
  * @typedef {import('./plan.js').PlanRow} PlanRow
  * @typedef {{ lat: number, lng: number }} Point
- * @typedef {{ passed?: Set<string>, rides?: { at: number, end: number | null, booked?: true }[] }} Seen  passed: the spots passed (over); rides: tripPlan's
+ * @typedef {{ passed?: Set<string>, rides?: any[] }} Seen
  */
 
 const MIN = 60_000;
@@ -51,9 +51,8 @@ export function upcoming(rows, now, limit = 4, { passed } = {}) {
  * The route strip (spec §16.2): the next stops with places, with the straight-line distance from
  * where the user is and about how long it takes, by the rough estimate (§11.3). A stop farther than a day's drive (LEG_MAX_KM, the
  * Plan's line between a leg and a flight) is no stop on this drive and is left out: it said "about 3 d 21 h" for a stay a flight away.
- * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed). What comes after it
- * stays listed with no distance until it arrives, by the reminders' waitsFor (it said 858 min to a tour from the plane): the plan can't say who is aboard.
- * A row is asked as no flight, so it waits for booked rides too (a connection where one flight alone has an item).
+ * A flight, a train or a ride (carries) leaves it at its start: its place is where it leaves from (the port was listed while the ferry crossed). Until it arrives (waitsFor, booked rides
+ * too), what comes after has no distance: who is aboard isn't known.
  * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
  * @param {number} [limit] @param {Seen} [o]
  * @returns {{ row: PlanRow, name: string, place: Point, km: number | null, minutes: number | null }[]}
@@ -95,7 +94,7 @@ function lands(rows, r) {
  * A prepared day's strip (plan ahead, §7.3; Q-BF 1's recommended form): the day's numbered rows (stopNumbers' keys, in the Itinerary's order) as the
  * road reads them. `behind`: the rows that are over (isOver), but not a ride still under way; `ahead`: the stops the strip keeps (routeStrip's rules),
  * soonest first, each with how far it is; `other`: the rest, in the day's order with no distance (a stop farther than a day's drive, an all-day item,
- * a ride under way until it lands, and what waits for it). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
+ * a ride under way until it lands, what waits for it). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
  * @param {string} activity @param {Seen} [o]
  */
 export function dayStrip(rows, numbered, here, now, activity, o) {

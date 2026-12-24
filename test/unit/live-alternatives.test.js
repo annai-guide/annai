@@ -654,7 +654,7 @@ test("her add-on after a switch reads no arrival (U245): on an item with no piec
   early.live.dispose();
 });
 
-test("with pieces, her add-on after a switch reads whether the piece was given at the place reached (chief's C475; the arrival's record keeps its place, as #spent reads it): reached after the end, the new place's piece never given there, one wake to add to annai's line there, with its free time, whether the switch came before any arrival or at the first place after its arrival (its piece given there, not here); reached before the end, its arrival there gives its piece, and the line comes alone (U192) (part 2, §3.2; part 3, §3.3)", async () => {
+test("with pieces, her add-on after a switch reads whether the piece was given at the place reached (chief's C475; the arrival's record keeps its place, as spent reads it): reached after the end, the new place's piece never given there, one wake to add to annai's line there, with its free time, whether the switch came before any arrival or at the first place after its arrival (its piece given there, not here); reached before the end, its arrival there gives its piece, and the line comes alone (U192) (part 2, §3.2; part 3, §3.3)", async () => {
   const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
   const early = await liveKit({ plan: PLAN });
   await swapTo(early, lunch(AT.harbour, AT.cliff, AT.dune));
