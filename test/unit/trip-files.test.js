@@ -73,7 +73,7 @@ test("a file with several bookings and no short name of Shiori's is named by the
   assert.equal(named([{ ...inn, title: `The ${'very '.repeat(20)}long inn` }]), `The ${'very '.repeat(20)}long inn`);
   // titled: its name names every booking whole, so the Delete toast has none left to count.
   const titled = (/** @type {any[]} */ made, o = {}) => row(made, o)?.titled;
-  assert.deepEqual([titled([there]), titled([there, inn, back])], [true, true]);
+  assert.deepEqual([titled([there]), titled([there, inn, back]), titled([{ ...inn, title: `The ${'very '.repeat(20)}long inn` }])], [true, true, true]);
   for (const made of [[there, { ...back, title: there.title }], [there, { ...inn, title: '' }], [there, { ...inn, title: `The ${'very '.repeat(12)}long inn` }, back], [{ kind: 'flight' }]]) assert.equal(titled(made), false);
   assert.equal(titled([there, back], { names: { '/files/trip.ics': 'Flights' } }), false);
 });

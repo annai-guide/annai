@@ -186,6 +186,14 @@ test("a ride of more than a day from its start to its end isn't under way on the
   assert.deepEqual(day.strip('09:00', near, '2026-11-28'), []);
   const over = trip(iso('10:00'), iso('10:01', '2026-11-28'), iso('15:00', '2026-11-28'));
   assert.deepEqual(over.strip('09:00', near, '2026-11-28'), ['Old Lighthouse']);
+  // A round trip held as one booking, with no item: the same.
+  const round = road([planned('tour', '15:00', null, { start: { at: iso('15:00', '2026-11-28'), tz: LA }, place: { name: 'Old Lighthouse', ...DOCK } })],
+    [{ ...BOOKED, booking: { ...BOOKED.booking, start: { at: iso('10:00', '2026-11-20'), tz: LA }, end: { at: iso('20:00', '2026-11-27'), tz: LA } } }]);
+  assert.deepEqual(round.strip('09:00', near, '2026-11-24'), ['Old Lighthouse']);
+  // An all-day item linked to a ride's booking has no moment to leave at: not behind You from midnight.
+  const ferry = { path: '/bookings/ferry.json', booking: { id: 'ferry', kind: 'ferry', status: 'unverified', unsure: [], title: 'Bay ferry', start: { at: iso('10:00'), tz: LA }, end: { at: iso('11:00'), tz: LA } } };
+  const all = road([planned('day', '00:00', null, { title: 'Ferry day', kind: 'all-day', booking: ferry.path, place: { name: 'Pier', ...DOCK } })], [ferry]);
+  assert.deepEqual(dayStrip(all.rows, all.rows, near, at('07:00'), 'moving-fast', { rides: all.rides }).behind, []);
 });
 
 test("a prepared day's strip from aboard: the airport they left is behind, not first below You, and what waits for the ride is listed with no distance, not among the stops ahead", () => {

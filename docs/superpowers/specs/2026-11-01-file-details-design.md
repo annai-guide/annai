@@ -72,7 +72,7 @@ What they saw:
    - each booking whose `source` is the file;
    - the plan items that stand for those bookings, or were made from the file. All of them are on the screen (goal 2).
    - It asks once: Delete, then "Tap again to delete", as today.
-   - A toast then says what went, for example "Deleted Hotel stay, 1 booking, and 2 itinerary items". A file called by its bookings' titles names them already, so their count isn't said ("Deleted Portland to New York · New York to Portland and 2 itinerary items"). The screen goes back.
+   - A toast then says what went, for example "Deleted Hotel stay, 1 booking, and 2 itinerary items". A file called by its bookings' titles, each of them whole, names them already, so their count isn't said ("Deleted Portland to New York · New York to Portland and 2 itinerary items"). The screen goes back.
    - **The raw file screen's Delete means the same for a file under `/files/`** (spec check a). That covers Open's screen and All files. A file the user gave has one meaning of Delete everywhere.
 5. **A booking with no file** (Shiori wrote it from what the user said) still opens the same screen: its block alone, without the preview, Open or Download. Its Delete removes the booking and the plan items that stand for it.
 6. **A tap on one booking of a file with several** (from the Plan, Now or a card) opens the file's screen at that booking's block. The screen scrolls the block into view and focuses its heading.

@@ -35,12 +35,12 @@ const timed = (r) => r.at !== null && r.item.kind !== 'all-day';
 
 /**
  * Whether a row is over at now: it has a moment (timed, not all day) and `over` is before it. The one answer for the rows Driving draws behind You
- * and the ones the Itinerary marks "Not heard". @param {PlanRow} r @param {number} now @param {{ passed?: Set<string> }} [o]
+ * (with the rides that have left) and the ones the Itinerary marks "Not heard". @param {PlanRow} r @param {number} now @param {{ passed?: Set<string> }} [o]
  */
 export const isOver = (r, now, { passed } = {}) => timed(r) && over(r, { passed }) < now;
 
 /** Whether a flight, a train or a ride (carries) has left: its place is where it leaves from, so it is no stop ahead. @param {PlanRow} r @param {number} now */
-const left = (r, now) => r.at !== null && r.at <= now && carries(r);
+const left = (r, now) => timed(r) && /** @type {number} */ (r.at) <= now && carries(r);
 
 /**
  * The plan's next items: those not over yet, soonest first (the same time: by title, as the Itinerary orders them, so its numbers, the strip and
