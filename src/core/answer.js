@@ -16,7 +16,7 @@ export const ANSWER_CODES = new Set(['status', 'unreadable', 'cut', 'too-much', 
 /** An answer's problem in the screens' words, from its data. @param {AnswerSaid} s */
 export function answerWords(s) {
   const { where } = s;
-  if (s.code === 'unreachable') return s.info ? t`annai couldn't reach ${where} (${s.info}). Is the device offline?` : t`annai couldn't reach ${where}. Is the device offline?`;
+  if (s.code === 'unreachable') return s.info ? t`annai couldn't reach ${where} (${s.info}). Is the device offline, or the server down?` : t`annai couldn't reach ${where}. Is the device offline, or the server down?`;
   if (s.code === 'status') return t`${where} answered ${s.status}.`;
   if (s.code === 'unreadable') return t`${where} sent an answer annai can't read.`;
   if (s.code === 'too-much') return t`${where} sent more than annai reads (${size(s.mb * 1_048_576)}).`;
