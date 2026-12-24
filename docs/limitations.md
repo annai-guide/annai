@@ -1463,7 +1463,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A cancelled flight's booking left in place still speaks
 - **Kind:** known limitation.
-- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air. A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
+- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air (3 of 12 test runs of a change of planes on Gemini 3.5 Flash-Lite, none on Claude, 2026-12-23). A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
 - **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
 - **Revisit when:** a booking gets a cancelled state.
 - **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings". Its last two cases (a connection where only one of the two flights has a plan item; a flight that isn't the traveller's): C1175, the same day, chief's too; undo for the second: "annai must know whose flight it is".
@@ -1483,10 +1483,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
 
 ### Several flights on one booking are read as one
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** a booking that holds more than one flight, train or other ride (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and only the first departure is reminded of, unless each of the others has a plan item of its own. A return transfer on one booking is read as a rental car and not reminded of at all. Shiori is told to write a booking for each (2026-12-23): Claude Sonnet 5.6 did in every test run, before and since; Gemini 3.5 Flash-Lite in all 24 since, in 13 of 24 before. A booking written as one before that stays as it is.
 - **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: of the 22 such bookings in 83 test runs on real models 19 held no list of flights and 2 no time zone.
-- **Revisit when:** the question on it (Q-HV, docs/progress.md) is answered: a known limitation, or the reader after all.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1178 (not the user's words), Q-HV option (a), in place of C1162; undo: "read the legs of one booking too".
 
 ### A file with several bookings and no short name shows its file name
 - **Kind:** deferred.
