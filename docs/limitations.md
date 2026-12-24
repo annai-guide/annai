@@ -2619,6 +2619,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the camera's photo gets the booking's own instructions (`FILE_BOOKING`), not a hand-over's "First look in list_trips", which would cost a request on every photo of a view.
 - **Revisit when:** the next version: one clause for a booking of another of their trips, measured with a second trip; and with it whether the camera's words can be much shorter, as her instructions hold most of them.
 
+### A misread date or code in a photo can be saved as fact
+- **Kind:** known limitation.
+- **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
+- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by another request was never tried (its measurement is a row in docs/progress.md).
+- **Revisit when:** a real booking is filed wrong, or that measurement shows that a second reading catches most of them.
+- **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it".
+
 ### A part Shiori couldn't read, and left out of the booking, is marked nowhere
 - **Kind:** deferred.
 - **What the traveller sees:** a boarding pass with glare over the departure: she stores no departure and names it as unsure, asks once, and the screen shows no Departs line and nothing to check; the booking is under "Not on a day". If they don't answer, nothing reminds them.
