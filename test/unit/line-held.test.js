@@ -1109,14 +1109,15 @@ const thawed = (k, text, o = {}) => {
 
 test('a late line that answers her wait or her question says when they sent it, in what she reads, the log and the chat; one of a minute ago does not', async (t) => {
   useClock(t);
-  /** What she has open, its call, and how annai puts what they sent. @type {[string, string, any, any, string][]} */
+  /** What she has open, its call, and how annai puts what they sent; a claim's quotes the words in its own label. @type {[string, string, any, any, string, string?][]} */
   const open = [
     ['one Shiori waits', ONE, { name: 'wait', input: { seconds: 60 } }, {}, 'The user wrote: '],
     ['one Shiori has asked', ONE, { name: 'ask', input: { question: 'When?', options: ['Now', 'Later'] } }, {}, 'The user wrote: '],
     ['Koe waits for Kokoro', ALOUD, { name: 'wait', input: { seconds: 60 } }, {}, 'The user wrote: '],
     ['a tap that comes as words, into her wait', ONE, { name: 'wait', input: { seconds: 60 } }, { chose: true, typed: false }, 'The user chose: '],
+    ['"This was for Shiori", into her wait', ONE, { name: 'wait', input: { seconds: 60 } }, { claim: 'h-1', typed: false }, '', '[the user says this was for you] "Q2 Remind me in 20 minutes?"'],
   ];
-  for (const [what, setup, call, o, lead] of open) {
+  for (const [what, setup, call, o, lead, said = 'Q2 Remind me in 20 minutes?'] of open) {
     for (const late of [true, false]) {
       let done = false;
       /** What Koe's requests held. @type {string[]} */
@@ -1141,7 +1142,7 @@ test('a late line that answers her wait or her question says when they sent it, 
       assert.equal(Boolean(line.data.sent), late, what);
       assert.equal(/\d:\d\d/.test(lineKind({ type: 'msg.user', data: line.data })?.label ?? ''), late, what);
       const read = setup === ALOUD ? koes : k.asked.map((/** @type {any} */ x) => x.heard);
-      assert.ok(read.some((/** @type {string} */ x) => x.includes(`${lead}${words}Q2 Remind me in 20 minutes?`)), `${what}: ${read.at(-1)}`);
+      assert.ok(read.some((/** @type {string} */ x) => x.includes(`${lead}${words}${said}`)), `${what}: ${read.at(-1)}`);
       if (setup === ALOUD) assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes(`${words}[the user typed] "Q2 Remind me in 20 minutes?"`)), 'Kokoro reads it too');
     }
   }
@@ -1184,6 +1185,8 @@ test('with Koe · Live a late line says when they sent it: in what the session i
   await soon(async () => k.requests.length > 0, 5000);
   assert.ok(k.requests[0].messages.flatMap((/** @type {any} */ m) => m.parts.map(textOf)).some((/** @type {string} */ x) => x.startsWith(`${words}[the user typed]`)), 'Kokoro');
   await soon(async () => k.agent.live.state === 'open' && !k.agent.busy, 5000);
+  const seen = /** @type {any} */ (await k.agent.sees('koe'));
+  assert.ok(seen.lines.some((/** @type {string} */ x) => x.startsWith(`${words}[typed]`)), `What she sees: ${seen.lines.join(' | ')}`);
   k.agent.live.close('away');
   k.agent.send('Q3 And lunch?');
   await soon(async () => (await eventsIn(k, ['out.speak'])).length === 2, 5000);

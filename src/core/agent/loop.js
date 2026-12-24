@@ -971,7 +971,7 @@ export class Agent {
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it; an answer of
     // Kokoro's Koe never said, silently) is shown now, in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
-    // restart either queues says so (SHOWN) and carries none.
+    // restart either queues says so (SHOWN) of a reminder, not of an answer, and carries none.
     const owes = transcript.owedReminders.filter((r) => r.held !== this.#page);
     const showing = owes.some((r) => !r.answer);
     if (owes.length && this.#half.name !== 'koe') {

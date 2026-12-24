@@ -2,7 +2,8 @@
 // log is written, each entry in turn, and annai is opened twice as main.js opens it, its plugins starting after: each question in the log is answered at the first
 // opening, and twice only where its line was written and not yet said. With the two halves it is run once more with no signal at the first opening (every model call
 // fails) and two openings with signal after: an answer Kokoro had told Koe is on annai's silent card at the first of the three. The models are functions of what their
-// requests hold, as a sensible Koe and Kokoro. Then who is woken for such an answer (nobody), a Koe that is live or has no chat model, and what the log is read to owe.
+// requests hold, as a sensible Koe and Kokoro (this Koe heeds annai's line that it showed an answer; what she reads there has its pin in halves-transcript). Then who
+// is woken for such an answer (nobody), a Koe that is live or has no chat model, and what the log is read to owe.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce, until } from './agent-kit.js';
@@ -217,9 +218,9 @@ for (const [name, talk] of Object.entries(TALKS)) for (const offline of 'one' in
       // A line of theirs written, and the page gone before it was said: annai can't know that it was read, so what it names is said again.
       for (const [q, [first, n]] of Object.entries(answered)) {
         // With no signal, a question that was still Kokoro's to answer waits for her, as ever: only an answer she had told Koe is annai's to show.
-        if (offline && !told.includes(Number(q))) continue;
-        assert.ok(first >= 1, `Q${q} not answered at the first opening, the page gone after entry ${at}`);
-        assert.ok(n === 1 || (n === 2 && cut && nums(cut.data.text, 'A').includes(Number(q))), `Q${q} answered ${n} times, the page gone after entry ${at}`);
+        const waits = offline && !told.includes(Number(q));
+        if (!waits) assert.ok(first >= 1, `Q${q} not answered at the first opening, the page gone after entry ${at}`);
+        assert.ok(n === 1 || (waits && !n) || (n === 2 && cut && nums(cut.data.text, 'A').includes(Number(q))), `Q${q} answered ${n} times, the page gone after entry ${at}`);
       }
     }
   });
@@ -489,7 +490,7 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     ['a model that fails', () => [typed(), note(1), error('model')], 'A1', false],
     ["a question of Kokoro's, then an answer, then its card", () => [typed(), reply(1, 'wait'), bare(), note(2), card('A2')], '', true],
     ['two, the first on its card', () => [typed(), reply(1, 'wait'), note(1), note(2), card()], 'A2', false],
-    ["an older annai's card, known by its title", () => [typed(), reply(1, 'wait'), note(1), card('A1', { answer: undefined, title: "Shiori's answer" })], '', false],
+    ["an older annai's card, with no mark of an answer, matched by its words", () => [typed(), reply(1, 'wait'), note(1), card('A1', { answer: undefined, title: "Shiori's answer" })], '', false],
     ["a timer's card", () => [typed(), reply(1, 'wait'), note(1), card('pill', { watch: 'w', answer: undefined })], 'A1', false],
     ["Kokoro's own card", () => [typed(), reply(1, 'wait'), note(1), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })], 'A1', false],
     ["Kokoro's search card", () => [typed(), reply(1, 'wait'), note(1), ev('grounded', { half: 'kokoro', wake: 'w2', links: [] }, { text: 'x' })], 'A1', false],
