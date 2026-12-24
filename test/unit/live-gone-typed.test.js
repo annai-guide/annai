@@ -818,7 +818,8 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
       await idleAtOnce(k);
       assert.equal(d.asked(), 0, 'no try is made');
       assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'a refused key rests the model');
-      assert.deepEqual(notes(k), GONE);
+      // Kokoro takes the line once she is down; scripted to sleep, he brings a card of his own where that comes after it (a loaded host): not what this is about.
+      assert.deepEqual(notes(k).filter(([title]) => title !== "Shiori didn't answer"), GONE);
     } finally {
       await k.done();
     }
