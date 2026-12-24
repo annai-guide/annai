@@ -86,19 +86,16 @@ function timeText(time, tz, dayOnly) {
  */
 export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWithoutSecrets(ctx.store, words, { own: true }), { trip });
 
-/**
- * Whether annai won't say a piece by itself any more: its window has closed (windowCloses), or, at its start, it would be found LATE_MS late (live.js
- * #firedOf). @param {any} when its watch's @param {number} now
- */
+/** Whether annai won't say a piece by itself any more: past its window, or at its start, LATE_MS late (live.js #firedOf). @param {any} when its watch's @param {number} now */
 export const pieceGone = (when, now) => (when.event === 'start' ? now - when.at >= LATE_MS : now > windowCloses(when));
 
 /**
  * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
- * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and whether the time for it has passed, from
- * the item's own watch (planOf, pieceGone); and Say it, which says it now through the
+ * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and whether that has passed, from the item's
+ * own watch; and Say it, which says it now through the
  * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
  * the real thing. Its tap unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {string} id the trip
- * @param {string} path the item's @param {Record<string, any>} item @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
+ * @param {string} path @param {Record<string, any>} item @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
  */
 async function pieceSection(ctx, id, path, item, tz, mine) {
   const piece = plainWords(pieceSaid(item, { fallbackTz: tz }));

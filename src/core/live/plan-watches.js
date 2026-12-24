@@ -96,8 +96,8 @@ const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng 
 const slug = (path) => path.replace(/^\/plan\//, '').replace(/\.json$/, '');
 
 /**
- * What the reminders are made for, in start order: the timed plan items, and each booked ride or taxi that no item stands for (booked). ride: what comes after
- * it waits until it arrives (waitsFor): one of what carries them (CARRIERS) that can't be moved; a flexible one may move and holds nothing back.
+ * What the reminders are made for, in start order: the timed items, and each booked ride or taxi no item stands for (booked). ride: what comes after it waits
+ * for it to arrive (waitsFor): a carrier (CARRIERS) that can't be moved. A flexible one may move: it holds nothing back (the second opinion's N2).
  * @param {{ path: string, item: any }[]} items the plan files @param {Map<string, any>} bookings by path, such as "/bookings/hearst.json"
  * @param {{ fallbackTz: string }} o the zone for an item whose own zone annai doesn't know
  */
@@ -130,17 +130,17 @@ export function timedOf(items, bookings, { fallbackTz }) {
 }
 
 /**
- * When the rides before a stop have all arrived (each its end, else its start), which the stop waits for; null: none. One rule for the reminders and Driving's
- * strip (routeStrip). A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection). Items that are
- * no flight wait for them too (lunch at a booked train's end), a flight item for items alone (an old booking beside its rebooking silenced the new flight).
- * @param {{ at: number, end: number | null, booked?: true }[]} rides those before it (timedOf's) @param {{ at: number, booked?: boolean, flight: boolean }} x
+ * When the rides before a stop have all arrived (its end, else its start), which it waits for; null: none. The reminders and Driving's strip ask here.
+ * A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection). Items that are no flight
+ * wait for them too (lunch at a booked train's end), a flight item for items alone (an old booking beside its rebooking silenced the new flight).
+ * @param {{ at: number, end: number | null, booked?: true }[]} rides those before it @param {{ at: number, booked?: boolean, flight: boolean }} x
  */
 export function waitsFor(rides, x) {
   const ends = rides.filter((r) => (r.booked ? (x.booked || !x.flight) && (r.end ?? r.at) <= x.at : !x.booked)).map((r) => r.end ?? r.at);
   return ends.length ? Math.max(...ends) : null;
 }
 
-/** The plan's watches. @param {{ path: string, item: any }[]} items @param {Map<string, any>} bookings @param {{ fallbackTz: string }} o as timedOf's @returns {Watch[]} */
+/** @param {{ path: string, item: any }[]} items @param {Map<string, any>} bookings @param {{ fallbackTz: string }} o as timedOf's @returns {Watch[]} */
 export function planWatches(items, bookings, { fallbackTz }) {
   const timed = timedOf(items, bookings, { fallbackTz });
   const written = timed.filter((x) => !x.booked);
@@ -148,7 +148,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
   const out = [];
   /** @type {Place | null} */
   let prev = null;
-  /** The rides so far that what comes after waits for (waitsFor). @type {typeof timed} */
+  /** The rides so far. @type {typeof timed} */
   const rides = [];
   // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
   // out and back, with connections, on one confirmation) names none of them. An item's own known kind decides (kindOf).
@@ -262,7 +262,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       if (base.fixed) add('coming-up', `In ${COMING_UP_MIN} min: ${base.what}.`, { event: 'coming-up', what: short });
     }
     // A carrier (CARRIERS) carries the traveller: what comes after it doesn't count from its place, where it leaves from,
-    // and a fixed one waits for it to arrive (waitsFor), unless it may move itself (timedOf's ride; the second opinion's N2).
+    // and a fixed one waits for it to arrive (waitsFor).
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
