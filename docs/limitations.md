@@ -2570,7 +2570,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### When Kokoro says something between a card and its question, the buttons can come twice
 - **Kind:** known limitation.
-- **What the traveller sees:** a card with choices, some words, then a question with the same answers. A second set of the buttons can appear under the card, once a third (5 of 8 runs with a scripted Kokoro: Live 4 of 4, Gemini's chat model 1 of 4).
+- **What the traveller sees:** a card with choices, some words, then a question with the same answers. A second set of the buttons can appear under the card, and once a third set did (5 of 8 runs with a scripted Kokoro: Live 4 of 4, Gemini's chat model 1 of 4; none of 2 on Claude Sonnet 5.6). The same where they tap a choice just before a question of hers with the same answers, already written, arrives.
 - **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".

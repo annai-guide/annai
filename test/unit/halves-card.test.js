@@ -606,6 +606,22 @@ for (const [how, line, asked] of /** @type {[string, [string, any?] | null, bool
   }
 });
 
+// The same with a chat Koe; and a choice she wrote with spaces around it is the button's words all the same.
+for (const [how, line, asked] of /** @type {[string, string, number][]} */ ([['a tap on a choice of it asks for no word about it', 'Tempura', 0], ['a tap on something else leaves its ask', 'What is next?', 1]])) test(`with a chat Koe, before her turn that showed a card ends, ${how}`, async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([[goesOn(['show', { card: { ...MENU, choice: ['Soba', 'Tempura '] } }]), sleep, sleep]], { voice: {}, koe: { type: KOE },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0' || k.sent['model-0'].length !== 2) return;
+      k.agent.send(line, { chose: true });
+      await soon(async () => (await k.events(['msg.user'])).length === 2, 5000);
+    } });
+  k.agent.send('Where can we eat?');
+  await idleAtOnce(k, 20_000);
+  assert.equal((await notes(k)).filter(([why]) => why === 'card').length, asked);
+});
+
 test('on Koe · Live, a tap on a choice of one of two cards answers that one alone: the other still has its word asked, and only its line goes into the session', async () => {
   const { k, release } = await heldAfter([MENU, SPOT]);
   try {
