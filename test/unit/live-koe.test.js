@@ -1019,7 +1019,7 @@ test('a photo goes in as a turn of its own, then the words that ask about it; Ko
     const sent = Buffer.from(got(k, 'clientContent')[0].clientContent.turns[0].parts[0].inlineData.data, 'base64').toString();
     assert.match(sent, /^\d+x\d+:/, 'the request copy, as Kokoro gets it');
     const kokoro = k.sent['model-0'][0].messages.flatMap((/** @type {any} */ m) => m.parts);
-    assert.deepEqual(kokoro.slice(kokoro.findIndex((/** @type {any} */ p) => p.type === 'image')).map((/** @type {any} */ p) => p.text ?? p.type).slice(0, 2), ['image', `[annai] ${FILE_BOOKING}`], 'Kokoro saw it, and what to do with a booking');
+    assert.deepEqual(kokoro.slice(kokoro.findIndex((/** @type {any} */ p) => p.type === 'image')).map((/** @type {any} */ p) => p.text ?? p.type).slice(0, 2), ['image', `[annai] ${FILE_BOOKING} If none is, don't say so.`], 'Kokoro saw it, and what to do with a booking');
   } finally {
     await k.done();
   }

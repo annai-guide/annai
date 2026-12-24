@@ -129,8 +129,8 @@ test('a photo reaches Koe only when its model takes photos; otherwise a stub, an
     const kokoro = types(k.sent['model-0'][0]);
     const at = kokoro.indexOf('[the user sent a photo]');
     assert.ok(at >= 0, JSON.stringify(kokoro));
-    assert.deepEqual(kokoro.slice(at, at + 4), ['[the user sent a photo]', words, 'image', `[annai] ${FILE_BOOKING}`], 'Kokoro is told its path and sizes before it sees it, as Koe is, and what to do with a booking, as Koe is not');
-    assert.ok(!koe.includes(`[annai] ${FILE_BOOKING}`), 'Koe files none');
+    assert.deepEqual(kokoro.slice(at, at + 4), ['[the user sent a photo]', words, 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`], 'Kokoro is told its path and sizes before it sees it, as Koe is, and what to do with a booking, as Koe is not');
+    assert.ok(!koe.some((/** @type {string} */ x) => x.includes(FILE_BOOKING)), 'Koe files none');
   }
 });
 

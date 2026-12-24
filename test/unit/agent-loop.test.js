@@ -2452,7 +2452,7 @@ test('a photo the user sends goes in their message as a request copy, after an [
   const whole = '[annai] The photo "/trip/files/p.webp", 4032×3024, sent as 2000×1500.';
   const part = '[annai] The photo "/trip/files/p.webp", part [0, 0, 0.5, 0.5] (2016×1512 of 4032×3024), sent as 2000×1500.';
   const user = k.requests[0].messages.at(-1);
-  assert.deepEqual(user.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['What is this?', whole, 'image', part, 'image', `[annai] ${FILE_BOOKING}`]);
+  assert.deepEqual(user.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['What is this?', whole, 'image', part, 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`]);
   assert.deepEqual(user.parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => p.hash), msg.data.images.map((/** @type {any} */ i) => i.hash));
   // The words are kept with the message as they were written, so the request holds the same bytes every time.
   assert.deepEqual(msg.data.images.map((/** @type {any} */ i) => i.told), [whole, part]);
@@ -2466,7 +2466,7 @@ test("a photo just taken comes with what to do with a booking, once, as one adde
   const parts = (/** @type {number} */ n) => k.requests[n].messages.at(-1).parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type));
   k.agent.send('', { photos: [{ path: '/trip/files/a.webp' }, { path: '/trip/files/b.webp' }] });
   await idleAtOnce(k);
-  assert.deepEqual(parts(0), ['(a photo)', '[annai] The photo "/trip/files/a.webp", 800×600.', 'image', '[annai] The photo "/trip/files/b.webp", 640×600.', 'image', `[annai] ${FILE_BOOKING}`]);
+  assert.deepEqual(parts(0), ['(a photo)', '[annai] The photo "/trip/files/a.webp", 800×600.', 'image', '[annai] The photo "/trip/files/b.webp", 640×600.', 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`]);
   k.agent.send('Look at this part of /trip/files/a.webp.', { photos: [{ path: '/trip/files/a.webp', region: [0, 0, 0.5, 0.5] }] });
   await idleAtOnce(k);
   assert.deepEqual(parts(1).slice(-1), ['image'], 'nothing after the part');
@@ -2524,7 +2524,7 @@ test('a photo sent with no words says "(a photo)"; one sent while Shiori waits f
   const last = k.requests[1].messages.at(-1).parts;
   assert.deepEqual(last.map((/** @type {any} */ p) => p.type), ['tool_result', 'text', 'text', 'image', 'text']);
   assert.equal(last[2].text, '[annai] The photo "/trip/files/p.webp", 800×600.', 'within the limits: sent as it is');
-  assert.equal(last[4].text, `[annai] ${FILE_BOOKING}`);
+  assert.equal(last[4].text, `[annai] ${FILE_BOOKING} If none is, don't say so.`);
 });
 
 test('a wake for a trip that is not open is written into its conversation, and answered when it opens (spec §7.3)', async (t) => {
