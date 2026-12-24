@@ -1086,10 +1086,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
-- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
+- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. A request in it ("move dinner to eight") is begun by Kokoro only once she has told what she found, 8 to 20 seconds later than if he began at once: so an answer comes once, not twice. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
 - **Why:** real Gemini answers only the last thing it was given: without the wait, a "thanks" in that moment lost the question in 10 of 13 made-up runs; with it she told the answer in 15 of 16 and passed one on to Kokoro (2026-12-22 and 23).
 - **Revisit when:** something has to be said twice on a drive, or a provider says which input a reply answers.
-- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up".
+- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up". The request begun later: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up".
 
 ### In live voice, a song about as loud as your quiet words is taken for a line
 - **Kind:** known limitation.
@@ -1210,10 +1210,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Koe and Kokoro can now and then say the same thing
 - **Kind:** known limitation.
-- **What the traveller sees:** with two halves, at an arrival or a reminder, or when they type a line while Kokoro still works on the one before (with voice off, only where Koe answers that line itself), both halves can say the same thing: the second a moment after the first, in its own words.
+- **What the traveller sees:** with two halves, at an arrival or a reminder, or when they type a line or ask her something while Kokoro still works on what they asked before (with voice off, only where Koe answers that line itself), both halves can say the same thing: the second a moment after the first, in its own words.
 - **Why:** both start at once there, so that neither waits for the other. Kokoro reads what Koe said before she speaks, which ended most of it (two releases of November 2026); what is left is rare. Silencing her there would lose what she often adds: a moved time, a new forecast, directions. Making her wait for Koe's words was built and taken out in November: it held up the queue and left reminders unanswered.
 - **Revisit when:** the user finds the repeats bothersome.
-- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice".
+- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice". What they ask while Kokoro works: chief's decision C1192, 2026-12-23, Q-HY; undo: "begin a request at once, even while Koe looks something up".
 
 ### With voice off, what Shiori adds to a reminder waits while a question of hers is on the screen
 - **Kind:** known limitation.
