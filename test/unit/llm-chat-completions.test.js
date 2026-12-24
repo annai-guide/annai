@@ -414,12 +414,12 @@ test('read: tool calls streamed with no index (Gemini) are told apart by their i
   ]);
 });
 
-// A server that gives its calls no id: the pieces of a call carry the id the call gets, or her words, begun under '', are never ended (the dock says Speaking until a tap).
-test('read: a call with no id has one id from its first streamed piece to the call itself, two calls two ids', async () => {
+// A server that gives its calls no id, or gives it late: the pieces of a call carry the id the call gets, else annai takes them for a call of their own, cut off.
+test('read: a call with no id at its first streamed piece keeps one id from there to the call itself, two calls two ids', async () => {
   const chunk = (/** @type {any} */ tc) => `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [tc] }, index: 0 }] })}`;
   const text = [
     chunk({ index: 0, type: 'function', function: { name: 'speak', arguments: '{"text":"Where ' } }),
-    chunk({ index: 0, function: { arguments: 'to?"}' } }),
+    chunk({ index: 0, id: 'late_1', function: { arguments: 'to?"}' } }),
     chunk({ index: 1, type: 'function', function: { name: 'sleep', arguments: '{}' } }),
     `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }] })}`,
     'data: [DONE]', '',

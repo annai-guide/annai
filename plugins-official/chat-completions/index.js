@@ -276,13 +276,13 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
       // Gemini's compatible endpoint gives no index: each call comes whole, with an id of its own.
       const i = typeof tc.index === 'number' ? tc.index
         : tc.id ? ([...calls].find(([, c]) => c.id === tc.id)?.[0] ?? calls.size) : Math.max(0, calls.size - 1);
-      const cur = calls.get(i) ?? { id: '', name: '', args: '' };
-      if (tc.id) cur.id = tc.id;
+      // One id a call, from its first piece: the server's, or ours.
+      const cur = calls.get(i) ?? { id: String(tc.id || `call_${i}`), name: '', args: '' };
       if (tc.function?.name && !cur.name) cur.name = tc.function.name;
       if (typeof tc.function?.arguments === 'string') cur.args += tc.function.arguments;
       if (isObject(tc.extra_content)) cur.extra = tc.extra_content;
       calls.set(i, cur);
-      yield { type: 'tool_input', id: cur.id || `call_${i}`, name: cur.name, partial: cur.args }; // a server with no ids: the call's own, below
+      yield { type: 'tool_input', id: cur.id, name: cur.name, partial: cur.args };
     }
     for (const a of [...(d.annotations ?? []), ...(choice?.message?.annotations ?? [])]) {
       const c = a?.url_citation;
@@ -293,8 +293,8 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
   }
   if (!done && !finish) throw new ProviderError('network', 'The reply stopped before it finished.');
   yield* flush();
-  for (const [i, c] of [...calls].sort((a, b) => a[0] - b[0])) {
-    yield { type: 'tool_call', id: c.id || `call_${i}`, name: c.name, input: parseArgs(c.args), ...(c.extra ? { extra: c.extra } : {}) };
+  for (const [, c] of [...calls].sort((a, b) => a[0] - b[0])) {
+    yield { type: 'tool_call', id: c.id, name: c.name, input: parseArgs(c.args), ...(c.extra ? { extra: c.extra } : {}) };
   }
   const native = nativeOf([...details].sort((a, b) => a[0] - b[0]).map(([, x]) => x), finish ?? 'stop');
   if (native) yield native;
