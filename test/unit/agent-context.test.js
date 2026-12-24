@@ -277,6 +277,23 @@ test("the now block's plan: after today come whole days up to the first with mor
   // That flight's own row: it lands on the date before it left, so its time says the date, and each end its own zone.
   assert.equal((await planWith({ '/plan/red.json': { id: 'red', title: 'Red-eye', kind: 'flight', fixed: false, start: tokyo('27T00:30'), end: honolulu('26T12:30') } },
     { now: '2026-11-26T18:00:00+09:00', phone: 'Asia/Tokyo' })).rows[0][0], '00:30 (GMT+09:00) until 2026-11-26 12:30 (GMT-10:00)');
+  // The evening before a wedding in New York, a red-eye still to take: the wedding's midnight there is 21:00 here, before the flight, and tonight's flight is today's all the same.
+  const ny = (/** @type {string} */ at) => ({ at: `2026-11-${at}:00-05:00`, tz: 'America/New_York' });
+  for (const hour of ['17', '20', '21']) {
+    assert.deepEqual(await planOf([{ start: nov(26, 22, 30), end: ny('27T06:50'), kind: 'flight' }, { start: ny('27T00:00'), kind: 'all-day' }], { now: `2026-11-26T${hour}:30:00-08:00` }),
+      [TODAY, 0, next(27), 1, "06:50 (GMT-05:00)\tArrive · Item 0\t\t"], hour);
+  }
+});
+
+test("the now block's plan, from a booking with no plan item: a pass of days is on with its end; a flight's departure says no zone of its landing; an end written with the start's date is over by its start's half hour", async () => {
+  const la = (/** @type {string} */ at) => ({ at: `2026-11-${at}:00-08:00`, tz: 'America/Los_Angeles' });
+  const booked = (/** @type {string} */ id, /** @type {any} */ b) => ({ [`/bookings/${id}.json`]: { id, status: 'confirmed', source: `/files/${id}.pdf`, ...b } });
+  const pass = await planWith(booked('fest', { kind: 'event', title: 'Tide pass', start: la('25T10:00'), end: la('28T22:00') }));
+  assert.deepEqual(pass.rows[0].slice(0, 2), ['2026-11-25 10:00 until 2026-11-28 22:00', 'Tide pass']);
+  const fly = await planWith(booked('fly', { kind: 'flight', title: 'Test Air', start: la('26T08:00'), end: { at: '2026-11-26T16:30:00-05:00', tz: 'America/New_York' } }), { now: '2026-11-25T20:00:00-08:00' });
+  assert.deepEqual(fly.rows.map((r) => r.slice(0, 2)), [['08:00', 'Test Air'], ['16:30 (GMT-05:00)', 'Arrive · Test Air']]);
+  const show = await planWith({ '/plan/show.json': { id: 'show', title: 'Night show', fixed: false, start: la('26T22:00'), end: la('26T00:45') } }, { now: '2026-11-26T22:40:00-08:00' });
+  assert.deepEqual(show.rows, []);
 });
 
 test("the now block's plan: a time's zone is said where its offset isn't the time: line's now, once where start and end share it", async () => {

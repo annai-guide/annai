@@ -187,28 +187,30 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
   /** An instant on a zone's clock. @param {number} at @param {string} tz */
   const clock = (at, tz) => { const iso = isoInZone(at, tz); return { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: ` (GMT${iso.slice(19)})` }; };
   const here = clock(now, fallbackTz); // the phone's day, and the time: line's offset
-  const left = plan.rows.filter((r) => r.at !== null).sort((a, b) => Number(a.at) - Number(b.at)).flatMap((r) => {
+  const left = plan.rows.filter((r) => r.at !== null).flatMap((r) => {
     const item = /** @type {Record<string, any>} */ ({ ...r.item, end: r.item.end ?? r.until });
     const allDay = item.kind === 'all-day';
     const tz = validZone(item.start.tz) ? item.start.tz : plan.tz;
     const endTz = validZone(item.end?.tz) ? item.end.tz : tz;
     const end = instantAt(item.end?.at, endTz) - Number(allDay); // an all-day item's is the day after its last, as calendars write it
     const from = clock(Number(r.at), tz);
+    // An all-day item is its date's, from that date's midnight here: its own, east of here, falls before tonight's flight there.
+    const at = allDay ? instantAt(`${from.day}T00:00:00`, fallbackTz) : Number(r.at);
     const to = end > Number(r.at) || r.end ? clock(end, endTz) : from;
     if (allDay ? to.day < here.day : isOver({ ...r, item }, now, { passed })) return [];
     // The line it is under: what has begun is today's, and says the day it began when that is another (a festival's 10:00 on its second morning reads as
     // still to start). The end where the row shows one, or where it is on another day. The zone where it isn't the time: line's: once, after both, where they
     // share it, else each time's own (a flight out's 08:00 with only its landing's zone behind it reads as that zone's, as the dinner's below it is).
-    const day = Number(r.at) > now ? from.day : here.day;
+    const day = at > now ? from.day : here.day;
     const until = to.day === from.day ? '' : to.day;
     /* en */ const link = until ? ` until ${until} ` : r.end && '-';
     const [mid, last] = link && from.zone !== to.zone ? [from.zone, to.zone] : ['', from.zone === here.zone ? '' : from.zone];
     /* en */ const time = allDay ? `all day${until && ` through ${until}`}` : `${day === from.day ? '' : `${from.day} `}${from.time}${mid}${link && `${link}${to.time}`}${last}`;
     const [title, place] = [rowWords(r), item.place?.name ?? ''];
-    /* en */ return [{ day, drawn: r.from === 'end', cells: [time, title.includes(place) ? title : `${title} (${place})`,
+    /* en */ return [{ at, day, drawn: r.from === 'end', cells: [time, title.includes(place) ? title : `${title} (${place})`,
       fixedWords(item.fixed, { unsure: timeUnsure([item.start, link ? item.end : undefined], r.booking, { fallbackTz: plan.tz }), kind: item.kind, booked: timeBooked(r, plan.tz) }),
       r.from === 'item' && pieceOf(item) ? 'yes' : ''] }];
-  });
+  }).sort((a, b) => a.at - b.at);
   // Cut at the first row of another day, not by comparing days: over the date line a later row can have an earlier one, and a day comes again.
   const cut = left.findIndex((x) => x.day !== here.day);
   const after = cut < 0 ? [] : left.slice(cut);

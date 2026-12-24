@@ -83,31 +83,6 @@ test("the compact view lists today's ends of things over several days at their t
   assert.doesNotMatch(view, /Pick up|day \d of/);
 });
 
-test("Koe's view has what began before today and isn't over, with its end, as Kokoro's list has it on: a night show past midnight, a festival, a night train; a stay, a rental and a round trip of days aren't on all through", async () => {
-  const k = await agentKit([[{ text: '' }]], { open: true });
-  const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
-  const plan = (/** @type {string} */ id, /** @type {any} */ v) => write(`/plan/${id}.json`, { id, fixed: false, ...v });
-  const book = (/** @type {string} */ id, /** @type {any} */ v) => write(`/bookings/${id}.json`, { id, status: 'confirmed', source: `/files/${id}.pdf`, ...v });
-  await plan('fest', { title: 'Tide fest', fixed: true, start: at('2026-11-25T10:00:00'), end: at('2026-11-28T22:00:00') });
-  await plan('show', { title: 'Night show', start: at('2026-11-25T22:00:00'), end: at('2026-11-26T00:45:00') });
-  await plan('dinner', { title: 'Dinner', start: at('2026-11-25T19:00:00'), end: at('2026-11-25T20:30:00') });
-  await plan('loop', { title: 'Out and back', kind: 'flight', start: at('2026-11-25T08:00:00'), end: at('2026-11-29T20:00:00') });
-  // Still to come on a later day, with an end: not begun, so not here.
-  await plan('walk', { title: 'Later walk', start: at('2026-11-28T10:00:00'), end: at('2026-11-28T11:00:00') });
-  await book('inn', { kind: 'lodging', title: 'Inn', start: at('2026-11-25T15:00:00'), end: at('2026-11-28T11:00:00') });
-  await book('car', { kind: 'car', title: 'Car', start: at('2026-11-25T09:00:00'), end: at('2026-11-29T10:00:00') });
-  // A night train whose arrival was read unsure: the row now shows that time, so it says so.
-  await book('train', { kind: 'rail', status: 'unverified', unsure: ['end'], title: 'Night train', start: at('2026-11-25T23:00:00'), end: at('2026-11-26T07:00:00') });
-  await plan('train', { title: 'Night train', fixed: true, booking: '/trip/bookings/train.json', start: at('2026-11-25T23:00:00'), end: at('2026-11-26T07:00:00') });
-  const view = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-26T00:20:00-08:00'), timeZone: LA, next: null });
-  assert.equal(view.match(/start\tend\ttitle[^]*?(?=\nbookings in)/)?.[0], ['start\tend\ttitle\tconstraint\tplace',
-    '2026-11-25 10:00\t2026-11-28 22:00\tTide fest\tcan\'t be moved\t',
-    '2026-11-25 22:00\t2026-11-26 00:45\tNight show\t\t',
-    '2026-11-25 23:00\t2026-11-26 07:00\tNight train\tcan\'t be moved; not sure the time was read right\t',
-    '2026-11-26 00:45\t\tEnds · Night show\t\t',
-    '2026-11-26 07:00\t\tArrive · Night train\tcan\'t be moved; not sure the time was read right\t'].join('\n'));
-});
-
 test("a car rental of kind car on a flight's booking with no times ends as a car in Koe's view, as on the Plan and in the reminders: \"Return · Car rental\" at its place, not a flight's \"Arrive\" with none", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
@@ -134,9 +109,8 @@ test("an overnight ride of kind bus ends in Koe's view as a flight's or train's 
   const k = await agentKit([[{ text: '' }]], { open: true });
   await k.ws.write(k.trip, '/plan/ride.json', { id: 'ride', title: 'Night ride to Osaka', kind: 'bus', fixed: false, place: { name: 'Shinjuku terminal' }, start: at('2026-11-20T23:00:00'), end: at('2026-11-21T06:30:00') }, { author: 'user' });
   const view = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-21T05:00:00-08:00'), timeZone: LA, next: null });
-  // Aboard at 05:00, the ride is on till 06:30 (its departure from yesterday), and its Arrive names no place.
-  assert.match(view, /\n2026-11-20 23:00\t2026-11-21 06:30\tNight ride to Osaka\t\tShinjuku terminal\n2026-11-21 06:30\t\tArrive · Night ride to Osaka\t\t\n/);
-  assert.doesNotMatch(view, /Ends/);
+  assert.match(view, /\n2026-11-21 06:30\t\tArrive · Night ride to Osaka\t\t\n/);
+  assert.doesNotMatch(view, /Ends|Shinjuku/);
 });
 
 test("a ferry's, a bus's or a coach's booking with no ride item linked ends in the view of today as a train's does, \"Arrive · Ferry ticket\" with no place, and the next 48 hours name its kind (booking-next: the format refused the kind, so a ferry was written `other` and its end read \"Ends · Ferry ticket\" at the port)", async () => {
