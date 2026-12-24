@@ -1571,3 +1571,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it was cut at a count, and it judged a thing by the screen's row, where what lasts past midnight or for days is a start with no end.
 - Lesson: cut a list where its reader's questions end. Ask when the thing ends, not the row. Put a fact said elsewhere in the row beside its value, or drop the column (a blank place cell was told as "no place registered yet"). The short times cost a rule for zones, one for another day's start and one for another day's end, and four review findings: if another comes there, write the stored times instead.
 - API changes: a plan row's `until`; `agent.sense` gives the spots passed (`passed`).
+
+## 2026-12-24 A photo is told the same whichever button it came by
+- Changed: a photo taken with annai's camera button is followed by the instructions on a booking (`FILE_BOOKING`, `#handed` in src/core/agent/transcript.js) that a photo added with + always had, with an end for photos that are none. A new booking read from a file with no `unsure` is stored as `[]`, and the result says that nothing is marked; it was refused once before. One sentence says what to doubt in a photo.
+- Why we had to change: on Gemini 3.5 Flash-Lite a booking photographed with the camera button named its photo in none of 97 runs (122 of 122 with +), so there was no original to check it against; with the words in 29 of 29. The refusal fired in none of 118 runs of hard pictures, and asked on purpose 23 times the model named no doubt.
+- Original design was wrong because: the instructions were written where files are handed over, and the camera's photo goes another way, in the traveller's line. And the refusal took "say what you doubt" for a question a model can answer after the fact.
+- Lesson: when one job has two roads, look on real runs whether both carry what makes it work. Ask for doubts before the reading. What this did not show: fewer misread values (3 of 14 hard parts wrong with no mark before, 2 of 14 after).
+- API changes: a booking from a file with no `unsure` is accepted.

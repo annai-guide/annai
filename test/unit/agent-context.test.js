@@ -872,6 +872,8 @@ test("her instructions' plan item and booking are records of their formats, whic
   // Of a file, the words that hand it over ask for the path.
   assert.ok(!('source' in booking));
   assert.match(FILE_BOOKING, /with source set to its path/);
+  // And to doubt what a photo shows badly: without it a small model saved a misread date as fact (Gemini 3.5 Flash-Lite, 2026-12-24).
+  assert.ok(FILE_BOOKING.includes("In a photo, name in unsure every date, time, name or code that could be read another way."));
   // It is booked, so it is fixed (plan-a-trip's rule): copied as false it gives a table no "Leave soon" or "Running late", and a check-in a false
   // "Off plan" (2026-12-22: every typed check-in was written flexible, and Haiku 5.5's booked dinner).
   assert.equal(item.fixed, true);

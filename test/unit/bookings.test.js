@@ -212,9 +212,9 @@ test('checkOf: an unsure name that is no field, or an unsure that is not a list,
   assert.deepEqual(checkOf({ kind: 'other', status: 'unverified', unsure: null, title: 'Hotel Aurora Test' }), { fields: [] }, 'an unsure that is no list is not the old shape: nothing');
 });
 
-test("shioriBooking: a new booking from a file without unsure is refused in words; an old one's change needs none; one written with unsure keeps it", () => {
+test("shioriBooking: a new booking from a file without unsure is stored with none marked; an old one's change needs none; one written with unsure keeps it", () => {
   const old = { id: 'b', kind: 'flight', status: 'unverified', source: '/files/f.pdf' };
-  assert.throws(() => shioriBooking(undefined, old), /unsure/);
+  assert.deepEqual(shioriBooking(undefined, old), { ...old, unsure: [] });
   assert.doesNotThrow(() => shioriBooking(old, { ...old, confirmation: 'TESTQ1' }));
   // One written with unsure keeps it: a rewrite without it would turn it into an old record, with every part marked, or lose a mark.
   for (const unsure of [[], ['confirmation']]) assert.deepEqual(shioriBooking({ ...old, unsure }, { ...old, confirmation: 'TESTQ1' }), { ...old, confirmation: 'TESTQ1', unsure });

@@ -10,8 +10,11 @@ import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
  * unverified one is read as if `unsure` named every part it has (checkOf), until she is told which are right. She still never sets `confirmed`.
  */
 
-/** What Shiori is told to do with a booking she reads (a hand-over, and files added on the trip screen). */
-/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each.";
+/**
+ * What Shiori is told to do with a booking she reads (a hand-over, a photo from the camera button, and files added on the trip screen). The sentence on photos:
+ * a date washed out by a fold was marked in 1 of 22 runs without it (wrong in 20, as fact), in 2 of 2 with it, still read wrong (Gemini 3.5 Flash-Lite, 2026-12-24).
+ */
+/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. In a photo, name in unsure every date, time, name or code that could be read another way. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each.";
 
 /** A booking's own fields, besides those in its `fields` object, that `unsure` may name. */
 export const TOP = ['title', 'start', 'end', 'place', 'confirmation', 'cost'];
@@ -473,17 +476,15 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   const { source, ...rest } = next;
   const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
   if (source == null || (typeof source === 'string' && !path(source) && typeForPath(source) === 'application/octet-stream')) next = rest;
-  // Of a file, only she knows what she couldn't read: a new booking from one, or a whole write that names another file, gives unsure. Over a
-  // booking from before unsure too: a confirmed one would show no mark at all for the new reading.
-  /* en */ if (path(next.source) && !changes && next.source !== old?.source && !('unsure' in next)) throw new Error('A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
   // A stored booking keeps the source and the unsure a write leaves out, so no file and no mark is lost that way; a patch's null takes them off.
   const kept = ['source', 'unsure'].filter((k) => old && k in old && !(k in next) && changes?.[k] !== null);
   for (const k of kept) next = { ...next, [k]: old?.[k] };
-  // A new booking always carries unsure (without it, it would read as one from before): with no file there is no reading to doubt, so none
-  // given marks nothing, and the result says so. A patch's null is [], on one from before unsure too.
+  // A new booking always carries unsure (without it, it would read as one from before): none given marks nothing, and the result says so
+  // (refused until she gave it, she named no doubt in 23 of 23 runs, 2026-12-24). A patch's null is [], on one from before unsure too.
   const bare = !('unsure' in next) && (!old || changes?.unsure === null);
   if (bare) next = { ...next, unsure: [] };
-  /* en */ if (!next.source && (!old || source !== undefined)) notes.push(`It names no file${bare && !old ? ", and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it" : ''}.`);
+  /* en */ if (!next.source && (!old || source !== undefined)) notes.push('It names no file.');
+  /* en */ if (bare && !old) notes.push("Nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it.");
   /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
   // A whole write may be another booking, typed over one from a file: deleting that file would take it, so she is told how to take it off.
   /* en */ if (!changes && kept.includes('source')) notes.push('If the booking is no longer from that file, patch source to null.');
