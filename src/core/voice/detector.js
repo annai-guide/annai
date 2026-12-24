@@ -25,12 +25,11 @@ const SILENT_DB = -90;
 const DIP_DB = 10;
 const DIP_FRAMES = 5;
 /**
- * How far under the loudest frame of their turn quiet must stand for no soft last word to hide in it (spent). Of 629 made-up turns in the sound of a car or a street 5 to 15 dB under the voice, none lost a sound that could be heard at 20;
- * 2 did at 15, 5 at 10; with every quiet spent, real Gemini 3.8 Live lost the last word of 12 of the 22 worst (2026-12-23).
- * The loudest frame, whatever made it: a knock or a cough 20 dB over the voice lifts it, and a soft last word was cut in 25 of 2,241 such made-up turns. Counting from the 16th loudest frame, which passes over both, halved the seconds saved
- * in turns with neither (115 against 224) and shortened no word under 0.8 s.
+ * How far under the loudest frame of their turn quiet must stand for no soft last word to hide in it (spent). In 5,847 made-up turns in the sound of a car or a street 10 to 45 dB under the voice (an even one, one that falls 10 dB
+ * at the end, first words 10 dB louder too, a knock or a cough 20 dB over it) nothing that could be heard was cut at 30, 19 turns were at 25 and 92 at 20; it saves from about 28 dB of voice over the noise on. With every quiet
+ * spent, real Gemini 3.8 Live lost the last word of 12 of the 22 worst (2026-12-23).
  */
-const CLEAR_DB = 20;
+const CLEAR_DB = 30;
 /** A floor this many frames old (one second) is learned: before, it may have come from speech, and falls freely. */
 const LEARN_FRAMES = 50;
 

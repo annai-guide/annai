@@ -1077,6 +1077,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-23, chief's decision C1176 (not the user's words), Q-HT option (a); undo: "take the mark back when her answer comes".
 
+### With Koe · Live, an answer can be said twice when she marks a note as told right after it
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe gives a whole answer, and then says it once more. Never seen by itself: only where a test told her to mark a note as told (`already_told`) right after her answer, in 3 of 13 such talks on real Gemini 3.8 Live (2026-12-23).
+- **Why:** annai then tells her that there is no new note and to say the answer now, which is what mends "Just a moment." and nothing more (15 of 15 answered). A softer sentence never repeated an answer and left 4 of 6 of those questions without one.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1188 (not the user's words), Q-HX option (a); undo: "she must not say an answer twice".
+
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
 - **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.

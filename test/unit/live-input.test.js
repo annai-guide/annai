@@ -116,26 +116,28 @@ test('a pause inside a turn, 0.3 to 0.6 s, goes up whole once they go on: not a 
 // Quiet that is not far under their voice may hold their last word, too soft for the detector: with only 0.2 s of every pause sent, real Gemini 3.8 Live lost the end of 12 of 22 questions in a car or a street 5 to 8 dB under the
 // voice ("The lighthouse tour is closed today." heard as "is closed."; 2026-12-23).
 test('in a loud room the whole pause goes up as it did: a soft last word can hide in it', async () => {
-  const r = rig();
-  await r.input.start();
-  const n = RATE * 4;
-  const noise = burst(4, 0.03); // about 16 dB under the voice, in the detector's band
-  const voice = cat(quiet(1.5), hum(1), quiet(1.5));
-  r.feed(Float32Array.from({ length: n }, (_, i) => noise[i] + voice[i]), RATE);
-  assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end']);
-  assert.ok(msOf(r.sent) >= 1000 + 700, `${Math.round(msOf(r.sent))} ms sent`);
-  r.input.stop();
+  // About 16 and 24 dB under the voice, in the detector's band: at 24 a voice that starts loud and falls lost its end when 20 dB was enough (61 of 953 made-up turns, 2026-12-23).
+  for (const loud of [0.03, 0.012]) {
+    const r = rig();
+    await r.input.start();
+    const noise = burst(4, loud);
+    const voice = cat(quiet(1.5), hum(1), quiet(1.5));
+    r.feed(Float32Array.from({ length: RATE * 4 }, (_, i) => noise[i] + voice[i]), RATE);
+    assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], `${loud}`);
+    assert.ok(msOf(r.sent) >= 1000 + 700, `${loud}: ${Math.round(msOf(r.sent))} ms sent`);
+    r.input.stop();
+  }
 });
 
 test('a sound in a pause inside their sentence, or their voice dying away in the first 0.2 s of the last one, keeps nothing of the last pause up', async () => {
   for (const [what, between, after] of /** @type {[string, Float32Array, Float32Array][]} */ ([
-    ['a car passes in the first pause', cat(quiet(0.25), burst(0.15, 0.021), quiet(0.1)), quiet(1.5)],
-    ['their voice dies away', quiet(0.3), cat(burst(0.15, 0.03), quiet(1.5))],
+    ['a car passes in the first pause', cat(quiet(0.25), burst(0.15, 0.0053), quiet(0.1)), quiet(1.5)],
+    ['their voice dies away', quiet(0.3), cat(burst(0.15, 0.0075), quiet(1.5))],
   ])) {
     const r = rig();
     await r.input.start();
     const all = cat(quiet(1.5), hum(1), between, hum(1), after);
-    const floor = burst(all.length / RATE + 0.1, 0.012); // about 24 dB under the voice; the sounds, 16 and 19, are no speech to the detector
+    const floor = burst(all.length / RATE + 0.1, 0.003); // about 36 dB under the voice; the sounds, 28 and 31, are no speech to the detector
     r.feed(all.map((v, i) => v + floor[i]), RATE);
     assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], what);
     const ms = msOf(r.sent);
