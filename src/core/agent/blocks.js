@@ -5,6 +5,7 @@
 
 import { FILES_ONLY } from '../handover.js';
 import { storedTexts } from './log.js';
+import { dueWords } from '../time.js';
 
 /** The longest text Koe reads from one place (a guard). */
 export const MAX_TEXT = 100_000;
@@ -87,6 +88,12 @@ export async function conversationLines(store, events, { passed = false } = {}) 
   return all.filter(({ e, d }) => e.type !== 'heard.text' && (!d.dismissed || (passed && d.source === 'live')))
     .map(({ e, d }) => ({ e, d, text: e.type === 'heard' ? later.get(d.id) ?? d.text : e.type === 'out.show' ? cardText(d.card) : e.type === 'out.ask' ? d.question : d.text }));
 }
+
+/**
+ * What a model reads before a line written late (loop.js #sentLate), "" for any other: when they sent it, so "in 20 minutes" counts from then. "not now": after "[sent by the user
+ * at …]" Gemini counted from the time of the request (3.6 Flash right in 4 of 8 runs so, in 8 of 8 with these words, 2026-12-23). @param {{ sent?: string }} d the event's data
+ */
+/* en */ export const sentWords = (d) => (d.sent ? `[the user sent this at ${dueWords(d.sent)}, not now] ` : '');
 
 /** An ask in a line: the question and its options, quoted. @param {any} d */
 const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.isArray(d.options) ? d.options : []).map(String))})`;

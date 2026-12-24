@@ -1,6 +1,6 @@
 import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines } from './blocks.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
@@ -970,7 +970,7 @@ export class Halves {
     const said = all.filter(({ d }) => !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
-    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
+    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => sentWords(d) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
       : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' ? /* en */ '[shown to the user]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
@@ -1016,7 +1016,7 @@ export class Halves {
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`
                 // Koe's own words are Koe's: "[said to the user]" is what Shiori said without it.
                 : e.type.startsWith('out.') ? (d.half === 'koe' ? `[you said] ${escapeTags(quote(e.type === 'out.show' ? cardText(d.card) : e.type === 'out.ask' ? d.question : d.text))}` : escapeTags(saidWithout(e, d) ?? '')) : null;
-      if (line) lines.push({ ts: e.ts, line });
+      if (line) lines.push({ ts: e.ts, line: sentWords(d) + line });
     }
     return lines.sort((a, b) => a.ts - b.ts).map((x) => x.line);
   }

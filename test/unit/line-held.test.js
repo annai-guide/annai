@@ -1100,6 +1100,85 @@ test('a line is late from two minutes on: two minutes and a second says so, a se
   }
 });
 
+/** What they sent three hours ago, its route or its files only now done with it (a page the phone froze). @param {any} k @param {string} text @param {any} [o] @returns {string} the words before it, for her */
+const thawed = (k, text, o = {}) => {
+  const sent = Date.now() - HOURS;
+  k.agent.send(text, { typed: true, ...o, sent });
+  return `[the user sent this at ${dueWords(isoInZone(sent, 'UTC'))}, not now] `;
+};
+
+test('a late line that answers her wait or her question says when they sent it, in what she reads, the log and the chat; one of a minute ago does not', async (t) => {
+  useClock(t);
+  /** What she has open, its call, and how annai puts what they sent. @type {[string, string, any, any, string][]} */
+  const open = [
+    ['one Shiori waits', ONE, { name: 'wait', input: { seconds: 60 } }, {}, 'The user wrote: '],
+    ['one Shiori has asked', ONE, { name: 'ask', input: { question: 'When?', options: ['Now', 'Later'] } }, {}, 'The user wrote: '],
+    ['Koe waits for Kokoro', ALOUD, { name: 'wait', input: { seconds: 60 } }, {}, 'The user wrote: '],
+    ['a tap that comes as words, into her wait', ONE, { name: 'wait', input: { seconds: 60 } }, { chose: true, typed: false }, 'The user chose: '],
+  ];
+  for (const [what, setup, call, o, lead] of open) {
+    for (const late of [true, false]) {
+      let done = false;
+      /** What Koe's requests held. @type {string[]} */
+      const koes = [];
+      const k = await kit(setup, {
+        hang: (half) => (half === 'kokoro' && setup === ALOUD ? pause(500).then(() => false) : false), // Kokoro at work, so Koe's wait goes on
+        reply: (half, has) => {
+          if (half === 'koe') koes.push(has.heard);
+          if (done || (half === 'koe') !== (setup === ALOUD)) return null;
+          done = true;
+          return { calls: [call] };
+        },
+      });
+      k.agent.send('Q1 a?');
+      const half = setup === ALOUD ? k.agent.koe : k.agent.kokoro;
+      await until(() => half.waiting || half.asking, 5000);
+      await pause();
+      const words = late ? thawed(k, 'Q2 Remind me in 20 minutes?', o) : (k.agent.send('Q2 Remind me in 20 minutes?', { typed: true, ...o, sent: Date.now() - 60_000 }), '');
+      await idleAtOnce(k, 1e6);
+      const line = (await eventsIn(k, ['msg.user'])).at(-1);
+      assert.ok(line.data.answer, `${what}: it answers her call`);
+      assert.equal(Boolean(line.data.sent), late, what);
+      assert.equal(/\d:\d\d/.test(lineKind({ type: 'msg.user', data: line.data })?.label ?? ''), late, what);
+      const read = setup === ALOUD ? koes : k.asked.map((/** @type {any} */ x) => x.heard);
+      assert.ok(read.some((/** @type {string} */ x) => x.includes(`${lead}${words}Q2 Remind me in 20 minutes?`)), `${what}: ${read.at(-1)}`);
+      if (setup === ALOUD) assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes(`${words}[the user typed] "Q2 Remind me in 20 minutes?"`)), 'Kokoro reads it too');
+    }
+  }
+});
+
+test('a queued tap that becomes the answer to the question she asks after it says when they made it, once that is long ago', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, { reply: (_, has) => (has.lines.includes('Q1') && !has.heard.includes('Q2') ? { calls: [{ name: 'ask', input: { question: 'When?', options: ['Q2 Now', 'Later'] } }] } : null), hang: () => pause(300).then(() => false) });
+  k.agent.send('Q1 a?');
+  await until(() => k.asked.length === 1, 5000);
+  const words = thawed(k, 'Q2 Now', { chose: true, typed: false });
+  await idleAtOnce(k, 1e6);
+  const line = (await eventsIn(k, ['msg.user'])).at(-1);
+  assert.deepEqual([Boolean(line.data.answer), Boolean(line.data.sent)], [true, true]);
+  assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes(`The user chose: ${words}Q2 Now`)), k.asked.at(-1).heard);
+});
+
+test('with Koe · Live a late line says when they sent it: in what the session is sent, in the lines a fresh session starts with, for Kokoro, in the log and the chat', async (t) => {
+  const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }]);
+  t.after(() => k.done());
+  await k.voice.unlock();
+  const words = thawed(k, 'Q2 Remind me in 20 minutes?');
+  await soon(async () => (await eventsIn(k, ['out.speak'])).length === 1, 5000);
+  const [line] = await eventsIn(k, ['msg.user']);
+  assert.ok(line.data.sent && /\d:\d\d/.test(lineKind({ type: 'msg.user', data: line.data })?.label ?? ''));
+  const sent = () => JSON.stringify(k.server.received());
+  assert.ok(sent().includes(`${words}[typed] Q2 Remind me in 20 minutes?`), 'the text turn');
+  await soon(async () => k.requests.length > 0, 5000);
+  assert.ok(k.requests[0].messages.flatMap((/** @type {any} */ m) => m.parts.map(textOf)).some((/** @type {string} */ x) => x.startsWith(`${words}[the user typed]`)), 'Kokoro');
+  await soon(async () => k.agent.live.state === 'open' && !k.agent.busy, 5000);
+  k.agent.live.close('away');
+  k.agent.send('Q3 And lunch?');
+  await soon(async () => (await eventsIn(k, ['out.speak'])).length === 2, 5000);
+  const setup = k.server.received().findLast((/** @type {any} */ m) => m.setup || JSON.stringify(m).includes('The conversation so far'));
+  assert.ok(JSON.stringify(setup).includes(`${words}[typed]`), 'a fresh session\'s first lines');
+});
+
 test('words whose files were coming, held again before Start fresh, keep how many', async (t) => {
   useClock(t);
   const k = await kit(ONE);

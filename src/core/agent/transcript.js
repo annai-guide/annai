@@ -1,13 +1,12 @@
 import { TALK_TAG, KOE_TAG, record, storedTexts } from './log.js';
 import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
-import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel } from './blocks.js';
+import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords } from './blocks.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
-import { dueWords } from '../time.js';
 
 /**
  * The conversation as messages (spec §6.3, item 3): the latest compaction summary, then every
@@ -225,9 +224,7 @@ export class Transcript {
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
     if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
-    // A line written late (loop.js #sentLate): when they sent it, so "in 20 minutes" counts from then. "not now": after "[sent by the user at …]" Gemini counted from
-    // the time of the request (3.6 Flash right in 4 of 8 runs so, in 8 of 8 with these words, 2026-12-23).
-    /* en */ const late = d.sent ? `[the user sent this at ${dueWords(d.sent)}, not now] ` : '';
+    const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
       this.#fleeting = false;

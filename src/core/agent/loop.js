@@ -1,4 +1,4 @@
-import { claimLine, quote, conversationLines, USER_LINES } from './blocks.js';
+import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
 import { ME, TODO_FILE, newId } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
@@ -376,10 +376,13 @@ const EARLIER = Object.freeze({
   unput: /* en */ 'Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons. What they sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
   unputSaid: /* en */ 'Your question was not put, neither shown nor said: the user spoke before it could be, so it has no buttons. What they said follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
 });
-/** Typing a listen got, as the log and the model have it: plain, a claim ("This was for Shiori") or a tap that came as words. @param {Got} got @returns {{ data: Record<string, any>, said: string }} */
-const typedAs = (got) => ({
-  data: { ...lineIs(got), ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
-  /* en */ said: got.claim ? claimLine(String(got.text)) : got.chose ? `The user chose: ${got.text}` : `The user wrote: ${got.text}`,
+/**
+ * Typing a listen got, as the log and the model have it: plain, a claim ("This was for Shiori") or a tap that came as words. @param {Got} got @param {{ sent?: string }} line what its entry keeps of it (Agent.#lineAs)
+ * @returns {{ data: Record<string, any>, said: string }}
+ */
+const typedAs = (got, line) => ({
+  data: { ...line, ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
+  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : 'wrote'}: ${sentWords(line)}${got.text}`,
 });
 /**
  * How much a card or a question holds, in characters: a title of two lines on a phone; a card's text, read at a glance (more belongs in a file);
@@ -1246,7 +1249,7 @@ export class Agent {
     const tap = kind === 'ask' ? this.#queue.findIndex((w) => w.scope === this.scope && w.kind === 'user' && w.chose) : -1;
     if (tap >= 0) {
       const [w] = this.#queue.splice(tap, 1);
-      return { chosen: w.text, ...lineIs(w) };
+      return { chosen: w.text, ...lineIs(w), sent: w.sent };
     }
     if (mine.some((w) => w.kind === 'user')) return { earlier: kind === 'ask' ? 'asked' : 'wrote' };
     return mine.some((w) => w.kind === 'heard') ? { earlier: kind === 'ask' ? 'askedSaid' : 'spoke' } : null; // said through a tap's microphone while she worked, before her own question: it ends the question as a typed line does
@@ -1367,7 +1370,7 @@ export class Agent {
     /* en */
     if (got.earlier) return { said: 'What the user sent follows.' };
     if (got.text === undefined) return { said: '' };
-    const wrote = typedAs(got);
+    const wrote = typedAs(got, this.#lineAs(got));
     await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
     return { said: wrote.said };
   }
@@ -1601,8 +1604,8 @@ export class Agent {
   /**
    * What the user typed or sent to a live session (K5), written as a turn writes it, photos as request copies.
    * @param {string} text @param {SentPhoto[]} photos
-   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
-   *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written; line: its held copy's id (holdLine)
+   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
+   *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written; line, sent: its held copy's id and when they sent it (holdLine)
    */
   async logUser(text, photos, o = {}) {
     const { images, blobs } = photos.length ? await this.#userPhotos(photos, this.trip) : { images: [], blobs: [] };
@@ -1611,7 +1614,7 @@ export class Agent {
     /** @type {Parameters<typeof record>[2]} */
     const ev = {
       type: 'msg.user', actor: 'user', texts: [['text', words]], blobs,
-      data: { ...lineIs(o), ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
+      data: { ...this.#lineAs(o, o.scope), ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
     };
     return this.#serially(async () => (o.scope && o.scope !== this.scope ? null : this.#write(ev)));
   }
@@ -1880,12 +1883,18 @@ export class Agent {
 
   /**
    * When the user sent something, if what is written of it now is LATE_MS or more after (a page that died held it, the phone froze this one, a long step kept it
-   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed or spoken, written on
-   * its own (#logWakes; one taken as the answer to her question or to annai's card is written there, without it), and for a restart (#open) and Try again (tryAgain).
+   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed (#lineAs) or spoken
+   * (#logWakes; one heard as the answer to her question or to annai's card goes without it), and for a restart (#open) and Try again (tryAgain).
    * @param {number | undefined} at ms, the log's clock @param {string} scope
    */
   #sentLate(at, scope) {
     return at !== undefined && this.#stamp(scope) - at >= LATE_MS ? isoInZone(at, this.timeZone()) : '';
+  }
+
+  /** What a line's `msg.user` keeps of it: lineIs, and when they sent it, if that is long ago. @param {{ line?: string, coming?: number, sent?: number }} x @param {string} [scope] */
+  #lineAs(x, scope = this.scope) {
+    const sent = this.#sentLate(x.sent, scope);
+    return { ...lineIs(x), ...(sent ? { sent } : {}) };
   }
 
   /** What annai tells her, after its words for a restart or a Try again, of when the user's last line was sent, once that is long ago (#sentLate). @param {number | undefined} at @param {string} scope */
@@ -2588,16 +2597,15 @@ export class Agent {
       }
       for (const w of wakes) {
         if (w.logged) continue;
-        const sent = this.#sentLate(w.sent, trip ?? ME);
         if (w.kind === 'heard' && w.heard) {
-          await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent }, log);
+          await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent: this.#sentLate(w.sent, trip ?? ME) }, log);
           w.logged = true;
           continue;
         }
         if (w.kind !== 'user' && w.kind !== 'choice') continue;
         const { images, blobs } = w.photos?.length ? await this.#userPhotos(w.photos, trip) : { images: [], blobs: [] };
         const handed = { ...(w.handed?.length ? { handed: w.handed } : {}), ...(w.handover ? { handover: w.handover } : {}), ...(w.fromScope ? { from: w.fromScope } : {}) };
-        await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...lineIs(w), ...(sent ? { sent } : {}), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
+        await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
         w.logged = true; // a batch that fails later writes this line once
       }
       if (below.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: below.map(reasonOf) } });
@@ -4289,9 +4297,10 @@ export class Agent {
     const lead = before ? `${before} ` : '';
     if (got.stopped) return { content: STOPPED, isError: true };
     if (got.chosen !== undefined) {
-      await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...lineIs(got), ...this.#chose() }, texts: [['text', got.chosen]] }).catch((e) => { this.#unsaved([got], e); throw e; });
+      const line = this.#lineAs(got);
+      await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...line, ...this.#chose() }, texts: [['text', got.chosen]] }).catch((e) => { this.#unsaved([got], e); throw e; });
       /* en */
-      return `${lead}The user chose: ${got.chosen}`;
+      return `${lead}The user chose: ${sentWords(line)}${got.chosen}`;
     }
     if (got.heard) {
       await this.#logHeard(got.heard, { wake: call.wake, answer: call.id, gate: got.gate });
@@ -4299,7 +4308,7 @@ export class Agent {
       return { content: `${lead}The user said:`, heard: [got.heard.id] };
     }
     if (got.text !== undefined) {
-      const wrote = typedAs(got);
+      const wrote = typedAs(got, this.#lineAs(got));
       await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
       this.#facts.answeredAt = this.#reached; // typed into her wait or after her line, as at her card: theirs, owed a reply (spec §7.1)
       if (this.#half.listenLast) this.#facts.wrote = true; // Koe's: a message of theirs it owes an answer

@@ -2580,12 +2580,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
-### Two kinds of late line don't say when they were sent
-- **Kind:** deferred.
-- **What the traveller sees:** they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent, so the 20 minutes count from then, and the chat's label has no time: (1) with Koe · Live, always; the last lines a fresh live session is told of have no times either; (2) elsewhere only where the line answers something of hers that stands open at that moment (her question, a wait of hers, annai's card), which takes a freeze in the seconds the line's files are being kept. Every other late line says when it was sent.
-- **Why:** (1) `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. (2) a line taken as an answer is written where it answers (`typedAs`, src/core/agent/loop.js), which keeps its id and not its time. The fix: both take the line's `sent` as every other road does (`#sentLate`).
-- **Revisit when:** the next version, once the live voice's work is in.
-
 ### A photo annai was still keeping when the phone closed it has to be sent again
 - **Kind:** known limitation.
 - **What the traveller sees:** they send a photo or file and the phone closes annai in the moment it still keeps it (a 12-megapixel photo took 1.3 to 2.2 seconds in a test browser; not measured on a phone). When annai opens again their words are there and are answered, the chat says "1 file wasn't sent" under them, and Shiori asks for it once. Chosen from the phone's album, it is still there to choose again. Taken with annai's own camera button, it may not be in the album (not checked on a phone): then it is gone and has to be taken again. For a photo that matters: take it with the phone's camera app, then choose it.
