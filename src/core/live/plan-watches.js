@@ -8,7 +8,7 @@ import { notJSON } from '../workspace.js';
 
 /**
  * The plan's own watches (spec §11.3): leave in X minutes, arrived, running late, coming up, an item's end; and off plan (§11.5). Worked out from
- * the plan whenever it changes and never stored; the log's trigger.fired entries say which have fired. fallback is annai's English for Shiori; say
+ * the plan, and from a booked ride's booking when no item stands for it, whenever it changes and never stored; the log's trigger.fired entries say which have fired. fallback is annai's English for Shiori; say
  * is the data the user's words are made from where they are shown (planWords).
  * @typedef {import('./watches.js').Watch} Watch
  * @typedef {import('./triggers.js').Moment} Moment
@@ -232,7 +232,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
       // That holds whether the check-in sorts after the flight that takes the traveller there or before it, as one timed before the landing
       // does (the carrier rule below keeps it). One a flight away from that item is none (leaving()): a check-in sorts between two flights,
-      // 2475 km from the second.
+      // 2475 km from the second. A booked one with no item is none: it sets nothing an item reads.
       if (!x.booked) prev = place;
       places.push(place);
     } else {
@@ -249,6 +249,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
+    // A booked one only says when it arrives, for the booked rides after it.
     if (carrier && base.fixed) arrivals.push(base.end ?? base.at);
     if (carrier && !x.booked) {
       prev = place && before && far(before, { place }) ? before : null;
