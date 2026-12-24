@@ -818,6 +818,31 @@ test('once Kokoro has told her, a line goes in as it is though his turn goes on,
   }
 });
 
+for (const [what, call, told] of /** @type {[string, any, boolean][]} */ ([
+  ['her speak, which reaches Koe as a note, has told her: a line goes in as it is', { name: 'speak', input: { text: ANSWER } }, true],
+  ['a tell_koe of his that is refused has told her nothing: a line still goes in behind the sentence', { name: 'tell_koe', input: { text: ' ' } }, false],
+])) test(`as his turn goes on, ${what}`, async () => {
+  /** @type {((v?: unknown) => void)[]} */
+  const calls = [];
+  const k = await liveKit([HANDS_ON, ...(told ? [{ said: ANSWER, audio: tone(0.2) }] : []), { said: 'You are welcome.', audio: tone(0.2) }], { koe: { type: [asleep] }, agent: { secondMs: 1000 },
+    hold: async () => { await new Promise((r) => { calls.push(r); }); }, kokoro: [[{ toolCalls: [call] }, asleep]] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => calls.length === 1, 10_000);
+    await idleAtRest(k);
+    calls[0]();
+    await until(() => calls.length === 2, 10_000);
+    if (told) await soon(async () => (await words(k)).length === 2, 10_000);
+    await idleAtRest(k);
+    await types(k, 'Thanks.');
+    assert.equal(textsIn(k).at(-1), told ? '[typed] Thanks.' : `${STILL}\n[typed] Thanks.`);
+  } finally {
+    for (const go of calls) go();
+    await k.done();
+  }
+});
+
 test('another conversation is opened while Kokoro still gathers her question: a line typed there goes in as it is', () => handedOn(
   [{ said: 'Good morning.', audio: tone(0.2) }],
   async (k) => {
