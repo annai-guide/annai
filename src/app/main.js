@@ -199,7 +199,7 @@ async function boot() {
   let pushCard = (/** @type {any} */ n) => { early.push(n); };
   push = new PushMirror({ store, ws, live, source: browserSource(), notice: (n) => pushCard(n), online: () => navigator.onLine !== false });
   agent.addLoopTools(watchTools(live));
-  agent.sense = () => live.nowInfo();
+  agent.sense = () => ({ ...live.nowInfo(), passed: live.passed(agent.target) });
   // Koe's view of the trip names the open conversation's next reminder.
   agent.next = async () => (await live.reminders())?.find((r) => r.scope === agent.scope && r.due >= Date.now()) ?? null;
   const awake = keepAwake({ live, ws, agent });

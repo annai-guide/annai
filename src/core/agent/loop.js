@@ -128,7 +128,7 @@ import { thrownWords } from '../errors.js';
  * @property {boolean} [listenLast] its speak doesn't listen when a question to the other half or a wait follows it: they run at once
  * @property {() => import('./transcript.js').HalfName} [rules] whose rules its transcript reads now
  * @property {(snapshot: import('./context.js').Snapshot) => string} [system]
- * @property {(c: { now: number, timeZone: string, voice: string, online: boolean, reasons: string[], place?: string, activity?: string, voiceWhy?: string }) => Promise<string>} [tail] in place of the now block
+ * @property {(c: { now: number, timeZone: string, voice: string, online: boolean, reasons: string[], place?: string, activity?: string, passed?: Set<string>, voiceWhy?: string }) => Promise<string>} [tail] in place of the now block
  * @property {() => string | null} [koe] Koe's state, for Kokoro's now block ('direct': she tells the user herself) @property {() => Promise<string[]>} [hidden] loop tools left out now
  * @property {() => Promise<(messages: import('../llm/contract.js').Message[]) => import('../llm/contract.js').Message[]>} [sendRule] how its messages are
  *   sent this turn: read once at a turn's first step, and kept to its end (Koe's photo rule; the keep-reasoning design §3)
@@ -513,7 +513,7 @@ export class Agent {
   #on = { state: new Set(), event: new Set(), notice: new Set(), open: new Set(), clear: new Set(), unsaved: new Set() };
   /** Speaking and hearing (spec §10); null: no voice here. @type {import('../voice/voice.js').Voice | null} */
   voice = null;
-  /** Where the user is and what they are doing, for the now block (spec §6.3): live mode's. @type {(() => { place?: string, activity?: string }) | null} */
+  /** Where the user is and what they are doing, for the now block (spec §6.3): live mode's. @type {(() => { place?: string, activity?: string, passed?: Set<string> }) | null} */
   sense = null;
   /** Speech streaming in, by speak call (spec §10.1). @type {Map<string, import('../voice/speaker.js').Utterance>} */
   #utterances = new Map();
@@ -2039,7 +2039,7 @@ export class Agent {
   #nowFor(reasons) {
         const here = this.sense?.() ?? {};
     const voice = this.#half.voice() ? this.#voiceNow : Boolean(this.voice?.on);
-    return { now: this.now(), timeZone: this.timeZone(), voice: voice ? 'on' : 'off', voiceWhy: voiceWhy(this.voice?.mode), online: this.online(), reasons, place: here.place, activity: here.activity };
+    return { now: this.now(), timeZone: this.timeZone(), voice: voice ? 'on' : 'off', voiceWhy: voiceWhy(this.voice?.mode), online: this.online(), reasons, place: here.place, activity: here.activity, passed: here.passed };
   }
 
   /** The block a request ends with: the half's own, or the now block, with the trip's to-do list. @param {Parameters<NonNullable<Half['tail']>>[0]} now */
@@ -2048,7 +2048,7 @@ export class Agent {
     if (this.#half.tail) return this.#half.tail(now);
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
-    return nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
+    return nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
   }
 
   /**

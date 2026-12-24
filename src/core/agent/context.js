@@ -2,7 +2,7 @@ import { CORE, DEFAULT_PERSONALITY } from './instructions.js';
 import { editedInstructions } from './her-instructions.js';
 import { ME, DRAFT_TITLE, TODO_FILE, listTrips } from '../scopes.js';
 import { phaseOf, talkedAt } from '../timeline.js';
-import { deviceZone } from '../time.js';
+import { deviceZone, instantAt, isoInZone, validZone } from '../time.js';
 import { quote } from './blocks.js';
 import { tsv } from '../tsv.js';
 import { sha256Hex } from '../hash.js';
@@ -13,6 +13,7 @@ import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
 import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
+import { isOver } from '../now.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -171,24 +172,54 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that counts, an end
- * annai draws itself (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked
- * train, and ends that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says
- * there (plan ahead, §9). coming: all still to come (unsaid, she left a sixth out).
+ * The now block's plan by days, as TSV rows under a line for each day: the rows that aren't over, today's and those begun before, then whole days in the
+ * plan's order up to the first with more than an end annai draws itself, then how many are left, and where. A row is over when its item is (isOver, the
+ * Itinerary's and Driving's strip's answer, with the item's own end; a stay and a rental as the Itinerary draws them), an all-day one after its last day:
+ * what lasts past midnight or for days is on till it ends, and its time says until when. The place is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place
+ * registered yet"). piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
+ * @param {{ fallbackTz: string, passed?: Set<string> }} o fallbackTz: the phone's zone; passed: the spots annai saw them pass (Live.passed)
+ * @returns {Promise<string[][]>} empty with nothing left
  */
-export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
-  if (!trip) return { rows: [], coming: 0 };
+export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
+  if (!trip) return [];
   const plan = await tripPlan(ws, trip, fallbackTz);
-  const coming = plan.rows.filter((r) => r.at !== null && r.at >= now).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
-  const last = coming.filter((r) => r.from !== 'end')[limit - 1];
-  // By days, not by comparing them: over the date line a later row can have an earlier day.
-  const days = new Set((last ? coming.slice(0, coming.indexOf(last) + 1) : coming).map((r) => r.day));
-  const rows = coming.filter((r) => days.has(r.day)).map((r) => [r.item.start.at, rowWords(r),
-    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
-    r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
-  return { rows, coming: coming.length };
+  /** An instant on a zone's clock. @param {number} at @param {string} tz */
+  const clock = (at, tz) => { const iso = isoInZone(at, tz); return { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: ` (GMT${iso.slice(19)})` }; };
+  const here = clock(now, fallbackTz); // the phone's day, and the time: line's offset
+  const left = plan.rows.filter((r) => r.at !== null).flatMap((r) => {
+    const item = /** @type {Record<string, any>} */ ({ ...r.item, end: r.item.end ?? r.until });
+    const allDay = item.kind === 'all-day';
+    const tz = validZone(item.start.tz) ? item.start.tz : plan.tz;
+    const endTz = validZone(item.end?.tz) ? item.end.tz : tz;
+    const end = instantAt(item.end?.at, endTz) - Number(allDay); // an all-day item's is the day after its last, as calendars write it
+    const from = clock(Number(r.at), tz);
+    // An all-day item is its date's, from that date's midnight here: its own, east of here, falls before tonight's flight there.
+    const at = allDay ? instantAt(`${from.day}T00:00:00`, fallbackTz) : Number(r.at);
+    const to = end > Number(r.at) || r.end ? clock(end, endTz) : from;
+    if (allDay ? to.day < here.day : isOver({ ...r, item }, now, { passed })) return [];
+    // The line it is under: what has begun is today's, and says the day it began when that is another (a festival's 10:00 on its second morning reads as
+    // still to start). The end where the row shows one, or where it is on another day. The zone where it isn't the time: line's: once, after both, where they
+    // share it, else each time's own (a flight out's 08:00 with only its landing's zone behind it reads as that zone's, as the dinner's below it is).
+    const day = at > now ? from.day : here.day;
+    const until = to.day === from.day ? '' : to.day;
+    /* en */ const link = until ? ` until ${until} ` : r.end && '-';
+    const [mid, last] = link && from.zone !== to.zone ? [from.zone, to.zone] : ['', from.zone === here.zone ? '' : from.zone];
+    /* en */ const time = allDay ? `all day${until && ` through ${until}`}` : `${day === from.day ? '' : `${from.day} `}${from.time}${mid}${link && `${link}${to.time}`}${last}`;
+    const [title, place] = [rowWords(r), item.place?.name ?? ''];
+    /* en */ return [{ at, day, drawn: r.from === 'end', cells: [time, title.includes(place) ? title : `${title} (${place})`,
+      fixedWords(item.fixed, { unsure: timeUnsure([item.start, link ? item.end : undefined], r.booking, { fallbackTz: plan.tz }), kind: item.kind, booked: timeBooked(r, plan.tz) }),
+      r.from === 'item' && pieceOf(item) ? 'yes' : ''] }];
+  }).sort((a, b) => a.at - b.at);
+  // Cut at the first row of another day, not by comparing days: over the date line a later row can have an earlier one, and a day comes again.
+  const cut = left.findIndex((x) => x.day !== here.day);
+  const after = cut < 0 ? [] : left.slice(cut);
+  const day = (after.find((x) => !x.drawn) ?? after.at(-1))?.day;
+  const next = after.slice(0, after.findLastIndex((x) => x.day === day) + 1);
+  const [on, later] = [left.slice(0, left.length - after.length), after.length - next.length];
+  /* en */ return left.length ? [[`today, planned now and to come:${on.length ? '' : ' nothing more'}`], ...on.map((x) => x.cells),
+    ...next.flatMap((x, k) => [...(x.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : 'next planned day,'} ${x.day}:`]]), x.cells]),
+    ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
 }
 
 /**
@@ -215,8 +246,8 @@ function localTime(now, timeZone) {
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.
- * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
- *   voiceWhy: why voice is on with its setting off (spec §10.5); plan null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
+ * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: string[][] | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
+ *   voiceWhy: why voice is on with its setting off (spec §10.5); plan: nextPlanItems' rows; null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
  *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
  *   given, no line (Koe's block)
@@ -231,7 +262,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/ and /trip/bookings/)` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [plan.length ? `next in the plan:\n${tsv(['time', 'title', 'constraint', 'piece'], plan)}` : 'next in the plan: nothing']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

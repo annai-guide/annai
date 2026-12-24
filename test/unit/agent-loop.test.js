@@ -51,7 +51,21 @@ test("the now block's plan reads a restored time with no offset on the phone's z
   await k.ws.write(k.trip, '/plan/out.json', { id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T11:00:00' } }, { author: 'user', type: 'text/plain' });
   k.agent.send('Hello');
   await idleAtOnce(k);
-  assert.match(k.requests[0].tail, /\n2026-11-27T11:00:00\tCheck out\tcan't be moved; not sure the time was read right\t\t\n/);
+  assert.match(k.requests[0].tail, /\n11:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+});
+
+test("a spot annai saw them pass (live mode's sense) is out of the plan each request carries", async (t) => {
+  useClock(t);
+  const LA = 'America/Los_Angeles';
+  const k = await agentKit([[say('Noted.')]], { agent: { now: () => Date.parse('2026-11-26T12:00:00-08:00'), timeZone: () => LA } });
+  for (const [id, hour] of [['cove', 13], ['mill', 14]]) {
+    await k.ws.write(k.trip, `/plan/${id}.json`, { id, title: id, kind: 'spot', fixed: false, start: { at: `2026-11-26T${hour}:00:00-08:00`, tz: LA }, place: { name: id, lat: 36, lng: -121 } }, { author: 'user' });
+  }
+  k.agent.sense = () => ({ passed: new Set(['/trip/plan/cove.json']) });
+  k.agent.send('Hello');
+  await idleAtOnce(k);
+  assert.match(k.requests[0].tail, /\n14:00\tmill\t/);
+  assert.doesNotMatch(k.requests[0].tail, /\tcove\t/);
 });
 
 test('tool calls run in order, sleep last, and every call gets a result', async (t) => {
