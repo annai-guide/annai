@@ -11,7 +11,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf, kindOf } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
 import { isOver } from '../now.js';
 
@@ -196,8 +196,10 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
     return iso ? { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: iso.slice(19) === here ? '' : ` (GMT${iso.slice(19)})` } : null;
   };
   const zoneOf = (/** @type {PlanRow} */ r) => (validZone(r.item.start?.tz) ? r.item.start.tz : plan.tz);
-  // planRows takes the end off a set's start row, and off an item that stands for a booking of several days.
-  const endOf = (/** @type {PlanRow} */ r) => (r.from === 'item' ? items.get(r.path)?.end : r.from === 'booking' ? r.booking?.end : undefined);
+  // planRows takes the end off a set's start row, and off an item that stands for a booking of several days. A stay's and a rental's stay off: they
+  // would be "on now" every day of it, and with them listed she was no better at where they sleep or whether the day is done.
+  const endOf = (/** @type {PlanRow} */ r) => (r.item.end ?? (['lodging', 'car'].includes(r.set?.kind ?? kindOf(r.item, r.booking)) ? undefined
+    : r.from === 'item' ? items.get(r.path)?.end : r.from === 'booking' ? r.booking?.end : undefined));
   // An all-day item's end is the day after its last, as calendars write it.
   const lastDay = (/** @type {PlanRow} */ r) => { const last = dayIn(instantAt(r.item.end?.at, zoneOf(r)) - 1, zoneOf(r)) ?? ''; return last > String(r.day) ? last : String(r.day); };
   const gone = (/** @type {PlanRow} */ r) => (r.item.kind === 'all-day' ? lastDay(r) < today : isOver({ ...r, item: { ...r.item, end: endOf(r) } }, now, { passed }));
