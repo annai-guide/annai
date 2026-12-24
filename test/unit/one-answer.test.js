@@ -403,24 +403,29 @@ test("on the phone's speaker, a note that comes as the user's turn ends waits fo
   }
 });
 
-// What Kokoro meant for the user that isn't a note's for_user words: her own speak, a card or a question, which Koe is given as notes while it
-// talks (gated). Cut inside one, by a sound or by a tap, annai shows it as it does when Koe never passes it on: silently, once, never lost.
+// What Kokoro meant for the user that isn't a note's for_user words: her own speak or a question, which Koe is given as notes while it
+// talks (gated). Cut inside one, by a sound or by a tap, annai shows it as it does when Koe never passes it on: silently, once, never lost. A card of hers is
+// on the screen already (halves.js #cards): Koe's word about it, cut, leaves it there, once, and nothing more is shown.
 const CARD = { title: 'Fuel', text: 'Open until ten tonight.' };
 const ASK = { question: 'Fill up here?', options: ['Yes', 'No'] };
 const GATED = /** @type {const} */ ({
   speak: { why: 'gated:speak', text: FOR_USER, call: { name: 'speak', input: { text: FOR_USER } } },
-  show: { why: 'gated:show', text: 'Kokoro wants to show: Fuel: Open until ten tonight.', call: { name: 'show', input: { card: CARD } } },
   ask: { why: 'gated:ask', text: 'Kokoro wants to ask: Fill up here? (Yes, No)', call: { name: 'ask', input: ASK } },
 });
-/** What annai showed of a gated note: the words (a reminder entry, with whether it was said), the card, or the question. @param {any} k @param {keyof typeof GATED} kind */
-const showing = async (k, kind) => (kind === 'speak' ? shown(k) : (await k.events([kind === 'show' ? 'out.show' : 'out.ask'])).map((/** @type {any} */ e) => (kind === 'show' ? e.data.card : [e.data.question, e.data.options])));
-const SHOWING = { speak: [[FOR_USER, false]], show: [CARD], ask: [[ASK.question, ASK.options]] };
+/** What Kokoro has for the user goes to Koe: a card of hers, up, and annai's ask for a word about it; or a gated note. @param {any} k @param {'card' | keyof typeof GATED} kind */
+const gives = async (k, kind) => {
+  if (kind === 'card') await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c1', card: CARD } });
+  const { why, text, call } = kind === 'card' ? { why: 'card', text: 'Tell them about the card above.', call: undefined } : GATED[kind];
+  return k.agent.channel.send('kokoro', text, 'append', why, undefined, call, '');
+};
+/** What annai showed of a gated note: the words (a reminder entry, with whether it was said), or the question. @param {any} k @param {'card' | keyof typeof GATED} kind */
+const showing = async (k, kind) => (kind === 'speak' ? shown(k) : (await k.events(['out.ask', 'out.show'])).map((/** @type {any} */ e) => e.data.card ?? [e.data.question, e.data.options]));
+const SHOWING = { speak: [[FOR_USER, false]], ask: [[ASK.question, ASK.options]], card: [CARD] };
 
-for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
+for (const kind of /** @type {const} */ (['speak', 'card', 'ask'])) {
   for (const by of /** @type {const} */ (['a sound', 'a tap'])) {
-    test(`Kokoro's gated ${kind}, which Koe is saying, cut by ${by}: annai shows it at once, silently, once; nothing is said or asked`, async () => {
-      const { why, text, call } = GATED[kind];
-      const k = await noteSaid({ first: (x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, ''), turns: [{ delayMs: 400 }] });
+    test(`Kokoro's ${kind === 'card' ? 'card, which Koe is saying a word about,' : `gated ${kind}, which Koe is saying,`} cut by ${by}: ${kind === 'card' ? 'it stands' : 'annai shows it at once, silently'}, once; nothing is said or asked`, async () => {
+      const k = await noteSaid({ first: (x) => gives(x, kind), turns: [{ delayMs: 400 }] });
       try {
         if (by === 'a tap') assert.equal(k.agent.live.tap(), 'cut');
         else await bump(k);
@@ -527,16 +532,14 @@ test('one note with words for the user still owed when the user switches to anot
   }
 });
 
-// A card, a question or a spoken line Kokoro made while Koe talks, held for Koe, when the user switches to another trip or starts fresh before Koe passes
-// it on: the card and the line are written, silently, into the conversation left (above the divider), the card as the same record a card annai shows
-// at once leaves; the question is let go, with only a Trace line: nobody can answer it in a conversation they left.
+// A question or a spoken line Kokoro made while Koe talks, or the word Koe is to say about her card, held for Koe, when the user switches to another trip or starts fresh before
+// Koe passes it on: the line is written, silently, into the conversation left (above the divider); the card is there already, once; the question is let go, with only a Trace line: nobody can answer it in a conversation they left.
 /** A conversation's entries of these types, oldest first. @param {any} k @param {string} trip @param {string[]} types */
 const inTrip = (k, trip, types) => k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(trip, { types }));
 for (const how of /** @type {const} */ (['a switch to another trip', 'Start fresh'])) {
-  for (const kind of /** @type {const} */ (['show', 'ask', 'speak'])) {
-    test(`Kokoro's gated ${kind} still held for Koe at ${how}: ${kind === 'ask' ? 'let go, with only a Trace line' : 'written, silently, into the conversation left'}; nothing anywhere else, nothing said`, async () => {
-      const { why, text, call } = GATED[kind];
-      const k = await owing((x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, ''));
+  for (const kind of /** @type {const} */ (['card', 'ask', 'speak'])) {
+    test(`Kokoro's ${kind === 'card' ? "card, Koe's word about it" : `gated ${kind}`} still held for Koe at ${how}: ${kind === 'ask' ? 'let go, with only a Trace line' : kind === 'card' ? 'the card stands in the conversation left' : 'written, silently, into the conversation left'}; nothing anywhere else, nothing said`, async () => {
+      const k = await owing((x) => gives(x, kind));
       try {
         const { createTrip } = await import('../../src/core/scopes.js');
         const other = await createTrip(k.ws, { title: 'Carmel' });
@@ -548,7 +551,7 @@ for (const how of /** @type {const} */ (['a switch to another trip', 'Start fres
         const lines = left.map((/** @type {any} */ e) => (e.type === 'out.show' ? ['card', e.data.card, e.actor, e.data.half, 'by' in e.data]
           : e.type === 'out.ask' ? ['question', e.data.question] : e.type === 'reminder' ? ['words', e.data.text, Boolean(e.data.answer), Boolean(e.data.aloud)]
             : e.type === 'error' ? ['trace', e.data.kind, e.data.quiet, /question/.test(e.data.message)] : ['fresh']));
-        const want = kind === 'show' ? [['card', CARD, 'shiori', 'kokoro', true]] : kind === 'speak' ? [['words', FOR_USER, true, false]] : [['trace', 'unshown', true, true]];
+        const want = kind === 'card' ? [['card', CARD, 'shiori', 'kokoro', true]] : kind === 'speak' ? [['words', FOR_USER, true, false]] : [['trace', 'unshown', true, true]];
         assert.deepEqual(lines, [...want, ...(how === 'Start fresh' ? [['fresh']] : [])], 'in the conversation left, above the divider at Start fresh');
         assert.deepEqual(await inTrip(k, other, ['out.show', 'out.ask', 'reminder', 'error']), [], 'nothing in the trip opened');
         assert.deepEqual(k.said, [], 'nothing said');

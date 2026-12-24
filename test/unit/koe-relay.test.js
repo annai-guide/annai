@@ -141,7 +141,7 @@ test("Kokoro's plain final text that Koe never says: Koe is asked once more, and
   assert.deepEqual(k.notices, []);
 });
 
-test("Kokoro's card, gated while Koe talks, that Koe never passes on: annai shows the card itself, whole, with no wrapper", async () => {
+test("Kokoro's card while Koe waits for her, and Koe silent on it: the card stands once, whole, with no wrapper, and annai adds nothing", async () => {
   const card = { title: 'Nepenthe', text: 'Open 11:30–22:00 today.', links: [{ label: 'Site', url: 'https://nepenthe.com' }] };
   const k = await agentKit([gated('show', { card })], { koe: { type: [CHECK, sleep, sleep] } });
   k.agent.send('Is Nepenthe open?');
@@ -201,15 +201,7 @@ test('Koe owes a note and a message the user wrote in its wait, and says nothing
 });
 
 // The fix pass's security review: what annai shows for Kokoro is checked as Shiori's own show and ask check it.
-test("a gated card of a kind no plugin draws isn't shown as a card: annai gives its words instead, as show refuses it", async () => {
-  const k = await agentKit([gated('show', { card: { type: 'ferries', title: 'Nepenthe', text: 'Open till 10.', data: {} } })], { koe: { type: [CHECK, sleep, sleep] } });
-  k.agent.send('Is Nepenthe open?');
-  await idleAtOnce(k);
-  assert.deepEqual(await k.events(['out.show']), []);
-  assert.deepEqual(await backstop(k), [["Shiori's answer", 'Nepenthe: Open till 10.']]);
-});
-
-test('a gated card annai shows keeps only http(s) links, a photo and a booking inside the trip, and choices that are words, as show does', async () => {
+test('a card of Kokoro\'s while Koe talks keeps only http(s) links, a photo and a booking inside the trip, and choices that are words, as show does', async () => {
   const card = {
     title: 'Nepenthe', text: 'Open till 10.',
     links: [{ label: 'Site', url: 'https://nepenthe.com' }, { label: 'Run', url: 'javascript:alert(1)' }, { label: 'Data', url: 'data:text/html,<script>1</script>' }],
@@ -342,18 +334,7 @@ test("the user's Try again after the Stop lifts its hold: Koe's tell_kokoro goes
   assert.equal(k.sent['model-0'].length, 2, 'Kokoro was asked again');
 });
 
-// The second fix pass (M7): a gated card or question too broken to show reaches the user as its words, or as nothing but a Trace line.
-test("a gated card with nothing annai can show and no words of its own: no card, nothing shown, and a line in the Trace", async () => {
-  const k = await agentKit([gated('show', { card: { links: [{ label: 'Run', url: 'javascript:alert(1)' }] } })], { koe: { type: [CHECK, sleep, sleep] } });
-  k.agent.send('Is Nepenthe open?');
-  await idleAtOnce(k);
-  assert.deepEqual(await k.events(['out.show']), []);
-  assert.deepEqual(await backstop(k), []);
-  const trace = (await k.events(['error'])).filter((e) => e.data.kind === 'unshown');
-  assert.equal(trace.length, 1);
-  assert.equal(trace[0].data.quiet, true);
-});
-
+// The second fix pass (M7): a gated question too broken to show reaches the user as its words, or as nothing but a Trace line. A card is Kokoro's to mend: show tells her why.
 test('a gated question too broken to ask reaches the user as its words, cut as a card\'s text is', async () => {
   const k = await agentKit([gated('ask', { question: `Which table? ${'x'.repeat(5000)}`, options: [] })], { koe: { type: [CHECK, sleep, sleep] } });
   k.agent.send('Book us at Nepenthe');

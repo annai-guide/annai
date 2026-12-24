@@ -1106,7 +1106,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, on a poor link an answer can come late
 - **Kind:** known limitation.
-- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. At that speed a question with a pause in it reads "she didn't answer" until she does, half a minute later; if the link dies in that time, it isn't asked again. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
+- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
 - **Why:** waiting less cuts links that are only slow; waiting more slows every dead one. annai allows for 128 kbit/s.
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
@@ -1117,6 +1117,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a wait that starts anew at each asking never ends on a dead link, which was the fault.
 - **Revisit when:** a provider always answers a start at once.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HI option (a); undo: "build the upload measuring for poor links first".
+
+### With Koe · Live, an urgent note that comes just before her answer to a typed line can go unsaid
+- **Kind:** known limitation.
+- **What the traveller sees:** they type a line, and an urgent note of Kokoro's ("Lunch at Nepenthe moved to half past one") comes in just before Koe answers. Where the note is about something already past, she says only one of the two (12 of 12 made-up runs on real Gemini 3.8 Live, 2026-12-23), and annai counts the note as said, so no card shows it either. A note about something still to come she told 32 of 32 times.
+- **Why:** her words say nothing of which input they answer; showing every urgent note on a card too would give each one twice.
+- **Revisit when:** a note that still mattered goes unsaid.
+- **Approved:** 2026-12-23, chief's decision C1168 (not the user's words), Q-HL option (a); undo: "show every urgent note on a card too".
 
 ### With Koe · Live, an older typed request can win over a newer spoken one
 - **Kind:** deferred.
@@ -2554,3 +2561,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
 - **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
 - **Revisit when:** the next version.
+
+### A card of Kokoro's can go up with nothing said about it
+- **Kind:** known limitation.
+- **What the traveller sees:** now and then her card is up with its buttons and Shiori says nothing of it. Koe puts only Kokoro's question, or stays silent, or a full phone refuses the ask, or the page closes first. If Kokoro's question has the card's own buttons and Koe stays silent, that question isn't said or shown either. On a drive nobody looks at the screen, so it can go unnoticed.
+- **Why:** the card is up already. Saying it for her needs words of annai's own for any card, and asking a third time would have Koe talk about an old card.
+- **Revisit when:** the traveller finds one.
+- **Approved:** 2026-12-23, chief's decision C1150 (not the user's words), Q-HD option (a); undo: "annai says a line of its own about each such card".
+
+### When Kokoro says something between a card and its question, the buttons can come twice
+- **Kind:** known limitation.
+- **What the traveller sees:** a card with choices, some words, then a question with the same answers. A second set of the buttons can appear under the card, and once a third set did (5 of 8 runs with a scripted Kokoro: Live 4 of 4, Gemini's chat model 1 of 4; none of 2 on Claude Sonnet 5.6). The same where they tap a choice just before a question of hers with the same answers, already written, arrives.
+- **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
+- **Revisit when:** a real Kokoro writes it, or the traveller sees it.
+- **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
