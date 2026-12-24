@@ -1730,7 +1730,7 @@ export class Halves {
       const said = typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
       if (said) await this.kokoro.remind([{ watch: '', text: capped(said, CAPS.text), answer: true }], scope, { unsaid: true, silent });
       else return this.#unshown(/* en */ "Kokoro's question wasn't shown: annai couldn't show it, and it had no words to give instead.", scope).then(() => false);
-    } else if (words) await this.kokoro.remind([{ watch: '', text: capped(words, CAPS.text), answer: true }], scope, { unsaid: true, silent, aloud: !silent });
+    } else if (words) await this.kokoro.remind([{ watch: '', text: words, answer: true }], scope, { unsaid: true, silent, aloud: !silent });
     else if (w.why === 'gated:speak') return this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope).then(() => false);
     else return false;
     return true;

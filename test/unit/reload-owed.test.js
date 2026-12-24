@@ -330,6 +330,16 @@ test("Koe · Chat, switched to: Kokoro, taken up, tells more, and Koe says that 
   assert.ok(read[0].includes('annai restarted') && !read[0].includes('already shown the user its reminder'), read[0]);
 });
 
+test("the page that lives shows a long answer whole, past a card's own 4,000 characters, so its card settles the note and it does not come back", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [{ toolCalls: [{ name: 'already_told', input: {} }] }] } });
+  const long = `A1 ${'and more. '.repeat(410)}`.trim();
+  await k.agent.channel.send('kokoro', 'Tell them A1', 'append', 'tool', undefined, undefined, long);
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [long]);
+  assert.deepEqual((await Transcript.load(k.store, k.trip)).owedReminders, []);
+});
+
 /** A live kit with a conversation a dead page left: a line of theirs, and notes of Kokoro's Koe never said. @param {any[]} notes fromKokoro's, each @param {any} [voice] */
 async function owing(notes, voice) {
   const k = await liveKit([{ said: 'x', audio: tone(0.3) }], { open: false, ...(voice ? { voice } : {}), kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [SLEEP] } }] }], server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.3) } } } });
