@@ -381,6 +381,19 @@ test('another conversation opened as annai is about to show what one owes: the c
   await k.done();
 });
 
+test('a Koe opened late on a page that lives, for a note of Kokoro\'s: her voice says it, and annai puts up no card beside it', async () => {
+  const k = await liveKit([{ said: 'x', audio: tone(0.1) }], { voice: { mode: 'off' }, server: { onText: { match: /from_kokoro/, turn: { said: RAMEN, audio: tone(0.5) } } } });
+  await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+  await k.agent.voice?.refresh();
+  await soon(async () => k.agent.koeState === 'live', 5000);
+  await k.agent.voice?.unlock();
+  await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
+  await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
+  await wait(300);
+  assert.deepEqual(await shown(k), [`out.speak ${RAMEN}`]);
+  await k.done();
+});
+
 test("what Koe's reading takes to be still owed of Kokoro's notes", () => {
   let seq = 0;
   /** @param {string} type @param {any} data @param {Record<string, string>} [texts] */

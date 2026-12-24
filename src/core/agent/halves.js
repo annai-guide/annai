@@ -281,6 +281,8 @@ export class Halves {
   constructor(c) {
     this.nonce = newNonce();
     this.clock = c.now ?? Date.now;
+    /** The log's time as this page was made: a note written before it is from a page that is gone. One written since, its own roads bring to the user (restart). */
+    this.born = this.clock();
     this.secondMs = c.secondMs ?? 1000;
     this.channel = new Channel({
       log: { koe: (ev) => this.koe.log(ev), kokoro: (ev) => this.kokoro.log(ev) },
@@ -380,7 +382,7 @@ export class Halves {
         restart: async ({ noted }) => {
           await this.kokoro.opening.catch(() => {});
           const shows = noted && this.koeState !== 'text';
-          if (shows) this.#leftUnsaid(noted.filter((w) => w.forUser), true, noted[0].scope);
+          if (shows) this.#leftUnsaid(noted.filter((w) => w.forUser && w.ts < this.born), true, noted[0].scope);
           return !shows && (Boolean(noted) || !this.kokoro.owed) && this.koeState !== 'live';
         },
         logged: (e, r) => this.#koeLogged(e, r),

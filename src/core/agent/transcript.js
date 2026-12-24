@@ -376,7 +376,7 @@ export class Transcript {
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
       // A note's place counts as a typed line's: a reply whose request didn't hold it leaves it owed.
-      if (koe && !NOT_FOR_USER.includes(d.why)) this.#noted = [...(this.noted ?? []), { kind: 'note', seq: (this.#typedAt = e.seq), scope: e.scope, why: d.why, forUser: d.why === 'gated:speak' ? texts.text : texts.forUser }];
+      if (koe && !NOT_FOR_USER.includes(d.why)) this.#noted = [...(this.noted ?? []), { kind: 'note', seq: (this.#typedAt = e.seq), ts: e.ts, scope: e.scope, why: d.why, forUser: d.why === 'gated:speak' ? texts.text : texts.forUser }];
       this.unanswered = true;
       this.waiting = 'wake';
     } else if (e.type === 'halves') {

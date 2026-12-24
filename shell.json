@@ -1,5 +1,5 @@
 {
-  "build": "a75ad51b1ef4",
+  "build": "f1881273c8fe",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
     "/src/core/agent/context.js": "2a51df3c2ff0",
-    "/src/core/agent/halves.js": "ca7e387d484b",
+    "/src/core/agent/halves.js": "93c7ca722e35",
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -55,7 +55,7 @@
     "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "01b9aa478ab8",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
-    "/src/core/agent/transcript.js": "6272445d266d",
+    "/src/core/agent/transcript.js": "aeb2195f08f1",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
