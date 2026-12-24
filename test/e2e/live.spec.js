@@ -201,7 +201,7 @@ test('a plan item Shiori changed can be put back with one tap (spec §11.5)', as
   await expect(page.getByRole('button', { name: 'Changed by Shiori · Undo' })).toHaveCount(0);
 });
 
-test('Undo takes back what Shiori changed for the last request, asked again at the tap and named as the item is after, and removes one she added, after asking (B3)', async ({ page }) => {
+test('Undo takes back all that Shiori changed for the last request and nothing they have not seen, named as the item is after, and removes one she added, after asking (B3)', async ({ page }) => {
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');
   const start = (/** @type {string} */ at) => ({ at: `2026-11-27T${at}:00Z`, tz: 'UTC' });
@@ -219,14 +219,20 @@ test('Undo takes back what Shiori changed for the last request, asked again at t
   await page.getByRole('tab').first().click();
   const mcway = page.locator('.plan-row', { hasText: 'McWay' });
   await expect(mcway).toContainText('22:00');
-  // She writes for a new request while the Itinerary stands: the tap takes that back alone, not the request before it, which the drawn chip held.
+  // She writes for a new request while the Itinerary stands: the tap shows it, and takes nothing back that they haven't seen.
   await asked();
   await hers({ '/plan/mcway.json': { title: 'McWay Cove' } });
+  await hers({ '/plan/mcway.json': { start: start('22:20') } });
   await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
-  await expect(page.locator('.toast')).toContainText("Undone: McWay Falls is back as it was before Shiori's last change.");
-  await expect(mcway).toContainText('22:00');
-  await expect(mcway).toContainText('McWay Falls');
+  await expect(mcway).toContainText('McWay Cove');
+  await expect(mcway).toContainText('22:20');
+  await expect(page.locator('.toast')).toHaveCount(0);
+  // The next tap takes back that request, both its changes, and not the one before it.
+  await mcway.getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
   await expect(mcway.getByRole('button', { name: /Undo/ })).toHaveCount(0);
+  await expect(mcway).toContainText('McWay Falls');
+  await expect(mcway).toContainText('22:00');
+  await expect(page.locator('.toast')).toContainText("Undone: McWay Falls is back as it was before Shiori's last change.");
   // Named as it is after the Undo: the place it is back at, not the one just left.
   await page.locator('.plan-row', { hasText: 'Bixby Viewpoint' }).getByRole('button', { name: 'Changed by Shiori · Undo' }).click();
   await expect(page.locator('.toast').last()).toContainText("Undone: Bixby Bridge is back as it was before Shiori's last change.");
