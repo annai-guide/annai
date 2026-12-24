@@ -2560,3 +2560,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
 - **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
 - **Revisit when:** the next version.
+
+### A card of Kokoro's can go up with nothing said about it
+- **Kind:** known limitation.
+- **What the traveller sees:** now and then her card is up with its buttons and Shiori says nothing of it. Koe puts only Kokoro's question, or stays silent, or a full phone refuses the ask, or the page closes first. If Kokoro's question has the card's own buttons and Koe stays silent, that question isn't said or shown either. On a drive nobody looks at the screen, so it can go unnoticed.
+- **Why:** the card is up already. Saying it for her needs words of annai's own for any card, and asking a third time would have Koe talk about an old card.
+- **Revisit when:** the traveller finds one.
+- **Approved:** 2026-12-23, chief's decision C1150 (not the user's words), Q-HD option (a); undo: "annai says a line of its own about each such card".
+
+### When Kokoro says something between a card and its question, the buttons can come twice
+- **Kind:** known limitation.
+- **What the traveller sees:** a card with choices, some words, then a question with the same answers. A second set of the buttons can appear under the card, once a third (5 of 8 runs with a scripted Kokoro: Live 4 of 4, Gemini's chat model 1 of 4).
+- **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
+- **Revisit when:** a real Kokoro writes it, or the traveller sees it.
+- **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
