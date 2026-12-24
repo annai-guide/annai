@@ -4150,7 +4150,7 @@ export class Agent {
 
   /**
    * Her words begin (a speak's, her question's): the microphone closes, a tap's still opening too, and none opens by itself until they end (half-duplex,
-   * spec §10.4: #openEarNow). @param {string} reply the reply they are part of (Speaker.begin)
+   * spec §10.4: #openEar). @param {string} reply the reply they are part of (Speaker.begin)
    */
   #begin(reply) {
     const u = /** @type {import('../voice/voice.js').Voice} */ (this.voice).speaker.begin({ reply });
@@ -4388,9 +4388,12 @@ export class Agent {
    * @param {object} [tap] a tap's own (#tapping): the Stop lets it go, and it opens nothing then
    * @returns {Promise<string | null>} null when listening; otherwise why not
    */
-  #openEar(owner, end, tap) {
+  async #openEar(owner, end, tap) {
     const scope = this.scope;
     const stops = this.#stops; // read as the open is asked: a Stop while it waits its turn or reads how to listen lets it go, whoever asked
+    // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
+    // stopped them, and waits for nothing.
+    if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
     const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops));
     this.#earLock = run.catch(() => {});
     return run;
@@ -4418,9 +4421,6 @@ export class Agent {
     const moved = () => owner !== 'tap' && (this.#opens || scope !== (this.#target ?? ME));
     if (moved()) return /* en */ 'another conversation is opening.';
     const how = await voice.howToListen(this.#half.role);
-    // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
-    // stopped them.
-    if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
     if (!voice.on) return /* en */ 'voice mode is off.';
     if (moved()) return /* en */ 'another conversation is opening.';
     if (gone()) return /* en */ 'Listening stopped.';

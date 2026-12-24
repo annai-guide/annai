@@ -2586,7 +2586,7 @@ function gateHow(k) {
   return g;
 }
 
-// Half-duplex (spec §10.4): no microphone opens while her streamed words play, whoever asked for it (#openEarNow); it opens as they end. In these her reply has its wait before its speak,
+// Half-duplex (spec §10.4): no microphone opens while her streamed words play, whoever asked for it (#openEar); it opens as they end. In these her reply has its wait before its speak,
 // so her words play (30 s here) while the wait's call runs.
 const waitFirst = (/** @type {number} */ seconds) => ({ stream: true, toolCalls: [{ name: 'wait', input: { seconds } }, { name: 'speak', input: { text: 'Where to?' } }] });
 /** Whether she was speaking at each opening of the microphone, in order. @param {any} k @returns {boolean[]} */
@@ -2660,10 +2660,11 @@ test('a tap whose microphone still reads how to listen as her words begin: it is
   assert.deepEqual(over, [false], 'her listening opened it, once they had ended');
 });
 
-test("her words that never end (a voice stuck) before her wait's microphone: none opens over them, and a tap stops them and listens at once (spec §10.4)", async (t) => {
+// A phone's player can hang as it starts (a play() that never settles), so its stop is never told: the tap's microphone waits for no such word.
+test("her words that never end, not even when stopped (a voice stuck), before her wait's microphone: none opens over them, and a tap listens at once (spec §10.4)", async (t) => {
   useClock(t);
-  const k = await agentKit([[waitFirst(5), sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 100_000_000 } });
-  const over = overHer(k);
+  const k = await agentKit([[waitFirst(5), sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  k.platform.player.play = () => new Promise(() => {});
   k.agent.send('Plan the day');
   const t0 = await waitsUnderWords(k);
   await atS(k, t0, 600);
@@ -2671,8 +2672,27 @@ test("her words that never end (a voice stuck) before her wait's microphone: non
   const t1 = Date.now();
   assert.equal(k.agent.tap(), 'cut');
   await atS(k, t1, 1);
+  assert.equal(dockAndMic(k), 'listening[Thinking…] mic=open', 'her turn still waits on that voice: the Stop ends it');
+  await atS(k, t1, 9);
+  assert.deepEqual(mics(k), ['mic open', 'mic close'], "the tap's 8 s, and no other microphone");
+});
+
+test("a tap on annai's own words as her speak's line is being written: her speak isn't said, and the tap's microphone stays open (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Where to?' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 3000 } });
+  let holding = false;
+  const door = holdAtDoor(k, (_stores, mode) => holding && mode === 'readwrite');
+  k.agent.on('event', (e) => { if (e.type === 'tool.call') holding = true; }); // her speak's own line, next, waits at the door
+  k.voice.say('Tea at the pier, 15:30.');
+  k.agent.send('Plan the day');
+  await until(() => holding, 20_000);
+  assert.equal(k.agent.tap(), 'cut');
+  const t0 = await opened(k);
+  holding = false;
+  door.open();
+  await atS(k, t0, 5);
+  assert.deepEqual([plays(k), mics(k)], [['Tea at the pier, 15:30.'], ['mic open']]);
   assert.equal(dockAndMic(k), 'listening mic=open');
-  assert.deepEqual(over, [false]);
 });
 
 for (const how of ['the Stop', 'another conversation opens']) {
