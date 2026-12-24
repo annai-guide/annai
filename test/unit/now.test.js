@@ -188,7 +188,7 @@ test("a ride of more than a day from its start to its end isn't under way on the
   assert.deepEqual(over.strip('09:00', near, '2026-11-28'), ['Old Lighthouse']);
 });
 
-test("a prepared day's strip from aboard: what waits for the ride is with the rest, listed with no distance, not among the stops ahead", () => {
+test("a prepared day's strip from aboard: the airport they left is behind, not first below You, and what waits for the ride is listed with no distance, not among the stops ahead", () => {
   const piece = { path: '/plan/tour.json', item: { ...THERE[0].item, piece: 'The light was lit in 1889.' } };
   const { rows, rides } = road([FLY, piece, THERE[1]]);
   const numbered = [...stopNumbers(planDays(rows, {}).days[0].rows).keys()];
@@ -197,7 +197,7 @@ test("a prepared day's strip from aboard: what waits for the ride is with the re
     return [ids(x.behind), x.ahead.map((s) => s.row.item.id), ids(x.other)];
   };
   assert.deepEqual(strip('09:30'), [[], ['fly', 'tour', 'walk'], []]);
-  assert.deepEqual(strip('12:20'), [[], [], ['fly', 'tour', 'walk']]);
+  assert.deepEqual(strip('12:20'), [['fly'], [], ['tour', 'walk']]);
   assert.deepEqual(strip('13:01'), [['fly'], ['tour', 'walk'], []]);
 });
 
@@ -442,7 +442,7 @@ test("a prepared day's strip: rows that are over are behind, the rows the road k
   assert.deepEqual([ids(lost.behind), lost.ahead.map((s) => s.row.item.id), ids(lost.other)], [[], ['gull', 'diner', 'hotel'], ['park']]);
 });
 
-test("a prepared day's strip: a flight, train or ride under way is not behind: a booking's start row, and a red-eye's, wait with the rest until it lands (plan ahead, §7.3)", () => {
+test("a prepared day's strip: a flight, train or ride is behind from its departure, under way too: a booking's start row, and a red-eye's (plan ahead, §7.3)", () => {
   const airport = { name: 'Test Airport', ...off(BIXBY, 0, -3000) };
   const rows = planRows([
     { path: '/plan/coffee.json', item: { id: 'coffee', title: 'Coffee at the airport', fixed: false, start: { at: iso('05:15'), tz: LA }, place: { name: 'Airport Cafe', ...off(BIXBY, 0, -3100) }, piece: 'The cafe opens early.' } },
@@ -458,12 +458,9 @@ test("a prepared day's strip: a flight, train or ride under way is not behind: a
     const x = dayStrip(rows, numbered, BIXBY, when, 'moving-fast');
     return { behind: x.behind.map((r) => r.item.title), ahead: x.ahead.map((s) => s.row.item.title), other: x.other.map((r) => r.item.title) };
   };
-  // Before it leaves, the flight is ahead; under way, it is with the rest, not behind, 45 minutes and three hours after its departure; landed, it is behind.
+  // Before it leaves, the flight is ahead; from its departure on it is behind: at that minute, under way, and landed.
   assert.deepEqual(strip(at('05:30')), { behind: [], ahead: ['Coffee at the airport', 'Morning flight', 'Night train'], other: [] });
-  assert.deepEqual(strip(at('06:45')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });
-  assert.deepEqual(strip(at('09:00')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });
-  assert.deepEqual(strip(at('09:31')), { behind: ['Coffee at the airport', 'Morning flight'], ahead: ['Night train'], other: [] });
-  // A red-eye (a plan item over two days): under way from its departure until its arrival the next morning.
-  assert.deepEqual(strip(at('23:30')), { behind: ['Coffee at the airport', 'Morning flight'], ahead: [], other: ['Night train'] });
-  assert.deepEqual(strip(at('06:01', '2026-11-28')), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
+  for (const when of ['06:00', '06:45', '09:31']) assert.deepEqual(strip(at(when)), { behind: ['Coffee at the airport', 'Morning flight'], ahead: ['Night train'], other: [] }, when);
+  // A red-eye (a plan item over two days): behind from its departure, that evening and the next morning.
+  for (const when of [at('23:30'), at('06:01', '2026-11-28')]) assert.deepEqual(strip(when), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
 });

@@ -122,6 +122,8 @@ test("Driving aboard a train: what comes after it is listed with no car time, on
   await expect(strip).toHaveClass(/\bprepared\b/);
   await expect(strip.locator('li.you')).toHaveText('You');
   await expect(strip.locator('li', { hasText: 'Old Lighthouse' })).toHaveCount(1);
+  // The station they left is behind them, above You, not the first stop below it.
+  await expect(strip.locator('li')).toHaveText([/Test Station/, /^You/, /Old Lighthouse/]);
   await expect(strip).not.toContainText('≈');
   // Arrived: the strip and its directions, from where they are.
   await writeRecords(page, trip, { write: train('2030-11-27T11:55:00Z') });

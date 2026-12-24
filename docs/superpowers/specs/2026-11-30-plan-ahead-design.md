@@ -499,10 +499,11 @@ on the link.
 - **The strip on a prepared day** (Q-BF 1: chief's decision C339, 2026-11-30, the recommended form): the whole day's
   numbered list, the Itinerary's today tab's rows with a place and their numbers from `stopNumbers`, each stop's piece's first sentence
   under it (`brief`, as in §7.1; the whole piece is in the details). Which row is where is now.js's one answer (`dayStrip`): **behind** is the rows that are over (`isOver`, §3: by the planned time, or once a
-  spot's circle fired), shown with their number, name and time, quieter; **ahead** the stops the strip keeps (`routeStrip` with no limit and the
-  passed set: a place within a day's drive, a flight, train or ride not yet left), soonest first, with their distance and time as today
-  ("≈ 4 km · about 4 min", drive.js:84); and a numbered row that is neither (a stop farther than a day's drive, an all-day item with a place, a
-  ride under way and what comes after it) comes after the rows ahead with its time and no distance. Rows with the same start time come in the Itinerary's order, by title
+  spot's circle fired) and a flight, train or ride from its departure (it has left, under way or landed), shown with their number, name and time,
+  quieter; **ahead** the stops the strip keeps (`routeStrip` with no limit and the passed set: a place within a day's drive, a flight, train or ride
+  not yet left), soonest first, with their distance and time as today ("≈ 4 km · about 4 min", drive.js:84); and a numbered row that is neither (a
+  stop farther than a day's drive, an all-day item with a place, what comes after a ride under way) comes after the rows ahead with its time and no
+  distance. Rows with the same start time come in the Itinerary's order, by title
   (`upcoming` breaks the tie as `planDays` does), so the strip, Directions and the numbers agree. The "You" row (drive.js:81) sits before the
   first stop ahead, and the strip opens scrolled to it. The strip's box keeps
   about three stops' height and scrolls within itself, so the maps card and the big quick-ask buttons stay on the first screen (today's
@@ -825,7 +826,7 @@ instructions are English; her words come in the user's language: docs/lessons.md
 - **schema.test.js:** `piece` must be a string with a non-space; a `null` patch removes it.
 - **now.test.js:** a spot is over as any item is (its end, or half an hour after its start), or at once when in the passed set; `isOver`
   (false for a row with no moment, a piece or not); `upcoming`'s title tie-break; `dayStrip`'s three groups (a row of another day left out,
-  a flight, train or ride under way kept out of behind until it lands); `nextStop` skips spots past three of them.
+  a flight, train or ride behind from its departure); `nextStop` skips spots past three of them.
 - **pack-plan.test.js:** spots are no pack stops; a day's parts are the same with and without its spots.
 - **ics.test.js:** spots are left out and not counted as items with no time.
 - **after-journey.test.js:** a spot whose `near` fired is visited.

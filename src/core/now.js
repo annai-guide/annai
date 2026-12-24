@@ -39,6 +39,9 @@ const timed = (r) => r.at !== null && r.item.kind !== 'all-day';
  */
 export const isOver = (r, now, { passed } = {}) => timed(r) && over(r, { passed }) < now;
 
+/** Whether a flight, a train or a ride (carries) has left: its place is where it leaves from, so it is no stop ahead. @param {PlanRow} r @param {number} now */
+const left = (r, now) => r.at !== null && r.at <= now && carries(r);
+
 /**
  * The plan's next items: those not over yet, soonest first (the same time: by title, as the Itinerary orders them, so its numbers, the strip and
  * Directions agree); all-day and untimed items aren't "next". @param {PlanRow[]} rows @param {number} now
@@ -65,8 +68,7 @@ export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides
   // second flight alone, its airport is no drive from aboard the first).
   const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at) && (x.end ?? x.at) - x.at <= RIDE_MAX_MS), { at, flight: false }) ?? now) > now;
   const reach = (/** @type {PlanRow} */ r) => !here || meters(here, r.item.place) / 1000 <= LEG_MAX_KM;
-  const left = (/** @type {PlanRow} */ r) => r.at !== null && r.at <= now && carries(r);
-  return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r)), now, limit, { passed }).map((row) => {
+  return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r, now)), now, limit, { passed }).map((row) => {
     const p = row.item.place;
     const km = here && !aboard(row.at ?? 0) ? meters(here, p) / 1000 : null;
     return { row, name: String(p.name ?? row.item.title), place: { lat: p.lat, lng: p.lng }, km, minutes: km === null ? null : travelMinutes(km, modeFor(km, activity)) };
@@ -83,30 +85,16 @@ export function nextStop(rows, here, now, activity, o) {
 }
 
 /**
- * When the ride a row starts lands: a flight, train or ride with no end of its own (a set's start row, or a booking's; `over` reads its start and half an
- * hour). Its end row's moment, else its booking's end; null for any other row.
- * @param {PlanRow[]} rows every row of the trip @param {PlanRow} r
- */
-function lands(rows, r) {
-  if (!carries(r) || r.item.end || r.at === null) return null;
-  const end = rows.find((x) => x.set?.part === 'end' && x.at !== null && (x.path === r.path || (r.bookingPath !== null && x.bookingPath === r.bookingPath)))?.at;
-  const b = r.booking?.end;
-  const at = end ?? instantAt(b?.at, [b?.tz, r.item.start?.tz].find(validZone) ?? 'UTC');
-  return Number.isFinite(at) && at > r.at ? at : null;
-}
-
-/**
  * A prepared day's strip (plan ahead, §7.3; Q-BF 1's recommended form): the day's numbered rows (stopNumbers' keys, in the Itinerary's order) as the
- * road reads them. `behind`: the rows that are over (isOver), but not a ride still under way; `ahead`: the stops the strip keeps (routeStrip's rules),
- * soonest first, each with how far it is; `other`: the rest, in the day's order with no distance (a stop farther than a day's drive, an all-day item,
- * a ride under way until it lands, what waits for it). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
- * @param {string} activity @param {Seen} [o]
+ * road reads them. `behind`: the rows that are over (isOver), and a flight, train or ride that has left; `ahead`: the stops the strip keeps
+ * (routeStrip's rules), soonest first, each with how far it is; `other`: the rest, in the day's order with no distance (a stop farther than a day's
+ * drive, an all-day item, what waits for a ride). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here
+ * @param {number} now @param {string} activity @param {Seen} [o]
  */
 export function dayStrip(rows, numbered, here, now, activity, o) {
   const ahead = routeStrip(rows, here, now, activity, Infinity, o).filter((s) => numbered.includes(s.row) && (!here || s.km !== null));
   const kept = new Set(ahead.map((s) => s.row));
-  const underway = (/** @type {PlanRow} */ r) => (lands(rows, r) ?? -Infinity) >= now;
-  const behind = numbered.filter((r) => isOver(r, now, o) && !underway(r));
+  const behind = numbered.filter((r) => isOver(r, now, o) || left(r, now));
   return { behind, ahead, other: numbered.filter((r) => !kept.has(r) && !behind.includes(r)) };
 }
 
