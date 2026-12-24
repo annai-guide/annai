@@ -2612,6 +2612,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
 
+### On a small model, Shiori can say they are still at a meal they left early
+- **Kind:** known limitation.
+- **What the traveller sees:** they leave lunch early, drive on and ask what's next: she first says they are at lunch ("You're at lunch until 13:30"), then names the right next stop. Seen with Gemini 3.5 Flash-Lite (6 of 8 made-up runs, 2026-12-24); Claude Sonnet 5.6 doesn't (0 of 4: "Lunch at Harbour Grill is still on the plan until 13:30, if you haven't eaten").
+- **Why:** her list says what is planned for now, not what they did; three headings were tried. annai can't tell in a line that they left: "moving fast" is also true aboard a boat or a train tour, and a rule for "left" would be a state of its own in live mode.
+- **Revisit when:** it happens on a real trip.
+- **Approved:** 2026-12-24, chief's decision C1220 (not the user's words), Q-IE option (a); undo: "build a rule that notices when they have left".
+
 ### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
 - **Kind:** deferred.
 - **What the traveller sees:** they type a question, and Koe's voice doesn't begin within 8 seconds: annai's own voice is still speaking, or the session has yet to connect on a slow link. Kokoro then starts without her answer and can give it a second time, as a card (on the stand-in; not seen in a test talk).
