@@ -326,14 +326,9 @@ function refuseHeld(cfg, providerId, abilityId, providerModelId) {
   }
 }
 
-/** The language a voice's name says, as makers write it: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja. */
+/** The language a voice's name says: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja. */
 const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_))|(?<=-)[a-z]{2}$/;
-
-/**
- * A listed voice model's tunables, its voice the first of its `voices` (the best to start with first) in a language of the traveller's (readingOrder: hers, theirs,
- * English), by the rule the phone's own voices are chosen by; the list's own `voice` where no name says one of them.
- * @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables
- */
+/** A listed voice's tunables, its voice the first in a language of the traveller's (readingOrder), by the rule for the phone's own voices; else the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
 async function inTheirLanguage({ ws, locale }, tunables) {
   const voices = [].concat(tunables.voices ?? []).map((v) => ({ id: String(v), name: '', lang: VOICE_LANG.exec(v)?.[0] ?? '', local: true, default: false }));
   const voice = readingOrder(await readAppSettings(ws), locale).map((l) => browserVoiceFor(voices, { lang: l.locale })).find(Boolean);
@@ -341,8 +336,8 @@ async function inTheirLanguage({ ws, locale }, tunables) {
 }
 
 /**
- * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer, a voice's in the traveller's language (inTheirLanguage).
- * It takes the first free name (named), in takingNames (config.js); refused by refuseHeld.
+ * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer. It takes the first free name (named),
+ * in takingNames (config.js); refused by refuseHeld.
  * @param {{ ws: Workspace, locale?: string }} c @param {string} providerId @param {string} abilityId
  * @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
  */

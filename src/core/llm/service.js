@@ -35,7 +35,7 @@ import { thrownWords } from '../errors.js';
  *   page, if they can't, said for a missing protocol (spec §5.3); probe: whether a server answers at an address at all, asked
  *   in no-cors mode, which a browser lets through to any server, to tell "blocks web apps" from "down" (spec §9.8);
  *   openSocket: makes a live session's WebSocket (tests); uploads: the photo uploads' record (tests hand in theirs, to ask it what is off; it answers
- *   for this service's providers going); locale: the phone's language, for a listed voice's start where the user chose no languages
+ *   for this service's providers going); locale: the phone's language
  */
 export function createLlm({
   store, ws, plugins, fetch: get = (url, init) => fetch(url, init), base = '', ready = Promise.resolve(), pluginsCanLoad = () => Promise.resolve(),

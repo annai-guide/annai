@@ -208,10 +208,10 @@ async function buildArchive(store, opts) {
   /** @type {Set<string>} */ const historic = new Set();
   /** @type {string[]} */ const skipped = [];
   /** @type {Map<string, number>} */ const seqs = new Map();
-  /** Each file listed, by its content and by its name here. @type {Set<string>} */ const seen = new Set();
+  /** Each file listed: its hash, and its name here. @type {Set<string>} */ const seen = new Set();
 
-  // Each scope is one moment of its own. A file moved meanwhile, from one not listed yet to one already listed, is in neither's part, so a Backup of everything goes
-  // round once more: a scope with a part gives the files that are in none, one begun since its whole part. Never a third round, so a busy phone's Backup ends.
+  // A file moved from a scope not listed yet to one already listed is in neither's part, so a Backup of everything goes round once more: a scope with a
+  // part gives its files that are in none, one begun since its whole part. Never a third round: a busy phone's Backup ends.
   for (const round of opts.kind === 'everything' ? [scopes, null] : [scopes]) for (const scope of round ?? await listed()) {
     const dir = dirFor(scope.id);
     const late = manifest.scopes.some((s) => s.dir === dir);

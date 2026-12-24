@@ -100,7 +100,7 @@ const WARM = /^(?:sulafat|marin|af_heart)$|neutral/i;
 const voicesOf = (m) => (Array.isArray(m.supported_voices) ? m.supported_voices.filter((/** @type {any} */ v) => typeof v === 'string' && v) : []);
 /**
  * A speech list. Only OpenRouter's entries carry supported_voices (null for Fish Audio's, which takes any voice of its library): from
- * those, each model's own voices, the warm ones first, its voice (the first; annai prefers one in the traveller's language) and, for a vendor its docs say ignores instructions,
+ * those, each model's own voices, the warm ones first, its voice (the first) and, for a vendor its docs say ignores instructions,
  * `styled: false`. An entry that lists none takes those of its base, as OpenRouter writes a variant: the id after the last ":" of its slug
  * is a variant of the id before it ("heygen/heygen-voice-1-turbo:free" plays with the voices of "heygen/heygen-voice-1-turbo", which the
  * answers of 2026-11-20 showed), when the same list has that id with voices. Any other server's list is read as it is.
