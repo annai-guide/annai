@@ -282,7 +282,7 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
       if (typeof tc.function?.arguments === 'string') cur.args += tc.function.arguments;
       if (isObject(tc.extra_content)) cur.extra = tc.extra_content;
       calls.set(i, cur);
-      yield { type: 'tool_input', id: cur.id, name: cur.name, partial: cur.args };
+      yield { type: 'tool_input', id: cur.id || `call_${i}`, name: cur.name, partial: cur.args }; // a server with no ids: the call's own, below
     }
     for (const a of [...(d.annotations ?? []), ...(choice?.message?.annotations ?? [])]) {
       const c = a?.url_citation;

@@ -414,6 +414,23 @@ test('read: tool calls streamed with no index (Gemini) are told apart by their i
   ]);
 });
 
+// A server that gives its calls no id: the pieces of a call carry the id the call gets, or her words, begun under '', are never ended (the dock says Speaking until a tap).
+test('read: a call with no id has one id from its first streamed piece to the call itself, two calls two ids', async () => {
+  const chunk = (/** @type {any} */ tc) => `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [tc] }, index: 0 }] })}`;
+  const text = [
+    chunk({ index: 0, type: 'function', function: { name: 'speak', arguments: '{"text":"Where ' } }),
+    chunk({ index: 0, function: { arguments: 'to?"}' } }),
+    chunk({ index: 1, type: 'function', function: { name: 'sleep', arguments: '{}' } }),
+    `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }] })}`,
+    'data: [DONE]', '',
+  ].join('\n\n');
+  const got = (await read(text)).filter((e) => e.type === 'tool_input' || e.type === 'tool_call').map((e) => [e.type, e.id, e.name]);
+  assert.deepEqual(got, [
+    ['tool_input', 'call_0', 'speak'], ['tool_input', 'call_0', 'speak'], ['tool_input', 'call_1', 'sleep'],
+    ['tool_call', 'call_0', 'speak'], ['tool_call', 'call_1', 'sleep'],
+  ]);
+});
+
 test("classify: Gemini's RESOURCE_EXHAUSTED (its free tier's limit a minute, in an error list) is too many requests, not an account out of credit", () => {
   const body = JSON.stringify([{ error: { code: 429, message: 'You exceeded your current quota, please check your plan and billing details.', status: 'RESOURCE_EXHAUSTED',
     details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '23s' }] } }]);

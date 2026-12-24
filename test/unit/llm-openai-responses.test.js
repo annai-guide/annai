@@ -249,6 +249,24 @@ test('read: a tool call whose arguments arrive in pieces', async () => {
   assert.deepEqual(events.at(-1), { type: 'stop', reason: 'tool' });
 });
 
+// A server that gives its calls no call_id: the pieces of a call and the call itself carry one id, streamed or whole.
+test('read: a call with no call_id has one id from its first piece to the call itself, as it streams and in a whole reply', async () => {
+  const item = { type: 'function_call', name: 'speak', arguments: '' };
+  const done = { ...item, arguments: '{"text":"Where to?"}' };
+  const events = [
+    { type: 'response.output_item.added', output_index: 1, item },
+    { type: 'response.function_call_arguments.delta', output_index: 1, delta: done.arguments },
+    { type: 'response.output_item.done', output_index: 1, item: done },
+    { type: 'response.completed', response: { status: 'completed', output: [done] } },
+  ].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const ids = (/** @type {any[]} */ got) => got.filter((e) => e.type === 'tool_input' || e.type === 'tool_call').map((e) => [e.type, e.id]);
+  assert.deepEqual(ids(await read(events)), [['tool_input', 'call_1'], ['tool_input', 'call_1'], ['tool_call', 'call_1']]);
+  const body = JSON.stringify({ status: 'completed', output: [{ type: 'reasoning', summary: [] }, done] });
+  const got = [];
+  for await (const e of type.read(new Response(body, { headers: { 'content-type': 'application/json' } }), spec())) got.push(e);
+  assert.deepEqual(ids(got), [['tool_input', 'call_1'], ['tool_call', 'call_1']]);
+});
+
 test('read: a few words, then two tool calls, each with its own arguments', async () => {
   const events = await read(await fixture('two-tools.sse'));
   assert.deepEqual(events.filter((e) => e.type === 'text'), [{ type: 'text', text: 'Checking both.' }]);
