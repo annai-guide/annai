@@ -27,8 +27,8 @@ export const textsIn = (k) => k.server.received().flatMap((/** @type {any} */ m)
   : m.type === 'conversation.item.create' ? (m.item?.content ?? []).filter((/** @type {any} */ p) => p.text).map((/** @type {any} */ p) => p.text) : []));
 /** Kokoro's notes that went in. @param {any} k */
 export const notesIn = (k) => textsIn(k).filter((t) => t.includes('<from_kokoro'));
-/** annai's own lines that went in (the ask once more, a reminder, the ask again). @param {any} k */
-export const asks = (k) => textsIn(k).filter((t) => /^\[annai\] /.test(t));
+/** annai's own lines that went in (the ask once more, a reminder, the ask again), not the sentence before a line of theirs. @param {any} k */
+export const asks = (k) => textsIn(k).filter((t) => /^\[annai\] /.test(t) && !t.includes('\n[typed] '));
 /** The live-silent lines, their words. @param {any} k @returns {Promise<string[]>} */
 export const silences = async (k) => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').map((/** @type {any} */ e) => String(e.data.message));
 /** annai's ask once more for a note. @param {any} k */

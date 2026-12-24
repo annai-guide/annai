@@ -35,6 +35,10 @@ test("a live Koe has no watch_set: told the time once as its session opens, it p
   const live = (await k.agent.koe.liveTools()).map((t) => t.name);
   assert.ok(!live.includes('watch_set'), live.join());
   for (const n of ['watch_list', 'watch_cancel', 'tell_kokoro']) assert.ok(live.includes(n), n);
+  // An answer to a session's call is words alone: its read says so, where a chat Koe's promises a photo and a PDF.
+  const read = /** @type {(tools: any[]) => string} */ ((tools) => tools.find((t) => t.name === 'read').description);
+  assert.ok(read(await k.agent.koe.liveTools()).endsWith(' Photos and PDFs give you words only here: ask Kokoro about them.'));
+  assert.ok(!read(k.sent['model-koe'][0].tools).includes('words only here'));
 });
 
 test('a tool switched off is off for both halves; a helper (task) is never offered the tell tools', async () => {
@@ -126,6 +130,16 @@ test('a photo reaches Koe only when its model takes photos; otherwise a stub, an
     assert.ok(at >= 0, JSON.stringify(kokoro));
     assert.deepEqual(kokoro.slice(at, at + 3), ['[the user sent a photo]', words, 'image'], 'Kokoro is told its path and sizes before it sees it, as Koe is');
   }
+});
+
+test("a chat Koe that reads a photo of the trip's sees it (a live one doesn't: live-koe.test.js)", async () => {
+  const k = await agentKit([[sleep]], { koe: { type: [{ toolCalls: [{ name: 'read', input: { path: '/trip/files/p.webp' } }] }, sleep], input: ['text', 'image'] } });
+  await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+  k.agent.send('What does the sign say?');
+  await idleAtOnce(k);
+  const read = (await k.events(['tool.result'])).find((e) => e.data.name === 'read' && e.data.half === 'koe');
+  assert.deepEqual([read.data.content, read.data.images.length], ['The photo /trip/files/p.webp, 4032×3024, sent as 2000×1500.', 1]);
+  assert.ok(JSON.stringify(k.sent['model-koe'][1].messages).includes('"type":"image"'));
 });
 
 // The fix pass (S4): Koe answers at once, so it never waits on a PDF being told; Kokoro reads it.

@@ -1063,11 +1063,26 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** on main too, before the change to the microphone's end. Half-duplex is kept at three points, the microphone closing as her streamed words begin, when her speak's call runs, and as her question is said; a listening that opens between them has no check on whether she is speaking, and the check is a change to how every listening opens, more than a fix to a microphone's end.
 - **Revisit when:** the next version: a listening opens no microphone while her words play, and opens it when they end.
 
-### With Koe · Live, a typed line while Kokoro still looks can make Koe ask Kokoro again, or get no reply
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, type "What did you find?": Koe can ask Kokoro the same again, and when she asks it urgently (4 times in the real runs of 2026-12-21 without the sentence below) that cuts Kokoro's running lookup and starts it over, so they wait longer. And where annai dropped a note Koe made up (design §10.8), an unrelated line, typed or spoken, may never be answered (a spoken one by reading, never seen, and the sentence planned below reaches typed lines only): Kokoro's real note goes in and takes its place in the wait.
-- **Why:** annai says nothing to Koe about the running lookup as their line goes in. The plan: a sentence before a typed line while Kokoro's lookup runs or its note still waits to go in (over a lookup of her own a line waits), `[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.` Measured on real Gemini 3.8 Live, 2026-12-21: in 161 runs with it she made up no result and never asked Kokoro the same again. A spoken line can't carry it.
-- **Revisit when:** the next version.
+### With Koe · Live, a line said while Kokoro still looks can make Koe ask Kokoro again, or get no reply
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, say "What did you find?": Koe may ask Kokoro the same again, and urgently, which starts the running lookup over, so they wait longer. And where Koe answers what they said with a note of Kokoro's that she made up, annai doesn't say it (design §10.8), and what they said may go unanswered: Kokoro's real note goes in and is waited for in its place. Neither was seen with a spoken line; the first came 4 times with a typed one in the real runs of 2026-12-21.
+- **Why:** a line they type or send goes in behind annai's sentence that the lookup still runs (design §10.8, Tools), and with it neither came in 161 real runs. What they say goes in as sound, which carries no words of annai's.
+- **Revisit when:** it is seen with a spoken line.
+- **Approved:** 2026-12-23, chief's decision C1177 (not the user's words), Q-HU option (a); undo: "look at it in the next version all the same".
+
+### With Koe · Live, an answer more than 8 seconds late leaves "she didn't answer" on the question
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe's answer is said and shown, but the question above it keeps the mark "heard · she didn't answer". Seen in 5 of 3,638 answers of the test talks, 8.7 to 17.6 seconds after she had heard the question, on links that weren't slow. (The two causes on a slow link are mended, 2026-12-23: her 8 seconds run from when she has heard the words, and a question with a pause in it is waited for whole.)
+- **Why:** taking a mark back needs a second record in the log, for one answer in 700, and nothing is lost.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1176 (not the user's words), Q-HT option (a); undo: "take the mark back when her answer comes".
+
+### With Koe · Live, an answer can be said twice when she marks a note as told right after it
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe gives a whole answer, and then says it once more. Never seen by itself: only where a test told her to mark a note as told (`already_told`) right after her answer, in 3 of 13 such talks on real Gemini 3.8 Live (2026-12-23).
+- **Why:** annai then tells her that there is no new note and to say the answer now, which is what mends "Just a moment." and nothing more (15 of 15 answered). A softer sentence never repeated an answer and left 4 of 6 of those questions without one.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1188 (not the user's words), Q-HX option (a); undo: "she must not say an answer twice".
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
@@ -1113,7 +1128,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, on a poor link an answer can come late
 - **Kind:** known limitation.
-- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. At that speed a question with a pause in it reads "she didn't answer" until she does, half a minute later; if the link dies in that time, it isn't asked again. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
+- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
 - **Why:** waiting less cuts links that are only slow; waiting more slows every dead one. annai allows for 128 kbit/s.
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
@@ -1124,12 +1139,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a wait that starts anew at each asking never ends on a dead link, which was the fault.
 - **Revisit when:** a provider always answers a start at once.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HI option (a); undo: "build the upload measuring for poor links first".
-
-### With Koe · Live, a question taken as let go keeps its mark after she answers it
-- **Kind:** deferred.
-- **What the traveller sees:** on a very slow link (about 70 kbit/s) a question with a pause in it is marked "heard · she didn't answer" about 8 seconds after they stop, and the mark stays when she answers it half a minute later (5 of 8 such runs on real Gemini 3.8 Live, 2026-12-23; she answered in all).
-- **Why:** a turn with nothing back for 8 seconds is taken as one she lets go, and nothing takes that back when her answer comes after all.
-- **Revisit when:** the next change to the live voice.
 
 ### With Koe · Live, an urgent note that comes just before her answer to a typed line can go unsaid
 - **Kind:** known limitation.
@@ -1144,16 +1153,16 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already and acts on it, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
 - **Revisit when:** the next version, with the row on a question looked up by both halves (docs/progress.md): the mend belongs in what Kokoro is told of a line she has already read.
 
-### With Koe · Live, "Just a moment." can be all that a question asked again gets
+### With Koe · Live, a question she has looked something up for can end without its answer
 - **Kind:** deferred.
-- **What the traveller sees:** they ask something again, Koe says "Just a moment.", and nothing more comes, or half an answer after a lookup (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
-- **Why:** she says that word and then calls `already_told`. Before any word of hers annai answers such a call at once and she goes on; after one it takes the call for a note's, and her word for the answer.
+- **What the traveller sees:** they ask something Koe looks up; she says "It's a quick trip..." as she looks, and nothing more comes (seen once on real Gemini 3.8 Live, 2026-12-23). They ask once more.
+- **Why:** once the lookup is answered she calls `already_told` and says nothing. Where she calls it for their words, annai tells her there is no new note and to say the answer now (design §10.8); after a lookup it takes the call for a note's, because her whole answer can stand before it (3 of the 6 such calls in the runs kept to that day) and would be said twice.
 - **Revisit when:** the next change to the live voice.
 
 ### With Koe · Live, a lookup still running as annai goes away, or as the link drops, answers no session
 - **Kind:** known limitation.
 - **What the traveller sees:** they ask for a lookup aloud and lock the phone (or leave annai) while it runs, or before Koe speaks after it: once they are back nothing tells its answer, and they ask again. A typed line has the page's card. After a dropped link that comes back, their question goes in again, and Koe looks again.
-- **Why:** the next session is fresh and never saw her call (no session is picked up again; a Gemini resumed with something of hers still going no longer heard the traveller: real Gemini 3.8 Live, 2026-12-22, 0 of 6 questions answered). Her lookups are reads on the phone, and she speaks about 0.5 to 1 s after one. Timed in Chromium slowed six times, with a heavy made-up trip (2026-12-22): most take 0.1 to 0.8 s; a recall over four months of talk 0.8 s, 1.0 at worst; the first read of a photo 2.3 s; a nearby or guide lookup before the offline pack is in memory 0.9 to 1.7 s; several at once take the sum of theirs. A phone slower on every core takes longer, for a photo most of all; an iPhone was not measured. Keeping an answer for the next session was built, and taken out: it was a state with rules at every close, for a window this short.
+- **Why:** the next session is fresh and never saw her call (no session is picked up again; a Gemini resumed with something of hers still going no longer heard the traveller: real Gemini 3.8 Live, 2026-12-22, 0 of 6 questions answered). Her lookups are reads on the phone, and she speaks about 0.5 to 1 s after one. Timed in Chromium slowed six times, with a heavy made-up trip (2026-12-22): most take 0.1 to 0.8 s; a recall over four months of talk 0.8 s, 1.0 at worst; a nearby or guide lookup before the offline pack is in memory 0.9 to 1.7 s; several at once take the sum of theirs. A phone slower on every core takes longer; an iPhone was not measured. Keeping an answer for the next session was built, and taken out: it was a state with rules at every close, for a window this short.
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 

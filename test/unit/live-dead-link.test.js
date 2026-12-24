@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, got, lives, ARRIVING } from './koe-live-kit.js';
-import { wait, textsIn, words, lines, silences, shown, tell, SAID } from './live-flight-kit.js';
+import { wait, textsIn, words, lines, silences, shown, tell, notesIn, SAID } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -69,7 +69,7 @@ test('the link died before they speak: the next session gets their question whol
   await idleAtOnce(k);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms`);
   assert.deepEqual([await words(k), await heard(k), textsIn(k), cards(k)], [['Good morning.', ANSWER], ['Good morning.', ASK], [], []]);
   assert.equal(k.server.connections().length, 2);
   const [closed] = await lives(k, 'closed');
@@ -80,14 +80,14 @@ test('the link died before they speak: the new session is there while they still
   await exchanged(k);
   k.server.goDead();
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
-  k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+  k.platform.mic.feed(all.subarray(0, 16 * 900), 16_000);
   await soon(async () => (await ready(k)) === 2, 10_000);
   assert.equal(k.agent.live.view.name, 'hearing');
-  k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
+  k.platform.mic.feed(all.subarray(16 * 900), 16_000);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
-  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 1350, `all of it: ${second[1]} ms`);
 }));
 
 test('they say it again before the wait ends: the next session gets both as one turn', () => live([HELLO, ANSWERED], async (k) => {
@@ -101,17 +101,49 @@ test('they say it again before the wait ends: the next session gets both as one 
   await idleAtOnce(k);
   const [, second] = speech(k);
   assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end'], 'one turn');
-  assert.ok(Number(second[1]) >= 3800, `both: ${second[1]} ms`);
+  assert.ok(Number(second[1]) >= 2700, `both: ${second[1]} ms`);
   assert.equal(k.server.connections().length, 2);
 }));
 
-// Their 2.2 s, fed at once, are given 5.9 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
+// Their 2.3 s, fed at once, are given 6.2 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
 test('the first words of a session, a long question: her silence is not taken for an answer while the session may still be sending it, so it is not let go before the link is found dead', () => live([ANSWERED], async (k) => {
   k.server.goDead();
-  await say(k, 'where-eat');
+  await say(k, 'where-lunch');
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   assert.deepEqual([await silences(k), k.server.connections().length], [[], 2]);
 }, { agent: { secondMs: 125 } }));
+
+// On a slow link what she heard comes back long after their last word, and her answer a second after it: her 8 seconds run from there. They ran from their turn's end, 0.7 s after their last word, so a question of 4.6 s at 150 kbit/s, heard 7.7 s after that end and answered at 8.5, was marked
+// "heard · she didn't answer" at 8 (real Gemini 3.8 Live, 2026-12-23).
+// On a slow link her words come back just before Gemini's answer to the end of their turn (193 of 193 test talks, 0 to 11 ms), and a step of the 8 seconds can fall before both. Nothing of theirs is on its way up from her words on:
+// the 8 seconds run once, from there.
+test('a step of the 8 seconds falls while their turn is still going up, then her words come and nothing after them: she let the line pass 8 seconds after she heard it, and a note of Kokoro\'s waits no longer', () => live([
+  { heard: ASK, heardAt: 3000, delayMs: 30_000 }, { said: SAID, audio: tone(0.3) },
+], async (k) => {
+  await say(k, 'where-eat');
+  await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 10_000);
+  await wait(500);
+  await tell(k);
+  await wait(4000);
+  assert.deepEqual([await silences(k), notesIn(k)], [[], []], 'not yet');
+  await soon(async () => (await silences(k)).length === 1 && notesIn(k).length === 1, 1500);
+  // The wait is 2 s here: its first step at 2 finds the turn going up, her words come at 3 and the end's answer with them, the mark and the note at 5; a second whole wait would end at 7.
+}, { agent: { secondMs: 250 }, live: { secondMs: 2000 }, server: { endEchoMs: 3010 } }));
+
+for (const answers of [true, false]) test(`their words come back just before the 8 seconds are over, ${answers ? 'and her answer just after: it is no line she let pass' : 'and nothing after them: she let the line pass, 8 seconds after she heard it'}`, () => live([
+  { heard: ASK, heardAt: 1500, ...(answers ? { delayMs: 2600, said: ANSWER, audio: tone(0.3) } : { delayMs: 20_000 }) },
+], async (k) => {
+  await say(k, 'where-eat');
+  if (answers) await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  else {
+    await wait(2500);
+    assert.deepEqual(await silences(k), [], 'not yet');
+    await soon(async () => (await silences(k)).length === 1, 5000);
+  }
+  await wait(50);
+  assert.deepEqual([(await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.text, e.data.dismissed]), (await silences(k)).length], [[[ASK, answers ? undefined : true]], answers ? 0 : 1]);
+  // The wait is 2 s: their words at 1.5, her answer at 2.6, the mark at 3.5; half a second and more either way for a loaded host.
+}, { agent: { secondMs: 250 }, live: { secondMs: 1000 } }));
 
 test('the link dies while she looks something up: the next session gets the question again, and she looks again and tells it', () => live([LOOKS, LOOKS, { said: ANSWER, audio: tone(0.3) }], async (k) => {
   const koe = k.agent.live.c.koe;
@@ -255,6 +287,21 @@ test('a typed line that takes longer to go up than the 8 s wait, answered late: 
     await soon(async () => (await words(k)).includes(ANSWER), 10_000);
     await idleAtOnce(k);
     assert.deepEqual([k.server.connections().length, await silences(k)], [1, []]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a step of the 8 seconds finds a photo and its line still going up, and her answer comes after the step that follows: the wait ran whole from the first, and they are not sent again', async () => {
+  const k = await liveKit([{ ...ANSWERED, heard: undefined, delayMs: 5000 }], { agent: { secondMs: 250 }, live: { secondMs: 500 } });
+  try {
+    await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+    // About 3.3 s to go up (the kit's photo copy is a few bytes: the long words are what take time). The 8 s are 2 s here: the step at 2 finds it going up, the one at 4 finds it up, and her answer comes at 5.
+    k.agent.send(`What is this? ${'a'.repeat(100_000)}`, { photos: [{ path: '/trip/files/p.webp' }] });
+    await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+    await idleAtOnce(k);
+    const photos = got(k, 'clientContent').filter((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].inlineData);
+    assert.deepEqual([k.server.connections().length, await silences(k), photos.length], [1, [], 1]);
   } finally {
     await k.done();
   }

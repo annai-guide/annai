@@ -21,6 +21,8 @@ const TIMING = ['start', 'end'];
   input: { type: 'object', properties: {} },
   run: async (/** @type {{ noNote?: boolean }} */ input) => (input?.noNote ? NO_NOTE : 'Noted: the user has it already.'),
 });
+/** A photo a live Koe reads: the answer to a session's call is words alone, and a picture sent beside it would hold up what they say next on the same link, so no copy is made. As a PDF's (loop.js). */
+/* en */ const UNSEEN = "read shows you no picture; ask Kokoro about it.";
 const NOTE = /^\/trip\/notes\/(?!\.\.?$)[^/]+$/;
 const ITEM = /^\/trip\/plan\/(?!\.\.?\.json$)[^/]+\.json$/;
 
@@ -81,6 +83,10 @@ export function koeTools({ find, ws }) {
       if (!tool) /* en */ throw new Error(`There is no ${name} tool now.`);
       const no = LIGHT.includes(name) ? await lightChange(name, i, { ws, trip: call.trip }) : null;
       if (no) return { content: no, isError: true };
+      if (name === 'read' && call.live) {
+        const out = await tool.run({ ...i, region: undefined }, { ...call, photos: undefined });
+        return out?.images ? `${out.content}\n${UNSEEN}` : out;
+      }
       return tool.run(i, OFFLINE.includes(name) ? { ...call, offline: true } : call);
     },
   }));

@@ -571,6 +571,60 @@ test('the same for a typed line: the link drops before she says the answer, and 
   }
 });
 
+// A word of hers first ("Just a moment.") ends the wait, and was all that a question asked again got (real Gemini 3.8 Live, 2026-12-22 and 23): her call after it is answered as one with no word before it, and her word is no answer.
+/** annai's answers to her calls: the words, and whether she goes on after them. @param {any} k */
+const toldBack = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => [/There is no new note/.test(r.response.result) ? 'no new note' : r.response.result, r.scheduling ?? 'goes on']);
+const MOMENT = { heard: AGAIN_ASKED, said: 'Just a moment.', audio: tone(0.3), tool: { name: 'already_told', args: {} }, delayMs: 700, endAt: 300 };
+test('they ask the same again, she says "Just a moment." and calls already_told: she is told there is no new note, and says the answer', () => askedAgain(
+  [ASKS_AGAIN[0], MOMENT, { said: 'At four, from the pier.', audio: tone(0.3) }],
+  async (k) => {
+    k.server.goOn({ said: 'At four, from the pier.', audio: tone(0.3) });
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    assert.deepEqual([await words(k), toldBack(k)], [['At four.', 'Just a moment.', 'At four, from the pier.'], [['no new note', 'goes on']]]);
+    assert.deepEqual([await silences(k), got(k, 'setup').length, textsIn(k)], [[], 1, []], 'nothing asked in annai\'s words, one session');
+  },
+));
+
+for (const [when, late] of /** @type {[string, any][]} */ ([['before', {}], ['after', { saidAt: 200 }]])) test(`the same for a typed line, her word written ${when} the call, and the link drops: the line goes in again, as her word was no answer`, async () => {
+  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300, ...late, ...(when === 'after' ? { endAt: undefined } : {}) }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await says(k);
+    await soon(async () => (await words(k)).length === 1, 10_000);
+    await k.agent.send(ASK);
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    assert.deepEqual(toldBack(k), [['no new note', 'goes on']]);
+    await wait(600);
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    assert.deepEqual([await words(k), textsIn(k).filter((t) => t === `[typed] ${ASK}`).length], [['Hello.', 'Just a moment.', ANSWER], 2]);
+  } finally {
+    await k.done();
+  }
+});
+
+// After a look-up with no word before it, the wait for their question still stands as she says the answer: her call after it, in the same turn, is not taken for theirs.
+test('after a look-up with no word before it she says the whole answer and calls already_told: nothing tells her to say it again', () => looking([
+  { heard: ASK, tool: LIST, endAt: 200, andThen: true }, { said: ANSWER, audio: tone(0.5), delayMs: 800, tool: { name: 'already_told', args: {} }, endAt: 300 },
+], async (k) => {
+  await soon(async () => got(k, 'toolResponse').length === 2, 10_000);
+  assert.deepEqual(toldBack(k)[1], ['Noted: the user has it already.', 'SILENT']);
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  assert.deepEqual(await words(k), [ANSWER]);
+}, { spoken: false }));
+
+test('she tells a note of Kokoro\'s and calls already_told: never told that there is no new note, whatever they had asked before it', () => looking([
+  { heard: ASK, said: ANSWER, audio: tone(0.3) }, { said: 'The fuel station ahead is open until ten.', audio: tone(0.4), tool: { name: 'already_told', args: {} }, endAt: 200 },
+], async (k) => {
+  await tell(k);
+  await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+  await soon(async () => (await words(k)).length === 2, 5000);
+  assert.deepEqual(toldBack(k), [['Noted: the user has it already.', 'SILENT']]);
+}));
+
 // That wait for her answer is no look-up's and no work of Kokoro's: it ends at its 8 seconds while Kokoro works on another question, and what waits for her goes in.
 test("she is told there is no new note for what they ask again and says nothing, while Kokoro works on another question: a note of Kokoro's goes in once her 8 seconds are over", async () => {
   /** @type {() => void} */
@@ -598,6 +652,208 @@ test("she is told there is no new note for what they ask again and says nothing,
     await k.done();
   }
 });
+
+// Kokoro's look-ups hold nothing they say; a line they type meanwhile goes in behind annai's one sentence that he still looks, or she asks him the same again, and when at once, his look-up starts over (real Gemini 3.8 Live, 2026-12-21).
+const STILL = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
+const HANDS_ON = { said: 'One moment.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: ASK } }, endAt: 200 };
+const TELLS_HER = { toolCalls: [{ name: 'tell_koe', input: { text: ANSWER, for_user: ANSWER } }, asleep.toolCalls[0]] };
+/**
+ * They have typed a question, and she has passed it on to Kokoro, who works until `free()` and then tells her, or does `reply` with her question instead. calls: his model calls so far.
+ * @param {any[]} turns @param {(k: any, free: () => void, calls: () => number) => Promise<void>} fn @param {any} [reply] @param {number} [secondMs] the agent's: his turn gathers for 1.5 of them before it begins
+ */
+async function handedOn(turns, fn, reply = TELLS_HER, secondMs = 1000) {
+  /** @type {() => void} */
+  let free = () => {};
+  const go = new Promise((r) => { free = () => r(undefined); });
+  let n = 0;
+  const k = await liveKit([HANDS_ON, ...turns], { koe: { type: [asleep] }, agent: { secondMs }, hold: async () => { n++; await go; }, kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply }, { match: '.', reply: asleep }] }] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).length === 1, 10_000);
+    await idleAtRest(k);
+    await fn(k, free, () => n);
+  } finally {
+    free();
+    await k.done();
+  }
+}
+/** Her session is at rest. @param {any} k */
+const idleAtRest = async (k) => { await wait(400); await until(() => !k.agent.live.busy, 5000); };
+/** They type it, and she has answered. @param {any} k @param {string} line */
+const types = async (k, line) => {
+  const n = (await words(k)).length;
+  await k.agent.send(line);
+  await soon(async () => (await words(k)).length === n + 1, 10_000);
+  await idleAtRest(k);
+};
+
+test('a line typed while Kokoro still looks for what she asked him goes in behind the sentence that says so, once: not before the question itself, nor before the next line', () => handedOn(
+  [{ said: 'Still looking.', audio: tone(0.2) }],
+  async (k) => {
+    await types(k, 'What did you find?');
+    await types(k, 'What time is dinner?');
+    assert.deepEqual(textsIn(k), [`[typed] ${ASK}`, `${STILL}\n[typed] What did you find?`, '[typed] What time is dinner?']);
+    assert.deepEqual((await k.agent.live.sees()).told.map((/** @type {any} */ x) => x.text), [STILL], 'What each half sees shows it');
+  },
+));
+
+test('a fresh session is told once too, and so is she of the next question she passes on', () => handedOn(
+  [{ said: 'Still looking.', audio: tone(0.2) }, { said: 'Not yet.', audio: tone(0.2) }, HANDS_ON, { said: 'Soon.', audio: tone(0.2) }],
+  async (k) => {
+    await types(k, 'What did you find?');
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => got(k, 'setup').length === 2 && !k.agent.live.busy, 10_000);
+    await types(k, 'And now?');
+    await types(k, 'Ask for a table outside.'); // passed on
+    await types(k, 'Any news?');
+    assert.deepEqual(textsIn(k).slice(1), [`${STILL}\n[typed] What did you find?`, `${STILL}\n[typed] And now?`, '[typed] Ask for a table outside.', `${STILL}\n[typed] Any news?`]);
+  },
+));
+
+// What he found may be on the screen already (his card), with only her word about it still to come: a waiting note says nothing of a lookup, nor does a recap or a reminder that waits.
+test('once Kokoro has told her, a line goes in as it is, and so does one typed while a note of his waits for her voice to end', () => handedOn(
+  [{ said: ANSWER, audio: tone(0.2) }, { said: 'All right, and the coast road is open all the way down to the lighthouse.', audio: tone(4) }, { said: 'Noted.', audio: tone(0.2) }],
+  async (k, free) => {
+    free();
+    await soon(async () => (await words(k)).length === 2, 10_000);
+    await idleAtRest(k);
+    k.platform.streamSpeed = 1;
+    await k.agent.send('Thanks.');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    await tell(k);
+    await k.agent.send('What time is dinner?');
+    await soon(async () => textsIn(k).filter((t) => t.includes('[typed]')).length === 3, 5000);
+    assert.deepEqual(textsIn(k).filter((t) => t.includes('[typed]')).slice(1), ['[typed] Thanks.', '[typed] What time is dinner?']);
+  },
+));
+
+// Nobody waits for Kokoro once her question is off his hands, told or not: the sentence said he still looked, and she said so, and nothing came.
+test("the sign's Stop takes her question from Kokoro: a line typed after it goes in as it is", () => handedOn(
+  [{ said: 'Lovely.', audio: tone(0.2) }],
+  async (k) => {
+    assert.equal(k.agent.kokoro.turning, false, 'still gathering: no turn of his ends to say so');
+    k.agent.stop();
+    await types(k, 'Nice weather, is it not?');
+    assert.deepEqual(textsIn(k).slice(1), ['[typed] Nice weather, is it not?']);
+  },
+  TELLS_HER, 5000, // 7.5 s of gathering: the test must get to its Stop inside them on a loaded host too
+));
+
+test('Kokoro ends his turn on her question telling nobody: a line typed then goes in as it is', () => handedOn(
+  [{ said: 'Lovely.', audio: tone(0.2) }],
+  async (k, free) => {
+    free();
+    await until(() => !k.agent.kokoro.busy, 5000);
+    await types(k, 'Nice weather, is it not?');
+    assert.deepEqual(textsIn(k).slice(1), ['[typed] Nice weather, is it not?']);
+  },
+  asleep,
+));
+
+// His turn had not read the line, so his answer did not count for what was typed; it did count for her question.
+test("a line typed during Kokoro's call: once he has told her and read it, a fresh session's line goes in as it is", () => handedOn(
+  [{ said: 'Still looking.', audio: tone(0.2) }, { said: ANSWER, audio: tone(0.2) }, { said: 'Bye.', audio: tone(0.2) }],
+  async (k, free, calls) => {
+    await until(() => calls() === 1, 10_000);
+    await types(k, 'Nice weather, is it not?');
+    free();
+    await soon(async () => (await words(k)).length === 3, 10_000);
+    await until(() => !k.agent.kokoro.busy, 5000);
+    await idleAtRest(k);
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => got(k, 'setup').length === 2 && !k.agent.live.busy, 10_000);
+    await types(k, 'Good night then.');
+    assert.deepEqual(textsIn(k).filter((t) => t.includes('[typed]')).slice(1), [`${STILL}\n[typed] Nice weather, is it not?`, '[typed] Good night then.']);
+  },
+));
+
+test("a question of hers asked during Kokoro's last call is still looked for when that turn ends telling nobody", async () => {
+  /** @type {((v?: unknown) => void)[]} */
+  const calls = [];
+  const again = { said: 'One moment.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: 'Where do we eat?' } }, endAt: 200 };
+  const k = await liveKit([HANDS_ON, again, { said: 'Soon.', audio: tone(0.2) }], { koe: { type: [asleep] }, agent: { secondMs: 1000 }, hold: async () => { await new Promise((r) => { calls.push(r); }); }, kokoro: [{ rules: [{ match: '.', reply: asleep }] }] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => calls.length === 1, 10_000);
+    await idleAtRest(k);
+    await types(k, 'Where do we eat?'); // passed on: it waits for his turn to end
+    calls[0]();
+    await until(() => calls.length === 2, 10_000);
+    await types(k, 'Any news?');
+    assert.equal(textsIn(k).at(-1), `${STILL}\n[typed] Any news?`);
+  } finally {
+    for (const go of calls) go();
+    await k.done();
+  }
+});
+
+// He can tell her and work on in the same turn (149 of 204 turns in the test talks had another model call after it): from then a line goes in as it is, until she passes him another question, which that turn can take up.
+test('once Kokoro has told her, a line goes in as it is though his turn goes on, until a question she passes on after that joins it', async () => {
+  /** @type {((v?: unknown) => void)[]} */
+  const calls = [];
+  const tellsHer = { toolCalls: TELLS_HER.toolCalls.slice(0, 1) };
+  const goesOn = { toolCalls: [{ name: 'recall', input: { query: 'ferry' } }] };
+  const again = { said: 'Let me ask.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: 'Is the ferry running?' } }, endAt: 200 };
+  const k = await liveKit([HANDS_ON, { said: ANSWER, audio: tone(0.2) }, { said: 'You are welcome.', audio: tone(0.2) }, again, { said: 'Not yet.', audio: tone(0.2) }], { koe: { type: [asleep] }, agent: { secondMs: 1000 },
+    hold: async () => { await new Promise((r) => { calls.push(r); }); }, kokoro: [[tellsHer, goesOn, asleep]] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => calls.length === 1, 10_000);
+    await idleAtRest(k);
+    calls[0]();
+    await soon(async () => (await words(k)).length === 2, 10_000);
+    await until(() => calls.length === 2, 10_000);
+    await idleAtRest(k);
+    await types(k, 'Thanks.');
+    await types(k, 'And the ferry?'); // passed on: it joins the turn at its next step
+    calls[1]();
+    await until(() => calls.length === 3, 10_000);
+    await types(k, 'Any news?');
+    assert.deepEqual(textsIn(k).filter((t) => t.includes('[typed]')).slice(1), ['[typed] Thanks.', '[typed] And the ferry?', `${STILL}\n[typed] Any news?`]);
+  } finally {
+    for (const go of calls) go();
+    await k.done();
+  }
+});
+
+for (const [what, call, told] of /** @type {[string, any, boolean][]} */ ([
+  ['her speak, which reaches Koe as a note, has told her: a line goes in as it is', { name: 'speak', input: { text: ANSWER } }, true],
+  ['a tell_koe of his that is refused has told her nothing: a line still goes in behind the sentence', { name: 'tell_koe', input: { text: ' ' } }, false],
+])) test(`as his turn goes on, ${what}`, async () => {
+  /** @type {((v?: unknown) => void)[]} */
+  const calls = [];
+  const k = await liveKit([HANDS_ON, ...(told ? [{ said: ANSWER, audio: tone(0.2) }] : []), { said: 'You are welcome.', audio: tone(0.2) }], { koe: { type: [asleep] }, agent: { secondMs: 1000 },
+    hold: async () => { await new Promise((r) => { calls.push(r); }); }, kokoro: [[{ toolCalls: [call] }, asleep]] });
+  try {
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => calls.length === 1, 10_000);
+    await idleAtRest(k);
+    calls[0]();
+    await until(() => calls.length === 2, 10_000);
+    if (told) await soon(async () => (await words(k)).length === 2, 10_000);
+    await idleAtRest(k);
+    await types(k, 'Thanks.');
+    assert.equal(textsIn(k).at(-1), told ? '[typed] Thanks.' : `${STILL}\n[typed] Thanks.`);
+  } finally {
+    for (const go of calls) go();
+    await k.done();
+  }
+});
+
+test('another conversation is opened while Kokoro still gathers her question: a line typed there goes in as it is', () => handedOn(
+  [{ said: 'Good morning.', audio: tone(0.2) }],
+  async (k) => {
+    await k.agent.open(null);
+    await k.agent.send('Good morning.');
+    await soon(async () => textsIn(k).some((t) => t.includes('Good morning.')), 10_000);
+    assert.equal(textsIn(k).at(-1), '[typed] Good morning.');
+  },
+  TELLS_HER, 5000, // still gathering as it opens, on a loaded host too
+));
 
 // Words still being said as the page goes away, begun while she looked something up, are in no list yet: they get the card too (second review, sa F2).
 test('the page goes out of view while they still speak during her look-up: it gets the card', () => looking([LOOKS, { ...FOUND, delayMs: 6000 }], async (k) => {

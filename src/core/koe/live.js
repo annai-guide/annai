@@ -22,13 +22,13 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../agent/loop.js').Wake} Wake
  * @typedef {{ said: string, bytes: number, held: Uint8Array[], stream: import('../voice/platform.js').PlayerStream | null, spoken: boolean, wordAt: number, soundAt: number,
  *   tools: boolean, cut: boolean, whole: boolean, logged: boolean, goesOn: boolean, calls: number, done: boolean, loud: import('./loud.js').Loud, made?: boolean, playedMs?: number, stalled?: boolean, audible?: boolean, playAt?: number, endBy?: any, first?: Wake,
- *   before?: boolean, more?: boolean }} Turn  one of Koe's; held: its sound until a real word;
+ *   before?: boolean, more?: boolean, due?: { text: string | null } | null }} Turn  one of Koe's; held: its sound until a real word;
  *   stalled: its sound stopped coming out, so its stream was let go, and its words are said by the speech voice;
  *   goesOn: it called a tool it speaks after; calls: its tool calls not answered yet; done: the provider ended it; made: the provider said all of it is made
  *   (its `made`), so no more of it comes (what a call answered without `silent` brings is the next turn, #endNow); loud: where its last loud frame of sound ends (#whole);
  *   playedMs: how much was heard, once its stream was stopped (#heardMs); whole: cut, but all of it was heard (#whole); audible: its sound has started playing, so its words may show; endBy: the timer that ends it if no turnComplete comes (#endLater);
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
- *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp)
+ *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); more: what she says after a look-up (#looksUp); due: the wait it began in, which its first word ends (#tool)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, theirs?: boolean, id?: string | number, images?: { mediaType: string, data: string }[], hear?: Hearing, s?: LiveSession | null, answered?: boolean }} Waiting  what goes into a session, kept until it is over (LiveKoe's #notes);
  *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn once it has ended (hear), which goes in as its sound; id: theirs in the log, a line's seq or a spoken turn's id (#connect);
@@ -41,11 +41,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ koe: import('../agent/loop.js').Agent, llm: any, voice: import('../voice/voice.js').Voice | null, store: import('../types.js').Store,
  *   nonce: string, model: () => string | null, setup: (goes?: () => Set<string | number>) => Promise<{ instructions: string, context: string, languages?: import('../llm/contract.js').Languages, known?: import('../languages.js').LanguageSettings }>, visible: () => boolean,
  *   release: () => void, notice: (n: import('../agent/loop.js').Notice) => void, told: (state: 'live-open' | 'live-closed') => void,
- *   dropped: (cut: boolean) => void, changed: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: () => boolean, secondMs?: number,
+ *   dropped: (cut: boolean) => void, changed: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: () => boolean, looks: () => boolean, secondMs?: number,
  *   unsaid: (notes: Wake[]) => void, owed: (notes: Wake[]) => void, left?: (notes: Wake[], here?: boolean) => void, spoke?: () => void, ws?: import('../workspace.js').Workspace,
  *   held?: () => Promise<void> | null, voiceOut?: () => Promise<void> | null, saying?: (words: string) => void, noisy?: (heard: string) => void,
  *   heard?: (line: { id: string, text: string, at: number, her: boolean }) => void, speech?: (on: boolean, line?: { id: string, at: number, her: boolean }) => void }} LiveHost
- *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Kokoro works on Koe's question; unsaid: Kokoro's notes for the user Koe never
+ *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Kokoro works on Koe's question; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
  *   passed on, asked once more; owed: those a session closed on before Koe passed them on, to hand on; left: those a switch to another
  *   conversation leaves, shown there, and those a tap or a sound cut her off in (here), shown silently, as the conversation still open's; spoke: the user's spoken turn ended; ws: where this device keeps that the talk-over card was shown;
  *   held: Start fresh runs, until it settles: a session opens only after it, from the fresh start; voiceOut: annai's other voice is saying something, until it settles
@@ -65,6 +65,11 @@ const CUE = `[annai] ${escapeTags(JSON.stringify(NOTE_UNSAID))}`;
 const NOTE = '<from_kokoro';
 /** The ask again when the user's turn got no sound and no word, only calls (the watchdog). */
 /* en */ const UNANSWERED = `[annai] ${escapeTags(JSON.stringify('Nothing you did reached the user after what they said last: answer them aloud.'))}`;
+/**
+ * annai's line before one of theirs, while Kokoro works on what she asked him. Real Gemini 3.8 Live, 2026-12-21: with it she made up no result and never asked him the same again (161 runs); without it she did, 4 times in a note said to be urgent,
+ * which starts his look-up over. Two shorter forms were not enough.
+ */
+/* en */ const LOOKS = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
 const REACH = ['show', 'ask', 'already_told'];
 /** Tools that did what they asked for: it is not asked of the session after a drop, which would do it twice. The others only look. */
@@ -114,7 +119,7 @@ const FADED_MARGIN_MS = 20;
  * plays it out, which would leave the microphone deaf and Koe busy until a tap).
  */
 const STALL_S = 3;
-/** A session that gives no answer this many seconds after the user's turn or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
+/** A session that gives no answer this many seconds after the user's turn (from when their words come back as she heard them) or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
 export const SILENT_S = 8;
 /** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
 export const SAID_WAIT_S = 60;
@@ -230,10 +235,12 @@ export class LiveKoe {
    * turn of hers begun after the input went in answers it (#answers). strict: only a word, sound at its turn's end, or a card or question shown
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
    * more: what she says after a call she speaks after, answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
-   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent).
-   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean } | null}
+   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent); behind: the last step found it still going up.
+   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean, behind?: boolean } | null}
    */
   #due = null;
+  /** The session LOOKS went into since she last asked Kokoro: it says so once for each question of hers, and again in a fresh session. @type {LiveSession | null} */
+  #looksTold = null;
   /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: its end says to send it again if no answer comes, unless the card there is the microphone's "Tap to try again." (#gone; no card at a "not found" close). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
   #typed = false;
   /** The lines they sent that are on their way in (send: its open, its reads): the page going out of view meanwhile gives the line's card (#away). Any close ends them once the page's card is decided: a line a tap or another close took first gets none of the page's, and the page going twice meanwhile gives one card. @type {Set<any>} */
@@ -1111,13 +1118,15 @@ export class LiveKoe {
     }
   }
 
-  /** Lines of theirs go in as one text, their photos first. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
+  /** Lines of theirs go in as one text, their photos first; before them, once, that Kokoro still looks (LOOKS): he works on what she asked him. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
   #line(lines, cut) {
+    const looks = this.#looksTold !== this.#s && this.c.looks() ? [LOOKS] : [];
+    if (looks.length) this.#looksTold = this.#s;
     for (const n of lines) {
       n.s = this.#s;
       for (const im of n.images ?? []) this.#s?.image(im);
     }
-    this.#text(lines.map((n) => n.text).join('\n'), cut);
+    this.#text([...looks, ...lines.map((n) => n.text)].join('\n'), cut, false, looks);
   }
 
   /** The session in use has it: it went in there. @param {Waiting} n */
@@ -1431,11 +1440,12 @@ export class LiveKoe {
 
   /** The wait runs, or runs on. */
   #wait() {
+    clearTimeout(this.#due?.timer);
     if (this.#due) this.#due.timer = setTimeout(() => this.#silent(), SILENT_S * Math.max(125, this.c.secondMs ?? 1000));
   }
 
   /**
-   * No answer in SILENT_S: while Kokoro works on Koe's question (but for the wait after a look-up), a tool call runs, her answer's sound comes with no word yet, or what went in may still be on its way up, with nothing back (openLive's own limit runs), the wait goes on. Else traced, and once, the session
+   * No answer in SILENT_S: while Kokoro works on Koe's question (but for the wait after a look-up), a tool call runs, her answer's sound comes with no word yet, or what went in may still be on its way up, with nothing back (openLive's own limit runs), or was at the last step, so that her whole wait runs from there, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
    * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session.
    */
@@ -1443,8 +1453,10 @@ export class LiveKoe {
     const due = this.#due;
     if (!due) return;
     const t = this.#t;
+    const wasBehind = due.behind;
+    due.behind = due.text !== '' && Boolean(this.#s?.behind);
     // Kokoro's work holds no wait of a look-up's: what they say or send waits for that one (#looksUp).
-    if ((due.text !== '' && ((this.c.asked() && !due.more) || this.#s?.behind)) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
+    if (due.behind || wasBehind || (due.text !== '' && this.c.asked() && !due.more) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
     this.#due = null;
     // Nothing after a call she speaks after: her turn said nothing for the notes in flight, so she is asked once more (#settle); what waited goes in.
     if (due.text === '') {
@@ -1592,6 +1604,8 @@ export class LiveKoe {
       if (!this.#calls.some((c) => c.s === this.#s)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
     }
     if (e.type === 'heard') {
+      // The 8 s run from when she heard them, on a slow link long after their last word, and nothing of theirs is on its way up then: a step that found it so before is over.
+      if (this.#due?.text === null) { this.#due.behind = false; this.#wait(); }
       const now = (this.#hear ??= hearing());
       // A turn that waits was never sent: what is written meanwhile is of the last one that was (a question's words, come late).
       const h = (now.waits && this.#notes.findLast((n) => n.hear && this.#has(n))?.hear) || now;
@@ -1650,13 +1664,14 @@ export class LiveKoe {
 
   /**
    * A turn of hers begins; after a tap or the Stop cut her (#stopped), one never spoken: written as her answer.
-   * @param {{ more?: boolean } | null} due the wait as it was before this event: a first word ends it (#answers) before the turn is made
+   * @param {{ text: string | null, more?: boolean } | null} due the wait as it was before this event: a first word ends it (#answers) before the turn is made
    * @returns {Turn}
    */
   #begin(due) {
     const t = newTurn();
     t.first = this.#owed.sent[0];
     t.more = Boolean(due?.more);
+    t.due = due;
     if (this.#stopped) t.cut = true;
     return t;
   }
@@ -2058,17 +2073,20 @@ export class LiveKoe {
     const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
     const work = new AbortController();
     t.tools = true;
-    // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note), before any word of hers: the tool says there is no new note, she is told at once
+    // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note): the tool says there is no new note, she is told at once
     // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
+    // After a word of hers too, which has ended the wait: it was all they got ("Just a moment."; of the 7 such calls in every run kept to 2026-12-23, none came after an answer).
+    // Not after a look-up: the wait for their question stands on through it, and her whole answer can come before the call.
+    const wait = due ?? (t.more ? null : t.due);
     const noNote = e.name === 'already_told' && !t.before // before: her call is for what came before their words
-      && (due?.text === null || asked.some((n) => n.text && due?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
+      && (wait?.text === null || asked.some((n) => n.text && wait?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
     const silent = SILENT.includes(e.name);
-    // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call).
-    if (!silent || noNote) for (const n of this.#notes) n.answered = false;
-    if (!silent) {
+    // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call), and no word of this turn answers ("Just a moment.", written before the call or after it).
+    if (!silent || noNote) {
+      for (const n of this.#notes) n.answered = false;
       t.goesOn = true;
-      Object.assign(work, { s }); // she looks something up in this session (#looksUp)
     }
+    if (!silent) Object.assign(work, { s }); // she looks something up in this session (#looksUp)
     t.calls++;
     this.#calls.push(work);
     try {
@@ -2094,6 +2112,7 @@ export class LiveKoe {
         if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
       } else if (e.name === 'tell_kokoro' && !out.isError) {
         this.#answered(false); // asking Kokoro about it answers the user too: they are in it
+        this.#looksTold = null;
         if (this.#due?.more && !t.goesOn) this.#answer(undefined); // she passed on what her look-up was for and says nothing after it; in a turn with a look-up of its own she does
       }
       s.answer(e.id, e.name, theirs(out.content), { silent: silent && !noNote });
@@ -2285,7 +2304,7 @@ export class LiveKoe {
   }
 
   /**
-   * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
+   * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s, or the 0.2 s of it that goes up: LiveInput) and begins with what
    * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their ended turns' words isn't written is written first (✂ too, #ends), so a
    * drop loses none of those; the new ones correct that line.
    * @param {{ playedMs?: number }} [cut] how far her voice got, where the turn being spoken cut her (#activity)

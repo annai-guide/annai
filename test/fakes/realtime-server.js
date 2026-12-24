@@ -43,8 +43,9 @@ import { createHash } from 'node:crypto';
  *   (which never came inside such a pause, 0 of 107); an activityStart in the pause cuts it with no generationComplete, as in 2 of 5 real cuts
  * @typedef {{ flavour: 'gemini' | 'openai', turns: Turn[], key?: string, models?: string[], closeWith?: { code: number, reason: string },
  *   pace?: number, chunkBytes?: number, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn },
- *   holdSetup?: (n: number) => Promise<unknown> | undefined }} Options
+ *   holdSetup?: (n: number) => Promise<unknown> | undefined, endEchoMs?: number }} Options
  *   holdSetup (Gemini's): given each connection's index from 0, a promise its setupComplete waits for, as a slow link's handshake does;
+ *   endEchoMs (Gemini's): its answer to an activityEnd comes this many ms after it, as it does while the turn is still going up on a slow link;
  *   onText (Gemini's): a text turn whose words match gets this answer, whatever turn is next: a test's answer to a note doesn't depend on when the note lands among heard turns;
  *   key: the one key it takes (none: any); models: the ids it knows (none: any); closeWith: how it closes each session at its setup (openai: its session.update);
  *   pace: how long a turn stays open, as a share of its audio's real time (1, as Gemini; 0: at once); openai: how long generating it takes; chunkBytes: audio per message;
@@ -203,7 +204,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', diesAtStart: next === 'dies-at-start', hold: o.holdSetup?.(connections.length - 1) };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', diesAtStart: next === 'dies-at-start', hold: o.holdSetup?.(connections.length - 1), endEchoMs: o.endEchoMs };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     sessions.set(conn, session);
     /** @type {Buffer} */
@@ -287,12 +288,12 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, diesAtStart?: boolean, hold?: Promise<unknown> }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, diesAtStart?: boolean, hold?: Promise<unknown>, endEchoMs?: number }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void, goOn(turn: Turn): void }} */
 function geminiSession(c) {
-  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, dies, diesAtStart, hold } = c;
+  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, dies, diesAtStart, hold, endEchoMs } = c;
   const send = conn.send;
   let ready = false;
   let setting = false; // its setup taken, its setupComplete held (holdSetup)
@@ -447,7 +448,8 @@ function geminiSession(c) {
       }
       const input = m?.realtimeInput;
       // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it, its field `type` as Gemini's (2026-12-23).
-      if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { type: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
+      if (input?.activityEnd && endEchoMs) setTimeout(() => send({ voiceActivity: { type: 'ACTIVITY_END' } }), endEchoMs);
+      else if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { type: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
       if (input?.activityStart && diesAtStart) conn.dead = true;
       if (m?.toolResponse) send({ serverContent: {} });
       const coming = turnAt();
