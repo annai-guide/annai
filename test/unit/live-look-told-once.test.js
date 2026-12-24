@@ -104,6 +104,16 @@ test('her telling runs past the cap of every other wait: he still starts only on
   }, { secondMs });
 });
 
+test('they type on as she tells, past the cap of every other wait: he still starts only once she has told it', () => {
+  /** @type {any} */
+  let keys;
+  return looking([looks(), found({ audio: tone(4), delayMs: 300 })], async (k, starts) => {
+    keys = setInterval(() => k.agent.typing(true), 200);
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  }, { secondMs: 150, car: true }).finally(() => clearInterval(keys)); // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 4.7 s after her word
+});
+
 test('her look-up never answers: he starts at KOE_TELLS_S', () => {
   const secondMs = 50;
   return looking([looks({ andThen: false })], async (k, starts) => {
@@ -406,6 +416,16 @@ test('a typed line, a tap in her look-up, and nothing more from her: he starts a
     assert.ok(starts[0] - said < KOE_TELLS_S * secondMs / 2, `${starts[0] - said} ms`);
   }, { secondMs, car: true, ask: (/** @type {any} */ k) => k.agent.send(ASK) });
 });
+
+test('a line typed as the link is down, then a tap: it goes in only after the floor the tap gives them, and he waits for its answer', () => looking([{ heard: ASK, said: 'It is.', audio: tone(0.3) }, { said: SECOND, audio: tone(1), delayMs: 700 }], async (k, starts) => {
+  await soon(async () => starts.length === 1 && !k.agent.kokoro.busy, 10_000);
+  k.sockets.at(-1)?.close();
+  await until(() => k.agent.live.view.name === 'thinking' || k.agent.live.busy, 3000);
+  await k.agent.send('When is dinner?');
+  k.agent.tap();
+  await soon(async () => starts.length > 1, 15_000);
+  assert.ok(read(k, starts.length - 1).includes(SECOND), read(k, starts.length - 1).slice(-900));
+}, { car: true }));
 
 test('she passes one question on and looks the other up in the same turn: he starts on his at once', () => looking([looks({ also: { name: 'tell_kokoro', args: { text: 'Will it rain?' } } }), found({ audio: tone(4) })], async (k, starts) => {
   await soon(async () => starts.length > 0, 15_000);
