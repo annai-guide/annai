@@ -142,9 +142,14 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText('When you arrive · annai says it by itself while it is on screen, with GPS on.');
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
     // Once live mode would no longer say it, the details say so: arriving, past that window (the harbor's 3 hours, the diner's end, a spot's 3 hours), and a
-    // time piece found 2 minutes late (live.js LATE_MS).
+    // time piece found 2 minutes late (live.js LATE_MS). A stay with no end of its own is arrived at until its booking's check-out, the next day.
+    await writeRecords(page, trip, { write: {
+      '/plan/lodge.json': { id: 'lodge', title: 'Test Lodge', kind: 'lodging', fixed: true, start: at('10:30'), place: HARBOR, booking: '/trip/bookings/lodge.json', piece: PIECES.harbor },
+      '/bookings/lodge.json': { id: 'lodge', kind: 'lodging', status: 'confirmed', source: '/files/lodge.pdf', title: 'Test Lodge', start: at('10:30'), end: at('11:00', '2027-04-03'), place: HARBOR },
+    } });
     for (const [now, id, words] of /** @type {const} */ ([
       ['13:31', 'harbor', /When you arrive · Its time has passed, so annai won't say it by itself\./],
+      ['13:31', 'lodge', /When you arrive · annai says it by itself while it is on screen, with GPS on\./],
       ['13:59', 'diner', /When you arrive · annai says it by itself while it is on screen, with GPS on\./],
       ['14:01', 'diner', /When you arrive · Its time has passed, so annai won't say it by itself\./],
       ['15:09', 'kestrel', /When you come within (0\.6 mi|1 km) · annai says it by itself while it is on screen, with GPS on\./],
@@ -160,6 +165,20 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
   } finally {
     await server.stop();
   }
+});
+
+test("an item's details stop promising its piece once annai has said it (\"annai says it by itself\" stayed until its time had passed: at a stay, until check-out)", async ({ page }) => {
+  await page.clock.install({ time: new Date(iso('12:00')) });
+  await openApp(page);
+  const trip = await happeningTrip(page, 'Test coast');
+  // A time piece whose moment is now: annai says it (with GPS off too), as it is read again.
+  await writeRecords(page, trip, { write: { '/plan/sunset.json': { ...PLAN['/plan/sunset.json'], start: at('12:00') } } });
+  await page.reload();
+  await openTalk(page);
+  await expect(page.locator('.convo li.line-piece .line-label')).toHaveText([/^Prepared by Shiori for Sunset/], { timeout: 20_000 });
+  await page.clock.setSystemTime(new Date(iso('12:01'))); // before 2 minutes late: its time hasn't passed
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/sunset.json')}`);
+  await expect(page.getByRole('region', { name: 'What Shiori says here' }).locator('p.sub').first()).toHaveText('At 12:00');
 });
 
 /** The simulated drive's day: one already past, so the Itinerary reads its rows as over once it has ended. */

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
 import { Live } from '../../src/core/live/live.js';
+import { planWatches } from '../../src/core/live/plan-watches.js';
 
 const KESTREL = { name: 'Kestrel Bridge', ...off(MONTEREY, 0, -10_000) };
 const GULL = { name: 'Gull Point', ...off(MONTEREY, 0, -20_000) };
@@ -284,5 +285,23 @@ test("a piece is never mirrored to the push relay: its watches are no reminders 
   const k = await liveKit({ plan: PLAN, live: false });
   const list = await k.live.reminders();
   assert.deepEqual(list?.map((r) => r.watch), ['plan:diner:leave', 'plan:sunset:coming-up']);
+  k.live.dispose();
+});
+
+test("the item's details ask live mode, by the item's own watch, whether its piece is spent: a spot's circle, an arrival for the place it was made at, a time; never another trip's (it said \"annai says it by itself\" after it had)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  /** The item's own watch, as its details make it. @param {keyof typeof PLAN} name @param {Record<string, any>} [o] */
+  const own = (name, o = {}) => /** @type {any} */ (planWatches([{ path: `/plan/${name}.json`, item: { id: name, ...PLAN[name], ...o } }], new Map(), { fallbackTz: LA }).find((w) => w.prepared));
+  const asked = () => /** @type {const} */ (['kestrel', 'diner', 'sunset']).map((n) => k.live.spent(k.trip, own(n)));
+  assert.deepEqual(asked(), [false, false, false]);
+  await k.drive(MONTEREY, off(KESTREL, 0, -2000), at('09:00'), at('09:12'));
+  assert.deepEqual(asked(), [true, false, false]);
+  await k.stay(DINER, at('11:50'), at('11:53'));
+  assert.deepEqual(asked(), [true, true, false]);
+  // Moved to another place since, it is said there.
+  assert.equal(k.live.spent(k.trip, own('diner', { place: GULL })), false);
+  await k.to(at('17:10:05'));
+  assert.deepEqual(asked(), [true, true, true]);
+  assert.equal(k.live.spent('another-trip', own('sunset')), false);
   k.live.dispose();
 });

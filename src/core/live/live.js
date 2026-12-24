@@ -207,8 +207,8 @@ export class Live {
   /**
    * Settles once start() has tried its first read of the trips, or failed before it: from then the trip in play (play) is chosen from them, where until
    * then the open conversation stands in for it, and passed() holds the spots whose piece was made before this start (the log's firings recalled). A cold
-   * load at "#/now" waits for it (shell.js), and so do the four screens that read passed(), each for its whole first draw: home's card, the conversation's
-   * Next line, the Itinerary (whose piece lines are read last) and Driving's strip (start is not awaited at boot). A first read that fails settles it too,
+   * load at "#/now" waits for it (shell.js), and so do the screens that read passed() or spent(), each for its whole first draw: home's card, the conversation's
+   * Next line, the Itinerary (whose piece lines are read last), Driving's strip and an item's details (start is not awaited at boot). A first read that fails settles it too,
    * with what was read (#follow catches it, #missed tells it): passed() may then lack spots until the next read of the trips, which tries again.
    * @type {Promise<void>}
    */
@@ -648,6 +648,11 @@ export class Live {
     const play = this.#trip;
     if (!trip || trip !== play) return new Set();
     return new Set(this.#plan.filter((w) => w.prepared && /** @type {any} */ (w.when).event === 'near' && this.#fired.has(this.#key(play, w.id))).map((w) => /** @type {{ path: string }} */ (w.prepared).path));
+  }
+
+  /** Whether an item's piece is spent (#spent), so annai won't make it by itself again: of the trip in play only, as passed(). @param {string} trip @param {Watch} w */
+  spent(trip, w) {
+    return trip === this.#trip && this.#spent(trip, w);
   }
 
   /** The reminders annai said itself on screen, or in a catch-up that ended with the page in view, by key, with when: the push mirror writes them down for the service worker. @returns {[string, number][]} */

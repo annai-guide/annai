@@ -6,7 +6,7 @@ import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { isDate } from '../../core/schema.js';
 import { NotFoundError } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
-import { SPOT_M, planOf, windowCloses } from '../../core/live/plan-watches.js';
+import { SPOT_M, planWatches, windowCloses } from '../../core/live/plan-watches.js';
 import { LATE_MS } from '../../core/live/live.js';
 import { nowOf } from '../today.js';
 import { readAppSettings } from '../../core/settings.js';
@@ -60,7 +60,7 @@ export async function renderItem(ctx, route) {
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { dir: 'auto', text: v })])) : null,
     ...placeLines(item, mine),
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
-    await pieceSection(ctx, id, path, item, tz, mine),
+    await pieceSection(ctx, id, path, item, has ? new Map([[/** @type {string} */ (ref), booking]]) : new Map(), tz, mine),
     otherPlaces(ctx, id, path, item, mine),
     has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
     await original(ctx, id, source, here),
@@ -91,23 +91,25 @@ export const pieceGone = (when, now) => (when.event === 'start' ? now - when.at 
 
 /**
  * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
- * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and whether that has passed, from the item's
- * own watch; and Say it, which says it now through the
+ * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take), and whether that has passed or annai has said
+ * it already, from the item's own watch; and Say it, which says it now through the
  * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
  * the real thing. Its tap unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {string} id the trip
- * @param {string} path @param {Record<string, any>} item @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
+ * @param {string} path @param {Record<string, any>} item @param {Map<string, any>} booked its booking, by path @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
  */
-async function pieceSection(ctx, id, path, item, tz, mine) {
+async function pieceSection(ctx, id, path, item, booked, tz, mine) {
   const piece = plainWords(pieceSaid(item, { fallbackTz: tz }));
   if (!piece) return null;
   const moment = pieceMoment(item, { fallbackTz: tz });
   const own = validZone(item.start?.tz) ? item.start.tz : tz;
   const whenSaid = moment === 'arrived' ? t`When you arrive` : moment === 'near' ? t`When you come within ${distance(SPOT_M / 1000)}`
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
-  const watch = (await planOf(ctx.ws, id, tz)).watches.find((w) => w.prepared?.path === `/trip${path}`);
+  await ctx.live?.tripsRead; // spent() is so once live mode's start has read the log (it is not awaited at boot)
+  const watch = planWatches([{ path, item }], booked, { fallbackTz: tz }).find((w) => w.prepared);
   const passed = Boolean(watch) && pieceGone(watch?.when, nowOf(ctx.live));
-  const how = passed ? t`Its time has passed, so annai won't say it by itself.` : moment === 'start' ? t`annai says it by itself while it is on screen.`
-    : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
+  // Once annai has made it (at a stay, days before its time passes), the when alone: no promise.
+  const how = passed ? t`Its time has passed, so annai won't say it by itself.` : watch && ctx.live?.spent(id, watch) ? null
+    : moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
   const status = h('p', { class: 'sub', role: 'status' });
   const say = h('button', {
     class: 'btn', type: 'button',
