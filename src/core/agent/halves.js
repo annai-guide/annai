@@ -434,8 +434,8 @@ export class Halves {
       changed: () => this.#liveChanged(),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
-      // Kokoro works on her question, not while his turn waits for her to finish telling: else each waits for the other.
-      asked: () => this.#asked && this.kokoro.busy && (this.kokoro.turning || !this.live.owesAnswer), looks: () => this.kokoro.untold, ws: c.ws,
+      // works: his turn on it runs, it isn't one that may wait for her (#hold), or each would wait for the other.
+      asked: (works = false) => this.#asked && (works ? this.kokoro.turning : this.kokoro.busy), looks: () => this.kokoro.untold, ws: c.ws,
       unsaid: (notes) => { this.#route(() => this.#backstop(notes), this.#gone); },
       owed: (notes) => this.#handOn(notes),
       spoke: () => this.#retold(),
