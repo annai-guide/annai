@@ -140,7 +140,7 @@ import { thrownWords } from '../errors.js';
  *   a why: the card says that instead (both halves down)
  * @property {() => boolean} [kokoroDown] Koe's: Kokoro's last call failed and no turn of hers has worked since
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
- * @property {() => Promise<unknown>} [ready] waited for before each look at whether a turn starts (#gatherNow): its rules are known, and what the other half said is written
+ * @property {(queue: Wake[]) => Promise<unknown>} [ready] waited for before each look at whether a turn starts on what is queued (#gatherNow): its rules are known, and the other half's answer to it is written
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
@@ -1201,7 +1201,7 @@ export class Agent {
 
   async #gatherNow() {
     for (;;) {
-      await this.#half.ready?.();
+      await this.#half.ready?.(this.#queue);
       const wakes = this.#queue.filter((w) => w.scope === this.scope);
       // From the first wake: a wake that waited out a long turn doesn't wait again.
       const left = Math.min(...wakes.map((w) => w.at ?? Date.now())) + GATHER.most * this.secondMs - Date.now();

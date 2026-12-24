@@ -444,6 +444,12 @@ test('they type on after a question she passed on, before he has begun on it: he
   assert.ok(read(k).includes('Will it rain?') && read(k).includes(SECOND), read(k).slice(-900));
 }, { car: true, before: (/** @type {any} */ k) => k.agent.typing(true) }));
 
+test('non-stop sound wakes him at once, whatever the session still writes: a line she let pass, written then, is a wake of its own', () => looking([], async (k, starts) => {
+  k.agent.live.written = () => new Promise(() => {});
+  k.agent.live.c.noisy('la la');
+  await soon(async () => starts.length > 0, 3000);
+}, { written: null, ask: () => {} }));
+
 test('a line at their own level that she let pass wakes him while she says a note: he waits for no answer', () => looking([{ said: 'The pass closes at nine.', audio: tone(5) }], async (k, starts) => {
   const came = Date.now();
   await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h-1', ms: 900, source: 'live', text: 'Book it for eight.', dismissed: true, ownLevel: true } });

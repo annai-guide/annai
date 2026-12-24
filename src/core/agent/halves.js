@@ -99,6 +99,8 @@ const forUserText = (text) => String(text ?? '').replace(/^\s*say\s*:\s*/i, '').
 const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** Why Koe's answer to what was heard wakes Kokoro. */
 const ANSWERED = /* en */ 'Koe answered the user';
+/** A wake for something Koe answers too, or has answered: Kokoro reads her answer to it first (#hold). @param {Wake} w */
+const hers = (w) => isTheirs(w) || w.text === ANSWERED;
 /** The conversation's lines, for the review. */
 const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask'];
 
@@ -317,12 +319,13 @@ export class Halves {
       skip: (n) => (this.#ofStretch(n) && !this.live.stretching ? /* en */ 'Koe has talked with the user or gone to sleep since; nothing more to do.' : null),
     });
     const serial = (/** @type {() => Promise<any>} */ fn) => this.#serial(fn);
-    const ready = () => Promise.all([this.#ready, this.live.written()]); // the settings, and what a live Koe has said, which Kokoro reads
+    const ready = () => this.#ready;
     const page = newId('p'); // one page's mark on what both halves hold (Agent.hold)
     this.kokoro = new Agent({
       ...c,
       half: {
-        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, ready, page,
+        name: 'kokoro', tag: TALK_TAG, role: 'main', registryTools: true, logVoice: true, housekeeping: true, serial, page,
+        ready: (queue) => Promise.all([this.#ready, queue.some(hers) && this.live.written()]), // what a live Koe said last is written
         voice: () => !this.#works(),
         rules: () => (this.#split ? 'kokoro' : 'one'),
         system: (s) => systemText(s, this.#split ? s.edited?.kokoro ?? KOKORO_PART : ''),
@@ -1390,8 +1393,8 @@ export class Halves {
     const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing';
     const typing = this.kokoro.typingNow || this.kokoro.photoNow;
     if (!this.#works()) return wakes.some(isTheirs) && (typing || speaking) ? Infinity : 0;
-    // Only what comes from the user's input gathers: their messages, and Koe's answers (ANSWERED) and questions about them.
-    const last = wakes.findLast((w) => isTheirs(w) || w.text === ANSWERED || (w.kind === 'note' && w.from === 'koe'));
+    // Only what comes from the user's input gathers: their messages, and Koe's answers and questions about them.
+    const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
     // they typed, her first words (#unseen), until her turn ends. What she passed on last is his at once.
