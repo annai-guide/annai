@@ -2,7 +2,7 @@ import { CORE, DEFAULT_PERSONALITY } from './instructions.js';
 import { editedInstructions } from './her-instructions.js';
 import { ME, DRAFT_TITLE, TODO_FILE, listTrips } from '../scopes.js';
 import { phaseOf, talkedAt } from '../timeline.js';
-import { deviceZone } from '../time.js';
+import { deviceZone, dayIn, instantAt, isoInZone, validZone } from '../time.js';
 import { quote } from './blocks.js';
 import { tsv } from '../tsv.js';
 import { sha256Hex } from '../hash.js';
@@ -11,8 +11,9 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf, isSpot } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
+import { isOver } from '../now.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -30,6 +31,7 @@ import { tripPlan } from '../trip-files.js';
  *   placeholder); hers: an undated one's name is one she wrote, her own or one the user asked for; neither: the user's, or its author unknown
  * @typedef {'profile' | 'memory' | 'tripMemory' | 'tripInfo'} Part
  * @typedef {import('../llm/contract.js').Request} Request
+ * @typedef {import('../plan.js').PlanRow} PlanRow
  */
 
 /**
@@ -171,24 +173,43 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that counts, an end
- * annai draws itself (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked
- * train, and ends that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says
- * there (plan ahead, §9). coming: all still to come (unsaid, she left a sixth out).
+ * The now block's plan by days, as TSV rows under a line for each day: what the Itinerary has today that isn't over (isOver, its own and Driving's strip's
+ * answer), so what is on now too; then all of the next day with something, whichever it is; then how many are left after it, and where. A place its
+ * title names isn't said twice. piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
+ * @param {{ fallbackTz: string }} o fallbackTz: the phone's zone
+ * @returns {Promise<string[][]>} empty with nothing left
  */
-export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
-  if (!trip) return { rows: [], coming: 0 };
+export async function nextPlanItems(ws, trip, now, { fallbackTz }) {
+  if (!trip) return [];
   const plan = await tripPlan(ws, trip, fallbackTz);
-  const coming = plan.rows.filter((r) => r.at !== null && r.at >= now).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
-  const last = coming.filter((r) => r.from !== 'end')[limit - 1];
-  // By days, not by comparing them: over the date line a later row can have an earlier day.
-  const days = new Set((last ? coming.slice(0, coming.indexOf(last) + 1) : coming).map((r) => r.day));
-  const rows = coming.filter((r) => days.has(r.day)).map((r) => [r.item.start.at, rowWords(r),
-    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
-    r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
-  return { rows, coming: coming.length };
+  const today = dayIn(now, fallbackTz) ?? '';
+  // Nobody is at a spot: it goes at its time. An all-day row has no moment to be over at: it goes with its day.
+  const gone = (/** @type {PlanRow} */ r) => (isSpot(r.item) ? Number(r.at) < now : r.item.kind === 'all-day' ? String(r.day) < today : isOver(r, now));
+  const left = plan.rows.filter((r) => r.at !== null && !gone(r)).sort((a, b) => Number(a.at) - Number(b.at));
+  // Cut at the first row of another day still to come, not by comparing days: over the date line a later row can have an earlier one.
+  const cut = left.findIndex((r) => Number(r.at) > now && r.day !== today);
+  const after = cut < 0 ? [] : left.slice(cut);
+  const next = after.filter((r) => r.day === after[0].day);
+  const [on, later] = [left.length - after.length, after.length - next.length];
+  /** A time on its place's clock, with the zone where that isn't the phone's: "17:05 (GMT+09:00)". @param {any} t @param {string} or the zone when it has none annai knows */
+  const clock = (t, or) => {
+    const tz = validZone(t.tz) ? t.tz : or;
+    const at = instantAt(t.at, tz);
+    const iso = isoInZone(at, tz);
+    return `${iso.slice(11, 16)}${iso === isoInZone(at, fallbackTz) ? '' : ` (GMT${iso.slice(19)})`}`;
+  };
+  const cells = (/** @type {PlanRow} */ r) => {
+    const { start, end, place } = r.item;
+    const tz = validZone(start.tz) ? start.tz : plan.tz;
+    const [title, where] = [rowWords(r), place?.name ?? ''];
+    /* en */ return [r.time ? `${clock(start, tz)}${r.end && `-${clock(end, tz)}`}` : 'all day', title,
+      fixedWords(r.item.fixed, { unsure: timeUnsure([start, end], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
+      title.includes(where) ? '' : where, r.from === 'item' && pieceOf(r.item) ? 'yes' : ''];
+  };
+  /* en */ return left.length ? [[`today, on now and to come:${on ? '' : ' nothing more'}`], ...left.slice(0, on).map(cells),
+    ...(next.length ? [[`next planned day, ${next[0].day}:`], ...next.map(cells)] : []),
+    ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
 }
 
 /**
@@ -215,8 +236,8 @@ function localTime(now, timeZone) {
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.
- * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
- *   voiceWhy: why voice is on with its setting off (spec §10.5); plan null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
+ * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: string[][] | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
+ *   voiceWhy: why voice is on with its setting off (spec §10.5); plan: nextPlanItems' rows; null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
  *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
  *   given, no line (Koe's block)
@@ -231,7 +252,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/ and /trip/bookings/)` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [plan.length ? `plan:\n${tsv(['time', 'title', 'constraint', 'place', 'piece'], plan)}` : 'plan: nothing more']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;
