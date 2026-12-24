@@ -110,13 +110,13 @@ export function planWatches(items, bookings, { fallbackTz }) {
   const written = read(items);
   // A booked flight, train or ride, or a taxi, she wrote no item for (she does leave one out) has its reminders from its booking: of several legs
   // the first's, and one for a kind and a moment (two confirmations of one flight). Only a fixed item that is that ride at that moment (isRide)
-  // stands for it, as only a fixed one reminds.
+  // stands for it, as only a fixed one reminds; its kind is read with its own booking (a check-in with no kind on a hotel's is no train).
   const taken = new Set();
   const booked = read([...bookings].filter(([, b]) => {
     const kind = kindOf(null, b);
     const at = instantAt(b.start?.at, zone(b));
     const once = `${kind} ${at}`;
-    if (!(CARRIERS.has(kind) || comesForThem(b, b)) || taken.has(once) || written.some((x) => x.item.fixed === true && isRide(x.item, b, kind, x.at, at))) return false;
+    if (!(CARRIERS.has(kind) || comesForThem(b, b)) || taken.has(once) || written.some((x) => x.item.fixed === true && isRide(x.item, bookings.get(bookingRef(x.item.booking) ?? ''), kind, x.at, at))) return false;
     taken.add(once);
     return true;
   }).map(([path, b]) => ({ path, booked: /** @type {const} */ (true), item: /** @type {any} */ ({ title: bookingTitle(b), fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
@@ -128,10 +128,10 @@ export function planWatches(items, bookings, { fallbackTz }) {
   /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
   let landed = null;
   // A booking with no item only adds: what an item waits for and counts from is what the items alone say (an old booking left beside its
-  // rebooking silenced the new flight). A booked one waits for the booked rides too, those that arrive before it departs: one that departs while
-  // another is on its way is no connection of it.
-  /** @type {number[]} when the booked carriers so far arrive */
-  const flown = [];
+  // rebooking silenced the new flight). A booked one waits for what arrives before it departs, an item's ride or a booked one: one that departs
+  // while another is on its way is no connection of it ("be at the airport" 12:05 silenced the 14:05 booked there).
+  /** @type {number[]} when the fixed carriers so far arrive, the items' and the booked ones */
+  const arrivals = [];
   // The flight legs on each booking, its flight items: one that several of them link (a trip out and back, with connections, on one confirmation)
   // names none of them. An item's own known kind decides (kindOf), so a shuttle, a car or a hotel on a flight's booking is no leg; one with no
   // kind, or a word the table doesn't know, takes the booking's.
@@ -193,7 +193,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // it arrives) is carried there: it gets neither leave nor running late.
     const by = flight ? x.at - AIRPORT_EARLY_MIN * MIN : x.at;
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
-    const waits = x.booked ? flown.reduce((w, t) => (t <= x.at && t > (w ?? -Infinity) ? t : w), landed) : landed;
+    const follows = x.booked ? arrivals.filter((t) => t <= x.at) : [];
+    const waits = !x.booked ? landed : follows.length ? Math.max(...follows) : null;
     const carried = carrier && waits !== null && by < waits;
     upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
     // fallback: annai's English, for Shiori; say: the data the user's words are made from.
@@ -248,8 +249,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
-    if (carrier && x.booked) flown.push(base.end ?? base.at);
-    else if (carrier) {
+    if (carrier && base.fixed) arrivals.push(base.end ?? base.at);
+    if (carrier && !x.booked) {
       prev = place && before && far(before, { place }) ? before : null;
       if (base.fixed) landed = Math.max(landed ?? -Infinity, base.end ?? base.at);
     }

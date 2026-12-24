@@ -1021,12 +1021,14 @@ test("an item stands for a booked ride only when it is fixed, is that ride and s
   const whose = (/** @type {any} */ o, /** @type {any} */ b = {}) => [...new Set(bookedOnly(b, [item(o)]).filter((w) => w.id !== 'plan:linger').map((w) => String(/** @type {any} */ (w.when).item)))].sort();
   // The same instant written in another zone is that very moment.
   const utc = { start: { at: '2026-11-27T22:05:00Z', tz: 'UTC' } };
-  for (const o of [{ kind: 'flight', ...link }, link, { kind: 'plane', ...link }, { kind: 'transport', ...link }, { kind: 'flight' }, {}, { kind: 'flight', ...utc }]) {
+  for (const o of [{ kind: 'flight', ...link }, link, { kind: 'plane', ...link }, { kind: 'transport', ...link }, { kind: 'flight' }, { kind: 'flight', ...utc }]) {
     assert.deepEqual(whose(o), ['x'], JSON.stringify(o));
   }
   assert.deepEqual(whose({ kind: 'bus', ...link }, { kind: 'coach' }), ['x'], 'a ferry, a bus and a coach are one another\'s words');
   for (const [o, b] of /** @type {[any, any?][]} */ ([[{ kind: 'flight', ...link, ...early }], [{ ...link, ...early }], [{ kind: 'other', ...link }], [{ kind: 'bus', ...link }], [{ kind: 'car', ...link }],
     [{ kind: 'meal' }], [{ kind: 'flight', ...early }], [{ kind: 'bus', ...link, ...early }, { kind: 'coach' }],
+    // With no link and no kind word of its own, or one the table doesn't know, an item at that minute is not the ride (a walk took a ferry's).
+    [{}], [{ kind: 'hike' }, { kind: 'ferry' }],
     // A shuttle over before the sailing, and a flight's way back, days later.
     [{ kind: 'bus', ...link, start: { at: iso('11:30'), tz: LA }, end: { at: iso('13:00'), tz: LA } }, { kind: 'ferry' }],
     [{ kind: 'flight', ...link, start: { at: iso('14:05', '2026-12-04'), tz: LA } }]])) {
@@ -1040,13 +1042,25 @@ test("an item stands for a booked ride only when it is fixed, is that ride and s
   assert.deepEqual(whose({ kind: 'all-day', ...link }), ['/bookings/b']);
 });
 
+test("an item's kind is read with its own booking: a check-in with no kind at a booked train's departure is the stay's, and the train is reminded", () => {
+  const inn = ticket('inn', '15:00', undefined, { kind: 'lodging' });
+  const train = ticket('train', '15:00', '17:00', { kind: 'rail' });
+  assert.deepEqual(ids([onPlan('checkin', { start: { at: iso('15:00'), tz: LA }, booking: '/trip/bookings/inn.json' })], [inn, train]), ['plan:checkin:coming-up', 'plan:/bookings/train:coming-up']);
+});
+
+test("an item timed before its booked ride, with an end past the departure, takes nothing from the booking's reminders: both times are said (\"be at the airport\" 12:05 left the 14:05 with none)", () => {
+  const early = onPlan('fly', { kind: 'flight', start: { at: iso('12:05'), tz: LA }, end: { at: iso('16:30'), tz: LA }, place: SFO_, booking: '/trip/bookings/ua.json' });
+  assert.deepEqual(ids([early], [ticket('ua', '14:05', '16:30', { place: SFO_ })]),
+    ['plan:fly:leave', 'plan:fly:late', 'plan:fly:arrived', 'plan:/bookings/ua:leave', 'plan:/bookings/ua:late', 'plan:/bookings/ua:arrived']);
+});
+
 test("two confirmations of one flight, with no item, remind once: one booked ride for a kind and a moment (\"In 15 min\" came twice)", () => {
   const two = [ticket('a', '14:05', '16:30', { place: SFO_ }), ticket('b', '14:05', '16:30', { place: SFO_ })];
   assert.deepEqual(ids([], two), ['plan:/bookings/a:leave', 'plan:/bookings/a:late', 'plan:/bookings/a:arrived']);
   assert.deepEqual(ids([], [ticket('a', '14:05'), ticket('b', '14:05')]), ['plan:/bookings/a:leave', 'plan:/bookings/a:coming-up']);
   // A train at that very moment is another ride.
   assert.deepEqual(ids([], [ticket('a', '14:05'), ticket('b', '14:05', undefined, { kind: 'rail' })]).filter((id) => id.endsWith(':coming-up')), ['plan:/bookings/a:coming-up', 'plan:/bookings/b:coming-up']);
-  // One of them has its item: nothing from either booking.
+  // One of them has its item: nothing from either booking, whichever it links.
   assert.deepEqual(ids([onPlan('fly', { kind: 'flight', start: { at: iso('14:05'), tz: LA }, booking: '/trip/bookings/b.json' })], two), ['plan:fly:leave', 'plan:fly:coming-up']);
 });
 
