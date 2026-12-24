@@ -163,7 +163,7 @@ async function boot() {
       throw Object.assign(new Error(why ?? pluginsHeld(true, false)), { shown: NEEDS_RELOAD });
     }
   };
-  const llm = createLlm({ store, ws, plugins, ready: new Promise((resolve) => { pluginsStarted = resolve; }), pluginsCanLoad: canLoad, whyNoPlugins });
+  const llm = createLlm({ store, ws, plugins, ready: new Promise((resolve) => { pluginsStarted = resolve; }), pluginsCanLoad: canLoad, whyNoPlugins, locale: navigator.language });
   // Speaking and hearing (spec §10): the speech lists, through this device's player and microphone.
   const voice = new Voice({ llm, ws, registry, store, locale: navigator.language, where: platform() });
   voice.refresh().catch(() => {});
