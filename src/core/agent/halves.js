@@ -1,7 +1,7 @@
 import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords } from './blocks.js';
-import { linesOf, STOPPED, reaches } from './transcript.js';
+import { linesOf, STOPPED, reaches, SENT } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
@@ -1699,7 +1699,7 @@ export class Halves {
       : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (options: ${JSON.stringify((Array.isArray(input?.options) ? input.options : []).map(String))})` : null;
     if (text === null || this.#direct()) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
-    return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };
+    return { content: SENT, told: true };
   }
 
   /**

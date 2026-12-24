@@ -2260,7 +2260,7 @@ export class Agent {
   takeOwed() {
     const queued = this.#queue.filter((w) => w.scope === this.scope && isForUser(w));
     this.#queue = this.#queue.filter((w) => !queued.includes(w));
-    if (this.transcript.noted) this.transcript.unanswered = false; // annai shows them: nothing is paused for them
+    if (this.transcript.noted?.every((w) => w.forUser)) this.transcript.settle(); // annai shows them all: nothing is paused for them. One with no words is still hers
     return [...queued, ...(this.#owing?.() ?? [])];
   }
 
