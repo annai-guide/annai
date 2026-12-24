@@ -178,15 +178,15 @@ export async function planItems(ws, trip) {
  * is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place registered yet"). piece "yes":
  * the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string }} o fallbackTz: the phone's zone
+ * @param {{ fallbackTz: string, passed?: Set<string> }} o fallbackTz: the phone's zone; passed: the spots annai saw them pass (Live.passed)
  * @returns {Promise<string[][]>} empty with nothing left
  */
-export async function nextPlanItems(ws, trip, now, { fallbackTz }) {
+export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
   if (!trip) return [];
   const plan = await tripPlan(ws, trip, fallbackTz);
   const today = dayIn(now, fallbackTz) ?? '';
-  // Nobody is at a spot: it goes at its time. An all-day row has no moment to be over at: it goes with its day.
-  const gone = (/** @type {PlanRow} */ r) => (isSpot(r.item) ? Number(r.at) < now : r.item.kind === 'all-day' ? String(r.day) < today : isOver(r, now));
+  // Nobody is at a spot: it goes at its time, or once passed. An all-day row has no moment to be over at: it goes with its day.
+  const gone = (/** @type {PlanRow} */ r) => (isSpot(r.item) ? Number(r.at) < now || isOver(r, now, { passed }) : r.item.kind === 'all-day' ? String(r.day) < today : isOver(r, now));
   const left = plan.rows.filter((r) => r.at !== null && !gone(r)).sort((a, b) => Number(a.at) - Number(b.at));
   // Cut at the first row of another day still to come, not by comparing days: over the date line a later row can have an earlier one.
   const cut = left.findIndex((r) => Number(r.at) > now && r.day !== today);

@@ -587,12 +587,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### A spot passed ahead of its time stays in Shiori's list until that time
-- **Kind:** deferred.
-- **What the traveller sees:** nothing on screen: Driving's strip and the Itinerary have it as passed. Ahead of the plan's times, asked what is next, Shiori may name a spot they have just driven past (made-up drives, two spots passed 10 to 20 minutes early: Gemini 3.5 Flash-Lite named one in 6 of 16 runs; Claude Sonnet 5.6, which reads that annai said its piece, in none of 2).
-- **Why:** her list takes a spot out at its time; that it was passed before is known to live mode alone (`Live.passed`), and has to reach her list through her loop, which other changes were in at the time. With it handed on, she named none in 8 of 8.
-- **Revisit when:** the loop is free: six lines (main.js `agent.sense`, loop.js `#nowFor` and `#tailFor`, context.js `nextPlanItems`), written and measured on 2026-12-24.
-
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
 - **Kind:** known limitation (an extension of the user's limit (a) for plan ahead, "pieces, GPS and her voice only with annai in front", to the moments of part 2).
 - **What the traveller sees:** at an item's planned end annai says what comes next, how far and when to leave, and Shiori may add an idea when there is time to fill (the user's U192), only if annai is on screen while they are at the item's place and not moving fast (U195): then, or when they come back to annai there within an hour. With the phone away until they have left, or for longer than the hour, nothing is said for that end (but an idea of hers already handed to Koe can come later: "An idea of Shiori's already handed to Koe as annai leaves the screen can be said later"); a drive watch she set speaks as they set off, and the next item's reminders come as before. Her idea is now or never: it is dropped when annai leaves the front before she has said it, or when something is in its way then, unless the traveller answered her, typed or spoke in that turn, or another wake joined it; coming back to annai doesn't bring it back.

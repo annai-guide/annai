@@ -208,6 +208,11 @@ test("the now block's plan has what is on now, by the Itinerary's own rule: unti
   // A spot is passed, not stayed at: one timed 11:55 is gone, one timed 12:00 isn't.
   const spot = (/** @type {any} */ start) => ({ kind: 'spot', start, place: { name: 'Cove', lat: 36, lng: -121 } });
   assert.deepEqual(await planOf([spot(nov(26, 11, 55)), spot(nov(26, 12)), nov(26, 14)]), [TODAY, 1, 2]);
+  // One annai saw them pass ahead of its time is gone too; only a spot is ever passed.
+  const { ws, trip } = await setup();
+  for (const [id, item] of Object.entries({ cove: spot(nov(26, 13)), mill: spot(nov(26, 14)), inn: { start: nov(26, 15) } })) await ws.write(trip, `/plan/${id}.json`, { id, title: id, fixed: false, ...item }, { author: 'user' });
+  const passed = new Set(['/trip/plan/cove.json', '/trip/plan/inn.json']);
+  assert.deepEqual((await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: 'America/Los_Angeles', passed })).map((r) => r[1] ?? r[0]), [TODAY, 'mill (Cove)', 'inn']);
   const allDay = (/** @type {number} */ day) => ({ kind: 'all-day', start: nov(day, 0) });
   assert.deepEqual(await planOf([allDay(25), allDay(26), allDay(27), nov(26, 14)]), [TODAY, 1, 3, next(27), 2]);
   assert.equal((await planWith({ '/plan/fair.json': { id: 'fair', title: 'Fair', fixed: false, ...allDay(26) } })).rows[0][0], 'all day');
