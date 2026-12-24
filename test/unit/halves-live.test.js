@@ -9,6 +9,7 @@ import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { liveKit, lives, blocks, got, texts, soon, tone, say, sleep, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat } from './voice-kit.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
+import { isoInZone } from '../../src/core/time.js';
 import { tapShiori } from '../../src/ui/plus.js';
 import { pluginUi } from '../../src/ui/slots.js';
 import { mediaKeys } from '../../src/ui/media-keys.js';
@@ -351,10 +352,15 @@ test("Realtime chosen, its model resting, Classic empty: Koe is down and Kokoro 
 test("voice on with a realtime Koe: a tap opens a session with Koe's live instructions, its view of the trip and its tools, and the microphone", async () => {
   const k = await liveKit([]);
   try {
+    const soon = { at: isoInZone(Date.now() + 3_600_000, 'UTC'), tz: 'UTC' };
+    for (const id of ['cove', 'mill']) await k.ws.write(k.trip, `/plan/${id}.json`, { id, title: `The ${id}`, kind: 'spot', fixed: false, start: soon, place: { name: `The ${id}`, lat: 36, lng: -121 } }, { author: 'user' });
+    k.agent.sense = () => ({ passed: new Set(['/trip/plan/cove.json']) });
     assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.listening);
     const { setup } = got(k, 'setup')[0];
     const system = setup.systemInstruction.parts[0].text;
+    assert.match(system, /\tThe mill\tspot, passed on the road\t/);
+    assert.doesNotMatch(system, /The cove/, 'a spot annai saw them pass');
     assert.match(system, /^You are Koe, the voice of Shiori, a travel guide in the annai app, talking with the user in a live voice conversation/);
     assert.match(system, /<now>[\s\S]*voice: on: you speak aloud in this live session[\s\S]*<\/now>/);
     assert.match(system, /<today>\ntrip: Big Sur/);
