@@ -173,10 +173,10 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan by days, as TSV rows under a line for each day: today's rows that aren't over, then whole days in the plan's order up to the first
- * with more than an end annai draws itself, then how many are left, and where. A row is over when its item is (isOver, the Itinerary's and Driving's
- * strip's answer, with the item's own end), an all-day one after its last day: what lasts past midnight or for days is on till it ends, and its time says
- * until when. The place is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place
+ * The now block's plan by days, as TSV rows under a line for each day: the rows that aren't over, today's and those begun before, then whole days in the
+ * plan's order up to the first with more than an end annai draws itself, then how many are left, and where. A row is over when its item is (isOver, the
+ * Itinerary's and Driving's strip's answer, with the item's own end; a stay and a rental as the Itinerary draws them), an all-day one after its last day:
+ * what lasts past midnight or for days is on till it ends, and its time says until when. The place is in brackets after a title that doesn't name it (a column of its own, blank where the title did, was told as "no place
  * registered yet"). piece "yes": the item's own row, whose item holds words annai says there (plan ahead, §9).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string, passed?: Set<string> }} o fallbackTz: the phone's zone; passed: the spots annai saw them pass (Live.passed)
