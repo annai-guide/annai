@@ -1310,22 +1310,25 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-11-14, the user's pick "Accept it (Recommended)" on the OpenRouter uploads plan's question "annai's photos can outlive 48 hours at OpenRouter". Widened 2026-11-14 by the user's pick "Widen the words (Recommended)": the Erase with more uploads than its 10 seconds can delete. Widened 2026-11-15, the user's pick "Accept it (Recommended)" (the late upload, an address change); 2026-11-15, chief's decision (the older-core window). Widened 2026-11-15, chief's decision C43 (the key kept outside its key field; the older-core clause's "a key into another workspace (Sign in again or typed)" confirmed).
 
 ### A position from before the phone was locked can still count as where the traveller is now, after coming back
-- **Kind:** deferred.
-- **What the traveller sees:** back on screen after a stretch with annai away, the last position from before the lock counts as now until a new one comes, for up to 10 minutes: a look that comes before the first new position in the catch-up's 15 s (a conversation opened on unlocking) decides on it even when that position then finds them elsewhere, and with none within the 15 s, so do the looks after the catch-up. A plan event can be decided on it (an arrival, a spot's piece, a leave or running-late line, and with plan ahead part 2 an item's end saying they are still there when they have left, as at the 5.5-minute bound after a short lock with GPS dead inside its circle: chief's C500), and since 2026-12-07 a stay or "arrived somewhere new" reminder of Shiori's can be told on it (U303: they are told only while annai knows where they are); an `arrived` one set on such a fix measures from it, so one set 10 km on from a good fix of 8 minutes ago is told "somewhere new" where it was set. And a phone's first position after unlocking may be a cached old one stamped as new (annai stamps each fix with the time it arrives: the sensor passes on no time of its own, src/plugins/sensors/index.js:33, and fixOf takes now, src/core/live/geo.js:28), which nothing can tell from a fresh one; the test WebKit does this, an iPhone is unverified. On main for the plan's events; plan ahead part 2's end needs a fix newer than the catch-up's start, which covers only the first case's window. Found by plan ahead part 2's reviews (2026-12-01, by reading and on the stand-in).
-- **Why:** `#moment` keeps a fix as now for 10 minutes whatever came between; the fix at the source (no fix of now until the first fix after coming back, and the position's own timestamp, which the sensor plugin drops today, src/plugins/sensors/index.js:33) changes every plan event in that window, so it wants a phone check of what an iPhone hands back first.
-- **Revisit when:** the next version, after a phone check of the first position after unlocking (its age against the position's own timestamp).
+- **Kind:** known limitation.
+- **What the traveller sees:** just after they come back, until the phone gives a new position, annai goes by the last one from before, if it is under 10 minutes old. If they moved meanwhile, something decided in that moment (an arrival, a spot's piece, a leave line, a stay or "arrived somewhere new" reminder) can be about the old place. annai also can't tell an old position that the phone hands back as new: it stamps each with the time it comes.
+- **Why:** waiting for a new position before anything counts would change every plan check made in that moment (`#moment`, src/core/live/live.js; the sensor plugin would have to pass the position's own time on too). An item's end needs a position newer than the return already (plan ahead part 2; chief's C500).
+- **Revisit when:** annai says something about a place they left while it was away.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### A leave reminder shows before annai records the arrival when annai's first fix back on screen is slow or imprecise
-- **Kind:** deferred.
-- **What the user sees:** the phone locks on the way to a fixed item, and the traveller arrives while annai is off screen. When annai comes back on screen with live mode on and GPS on and allowed, its catch-up waits up to 15 s for the first fix (`FIX_WAIT_MS`, src/core/live/live.js; with live mode or GPS off it ends at once). With a fix at the place (within the item's arrival radius, 300 m or a flight's 2 km, and itself that accurate) inside that time, the catch-up says only "Nepenthe: Lunch at Nepenthe." and leaves out the item's leave line (leave-next). With a slower fix (a poor signal, a cold GPS) the catch-up ends at 15 s; with a first fix less accurate than that, or off the place, it ends with that fix. Either way it says "Leave soon: Lunch at Nepenthe at 12:00." to a traveller who is already there, and the arrival comes in a wake of its own a couple of minutes later, once annai has seen them stay: both lines, as before leave-next.
-- **Why:** the arrival can't be known before a fix, and the catch-up ends with the first fix or after 15 s, whichever comes first. Holding a timer-ended catch-up's leave line for a later fix would lose it when no fix ever comes. How often a real phone's first fix beats 15 s is not measured.
-- **Revisit when:** after the trip, with the trace's first-fix times and accuracies after annai is back on screen: if many come after 15 s, hold a timer-ended catch-up's leave line for the fix, or leave it out of the arrival's wake.
+- **Kind:** known limitation.
+- **What the traveller sees:** if the first position after they come back to annai is slow (more than 15 s, `FIX_WAIT_MS`) or imprecise, they can be told to leave for a place they have already reached, with the arrival line following a couple of minutes later. With a good first position only the arrival is said.
+- **Why:** the arrival can't be known before a position. Holding the leave line for a better one adds another wait, and the line must still come if none arrives.
+- **Revisit when:** a traveller gets a leave line for a place they are already at.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### A delayed flight, or one with no arrival time, lets the next item's reminders fire in the air
-- **Kind:** deferred.
-- **What the traveller sees:** what comes after a flight (or a train or ride) waits for its end on the plan, else its start (leave-far, 2026-11-16). A plane that lands late, or a flight item with no end, lets the next fixed item's "Leave soon" and "Running late" come while the traveller is still in the air (with a position within 1000 km of the item, "Running late: … About N min away" with a big N), and Driving's strip, which waits by the same rule, list the stops there with a drive's minutes. The push relay's copy waits only for the flight's end, else its start: a flight at 14:00 with no end and a car pick-up at 16:20 give a copy due 15:50 with no position (14:00 when annai last saw the traveller at a departure airport within a day's drive), while the plane may still be in the air. A second flight after a flight item with no end is not read as its connection, which would get neither: the first is taken to land when it departs, so the second gets its own "Leave soon" and "Running late" from the first's start, as before leave-next, at the first's departure airport (at the gate, or delayed on the ground) or in the air: "Running late: Flight AB 2 departs 11:30, Schiphol. About 403 min away." for a first flight at 08:00 from Heathrow.
-- **Why:** annai doesn't know where the plane is; the plan's time is all it has. Her instructions ask for one since 2026-12-23 ("A flight's or ride's item ends when it arrives"): on Gemini 3.5 Flash-Lite 2 of 21 items written from one flight confirmation still had none, 8 of 20 without the sentence. The plan-a-trip skill expects a flight's end ("A flight starts in the departure airport's zone and ends in the arrival's") but doesn't ask for one, and its bookings line names only "a flight's departure" (skills/plan-a-trip/SKILL.md:27). Counting the wait from the first stop annai sees after the flight is not built (the design check, 2026-11-17): it would hold back true reminders whenever annai sees no stop after the landing, and the relay can't see a stop while annai is closed. Taking the linked booking's end for a flight item with none was built in leave-next and taken out in its fix round: a booking's end is often a return's, a tour's or a stay's, not this flight's arrival, and it took away reminders annai gave before leave-next.
-- **Revisit when:** after the trip, with the design check's part 5: read the speeds annai logged in flight from the trace, then decide between one fact at the activity sensor ("faster than any car": no leave, no running late, no Driving at that speed) and accepting this entry. Part 5 covers only annai on screen: an activity sensor can't move the relay's copy. For a flight item with no end and a closed phone, that copy still comes as if the flight had landed at its start; when part 5 is decided, that half is a known-limitation question for the user (RULES, "Known limitations need the user's OK"), not a deferral, and the skill's line on a flight's start and end is what stands against it until then. Its plan meanwhile: the skill asks for a flight's arrival as well as its departure (the skill lines leave-next's row plans, after a real-model run), so a flight item has an end.
+- **Kind:** known limitation.
+- **What the traveller sees:** annai goes by the plan's times for a flight, a train or a ride. One that lands later than planned, or has no arrival time, can bring the next item's "Leave soon" or "Running late" ("About N min away", with a big N) while they are still in the air, and Driving then lists the stops there with a drive's minutes. The reminder kept for a closed phone goes by the same times. A second flight after one with no arrival time gets its own "Leave soon" from the first one's departure. A corrected arrival time in the plan holds them back.
+- **Why:** annai has no flight status; the plan's time is all it has. A speed check ("faster than any car") would work only with annai on screen, and would not reach the relay's copy. Shiori's instructions ask for the arrival ("A flight's or ride's item ends when it arrives", 2026-12-23), and a booking with no item of its own counts by its own arrival. Counting from the first stop after the flight would hold back true reminders wherever annai sees no stop (the design check, 2026-11-17).
+- **Revisit when:** annai can learn of a flight's delay, or a traveller gets such a reminder in the air.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### A stay, flight or train item whose kind is a word annai's table doesn't have isn't recognised
 - **Kind:** known limitation.
@@ -1420,7 +1423,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Kind:** known limitation.
 - **What the traveller sees:** with a position more than 1000 km from a fixed item (mid-air on a flight missing from the plan, or on a road trip of over 1000 km), annai gives no leave reminder for it; when the position comes within 1000 km, "Leave soon" comes with no minutes, and with it "Running late … About N min away" (seen: "About 1053 min away").
 - **Why:** the 1000 km cap is what stops a reminder to leave home for a hotel a flight away (the user's report of 2026-11-16); with no flight in the plan, annai can't tell a plane from a long drive.
-- **Revisit when:** annai reads a position in the air (the trace's speeds in flight, after the trip), or a traveller reports the shape.
+- **Revisit when:** annai reads a position in the air, or a traveller reports the shape.
 - **Approved:** 2026-11-17, chief's decision C91 (the leave re-review's proposed known limitation 3, with the design check's "Running late" line, accepted as worded; not the user's words).
 
 ### Driving's strip shows no distance after a ride under way, for anyone
@@ -1529,10 +1532,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-11-18, chief's decision C106, accepted as worded (dl-limit-next's proposed known limitation; not the user's words). Widened to addresses and to annai's own version check the same day: chief's decision C113, "widen it to both" (addr-limit-next's builder and its second re-review; not the user's words).
 
 ### A recorder that stops sending sound in the middle of a line keeps the microphone open
-- **Kind:** deferred.
-- **What the traveller sees:** with recording (not phone dictation), the phone's audio capture stops delivering sound while someone is speaking, with no error (the browser's audio thread stalls, or the system takes the microphone without telling the page): the dock stays on "Hearing you" and the microphone stays open, since as far as annai can tell someone is still speaking; a tap's 8 s, her own listening's time and the window after she spoke all wait for that line to end. The Stop beside her closes it. From reading the code (the tap-listening design check, 2026-11-18); not seen on a phone. Main before tap-ear-next did the same.
-- **Why:** the timers of a tap's window, of the window after she spoke and of her own listening are not armed while someone speaks, so that a line said across them is heard to its end (once her own listening's timer has fired, no speech holds it), and "someone speaks" ends only with the line's segment or a click's end, both made from the recorder's sound. The browser plugin watches for the capture's first frame only (`src/plugins/voice-browser/index.js`), not for frames that stop coming later. A watch in annai's own timers would break their rule (a line is heard to its end); the fix belongs in the plugin, which knows its frames, and how long a pause in frames means a stall needs a measurement on a phone.
-- **Revisit when:** the next phone measurement of the microphone plugin (frame gaps under load, a call coming in, the screen locking); the fix then: the plugin reports a capture that stops sending frames in the middle of a line as a microphone failure (`onError`), after a pause sized from that measurement.
+- **Kind:** known limitation.
+- **What the traveller sees:** with recording (not phone dictation), if the phone's microphone stops delivering sound while they speak, without reporting an error, annai keeps listening: the dock stays on "Hearing you". Stop closes it.
+- **Why:** a line is heard to its end, and its end is made from the sound. Noticing that the sound stopped belongs in the microphone plugin and needs a limit on how long sound may pause, which should come from a phone measurement.
+- **Revisit when:** the microphone stays on after they finish speaking.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### A tap uses up what was typed before it in a field that only a button saves
 - **Kind:** known limitation.
@@ -1952,10 +1956,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the next build on voices: retry only a refusal about the format, or not at all for a voice that asks one format.
 
 ### The pack treats Wikimedia's "too many requests" as the site being down
-- **Kind:** deferred.
-- **What the traveller sees:** rarely: if Wikipedia or Wikivoyage answers the pack's download with 429, the parts it was fetching are counted as failed and wait for the next download, instead of the download waiting and going on.
-- **Why:** the pack asks once a second, far under Wikimedia's published 200 a minute, so a 429 needs something else on the same address; the design found it (2026-11-20) and left it out of the editions builds.
-- **Revisit when:** a trace shows a 429 from Wikimedia during a download: wait its `Retry-After` (or five seconds, Wikimedia's rule) once, as the OpenStreetMap side already does.
+- **Kind:** known limitation.
+- **What the traveller sees:** if Wikipedia or Wikivoyage answers the offline download with "too many requests", what was being fetched counts as failed and comes with the next download.
+- **Why:** the download asks once a second, far within the published limit of 200 a minute. The fix, if it is wanted, is one wait (its `Retry-After`) and one more try, as the OpenStreetMap side has.
+- **Revisit when:** a download reports parts that failed this way.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### An address annai's own tools didn't write can link to another page or none
 - **Kind:** known limitation.
@@ -2184,10 +2189,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-11-25, chief's decision C238 (not the user's words), Q-Z option (1); undo: "measure a base for a lasting hang" or "uploads off until a restart after one cut".
 
 ### An iPhone may end a hanging photo upload before annai's time limit, which then counts as the link's
-- **Kind:** deferred.
-- **What the traveller sees:** with a provider that takes photos by upload (OpenRouter's, Gemini's, OpenAI Responses'; not the user's setup: their photos go to Anthropic, whose uploads are off by default). Not verified on an iPhone: WebKit there may end a hanging upload by itself at about 60 s, before annai's 120 s limit; that counts as a failure on the link at once, so uploads stay on and each request with a new photo (per model tried, per step) waits that long again. Since upload-rest-next (2026-11-25), annai's own cut at 120 s, or a 408, 429 or 5xx, holds uploads at that provider until a reply there that calls no tool answers a request that sent a photo's bytes (or a restart, a new key or address, a Test that passes): the photo cut goes in the request there from then on, and the next new photo is uploaded again after that reply.
-- **Why:** found by fail-owner-next's review (2026-11-23), narrowed by llm-rest-next and upload-rest-next (2026-11-25). What is left: once a phone trace shows how an iPhone ends a hanging upload (`trace.upload`'s `ms` near 60,000 with status 0), whether a failure is decided by its time rather than its place.
-- **Revisit when:** its row in docs/progress.md, with a phone trace of a hanging upload.
+- **Kind:** known limitation.
+- **What the traveller sees:** with a provider that takes photos by upload (OpenRouter's, Gemini's, OpenAI Responses'; Anthropic's are off by default), an iPhone may end a hanging upload before annai's own limit of 120 s. annai then counts it as the connection's failure, so each new photo can wait that long again. annai's own cut, or an answer that says "not now" (408, 429, 5xx), rests the uploads there instead.
+- **Why:** telling the two apart by how long it ran needs the phone's own cut-off time, which annai doesn't know.
+- **Revisit when:** photos are repeatedly slow to send with such a provider.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest
 - **Kind:** known limitation.
@@ -2211,10 +2217,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-11-30, chief's decision C335 (not the user's words), Q-BG 4 option (a); undo: "hand it on at that verdict too"; the piece's sentence 2026-11-30, chief's decision C355 (not the user's words), Q-BI 7 option (a). Widened 2026-12-01, chief's decisions C364 and C365 (not the user's words), Q-BL 2 and 3 option (a); undo: "put it back after that answer", "ask the recap again after the urgent line". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Narrowed 2026-12-20, chief's decision C945 (Q-FF 2, option (a), not the user's words); undo: "keep C335's words as approved". Narrowed 2026-12-22 to what is left since a drop leaves an answer all made alone (live-made-next). The recap told after their line when a drop cut it: 2026-12-22, chief's decision C1043 (not the user's words), Q-FY option (a), which takes back C364, and C365 for a recap cut by a drop; undo: "a recap cut by a drop should stay cut once I typed something".
 
 ### A microphone start that never settles holds what waits for the live session
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, if the microphone's start never settles (the browser's `getUserMedia` waiting on a permission prompt nobody answers, say) after the traveller stopped the session (Stop) during it, a reminder or a note of Kokoro's that waited on that session stays out of later sessions too until one of them closes by itself (its quiet spell), and is then shown. Found by voice-off-next's round-2 re-reviews (2026-11-25, probed with a start held open; a phone's own start is bounded by its capture's waits, by reading).
-- **Why:** since voice-off-next nothing that waits goes into a session while a placement still waits for its session to listen, and the Stop's close leaves that wait to end by itself; `getUserMedia` (src/plugins/voice-browser/index.js) has no time limit. The fix: a time limit on the microphone's start in the plugin, as its resume already has (RESUME_MS), its number from a phone measurement (RULES 11), a stream that comes after it stopped.
-- **Revisit when:** its row in docs/progress.md, with a phone measurement of a microphone's start.
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime, if the microphone never finishes starting (a permission prompt nobody answers, say) and they tap Stop meanwhile, a reminder or note that was waiting is held until a later voice session ends by itself, and is then shown.
+- **Why:** `getUserMedia` has no time limit (src/plugins/voice-browser/index.js); one needs a number from a phone measurement.
+- **Revisit when:** a waiting reminder comes late after a microphone that did not start.
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
 
 ### Kokoro's final text for Koe is dropped when no live session can take it and Koe stays live
 - **Kind:** known limitation.
@@ -2620,6 +2627,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
 - **Revisit when:** the next version.
+
+### An urgent note of Kokoro's can take the place of her answer to the traveller's own question
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Live, they ask something, her answer is ready and waits for them to have done speaking, and an urgent note of Kokoro's cuts in at that moment. They hear the note only; their question stands with no answer, and nothing shows it (probed on the stand-in; not seen in a test talk).
+- **Why:** Kokoro's urgent note replaces what she was about to say, as it most often corrects a note of Kokoro's own ("Kokoro's immediate note replaces the note she was saying"). An answer to the traveller's own question is no such note, and Kokoro hasn't seen it. The fix: only a note of Kokoro's in flight is replaced; any other answer that waits is written, shown and not spoken, as for annai's urgent reminder (`#now`, src/core/koe/live.js; one condition, tried).
+- **Revisit when:** the next version, with the other entries on the live voice.
 
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
