@@ -3016,7 +3016,7 @@ for (const [what, tool, order] of /** @type {[string, any, 'dead' | 'cut'][]} */
   test(`Koe live: the user speaks over Koe while her reply is on its way (${what}), which comes after their turn ended, the link dead from then on: it is no answer to their turn, the link is found dead and a new session hears them, and nothing is asked aloud`, async () => {
     const link = slowLink(); // before the session opens
     // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it
-    const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
+    const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5, live: { secondMs: 1000 } });
     try {
       k.platform.streamSpeed = 1;
       await k.voice.unlock();
@@ -3153,7 +3153,7 @@ test('Koe live: Koe talks, an urgent reminder cuts in, the provider\'s cut comes
 // the session ends as at a drop (openLive): what she had said is written cut, and a new session gets their line again, and answers it.
 test('Koe live: her first words are heard and the link goes dead inside her turn, and the user says nothing: her line is written cut, and a new session gets theirs again', async () => {
   const link = slowLink(); // before the session opens
-  const k = await liveKit([{ said: LINE, audio: tone(3) }], { pace: 3 });
+  const k = await liveKit([{ said: LINE, audio: tone(3) }], { pace: 3, live: { secondMs: 1000 } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();

@@ -80,7 +80,7 @@ test('no continuation after her lookup, and a second note 3 s in: at 8 s she is 
 });
 
 test('her lookup never gets its turnComplete and nothing more follows its answer: 5 s later a new session gets the note again, and she says it, with nothing asked in annai\'s words', async () => {
-  const { k, w } = await start({ turns: [STALLS, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }] });
+  const { k, w } = await start({ live: { secondMs: 1000 }, turns: [STALLS, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }] });
   try {
     await soon(async () => (await words(k)).includes(SAID), 20_000);
     await idleAtOnce(k);
