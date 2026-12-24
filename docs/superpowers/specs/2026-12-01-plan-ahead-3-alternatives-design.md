@@ -276,14 +276,14 @@ lng) would stay on the new place, and swapping back would not give the same valu
   values (§3.1). Every write also stays in the file's history, which Change it opens (src/ui/screens/file.js:240-256, Restore per version,
   checked). The Itinerary's Undo chip is for Shiori's changes only (`beforeShiori`, src/core/plan.js, checked), so a swap by tap shows
   none, as any change by the traveller; the toast names where the old place went.
-- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo". The chip brings the item back as it was before her last
-  turn that changed it (`beforeShiori`, src/core/plan.js; since 2026-12-24, before which it took back all her writes in a row, the evening's
-  prepare with them): on a prepared day the lunch she prepared, on a lunch she added in an earlier turn the lunch as she added it. "Added by
-  Shiori · Undo", which offers to remove the item, shows only when the turn that added it is the one that changed it last. Go here instead under
+- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo". The chip brings the item back as it was before what she
+  changed for the last request (`beforeShiori`, src/core/plan.js; since 2026-12-24, before which it took back all her writes in a row, the
+  evening's prepare with them): on a prepared day the lunch she prepared, on a lunch she added for an earlier request the lunch as she added it.
+  "Added by Shiori · Undo", which offers to remove the item, shows only when the request that added it is the one that changed it last. Go here instead under
   the old place gives back the same values; her tool's answer names where the old place went (§5.4).
-- **How the chip knows her turn:** from the log as it is. Each call of hers is logged with its turn's id (`tool.call`, `wake`) before it writes,
-  so a write's turn is that of the last call before it. This section first said that only a new mark on her writes' log entries could tell,
-  a change of the stored format; it had looked at the file's own entries alone.
+- **How the chip knows the request:** from the log as it is. A write belongs to the newest thing before it that asked her for something (a line
+  of theirs, or a wake of annai's own: `asks`, src/core/scopes.js), a heard line counting from when its words began. This section first said that
+  only a new mark on her writes' log entries could tell, a change of the stored format; it had looked at the file's own entries alone.
 
 ### 3.3 What a swap resets and keeps
 
@@ -739,8 +739,9 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
   for the length of one session.
 - **Revisit when:** a trace shows her naming a place switched away within a Live session.
 
-### 5. After Shiori switches a place, the row's Undo takes back all her changes to the item since the traveller's last
-- **Built, 2026-12-24:** the chip takes back her last turn alone, for every change of hers, not the swap's alone (§3.2). No limitation is left.
+### 5. What the row's Undo takes back after Shiori switches a place
+- **Built, 2026-12-24:** the chip takes back what she changed for the last request alone, for every change of hers, not the swap's alone (§3.2). The
+  edges of "request" are §11.5's (the annai design).
 
 ### 6. Going to one of the other places without switching to it: annai treats it as off the plan
 - **Kind:** known limitation.
@@ -841,8 +842,8 @@ the workspace and its log, backups and import (§2.5).
   entry found again in the lock by what it holds (found: swapped, also in a list with an entry added in front, one before it taken away,
   reordered, or the entry's keys in another order; changed or gone: `not-among` and nothing written); her name matching two:
   `ambiguous`, nothing written; the write recorded under the author who swapped (`user`, `shiori`); a schema refusal (an item with no place)
-  leaves the file as it was. The row's Undo (`shioriUndos`) after her swap, a turn of its own, on an item she prepared: the prepared
-  version; on one she added in an earlier turn: the version she added, not remove.
+  leaves the file as it was. The row's Undo (`shioriUndos`) after her swap, asked for by a line of its own, on an item she prepared: the
+  prepared version; on one she added for an earlier request: the version she added, not remove.
 - **schema.test.js:** `why` with a non-space; `hours` needs `text` and `checked`, `checked` a real date; `alternatives` an array of objects
   with a `title` and a `place`; an alternative's fields checked as the item's; extra fields accepted, and read back as written.
 - **live engine** (test/unit/live-alternatives.test.js, on the kit of live-kit.js): an arrival made at the first place; the item's place swapped: arriving at the second makes its

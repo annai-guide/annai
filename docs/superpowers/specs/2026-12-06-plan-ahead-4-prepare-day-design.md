@@ -208,7 +208,7 @@ old time), and she patched none of the stale pieces (0 of 2)).
   part 4 needs nothing from it.
 - **What a Stop keeps:** every spot, piece and set of other places she wrote before it: each is a write or a patch of its own plan file,
   kept with its Undo chip (ui plan.js:292, 326-348, checked), and the pack follows them (§5). Nothing is half-written: a write is one file.
-  Undo is per file: it brings the file back as it was before her last turn that changed it (`beforeShiori`, core/plan.js; since 2026-12-24),
+  Undo is per file: it brings the file back as it was before what she changed for the last request (`beforeShiori`, core/plan.js; since 2026-12-24),
   so on an item she wrote before a Stop and again after the button (a piece, then its other places), one Undo takes back the second part; the
   first stays, and Change it's history holds the version from before both.
 - **Go on is the button again.** A new line, a new turn: §7's paragraph asks her to read the day's items again as they are, move her own
