@@ -338,7 +338,7 @@ export function activate(annai) {
         };
         const overpass = Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
         // Each edition within one ASK_MS, at most three at once (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk clients), each article once,
-        // the nearest ARTICLES. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where the pack reaches.
+        // the nearest ARTICLES. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
         const late = AbortSignal.timeout(ASK_MS.ms);
         const headers = agentHeader(VERSION);
         const wikipedia = Promise.allSettled(editions.map(async (e) => {
