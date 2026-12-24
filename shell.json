@@ -1,5 +1,5 @@
 {
-  "build": "291db816d234",
+  "build": "552fea3bfa0d",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -52,7 +52,7 @@
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "f816e35facc1",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
-    "/src/core/agent/net.js": "295dbee00d7b",
+    "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "01b9aa478ab8",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "eadb5e4b64d8",
@@ -60,7 +60,7 @@
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
-    "/src/core/answer.js": "f8a90a19b416",
+    "/src/core/answer.js": "595c153d483d",
     "/src/core/archive.js": "3fe1c2ac2d56",
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
@@ -199,7 +199,7 @@
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "37f890a092ce",
-    "/src/plugins/places/index.js": "656999af766b",
+    "/src/plugins/places/index.js": "68a5df21f575",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "5d8d931a5814",
-    "/l10n/zh-Hans.json": "cc0ef37fd02e",
-    "/l10n/zh-Hant.json": "af448d591ca3"
+    "/l10n/ja.json": "bf8b137fe261",
+    "/l10n/zh-Hans.json": "fe1849fd6014",
+    "/l10n/zh-Hant.json": "7549de591cf4"
   }
 }
