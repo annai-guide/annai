@@ -11,7 +11,7 @@ import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
  */
 
 /** What Shiori is told to do with a booking she reads (a hand-over, and files added on the trip screen). */
-/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure.";
+/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. A confirmation of several flights, trains or ferries is a booking for each.";
 
 /** A booking's own fields, besides those in its `fields` object, that `unsure` may name. */
 export const TOP = ['title', 'start', 'end', 'place', 'confirmation', 'cost'];

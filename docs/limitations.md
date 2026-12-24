@@ -1484,8 +1484,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Several flights on one booking are read as one
 - **Kind:** deferred.
-- **What the traveller sees:** a booking that holds more than one flight, train or ferry (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and with no plan items only the first departure is reminded of. Shiori writes a booking for each flight, also when one confirmation holds several: Claude Sonnet 5.6 did in every test run, Gemini 3.5 Flash-Lite in 23 of 24 since she is told so (2026-12-23; in 13 of 24 before). A booking written as one before that stays as it is.
-- **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: in 54 test runs it found none it could read (13 of the 15 such bookings held no flights at all, the other two no time zone).
+- **What the traveller sees:** a booking that holds more than one flight, train or ferry (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and with no plan items only the first departure is reminded of. Shiori writes a booking for each flight, also when one confirmation holds several: Claude Sonnet 5.6 did in every test run, Gemini 3.5 Flash-Lite in 32 of 33 since she is told so (2026-12-23; in 13 of 24 before). A booking written as one before that stays as it is.
+- **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: in 54 test runs on real models it found none it could read (13 of the 15 such bookings held no flights at all, the other two no time zone).
 - **Revisit when:** it is seen in use.
 
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
