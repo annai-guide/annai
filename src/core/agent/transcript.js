@@ -94,7 +94,7 @@ export class Transcript {
   lastCall = null;
   /** The last entry load() read: anything written later wasn't in the log it read. */
   through = 0;
-  /** Whether the last thing in it is the user's (or the app's) with no reply from Shiori yet, or a turn of hers with no end logged: after a reload mid-turn. */
+  /** Whether the last thing in it is the user's (or the app's) with no reply from Shiori yet, a turn of hers with no end logged, or, Koe's, a note of Kokoro's still owed (noted): after a reload mid-turn. */
   get unanswered() {
     return this.#owes || this.#underway || this.#heardOwed > 0 || this.noted !== null;
   }
@@ -112,8 +112,8 @@ export class Transcript {
   #owes = false;
   /**
    * The log's place of the user's newest line that she owes an answer: a reply, or an error that ended her turn, that had read less than that leaves it owed. A
-   * typed line's or a tap's own; a spoken one's is hers to answer from Koe's note about it, and counts as the newest line heard before the note (#heardAt), not as
-   * the note: one about the line she is answering, come after her request, would have that line answered twice.
+   * typed line's or a tap's own, or, Koe's reading, a note of Kokoro's for the user (noted); a spoken one's is hers to answer from Koe's note about it, and counts as the
+   * newest line heard before the note (#heardAt), not as the note: one about the line she is answering, come after her request, would have that line answered twice.
    */
   #typedAt = 0;
   #heardAt = 0;
@@ -523,6 +523,8 @@ export class Transcript {
       this.#line([{ type: 'text', text: line }]);
     } else if (e.type === 'tool.result' && this.#mine(d) && this.#calls.has(d.id) && !this.#answered.has(d.id)) {
       this.#answered.add(d.id);
+      // A chat Koe's line said whole (its result written) settles the notes her reply held, though her turn may never end: her own out.speak is no line of this reading.
+      if (koe && d.name === 'speak' && d.ok !== false && !this.#owes) this.#noted = [];
       const heard = (Array.isArray(d.heard) ? d.heard : []).flatMap((/** @type {string} */ id) => {
         const p = this.#heard.get(id) ?? /** @type {Part} */ ({ type: 'speech', id });
         /* en */ return this.#aside.has(id) ? [{ type: /** @type {const} */ ('text'), text: '[heard, not meant for you]' }, p] : [p];
