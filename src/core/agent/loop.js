@@ -140,14 +140,13 @@ import { thrownWords } from '../errors.js';
  *   a why: the card says that instead (both halves down)
  * @property {() => boolean} [kokoroDown] Koe's: Kokoro's last call failed and no turn of hers has worked since
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
- * @property {() => Promise<unknown>} [ready] waited for before each turn
+ * @property {(queue: Wake[]) => Promise<unknown>} [ready] waited for before each look at whether a turn starts on what is queued (#gatherNow): its rules are known, and the other half's answer to it is written
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
- * @property {(wakes: Wake[]) => number} [hold]  how long a turn about to start waits for the user, in ms (Infinity: until their input changes); 0: go
- * @property {(wake: Wake) => number | undefined} [most]  the longest a turn waits from this wake, in seconds, where not GATHER's
+ * @property {(wakes: Wake[]) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most); 0: go
  * @property {() => boolean} [paused]  false: a turn of this half that an open cut is said by the other half (the paused line)
  * @property {(wakeId: string) => void} [joined]  wakes joined its turn going on (the user's words, a choice, a photo, the other half, a trigger)
  * @property {(on: boolean, line?: { id: string, at: number, her?: boolean }) => void} [speech]  its microphone hears someone begin to speak, or stop (line: with the
@@ -288,7 +287,7 @@ function goneWords(sent, gone) {
 
 /**
  * Gathering the user's messages before a turn starts (spec §6.1), in seconds. quiet: their input still this long before Kokoro behind Koe starts; photo: after a photo
- * on its own; typing: text in the box stops counting as typing this long after its last keystroke; most: the longest any turn waits, from its first wake. A turn that has started never restarts.
+ * on its own; typing: text in the box stops counting as typing this long after its last keystroke; most: the longest any turn waits for that, from its first wake. A turn that has started never restarts.
  */
 export const GATHER = Object.freeze({ quiet: 1.5, photo: 3, typing: 5, most: 20 });
 /**
@@ -1004,7 +1003,7 @@ export class Agent {
               : transcript.waiting === 'wake' ? `You haven't answered this yet: it came before annai restarted. ${quiet}`
                 : `annai restarted before you answered. ${quiet}`;
       // A hand-over still owed is the restart turn's, so what she does with it can be undone (the page closed before she was done).
-      this.#queue.push({ kind: 'restart', text: text + when, scope, ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
+      this.#queue.push({ kind: 'restart', text: text + when, scope, at: Date.now(), ...(showing ? { shown: true } : {}), ...(transcript.handover ? { handover: transcript.handover } : {}) }); // it runs once the open is done
     }
     // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
     // the restart.
@@ -1202,11 +1201,12 @@ export class Agent {
 
   async #gatherNow() {
     for (;;) {
+      await this.#half.ready?.(this.#queue);
       const wakes = this.#queue.filter((w) => w.scope === this.scope);
       // From the first wake: a wake that waited out a long turn doesn't wait again.
-      const left = Math.min(...wakes.map((w) => (w.at ?? Date.now()) + (this.#half.most?.(w) ?? GATHER.most) * this.secondMs)) - Date.now();
+      const left = Math.min(...wakes.map((w) => w.at ?? Date.now())) + GATHER.most * this.secondMs - Date.now();
       const hold = this.#half.hold ? this.#half.hold(wakes) : wakes.some(isTheirs) && (this.#typing || this.#speaking || this.#coming > 0) ? Infinity : 0;
-      const wait = wakes.length && !this.#opens && left > 0 ? Math.min(hold, left) : 0;
+      const wait = !wakes.length || this.#opens ? 0 : hold === Infinity ? left : hold;
       if (wait <= 0) return;
       await new Promise((resolve) => {
         const go = () => {
@@ -2679,7 +2679,6 @@ export class Agent {
     this.#running = null;
     this.#work = null; // each turn its own work: a stopped turn's "Working on …" does not show under the next turn's setup
     try {
-      await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
       this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };

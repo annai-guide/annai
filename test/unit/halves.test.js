@@ -294,6 +294,25 @@ test("a typed line: Kokoro's turn waits for Koe's first words, so its first requ
   // Koe's reply has no words, only its question and a wait: it is all there is to see, so Kokoro goes on at the quiet, not the cap (the review: F6).
   const e = await run({ toolCalls: [{ name: 'tell_kokoro', input: { text: 'Save a note: the pier market runs until 2.' } }, { name: 'wait', input: { seconds: 30 } }] }, async () => {});
   assert.ok(e.kokoroAt < 600, `Kokoro started ${e.kokoroAt} ms after the line`);
+  // Koe's turn ends with no word: none is to come, so Kokoro goes on at the quiet too.
+  const f = await run(sleep, async () => {});
+  assert.ok(f.kokoroAt < 600, `Kokoro started ${f.kokoroAt} ms after the line`);
+});
+
+test("two typed lines close together: Kokoro's turn waits for Koe's first words to the second, KOE_FIRST_S from that one", async (t) => {
+  useClock(t);
+  let n = 0;
+  const pause = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { type: [calls(['speak', { text: 'Mm-hm.' }]), calls(['speak', { text: 'Vegetarian, noted.' }]), sleep] }, agent: { secondMs: 200 }, // quiet 300 ms, the cap 700 ms after a line
+    hold: async (c) => { if (c.model.providerId === 'model-koe' && n++ === 1) await pause(550); },
+  });
+  k.agent.send('Also,');
+  await pause(250);
+  k.agent.send('we are vegetarian.');
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-0'].length, 1);
+  assert.ok(userTexts(k.sent['model-0'][0]).includes('[Koe said] "Vegetarian, noted."'), JSON.stringify(userTexts(k.sent['model-0'][0])));
 });
 
 test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no second one (real models: two reminders for one ask, item 7)", async (t) => {
