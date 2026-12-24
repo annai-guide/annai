@@ -56,7 +56,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, bare?: string, buttons?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number, most?: number }} Wake
  *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have;
  *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
  *   (#sentLate);
@@ -71,7 +71,7 @@ import { thrownWords } from '../errors.js';
  *   scope: the conversation it was meant for, set as it comes (wake: the one open then) or when it is queued, and kept: one that lands once another is open is written there (#keepFor); heard: what the microphone heard (spec §6.1); gate: what the quick-decision gate made of it;
  *   fallbacks: what annai shows and says by itself if no model answers (spec §11.3); aloud: this turn is spoken even with voice off (the user asked to hear her, spec §13); window: it was heard in the window after she spoke, so it may not be for her (it owes no answer), and that window's end (the turn it starts listens to it, #facts.until);
  *   logged: its lines are in the log already (the other half's), so only the wake is written; from, note, mode: a note's half (or the one that had a typed line first), words and mode;
- *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
+ *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it); most: its own cap, in seconds, in place of that one;
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
  *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view, nothing in its way, else let go (Halves.wake, enqueue,
@@ -1203,7 +1203,7 @@ export class Agent {
     for (;;) {
       const wakes = this.#queue.filter((w) => w.scope === this.scope);
       // From the first wake: a wake that waited out a long turn doesn't wait again.
-      const left = Math.min(...wakes.map((w) => w.at ?? Date.now())) + GATHER.most * this.secondMs - Date.now();
+      const left = Math.min(...wakes.map((w) => (w.at ?? Date.now()) + (w.most ?? GATHER.most) * this.secondMs)) - Date.now();
       const hold = this.#half.hold ? this.#half.hold(wakes) : wakes.some(isTheirs) && (this.#typing || this.#speaking || this.#coming > 0) ? Infinity : 0;
       const wait = wakes.length && !this.#opens && left > 0 ? Math.min(hold, left) : 0;
       if (wait <= 0) return;

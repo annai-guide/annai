@@ -81,6 +81,11 @@ const THEIRS = ['user', 'choice', 'file', 'live'];
  * as Koe; the slowest 6.9 s), while Kokoro's turn started at 1.5 s (GATHER.quiet), before it, for 144 of 161.
  */
 export const KOE_FIRST_S = 3.5;
+/**
+ * The longest Kokoro's turn waits for a live Koe to tell what she looks up herself, in seconds from her word before it ("Let me check."): twice the longest measured, 19.9 s (a recap in Japanese;
+ * the median of 18 was 13.9; real Gemini 3.8 Live, 2026-12-23). Only a look-up that never answers comes to it: whatever else keeps her from telling it ends the wait (#koeSaid).
+ */
+export const KOE_TELLS_S = 40;
 /** Kokoro reviews the conversation it hasn't read once this much of it has gone by (plan decision 8). */
 export const REVIEW_MS = 180_000;
 const REVIEW = /* en */ "a review: 3 minutes or more of conversation since you last looked. If something heard was meant for Shiori and Koe missed it, or Koe said something wrong, tell Koe; otherwise sleep.";
@@ -200,7 +205,7 @@ export class Halves {
   #aside = null;
   /** Heard words Kokoro hasn't woken for: Koe answering them wakes it. */
   #cue = false;
-  /** When the user's typed line came that Koe hasn't answered yet (0: none): Kokoro's turn waits for Koe's answer (KOE_FIRST_S; live, SILENT_S). */
+  /** Until when Kokoro's turn waits for Koe's answer (0: it doesn't): to a line they typed, KOE_FIRST_S from it (live, SILENT_S); Infinity while Koe looks something up herself (#koeLogged). */
   #koeOwes = 0;
   /** The ids of Kokoro's turns woken for non-stop sound alone: their notes with no words for the user belong to that stretch (#ofStretch). @type {Set<string>} */
   #nonstop = new Set();
@@ -1394,9 +1399,8 @@ export class Halves {
     // (real models, and a recorded drive). A Koe waiting on her has said all its reply holds (one with no words: its question, then wait); its
     // wait's state pokes her (#stateOf). Live, the bound is the session's own for no answer, SILENT_S: a live line is written as her voice ends,
     // and in a recorded drive 15 of Koe's own answers were written 2.6 to 5.8 s after the user's turn ended (median 4.0 s), so KOE_FIRST_S would
-    // have missed 8 of them.
-    const bound = this.koeState === 'live' ? SILENT_S : KOE_FIRST_S;
-    const first = this.#koeOwes && !this.koe.waiting ? this.#koeOwes + bound * this.secondMs - Date.now() : 0;
+    // have missed 8 of them. What she looks up herself she tells after that, and he reads it told: started at her "Let me check.", he looked the same up and it came twice (Sonnet 5.6, 9 of 9).
+    const first = this.#koeOwes && !this.koe.waiting ? this.#koeOwes - Date.now() : 0;
     return Math.max(0, first, this.#input.at + (this.#input.photo ? GATHER.photo : GATHER.quiet) * this.secondMs - Date.now());
   }
 
@@ -1628,7 +1632,10 @@ export class Halves {
       this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
-    if (e.type.startsWith('out.')) this.#koeSaid();
+    // A live Koe's word before a look-up of her own is no answer: that comes once she has looked, or she says nothing more (live-silent).
+    const looks = e.type.startsWith('out.') && this.live.looksUp;
+    if (looks) this.#koeOwes = Infinity;
+    else if (e.type.startsWith('out.') || e.data?.kind === 'live-silent') this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.
@@ -1659,9 +1666,9 @@ export class Halves {
     }
     const answered = (out && !(this.#owed = this.#asking)) || failed;
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
-    if (typed) this.#koeOwes = Date.now();
+    if (typed) this.#koeOwes = Date.now() + (this.koeState === 'live' ? SILENT_S : KOE_FIRST_S) * this.secondMs;
     if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', seq: e.seq, text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
-    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true });
+    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true, ...(looks ? { most: KOE_TELLS_S } : {}) });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
     if (typed || answered || !LINES.includes(e.type) || !this.#works()) return;
     const now = this.clock();

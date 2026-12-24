@@ -1140,6 +1140,9 @@ export class LiveKoe {
     return !this.#stopped && (this.#calls.some((c) => c.s === this.#s) || Boolean(this.#due?.more) || [this.#pending, ...this.#queue].some((t) => t?.more));
   }
 
+  /** What she looked up is still to be told, or she is telling it (Halves: Kokoro's turn waits for that). */
+  get looksUp() { return this.#looksUp || Boolean(this.#sounding?.more); }
+
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
 
