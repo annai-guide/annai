@@ -177,9 +177,8 @@ test("OpenRouter's speech list (its entries carry supported_voices): each model'
   const by = Object.fromEntries(got.map((/** @type {any} */ m) => [m.providerId, m]));
   assert.deepEqual(by['fish-audio/s2.1-pro-free:free'], { providerId: 'fish-audio/s2.1-pro-free:free', name: 'Fish' }, 'Fish Audio lists none: it takes the ability\'s voice and style (provider-openrouter\'s description)');
   assert.deepEqual(by['x-ai/grok-voice-tts-1.0'].tunables, { voice: 'eve', voices: ['eve', 'ara'], styled: false }, 'else the first');
-  assert.deepEqual(by['google/gemini-3.8-flash-tts'].tunables, { voice: 'Sulafat', voices: ['Sulafat', 'Zephyr', 'Kore'] }, 'a calm, warm one when the list has one, the first of its suggestions');
+  assert.deepEqual(by['google/gemini-3.8-flash-tts'].tunables, { voice: 'Sulafat', voices: ['Zephyr', 'Kore', 'Sulafat'] }, 'a calm, warm one when the list has one');
   assert.equal(by['mistralai/voxtral-mini-tts-2603'].tunables.voice, 'en_paul_neutral');
-  assert.deepEqual(by['mistralai/voxtral-mini-tts-2603'].tunables.voices, ['en_paul_neutral', 'gb_jane_neutral', 'en_paul_sad'], 'the neutral ones first, else as the list has them');
   assert.equal(by['hexgrad/kokoro-82m'].tunables.voice, 'af_heart');
   assert.equal(by['openai/gpt-4o-mini-tts-2025-12-15'].tunables.voice, 'marin');
   assert.equal(by['openai/gpt-4o-mini-tts-2025-12-15'].tunables.styled, undefined);

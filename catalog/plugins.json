@@ -735,7 +735,7 @@
     {
       "id": "speech-openai",
       "name": "OpenAI-compatible speech",
-      "version": "0.7.4",
+      "version": "0.7.3",
       "description": "Transcription and voices through the OpenAI audio API: OpenAI, OpenRouter, Groq and local servers such as Speaches, whisper.cpp and Kokoro.",
       "category": "developer",
       "keywords": [],
@@ -743,7 +743,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 17817,
+      "size": 17786,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -752,8 +752,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "f4f207303482cb0504a1f61591dc894f9ac2e41dfa4a900a965140403031b661",
-        "index.js": "9483b6a6a381b0c74499510740dfc285891ddda9aa3bcd05840b1214c7a4f70f"
+        "annai-plugin.json": "09eedccb4468b4dba9097c2aec3ae0b3683900ef47c7f4e377ccdf08d7afa83c",
+        "index.js": "43c424a20f867913e13c218873670c213faa3b112cf3afd5783b9bfd67321c3f"
       }
     },
     {

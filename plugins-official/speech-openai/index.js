@@ -94,13 +94,13 @@ const listed = (m) => (typeof m.name === 'string' && m.name ? { providerId: m.id
 const readList = (json) => entries(json).map(listed);
 /** A model's id, as OpenRouter's audio docs say whether its vendor takes instructions: OpenAI's gpt-4o-mini-tts, Gemini and Fish Audio. */
 const TAKES_STYLE = /^(?:openai\/gpt-4o-mini-tts|google\/|fish-audio\/)/;
-/** A calm, warm voice among a list's, which comes before the others. */
+/** A calm, warm voice among a list's, which is the model's voice before the list's first. */
 const WARM = /^(?:sulafat|marin|af_heart)$|neutral/i;
 /** @param {any} m @returns {string[]} an OpenRouter entry's own voices */
 const voicesOf = (m) => (Array.isArray(m.supported_voices) ? m.supported_voices.filter((/** @type {any} */ v) => typeof v === 'string' && v) : []);
 /**
  * A speech list. Only OpenRouter's entries carry supported_voices (null for Fish Audio's, which takes any voice of its library): from
- * those, each model's own voices, the warm ones first, its voice (the first) and, for a vendor its docs say ignores instructions,
+ * those, each model's own voices, its voice (a warm one, else the first) and, for a vendor its docs say ignores instructions,
  * `styled: false`. An entry that lists none takes those of its base, as OpenRouter writes a variant: the id after the last ":" of its slug
  * is a variant of the id before it ("heygen/heygen-voice-1-turbo:free" plays with the voices of "heygen/heygen-voice-1-turbo", which the
  * answers of 2026-11-20 showed), when the same list has that id with voices. Any other server's list is read as it is.
@@ -112,9 +112,9 @@ const readSpeechList = (json) => {
   return all.map((m) => {
     const own = voicesOf(m);
     const colon = m.id.lastIndexOf(':');
-    const voices = (own.length || colon < 1 ? own : voicesOf(byId.get(m.id.slice(0, colon)) ?? {})).sort((/** @type {string} */ a, /** @type {string} */ b) => Number(WARM.test(b)) - Number(WARM.test(a)));
+    const voices = own.length || colon < 1 ? own : voicesOf(byId.get(m.id.slice(0, colon)) ?? {});
     const tunables = {
-      ...(voices.length ? { voice: voices[0], voices } : {}),
+      ...(voices.length ? { voice: voices.find((/** @type {string} */ v) => WARM.test(v)) ?? voices[0], voices } : {}),
       ...('supported_voices' in m && !TAKES_STYLE.test(m.id) ? { styled: false } : {}),
     };
     return Object.keys(tunables).length ? { ...listed(m), tunables } : listed(m);

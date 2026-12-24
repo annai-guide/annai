@@ -326,12 +326,14 @@ function refuseHeld(cfg, providerId, abilityId, providerModelId) {
   }
 }
 
-/** The language a voice's name says: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja. */
-const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_))|(?<=-)[a-z]{2}$/;
-/** A listed voice's tunables, its voice the first in a language of the traveller's (readingOrder), by the rule for the phone's own voices; else the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
+/** The language a voice's name says: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja; Kokoro's af_heart says none. */
+const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_[a-z]+_))|(?<=-)[a-z]{2}$/;
+/** A listed voice's tunables, its voice in a language of the traveller's (readingOrder), by the rule for the phone's own voices: the list's if it is, else one that is, a neutral one first; else the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
 async function inTheirLanguage({ ws, locale }, tunables) {
-  const voices = [].concat(tunables.voices ?? []).map((v) => ({ id: String(v), name: '', lang: VOICE_LANG.exec(v)?.[0] ?? '', local: true, default: false }));
-  const voice = readingOrder(await readAppSettings(ws), locale).map((l) => browserVoiceFor(voices, { lang: l.locale })).find(Boolean);
+  const said = (/** @type {unknown} */ v) => ({ id: String(v), name: '', lang: VOICE_LANG.exec(String(v))?.[0] ?? '', local: true });
+  const own = [].concat(tunables.voice ?? []).map(said);
+  const voices = [].concat(tunables.voices ?? []).map(said).sort((a, b) => Number(/neutral/i.test(b.id)) - Number(/neutral/i.test(a.id)));
+  const voice = readingOrder(await readAppSettings(ws), locale).map((l) => browserVoiceFor(own, { lang: l.locale }) ?? browserVoiceFor(voices, { lang: l.locale })).find(Boolean);
   return voice ? { ...tunables, voice: voice.id } : tunables;
 }
 

@@ -120,7 +120,7 @@ test("Online, a voice added by id starts with the voice OpenRouter's list gives 
     const m = await model(made);
     assert.equal(m.providerId, providerId, typed);
     assert.equal(m.name, providerId, 'named by its id, as any model added by id');
-    assert.deepEqual(m.tunables, { voice, voices: [...new Set([...voices.filter((v) => /neutral|af_heart/.test(v)), ...voices])], styled: false }, `${typed}: its voices for the Voice field, the warm and neutral ones first, its voice, and no style: its vendor takes none`);
+    assert.deepEqual(m.tunables, { voice, voices, styled: false }, `${typed}: its voices for the Voice field, its voice, and no style: its vendor takes none`);
     const clip = (await sample(o, made)).clip;
     // The clip's type is what the maker sent: asserted where the probes recorded it (HeyGen's raw PCM, which annai makes a WAV; Grok's MP3).
     if (recordedType(providerId)) assert.equal(clip?.mediaType, format === 'pcm' ? 'audio/wav' : 'audio/mpeg', typed);
@@ -144,21 +144,26 @@ test("Online, a voice added by id starts with the voice OpenRouter's list gives 
   await assert.rejects(llm.addModelById(id, 'voice', 'HexGrad/Kokoro-82M'), { held: true });
 });
 
-test("A listed voice starts with the first in a language of the traveller's (Shiori's fixed one, theirs in order, English), a neutral one before a sad one, wherever the list's names say theirs: Microsoft's, Deepgram's, Mistral's; added from the list or by id", async () => {
+test("A listed voice starts in a language of the traveller's (Shiori's fixed one, theirs in order, English), wherever the names say theirs: the list's own voice when it is in it, else one that is, a neutral one first; with no name saying one, the list's own. On the kept list, read by speech-openai as released; added from the list or by id", async () => {
   const mai = 'microsoft/mai-voice-2.1';
   const mai2 = 'microsoft/mai-voice-2'; // en-US, es-MX, fr-FR and de-DE only
-  const [aura, voxtral] = ['deepgram/aura-2', 'mistralai/voxtral-mini-tts-3-0'];
+  const [aura, voxtral, kokoro, gemini] = ['deepgram/aura-2', 'mistralai/voxtral-mini-tts-3-0', 'hexgrad/kokoro-82m', 'google/gemini-3.8-flash-tts'];
   /** @type {[string, Record<string, any> | null, Record<string, string>][]} the phone's language, the Languages setting, each model's voice */
   const cases = [
-    ['en-US', null, { [mai]: 'en-US-Ethan:MAI-Voice-2.1', [aura]: 'aura-2-thalia-en', [voxtral]: 'en_paul_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    ['en-US', null, { [mai]: 'en-US-Ethan:MAI-Voice-2.1', [aura]: 'aura-2-thalia-en', [voxtral]: 'en_paul_neutral', 'x-ai/grok-voice-tts-1.0': 'eve', [gemini]: 'Sulafat' }],
     ['en-GB', null, { [mai]: 'en-GB-Emily:MAI-Voice-2.1' }],
-    ['fr-CA', null, { [mai2]: 'fr-FR-Soleil:MAI-Voice-2', [aura]: 'aura-2-agathe-fr', [voxtral]: 'fr_marie_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    // Voxtral's sad French voice is listed before its neutral one.
+    ['fr-FR', null, { [mai]: 'fr-FR-Grant:MAI-Voice-2.1', [aura]: 'aura-2-agathe-fr', [voxtral]: 'fr_marie_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    ['fr-CA', null, { [mai2]: 'fr-FR-Soleil:MAI-Voice-2' }],
     ['cs-CZ', null, { [mai]: 'cs-CZ-Grant:MAI-Voice-2.1' }],
     ['zh-TW', null, { [mai]: 'zh-CN-Bo:MAI-Voice-2.1' }],
     // Their list wins over the phone's; a language no voice has gives the next listed, then English.
     ['en-US', { spoken: ['ja', 'es'] }, { [aura]: 'aura-2-ama-ja', [mai2]: 'es-MX-Valeria:MAI-Voice-2' }],
     ['ja-JP', { spoken: ['yue'] }, { [mai]: 'en-US-Ethan:MAI-Voice-2.1' }],
     ['en-US', { spoken: ['en'], answer: 'de' }, { [mai2]: 'de-DE-Klaus:MAI-Voice-2' }],
+    // Kokoro's af_, am_ and jf_ say no language: an Amharic phone has no am_adam.
+    ['am-ET', null, { [kokoro]: 'af_heart' }],
+    ['af-ZA', null, { [kokoro]: 'af_heart' }],
   ];
   for (const [locale, languages, voices] of cases) {
     const o = await added(openRouter(), locale);
@@ -172,6 +177,10 @@ test("A listed voice starts with the first in a language of the traveller's (Shi
       assert.equal((await o.model(listed)).tunables?.voice, voice, `${pid}, from the list: ${locale} ${JSON.stringify(languages)}`);
     }
   }
+  // Another list's own pick, in their language, stays: not the first of its voices in it.
+  const o = await added(openRouter(), 'en-US');
+  const made = await o.llm.addListedModel(o.id, 'voice', { providerId: 'acme/tts', tunables: { voice: 'en-US-Sage', voices: ['en-US-Aria', 'en-US-Sage', 'fr-FR-Alain'] } });
+  assert.equal((await o.model(made)).tunables?.voice, 'en-US-Sage');
 });
 
 test("With no list to read (offline, refused, or no answer in REQUEST_MS), a voice is added by id as before: Women KatKat, which each maker refuses, and the refused sample says what to change, its words as each maker's answer gives them", async (t) => {
