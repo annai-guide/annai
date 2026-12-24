@@ -659,14 +659,14 @@ const HANDS_ON = { said: 'One moment.', audio: tone(0.2), tool: { name: 'tell_ko
 const TELLS_HER = { toolCalls: [{ name: 'tell_koe', input: { text: ANSWER, for_user: ANSWER } }, asleep.toolCalls[0]] };
 /**
  * They have typed a question, and she has passed it on to Kokoro, who works until `free()` and then tells her, or does `reply` with her question instead. calls: his model calls so far.
- * @param {any[]} turns @param {(k: any, free: () => void, calls: () => number) => Promise<void>} fn @param {any} [reply]
+ * @param {any[]} turns @param {(k: any, free: () => void, calls: () => number) => Promise<void>} fn @param {any} [reply] @param {number} [secondMs] the agent's: his turn gathers for 1.5 of them before it begins
  */
-async function handedOn(turns, fn, reply = TELLS_HER) {
+async function handedOn(turns, fn, reply = TELLS_HER, secondMs = 1000) {
   /** @type {() => void} */
   let free = () => {};
   const go = new Promise((r) => { free = () => r(undefined); });
   let n = 0;
-  const k = await liveKit([HANDS_ON, ...turns], { koe: { type: [asleep] }, agent: { secondMs: 1000 }, hold: async () => { n++; await go; }, kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply }, { match: '.', reply: asleep }] }] });
+  const k = await liveKit([HANDS_ON, ...turns], { koe: { type: [asleep] }, agent: { secondMs }, hold: async () => { n++; await go; }, kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply }, { match: '.', reply: asleep }] }] });
   try {
     await k.voice.unlock();
     await k.agent.send(ASK);
@@ -737,6 +737,7 @@ test("the sign's Stop takes her question from Kokoro: a line typed after it goes
     await types(k, 'Nice weather, is it not?');
     assert.deepEqual(textsIn(k).slice(1), ['[typed] Nice weather, is it not?']);
   },
+  TELLS_HER, 5000, // 7.5 s of gathering: the test must get to its Stop inside them on a loaded host too
 ));
 
 test('Kokoro ends his turn on her question telling nobody: a line typed then goes in as it is', () => handedOn(
@@ -851,6 +852,7 @@ test('another conversation is opened while Kokoro still gathers her question: a 
     await soon(async () => textsIn(k).some((t) => t.includes('Good morning.')), 10_000);
     assert.equal(textsIn(k).at(-1), '[typed] Good morning.');
   },
+  TELLS_HER, 5000, // still gathering as it opens, on a loaded host too
 ));
 
 // Words still being said as the page goes away, begun while she looked something up, are in no list yet: they get the card too (second review, sa F2).

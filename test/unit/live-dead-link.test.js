@@ -292,13 +292,16 @@ test('a typed line that takes longer to go up than the 8 s wait, answered late: 
   }
 });
 
-test('a step of the 8 seconds finds a typed line still going up, and her answer comes after the step that follows: the wait ran whole from the first, one session, nothing given up on', async () => {
+test('a step of the 8 seconds finds a photo and its line still going up, and her answer comes after the step that follows: the wait ran whole from the first, and they are not sent again', async () => {
   const k = await liveKit([{ ...ANSWERED, heard: undefined, delayMs: 5000 }], { agent: { secondMs: 250 }, live: { secondMs: 500 } });
   try {
-    k.agent.send(`What is this? ${'a'.repeat(100_000)}`); // about 3.3 s to go up: the 8 s are 2 s here, so one step finds it going up, the next, at 4, up, and her answer comes at 5
+    await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+    // About 3.3 s to go up (the kit's photo copy is a few bytes: the long words are what take time). The 8 s are 2 s here: the step at 2 finds it going up, the one at 4 finds it up, and her answer comes at 5.
+    k.agent.send(`What is this? ${'a'.repeat(100_000)}`, { photos: [{ path: '/trip/files/p.webp' }] });
     await soon(async () => (await words(k)).includes(ANSWER), 10_000);
     await idleAtOnce(k);
-    assert.deepEqual([k.server.connections().length, await silences(k)], [1, []]);
+    const photos = got(k, 'clientContent').filter((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].inlineData);
+    assert.deepEqual([k.server.connections().length, await silences(k), photos.length], [1, [], 1]);
   } finally {
     await k.done();
   }
