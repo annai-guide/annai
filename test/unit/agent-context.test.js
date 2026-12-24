@@ -162,7 +162,7 @@ test('the now block: local time to the second and zone, voice, connection, why s
   // Koe's block has no plan of its own.
   assert.doesNotMatch(nowBlock({ now, timeZone: 'America/Los_Angeles', voice: 'off', online: true, reasons: [], plan: null }), /plan/);
   // The piece column (plan ahead): empty for an item that carries none.
-  assert.match(block, /\nnext in the plan:\ntime\ttitle\tconstraint\tpiece\ntoday, on now and to come:\n16:53\tsunset \(sunset place\)\t\t\n18:30\tdinner \(dinner place\)\tcan't be moved\t\n<\/now>$/);
+  assert.match(block, /\nnext in the plan:\ntime\ttitle\tconstraint\tpiece\ntoday, planned now and to come:\n16:53\tsunset \(sunset place\)\t\t\n18:30\tdinner \(dinner place\)\tcan't be moved\t\n<\/now>$/);
 });
 
 /**
@@ -186,7 +186,7 @@ async function planOf(/** @type {any[]} */ starts, /** @type {Parameters<typeof 
   const { words } = await planWith(Object.fromEntries(starts.map((s, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, ...(s.at ? { start: s } : s) }])), o);
   return words.split('\n').slice(2).map((l) => (/\tItem (\d+)\b/.exec(l) ? Number(/\tItem (\d+)\b/.exec(l)?.[1]) : l));
 }
-const TODAY = 'today, on now and to come:';
+const TODAY = 'today, planned now and to come:';
 const next = (/** @type {number} */ day) => `next planned day, 2026-11-${day}:`;
 const later = (/** @type {number} */ n) => `${n} more on later days, in /trip/plan/ and /trip/bookings/`;
 

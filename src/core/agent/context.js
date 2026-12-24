@@ -215,7 +215,7 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, passed }) {
   const day = (after.find((x) => !x.drawn) ?? after.at(-1))?.day;
   const next = after.slice(0, after.findLastIndex((x) => x.day === day) + 1);
   const [on, later] = [left.slice(0, left.length - after.length), after.length - next.length];
-  /* en */ return left.length ? [[`today, on now and to come:${on.length ? '' : ' nothing more'}`], ...on.map((x) => x.cells),
+  /* en */ return left.length ? [[`today, planned now and to come:${on.length ? '' : ' nothing more'}`], ...on.map((x) => x.cells),
     ...next.flatMap((x, k) => [...(x.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : 'next planned day,'} ${x.day}:`]]), x.cells]),
     ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
 }
