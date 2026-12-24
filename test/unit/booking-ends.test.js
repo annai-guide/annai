@@ -604,23 +604,24 @@ test("what carries the traveller departs and arrives: unsure's departure or depa
     // An unrelated patch of such a booking changes no mark (before, it was marked as a side effect of the write).
     await patch('o.json', { confirmation: 'ABC123' });
     assert.deepEqual([checkOf(await read('o.json')).fields, (await read('o.json')).unsure], [['end', 'start', 'title'], old.unsure], kind);
-    // An end she left out is missing; one that is there with the name still in unsure (another annai's, a restore) is one to check.
+    // An end added after her write (by the user, or a later patch): the name she gave, the line it names. Until then a flight's and a train's
+    // is missing; a ferry, a bus and a coach often print none.
     await write('n.json', { ...base, kind, depart: at('2026-11-25T06:00', LA), unsure: ['arrival'] });
-    assert.deepEqual([checkOf(await read('n.json')).fields, checkWords(await read('n.json'))], [['end'], 'still missing the arrival time'], kind);
+    assert.deepEqual([checkOf(await read('n.json')).fields, checkWords(await read('n.json'))], kind === 'flight' || kind === 'rail' ? [['end'], 'nothing is written for the arrival time'] : [[], ''], kind);
     await store('n.json', { ...(await read('n.json')), end: AS1_END });
     assert.deepEqual([checkOf(await read('n.json')).fields, checked(await read('n.json'))], [['end'], ['Arrives']], kind);
   }
 });
 
-test("unsure's departure and arrival are read by what the record has: no such time (of its own, or a detail named `start` or `end`, which the details draw as its line) is missing, and one that gets it in a later patch is not marked; a key of fields of that name, blank or not, is that detail (a blank one is no detail, so the time is marked); a stay's arrival and check-in are its start and its check-out and departure its end, a car's pick-up and departure its start and its return and arrival its end, an `other` booking's as what carries the traveller's; a drop-off is never an end; a restaurant's and an event's are read as written (their arrival is the open Deferred entry)", async () => {
+test("unsure's departure and arrival are read by what the record has: no such time (of its own, or a detail named `start` or `end`, which the details draw as its line) is missing on a flight, and takes the mark once it is there; a key of fields of that name, blank or not, is that detail (a blank one is no detail, so the time is marked); a stay's arrival and check-in are its start and its check-out and departure its end, a car's pick-up and departure its start and its return and arrival its end, an `other` booking's as what carries the traveller's; a drop-off is never an end; a restaurant's and an event's are read as written (their arrival is the open Deferred entry)", async () => {
   const { write, store, patch, read } = await setup();
-  // No end: the arrival is missing; the end, once patched in, is what they told her, and the mark goes (filledIn; before unread-part-next it marked nothing, then the end).
+  // No end: the arrival is missing (before unread-part-next it marked nothing); the end, once there, takes the mark (a later write, or the user's own).
   await write('n.json', { ...base, kind: 'flight', depart: at('2026-11-25T06:00', LA), unsure: ['arrival'] });
   const n = await read('n.json');
-  assert.deepEqual([checkOf(n).fields, checked(n), checkWords(n)], [['end'], ['Arrives'], 'still missing the arrival time']);
+  assert.deepEqual([checkOf(n).fields, checked(n), checkWords(n)], [['end'], ['Arrives'], 'nothing is written for the arrival time']);
   agrees(n);
   await patch('n.json', { end: AS1_END });
-  assert.deepEqual([(await read('n.json')).unsure, checked(await read('n.json'))], [[], []]);
+  assert.deepEqual([checkOf(await read('n.json')).fields, checked(await read('n.json'))], [['end'], ['Arrives']]);
   agrees(await read('n.json'));
   // A key of fields named arrival or departure (annai filed an arrival's place as fields.arrival before booking-next; a model writes one):
   // the name is that detail, whatever the legs gave, and whoever stored it. Its line carries the check; the time's doesn't.
@@ -699,7 +700,7 @@ test("unsure's departure and arrival are read by what the record has: no such ti
   await store('d.json', { ...car, unsure: ['dropoff'], fields: { dropoff: 'Downtown desk' } });
   assert.deepEqual([checkOf(await read('d.json')).fields, checked(await read('d.json'))], [['dropoff'], ['Drop-off']]);
   // A name that is no time, or an odd one, marks nothing and throws nothing.
-  await store('d.json', { ...car, unsure: ['constructor', '__proto__', 'toString', 'wifi'] });
+  await store('d.json', { ...car, unsure: ['constructor', '__proto__', 'toString', 'nights'] });
   assert.deepEqual(checkOf(await read('d.json')).fields, []);
   // A restaurant's or an event's names are as written: its arrival marks nothing unless it is a key of fields (the Deferred entry).
   for (const kind of ['event', 'restaurant']) {

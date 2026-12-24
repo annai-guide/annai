@@ -208,7 +208,8 @@ const OTHER = ['start', 'end', 'place', 'confirmation', 'cost'];
  */
 export function bookingFacts(b, o = {}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return [];
-  const fields = b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields) ? b.fields : {};
+  // A part Shiori named and left out (missingOf) is drawn as a detail of its name is, with the word "Missing" as its value.
+  const fields = { ...record(b.fields), ...Object.fromEntries(missingOf(b).map((k) => [k, tc('booking')`Missing`])) };
   const marked = new Set(checkOf(b).fields);
   // A detail drawn is a value that is there, as checkOf marks them: a null or a blank is no line ("null" is never words).
   const has = (/** @type {string} */ k) => Object.hasOwn(fields, k) && there(fields[k]);
@@ -348,15 +349,6 @@ export function bookingFacts(b, o = {}) {
     if (shown.has(key) || !there(v)) continue;
     const words = Object.hasOwn(FIELD_WORDS, key) ? labelOf(key) : key === 'title' ? tc('booking')`Name` : null;
     out.push({ key, label: words ?? key, value: valueText(v), ...(words ? {} : { lang: /** @type {const} */ ('en') }), unsure: marked.has(key) });
-  }
-  // A part Shiori named and left out (missingOf) is a line where it would stand: after what its kind draws before it, the name first (the
-  // heading's place), any other detail last. "Missing", not "couldn't be read": about half of those in the test talks aren't on the paper.
-  const order = Object.hasOwn(ORDER, b.kind) ? ORDER[b.kind] : OTHER;
-  for (const key of missingOf(b)) {
-    if (out.some((f) => f.key === key)) continue; // a stay's nights, counted from its times
-    const before = order.slice(0, Math.max(order.indexOf(key), 0));
-    const i = key === 'title' || order.includes(key) ? out.findLastIndex((f) => before.includes(f.key)) + 1 : out.length;
-    out.splice(i, 0, { key, label: key === 'title' ? tc('booking')`Name` : own[key]?.()?.label ?? labelOf(key), value: tc('booking')`Missing`, unsure: true });
   }
   return out;
 }

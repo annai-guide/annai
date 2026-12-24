@@ -550,17 +550,26 @@ test("an old booking (no unsure key) Shiori adds a mark to with unsure+: the par
   assert.deepEqual(await stored('ok'), ['start']);
 });
 
-test('a booking whose departure Shiori could not read: a read says it is still missing; told the time, her patch of it alone takes the mark off; told it is not needed, a patch of unsure does (unread-part-next)', async () => {
+test('a booking whose departure Shiori could not read: a read says nothing is written for it; a time she patches in keeps its check until she takes its name out of unsure, and no patch of hers takes a name out by itself (unread-part-next)', async () => {
   const { ws, trip, run } = await setup();
   const path = '/trip/bookings/oa482.json';
   const pass = { id: 'oa482', kind: 'flight', status: 'unverified', source: '/trip/files/pass.jpg', title: 'Osprey Air OA 482', unsure: ['start', 'gate'], end: { at: '2027-04-12T09:40:00-07:00', tz: 'America/Los_Angeles' } };
   await run('write', { path, content: pass });
-  assert.match(String(await run('read', { path })), /\n\(annai marks this booking for the user to check: still missing the departure time and the gate\.\)$/);
+  assert.match(String(await run('read', { path })), /\n\(annai marks this booking for the user to check: nothing is written for the departure time and the gate\.\)$/);
   await run('patch', { path, changes: { departure: { at: '2027-04-12T07:25', tz: 'America/Los_Angeles' } } });
   const b = await ws.readJSON(trip, '/bookings/oa482.json');
-  assert.deepEqual([b.start.at, b.unsure], ['2027-04-12T07:25:00-07:00', ['gate']]);
+  assert.deepEqual([b.start.at, b.unsure], ['2027-04-12T07:25:00-07:00', ['start', 'gate']]);
+  assert.match(String(await run('read', { path })), /: not sure the departure time was read right; nothing is written for the gate\.\)$/);
   await run('patch', { path, changes: { unsure: [] } });
   assert.doesNotMatch(String(await run('read', { path })), /annai marks/);
+  // A value kept under another key, and a changed kind: the name stays, and so does the mark on the value it names.
+  await run('write', { path: '/trip/bookings/text.json', content: { ...pass, id: 'text', unsure: ['departure'] } });
+  await run('patch', { path: '/trip/bookings/text.json', changes: { fields: { departure: 'about ten' } } });
+  const text = await ws.readJSON(trip, '/bookings/text.json');
+  assert.deepEqual([text.unsure, checkOf(text).fields], [['departure'], ['departure']]);
+  await run('write', { path: '/trip/bookings/kind.json', content: { ...pass, id: 'kind', unsure: ['departure'] } });
+  await run('patch', { path: '/trip/bookings/kind.json', changes: { kind: 'restaurant' } });
+  assert.deepEqual((await ws.readJSON(trip, '/bookings/kind.json')).unsure, ['departure']);
 });
 
 test("read of a booking's file carries the check the screens mark, as a note apart from its JSON, in her words and Koe's: an old unverified one each part it has, an old confirmed one nothing, an empty unsure nothing, \"end\" the check-out time (booking-say's fix 2: a missing unsure and an empty one read alike to a model)", async () => {

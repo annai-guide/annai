@@ -467,7 +467,7 @@ test('bookingFacts: text of only spaces and an empty list are not there, as null
   const labels = (/** @type {any} */ b) => bookingFacts(b).map((x) => [x.key, x.value]);
   // A route of blank parts has no line; one blank part leaves the other.
   assert.deepEqual(labels({ kind: 'flight', unsure: [], fields: { from: '  ', to: '  ' } }), []);
-  assert.deepEqual(labels({ kind: 'flight', unsure: ['from', 'to'], fields: { from: '  ', to: 'Osaka' } }), [['route', 'Osaka'], ['from', 'Missing']]);
+  assert.deepEqual(labels({ kind: 'flight', unsure: ['from', 'to'], fields: { from: '  ', to: 'Osaka' } }), [['route', 'Missing → Osaka']]);
   // A place with a blank name has no line, and a blank address is not added after a name.
   assert.deepEqual(labels({ kind: 'lodging', unsure: [], place: { name: '  ' } }), []);
   assert.deepEqual(labels({ kind: 'lodging', unsure: [], place: { name: 'Hotel Aurora Test', address: '  ' } }), [['place', 'Hotel Aurora Test']]);
@@ -747,29 +747,34 @@ test("bookingFacts: a doubt she names as fields.total marks the total (typed-boo
   assert.deepEqual(checkOf({ ...b, unsure: ['fields.dropoff'], place: { name: 'Testville Airport' }, fields: { dropoff: 'Testville Airport' } }).fields, ['place']);
 });
 
-test("bookingFacts: a part Shiori named and left out is a line where it would stand, its label and Missing, with a check, which the chip counts; it is the value's line once there is one, and no booking without such a name draws one (unread-part-next)", () => {
+test("bookingFacts: a part Shiori named and left out is drawn as a detail of its name is, its value Missing, with a check, which the chip counts; it is the value's line once there is one, and no booking without such a name draws one (unread-part-next)", () => {
   const LA = 'America/Los_Angeles';
   const at = { at: '2027-04-12T07:25:00-07:00', tz: LA };
   const lines = (/** @type {any} */ b) => bookingFacts(b).map((x) => `${x.label}: ${x.value}${x.unsure ? ' (check)' : ''}`);
+  const starts = 'Mon, Apr 12, 7:25 AM (PT)';
   // The boarding pass with glare over its departure: before Arrives, after the route.
   const pass = { kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: LA }, confirmation: 'QX4M8T', fields: { from: 'SFO', to: 'SEA', seat: '14C' } };
   assert.deepEqual(lines(pass), ['Route: SFO → SEA', 'Departs: Missing (check)', 'Arrives: Mon, Apr 12, 9:40 AM (PT)', 'Seat: 14C', 'Confirmation: QX4M8T']);
   assert.equal(checkCount(pass), 1);
   assert.equal(checkCount({ ...pass, unsure: ['start', 'seat', 'title'] }), 3, 'beside doubted ones, each once');
-  assert.deepEqual(lines({ ...pass, start: at, unsure: [] }).slice(0, 2), ['Route: SFO → SEA', 'Departs: Mon, Apr 12, 7:25 AM (PT)']);
-  // A ferry ticket with no arrival, a stay whose check-out is cut off, both of a flight's times (named the other way round), a name under glare.
-  assert.deepEqual(lines({ kind: 'ferry', unsure: ['end'], start: at, fields: { from: 'Takamatsu Port', to: 'Tonosho Port', adults: 2 } }),
-    ['Departs: Mon, Apr 12, 7:25 AM (PT)', 'Arrives: Missing (check)', 'From: Takamatsu Port', 'To: Tonosho Port', 'adults: 2']);
-  assert.deepEqual(lines({ kind: 'lodging', unsure: ['end'], start: at, confirmation: 'CHL-90417', fields: { room: 'Pine' } }), ['Check-in: Mon, Apr 12, 7:25 AM (PT)', 'Check-out: Missing (check)', 'Room: Pine', 'Confirmation: CHL-90417']);
+  assert.deepEqual(lines({ ...pass, start: at, unsure: [] }).slice(0, 2), ['Route: SFO → SEA', `Departs: ${starts}`]);
+  // A stay's check-out cut off, a flight's and a train's arrival, a car's return: each says which; a dinner, a tour and a ferry say nothing.
+  for (const [kind, label] of [['lodging', 'Check-out'], ['flight', 'Arrives'], ['rail', 'Arrives'], ['car', 'Ends']]) {
+    const b = { kind, unsure: ['end'], start: at };
+    assert.deepEqual([lines(b)[1], checkCount(b)], [`${label}: Missing (check)`, 1], kind);
+  }
+  for (const kind of ['restaurant', 'event', 'ferry']) assert.deepEqual([lines({ kind, unsure: ['end'], start: at }).length, checkCount({ kind, unsure: ['end'], start: at })], [1, 0], kind);
+  // Both of a flight's times (named the other way round), a place, a hidden origin, a name (after the rest: the heading says only Stay).
   assert.deepEqual(lines({ kind: 'flight', unsure: ['end', 'start'], fields: { flight: 'OA 482' } }), ['Departs: Missing (check)', 'Arrives: Missing (check)', 'Flight: OA 482']);
+  assert.deepEqual(lines({ kind: 'lodging', unsure: ['place'], start: at }), ['Place: Missing (check)', `Check-in: ${starts}`]);
+  assert.deepEqual(lines({ kind: 'flight', unsure: ['from'], fields: { to: 'SEA' } }), ['Route: Missing → SEA (check)']);
   const inn = { kind: 'lodging', unsure: ['title'], start: at };
-  assert.deepEqual(lines(inn), ['Name: Missing (check)', 'Check-in: Mon, Apr 12, 7:25 AM (PT)'], 'the name first: the heading says only Stay');
+  assert.deepEqual(lines(inn), [`Check-in: ${starts}`, 'Name: Missing (check)']);
   assert.equal(checkCount(inn), 1);
-  assert.deepEqual(lines({ ...inn, unsure: ['place'] }), ['Place: Missing (check)', 'Check-in: Mon, Apr 12, 7:25 AM (PT)']);
-  // A detail with no place in the kind's order is last, under its label; a kind's own word for it (a train's car); a stay's nights once, counted.
+  // A detail with no place in the kind's order is last, under its label; a kind's own word for it (a train's car); a stay's nights are counted.
   assert.deepEqual(lines({ kind: 'flight', unsure: ['gate'], fields: { seat: '14C', wifi: 'yes' } }), ['Seat: 14C', 'wifi: yes', 'Gate: Missing (check)']);
   assert.deepEqual(lines({ kind: 'rail', unsure: ['car'], fields: { seat: '12E' } }), ['Seat: 12E', 'Car: Missing (check)']);
-  assert.equal(lines({ kind: 'lodging', unsure: ['nights'], start: at, end: { at: '2027-04-14T11:00:00-07:00', tz: LA } }).filter((l) => /^Nights/.test(l)).length, 1);
+  assert.deepEqual(lines({ kind: 'lodging', unsure: ['nights'], start: at, end: { at: '2027-04-14T11:00:00-07:00', tz: LA } }).filter((l) => /^Nights/.test(l)), ['Nights: 2']);
   // As before: one from before unsure, one she is sure of, a name annai has no words for.
   const { unsure, ...before } = pass;
   for (const b of [before, { ...before, status: 'confirmed' }, { ...pass, unsure: [] }, { ...pass, unsure: ['wifi'] }]) assert.doesNotMatch(lines(b).join('\n'), /Missing/, JSON.stringify(b));

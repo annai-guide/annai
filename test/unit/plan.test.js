@@ -487,6 +487,7 @@ test('a booking whose departure could not be read is Not on a day and says why t
   const at = { at: '2027-04-12T07:25:00-07:00', tz: LA };
   assert.deepEqual(rowsOf(pass).notOnDay.map((r) => [r.item.title, r.note, r.checkFields]), [['Osprey Air OA 482', 'Its date or time is missing.', ['start']]]);
   assert.deepEqual(rowsOf({ ...pass, unsure: [] }).notOnDay.map((r) => [r.note, r.checkFields]), [['', []]]);
+  assert.deepEqual(rowsOf({ ...pass, start: at }).days[0].rows.map((r) => r.note), ['', ''], 'a departure she only doubts says nothing: it has its day');
   const told = rowsOf({ ...pass, start: at, unsure: [] });
   assert.deepEqual([told.notOnDay, told.days.map((d) => d.key), told.days[0].rows.map((r) => [r.time, r.note])], [[], ['2027-04-12'], [['07:25', ''], ['09:40', '']]]);
   const stay = rowsOf({ id: 'inn', kind: 'lodging', status: 'unverified', title: 'Cedar Hollow Lodge', unsure: ['end'], start: at });

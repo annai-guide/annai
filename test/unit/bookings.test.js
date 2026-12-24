@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isBookingPath, shioriBooking, checkOf, missingOf, checkWords, checkNote, written } from '../../src/core/bookings.js';
 import { FIELD_WORDS, checkCount } from '../../src/ui/format.js';
-import { timesGuard } from '../../src/ui/screens/file.js';
 
 const b = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/hotel.pdf', unsure: [] };
 
@@ -171,7 +170,7 @@ test('checkOf: an old unverified booking reads as if unsure named every part it 
   assert.equal(checkWords({ kind: 'lodging', status: 'unverified', place: { name: '  ', address: '1 Test Street' } }), 'not sure the place was read right', 'told of the place, as its address is what the details draw');
   const coords = { kind: 'lodging', status: 'confirmed', unsure: ['place'], place: { name: ' ', lat: 51.5, lng: -0.1 } };
   assert.deepEqual(missingOf(coords), ['place'], 'a name of spaces with only coordinates is no place: she named it, so it is missing');
-  assert.equal(checkWords(coords), 'still missing the place');
+  assert.equal(checkWords(coords), 'nothing is written for the place');
   assert.equal(checkCount(coords), 1, "and the Plan's chip counts its line");
   // A field named like one of the booking's own parts is that part: when the booking has no such part of its own, the field is it (a real
   // model wrote fields.place: "Testville" with no place), and when it has, there is still one part, one mark (small-next, round 2).
@@ -208,13 +207,13 @@ test('checkOf: an old unverified booking reads as if unsure named every part it 
 const PASS = { id: 'oa482', kind: 'flight', status: 'unverified', source: '/trip/files/IMG_4804.jpg', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: 'America/Los_Angeles' }, confirmation: 'QX4M8T', fields: { from: 'SFO', to: 'SEA', seat: '14C' } };
 const LEAVES = { at: '2027-04-12T07:25:00-07:00', tz: 'America/Los_Angeles' };
 
-test('a part Shiori names in unsure and leaves out is marked, as missing, and she is told so by what it is; an old booking, a name annai has no words for and another name for a part that is there mark nothing (unread-part-next)', () => {
-  assert.deepEqual([checkOf(PASS).fields, missingOf(PASS), checkWords(PASS)], [['start'], ['start'], 'still missing the departure time']);
-  assert.equal(checkNote('trip-1', '/bookings/oa482.json', JSON.stringify(PASS)), '(annai marks this booking for the user to check: still missing the departure time.)');
+test('a part Shiori names in unsure and leaves out is marked, as missing, and she is told that nothing is written for it, by what it is; an old booking, a name annai has no words for, a total or price and a restaurant\'s other names for a time mark nothing (unread-part-next)', () => {
+  assert.deepEqual([checkOf(PASS).fields, missingOf(PASS), checkWords(PASS)], [['start'], ['start'], 'nothing is written for the departure time']);
+  assert.equal(checkNote('trip-1', '/bookings/oa482.json', JSON.stringify(PASS)), '(annai marks this booking for the user to check: nothing is written for the departure time.)');
   // Beside one she read and doubts: each said as what it is.
   const both = { ...PASS, unsure: ['seat', 'fields.gate', 'start', 'end'] };
   assert.deepEqual([checkOf(both).fields, missingOf(both)], [['seat', 'gate', 'start', 'end'], ['gate', 'start']]);
-  assert.equal(checkWords(both), 'not sure the seat or the arrival time was read right; still missing the gate and the departure time');
+  assert.equal(checkWords(both), 'not sure the seat or the arrival time was read right; nothing is written for the gate and the departure time');
   // By another name for a time: its part, as one that is there (fieldOf).
   assert.deepEqual([missingOf({ ...PASS, unsure: ['departure', 'depart'] }), missingOf({ kind: 'lodging', unsure: ['checkout'], start: LEAVES })], [['start'], ['end']]);
   // Nothing missing: a value there, her own keys, a cost under another name, a restaurant's other names for a time, one from before unsure.
@@ -224,20 +223,30 @@ test('a part Shiori names in unsure and leaves out is marked, as missing, and sh
   assert.deepEqual([missingOf(before), checkOf(before).fields], [[], ['title', 'end', 'confirmation', 'from', 'to', 'seat']], 'an old booking: the parts it has, as before');
 });
 
-test('a missing part that gets its value leaves unsure by itself, in a patch of hers that names no unsure and in Change it; one she names again stays, and so do the other marks (unread-part-next)', () => {
-  const doubts = { ...PASS, unsure: ['departure', 'seat', 'gate'] };
-  const told = { ...doubts, start: LEAVES };
-  assert.deepEqual(shioriBooking(doubts, told, { changes: { start: LEAVES } }).unsure, ['seat', 'gate']);
-  assert.deepEqual(shioriBooking(doubts, told, { changes: { start: LEAVES, unsure: doubts.unsure } }).unsure, doubts.unsure, 'a guess she still doubts');
-  assert.deepEqual(shioriBooking(doubts, told, { changes: { start: LEAVES, 'unsure+': ['end'] } }).unsure, doubts.unsure);
-  assert.deepEqual(shioriBooking(doubts, { ...doubts, confirmation: 'QX4M8J' }, { changes: { confirmation: 'QX4M8J' } }).unsure, doubts.unsure, 'another part changed');
-  // One she read and doubts keeps its mark whatever its value: she takes it out when they say so.
-  assert.deepEqual(shioriBooking(told, { ...told, fields: { ...told.fields, seat: '14D' } }, { changes: { fields: { seat: '14D' } } }).unsure, doubts.unsure);
-  // Change it: the same, and a text that fills nothing is kept as it was typed (the same object).
-  const guard = /** @type {(before: any, next: any) => any} */ (timesGuard('trip-1', '/bookings/oa482.json'));
-  assert.deepEqual(guard(doubts, told), { ...told, unsure: ['seat', 'gate'] });
-  for (const next of [{ ...doubts, title: 'OA 482' }, { ...told, unsure: 'start' }, null, 'text']) assert.equal(guard(doubts, next), next);
-  assert.equal(guard(undefined, told), told, 'a new file');
+test('an end Shiori names is missing only where the paper gives one, a stay, a flight, a train or a car: a dinner, a tour or a ferry mark nothing and she is told nothing; the nights are never missing (unread-part-next)', () => {
+  for (const [kind, words] of [['lodging', 'the check-out time'], ['flight', 'the arrival time'], ['rail', 'the arrival time'], ['car', 'the return time']]) {
+    const b = { kind, unsure: ['end'], start: LEAVES };
+    assert.deepEqual([missingOf(b), checkWords(b), checkCount(b)], [['end'], `nothing is written for ${words}`, 1], kind);
+  }
+  for (const kind of ['restaurant', 'event', 'ferry', 'bus', 'coach', 'other']) {
+    const b = { kind, unsure: ['end'], start: LEAVES };
+    assert.deepEqual([checkOf(b).fields, checkWords(b), checkCount(b)], [[], '', 0], kind);
+    // One that is there and doubted is still one to check, and any other part of such a booking can be missing.
+    assert.deepEqual([checkOf({ ...b, end: LEAVES }).fields, missingOf({ ...b, unsure: ['start'], start: undefined })], [['end'], ['start']], kind);
+  }
+  assert.deepEqual(checkOf({ kind: 'lodging', unsure: ['nights'], start: LEAVES, end: LEAVES }).fields, []);
+});
+
+test('an address Shiori names is the place\'s, and a cost she gave in words is its total or price: each marks the line it stands on (unread-part-next)', () => {
+  const dinner = { kind: 'restaurant', unsure: ['address'], start: LEAVES };
+  assert.deepEqual([missingOf(dinner), checkWords(dinner)], [['place'], 'nothing is written for the place']);
+  const at = { ...dinner, place: { name: 'Testville Diner', address: '1 Test Street' } };
+  assert.deepEqual([checkOf(at).fields, missingOf(at)], [['place'], []]);
+  assert.deepEqual(checkOf({ ...dinner, fields: { address: '1 Test Street' } }).fields, ['address'], 'a detail of that name is itself');
+  const stay = { kind: 'lodging', unsure: ['cost'], start: LEAVES };
+  assert.deepEqual(missingOf(stay), ['cost']);
+  for (const k of ['total', 'price']) assert.deepEqual([checkOf({ ...stay, fields: { [k]: 'about $120' } }).fields, missingOf({ ...stay, fields: { [k]: 'about $120' } })], [[k], []], k);
+  assert.deepEqual(checkOf({ ...stay, cost: { amount: 120, currency: 'USD' }, fields: { total: 'about $120' } }).fields, ['cost'], 'a cost of its own is the line');
 });
 
 test('checkOf: an unsure name that is no field, or an unsure that is not a list, marks nothing and throws nothing', () => {

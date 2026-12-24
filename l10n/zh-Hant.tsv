@@ -866,7 +866,7 @@ d57q3n	ok	Flight	航班	src/core/plan.js:82
 jj8u9s	ok	Stay	住宿	src/core/plan.js:82	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租車	src/core/plan.js:82	Note: A kind of booking: a car, nearly always a rental.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:456	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	日期或時間待補。	src/core/plan.js:621	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
+vveb0v	ok	Its date or time is missing.	時間不明。	src/core/plan.js:621	Note: Taiwan wording; under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1247,55 +1247,55 @@ hvyiod	draft	Checked bags	託運行李	src/ui/format.js:189	Note: Taiwan wording
 u69e20	draft	Meal	餐點	src/ui/format.js:189	context: booking; Note: Taiwan wording (特殊餐點 on Taiwan's airlines); a booking's detail, or a flight leg's: its meal.
 8xrrng	ok	Car	車型	src/ui/format.js:193	context: rental; Note: a rental's detail: the car's model (the make and model, or the class), not the kind of booking (its own Car row) and not a train's coach.
 b2la2e	ok	Car	車廂	src/ui/format.js:193	context: train; Note: Taiwan wording; a train's car (coach), not a rental car.
-1jtckn3	ok	Route	航線	src/ui/format.js:298	context: flight; Note: Taiwan wording; a flight's from → to, as one line.
-13ne04w	ok	Departs	出發	src/ui/format.js:299	Note: Taiwan wording; a flight's, a train's or a ride's (ferry, bus, coach) departure, its time in that place's zone.
-j6u2ti	ok	Starts	開始	src/ui/format.js:299	context: booking; Note: A booking's start, its day and time shown beside it.
-vjjlq9	ok	Check-in	入住	src/ui/format.js:299	Note: Taiwan wording; a stay's check-in.
-1pcvk9l	ok	Ends	結束	src/ui/format.js:300	context: booking
-8md94n	ok	Arrives	抵達	src/ui/format.js:300	Note: Taiwan wording: 抵達; a flight's, a train's or a ride's (ferry, bus, coach) arrival.
-8nuh1e	ok	Check-out	退房	src/ui/format.js:300	Note: Taiwan wording; a stay's check-out.
-16ygujg	ok	Place	地點	src/ui/format.js:304	
-lypvx6	ok	{0}, {1}	{0}（{1}）	src/ui/format.js:304	context: booking; {0} = name; {1} = address; Note: A booking's place: its name, then its address in brackets.
-p3snlg	ok	Confirmation	確認碼	src/ui/format.js:316	Note: A booking's confirmation code.
-t05i6w	ok	Cost	費用	src/ui/format.js:317	
-sumbc8	draft	Name	名稱	src/ui/format.js:349	context: booking; Note: Taiwan wording; a booking's detail: a name written beside the booking's own (its heading), when it says something else.
-6kvzq9	ok	Missing	待補	src/ui/format.js:359	context: booking; Note: Taiwan wording: 待補 as 資料待補; a booking's detail Shiori named and left out, where its value would be (Departs · Missing), beside the check mark: she couldn't read it, or it isn't on the paper, so it says neither.
-1vdspge	ok	Getting files: {0} of {1}	正在取得檔案：{0}/{1}	src/ui/format.js:377	{0} = num(p.done); {1} = num(p.total)
-zo1gq	ok	Getting the backup…	正在取得備份…	src/ui/format.js:377	
-fuj1qb	ok	Getting the backup ready…	正在準備備份…	src/ui/format.js:381	
-1a0lh7c	ok	Comparing files {0} of {1}…	正在比較檔案（{0}/{1}）…	src/ui/format.js:382	{0} = num(p.done); {1} = num(p.total)
-1ofggks	ok	Comparing files…	正在比較檔案…	src/ui/format.js:382	
-1jbhw8o	ok	Uploading…	正在上傳…	src/ui/format.js:383	
-sg0mn0	ok	Uploading {0} of {1}…	正在上傳（{0}/{1}）…	src/ui/format.js:383	{0} = num(p.done); {1} = num(p.total)
-11y7c1u	ok	Paused: there is a newer backup from an iPad	已暫停：有來自 iPad 的較新備份	src/ui/format.js:388	
-1815ss7	ok	Paused: there is a newer backup from an iPhone	已暫停：有來自 iPhone 的較新備份	src/ui/format.js:388	
-1kc2l15	ok	Paused: there is a newer backup from a computer	已暫停：有來自電腦的較新備份	src/ui/format.js:389	
-1ytn3n1	ok	Paused: there is a newer backup from an Android phone	已暫停：有來自 Android 手機的較新備份	src/ui/format.js:389	
-14m1y56	ok	Paused: there is a newer backup from another device	已暫停：有來自另一台裝置的較新備份	src/ui/format.js:390	
-12hcbva	ok	An iPhone backed up to {0} {1}.	{1}，一支 iPhone 備份到了 {0}。	src/ui/format.js:394	{0} = where; {1} = ago; Note: {1} is a relative time ("1 hour ago", "just now").
-1exdtuz	ok	An iPad backed up to {0} {1}.	{1}，一台 iPad 備份到了 {0}。	src/ui/format.js:394	{0} = where; {1} = ago
-1hmrpdo	ok	A computer backed up to {0} {1}.	{1}，一台電腦備份到了 {0}。	src/ui/format.js:395	{0} = where; {1} = ago
-dc7u48	ok	An Android phone backed up to {0} {1}.	{1}，一支 Android 手機備份到了 {0}。	src/ui/format.js:395	{0} = where; {1} = ago
-19kyaez	ok	Another device backed up to {0} {1}.	{1}，另一台裝置備份到了 {0}。	src/ui/format.js:396	{0} = where; {1} = ago
-mbc651	ok	That was after this phone's last backup.	這比這支手機上次備份的時間更晚。	src/ui/format.js:400	
-vqd7xg	ok	Import it as a copy to bring its trips here, or back up this phone over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這支手機的備份覆蓋它。	src/ui/format.js:400	Note: "Back up this phone over it": this phone's backup replaces the newer one there.
-1ce0smb	ok	That was after this iPad's last backup.	這比這台 iPad 上次備份的時間更晚。	src/ui/format.js:401	
-nmyapy	ok	Import it as a copy to bring its trips here, or back up this iPad over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台 iPad 的備份覆蓋它。	src/ui/format.js:401	
-hqymxl	ok	Import it as a copy to bring its trips here, or back up this computer over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台電腦的備份覆蓋它。	src/ui/format.js:402	
-wn3ejs	ok	That was after this computer's last backup.	這比這台電腦上次備份的時間更晚。	src/ui/format.js:402	
-1n6qjpw	ok	Working…	正在處理…	src/ui/format.js:417	
-1sw982j	ok	Last backup {0}.	上次備份：{0}。	src/ui/format.js:422	{0} = at; Note: The same line as "Last backup {0}", with a full stop because another sentence follows it.
-d1smo3	ok	Not backed up yet.	尚未備份。	src/ui/format.js:422	
-10ouos4	ok	Waiting for your OK to upload {0}	正在等待你同意上傳 {0}	src/ui/format.js:423	{0} = size(h.bytes)
-nbshf0	ok	The last try failed.	上次嘗試失敗了。	src/ui/format.js:425	Note: the reason follows on a line of its own, in English: a hold kept before annai spoke other languages.
-osg3je	ok	The last try failed: {0}	上次嘗試失敗：{0}	src/ui/format.js:426	{0} = holdWords(h, target.name)
-1qmdzit	ok	Not set up yet: fill it in, then Save and test	尚未設定：請填寫後點「儲存並測試」	src/ui/format.js:427	Note: "Save and test" is the backup place's button.
-1e2pygg	ok	Automatic backups are off	自動備份已關閉	src/ui/format.js:428	
-173tgfr	ok	Last backup {0}	上次備份：{0}	src/ui/format.js:429	{0} = at
-1uajbr3	ok	Not backed up yet	尚未備份	src/ui/format.js:429	
-1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那裡的自動備份已暫停，以免兩台裝置互相覆蓋。	src/ui/format.js:441	
-hmr3pn	ok	The other backup stays in its history.	另一個備份仍會保留在歷史中。	src/ui/format.js:441	
-8091b1	ok	no limit	不限	src/ui/format.js:466	
+6kvzq9	ok	Missing	不明	src/ui/format.js:212	context: booking; Note: Taiwan wording: not 待補, which on a flight reads as waitlisted (機位待補); a booking's detail Shiori named and left out, where its value would be (Departs · Missing), beside the check mark: she couldn't read it, or it isn't on the paper, so it says neither.
+1jtckn3	ok	Route	航線	src/ui/format.js:299	context: flight; Note: Taiwan wording; a flight's from → to, as one line.
+13ne04w	ok	Departs	出發	src/ui/format.js:300	Note: Taiwan wording; a flight's, a train's or a ride's (ferry, bus, coach) departure, its time in that place's zone.
+j6u2ti	ok	Starts	開始	src/ui/format.js:300	context: booking; Note: A booking's start, its day and time shown beside it.
+vjjlq9	ok	Check-in	入住	src/ui/format.js:300	Note: Taiwan wording; a stay's check-in.
+1pcvk9l	ok	Ends	結束	src/ui/format.js:301	context: booking
+8md94n	ok	Arrives	抵達	src/ui/format.js:301	Note: Taiwan wording: 抵達; a flight's, a train's or a ride's (ferry, bus, coach) arrival.
+8nuh1e	ok	Check-out	退房	src/ui/format.js:301	Note: Taiwan wording; a stay's check-out.
+16ygujg	ok	Place	地點	src/ui/format.js:305	
+lypvx6	ok	{0}, {1}	{0}（{1}）	src/ui/format.js:305	context: booking; {0} = name; {1} = address; Note: A booking's place: its name, then its address in brackets.
+p3snlg	ok	Confirmation	確認碼	src/ui/format.js:317	Note: A booking's confirmation code.
+t05i6w	ok	Cost	費用	src/ui/format.js:318	
+sumbc8	draft	Name	名稱	src/ui/format.js:350	context: booking; Note: Taiwan wording; a booking's detail: a name written beside the booking's own (its heading), when it says something else.
+1vdspge	ok	Getting files: {0} of {1}	正在取得檔案：{0}/{1}	src/ui/format.js:369	{0} = num(p.done); {1} = num(p.total)
+zo1gq	ok	Getting the backup…	正在取得備份…	src/ui/format.js:369	
+fuj1qb	ok	Getting the backup ready…	正在準備備份…	src/ui/format.js:373	
+1a0lh7c	ok	Comparing files {0} of {1}…	正在比較檔案（{0}/{1}）…	src/ui/format.js:374	{0} = num(p.done); {1} = num(p.total)
+1ofggks	ok	Comparing files…	正在比較檔案…	src/ui/format.js:374	
+1jbhw8o	ok	Uploading…	正在上傳…	src/ui/format.js:375	
+sg0mn0	ok	Uploading {0} of {1}…	正在上傳（{0}/{1}）…	src/ui/format.js:375	{0} = num(p.done); {1} = num(p.total)
+11y7c1u	ok	Paused: there is a newer backup from an iPad	已暫停：有來自 iPad 的較新備份	src/ui/format.js:380	
+1815ss7	ok	Paused: there is a newer backup from an iPhone	已暫停：有來自 iPhone 的較新備份	src/ui/format.js:380	
+1kc2l15	ok	Paused: there is a newer backup from a computer	已暫停：有來自電腦的較新備份	src/ui/format.js:381	
+1ytn3n1	ok	Paused: there is a newer backup from an Android phone	已暫停：有來自 Android 手機的較新備份	src/ui/format.js:381	
+14m1y56	ok	Paused: there is a newer backup from another device	已暫停：有來自另一台裝置的較新備份	src/ui/format.js:382	
+12hcbva	ok	An iPhone backed up to {0} {1}.	{1}，一支 iPhone 備份到了 {0}。	src/ui/format.js:386	{0} = where; {1} = ago; Note: {1} is a relative time ("1 hour ago", "just now").
+1exdtuz	ok	An iPad backed up to {0} {1}.	{1}，一台 iPad 備份到了 {0}。	src/ui/format.js:386	{0} = where; {1} = ago
+1hmrpdo	ok	A computer backed up to {0} {1}.	{1}，一台電腦備份到了 {0}。	src/ui/format.js:387	{0} = where; {1} = ago
+dc7u48	ok	An Android phone backed up to {0} {1}.	{1}，一支 Android 手機備份到了 {0}。	src/ui/format.js:387	{0} = where; {1} = ago
+19kyaez	ok	Another device backed up to {0} {1}.	{1}，另一台裝置備份到了 {0}。	src/ui/format.js:388	{0} = where; {1} = ago
+mbc651	ok	That was after this phone's last backup.	這比這支手機上次備份的時間更晚。	src/ui/format.js:392	
+vqd7xg	ok	Import it as a copy to bring its trips here, or back up this phone over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這支手機的備份覆蓋它。	src/ui/format.js:392	Note: "Back up this phone over it": this phone's backup replaces the newer one there.
+1ce0smb	ok	That was after this iPad's last backup.	這比這台 iPad 上次備份的時間更晚。	src/ui/format.js:393	
+nmyapy	ok	Import it as a copy to bring its trips here, or back up this iPad over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台 iPad 的備份覆蓋它。	src/ui/format.js:393	
+hqymxl	ok	Import it as a copy to bring its trips here, or back up this computer over it.	可以作為副本匯入，把其中的旅行帶到這裡；也可以用這台電腦的備份覆蓋它。	src/ui/format.js:394	
+wn3ejs	ok	That was after this computer's last backup.	這比這台電腦上次備份的時間更晚。	src/ui/format.js:394	
+1n6qjpw	ok	Working…	正在處理…	src/ui/format.js:409	
+1sw982j	ok	Last backup {0}.	上次備份：{0}。	src/ui/format.js:414	{0} = at; Note: The same line as "Last backup {0}", with a full stop because another sentence follows it.
+d1smo3	ok	Not backed up yet.	尚未備份。	src/ui/format.js:414	
+10ouos4	ok	Waiting for your OK to upload {0}	正在等待你同意上傳 {0}	src/ui/format.js:415	{0} = size(h.bytes)
+nbshf0	ok	The last try failed.	上次嘗試失敗了。	src/ui/format.js:417	Note: the reason follows on a line of its own, in English: a hold kept before annai spoke other languages.
+osg3je	ok	The last try failed: {0}	上次嘗試失敗：{0}	src/ui/format.js:418	{0} = holdWords(h, target.name)
+1qmdzit	ok	Not set up yet: fill it in, then Save and test	尚未設定：請填寫後點「儲存並測試」	src/ui/format.js:419	Note: "Save and test" is the backup place's button.
+1e2pygg	ok	Automatic backups are off	自動備份已關閉	src/ui/format.js:420	
+173tgfr	ok	Last backup {0}	上次備份：{0}	src/ui/format.js:421	{0} = at
+1uajbr3	ok	Not backed up yet	尚未備份	src/ui/format.js:421	
+1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那裡的自動備份已暫停，以免兩台裝置互相覆蓋。	src/ui/format.js:433	
+hmr3pn	ok	The other backup stays in its history.	另一個備份仍會保留在歷史中。	src/ui/format.js:433	
+8091b1	ok	no limit	不限	src/ui/format.js:458	
 lpx0cl#other	ok	# trips and conversations	# 個旅行和對話	src/ui/import-state.js:47	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
 12lprg	ok	Imported {0} from {1}.	已從 {1} 匯入 {0}。	src/ui/import-state.js:48	{0} = what; {1} = place
 1hzaym7	ok	Imported {0}.	已匯入 {0}。	src/ui/import-state.js:48	{0} = what
@@ -1761,26 +1761,26 @@ rcgidi	ok	This file was deleted. Restore brings it back.	此檔案已刪除。�
 18neyl2	ok	Tap again to delete for good	再點一次以永久刪除	src/ui/screens/file.js:108	Note: the second tap of 永久刪除; the file cannot be restored after it
 uvd0vy	ok	Delete for good	永久刪除	src/ui/screens/file.js:108	Note: the button on a deleted file's screen that frees its space for good; asks once
 18t12gi	ok	File name: {0}	檔案名稱：{0}	src/ui/screens/file.js:146	{0} = real; Note: Taiwan wording: 檔案名稱; {0} is the file's real name.
-1hnv6ua	ok	Content	內容	src/ui/screens/file.js:182	
-lewgh4	ok	Save	儲存	src/ui/screens/file.js:182	
-1m183es	ok	Open the photo full size	放大檢視照片	src/ui/screens/file.js:211	
-wbyn1d	ok	Look at this part of {0}.	看看 {0} 的這一部分。	src/ui/screens/file.js:216	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
-129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此瀏覽器無法顯示這張照片。在 Safari 中可以正常顯示；用「分享」匯出時，也會盡量轉換格式。	src/ui/screens/file.js:223	Note: A Share export is the export panel's "Share" choice (分享), the same word as the platform's Share button.
-4g2gbm	ok	Taken {0}	拍攝於 {0}	src/ui/screens/file.js:242	{0} = takenText(m.taken)
-z4tcw5	ok	Stored as taken	已按原圖儲存	src/ui/screens/file.js:243	
-1v3hapr	ok	Where it was taken	拍攝地點	src/ui/screens/file.js:246	
-1ooqziz	ok	No earlier versions.	沒有更早的版本。	src/ui/screens/file.js:256	
-yugfpb	ok	History	歷史	src/ui/screens/file.js:257	
-q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:262	
-twulcv	ok	Version restored	版本已還原	src/ui/screens/file.js:272	
-16qw3bf	ok	Restore this version	還原此版本	src/ui/screens/file.js:273	
-1dw4k8q	ok	Current	目前	src/ui/screens/file.js:274	
-3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:280	{0} = ago; Note: {0} is a relative time ("5 min ago").
-8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:280	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
-1k32hzi	ok	Deleted by you {0}	{0}由你刪除	src/ui/screens/file.js:286	{0} = ago
-w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 刪除	src/ui/screens/file.js:286	{0} = who; {1} = ago
-1cdkli8	ok	Saved by you {0}	{0}由你儲存	src/ui/screens/file.js:287	{0} = ago
-1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 儲存	src/ui/screens/file.js:287	{0} = who; {1} = ago
+1hnv6ua	ok	Content	內容	src/ui/screens/file.js:181	
+lewgh4	ok	Save	儲存	src/ui/screens/file.js:181	
+1m183es	ok	Open the photo full size	放大檢視照片	src/ui/screens/file.js:210	
+wbyn1d	ok	Look at this part of {0}.	看看 {0} 的這一部分。	src/ui/screens/file.js:215	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
+129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此瀏覽器無法顯示這張照片。在 Safari 中可以正常顯示；用「分享」匯出時，也會盡量轉換格式。	src/ui/screens/file.js:222	Note: A Share export is the export panel's "Share" choice (分享), the same word as the platform's Share button.
+4g2gbm	ok	Taken {0}	拍攝於 {0}	src/ui/screens/file.js:241	{0} = takenText(m.taken)
+z4tcw5	ok	Stored as taken	已按原圖儲存	src/ui/screens/file.js:242	
+1v3hapr	ok	Where it was taken	拍攝地點	src/ui/screens/file.js:245	
+1ooqziz	ok	No earlier versions.	沒有更早的版本。	src/ui/screens/file.js:255	
+yugfpb	ok	History	歷史	src/ui/screens/file.js:256	
+q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:261	
+twulcv	ok	Version restored	版本已還原	src/ui/screens/file.js:271	
+16qw3bf	ok	Restore this version	還原此版本	src/ui/screens/file.js:272	
+1dw4k8q	ok	Current	目前	src/ui/screens/file.js:273	
+3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:279	{0} = ago; Note: {0} is a relative time ("5 min ago").
+8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:279	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
+1k32hzi	ok	Deleted by you {0}	{0}由你刪除	src/ui/screens/file.js:285	{0} = ago
+w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 刪除	src/ui/screens/file.js:285	{0} = who; {1} = ago
+1cdkli8	ok	Saved by you {0}	{0}由你儲存	src/ui/screens/file.js:286	{0} = ago
+1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 儲存	src/ui/screens/file.js:286	{0} = who; {1} = ago
 1azyvjt	ok	Choose a file instead	改為選擇檔案	src/ui/screens/import.js:53	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	請選擇要開啟的 annai 檔案（.annai.zip 或 .annai）。	src/ui/screens/import.js:66	
 s6np2n	ok	Choose a file	選擇檔案	src/ui/screens/import.js:66	

@@ -71,9 +71,9 @@ export function dropsAtPlace(b) {
  * `unsure` named every part it has: its own fields that `unsure` may name, then the keys of `fields`, through the same rule as a new
  * booking. Reading only: nothing is stored, so the file keeps no `unsure` until she writes one (booking-say's round 4: a mark of the whole
  * booking was a second answer for one old shape, and every reader carried a branch for it). Anything odd marks nothing, and nothing throws.
- * A part `unsure` names that the booking has no value for is marked too: Shiori couldn't read it, or it isn't on the paper, and left it out
- * (missingOf). Only one annai has words for, by its own name: a key of her own says nothing with no value beside it, and another name for a
- * part (OWN) is none missing where the part is there (a `price` beside the booking's cost).
+ * A part `unsure` names that the booking has no value for is marked too, where canMiss says so (missingOf): Shiori couldn't read it, or it
+ * isn't on the paper, and left it out. An `address` is the place's, and a `cost` she gave in words is its `total` or `price`: each marks
+ * the line it stands on.
  * @param {any} b @returns {{ fields: string[] }}
  */
 export function checkOf(b) {
@@ -90,25 +90,25 @@ export function checkOf(b) {
     let k = typeof name === 'string' && !has(name) ? name.replace(/^fields\./, '') : name;
     if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
+    if (k === 'address' && !has(k)) k = 'place';
+    if (k === 'cost' && !has(k)) k = COSTS.find(has) ?? k;
     if (typeof k !== 'string' || fields.includes(k)) continue;
-    if (has(k) || (named === b.unsure && !Object.hasOwn(OWN, k) && partWords(k, b.kind) !== OTHER)) fields.push(k);
+    if (has(k) || (named === b.unsure && canMiss(k, b.kind))) fields.push(k);
   }
   return { fields };
 }
 
+/**
+ * Whether a part with no value is marked as missing: one annai has words for, by its own name (a key of her own says nothing with no value
+ * beside it, and another name for a part, OWN, is not read as missing by itself). An end only where the paper gives one: a stay's check-out,
+ * a flight's and a train's arrival, a car's return. A dinner, a tour or a ferry ticket often prints none: of 48 names with nothing behind
+ * them in 368 test talks with photos, 21 were such ends (a ferry's 15, a tour's 5, a restaurant's 1), none on the paper, where a stay's 18
+ * check-outs were on it and unreadable (2026-12-24). Never the nights, which annai counts. @param {string} k @param {unknown} kind
+ */
+const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'flight', 'rail', 'car'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);
+
 /** The parts checkOf marks that the booking has no value for: the screens draw them as missing, to fill in. @param {any} b @returns {string[]} */
 export const missingOf = (b) => checkOf(b).fields.filter((k) => !hasPart(b, k));
-
-/**
- * What to store when a missing part gets its value and nobody writes `unsure` with it (a patch of Shiori's, Change it): its name leaves
- * `unsure`, so the mark goes by itself. Such a value is one they gave: in 368 test talks with photos she never filled a part she had left out
- * by a later write (2026-12-24). @param {any} before as stored @param {any} next as it will be stored @returns {any}
- */
-export function filledIn(before, next) {
-  const missing = (/** @type {any} */ b, /** @type {unknown} */ name) => missingOf({ ...b, unsure: [name] }).length > 0;
-  const rest = missingOf(before).length && Array.isArray(record(next)?.unsure) ? next.unsure.filter((/** @type {unknown} */ n) => !missing(before, n) || missing(next, n)) : null;
-  return rest && rest.length < next.unsure.length ? { ...next, unsure: rest } : next;
-}
 
 /**
  * A booking's parts as a model is told them: by what each is, never the field's name, which a model says, translated (「未確認」, 2026-11-14).
@@ -149,14 +149,15 @@ function partWords(key, kind) {
  * What a model is shown of a booking's check, beside it: what the screens mark (checkOf), never the `status` word, which Koe translated
  * (「未確認」 on bookings with nothing to check, 2026-11-14). It names each part marked, as the screens mark each beside its value, so she can
  * say which to check: an old booking's parts too, with no phrase for the whole booking (a phrase for the whole record hides which part to
- * check). A part with no value (missingOf) is said to be missing. Nothing when nothing is marked, as for a confirmed one. @param {any} b
+ * check). Of a part with no value (missingOf) she is told that nothing is written for it: "still missing" read as something to ask for again
+ * at each read. Nothing when nothing is marked, as for a confirmed one. @param {any} b
  */
 export function checkWords(b) {
   const gone = missingOf(b);
   const parts = [...new Set(checkOf(b).fields.filter((k) => !gone.includes(k)).map((k) => partWords(k, b.kind)))]; // the other-detail phrase once, however many keys
   // With several parts the verb agrees with the last, as it does after "or".
   /* en */ const doubt = parts.length ? `not sure ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : parts[0]} ${MANY.has(parts.at(-1) ?? '') ? 'were' : 'was'} read right` : '';
-  /* en */ return [doubt, gone.length ? `still missing ${gone.map((k) => partWords(k, b.kind)).join(' and ')}` : ''].filter(Boolean).join('; ');
+  /* en */ return [doubt, gone.length ? `nothing is written for ${gone.map((k) => partWords(k, b.kind)).join(' and ')}` : ''].filter(Boolean).join('; ');
 }
 
 /** A trip's booking record. @param {string} scope @param {string} path */
@@ -519,7 +520,6 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   }
   // `unsure+` on a booking with no unsure key adds to the parts marked now (checkOf), so the rest stay marked.
   const patch = record(changes);
-  if (patch && !('unsure' in patch) && !('unsure+' in patch)) next = filledIn(old, next);
   if (patch && Object.hasOwn(patch, 'unsure+') && !Object.hasOwn(patch, 'unsure') && old && !('unsure' in old) && Array.isArray(next.unsure)) {
     next = { ...next, unsure: [...new Set([...checkOf(old).fields, ...next.unsure])] };
   }
