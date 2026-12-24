@@ -11,7 +11,7 @@ import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
 import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
-import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
+import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES, NOT_FOR_USER } from './transcript.js';
 import { toolList, definitions, runTool, unreadable, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
@@ -142,7 +142,7 @@ import { thrownWords } from '../errors.js';
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
  * @property {() => Promise<unknown>} [ready] waited for before each turn
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
- * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
+ * @property {(transcript: Transcript) => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
@@ -195,9 +195,6 @@ const workWords = (w, up, rate) => {
 const LINES = new Set(['out.speak', 'out.show', 'out.ask', 'note']);
 export const SPEAK_RESULT = /* en */ "Shown on screen. Voice is off, so you didn't listen; the user may type.";
 /** What Start fresh did: done; nothing, no line yet; already, none since the last fresh start; opening, the conversation still opens. @typedef {'done' | 'nothing' | 'already' | 'opening'} Fresh */
-
-/** Kokoro's notes that aren't for the user: Koe hears them, and may end quietly. */
-const NOT_FOR_USER = ['nothing-to-add', 'stopped'];
 
 /** A live Koe's sleep (the drive-test follow-ups). */
 /* en */ const LIVE_SLEEP = 'Stop listening: the live session closes, the microphone with it. Only when the user asks you to sleep or stop listening, or a note from Kokoro tells you to.';
@@ -967,7 +964,7 @@ export class Agent {
     // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken up whatever its
     // transcript says, unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
     // ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
-    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
+    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.(transcript) ?? true));
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
     // in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
@@ -2263,6 +2260,7 @@ export class Agent {
   takeOwed() {
     const queued = this.#queue.filter((w) => w.scope === this.scope && isForUser(w));
     this.#queue = this.#queue.filter((w) => !queued.includes(w));
+    if (this.transcript.noted) this.transcript.unanswered = false; // annai shows them: nothing is paused for them
     return [...queued, ...(this.#owing?.() ?? [])];
   }
 

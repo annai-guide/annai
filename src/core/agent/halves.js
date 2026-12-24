@@ -375,10 +375,13 @@ export class Halves {
         tail: (now) => this.#koeTail(now),
         sendRule: () => this.#koeRule(),
         mark: (type) => (type === 'msg.user' ? { split: true } : MARKED.has(type) ? { half: 'koe' } : {}),
-        // After a restart Kokoro takes up what is owed, and tells Koe; Koe's open calls are answered quietly.
-        restart: async () => {
+        // After a restart Kokoro takes up what is owed, and tells Koe; Koe's open calls are answered quietly. A note of Kokoro's Koe hadn't passed on (Transcript.noted):
+        // a chat Koe is woken for it, Kokoro taken up or not; else annai shows its words for the user on a silent card: no session, microphone, sound or model.
+        restart: async ({ noted }) => {
           await this.kokoro.opening.catch(() => {});
-          return !this.kokoro.owed && this.koeState !== 'live';
+          const shows = noted && this.koeState !== 'text';
+          if (shows) this.#leftUnsaid(noted.filter((w) => w.forUser), true, noted[0].scope);
+          return !shows && (Boolean(noted) || !this.kokoro.owed) && this.koeState !== 'live';
         },
         logged: (e, r) => this.#koeLogged(e, r),
         replied: (names) => { this.#asking = names.includes('tell_kokoro'); },

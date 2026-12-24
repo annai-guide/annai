@@ -1210,7 +1210,8 @@ const reloadedAt = async (t, setup, rule, hung = 2, fails = false) => {
   await fresh.open(k.trip);
   started();
   await idleAtOnce({ agent: fresh }, 1e6);
-  const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart').map((/** @type {any} */ r) => r.text);
+  // Hers: Koe has a restart of her own where a note of Kokoro's was never said (here the first answer, written while her own request for the second line was out).
+  const restarts = (await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half !== 'koe').flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart').map((/** @type {any} */ r) => r.text);
   // Hers: by two halves' Kokoro or one Shiori's own, said or passed to Koe.
   const answers = (await k.events(['out.speak', 'note'])).filter((/** @type {any} */ e) => e.type === 'note' ? e.data.from === 'kokoro' : e.data.half !== 'koe').map((/** @type {any} */ e) => e.data.text);
   return { restarts, answers };
@@ -1654,19 +1655,17 @@ test("Start fresh in the first moments of Koe's turn for Kokoro's note, before i
 });
 
 // Opening another conversation while Koe · Classic still owes Kokoro's words for the user (in its running call,
-// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). Coming back, Koe may take its cut turn up
-// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more. A card of hers is there already,
-// and annai's ask for a word about it is owed to nobody then: nothing is said of it on coming back.
+// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). What annai showed is settled for Koe too, so
+// coming back says nothing more. A card of hers is there already, and annai's ask for a word about it is owed to nobody then.
 const FUEL = 'The fuel station ahead is open until ten tonight.';
 const FUEL_CARD = { title: 'Fuel', text: 'Open until ten tonight.' };
 /** Kokoro's note as the channel takes it: her words for the user. */
 const HELD = ['tool', 'Tell the user the fuel station ahead is open until ten tonight.', undefined, FUEL];
-// when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued; again: what coming back says once more. With
-// Kokoro done, Koe's cut turn is taken up on coming back and it says the words again (the double the triage accepted); otherwise nothing more.
-for (const [kind, when, again] of /** @type {['words' | 'card', string, number][]} */ ([
-  ['words', 'in its call, Kokoro done', 1], ['words', 'in its call, Kokoro still at work', 0], ['card', 'in its call, Kokoro done', 0], ['words', 'queued', 0],
+// when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued.
+for (const [kind, when] of /** @type {['words' | 'card', string][]} */ ([
+  ['words', 'in its call, Kokoro done'], ['words', 'in its call, Kokoro still at work'], ['card', 'in its call, Kokoro done'], ['words', 'queued'],
 ])) {
-  test(`opening another conversation while Koe owes Kokoro's ${kind} (${when}): shown in the conversation left, nothing in the one opened; coming back, said ${again ? 'once more' : 'no more'} (backlog 22)`, async (t) => {
+  test(`opening another conversation while Koe owes Kokoro's ${kind} (${when}): shown in the conversation left, nothing in the one opened; coming back, said no more (backlog 22)`, async (t) => {
     useClock(t);
     /** @type {() => void} */
     let release = () => {};
@@ -1700,7 +1699,9 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 60_000)); // whatever coming back sets going
     await idleAtOnce(k);
-    assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft, ...(again ? [`out.speak:${FUEL}`] : [])], 'not shown again; said once more only where Koe takes its cut turn up');
+    assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft], 'not shown again, and not said after it');
+    const paused = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['paused'] }));
+    assert.equal(paused.length, 0, 'no line says she picks it up when they come back: annai showed it');
   });
 }
 

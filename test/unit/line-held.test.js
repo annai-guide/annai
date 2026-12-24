@@ -1159,6 +1159,18 @@ test('a queued tap that becomes the answer to the question she asks after it say
   assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes(`The user chose: ${words}Q2 Now`)), k.asked.at(-1).heard);
 });
 
+test("a late line typed into annai's own card says when they sent it, in what the card gives back and in the log", async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const said = k.agent.kokoro.confirm({ id: 'c1', wake: 'w-1' }, { question: 'Open Kyoto?', options: ['Open', 'Not now'] });
+  await until(() => k.agent.kokoro.cardWaits);
+  const words = thawed(k, 'Q2 Remind me in 20 minutes?');
+  const out = await said;
+  assert.ok(String(out.said).includes(`${words}Q2`), String(out.said));
+  const line = (await eventsIn(k, ['msg.user'])).at(-1);
+  assert.deepEqual([Boolean(line.data.answer), Boolean(line.data.sent)], [true, true]);
+});
+
 test('with Koe · Live a late line says when they sent it: in what the session is sent, in the lines a fresh session starts with, for Kokoro, in the log and the chat', async (t) => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }]);
   t.after(() => k.done());

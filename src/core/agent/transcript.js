@@ -21,6 +21,10 @@ import { replyPrompt } from './compaction.js';
  */
 
 /* en */ export const RESTARTED = 'interrupted by app restart';
+/** What an open answers a note's call whose result a page died before writing (repair), in #gate's words: sent again, Koe would say it twice. */
+/* en */ const SENT = "Koe has this as a note and passes it on; don't send it again.";
+/** Kokoro's notes that aren't for the user: Koe hears them, and may end quietly. */
+export const NOT_FOR_USER = Object.freeze(['nothing-to-add', 'stopped']);
 /** A tool's result when the user stopped her turn (spec §6.7). */
 /* en */ export const STOPPED = 'Stopped by the user.';
 /**
@@ -112,6 +116,15 @@ export class Transcript {
    */
   #typedAt = 0;
   #heardAt = 0;
+  /** Koe's reading: Kokoro's notes for the user she may not have passed on, newest last (noted). @type {any[]} */
+  #noted = [];
+  /** Kokoro's reading: the call whose note was written last, which repair answers as sent. @type {string | undefined} */
+  sent = undefined;
+  /**
+   * Koe's reading: those notes, while the newest is the newest thing she owes; null: none. An open wakes her for them though Kokoro is taken up too
+   * (Halves' restart): Kokoro, who told her, won't tell her again. @returns {any[] | null}
+   */
+  get noted() { return this.unanswered && this.#noted.at(-1)?.seq === this.#typedAt ? this.#noted : null; }
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -221,6 +234,7 @@ export class Transcript {
     if ((e.type === 'msg.user' && d.line) || e.type === 'heard') this.heldLines.set(d.line ?? d.id, null);
     this.#at = e.seq;
     this.#owing(e, d);
+    if (!koe && e.type === 'note' && /^(tool|gated:)/.test(d.why) && d.from === 'kokoro') this.sent = this.open().find((c) => ['tell_koe', 'speak', 'ask'].includes(c.name))?.id;
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
     if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
@@ -344,7 +358,7 @@ export class Transcript {
       this.#underway = false;
       this.#carried = undefined;
       if (d.handover === this.#handover) this.#handover = null;
-      if (!this.#owes) this.sentAt = undefined;
+      if (!this.#owes && !koe) this.sentAt = undefined; // Koe's stays: a note of Kokoro's may come after her turn, and its restart says when that line was sent
       return;
     } else if (e.type === 'note') {
       // One Shiori reads no notes, but owes Koe's question as Kokoro did, until her turn.
@@ -361,6 +375,8 @@ export class Transcript {
       // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
+      // A note's place counts as a typed line's: a reply whose request didn't hold it leaves it owed.
+      if (koe && !NOT_FOR_USER.includes(d.why)) this.#noted = [...(this.noted ?? []), { kind: 'note', seq: (this.#typedAt = e.seq), scope: e.scope, why: d.why, forUser: d.why === 'gated:speak' ? texts.text : texts.forUser }];
       this.unanswered = true;
       this.waiting = 'wake';
     } else if (e.type === 'halves') {
@@ -370,7 +386,7 @@ export class Transcript {
       const line = this.half === 'kokoro' ? (d.half === 'koe' ? blockFor(e, texts) : null) : koe ? saidWithout(e, texts) : null;
       if (!line) return;
       this.#line([{ type: 'text', text: line }]);
-      if (koe) this.unanswered = false;
+      if (koe && !(d.cut && this.noted)) this.unanswered = false; // a line of hers cut short (a phone locked as she said it) leaves a note owed
     } else if (e.type === 'photo.replace') {
       // A refused photo's new copy (spec §4.8): every place it was sent now sends it. A copy itself replaced later (its bytes gone)
       // is still swapped in, so the next one finds it. One an import didn't carry is kept as data.was (spec §12.3).
@@ -478,6 +494,7 @@ export class Transcript {
     } else if (e.type === 'reminder') {
       // A reminder annai showed (and said) by itself, the model out of reach or her turn silent (spec §11.3): she knows, so she doesn't repeat it.
       if (!texts.text) return;
+      if (koe && d.answer && this.noted) this.unanswered = false; // annai showed it (the silent card, a switch)
       const said = this.half === 'one' ? `"${texts.text}"` : quote(texts.text);
       // A piece she wrote ahead (plan ahead, §5): its words stay, as an offline reminder's do; only its reason is the piece's, with the item's title and path.
       const title = this.half === 'one' ? `"${String(d.prepared?.title ?? '')}"` : quote(String(d.prepared?.title ?? ''));
@@ -746,7 +763,7 @@ export function linesOf(messages) {
 export async function repair(store, scope, t, mark = {}) {
   const open = t.open();
   for (const c of open) {
-    const ev = await record(store, scope, { type: 'tool.result', actor: 'system', data: { id: c.id, name: c.name, ok: false, cut: true, ms: 0, ...mark, content: RESTARTED } });
+    const ev = await record(store, scope, { type: 'tool.result', actor: 'system', data: { id: c.id, name: c.name, ...(c.id === t.sent ? { ok: true, content: SENT } : { ok: false, cut: true, content: RESTARTED }), ms: 0, ...mark } });
     t.apply(ev, { texts: {}, images: [] });
   }
   return open.length;
