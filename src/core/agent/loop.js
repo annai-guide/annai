@@ -4138,10 +4138,7 @@ export class Agent {
       this.#streaming = ev.id;
       // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait: its next event after that ends begins it, else its call (#say); after a tap (#cut) never (#unsaid).
       if (this.#cut || this.voice.speaker.speaking) return;
-      u = this.voice.speaker.begin({ reply: wakeId });
-      this.#utterances.set(ev.id, u);
-      this.#closeEar('speaking'); // half-duplex (spec §10.4)
-      this.#setState('speaking');
+      this.#utterances.set(ev.id, (u = this.#begin(wakeId)));
     }
     if (ev.type === 'tool_input') {
       const text = parsePartialJSON(ev.partial)?.text;
@@ -4149,6 +4146,18 @@ export class Agent {
     } else {
       u.end(String(ev.input?.text ?? ''));
     }
+  }
+
+  /**
+   * Her words begin (a speak's, her question's): the microphone closes, a tap's still opening too, and none opens by itself until they end (half-duplex,
+   * spec §10.4: #openEar). @param {string} reply the reply they are part of (Speaker.begin)
+   */
+  #begin(reply) {
+    const u = /** @type {import('../voice/voice.js').Voice} */ (this.voice).speaker.begin({ reply });
+    this.#tapping = null;
+    this.#closeEar('speaking');
+    this.#setState('speaking');
+    return u;
   }
 
   /**
@@ -4192,14 +4201,10 @@ export class Agent {
     let u = this.#utterances.get(call.id);
     this.#utterances.delete(call.id);
     if (!u) {
-      u = voice.speaker.begin({ reply: call.wake });
+      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays.
+      u = this.#cut ? voice.speaker.begin({ reply: call.wake }) : this.#begin(call.wake);
       if (this.#cut) u.stop();
-    }
-    // While her words are said the microphone closes; one open after they ended (a tap's, or an earlier call's listening) stays.
-    if (!u.stopped && voice.speaker.speaking) {
-      this.#closeEar('speaking');
-      this.#setState('speaking');
-    }
+    } else if (!u.stopped && voice.speaker.speaking) this.#setState('speaking'); // an earlier call's work may have taken the dock
     u.end(text);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4246,10 +4251,7 @@ export class Agent {
    * @param {string} question @param {any} call
    */
   async #askAloud(question, call) {
-    const voice = /** @type {import('../voice/voice.js').Voice} */ (this.voice);
-    const u = voice.speaker.begin({ reply: call.wake });
-    this.#closeEar('speaking');
-    this.#setState('speaking');
+    const u = this.#begin(call.wake);
     u.end(question);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4383,12 +4385,15 @@ export class Agent {
    * Opens the listening window (spec §10.2, §10.4) if voice can listen: recording or phone
    * dictation, as the speech-in list says. A window already open stays as it is, with its own end, but a tap claims it.
    * @param {'tap' | 'turn' | 'after'} owner @param {() => number} end the microphone's one end (spec §10.4), read as it is ready to hear: a new one's, or a tap's on one it claims
-   * @param {object} [tap] a tap's own (#tapping): the Stop lets it go, and it opens nothing then
+   * @param {object} [tap] a tap's own (#tapping): the Stop, or her words beginning (#begin), lets it go, and it opens nothing then
    * @returns {Promise<string | null>} null when listening; otherwise why not
    */
-  #openEar(owner, end, tap) {
+  async #openEar(owner, end, tap) {
     const scope = this.scope;
-    const stops = this.#stops; // read as the open is asked: a Stop while it waits its turn or reads how to listen lets it go, whoever asked
+    const stops = this.#stops; // read as the open is asked: a Stop while it waits its turn or reads how to listen lets it go, whoever asked (her words beginning let a tap's go too)
+    // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
+    // stopped them, and waits for nothing.
+    if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
     const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops));
     this.#earLock = run.catch(() => {});
     return run;
@@ -4398,7 +4403,7 @@ export class Agent {
   async #openEarNow(owner, end, scope, tap, stops) {
     const voice = this.voice;
     if (!voice) return /* en */ "voice isn't available here.";
-    // The Stop (or a newer tap) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
+    // The Stop, a newer tap or her words beginning (#begin) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
     const gone = () => stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap);
     if (gone()) return /* en */ 'Listening stopped.';
     if (this.#ear) {
@@ -4736,7 +4741,7 @@ export class Agent {
   /** A tap's microphone is opening: it may yet say why it can't. */
   tapOpening = false;
 
-  /** The tap whose window is opening, until it opens or the Stop lets it go. @type {object | null} */
+  /** The tap whose window is opening, until it opens, or the Stop or her words beginning (#begin) let it go. @type {object | null} */
   #tapping = null;
 
   /**
@@ -4752,7 +4757,7 @@ export class Agent {
     // An open that fails before its own catch (a store read) is answered as one that couldn't listen: no "One moment…" or tapOpening is left.
     this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
       this.tapOpening = false;
-      // A newer tap took its place while it opened (a Stop ends the open itself, as 'Listening stopped.'): its open joins this microphone, or opens its own. Nothing closes here.
+      // A newer tap took its place while it opened, or her words began (a Stop ends the open itself, as 'Listening stopped.'): a newer tap's open joins this microphone, or opens its own. Nothing closes here.
       if (this.#tapping !== mine) return void this.#emit('state', this.state);
       this.#tapping = null;
       if (deaf || !this.#ear) {

@@ -1592,3 +1592,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it copied a state that another part always knows, and every event that changed the state had to remember the copy.
 - Lesson: ask, don't copy. The first form of the new rule failed too, in the moments when neither part had the line: while its photos were copied, and between a model that refused it and the next. A question put to the owner has no answer while there is no owner: whoever hands the thing on keeps it until the next has it. And make letting go and looking again one step: a form that leant on the order of two callbacks held only by two microtasks.
 - API changes: `hold` says how long by itself and `most(wake)` is gone; `ready(queue)` is asked before each look; `LiveHost.asked(works)` and `LiveHost.back` are new.
+
+## 2026-12-24 No microphone opens by itself over her words
+- Changed: her words begin in one place (`#begin` in src/core/agent/loop.js), which closes the microphone, a tap's still opening too; an opening that is no tap waits for her streamed words to end (`#openEar`). Before, three places closed the microphone, each as its own kind of words began.
+- Why we had to change: a listening that ran before her speech in the same reply opened the microphone while her words still played, so her own voice could come back as a line of theirs. And a tap whose microphone was still opening as her words began left the dock at "Thinking…" for the whole of them.
+- Original design was wrong because: half-duplex was kept by whoever began to speak, and nothing asked at the moment a microphone opened.
+- Lesson: put the check where the forbidden thing starts, once, and where the other thing begins, once. In 10,300 replies of test talks the first fault was never seen; it was mended because the mend took parts away.
+- API changes: a `wait` before a `speak` in one reply counts its seconds from the end of her words.
