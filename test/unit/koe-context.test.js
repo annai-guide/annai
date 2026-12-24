@@ -92,6 +92,8 @@ test("Koe's view has what began before today and isn't over, with its end, as Ko
   await plan('show', { title: 'Night show', start: at('2026-11-25T22:00:00'), end: at('2026-11-26T00:45:00') });
   await plan('dinner', { title: 'Dinner', start: at('2026-11-25T19:00:00'), end: at('2026-11-25T20:30:00') });
   await plan('loop', { title: 'Out and back', kind: 'flight', start: at('2026-11-25T08:00:00'), end: at('2026-11-29T20:00:00') });
+  // Still to come on a later day, with an end: not begun, so not here.
+  await plan('walk', { title: 'Later walk', start: at('2026-11-28T10:00:00'), end: at('2026-11-28T11:00:00') });
   await book('inn', { kind: 'lodging', title: 'Inn', start: at('2026-11-25T15:00:00'), end: at('2026-11-28T11:00:00') });
   await book('car', { kind: 'car', title: 'Car', start: at('2026-11-25T09:00:00'), end: at('2026-11-29T10:00:00') });
   // A night train whose arrival was read unsure: the row now shows that time, so it says so.
