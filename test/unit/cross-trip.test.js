@@ -623,6 +623,31 @@ test('a stored record with no bytes (left by an older annai) is written again by
   }
 });
 
+test("Undo of Shiori's last turn is the same in an imported Backup, whose log carries her calls; a Share without History carries no log, so it offers none", async () => {
+  const x = await twoTrips();
+  /** @param {string} title @param {string} wake */
+  const hers = async (title, wake) => {
+    await logEvent(x.store, x.a, { type: 'tool.call', actor: 'shiori', data: { id: 'c', name: 'patch', wake } });
+    await x.ws.write(x.a, '/plan/lunch.json', { id: 'lunch', title }, { author: 'shiori' });
+  };
+  await x.ws.write(x.a, '/plan/lunch.json', { id: 'lunch', title: 'Lunch' }, { author: 'user' });
+  await hers('Lunch, prepared', 'evening');
+  await hers('Lunch, moved', 'day');
+  const lunch = [{ path: '/plan/lunch.json', author: 'shiori' }];
+  for (const share of [false, true]) {
+    const { blob } = await exportArchive(x.store, { kind: 'trip', scopes: [x.a], include: share ? PRESETS.share : PRESETS.backup, ...(share ? { share: { places: true } } : {}), app: '0.1.0' });
+    const d = await freshDevice();
+    const [t] = (await importArchive(d.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())))).trips;
+    const undo = /** @type {any} */ ((await shioriUndos(d.ws, t, lunch)).get('/plan/lunch.json'));
+    if (share) {
+      assert.equal(undo, undefined);
+      continue;
+    }
+    await d.ws.restore(t, '/plan/lunch.json', undo.restore, { author: 'user' });
+    assert.equal((await d.ws.readJSON(t, '/plan/lunch.json')).title, 'Lunch, prepared');
+  }
+});
+
 test("Undo isn't offered for a plan item whose version from before Shiori an import left out: it isn't one she added (verification, 3; V5b)", async () => {
   const x = await twoTrips();
   const first = (await x.ws.write(x.a, '/plan/dinner.json', JSON.stringify({ title: 'Dinner' }), { author: 'user' })).hash;
