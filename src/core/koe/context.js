@@ -38,7 +38,7 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
   const bookings = planned.bookings.map((f) => f.booking)
     .filter((b) => at(b.start) >= now - 6 * 3_600_000 && at(b.start) <= now + 2 * DAY)
     .sort((a, b) => at(a.start) - at(b.start))
-    .map((b) => [local(at(b.start), timeZone), e(b.kind), e(b.title), checkWords(b), e(b.confirmation)]);
+    .map((b) => [local(at(b.start), timeZone), e(b.kind), e(b.title), checkWords(b), e(b.confirmation ?? b.fields?.confirmation)]);
   const tj = planned.trip;
   /* en */ const title = e(tj.title ?? 'this trip');
   // A conversation with no dates has no plan of its own: an empty one there says nothing of the user's trips, which Kokoro reads (Koe

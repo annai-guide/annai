@@ -1483,10 +1483,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
 
 ### Several flights on one booking are read as one
-- **Kind:** deferred.
-- **What the traveller sees:** a booking that holds more than one flight, train or ferry (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and with no plan items only the first departure is reminded of. Shiori writes a booking for each flight, also when one confirmation holds several: Claude Sonnet 5.6 did in every test run, Gemini 3.5 Flash-Lite in 32 of 33 since she is told so (2026-12-23; in 13 of 24 before). A booking written as one before that stays as it is.
-- **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: in 54 test runs on real models it found none it could read (13 of the 15 such bookings held no flights at all, the other two no time zone).
+- **Kind:** known limitation.
+- **What the traveller sees:** a booking that holds more than one flight, train or other ride (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and only the first departure is reminded of, unless each of the others has a plan item of its own. A return transfer on one booking is read as a rental car and not reminded of at all. Shiori is told to write a booking for each (2026-12-23): Claude Sonnet 5.6 did in every test run, before and since; Gemini 3.5 Flash-Lite in FIGURE since, in 13 of 24 before. A booking written as one before that stays as it is.
+- **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: of the 22 such bookings in 83 test runs on real models 19 held no list of flights and 2 no time zone.
 - **Revisit when:** it is seen in use.
+- **Approved:** PENDING Q-HV
+
+### A file with several bookings and no short name shows its file name
+- **Kind:** deferred.
+- **What the traveller sees:** a confirmation added on the trip screen, with a return trip in it, stands in Files as "IMG_3021.PNG" where one with a single booking stands as "Portland to New York": with one booking its title names the file, with several nothing does, unless Shiori gave the file a short name, which she is asked for only when the file is handed to her in the conversation.
+- **Why:** found with the rule of a booking for each flight (2026-12-23); Claude has always written them so.
+- **Revisit when:** the next version: the first booking's title names the file, or she is asked for a short name there too.
 
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.
