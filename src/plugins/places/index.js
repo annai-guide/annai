@@ -253,6 +253,13 @@ export function activate(annai) {
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(editions) ? ONE_SIDED : ''}`;
         /**
+         * Whether the pack answers for what is asked of it: one of its OpenStreetMap areas holds the point, or it has a row within the radius all the
+         * same (a stop's part may not have come). @param {import('../../core/pack/read.js').Pack} p @param {boolean} [places] @param {boolean} [articles]
+         */
+        const gives = (p, places = true, articles = true) => { const [a, b] = fromPack(p); return p.touches(i) || (places && a.rows.length > 0) || (articles && b.rows.length > 0); };
+        /** Said outside its areas when it gives no place, so that articles alone aren't taken for all there is. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places */
+        const bare = (p, places) => (places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
+        /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
          * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach: a pack's rows hold each edition's
          * summary, so a few editions' 50 articles come near the limit (a synthetic pack of 50 articles and 40 places with real summaries, 2026-11-20:
@@ -273,9 +280,9 @@ export function activate(annai) {
         }
         // Koe's quick reads (the Koe and Kokoro design): the pack only, never the network.
         if (call.offline) {
-          if (!pack?.touches(i)) return 'Not in the offline pack: ask Kokoro.';
+          if (!pack || !gives(pack)) return 'Not in the offline pack: ask Kokoro.';
           const [places, articles] = fromPack(pack);
-          return whole(places, articles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${holds(pack)}${reach(places, a, radius)}`);
+          return whole(places, articles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${bare(pack, places)}${holds(pack)}${reach(places, a, radius)}`);
         }
         const circle = (/** @type {number} */ r) => `(${overpassFilters(kinds).map((f) => `nwr(around:${r},${round(i.lat)},${round(i.lng)})${f};`).join('')});`;
         // Overpass can't sort by distance, and the OSM_LIMIT cap (400) cuts its output in id order. So circles each half the
@@ -334,7 +341,7 @@ export function activate(annai) {
         };
         const overpass = Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
         // Each edition within one ASK_MS, at most three at once (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk clients), each article once,
-        // the nearest ARTICLES. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where the pack reaches.
+        // the nearest ARTICLES. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
         const late = AbortSignal.timeout(ASK_MS.ms);
         const headers = agentHeader(VERSION);
         const wikipedia = Promise.allSettled(editions.map(async (e) => {
@@ -347,7 +354,7 @@ export function activate(annai) {
           if (got.every((g) => g.status === 'rejected')) throw /** @type {PromiseRejectedResult} */ (got[0]).reason;
           const quiet = editions.filter((_, k) => got[k].status === 'rejected');
           const answered = got.flatMap((g) => (g.status === 'fulfilled' ? [g.value] : []));
-          const packed = quiet.length && pack?.touches(i) ? pack.articles(i, Math.min(radius, GEOSEARCH_MAX_M), quiet).flatMap((a) => [a, ...a.also]) : [];
+          const packed = quiet.length && pack ? pack.articles(i, Math.min(radius, GEOSEARCH_MAX_M), quiet).flatMap((a) => [a, ...a.also]) : [];
           const all = merged([...answered.flatMap((g) => g.rows), ...packed], editions).map((a) => ({ a, m: Math.round(meters(i.lat, i.lng, a.lat, a.lng)) })).sort((x, y) => x.m - y.m);
           const kept = all.slice(0, ARTICLES);
           // Which editions have each article kept, and its title there: an edition's list names it only among that edition's own nearest (at Tokyo
@@ -419,17 +426,17 @@ export function activate(annai) {
         // What didn't answer comes from the pack, where the pack reaches (spec §17 rule 2).
         const missing = [osm === null ? 'OpenStreetMap' : '', wiki === null ? 'Wikipedia' : ''].filter(Boolean);
         const why = busy ? `OpenStreetMap is busy${wiki === null ? " and Wikipedia didn't answer" : ''}` : `${missing.join(' and ')} didn't answer`;
-        if (missing.length && pack?.touches(i)) {
+        if (missing.length && pack && gives(pack, osm === null, wiki === null)) {
           const what = missing.length === 2 ? 'these come' : osm === null ? 'its places come' : 'its articles come';
           const [placesHere, articlesHere] = fromPack(pack);
           const places = osm ?? placesHere;
           const pages = wiki ?? articlesHere;
           // Whenever an article of the answer came from the pack: all of them (Wikipedia didn't answer), or an edition's that didn't.
           const held = wiki === null || articles?.packed ? holds(pack) : '';
-          return whole(places, pages, (a) => `\n${why}, so ${what} from the offline pack${pack.downloaded}.${quiet}${held}${reach(places, a, radius)}${cut}`);
+          return whole(places, pages, (a) => `\n${why}, so ${what} from the offline pack${pack.downloaded}.${osm ? '' : bare(pack, places)}${quiet}${held}${reach(places, a, radius)}${cut}`);
         }
         if (osm === null && wiki === null) throw new Error(busy ? `${why}. Try again in a moment.` : 'Neither OpenStreetMap nor Wikipedia answered. Try again in a moment.');
-        if (!osm) return whole(NONE_LISTED, /** @type {Listed} */ (wiki), (a) => `\n${why}; these are Wikipedia articles only.${quiet}${reach(NONE_LISTED, a, radius)}`);
+        if (!osm) return whole(NONE_LISTED, /** @type {Listed} */ (wiki), (a) => `\n${why}; these are Wikipedia articles only.${quiet}${pack && articles?.packed ? holds(pack) : ''}${reach(NONE_LISTED, a, radius)}`);
         return whole(osm, wiki ?? NONE_LISTED, (a) => `${wiki === null ? `\n${why}; these are OpenStreetMap places only.` : `${quiet}${pack && articles?.packed ? holds(pack) : ''}`}${reach(osm, a, radius)}${cut}`);
       },
     },

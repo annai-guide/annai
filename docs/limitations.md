@@ -1933,8 +1933,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A city stop's OpenStreetMap part may not finish within the pack's 60 s
 - **Kind:** deferred.
-- **What the traveller sees:** in a big city, the offline pack may hold no places for the stop itself: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails, and `nearby` there asks Overpass online, which takes about 35 s.
-- **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went.
+- **What the traveller sees:** in a big city, the offline pack may hold no places for the stop itself: its part (every kind of place within 5 km) can take Overpass longer than the query's own 60 s, so it fails. The stop then has what the pack holds of Wikipedia near it, which `nearby` lists without a connection (a stop within 7 km of an earlier one has no list of its own, so in a city it may have none); online, `nearby` there asks Overpass for the places, which takes about 35 s.
+- **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went. Still not measured on 2026-12-24: the public servers answered 502 "at capacity" or refused, from 03:37 to 05:16 PST.
 - **Revisit when:** the next build on the pack: run the pack's own query at a city centre and a built-up corridor, then a smaller radius or a split by kind, from the measurement.
 
 ### The pack treats Wikimedia's "too many requests" as the site being down
