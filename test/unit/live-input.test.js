@@ -89,8 +89,8 @@ test('the 0.7 s of quiet that ends a turn goes up as 0.2 s: the turn ends when i
   r.feed(up3(quiet(0.2)));
   assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], '0.7 s does');
   const ms = msOf(r.sent);
-  // Up to 0.4 s before the word, the second of it, 0.2 s after it and a batch of the microphone's (43 ms).
-  assert.ok(ms >= 1000 + 200 && ms <= 400 + 1000 + 200 + 60, `${Math.round(ms)} ms sent`);
+  // 0.3 to 0.4 s before the word, the second of it, 0.2 s after it and a batch of the microphone's (43 ms).
+  assert.ok(ms >= 300 + 1000 + 200 && ms <= 400 + 1000 + 200 + 60, `${Math.round(ms)} ms sent`);
   assert.equal(turns[0].ms, Math.round(ms), 'the Trace says what was sent');
   r.input.stop();
 });
@@ -125,6 +125,23 @@ test('in a loud room the whole pause goes up as it did: a soft last word can hid
   assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end']);
   assert.ok(msOf(r.sent) >= 1000 + 700, `${Math.round(msOf(r.sent))} ms sent`);
   r.input.stop();
+});
+
+test('a sound in a pause inside their sentence, or their voice dying away in the first 0.2 s of the last one, keeps nothing of the last pause up', async () => {
+  for (const [what, between, after] of /** @type {[string, Float32Array, Float32Array][]} */ ([
+    ['a car passes in the first pause', cat(quiet(0.25), burst(0.15, 0.021), quiet(0.1)), quiet(1.5)],
+    ['their voice dies away', quiet(0.3), cat(burst(0.15, 0.03), quiet(1.5))],
+  ])) {
+    const r = rig();
+    await r.input.start();
+    const all = cat(quiet(1.5), hum(1), between, hum(1), after);
+    const floor = burst(all.length / RATE + 0.1, 0.012); // about 24 dB under the voice; the sounds, 16 and 19, are no speech to the detector
+    r.feed(all.map((v, i) => v + floor[i]), RATE);
+    assert.deepEqual(r.sent.filter((x) => typeof x === 'string'), ['start', 'end'], what);
+    const ms = msOf(r.sent);
+    assert.ok(ms <= 400 + 2000 + (between.length / RATE) * 1000 + 200 + 130, `${what}: ${Math.round(ms)} ms sent`);
+    r.input.stop();
+  }
 });
 
 test('a turn cut while its last quiet waits (her voice begins, an urgent note) sends none of that quiet', async () => {

@@ -1452,7 +1452,8 @@ test('in the car they speak over the recap, and the link drops while her answer 
   assert.deepEqual(named(k, 1), ['start', 'sound', 'end']);
 }));
 
-test('she has answered a line whole, a silent call of hers still runs, and the link drops: the line does not go in again', () => live([
+// annai can't tell her answer from a "Just a moment." before the same call, which is no answer (live-look-waits.test.js), so where the link drops in the milliseconds the call runs, what she said is told again.
+test('she says something to a line and calls already_told, and the link drops while the call runs: the line goes in again', () => live([
   { said: ANSWER, audio: tone(0.3), tool: { name: 'already_told', args: {} } },
   { said: 'Told again.', audio: tone(0.3) },
 ], async (k) => {
@@ -1464,9 +1465,8 @@ test('she has answered a line whole, a silent call of hers still runs, and the l
   await until(() => k.server.openCount() === 0, 5000);
   await wait(100);
   calls.release();
-  await back(k);
-  await wait(500);
-  assert.deepEqual([perConnection(k)[1], await words(k)], [[], [ANSWER]]);
+  await soon(async () => (await words(k)).length === 2, 10_000);
+  assert.deepEqual([perConnection(k)[1], await words(k)], [[`[typed] ${ASK}`], [ANSWER, 'Told again.']]);
 }));
 
 for (const [name, args, line] of /** @type {[string, any, string][]} */ ([

@@ -1,5 +1,5 @@
 {
-  "build": "4f266a07c6d2",
+  "build": "17d5ff291c76",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -113,9 +113,9 @@
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "16ffe9730d40",
     "/src/core/koe/instructions.js": "ba4b603527a3",
-    "/src/core/koe/live.js": "f45bb481fea4",
+    "/src/core/koe/live.js": "1b34c2e4b253",
     "/src/core/koe/loud.js": "5ef2922e048e",
-    "/src/core/koe/tools.js": "ea77456407a4",
+    "/src/core/koe/tools.js": "a09626258269",
     "/src/core/l10n-list.js": "98de5dc21171",
     "/src/core/l10n.js": "7396ee846e5b",
     "/src/core/languages.js": "ff0e3f00a1e2",
@@ -169,7 +169,7 @@
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",
-    "/src/core/voice/detector.js": "2827454ec4b5",
+    "/src/core/voice/detector.js": "4c464f53ac52",
     "/src/core/voice/formats.js": "1b037e1a12bc",
     "/src/core/voice/g711.js": "5fc1499e05f1",
     "/src/core/voice/gate.js": "17e2da592220",

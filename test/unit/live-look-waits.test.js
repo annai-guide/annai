@@ -585,8 +585,8 @@ test('they ask the same again, she says "Just a moment." and calls already_told:
   },
 ));
 
-test('the same for a typed line, and the link drops after her word: the line goes in again, as her word was no answer', async () => {
-  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300 }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
+for (const [when, late] of /** @type {[string, any][]} */ ([['before', {}], ['after', { saidAt: 200 }]])) test(`the same for a typed line, her word written ${when} the call, and the link drops: the line goes in again, as her word was no answer`, async () => {
+  const k = await liveKit([{ heard: 'Hi.', said: 'Hello.', audio: tone(0.2) }, { ...MOMENT, heard: undefined, delayMs: 300, ...late, ...(when === 'after' ? { endAt: undefined } : {}) }, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep] }, agent: { secondMs: 1000 } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();

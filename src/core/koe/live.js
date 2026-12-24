@@ -66,8 +66,8 @@ const NOTE = '<from_kokoro';
 /** The ask again when the user's turn got no sound and no word, only calls (the watchdog). */
 /* en */ const UNANSWERED = `[annai] ${escapeTags(JSON.stringify('Nothing you did reached the user after what they said last: answer them aloud.'))}`;
 /**
- * annai's line before one of theirs, while Kokoro works on what she asked him. Real Gemini 3.8 Live, 2026-12-21: with it she made up no result and never asked him the same again (161 runs); without it she asked again, at once 4 times, which cut
- * his running lookup. Two shorter forms were not enough.
+ * annai's line before one of theirs, while Kokoro works on what she asked him. Real Gemini 3.8 Live, 2026-12-21: with it she made up no result and never asked him the same again (161 runs); without it she did, 4 times in a note said to be urgent,
+ * which starts his look-up over. Two shorter forms were not enough.
  */
 /* en */ const LOOKS = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
@@ -2079,7 +2079,7 @@ export class LiveKoe {
     const silent = SILENT.includes(e.name);
     // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call).
     if (!silent || noNote) for (const n of this.#notes) n.answered = false;
-    if (!silent || (noNote && t.spoken)) t.goesOn = true;
+    if (!silent || (noNote && (t.bytes || t.said))) t.goesOn = true; // "Just a moment.", its words written before the call or after it
     if (!silent) Object.assign(work, { s }); // she looks something up in this session (#looksUp)
     t.calls++;
     this.#calls.push(work);
