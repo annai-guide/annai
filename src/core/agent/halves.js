@@ -381,9 +381,9 @@ export class Halves {
         // a chat Koe is woken for it, Kokoro taken up or not; else annai shows its words for the user on a silent card: no session, microphone, sound or model.
         restart: async ({ noted }) => {
           await this.kokoro.opening.catch(() => {});
-          const shows = noted && this.koeState !== 'text';
-          if (shows) this.#leftUnsaid(noted.filter((w) => w.forUser && w.ts < this.born), true, noted[0].scope);
-          return !shows && (Boolean(noted) || !this.kokoro.owed) && this.koeState !== 'live';
+          const card = this.koeState === 'text' ? null : noted?.filter((w) => w.forUser && w.ts < this.born); // [], no words in them: still annai's to show, so no Koe turn
+          if (card?.length) this.#leftUnsaid(card, true, card[0].scope);
+          return !card && (Boolean(noted) || !this.kokoro.owed) && this.koeState !== 'live';
         },
         logged: (e, r) => this.#koeLogged(e, r),
         replied: (names) => { this.#asking = names.includes('tell_kokoro'); },
