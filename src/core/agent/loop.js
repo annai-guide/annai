@@ -1538,7 +1538,7 @@ export class Agent {
   }
 
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
-  get untold() { return this.#queue.some((w) => w.kind === 'note') || (this.#turning && this.#facts.kinds.lastIndexOf('note') >= this.#facts.toldAt); }
+  get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
 
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {

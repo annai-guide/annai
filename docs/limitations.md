@@ -1091,6 +1091,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** something has to be said twice on a drive, or a provider says which input a reply answers.
 - **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up".
 
+### In live voice, a song about as loud as your quiet words is taken for a line
+- **Kind:** known limitation.
+- **What the traveller sees:** with music on, singing within about 20 dB of their loud voice can begin a turn, as their own quiet words do (in a car with loud music more often than before 2026-12-23, when it had to come within 10); so can any song at a low volume in a room, however quiet, where annai doesn't take it for something playing. She lets most go and answers some ("Okay.", "Sure."); in the car or on earphones it can cut her off, as their own words do. A song that goes on under a question can hold it open for up to 15 seconds.
+- **Why:** by loudness alone, quiet words and a song can't be told apart, and the traveller's voice wins. A lower line for "something is playing" also kept out whispers and people further from the phone; ending a line while the song goes on can cut it in two at a breath.
+- **Revisit when:** a song is answered often in use, or a line of theirs is kept out.
+- **Approved:** 2026-12-23, chief's decision C1193 (not the user's words), Q-HZ; undo: "a whisper must always get through, music or not".
+
 ### With Koe · Live, what waits unsaid is lost at the Stop
 - **Kind:** known limitation.
 - **What the traveller sees:** words they said while she looked something up, then the Stop (or voice off, sleep, Start fresh, another conversation, the spending limit): they are not in the talk, no card comes, and Kokoro never gets them. A line they typed stays in the talk, but Koe doesn't answer it. If the page goes instead, or the link ends the session, a card says so.

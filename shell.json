@@ -1,5 +1,5 @@
 {
-  "build": "b8bdb15b81c0",
+  "build": "2b01ce370211",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c75db20ac296",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "e0c06e64baf4",
+    "/src/core/agent/loop.js": "64736c19dbfb",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -173,7 +173,7 @@
     "/src/core/voice/formats.js": "1b037e1a12bc",
     "/src/core/voice/g711.js": "5fc1499e05f1",
     "/src/core/voice/gate.js": "17e2da592220",
-    "/src/core/voice/level.js": "7b0a0547ad8b",
+    "/src/core/voice/level.js": "34e747fd80a7",
     "/src/core/voice/listening.js": "9337aeee1080",
     "/src/core/voice/mic.js": "8d5cf0d9b60e",
     "/src/core/voice/mode.js": "0287404da0d5",

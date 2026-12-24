@@ -403,7 +403,7 @@ test('level check: with something playing, sound quieter than the minimum starts
   try {
     await learned(k);
     const before = starts(k);
-    k.platform.mic.feed(cat(hum(1.5, 0.05), room(0.5)), RATE); // lyrics, far above the floor and 15+ dB under the voice
+    k.platform.mic.feed(cat(hum(1.5, 0.05), room(0.5)), RATE); // lyrics, far above the floor and about 24 dB under the voice
     await wait(80);
     assert.equal(starts(k), before, 'lyrics opened no turn');
     k.platform.mic.feed(cat(hum(0.6, 0.5), room(1)), RATE); // the user

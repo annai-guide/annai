@@ -4,6 +4,7 @@ import { LiveInput } from '../../src/core/realtime/input.js';
 import { StreamResampler } from '../../src/core/voice/pcm.js';
 import { Detector } from '../../src/core/voice/detector.js';
 import { clip, quiet, cat, mix, burst, room, hum, brown, detect, RATE } from './voice-kit.js';
+import { VoiceLevel } from '../../src/core/voice/level.js';
 
 const lunch = await clip('where-lunch');
 const gas = await clip('gas-station');
@@ -974,4 +975,62 @@ test('overHer, half-duplex: every turn it sends is the user\'s, as half-duplex a
   none.feed(cat(quiet(1), lunch, quiet(1.5)));
   assert.deepEqual(none.edges, [['start', false], ['end', false]]);
   none.input.stop();
+});
+
+// The level check (voice/level.js) over real speech, wired as Live wires it, with every line answered: each teaches it.
+/** pcm made louder or quieter so its loudest frame is db, as the detector measures it. @param {Float32Array} pcm @param {number} db */
+function at(pcm, db) {
+  const seg = /** @type {any} */ (detect(cat(quiet(0.6), pcm, quiet(1))).find((e) => e.type === 'segment'));
+  const k = 10 ** ((db - seg.peakDb) / 20);
+  return pcm.map((x) => x * k);
+}
+/** A room whose floor the detector reads at floor dB. @param {number} seconds @param {number} [floor] */
+const playing = (seconds, floor = -54) => quiet(seconds, 0.006 * 10 ** ((floor + 54) / 20));
+/** LiveInput with the level check, after two loud turns she answered (-12 dB): voiceDb is known. @param {number} [floor] the room's */
+async function loudTwice(floor) {
+  const level = new VoiceLevel();
+  const r = rig({ minDb: (/** @type {number} */ floor) => level.minimum(floor), onTurn: (/** @type {any} */ t) => { if (t.end === 'pause' && t.peakDb !== null) level.heard(t.peakDb); } });
+  await r.input.start();
+  r.feed(playing(1.5, floor), RATE);
+  for (let i = 0; i < 2; i++) r.feed(cat(at(gas, -12), playing(1.5, floor)), RATE);
+  const starts = () => r.sent.filter((x) => x === 'start').length;
+  assert.equal(starts(), 2);
+  assert.ok(Math.abs(/** @type {number} */ (level.db) + 12) < 0.5, `voiceDb ${level.db}`);
+  return { r, starts };
+}
+
+test('the level check: over something playing, after two loud turns she answered, a question 12 or 17 dB quieter still starts a turn', async () => {
+  for (const under of [12, 17]) {
+    const { r, starts } = await loudTwice();
+    r.feed(cat(at(lunch, -12 - under), playing(1.5)), RATE);
+    assert.equal(starts(), 3, `${under} dB under`);
+    r.input.stop();
+  }
+});
+
+test('the level check: after two loud turns, a question whose first words are soft (16 dB under) and whose last are loud has begun its turn before the loud ones', async () => {
+  const { r, starts } = await loudTwice();
+  r.feed(at(lunch, -28), RATE);
+  assert.equal(starts(), 3, 'its turn has begun before its loud words');
+  r.feed(cat(at(gas, -12), playing(1.5)), RATE);
+  assert.equal(starts(), 3, 'one turn');
+  r.input.stop();
+});
+
+test('the level check: a lyric well under the voice (24 dB under its loud end) starts no turn; the user after it does', async () => {
+  const { r, starts } = await loudTwice();
+  r.feed(cat(at(hum(3, 0.1), -36), playing(1)), RATE);
+  assert.equal(starts(), 2, 'the lyric opened no turn');
+  r.feed(cat(at(lunch, -14), playing(1.5)), RATE);
+  assert.equal(starts(), 3);
+  r.input.stop();
+});
+
+test('the level check: with nothing playing (floors up to -72 dB: a still room, a fan, a car with its music off) no line right after loud ones is too soft to start a turn: a quiet one (12 dB under), a whisper (20), a quiet line from two metres (25)', async () => {
+  for (const floor of [-90, -80, -75, -72]) for (const under of [12, 20, 25]) {
+    const { r, starts } = await loudTwice(floor);
+    r.feed(cat(at(lunch, -12 - under), playing(1.5, floor)), RATE);
+    assert.equal(starts(), 3, `${under} dB under, over ${floor} dB`);
+    r.input.stop();
+  }
 });
