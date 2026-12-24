@@ -173,9 +173,9 @@ export async function planItems(ws, trip) {
 
 /**
  * When a plan item or a booking is, one answer for all that both halves read of the plan: `at` and `end`, its instants (end: at, with none); `from` and `to`, its days, on its
- * places' own clocks; and `words`, for a row listed under a day (none: under no day): `12:30-13:30`. Both ends say their date where one of them is on another
- * day than that, and both their zone where the offset of one isn't the time: line's now: with one end's alone, the other read as its own (a flight's
- * 08:00 before its landing's zone, a festival's 10:00 on its second morning).
+ * places' own clocks; and `words`, under a line that names a day or under none: `12:30-13:30`, `22:00 until 2027-04-03 00:45`, and of what began on an earlier day only
+ * `until 2027-04-05 22:00` (with its start there, Gemini 3.5 Flash-Lite told a festival's second day at once in 15 of 64 runs, without in 27 of 52). A date is said where it
+ * isn't the one before it; the zones of both, where one's offset isn't the time: line's now (one alone reads as both's: a flight's 08:00 before its landing's zone).
  * @param {any} x @param {number} now @param {{ fallbackTz: string, tz: string }} o fallbackTz: the phone's zone; tz: for a time whose own annai doesn't know
  * @returns {{ at: number, end: number, from: string, to: string, words: (day?: string) => string } | null} null with no start annai can read
  */
@@ -189,14 +189,12 @@ export function whenOf(x, now, { fallbackTz, tz }) {
   const ends = allDay ? till > at : Number.isFinite(till);
   /** An instant on a zone's clock. @param {number} ms @param {string} zone */
   const clock = (ms, zone) => { const iso = isoInZone(ms, zone); return { day: iso.slice(0, 10), time: iso.slice(11, 16), zone: ` (GMT${iso.slice(19)})` }; };
-  const both = [clock(at, own), ...(ends ? [clock(till, endTz)] : [])];
-  const [from, to] = [both[0].day, both[both.length - 1].day];
-  const zoned = both.some((t) => t.zone !== clock(now, fallbackTz).zone);
-  return { at, end: ends ? till : at, from, to, words: (day) => {
-    const dated = from !== day || to !== day;
-    /* en */ return allDay ? `all day${dated ? ` through ${to}` : ''}`
-      : both.map((t) => `${dated ? `${t.day} ` : ''}${t.time}${zoned ? t.zone : ''}`).join(dated ? ' until ' : '-');
-  } };
+  const [start, stop] = [clock(at, own), ends ? clock(till, endTz) : clock(at, own)];
+  const [from, to] = [start.day, stop.day];
+  const zoned = [start, stop].some((t) => t.zone !== clock(now, fallbackTz).zone);
+  const say = (/** @type {typeof start} */ t, /** @type {string | undefined} */ after) => `${t.day === after ? '' : `${t.day} `}${t.time}${zoned ? t.zone : ''}`;
+  /* en */ return { at, end: ends ? till : at, from, to, words: (day) => (allDay ? `all day${from === to ? '' : ` through ${to}`}` : !ends ? say(start, day)
+    : day && from < day ? `until ${say(stop, day)}` : `${say(start, day)}${from === to ? '-' : ' until '}${say(stop, from)}`) };
 }
 
 /**
