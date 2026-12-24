@@ -12,14 +12,15 @@ const MOVABLE = ['start', 'end', 'notes', 'priority'];
  */
 const TIMING = ['start', 'end'];
 /* en */ export const BIGGER = "That's a bigger change: ask Kokoro with tell_kokoro.";
-/** already_told called for the user's own words (a live Koe's, LiveKoe's #tool): it settles nothing and answers nobody. */
+/** already_told called for the user's own words (a live Koe's, LiveKoe's #tool): it settles nothing and answers nobody. spoke: she had said something in that turn, which may have been the answer. */
 /* en */ const NO_NOTE = 'There is no new note. If the user just asked you something, say the answer now, even if you have just said it.';
+/* en */ const NO_NOTE_SPOKEN = "There is no new note. If what you just said didn't answer them, say the answer now.";
 /** Koe settles a note of Kokoro's it has told the user already (§6.8), text or live: annai doesn't show it for Koe. */
 /* en */ export const ALREADY_TOLD = Object.freeze({
   name: 'already_told', pluginId: 'core', group: 'Talk',
   description: "Kokoro's latest note adds nothing to what you have already told the user: call this instead of saying it again, so annai doesn't show it for you. It never answers the user: when they speak, answer them.",
   input: { type: 'object', properties: {} },
-  run: async (/** @type {{ noNote?: boolean }} */ input) => (input?.noNote ? NO_NOTE : 'Noted: the user has it already.'),
+  run: async (/** @type {{ noNote?: boolean, spoke?: boolean }} */ input) => (!input?.noNote ? 'Noted: the user has it already.' : input.spoke ? NO_NOTE_SPOKEN : NO_NOTE),
 });
 /** A photo a live Koe reads: the answer to a session's call is words alone, and a picture sent beside it would hold up what they say next on the same link, so no copy is made. As a PDF's (loop.js). */
 /* en */ const UNSEEN = "You can't see photos here; ask Kokoro about it.";

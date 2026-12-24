@@ -2078,9 +2078,11 @@ export class LiveKoe {
     const noNote = e.name === 'already_told' && !t.before // before: her call is for what came before their words
       && (wait?.text === null || asked.some((n) => n.text && wait?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
     const silent = SILENT.includes(e.name);
-    // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call).
-    if (!silent || noNote) for (const n of this.#notes) n.answered = false;
-    if (!silent || (noNote && (t.bytes || t.said))) t.goesOn = true; // "Just a moment.", its words written before the call or after it
+    // "Let me check.", or there is no new note: her answer is what she says next, so nothing of theirs is answered yet (a typed line's wait ends at the call), and no word of this turn answers ("Just a moment.", written before the call or after it).
+    if (!silent || noNote) {
+      for (const n of this.#notes) n.answered = false;
+      t.goesOn = true;
+    }
     if (!silent) Object.assign(work, { s }); // she looks something up in this session (#looksUp)
     t.calls++;
     this.#calls.push(work);
@@ -2088,7 +2090,7 @@ export class LiveKoe {
       await this.#answered(false, false);
       if (s !== this.#s) return; // gone while what was heard was written: no tool runs for a session that is over (Kokoro's lookup would show its sign again)
       // Always answered: the model waits for it.
-      /* en */ const out = await this.c.koe.liveCall(noNote ? { ...e, input: { noNote } } : e, this.#wake, work.signal).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
+      /* en */ const out = await this.c.koe.liveCall(noNote ? { ...e, input: { noNote, spoke: Boolean(t.bytes || t.said) } } : e, this.#wake, work.signal).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
       if (DID.includes(e.name) && !out.isError) this.#notes = this.#notes.filter((n) => !asked.includes(n)); // done, wherever it is by now
       if (s !== this.#s) return; // gone while it ran: its answer is for no session, and what it does to this one's state is not for the next
       // A card or question annai showed passes Kokoro's notes on, and answers the user; one it refused does neither. Her already_told is her word that
