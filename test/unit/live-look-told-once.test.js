@@ -20,9 +20,9 @@ const found = (more) => ({ said: ANSWER, audio: tone(0.5), delayMs: 1200, ...mor
 
 /**
  * They have asked aloud, and "Let me check." is written. starts: when each of Kokoro's requests went out. @param {any[]} turns @param {(k: any, starts: number[]) => Promise<void>} fn
- * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void }} [o] ask: how they ask, aloud if not given
+ * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void, written?: number }} [o] ask: how they ask, aloud if not given; written: how many of her lines are, as fn begins
  */
-async function looking(turns, fn, { secondMs = 1000, ask, before = () => {} } = {}) {
+async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, written = 1 } = {}) {
   /** @type {number[]} */
   const starts = [];
   const k = await liveKit(turns, { pace: 1, agent: { secondMs }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
@@ -34,7 +34,7 @@ async function looking(turns, fn, { secondMs = 1000, ask, before = () => {} } = 
     before(k);
     if (ask) await ask(k);
     else k.platform.mic.feed(cat(quiet(0.6), await clip('where-eat'), quiet(1)), 16_000);
-    await soon(async () => (await words(k)).length === 1, 10_000);
+    await soon(async () => (written ? (await words(k)).length === written : got(k, 'toolResponse').length > 0), 10_000);
     await fn(k, starts);
   } finally {
     await k.done();
@@ -109,12 +109,13 @@ test('the Stop in her look-up: he never starts', () => looking([looks(), found()
   assert.equal(starts.length, 0);
 }));
 
-test('the link drops in her look-up and comes back: the question goes in again, and he waits for her answer to it', () => looking([looks({ andThen: false }), looks({ heard: undefined }), found()], async (k, starts) => {
+for (const [when, first, written] of /** @type {[string, any, number][]} */ ([['', {}, 1], [', "Let me check." still playing', { audio: tone(1.5) }, 0]])) test(`the link drops in her look-up${when} and comes back: the question goes in again, and he waits for her answer to it`, () => looking([looks({ andThen: false, ...first }), looks({ heard: undefined }), found()], async (k, starts) => {
+  assert.equal((await words(k)).length, written);
   k.sockets.at(-1)?.close();
   await soon(async () => got(k, 'setup').length === 2, 10_000);
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
-}));
+}, { written }));
 
 test('a line she says with no look-up wakes him at once, as ever', () => looking([{ heard: ASK, said: 'It is.', audio: tone(0.3) }], async (k, starts) => {
   const said = (await k.events(['out.speak']))[0].ts;
