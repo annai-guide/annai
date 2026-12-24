@@ -119,7 +119,7 @@ const FADED_MARGIN_MS = 20;
  * plays it out, which would leave the microphone deaf and Koe busy until a tap).
  */
 const STALL_S = 3;
-/** A session that gives no answer this many seconds after the user's turn or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
+/** A session that gives no answer this many seconds after the user's turn (from when their words come back as she heard them) or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
 export const SILENT_S = 8;
 /** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
 export const SAID_WAIT_S = 60;

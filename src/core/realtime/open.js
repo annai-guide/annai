@@ -203,7 +203,7 @@ export function openLive(c) {
   const emit = (e) => {
     if (done) return; // a late timer's
     // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge: two turns close behind each other can get one answer for both. Where each gets its own (at about 70 kbit/s), the second start's comes right behind it and says so: that
-    // turn is still on its way up, and its end is owed (real Gemini 3.8 Live, 2026-12-23: a start's within 40 ms, 5 of 5 where a second end's came, about 27 s later; none, 14 of 14 where none did). Her sound, words or a call answer an end too, once the start before it is
+    // turn is still on its way up, and its end is owed (real Gemini 3.8 Live, 2026-12-23: a start's within 40 ms, 13 of 13 where a second end's came, about 27 s later; none, 31 of 31 where none did). Her sound, words or a call answer an end too, once the start before it is
     // answered: what she was still saying as they spoke over her comes before that (real Gemini 3.8 Live, 2026-12-23: 8 of 8), and answers nothing of theirs.
     if (e?.type === 'echo') {
       if (type.echoes !== true) return;

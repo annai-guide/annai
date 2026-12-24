@@ -745,7 +745,7 @@ test('its answer to their end, once their turn is over, answers every edge: two 
   assert.equal(s.ended(), null);
 });
 
-// At about 70 kbit/s each of two turns close behind each other got an answer of its own, the second's end about 27 s after the first's (real Gemini 3.8 Live, 2026-12-23, 5 of 5 with a second start's answer right behind the first end's; 14 of 14 without one were
+// At about 70 kbit/s each of two turns close behind each other got an answer of its own, the second's end about 27 s after the first's (real Gemini 3.8 Live, 2026-12-23, 13 of 13 with a second start's answer right behind the first end's; 31 of 31 without one were
 // taken as one). The first end's answer had ended the wait, so the question was marked "she didn't answer" while its second part was still going up, and a link that died then was not found.
 test("two turns close behind each other, each answered by itself: the second start's answer, come after the first end's, says that the last turn is still going up, and its end is waited on", async (t) => {
   for (const comes of [true, false]) await t.test(comes ? 'its answer comes' : 'the link dies', async (tt) => {
