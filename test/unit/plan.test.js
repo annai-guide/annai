@@ -315,26 +315,22 @@ test("Shiori's real turns: a small change after the evening's prepare is one Und
 
 test("Koe live's words written after her call has written: one Undo takes back that change alone, not the evening's prepare", async () => {
   const { liveKit, soon, say, tone } = await import('./koe-live-kit.js');
-  const { idleAtOnce, until } = await import('./agent-kit.js');
+  const { until } = await import('./agent-kit.js');
   const path = '/plan/lunch.json';
   const plain = { id: 'lunch', title: 'Lunch', fixed: false, start: { at: '2026-11-27T12:00:00-08:00', tz: LA } };
-  const patch = (/** @type {any} */ changes) => ({ name: 'patch', input: { path: `/trip${path}`, changes } });
-  const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
-  const k = await liveKit([
-    { said: 'On it.', audio: tone(0.2) },
-    { said: 'Noted.', audio: tone(0.2), heardAfter: 'Note the table.', tool: { name: 'patch', args: { path: `/trip${path}`, changes: { notes: 'Table at one.' } } } },
-  ], { kokoro: [[{ toolCalls: [patch({ why: 'The view.' }), patch({ piece: 'On your left is the lookout.' }), { name: 'sleep', input: {} }] }, sleep, sleep]] });
+  const k = await liveKit([{ said: 'Noted.', audio: tone(0.2), heardAfter: 'Note the table.', tool: { name: 'patch', args: { path: `/trip${path}`, changes: { notes: 'Table at one.' } } } }]);
   try {
+    // The evening's prepare: her line, then what she wrote for it.
     await k.ws.write(k.trip, path, plain, { author: 'user' });
-    k.agent.send('Please prepare Friday for us.');
-    await soon(async () => (await k.events(['file.write'])).filter((e) => e.data.path === path).length === 3);
-    await idleAtOnce(k);
-    const prepared = { ...plain, why: 'The view.', piece: 'On your left is the lookout.' };
+    await logEvent(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {} });
+    const prepared = { ...plain, why: 'The view.' };
+    await k.ws.write(k.trip, path, prepared, { author: 'shiori' });
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
     await say(k, 'thanks');
-    await soon(async () => (await k.events(['heard'])).length === 1 && (await k.events(['file.write'])).filter((e) => e.data.path === path).length === 4);
-    const [write] = (await k.events(['file.write'])).filter((e) => e.data.path === path).slice(-1);
+    const writes = async () => (await k.events(['file.write'])).filter((e) => e.data.path === path);
+    await soon(async () => (await k.events(['heard'])).length === 1 && (await writes()).length === 3);
+    const [write] = (await writes()).slice(-1);
     const [line] = await k.events(['heard']);
     assert.ok(line.seq > write.seq && line.data.at < write.ts, 'the words were written after her change, and begun before it');
     const undo = /** @type {any} */ ((await shioriUndos(k.ws, k.trip, [{ path, author: 'shiori' }])).get(path));
