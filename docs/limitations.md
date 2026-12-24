@@ -1482,11 +1482,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** bookings carry the station's place.
 - **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
 
-### A booking of several legs reminds of the first only
+### Several flights on one booking are read as one
 - **Kind:** deferred.
-- **What the traveller sees:** a return or a connection on one booking, with no plan item, gets the reminders of its first leg only: the way back gets none, while the way out has them.
-- **Why:** a booking has one start and one end; the legs are written on it, and the reminders don't read them yet.
-- **Revisit when:** the next small build, which reads the legs of one booking too (chief's decision C1162, 2026-12-23, not the user's words; undo: "legs of one booking stay a known limitation").
+- **What the traveller sees:** a booking that holds more than one flight, train or ferry (a return trip, a change of planes) shows the first departure and the last arrival on the Plan, and with no plan items only the first departure is reminded of. Shiori writes a booking for each flight, also when one confirmation holds several: Claude Sonnet 5.6 did in every test run, Gemini 3.5 Flash-Lite in 23 of 24 since she is told so (2026-12-23; in 13 of 24 before). A booking written as one before that stays as it is.
+- **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: in 54 test runs it found none it could read (13 of the 15 such bookings held no flights at all, the other two no time zone).
+- **Revisit when:** it is seen in use.
 
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.

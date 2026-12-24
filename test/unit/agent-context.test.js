@@ -804,6 +804,8 @@ test("her instructions' plan item and booking are records of their formats, whic
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, item), []);
   assert.deepEqual(validate(BOOKING_SCHEMA, booking), []);
   assert.deepEqual(shioriBooking(undefined, unalias(booking, { schema: BOOKING_SCHEMA }), { schema: BOOKING_SCHEMA }), booking, 'nothing renamed, nothing refused');
+  // A booking has one start and one end, so each flight is one of its own: a second one on it had no reminder (Gemini 3.5 Flash-Lite, 24 runs, 2026-12-23: 15 bookings of several rides without these words, 1 with them).
+  assert.match(CORE, /A confirmation of several flights, trains or ferries is a booking for each\./);
   // The item names the booking beside it, the one place her instructions show the link for what she reads with no hand-over (typed or said):
   // without it Sonnet 5.6 linked none of its items (2026-12-22), and the Plan listed each booked thing twice.
   assert.equal(bookingRef(item.booking), `/bookings/${booking.id}.json`);

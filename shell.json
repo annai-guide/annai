@@ -1,5 +1,5 @@
 {
-  "build": "efb0f0c6c7a8",
+  "build": "81f74a41c1c5",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -24,7 +24,7 @@
     "/assets/simulations/big-sur.json": "60b158f1e9ab",
     "/skills/driving-companion/SKILL.md": "e69590e65d34",
     "/skills/on-the-day/SKILL.md": "a91fec63bd9b",
-    "/skills/plan-a-trip/SKILL.md": "89c62d6e567b",
+    "/skills/plan-a-trip/SKILL.md": "18a514fcca30",
     "/skills/prepare-a-day/SKILL.md": "365faf8c8a15",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
@@ -42,7 +42,7 @@
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
     "/src/core/agent/context.js": "8721033e8420",
     "/src/core/agent/halves.js": "4c986c4a6868",
-    "/src/core/agent/instructions.js": "2760d4430fe3",
+    "/src/core/agent/instructions.js": "6667435ec9bd",
     "/src/core/agent/listen.js": "c75db20ac296",
     "/src/core/agent/log.js": "58b0e11f6639",
     "/src/core/agent/loop.js": "20497e44c916",

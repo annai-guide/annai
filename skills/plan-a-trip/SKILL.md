@@ -25,4 +25,4 @@ Research with web_search, fetch, geocode, nearby, weather and guide. Never book 
 
 ## Bookings: /trip/bookings/<short-name>.json
 
-Write each confirmation the user adds as a booking with status "unverified" and, when it is a file, source set to its path. Only the user confirms a booking. Then add the fixed plan items it implies, such as a flight's departure or a hotel's check-in and check-out, with booking set to the booking's path.
+Write each confirmation the user adds as a booking with status "unverified" and, when it is a file, source set to its path. A confirmation of several flights, trains or ferries is a booking for each. Only the user confirms a booking. Then add the fixed plan items it implies, such as a flight's departure or a hotel's check-in and check-out, with booking set to the booking's path.
