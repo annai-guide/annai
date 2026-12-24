@@ -1956,6 +1956,8 @@ export class LiveKoe {
   /** Koe's voice stops wherever it is; how much of its turn was heard, for a protocol that cuts its record there (OpenAI's truncate). @param {boolean} [shown] what waited is written */
   #cut(shown = false) {
     const waiting = this.#unwait();
+    // One whose sound came ahead of its first word was no more heard than those that wait: unless they are written, the words still to come for it aren't.
+    if (!shown && this.#t && !this.#t.cut && !this.#t.spoken) this.#t.logged = true;
     let playedMs = waiting.length ? 0 : undefined;
     for (const t of [this.#t, this.#sounding]) if (t && !waiting.includes(t)) playedMs = this.#stop(t) ?? playedMs;
     for (const t of waiting) {

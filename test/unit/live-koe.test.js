@@ -695,6 +695,30 @@ test("speech begun just before her answer comes holds its voice: the user's turn
   }
 });
 
+// Gemini sends her sound ahead of its words, and their turn can begin in between. The order is forced: her sound arrives, their turn begins (fed at once), then her words.
+for (const tapped of [false, true]) {
+  test(`their turn begins between her answer's sound and its first word${tapped ? ', a tap having cut her there: written as her answer, shown, not spoken' : ': it was never heard, so nothing of it is played or written'}`, async () => {
+    const k = await liveKit([{ audio: tone(1), noEnd: true }, { heard: 'What time is sunset?', said: 'Around seven.', audio: tone(0.2) }], { pace: 1 });
+    try {
+      await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+      k.agent.tap();
+      await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
+      k.agent.send('A note'); // answered with sound, and no words yet
+      await until(() => k.agent.live.view.name === 'thinking');
+      if (tapped) assert.equal(k.agent.tap(), 'cut');
+      k.platform.mic.feed(cat(quiet(0.3), await clip('gas-station')), 16_000);
+      k.server.goOn({ said: 'It is about twenty minutes down the road.' });
+      await talk(k, quiet(1.2));
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Around seven.'), 5000);
+      const written = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, e.data.voice]);
+      assert.deepEqual(written, [...(tapped ? [['It is about twenty minutes down the road.', undefined]] : []), ['Around seven.', true]]);
+      assert.equal(k.platform.streams.length, 1);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
 test('with "Keep voice clips", what was said live is kept with its line, in the smallest format the phone makes and plays', async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said: 'Tacos.', audio: tone(0.2) }], { voice: { keepClips: true, encoder: { makes: ['ogg'] }, plays: ['ogg', 'mp3', 'wav'] } });
   try {
