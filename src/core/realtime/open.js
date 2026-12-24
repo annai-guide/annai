@@ -177,7 +177,6 @@ export function openLive(c) {
   let ended = 0; // when their last turn ended
   let goingOn = false; // they went on soon after it, unanswered: nothing is waited for until this turn ends too
   let mark = 0; // upBy as their turn ended
-  let whole = 0; // upBy as it was before an answer to their end took all their sound for up
   let more = ''; // hers still to come: 'first', after annai's answer to a call she speaks after; 'rest', once her sound has begun
   let hushed = false; // a tap stopped her: nothing of hers is owed until the next input
   /** @type {LiveDriver | null} */
@@ -209,7 +208,7 @@ export function openLive(c) {
       if (type.echoes !== true) return;
       if (e.edge === 'start' && turn === 'end' && !edges) {
         edges = 1;
-        upBy = Math.max(upBy, whole);
+        upBy = Math.max(upBy, mark);
       } else answered(e.edge === 'end' && turn === 'end' ? edges : 1);
       return;
     }
@@ -262,10 +261,7 @@ export function openLive(c) {
     if (!edges) return;
     edges = Math.max(0, edges - n);
     if (edges) return;
-    if (turn === 'end') {
-      whole = upBy;
-      upBy = Math.min(upBy, now() + upBy - mark);
-    }
+    if (turn === 'end') upBy = Math.min(upBy, now() + upBy - mark);
     if (!more) unexpect();
   };
   /** Nothing of hers is owed now: a wait for it alone ends. */
