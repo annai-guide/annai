@@ -480,6 +480,19 @@ test('a booking with a time zone annai does not know, or an end before its start
   }
 });
 
+test('a booking whose departure could not be read is Not on a day and says why there, with its mark; one with no time that Shiori did not name says nothing, nor one whose check-out is missing (unread-part-next)', () => {
+  const LA = 'America/Los_Angeles';
+  const pass = { id: 'oa482', kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: LA } };
+  const rowsOf = (/** @type {any} */ b) => planDays(planRows([], [{ path: '/bookings/x.json', booking: b }], { fallbackTz: LA }), {});
+  const at = { at: '2027-04-12T07:25:00-07:00', tz: LA };
+  assert.deepEqual(rowsOf(pass).notOnDay.map((r) => [r.item.title, r.note, r.checkFields]), [['Osprey Air OA 482', 'Its date or time is missing.', ['start']]]);
+  assert.deepEqual(rowsOf({ ...pass, unsure: [] }).notOnDay.map((r) => [r.note, r.checkFields]), [['', []]]);
+  const told = rowsOf({ ...pass, start: at, unsure: [] });
+  assert.deepEqual([told.notOnDay, told.days.map((d) => d.key), told.days[0].rows.map((r) => [r.time, r.note])], [[], ['2027-04-12'], [['07:25', ''], ['09:40', '']]]);
+  const stay = rowsOf({ id: 'inn', kind: 'lodging', status: 'unverified', title: 'Cedar Hollow Lodge', unsure: ['end'], start: at });
+  assert.deepEqual([stay.notOnDay, stay.days[0].rows.map((r) => [r.note, r.checkFields])], [[], [['', ['end']]]]);
+});
+
 test('checkFields comes from checkOf: an old unverified booking lists every part it has, a new one its unsure fields, an old confirmed one none; no row has a check of the booking as a whole (booking-say round 4)', () => {
   const old = { path: '/bookings/old.json', booking: { id: 'old', kind: 'flight', status: 'unverified', source: '/files/a.pdf', start: flight.booking.start, end: flight.booking.end, title: 'ANNAI AIR AN 7', fields: { seat: '14C' } } };
   const seat = { path: '/bookings/seat.json', booking: { ...flight.booking, id: 'seat', unsure: ['seat', 'wings'], fields: { seat: '14C' } } };

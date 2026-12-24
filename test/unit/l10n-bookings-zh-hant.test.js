@@ -25,3 +25,10 @@ test("bookingFacts in zh-Hant: the keys of a booking's extras read as a Taiwan a
   const b = (/** @type {string} */ k, /** @type {string} */ day) => ({ kind: /** @type {const} */ ('booking'), bookingKind: k, path: `/bookings/${k}${day}.json`, title: '', at: null, day });
   assert.equal(fileLine([b('ferry', '2026-11-20'), b('bus', '2026-11-21'), b('bus', '2026-11-22'), b('coach', '2026-11-22')]), '1 趟渡輪 · 2 趟巴士 · 1 趟長途客運');
 });
+
+test("a departure Shiori couldn't read in zh-Hant: the line where it would stand, and why the booking is on no day (unread-part-next)", async () => {
+  const { planRows } = await import('../../src/core/plan.js');
+  const b = { kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: 'America/Los_Angeles' } };
+  assert.deepEqual(bookingFacts(b).map((x) => [x.label, x.key === 'start' ? x.value : '']), [['出發', '待補'], ['抵達', '']]);
+  assert.deepEqual(planRows([], [{ path: '/bookings/x.json', booking: b }], { fallbackTz: 'UTC' }).map((r) => r.note), ['日期或時間待補。']);
+});

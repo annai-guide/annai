@@ -533,7 +533,7 @@ test("an old booking (no unsure key) Shiori adds a mark to with unsure+: the par
   // Adds a mark: the five parts it has stay marked, the new name once.
   await run('patch', { path: '/trip/bookings/a.json', changes: { 'unsure+': ['end'] } });
   assert.deepEqual(await stored('a'), ['title', 'start', 'place', 'confirmation', 'room', 'end']);
-  assert.deepEqual(checkOf(await ws.readJSON(trip, '/bookings/a.json')).fields, ['title', 'start', 'place', 'confirmation', 'room'], 'a name the booking has no part for marks nothing, and nothing else went unmarked');
+  assert.deepEqual(checkOf(await ws.readJSON(trip, '/bookings/a.json')).fields, ['title', 'start', 'place', 'confirmation', 'room', 'end'], 'nothing else went unmarked; the end, which it hasn\'t, is missing');
   // A name that is already a part is not listed twice; a single name, not a list, is one item.
   await run('patch', { path: '/trip/bookings/b.json', changes: { 'unsure+': 'confirmation' } });
   assert.deepEqual(await stored('b'), ['title', 'start', 'place', 'confirmation', 'room']);
@@ -548,6 +548,19 @@ test("an old booking (no unsure key) Shiori adds a mark to with unsure+: the par
   assert.deepEqual(await stored('new'), ['room', 'start']);
   await run('patch', { path: '/trip/bookings/ok.json', changes: { 'unsure+': ['start'] } });
   assert.deepEqual(await stored('ok'), ['start']);
+});
+
+test('a booking whose departure Shiori could not read: a read says it is still missing; told the time, her patch of it alone takes the mark off; told it is not needed, a patch of unsure does (unread-part-next)', async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/bookings/oa482.json';
+  const pass = { id: 'oa482', kind: 'flight', status: 'unverified', source: '/trip/files/pass.jpg', title: 'Osprey Air OA 482', unsure: ['start', 'gate'], end: { at: '2027-04-12T09:40:00-07:00', tz: 'America/Los_Angeles' } };
+  await run('write', { path, content: pass });
+  assert.match(String(await run('read', { path })), /\n\(annai marks this booking for the user to check: still missing the departure time and the gate\.\)$/);
+  await run('patch', { path, changes: { departure: { at: '2027-04-12T07:25', tz: 'America/Los_Angeles' } } });
+  const b = await ws.readJSON(trip, '/bookings/oa482.json');
+  assert.deepEqual([b.start.at, b.unsure], ['2027-04-12T07:25:00-07:00', ['gate']]);
+  await run('patch', { path, changes: { unsure: [] } });
+  assert.doesNotMatch(String(await run('read', { path })), /annai marks/);
 });
 
 test("read of a booking's file carries the check the screens mark, as a note apart from its JSON, in her words and Koe's: an old unverified one each part it has, an old confirmed one nothing, an empty unsure nothing, \"end\" the check-out time (booking-say's fix 2: a missing unsure and an empty one read alike to a model)", async () => {

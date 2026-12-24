@@ -8,7 +8,7 @@ import { readAppSettings } from '../../core/settings.js';
 import { relTime, size, num, takenText, pathParts, authorName, speaksScreens, list } from '../format.js';
 import { readTripFiles, fileDetails, deletionOf, deletesOf, deletedGroup } from '../../core/trip-files.js';
 import { BOOKING_FILE, PLAN_FILE } from '../../core/plan.js';
-import { checkTimes, isBookingPath } from '../../core/bookings.js';
+import { checkTimes, filledIn, isBookingPath } from '../../core/bookings.js';
 import { kindOf } from '../../core/scopes.js';
 import { deleteGroup, afterDelete, countParts, restoreDeleted, freeableDeleted, deleteForGood, deletedName, forGoodLine } from '../file-delete.js';
 import { blobBytes } from '../../core/reach.js';
@@ -149,13 +149,14 @@ function named(names, path, plain, showPath = true) {
 
 /**
  * Change it's times on a trip's plan item or booking: one it changes is checked as Shiori's are (checkTimes), against what is stored; its
- * words shown as the schema's are. @param {string} id @param {string} path @returns {((before: any, next: any) => any) | undefined}
+ * words shown as the schema's are. A booking's missing part, filled in, is no longer one to check (filledIn).
+ * @param {string} id @param {string} path @returns {((before: any, next: any) => any) | undefined}
  */
-function timesGuard(id, path) {
+export function timesGuard(id, path) {
   if (!(kindOf(id) === 'trip' && PLAN_FILE.test(path)) && !isBookingPath(id, path)) return undefined;
   return (before, next) => {
     try { checkTimes(before, next); } catch (e) { throw new ValidationError(path, [/** @type {Error} */ (e).message]); }
-    return next;
+    return filledIn(before, next);
   };
 }
 

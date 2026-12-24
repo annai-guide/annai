@@ -1,5 +1,5 @@
 import { validZone, dayIn, instantAt } from '../core/time.js';
-import { checkOf, there, written, TOP, dropsAtPlace } from '../core/bookings.js';
+import { checkOf, missingOf, there, written, TOP, dropsAtPlace } from '../core/bookings.js';
 import { BOOKING_FILE, PLAN_FILE, record, kindWord, CARRIERS } from '../core/plan.js';
 import { isGivenFile } from '../core/paths.js';
 import { TIMINGS } from '../core/backup-auto.js';
@@ -348,6 +348,15 @@ export function bookingFacts(b, o = {}) {
     if (shown.has(key) || !there(v)) continue;
     const words = Object.hasOwn(FIELD_WORDS, key) ? labelOf(key) : key === 'title' ? tc('booking')`Name` : null;
     out.push({ key, label: words ?? key, value: valueText(v), ...(words ? {} : { lang: /** @type {const} */ ('en') }), unsure: marked.has(key) });
+  }
+  // A part Shiori named and left out (missingOf) is a line where it would stand: after what its kind draws before it, the name first (the
+  // heading's place), any other detail last. "Missing", not "couldn't be read": about half of those in the test talks aren't on the paper.
+  const order = Object.hasOwn(ORDER, b.kind) ? ORDER[b.kind] : OTHER;
+  for (const key of missingOf(b)) {
+    if (out.some((f) => f.key === key)) continue; // a stay's nights, counted from its times
+    const before = order.slice(0, Math.max(order.indexOf(key), 0));
+    const i = key === 'title' || order.includes(key) ? out.findLastIndex((f) => before.includes(f.key)) + 1 : out.length;
+    out.splice(i, 0, { key, label: key === 'title' ? tc('booking')`Name` : own[key]?.()?.label ?? labelOf(key), value: tc('booking')`Missing`, unsure: true });
   }
   return out;
 }
