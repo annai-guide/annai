@@ -65,6 +65,11 @@ const CUE = `[annai] ${escapeTags(JSON.stringify(NOTE_UNSAID))}`;
 const NOTE = '<from_kokoro';
 /** The ask again when the user's turn got no sound and no word, only calls (the watchdog). */
 /* en */ const UNANSWERED = `[annai] ${escapeTags(JSON.stringify('Nothing you did reached the user after what they said last: answer them aloud.'))}`;
+/**
+ * annai's line before one of theirs, while Kokoro works on what she asked him. Real Gemini 3.8 Live, 2026-12-21: with it she made up no result and never asked him the same again (161 runs); without it she asked again, at once 4 times, which cut
+ * his running lookup. Two shorter forms were not enough.
+ */
+/* en */ const LOOKS = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
 const REACH = ['show', 'ask', 'already_told'];
 /** Tools that did what they asked for: it is not asked of the session after a drop, which would do it twice. The others only look. */
@@ -234,6 +239,8 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
+  /** The session LOOKS went into since she last asked Kokoro: it says so once for each question of hers, and again in a fresh session. @type {LiveSession | null} */
+  #looksTold = null;
   /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: its end says to send it again if no answer comes, unless the card there is the microphone's "Tap to try again." (#gone; no card at a "not found" close). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
   #typed = false;
   /** The lines they sent that are on their way in (send: its open, its reads): the page going out of view meanwhile gives the line's card (#away). Any close ends them once the page's card is decided: a line a tap or another close took first gets none of the page's, and the page going twice meanwhile gives one card. @type {Set<any>} */
@@ -1111,13 +1118,15 @@ export class LiveKoe {
     }
   }
 
-  /** Lines of theirs go in as one text, their photos first. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
+  /** Lines of theirs go in as one text, their photos first; before them, once, that Kokoro still looks (LOOKS): he works on what she asked him, or his note waits. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
   #line(lines, cut) {
+    const looks = this.#looksTold !== this.#s && (this.c.asked() || this.#owed.waiting.some((w) => w.kind === 'note')) ? [LOOKS] : [];
+    if (looks.length) this.#looksTold = this.#s;
     for (const n of lines) {
       n.s = this.#s;
       for (const im of n.images ?? []) this.#s?.image(im);
     }
-    this.#text(lines.map((n) => n.text).join('\n'), cut);
+    this.#text([...looks, ...lines.map((n) => n.text)].join('\n'), cut, false, looks);
   }
 
   /** The session in use has it: it went in there. @param {Waiting} n */
@@ -2095,6 +2104,7 @@ export class LiveKoe {
         if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
       } else if (e.name === 'tell_kokoro' && !out.isError) {
         this.#answered(false); // asking Kokoro about it answers the user too: they are in it
+        this.#looksTold = null;
         if (this.#due?.more && !t.goesOn) this.#answer(undefined); // she passed on what her look-up was for and says nothing after it; in a turn with a look-up of its own she does
       }
       s.answer(e.id, e.name, theirs(out.content), { silent: silent && !noNote });

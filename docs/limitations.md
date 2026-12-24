@@ -1063,11 +1063,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** on main too, before the change to the microphone's end. Half-duplex is kept at three points, the microphone closing as her streamed words begin, when her speak's call runs, and as her question is said; a listening that opens between them has no check on whether she is speaking, and the check is a change to how every listening opens, more than a fix to a microphone's end.
 - **Revisit when:** the next version: a listening opens no microphone while her words play, and opens it when they end.
 
-### With Koe · Live, a typed line while Kokoro still looks can make Koe ask Kokoro again, or get no reply
+### With Koe · Live, a line said while Kokoro still looks can make Koe ask Kokoro again, or get no reply
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, type "What did you find?": Koe can ask Kokoro the same again, and when she asks it urgently (4 times in the real runs of 2026-12-21 without the sentence below) that cuts Kokoro's running lookup and starts it over, so they wait longer. And where annai dropped a note Koe made up (design §10.8), an unrelated line, typed or spoken, may never be answered (a spoken one by reading, never seen, and the sentence planned below reaches typed lines only): Kokoro's real note goes in and takes its place in the wait.
-- **Why:** annai says nothing to Koe about the running lookup as their line goes in. The plan: a sentence before a typed line while Kokoro's lookup runs or its note still waits to go in (over a lookup of her own a line waits), `[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.` Measured on real Gemini 3.8 Live, 2026-12-21: in 161 runs with it she made up no result and never asked Kokoro the same again. A spoken line can't carry it.
-- **Revisit when:** the next version.
+- **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, say "What did you find?": Koe may ask Kokoro the same again, and urgently, which starts the running lookup over, so they wait longer. And where annai dropped a note Koe made up (design §10.8), what they said to it may never be answered: Kokoro's real note goes in and takes its place in the wait. Neither was seen with a spoken line; the first came 4 times with a typed one in the real runs of 2026-12-21.
+- **Why:** a line they type or send goes in behind annai's sentence that the lookup still runs (design §10.8, Tools), and with it neither came in 161 real runs. What they say goes in as sound, which carries no words of annai's.
+- **Revisit when:** it is seen with a spoken line.
 
 ### With Koe · Live, what you say or type while she looks something up waits until she tells it
 - **Kind:** known limitation.
