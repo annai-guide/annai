@@ -115,6 +115,17 @@ test('the first words of a session, a long question: her silence is not taken fo
 
 // On a slow link what she heard comes back long after their last word, and her answer a second after it: her 8 seconds run from there. They ran from their last word, so a question of 4.6 s at 150 kbit/s, heard 7.7 s after it and answered at 8.5, was marked
 // "heard · she didn't answer" at 8 (real Gemini 3.8 Live, 2026-12-23).
+// A step of the 8 seconds can fall while what they said is still going up, with her words coming soon after it is up: her 8 seconds run whole from there, not from the step that fell before.
+test('their turn is still going up as a step of the 8 seconds falls, and her answer comes soon after it is up: it is no line she let pass', () => live([
+  { heard: ASK, delayMs: 4800, said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await say(k, 'where-eat');
+  await soon(async () => (await words(k)).includes(ANSWER), 20_000);
+  await wait(50);
+  assert.deepEqual([(await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.text, e.data.dismissed]), await silences(k)], [[[ASK, undefined]], []]);
+  // The wait is 2 s here: its first step at 2 finds the turn going up, the end's answer comes at 3, the step at 4 is where it was marked, the answer at 4.8.
+}, { agent: { secondMs: 250 }, live: { secondMs: 2000 }, server: { endEchoMs: 3000 } }));
+
 for (const answers of [true, false]) test(`their words come back just before the 8 seconds are over, ${answers ? 'and her answer just after: it is no line she let pass' : 'and nothing after them: she let the line pass, 8 seconds after she heard it'}`, () => live([
   { heard: ASK, heardAt: 900, ...(answers ? { delayMs: 1400, said: ANSWER, audio: tone(0.3) } : { delayMs: 20_000 }) },
 ], async (k) => {

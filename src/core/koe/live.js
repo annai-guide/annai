@@ -235,8 +235,8 @@ export class LiveKoe {
    * turn of hers begun after the input went in answers it (#answers). strict: only a word, sound at its turn's end, or a card or question shown
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
    * more: what she says after a call she speaks after, answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
-   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent).
-   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean } | null}
+   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent); behind: the last step found it still going up.
+   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, more?: boolean, cue?: boolean, fyi?: boolean, behind?: boolean } | null}
    */
   #due = null;
   /** The session LOOKS went into since she last asked Kokoro: it says so once for each question of hers, and again in a fresh session. @type {LiveSession | null} */
@@ -1445,7 +1445,7 @@ export class LiveKoe {
   }
 
   /**
-   * No answer in SILENT_S: while Kokoro works on Koe's question (but for the wait after a look-up), a tool call runs, her answer's sound comes with no word yet, or what went in may still be on its way up, with nothing back (openLive's own limit runs), the wait goes on. Else traced, and once, the session
+   * No answer in SILENT_S: while Kokoro works on Koe's question (but for the wait after a look-up), a tool call runs, her answer's sound comes with no word yet, or what went in may still be on its way up, with nothing back (openLive's own limit runs), or was at the last step, so that her whole wait runs from there, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
    * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session.
    */
@@ -1453,8 +1453,10 @@ export class LiveKoe {
     const due = this.#due;
     if (!due) return;
     const t = this.#t;
+    const wasBehind = due.behind;
+    due.behind = due.text !== '' && Boolean(this.#s?.behind);
     // Kokoro's work holds no wait of a look-up's: what they say or send waits for that one (#looksUp).
-    if ((due.text !== '' && ((this.c.asked() && !due.more) || this.#s?.behind)) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
+    if (due.behind || wasBehind || (due.text !== '' && this.c.asked() && !due.more) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
     this.#due = null;
     // Nothing after a call she speaks after: her turn said nothing for the notes in flight, so she is asked once more (#settle); what waited goes in.
     if (due.text === '') {
