@@ -172,6 +172,27 @@ test('"leave soon" moves at the relay only when it matters, not at every fix', a
   }
 });
 
+test("a taxi's copy is sent once over a 20 minute drive toward its place: its words hold no minutes that move with the traveller (each fix called it off and sent it again)", async () => {
+  const inn = { lat: 36.6665, lng: -121.8916 }; // 7 km north of Monterey
+  const far = { lat: 36.3336, lng: -121.8916 }; // 30 km south
+  const near = { lat: 36.5766, lng: -121.8916 };
+  const k = await pushKit({ plan: { taxi: { title: 'Taxi to Harbor Inn', kind: 'car', fixed: true, start: { at: iso('12:20'), tz: LA }, place: { name: 'Harbor Inn', ...inn } } } });
+  try {
+    await k.fix(at('08:30'), far);
+    await k.mirror.turnOn(RELAY);
+    await k.flush();
+    const waiting = await k.waiting();
+    assert.equal(waiting.length, 1);
+    const changes = () => k.net.calls.filter((c) => c.method !== 'GET').length;
+    const before = changes();
+    await k.drive(far, near, at('08:31'), at('08:51'), 30);
+    await k.flush(CALM_MS + 1000);
+    assert.equal(changes(), before, 'nothing called off, nothing sent again');
+  } finally {
+    await k.stop();
+  }
+});
+
 test("removing a trip calls off its reminders at once (spec §4.9)", async () => {
   const k = await pushKit({ live: false });
   try {

@@ -1006,11 +1006,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real run shows split answers; the fix then: a note passed on by a whole line stays owed until her answer has ended (#idle finds nothing of hers going on), and a cut of a later turn of that answer shows it, a double rather than a loss (the main session's call, 2026-11-12).
 - **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
 
-### A short plan item that crosses midnight, and a booked flight, train or ride, stays on the Next line for up to half an hour after it ended
+### A short plan item that crosses midnight stays on the Next line for up to half an hour after it ended
 - **Kind:** known limitation.
 - **What the user sees:** a plan item shorter than 30 minutes that starts on one day and ends on the next, in its own time zone (23:55 to 00:09, say), keeps showing on the conversation's "Next:" line after it is over: its start for up to 30 minutes after it began, then "Ends · <item>" until 30 minutes after its end. Then the line moves on or hides. Items within one day hide at their end. The same rows feed Drive's strip and the timeline card's Next (and fed Now until timeline stage 8).
-- **Since carrier-rows-next (2026-11-18), a booked flight, train, ferry, bus or coach too,** on any day, because its booking is now its departure and an "Arrive" row with no place: a flight item with its end on its booking shows its departure until it lands, then "16:30 Arrive · …" until 17:00 (before, the line moved on to the next item at 16:30); a flight item with no end, or a booking with no item, shows its departure for 30 minutes, then its Arrive until 30 minutes after it lands (before, the departure stayed until it landed); a carrier under 30 minutes with no end keeps its departure for 30 minutes. Driving's strip is not affected (it drops a carrier once it leaves).
-- **Why:** an item that ends on a later day than it starts is drawn as two rows, its start and its end, and a row with no end of its own lasts half an hour (the drive-test follow-ups design of 2026-11-02: "an end row is a row like any other"). A carrier booking's Arrive is such a row.
+- **Since carrier-rows-next (2026-11-18), a booked flight, train, ferry, bus or coach too,** on any day, because its booking is now its departure and an "Arrive" row with no place: a flight item with no end, or a booking with no item, shows its departure for 30 minutes, then its Arrive until it lands; a carrier under 30 minutes with no end keeps its departure for 30 minutes. Driving's strip is not affected (it drops a carrier once it leaves).
+- **Why:** an item that ends on a later day than it starts is drawn as two rows, its start and its end, and a row with no end of its own lasts half an hour (the drive-test follow-ups design of 2026-11-02: "an end row is a row like any other"; a ride's Arrive is over as it arrives since 2026-12-23, or it hid the taxi after it).
 - **Revisit when:** a user is misled by it; the change is for the start row to carry the item's end.
 - **Approved:** 2026-11-11, the user picked "Accept as a known limitation". Widened to flights, trains and rides on 2026-11-18: chief's decision C109, "accept the wider entry" (carrier-rows-next's proposed known limitation 4; not the user's words).
 
@@ -1328,21 +1328,20 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Kind:** deferred.
 - **What the traveller sees:**
   - An item with no kind, or a word annai doesn't know ("transfer"), on a flight's, train's or ride's booking is read as that flight or ride. A bag drop at 13:05 on the booking of a 14:05 flight gets a "Leave soon" an hour before the flight's own would have come and, on screen, a "Running late" while the traveller is in time, and the flight then gets neither. Nothing after such an item is counted from its place, a fixed item after it waits for it to end (a rental of several days with no kind silences every later "Leave soon" and "Running late" until it is over), and Prepare this day asks nothing for it. Asking Shiori to set what it is (a bus, a car, other) mends it. Her example and her instructions give an item its own kind since 2026-12-23.
-  - With its own kind, a `bus` shuttle or an `other` bag drop on a flight's booking still stands for that booking on its day: if the flight's own item has no end, the Plan shows no arrival time for the flight (a `car` taxi leaves the arrival). Her instructions say since 2026-12-23 that a flight's or ride's item ends when it arrives; on Gemini 3.5 Flash-Lite 2 of 21 items written from one flight confirmation still had none. Telling Shiori when the flight lands puts it back. With no item of the flight's own, the Plan doesn't show when it leaves either, and no reminder names it (1 of 75 flight bookings in those runs, none of 24 with the words as they are now); asking Shiori to add the flight to the plan mends it. Where annai has no position, a bag drop with a place of its own takes the flight's leave reminder.
-  - A taxi's or a shuttle's item has the place it goes to (39 of 42 in those runs), and annai reads a ride's place as where it leaves from: landed at 11:50 and waiting at the airport, they get "Leave in about 15 min: Taxi to the hotel at 12:20" and, at 12:14, "Running late". Before 2026-12-23 only a taxi on a booking of its own did this; one on the flight's was read as a connecting flight. One that ends after midnight reads "Pick up" and "Return", as a rental car.
+  - Where annai has no position, a bag drop with a place takes the leave reminder of a flight that has one too: the flight's counts from the bag drop, at the same airport, so only the bag drop's comes (about an hour later than the flight's own). In none of 301 kept plans do both have a place.
   - Written by no model in the real runs of 2026-12-22 and 23: one thing written as two of flight, train, car and stay (two sets of rows); a shuttle or an `other` item on a stay's or a car's booking (hides that day's row); a one-way car returning at its pick-up place; a reminder or Shiori's plan table naming another thing after its booking; a multi-day item on a one-day booking (its end shows nowhere); an `other` booking of a ferry, stored before booking-next, still ending at its place (changing its kind to `ferry` fixes it).
-- **Why:** a flight written with no kind, or with a word of her own, left to its booking keeps its 2-hour margin, which it would lose read as an ordinary item (it errs late). A bag drop with no kind can't be told from a flight leg. The missing arrival is the Plan's rule that an item on a booking's day stands for its rows (`planRows` in `src/core/plan.js`).
-- **Revisit when:** the next version, in two parts, each measured: a few words that a ride's or a taxi's place is where it leaves from; and on a flight's, train's or ride's booking an item of any other known kind is another thing, which brings back every departure and arrival a shuttle or a bag drop hid (one line, tried in a review; a design check of its own first, as this part had a step back).
+- **Why:** a flight written with no kind, or with a word of her own, left to its booking keeps its 2-hour margin, which it would lose read as an ordinary item (it errs late). A bag drop with no kind can't be told from a flight leg.
+- **Revisit when:** the next version that changes her words for a plan item's kind; the bag drop with a place with it (the flight then counts from the last stop before the time to be at the airport).
 
 ### A flight, train or ride the Plan can't split still draws a leg from where it leaves
 - **Kind:** known limitation.
 - **What the traveller sees:** a booked flight, train, ferry, bus or coach with a good start and end (each in a zone annai knows, the end after the start) is its departure and an "Arrive" with no place, whatever the day (except one that lands on an earlier local day, over the date line, which stays one row, as before carrier-rows-next), and so is a plan item of one that spans days (`planRows` in `src/core/plan.js`, since carrier-rows-next), so the Plan draws no leg from where it left. A plan item that ends the same day is one row with its end, at its departure place, as before carrier-rows-next: splitting it was built, and the findings of two review rounds all sat in it (which item gives up its end, which stands for an Arrive, which draws a booking's set), so only a booking's own rows are split. In these shapes (all as before carrier-rows-next) the row keeps its place and the Plan draws "≈ 370 km apart · Directions" from it to the next stop within 1000 km:
   - A same-day carrier item with no booking that has times: a "Shinkansen" 09:00 to 10:30 with no booking, or on a booking with no times or a start only, then a temple 370 km on, is one row with both times and has its leg from the station. The same for a carrier item with no end, and for a booking with a start only and no item.
   - A flight, train or ride item on a booking of another kind (a stay's, a car's, an event's, a package's): a bus on a stay's booking, a ferry on a car's, a flight on a package booked `other` or `event` (`test/unit/plan.test.js`, "guard, not the change"). The row keeps its end and its place; the leg runs from it.
-  - Several items on one carrier booking, where an item stands for the Arrive or nothing draws one: a check-in at 06:30 beside the departure item, a flight item and a taxi, a connection's two legs, a day return's out and back items, a second leg on the next day of a booking with no times whose first leg is an overnight set. Each item keeps its end (its row before carrier-rows-next) and its place, and the leg to the next stop runs from the last one's place.
+  - Several items on one carrier booking: a connection's two legs, a day return's out and back items. Each keeps its end (its row before carrier-rows-next) and its place, so a leg runs from one to the next. The booking's Arrive follows the last (since 2026-12-23, whatever else is on the booking), so none runs on from there, unless the booking has no times.
   - A ride stored as `other` before booking-next, with no ride item linked to it (nothing says it is a ride): the Plan ends it "Ends · Ferry ticket" at the port with a leg from there (the entry above), and Driving's strip lists the port while the traveller is aboard. With a ride item linked, the strip drops the port once the ride leaves, also for a booking with no end (that one stays the start-only shape above for the Plan).
-- **Why:** a leg is drawn between two rows next to each other with places, and a row with a place and no Arrive after it can't be told from a stop. The one-line skip (`if (carries(a)) return null` at the top of `legKm`, `src/core/plan.js`) would remove all of these legs but the last (nothing says that row is a ride, so `carries` is false for it), but it also removes a true leg after a car pick-up with no kind on a flight's booking, and after a carrier item written at the place it arrives at: Shiori's writing decides which of the two is more common. A carrier with no end has no Arrive to draw without inventing a time. A rule for which item stands for an Arrive, so that each carrier's Arrive is drawn, and a split of a same-day plan item were proposed or built in this change's reviews and not kept.
-- **Revisit when:** a real booking shows such a leg (none in the real runs of 2026-12-22 and 23; three items with no end could have, had their next stop been near). Then either the `legKm` skip, or no item standing for a same-day carrier booking's Arrive (`standsFor` without its day check: tried in a review, no time lost in 100,000 random shapes, but a leg from an item written at the arrival moment goes with it).
+- **Why:** a leg is drawn between two rows next to each other with places, and a row with a place and no Arrive after it can't be told from a stop. The one-line skip (`if (carries(a)) return null` at the top of `legKm`, `src/core/plan.js`) would remove all of these legs but the last (nothing says that row is a ride, so `carries` is false for it), but it also removes a true leg after a car pick-up with no kind on a flight's booking, and after a carrier item written at the place it arrives at: Shiori's writing decides which of the two is more common. A carrier with no end has no Arrive to draw without inventing a time. A split of a same-day plan item was built in this change's reviews and not kept.
+- **Revisit when:** a real booking shows such a leg (none in the real runs of 2026-12-22 and 23; three items with no end could have, had their next stop been near). Then the `legKm` skip.
 - **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); undo: "build the odd booking shapes".
 
 ### Driving's strip drops a delayed flight's airport at its planned departure
@@ -1440,6 +1439,54 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** with no position annai can't tell a traveller waiting at the gate from one who left the airport. Giving the second flight no leave reminder without a position would miss the traveller who left.
 - **Revisit when:** a traveller reports the false alarm at a layover as a bother, or annai comes to know where the traveller is after a landing.
 - **Approved:** 2026-11-17, the user's pick "Keep as built (Recommended)" (through chief; the leave re-review's proposed known limitation 4).
+
+### Late for a taxi, a shuttle or a bus, you aren't told
+- **Kind:** known limitation.
+- **What the traveller sees:** for a taxi, a shuttle or a local bus whose plan item or booking has a place, one line when "Leave soon" would have come ("In 27 min: Taxi to the hotel at 12:20. About 12 min by car."), and never "Leave soon" or "Running late". A long ride is told that early (70 minutes away at 05:00: at 03:35). Someone who has to walk to a bus terminal and is late hears nothing more after that line. A rental car's pick-up or return with no rental booking behind it reads as a taxi too. A train, a ferry, a coach and a booked rental keep all they have.
+- **Why:** such an item's place is where the ride goes in 39 of 42 test runs on real models, and nothing says which end it is, so someone waiting in time at the airport was told "Running late" for the taxi that picks them up there (187 such lines in 38 of 305 test plans).
+- **Revisit when:** taxis, shuttles and buses get kinds of their own.
+- **Approved:** 2026-12-23, chief's decision C1161 (not the user's words), Q-HM option (a); undo: "keep running late for taxis and buses".
+
+### A booked ride can be said twice
+- **Kind:** known limitation.
+- **What the traveller sees:** two "In 15 min" (or two "Leave soon") for one flight, train or ride: its plan item is written after the reminder already came (a boarding pass pasted shortly before departure), or the same flight is also in the plan from a calendar file. A shuttle booked as a bus whose plan item says it is a car is said twice too.
+- **Why:** nothing safely ties the two.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-23, chief's decision C1163 (not the user's words), Q-HO option (a); undo: "say a booked ride once".
+
+### A ride timed differently in its plan item and in its booking is reminded at both times
+- **Kind:** known limitation.
+- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time.
+- **Why:** nothing says which of the two is current. In the kept test runs every moved ride that had an item was moved in both.
+- **Revisit when:** a real trip hits it.
+- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins".
+
+### A cancelled flight's booking left in place still speaks
+- **Kind:** known limitation.
+- **What the traveller sees:** the flight is rebooked and the old booking stays beside the new one: the old one's reminders come beside the new one's. If neither has a plan item and the new one leaves less than two hours after the old one would land (or would leave, when it has no end), it is read as a connection, with no "Leave soon" for it. A plan item that is no flight and starts after the old one would land waits for that landing, so its "Leave soon" can come late. The same rule between two real bookings: where only one of a flight and its connection has a plan item, the connection gets "Leave soon" while the traveller is still in the air. A booked flight that isn't the traveller's own counts too: a plan item to meet it gets no "Leave soon" before it lands.
+- **Why:** a booking has no cancelled state, and a booked ride with no plan item waits, as a connection, only for other booked rides with none, so that a flight's own item left at its old time can't silence the new one.
+- **Revisit when:** a booking gets a cancelled state.
+- **Approved:** 2026-12-23, chief's decision C1165 (not the user's words), Q-HQ option (a); undo: "build the cancelled state for bookings".
+
+### A booked ride you keep can't be silenced
+- **Kind:** known limitation.
+- **What the traveller sees:** a booked flight, train, ferry, bus, coach or taxi is reminded of from its booking when no plan item stands for it, so taking its item off the plan, or making it flexible, no longer stops its reminders. Only removing the booking does; Shiori is told so when she tries to cancel the reminder.
+- **Why:** silencing one reminder of a booking is not built.
+- **Revisit when:** somebody asks for it.
+- **Approved:** 2026-12-23, chief's decision C1166 (not the user's words), Q-HR option (a); undo: "let me silence a booked ride".
+
+### A booked train, ferry or coach with no plan item and no place says only "In 15 min"
+- **Kind:** known limitation.
+- **What the traveller sees:** for such a ride one line, "In 15 min", and never "Leave soon" or "Running late". A booked flight gets "Leave soon" without a place too, 2.5 hours before.
+- **Why:** a train or a ferry needs to know where it leaves from, and in the kept test runs no train or coach booking has a place, and few ferry bookings do.
+- **Revisit when:** bookings carry the station's place.
+- **Approved:** 2026-12-23, chief's decision C1167 (not the user's words), Q-HS option (a); undo: "ask for the place of every booking".
+
+### A booking of several legs reminds of the first only
+- **Kind:** deferred.
+- **What the traveller sees:** a return or a connection on one booking, with no plan item, gets the reminders of its first leg only: the way back gets none, while the way out has them.
+- **Why:** a booking has one start and one end; the legs are written on it, and the reminders don't read them yet.
+- **Revisit when:** the next small build, which reads the legs of one booking too (chief's decision C1162, 2026-12-23, not the user's words; undo: "legs of one booking stay a known limitation").
 
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.
