@@ -267,13 +267,24 @@ test("a file of several bookings with no short name is called by their titles in
   await conversationReads(ws, trip, /** @type {any} */ (await ws.read(trip, '/files/hotel.pdf')).entry.hash);
   const ctx = ctxOf(ws);
   await deleteGroup(ctx, trip, shown);
-  assert.match(ctx.toasts[0], /^Deleted Car at the airport · Hotel Aurora Test, 2 bookings,? and 1 itinerary item\. /);
+  assert.match(ctx.toasts[0], /^Deleted Car at the airport · Hotel Aurora Test,? and 1 itinerary item\. /);
   const gone = await deletes(ws, trip);
   assert.equal(deletedFiles(gone, await ws.list(trip, '/'))[0].name, name);
   assert.equal(deletedName(await readNames(ws, trip), gone, '/files/hotel.pdf'), name);
   // Restored with its bookings, it is called so again.
   await restoreGroup(ws, trip, '/files/hotel.pdf');
   assert.equal(fileRows(await readTripFiles(ws, ws.store, trip))[0].name, name);
+});
+
+test("Delete: a file called by its booking's title doesn't count that booking beside it (\"A · B and 2 bookings\" read as four); one under its real name does", async () => {
+  for (const [title, toast] of /** @type {const} */ ([['Hotel Aurora Test', /^Deleted Hotel Aurora Test,? and 1 itinerary item\. /], ['', /^Deleted hotel\.pdf, 1 booking,? and 1 itinerary item\. /]])) {
+    const { ws, trip, details } = await hotel();
+    await ws.write(trip, '/names.json', {}, { author: 'shiori' });
+    await ws.write(trip, '/bookings/stay.json', { id: 'stay', kind: 'lodging', status: 'confirmed', source: '/trip/files/hotel.pdf', title }, { author: 'shiori' });
+    const ctx = ctxOf(ws);
+    await deleteGroup(ctx, trip, await details());
+    assert.match(ctx.toasts[0], toast);
+  }
 });
 
 /** The conversation reading some content: a tool result naming it, so a file with it can't be freed. @param {Workspace} ws @param {string} trip @param {string} hash */

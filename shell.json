@@ -1,5 +1,5 @@
 {
-  "build": "530ad33b058e",
+  "build": "91a7631121b2",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -165,7 +165,7 @@
     "/src/core/time.js": "f64301f388a7",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "ce448140aad9",
+    "/src/core/trip-files.js": "2a0e303e52e4",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",
@@ -220,7 +220,7 @@
     "/src/ui/avatar.js": "f19d1f607908",
     "/src/ui/bring-in.js": "4e33be70df96",
     "/src/ui/export-panel.js": "d47f7564bd96",
-    "/src/ui/file-delete.js": "207b1b0e5902",
+    "/src/ui/file-delete.js": "07c9a503062a",
     "/src/ui/format.js": "9c1f9d870f6c",
     "/src/ui/grounding.html": "57094c568513",
     "/src/ui/grounding.js": "1e27c30fc392",

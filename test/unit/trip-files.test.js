@@ -19,7 +19,7 @@ test('fileRows: a PDF became a flight, a screenshot a stay, a calendar plan item
   assert.deepEqual(rows.map((r) => [r.name, r.became.map((b) => b.kind)]), [
     ['ANNAI AIR flight · Nov 20', ['booking']], ['Hotel Aurora Test', ['booking']], ['new.pdf', ['waiting']], ['pasted-2026-10-28-0310.txt', ['nothing']], ['trip.ics', ['plan']]]);
   assert.equal(rows.some((r) => r.real === 'view.jpg'), false);
-  assert.deepEqual(rows[0], { path: '/files/flight.pdf', name: 'ANNAI AIR flight · Nov 20', real: 'flight.pdf', type: 'application/pdf', became: [{ kind: 'booking', bookingKind: 'flight', path: '/bookings/flight.json', title: 'ANNAI AIR AN 123', at: null, day: null }] });
+  assert.deepEqual(rows[0], { path: '/files/flight.pdf', name: 'ANNAI AIR flight · Nov 20', titled: false, real: 'flight.pdf', type: 'application/pdf', became: [{ kind: 'booking', bookingKind: 'flight', path: '/bookings/flight.json', title: 'ANNAI AIR AN 123', at: null, day: null }] });
   assert.deepEqual(rows[4].became, [{ kind: 'plan', path: '/plan/ics-a-1.json', title: 'Dinner', at: null, day: null }]);
 });
 
