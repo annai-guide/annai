@@ -453,8 +453,8 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
   const heard = () => ev('heard', { half: 'koe', id: `h${seq}`, text: 'thanks' });
   const note = (/** @type {number} */ n, /** @type {any} */ data = {}) => ev('note', { from: 'kokoro', half: 'kokoro', why: 'tool', mode: 'append', ...data }, { text: `n${n}`, forUser: `A${n}` });
   const bare = (why = 'gated:ask') => ev('note', { from: 'kokoro', half: 'kokoro', why }, { text: 'Kokoro wants to ask: which?' });
-  /** A chat Koe's reply, which had read the log to `to`. @param {number} to @param {string} [call] */
-  const reply = (to, call = 'speak') => ev('model.turn', { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to } }, { parts: JSON.stringify([{ type: 'tool_call', id: `c${seq}`, name: call, input: {} }]) });
+  /** A chat Koe's reply, which had read the log to `to`, its calls with no result yet. @param {number} to @param {...string} calls */
+  const reply = (to, ...calls) => ev('model.turn', { tag: 'koe', half: 'koe', wake: 'w1', endLogged: true, context: { from: 1, to } }, { parts: JSON.stringify((calls.length ? calls : ['speak']).map((name, i) => ({ type: 'tool_call', id: `c${seq}.${i}`, name, input: {} }))) });
   const line = (type = 'out.speak') => ev(type, { half: 'koe', id: 'c1', wake: 'w1', card: { title: 'x' }, question: 'q', options: [] }, { text: 'A' });
   const live = (/** @type {any} */ data = {}, type = 'out.speak') => ev(type, { half: 'koe', wake: 'l1', live: true, card: { title: 'x' }, ...data }, { text: 'A' });
   const card = (text = 'A1', data = {}) => ev('reminder', { watch: '', answer: true, ...data, text }, {}, 'system');
@@ -463,6 +463,9 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
   const rows = [
     ['told, never said', () => [typed(), reply(1), note(1)], 'A1', true], // her turn was cut at something else
     ['told as she waited for it', () => [typed(), reply(1, 'wait'), note(1)], 'A1', false],
+    // Not begun: her wait stands behind a call still running, and what that turn had still to do (their next line, to pass on) is hers to take up.
+    ['told as she says her word on their next line, not yet passed on', () => [heard(), reply(1, 'speak', 'tell_kokoro', 'wait'), note(1)], 'A1', true],
+    ['told as she still says the answer before', () => [typed(), reply(1, 'speak', 'wait'), note(1)], 'A1', true],
     ['two in a row', () => [typed(), reply(1, 'wait'), note(1), note(2)], 'A1 A2', false],
     ['an urgent one takes back the one before it', () => [typed(), reply(1, 'wait'), note(1), note(2, { mode: 'immediate' })], 'A2', false],
     ["an urgent question of Koe's does not", () => [typed(), reply(1, 'wait'), note(1), ev('note', { from: 'koe', half: 'koe', why: 'tool', mode: 'immediate' }, { text: 'Q2' })], 'A1', false],

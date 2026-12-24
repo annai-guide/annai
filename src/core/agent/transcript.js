@@ -364,11 +364,12 @@ export class Transcript {
       // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
-      // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and her turn that waited for it is over.
+      // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait still open is
+      // over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
       if (!koe || !answerIn(d.why, texts.forUser, texts.text)) {
         this.unanswered = true;
         this.waiting = 'wake';
-      } else if (this.open().some((c) => c.name === 'wait')) this.#underway = false;
+      } else if (this.open().length && this.open().every((c) => c.name === 'wait')) this.#underway = false;
     } else if (e.type === 'halves') {
       if (this.half !== 'kokoro') return;
       this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }]);
