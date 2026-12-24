@@ -1221,8 +1221,8 @@ export class LiveKoe {
         // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
         // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
         this.#moveOn();
-        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but where Kokoro's own urgent note takes its place.
-        cut = this.#cutIn(false, replaces, !replaces);
+        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but her line for a note of Kokoro's, which his own urgent one replaces.
+        cut = this.#cutIn(false, replaces, !replaces || !this.#owed.sent.some((w) => w.kind === 'note'));
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
         ok = mine();

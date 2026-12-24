@@ -729,30 +729,35 @@ const herLines = async (k) => {
   await k.agent.live.written();
   return (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, e.data.voice]);
 };
-/** @param {any[]} turns */
-async function waiting(turns) {
+/** @param {any[]} turns @param {(k: any) => unknown} [put] what her line that waits is for, if not their question */
+async function waiting(turns, put) {
   const k = await liveKit(turns, { pace: 0, agent: { secondMs: 1000 } }); // a second of annai's own waits as long as it is: none runs out in the test
   k.agent.tap();
   await soon(async () => k.agent.live.listening && k.platform.log.includes('mic open'));
   const asks = cat(quiet(0.5), await clip('where-eat'), quiet(0.8));
   const begins = (await clip('gas-station')).subarray(0, 3200); // 200 ms of speech
   const answered = handled(k, 'turnComplete');
-  k.platform.mic.feed(asks, 16_000);
+  if (!put) k.platform.mic.feed(asks, 16_000);
   k.platform.mic.feed(begins, 16_000);
+  await put?.(k);
   await answered;
   assert.deepEqual([k.platform.streams.length, await herLines(k)], [0, []], 'it waits');
   return k;
 }
 const TACOS = { heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(0.5) };
 
-// Kokoro's own urgent note takes the place of what waits, being most often a correction of a note of his she was about to say; an answer to their own question goes with it (Deferred, docs/limitations.md). annai's urgent reminder does not.
-for (const [name, cutIn, left] of /** @type {const} */ ([
+// Kokoro's own urgent note takes the place of her line for a note of his that waits, being most often its correction; never of an answer to their own question, which he hasn't seen. annai's urgent reminder takes the place of neither.
+/** @param {any} k */
+const urgentNote = (k) => k.agent.live.note('Leave now', 'immediate');
+for (const [name, cutIn, left, put] of /** @type {const} */ ([
   ["annai's urgent reminder cuts in while her answer waits for them to have done: the answer is written, not lost with nothing said to their question",
     (/** @type {any} */ k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true }), [["There's a taco stand ahead.", undefined]]],
-  ["Kokoro's urgent note cuts in while her answer waits: it takes the answer's place, which is not written", (/** @type {any} */ k) => k.agent.live.note('Leave now', 'immediate'), []],
+  ["Kokoro's urgent note cuts in while her answer to their question waits: the answer is written all the same", urgentNote, [["There's a taco stand ahead.", undefined]]],
+  ["Kokoro's urgent note cuts in while her line for a note of his waits: it takes the line's place, which is not written", urgentNote, [],
+    (/** @type {any} */ k) => k.agent.channel.send('kokoro', 'Tell the user of the taco stand.', 'append', 'tool', undefined, undefined, 'A taco stand is ahead.')],
 ])) {
   test(name, async () => {
-    const k = await waiting([TACOS, { silent: true }]);
+    const k = await waiting([put ? { ...TACOS, heard: undefined } : TACOS, { silent: true }], put);
     try {
       await cutIn(k);
       await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Leave now'))); // it has gone in, so it has cut

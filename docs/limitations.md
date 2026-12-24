@@ -2624,12 +2624,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** Kokoro's turn waits for the whole of an answer Koe has begun to tell, but only 8 seconds for a typed line's to begin. One rule for both, "he waits while she owes them an answer", would take that clock away.
 - **Revisit when:** the next version: the look at Kokoro's wait from the top (docs/progress.md).
 
-### An urgent note of Kokoro's can take the place of her answer to the traveller's own question
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live, they ask something, her answer is ready and waits for them to have done speaking, and an urgent note of Kokoro's cuts in at that moment. They hear the note only; their question stands with no answer, and nothing shows it (probed on the stand-in; not seen in a test talk).
-- **Why:** Kokoro's urgent note replaces what she was about to say, as it most often corrects a note of Kokoro's own ("Kokoro's immediate note replaces the note she was saying"). An answer to the traveller's own question is no such note, and Kokoro hasn't seen it. The fix: only a note of Kokoro's in flight is replaced; any other answer that waits is written, shown and not spoken, as for annai's urgent reminder (`#now`, src/core/koe/live.js; one condition, tried).
-- **Revisit when:** the next version, with the other entries on the live voice.
-
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
 - **What the traveller sees:** now and then her card is up with its buttons and Shiori says nothing of it. Koe puts only Kokoro's question, or stays silent, or a full phone refuses the ask, or the page closes first. If Kokoro's question has the card's own buttons and Koe stays silent, that question isn't said or shown either. On a drive nobody looks at the screen, so it can go unnoticed.
