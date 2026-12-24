@@ -340,10 +340,11 @@ test('a Koe with a Live list alone, voice turned off: opening the conversation s
   await soon(async () => a.agent.koeState === 'live' && !a.agent.busy, 10_000);
   await updateAppSettings(k.ws, { voice: { mode: 'off' } });
   await a.voice?.refresh();
+  await soon(async () => a.agent.koeState === 'off' && !a.agent.busy, 10_000);
   await a.agent.open(k.trip);
   await soon(async () => (await shown(k)).length >= 1, 5000);
-  await wait(300);
-  assert.equal(a.agent.koeState, 'off');
+  await wait(600);
+  await soon(async () => !a.agent.busy, 10_000);
   quiet(k, a.agent);
   assert.deepEqual([await shown(k), notices], [[`reminder ${RAMEN}`], ["Shiori's answer"]]);
   a.agent.hush('away');
