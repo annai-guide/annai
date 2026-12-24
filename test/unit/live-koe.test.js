@@ -9,6 +9,7 @@ import { createTrip } from '../../src/core/scopes.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
+import { FILE_BOOKING } from '../../src/core/bookings.js';
 import { endsQuestion } from '../../src/ui/screens/talk.js';
 
 /** A half's transcript as text. @param {any} half */
@@ -1017,7 +1018,8 @@ test('a photo goes in as a turn of its own, then the words that ask about it; Ko
     assert.equal(msg.data.images.length, 1);
     const sent = Buffer.from(got(k, 'clientContent')[0].clientContent.turns[0].parts[0].inlineData.data, 'base64').toString();
     assert.match(sent, /^\d+x\d+:/, 'the request copy, as Kokoro gets it');
-    assert.ok(JSON.stringify(k.sent['model-0'][0].messages).includes('"type":"image"'), 'Kokoro saw it');
+    const kokoro = k.sent['model-0'][0].messages.flatMap((/** @type {any} */ m) => m.parts);
+    assert.deepEqual(kokoro.slice(kokoro.findIndex((/** @type {any} */ p) => p.type === 'image')).map((/** @type {any} */ p) => p.text ?? p.type).slice(0, 2), ['image', `[annai] ${FILE_BOOKING}`], 'Kokoro saw it, and what to do with a booking');
   } finally {
     await k.done();
   }
