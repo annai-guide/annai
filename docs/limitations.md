@@ -1919,12 +1919,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows her acting on a closed item after a summary.
 - **Approved:** chief's decision C150 (2026-11-19, not the user's words), accepted as recommended.
 
-### A file moved between trips during a Backup of everything can be missing from it
-- **Kind:** deferred.
-- **What the traveller sees:** rarely: a file moved from one trip to another (or to the files waiting with Shiori) in the moment a Backup of everything is being made can be in neither trip's part of that Backup; the file itself is fine on the phone, and the next Backup has it.
-- **Why:** each trip is listed in its own transaction (src/core/archive.js), so a move between two listings can fall between them; one moment across every trip would need the whole phone's files read at once, or a restart rule that a busy conversation might never let finish. Found by pack-history-next's second re-review (2026-11-20), on main before it.
-- **Revisit when:** the next version's Backup work: a move counted as a change of the Backup's listing (a restart, as a freed content already is), or a design that lists every scope together.
-
 ### Offline, the pack holds each edition's nearest 20 Wikipedia articles at each stop and every 15 km of the way
 - **Kind:** known limitation.
 - **What the user sees:** offline, and online inside the pack's circles, `nearby`'s articles are the pack's: each edition's nearest 20 at each stop and every 15 km of the way, with every listed edition's summary of each of them, fewer than online (Takayama: 59 within 1 km online, about 37 within 10 km in the pack). The answer says the pack holds only the articles near its stops and Wikipedia may have more.

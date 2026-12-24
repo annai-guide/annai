@@ -191,11 +191,11 @@ async function buildArchive(store, opts) {
   if (opts.secrets && (opts.kind !== 'everything' || !opts.passphrase)) {
     throw new ArchiveError(/* en */ `API keys can only be included in an encrypted backup of everything.`, { said: { code: 'keys-plain' } });
   }
-  const all = await store.tx(['scopes'], 'readonly', (t) => t.listScopes());
-  const scopes = opts.kind === 'trip'
-    ? all.filter((s) => s.kind === 'trip' && !s.draft && (opts.scopes ?? []).includes(s.id))
+  const listed = async () => (await store.tx(['scopes'], 'readonly', (t) => t.listScopes())).filter((s) => (opts.kind === 'trip'
+    ? s.kind === 'trip' && !s.draft && (opts.scopes ?? []).includes(s.id)
     // This device's own scope never travels (spec §12.4), nor the standing draft, which is no conversation yet; the system log goes only with history.
-    : all.filter((s) => s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history));
+    : s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history)));
+  const scopes = await listed();
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });
 
   /** @type {Manifest} */
@@ -208,15 +208,19 @@ async function buildArchive(store, opts) {
   /** @type {Set<string>} */ const historic = new Set();
   /** @type {string[]} */ const skipped = [];
   /** @type {Map<string, number>} */ const seqs = new Map();
+  /** Each file listed, by its content and by its name here. @type {Set<string>} */ const seen = new Set();
 
-  for (const scope of scopes) {
+  // Each scope is one moment of its own. A file moved meanwhile, from one not listed yet to one already listed, is in neither's part, so a Backup of everything goes
+  // round once more: a scope with a part gives the files that are in none, one begun since its whole part. Never a third round, so a busy phone's Backup ends.
+  for (const round of opts.kind === 'everything' ? [scopes, null] : [scopes]) for (const scope of round ?? await listed()) {
     const dir = dirFor(scope.id);
+    const late = manifest.scopes.some((s) => s.dir === dir);
     const { rec, files, events } = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => {
       const rec = await t.getScope(scope.id); // none: the trip is gone
       // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
       // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
-      const files = rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)) : [];
-      return { rec, files, events: include.history ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
+      const files = rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR) && !(late && (seen.has(f.hash) || seen.has(dir + f.path)))) : [];
+      return { rec, files, events: include.history && !late ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
     });
     if (!rec) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
@@ -229,6 +233,7 @@ async function buildArchive(store, opts) {
     /** @type {ManifestScope} */
     const ms = { dir, record };
     for (const f of files) {
+      seen.add(f.hash).add(dir + f.path);
       // Memory is what she keeps: the memory file, and a trip's to-do list (spec §12.2).
       if (!include.memory && (f.path === '/memory.md' || f.path === TODO_FILE) && scope.kind !== 'sys') continue;
       if (noPlaces && f.path.startsWith(WATCH_DIR)) continue;
@@ -281,7 +286,7 @@ async function buildArchive(store, opts) {
       ms.events = name;
       for (const e of events) for (const h of blobsOf(e)) historic.add(h);
     }
-    manifest.scopes.push(ms);
+    if (!late) manifest.scopes.push(ms);
   }
 
   for (const hash of historic) {

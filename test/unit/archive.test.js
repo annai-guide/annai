@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore, afterListing } from '../fakes/store-memory.js';
 import { forget } from '../../src/core/forget.js';
+import { moveFile } from '../../src/core/waiting.js';
 import { keepClip, dropClips } from '../../src/core/voice/ahead.js';
 import { changedSince } from '../../src/core/backup-auto.js';
 import { Workspace, StorageFullError } from '../../src/core/workspace.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, createTrip, listTrips, setTripStatus, ME, SYS_SETTINGS, SYS_WAITING, recordBackup, backupState, removeTrip } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, createTrip, listTrips, setTripStatus, ME, SYS_DEVICE, SYS_SETTINGS, SYS_WAITING, recordBackup, backupState, removeTrip } from '../../src/core/scopes.js';
 import { updateAppSettings, readAppSettings } from '../../src/core/settings.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, withoutPoints, peekArchive, describeArchive, importArchive, archiveName, isFullBackup, PRESETS, ArchiveError, NeedsPassphraseError, MANIFEST_NAME } from '../../src/core/archive.js';
@@ -815,6 +816,38 @@ test("a trip archived while a Backup of everything is under way is written as it
   const b = await device();
   const [copy] = (await importArchive(b.store, await peekArchive(await bytesOf(blob)))).trips;
   assert.ok((await b.store.tx(['events'], 'readonly', (t) => t.listEvents(copy))).some((e) => e.type === 'scope.archive'), 'and its log holds the archiving');
+});
+
+test('a Backup of everything holds a file moved while it is made, once: from a trip not listed yet to one already listed, to a trip begun since, and between two already listed; on a phone where every listing meets a new photo and a note written again, it is made at the first try', async () => {
+  const a = await device();
+  await sampleTrip(a.ws);
+  await createTrip(a.ws, { title: 'Big Sur' });
+  const parts = (await a.store.tx(['scopes'], 'readonly', (t) => t.listScopes())).map((s) => s.id).filter((id) => id !== SYS_DEVICE);
+  const [early, last] = parts.filter((id) => id.startsWith('trip-'));
+  assert.equal(parts.at(-1), last, 'the trip the files leave is listed last');
+  for (const name of ['ferry', 'hotel', 'lunch']) await a.ws.write(last, `/files/${name}.pdf`, utf8(name), { author: 'user', type: 'application/pdf' });
+  let since = '';
+  let listings = 0;
+  const racing = afterListing(a.store, async (n) => {
+    listings = n;
+    if (n === parts.indexOf(early) + 1) {
+      await moveFile(a.ws, { scope: last, path: '/files/ferry.pdf' }, early);
+      since = await createTrip(a.ws, { title: 'Monterey' });
+      await moveFile(a.ws, { scope: last, path: '/files/hotel.pdf' }, since);
+    }
+    if (n === parts.length) await moveFile(a.ws, { scope: last, path: '/files/lunch.pdf' }, early);
+    await a.ws.write(early, `/files/photo ${n}.jpg`, utf8(`photo ${n}`), { author: 'user' });
+    await a.ws.write(early, '/notes/b.md', `written ${n} times`, { author: 'user' });
+  }, Infinity);
+  const { manifest, blob } = await exportArchive(racing, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  assert.equal(listings, 2 * parts.length + 1, 'every scope twice, and the trip begun since: no third round, and no second try');
+  const where = (/** @type {string} */ path) => manifest.files.filter((f) => f.path === path).map((f) => f.scope);
+  assert.deepEqual([where('/files/ferry.pdf'), where('/files/hotel.pdf'), where('/files/lunch.pdf')], [[early], [since], [last]]);
+  assert.deepEqual(manifest.scopes.map((s) => s.record.id), [...parts, since], 'one part each');
+  const b = await device();
+  const { trips } = await importArchive(b.store, await peekArchive(await bytesOf(blob)));
+  const files = (await Promise.all(trips.map((id) => b.ws.list(id, '/files/')))).flat().map((f) => f.path);
+  for (const name of ['ferry', 'hotel', 'lunch']) assert.equal(files.filter((p) => p === `/files/${name}.pdf`).length, 1, name);
 });
 
 test("an export whose file's content is missing for good, and its entry is still there, says so", async () => {
