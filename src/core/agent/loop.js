@@ -1535,6 +1535,9 @@ export class Agent {
     return out;
   }
 
+  /** Whether a wake that `which` picks is queued, no turn having taken it yet. @param {(w: Wake) => boolean} which */
+  queued(which) { return this.#queue.some(which); }
+
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
     if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;

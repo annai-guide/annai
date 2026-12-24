@@ -1118,9 +1118,9 @@ export class LiveKoe {
     }
   }
 
-  /** Lines of theirs go in as one text, their photos first; before them, once, that Kokoro still looks (LOOKS): he works on what she asked him, or his note waits. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
+  /** Lines of theirs go in as one text, their photos first; before them, once, that Kokoro still looks (LOOKS): he works on what she asked him. @param {Waiting[]} lines @param {{ playedMs?: number }} [cut] */
   #line(lines, cut) {
-    const looks = this.#looksTold !== this.#s && (this.c.asked() || this.#owed.waiting.some((w) => w.kind === 'note')) ? [LOOKS] : [];
+    const looks = this.#looksTold !== this.#s && this.c.asked() ? [LOOKS] : [];
     if (looks.length) this.#looksTold = this.#s;
     for (const n of lines) {
       n.s = this.#s;
