@@ -4,6 +4,7 @@ import { agentKit, until, idleAtOnce } from './agent-kit.js';
 import { readRefusal, limitMedia } from '../../src/core/agent/refusals.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { modelOf } from '../../src/core/llm/config.js';
+import { FILE_BOOKING } from '../../src/core/bookings.js';
 
 test('the usual refusals are read by rules', () => {
   assert.deepEqual(readRefusal('messages.0.content.1.image.source.base64: image exceeds 5 MB maximum: 6123456 bytes > 5242880 bytes'), { maxBytes: 5242880 });
@@ -96,7 +97,7 @@ test("photos over a model's count go as stubs, the oldest first", async () => {
   k.agent.send('Two', { photos: [{ path: '/trip/files/p.webp' }, { path: '/trip/files/p.webp', region: [0, 0, 0.5, 0.5] }] });
   await idleAtOnce(k);
   const parts = k.requests[0].messages.at(-1).parts;
-  assert.deepEqual(parts.map((/** @type {any} */ p) => p.type), ['text', 'text', 'text', 'text', 'image']);
+  assert.deepEqual(parts.map((/** @type {any} */ p) => p.type), ['text', 'text', 'text', 'text', 'image', 'text']);
   // The photo's words stay with its stub, which says how to see it.
   assert.equal(parts[1].text, '[annai] The photo "/trip/files/p.webp", 4032×3024, sent as 2000×1500.');
   assert.equal(parts[2].text, '[photo "/trip/files/p.webp", not sent: this model takes fewer pictures at a time; read it to see it]');
@@ -166,7 +167,7 @@ test('a copy whose bytes are gone is made again, never sent as nothing (review C
   const [msg] = await k.store.tx(['events'], 'readonly', (t) => t.listEvents(kyoto, { types: ['msg.user'] }));
   assert.equal(await k.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(msg.data.images[0].hash)), true);
   // The copy made again is told as the first was: its words, then its picture.
-  assert.deepEqual(k.requests.at(-1).messages.at(-1).parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['And here', '[annai] The photo "/trip/files/p.webp", 4032×3024, sent as 2000×1500.', 'image']);
+  assert.deepEqual(k.requests.at(-1).messages.at(-1).parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)), ['And here', '[annai] The photo "/trip/files/p.webp", 4032×3024, sent as 2000×1500.', 'image', `[annai] ${FILE_BOOKING} If none is, don't say so.`]);
 });
 
 test('record refuses a log entry that names content that is not stored (review C2)', async () => {
@@ -204,6 +205,7 @@ test('a refusal of too many photos sends the oldest as stubs, and no photo is ma
     '[photo "/trip/files/p.webp", not sent: this model takes fewer pictures at a time; read it to see it]',
     '[annai] The photo "/trip/files/p.webp", part [0, 0, 0.5, 0.5] (2016×1512 of 4032×3024), sent as 2000×1500.',
     'image',
+    `[annai] ${FILE_BOOKING} If none is, don't say so.`,
   ]);
 });
 
