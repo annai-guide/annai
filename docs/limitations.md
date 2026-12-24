@@ -1329,7 +1329,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A delayed flight, or one with no arrival time, lets the next item's reminders fire in the air
 - **Kind:** deferred.
-- **What the traveller sees:** what comes after a flight (or a train or ride) waits for its end on the plan, else its start (leave-far, 2026-11-16). A plane that lands late, or a flight item with no end, lets the next fixed item's "Leave soon" and "Running late" come while the traveller is still in the air (with a position within 1000 km of the item, "Running late: … About N min away" with a big N). The push relay's copy waits only for the flight's end, else its start: a flight at 14:00 with no end and a car pick-up at 16:20 give a copy due 15:50 with no position (14:00 when annai last saw the traveller at a departure airport within a day's drive), while the plane may still be in the air. A second flight after a flight item with no end is not read as its connection, which would get neither: the first is taken to land when it departs, so the second gets its own "Leave soon" and "Running late" from the first's start, as before leave-next, at the first's departure airport (at the gate, or delayed on the ground) or in the air: "Running late: Flight AB 2 departs 11:30, Schiphol. About 403 min away." for a first flight at 08:00 from Heathrow.
+- **What the traveller sees:** what comes after a flight (or a train or ride) waits for its end on the plan, else its start (leave-far, 2026-11-16). A plane that lands late, or a flight item with no end, lets the next fixed item's "Leave soon" and "Running late" come while the traveller is still in the air (with a position within 1000 km of the item, "Running late: … About N min away" with a big N), and Driving's strip, which waits by the same rule, list the stops there with a drive's minutes. The push relay's copy waits only for the flight's end, else its start: a flight at 14:00 with no end and a car pick-up at 16:20 give a copy due 15:50 with no position (14:00 when annai last saw the traveller at a departure airport within a day's drive), while the plane may still be in the air. A second flight after a flight item with no end is not read as its connection, which would get neither: the first is taken to land when it departs, so the second gets its own "Leave soon" and "Running late" from the first's start, as before leave-next, at the first's departure airport (at the gate, or delayed on the ground) or in the air: "Running late: Flight AB 2 departs 11:30, Schiphol. About 403 min away." for a first flight at 08:00 from Heathrow.
 - **Why:** annai doesn't know where the plane is; the plan's time is all it has. Her instructions ask for one since 2026-12-23 ("A flight's or ride's item ends when it arrives"): on Gemini 3.5 Flash-Lite 2 of 21 items written from one flight confirmation still had none, 8 of 20 without the sentence. The plan-a-trip skill expects a flight's end ("A flight starts in the departure airport's zone and ends in the arrival's") but doesn't ask for one, and its bookings line names only "a flight's departure" (skills/plan-a-trip/SKILL.md:27). Counting the wait from the first stop annai sees after the flight is not built (the design check, 2026-11-17): it would hold back true reminders whenever annai sees no stop after the landing, and the relay can't see a stop while annai is closed. Taking the linked booking's end for a flight item with none was built in leave-next and taken out in its fix round: a booking's end is often a return's, a tour's or a stay's, not this flight's arrival, and it took away reminders annai gave before leave-next.
 - **Revisit when:** after the trip, with the design check's part 5: read the speeds annai logged in flight from the trace, then decide between one fact at the activity sensor ("faster than any car": no leave, no running late, no Driving at that speed) and accepting this entry. Part 5 covers only annai on screen: an activity sensor can't move the relay's copy. For a flight item with no end and a closed phone, that copy still comes as if the flight had landed at its start; when part 5 is decided, that half is a known-limitation question for the user (RULES, "Known limitations need the user's OK"), not a deferral, and the skill's line on a flight's start and end is what stands against it until then. Its plan meanwhile: the skill asks for a flight's arrival as well as its departure (the skill lines leave-next's row plans, after a real-model run), so a flight item has an end.
 
@@ -1362,7 +1362,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Driving's strip drops a delayed flight's airport at its planned departure
 - **Kind:** known limitation.
-- **What the traveller sees:** a flight planned for 14:05 and delayed to 16:00: the traveller, still driving to the airport at 14:10, sees the airport gone from Driving's strip of next stops. The same for a delayed train, ferry, bus or coach and its station or port. Before carrier-rows-next (2026-11-18) the strip kept a flight until its planned end, or 30 minutes from its start when it had none, by accident.
+- **What the traveller sees:** a flight planned for 14:05 and delayed to 16:00: the traveller, still driving to the airport at 14:10, sees the airport gone from Driving's strip of next stops (on a prepared day it stands above "You", with what is behind). The same for a delayed train, ferry, bus or coach and its station or port. Before carrier-rows-next (2026-11-18) the strip kept a flight until its planned end, or 30 minutes from its start when it had none, by accident.
 - **Why:** the strip drops a carrier once it leaves (`routeStrip`, `src/core/now.js`), the fix for the port listed as a stop while the traveller is aboard; keeping it longer brings that back, and annai doesn't know of a delay. It needs a delay longer than the traveller's own lateness.
 - **Revisit when:** annai comes to know a flight's delay (a flight-status source), or a traveller reports it.
 - **Approved:** 2026-11-18, chief's decision C110, accepted as worded (carrier-rows-next's proposed known limitation 5; not the user's words).
@@ -1429,11 +1429,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai reads a position in the air (the trace's speeds in flight, after the trip), or a traveller reports the shape.
 - **Approved:** 2026-11-17, chief's decision C91 (the leave re-review's proposed known limitation 3, with the design check's "Running late" line, accepted as worded; not the user's words).
 
-### The Driving strip during a flight lists the destination's stops, with car times
-- **Kind:** deferred.
-- **What the traveller sees:** a phone at flight speed counts as moving fast, so Driving takes over, and the strip lists the stops ahead that are within a day's drive of the plane's position, with a drive's minutes. On a plane 804 km from a tour at the destination, 40 minutes before it lands: "Old Lighthouse, 804 km, 858 min". Since carrier-rows-next the strip drops the flight's own airport once it departs, so these are the stops it lists in the air. Reminders are not affected: a fixed item after a fixed flight waits for it to land.
-- **Why:** the strip (`routeStrip`, `src/core/now.js`) has no notion of a carrier that has not landed; the reminders have (`landed` in `planWatches`).
-- **Revisit when:** the next version, as its own change: the strip leaves out a stop after a fixed flight or train that has not landed, by the way the reminders wait for it (its end, else its start), with a test.
+### Driving's strip shows no distance after a ride under way, for anyone
+- **Kind:** known limitation.
+- **What the traveller sees:** while a flight, train or ride on the plan is under way, Driving lists what comes after it with its time and directions but with no distance and no minutes, whether or not the traveller is aboard: on the road to meet a friend's flight, after a missed train or an early landing, and with an old booking left in place beside its rebooking. After a ride that can be moved, and on one of more than 24 hours (a long sleeper train), distances stay. And from the air it can still time a stop by car: one due before a flight that is only a booking lands (a check-in at 16:00 on a flight from 15:00 to 22:58), and one after the way out of a round trip on one booking.
+- **Why:** annai can't tell who is aboard. A ride that is only a booking holds back what comes after it lands, as the reminders do (`waitsFor`), else a round trip's booking would hold back the whole week; and a ride of more than 24 hours from its start to its end isn't under way on the strip, so that a round trip written as one item doesn't either.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-24, chief's decision C1203 (not the user's words), Q-IA option (a); undo: "distances for everyone, also from the air".
 
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
@@ -1504,12 +1505,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a booking has one start and one end. A reader for the flights written on a booking was built and left out: of the 22 such bookings in 83 test runs on real models 19 held no list of flights and 2 no time zone.
 - **Revisit when:** it is seen in use.
 - **Approved:** 2026-12-23, chief's decision C1178 (not the user's words), Q-HV option (a), in place of C1162; undo: "read the legs of one booking too".
-
-### A file with several bookings and no short name shows its file name
-- **Kind:** deferred.
-- **What the traveller sees:** a confirmation added on the trip screen, with a return trip in it, stands in Files as "IMG_3021.PNG" where one with a single booking stands as "Portland to New York": with one booking its title names the file, with several nothing does, unless Shiori gave the file a short name, which she is asked for only when the file is handed to her in the conversation.
-- **Why:** found with the rule of a booking for each flight (2026-12-23); Claude has always written them so.
-- **Revisit when:** the next version: the first booking's title names the file, or she is asked for a short name there too.
 
 ### A share sent to "New conversation" whose add stops partway lands in two conversations
 - **Kind:** known limitation.
@@ -2630,12 +2625,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Kind:** deferred.
 - **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
 - **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
-- **Revisit when:** the next version.
-
-### An item's details still promise its piece on arriving after the time for it has passed
-- **Kind:** deferred.
-- **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
-- **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
 - **Revisit when:** the next version.
 
 ### A card of Kokoro's can go up with nothing said about it

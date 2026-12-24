@@ -549,24 +549,24 @@ z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {
 ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3482	
 qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3483	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
 1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3490	
-19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:4216	
-1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:4217	
-1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:4217	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4423	
-8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4684	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4949	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4950	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4951	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4952	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4953	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4954	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4964	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4972	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4972	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4982	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4983	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4984	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4985	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:4217	
+1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:4218	
+1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:4218	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4424	
+8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4685	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4950	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4951	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4952	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4953	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4954	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4955	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4965	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4973	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4973	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4983	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4984	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4985	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4986	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:131	
@@ -646,8 +646,8 @@ gnrtev	ok	Shiori can't reach her model.	Shiori 无法连接到模型。	src/core
 1acz027	ok	just now	刚刚	src/core/intl.js:152	
 18cz4q0	draft	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	使用手机扬声器时，Shiori 说话期间听不到你的声音，插话会被忽略。轻点一下即可打断她，开始听你说。	src/core/koe/live.js:754	
 1ml2kgi	ok	Tap Shiori to talk over her	轻点 Shiori 即可打断她	src/core/koe/live.js:754	Note: The dock's Shiori button: tap it to talk over her.
-10gw29f	draft	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2393	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-1b8cdfs	draft	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2403	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
+10gw29f	draft	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2394	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+1b8cdfs	draft	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2404	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
 3fqfy0	ok	Languages	语言	src/core/languages.js:554	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你说的语言和 Shiori 的回答语言会告知每个负责听和说的模型，以免简短的回复被误认成别的语言。	src/core/languages.js:555	
 1giusr1	ok	Languages you speak	你说的语言	src/core/languages.js:556	
@@ -673,24 +673,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
-157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:331	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:331	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:332	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:332	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	开车约 {0} 分钟。	src/core/live/plan-watches.js:336	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	步行约 {0} 分钟。	src/core/live/plan-watches.js:336	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	接下来没有其他行程了。	src/core/live/plan-watches.js:339	
-yc6345	ok	Next on the itinerary: {0} at {1}.	下一项行程：{0}（{1}）。	src/core/live/plan-watches.js:339	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	该出发了：{0}。	src/core/live/plan-watches.js:349	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	约 {0} 分钟后出发：{1}。	src/core/live/plan-watches.js:350	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	要迟到了：{0}。	src/core/live/plan-watches.js:351	{0} = what
-3qig1w	ok	About {0} min away.	还有约 {0} 分钟路程。	src/core/live/plan-watches.js:351	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/live/plan-watches.js:352	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:353	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	{0} 分钟后：{1}。	src/core/live/plan-watches.js:354	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:355	
-1qviskq	ok	{0}: its planned time is over.	{0}：预定时间已结束。	src/core/live/plan-watches.js:358	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	请在 {0} 前出发。	src/core/live/plan-watches.js:359	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:345	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:345	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:346	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:346	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	开车约 {0} 分钟。	src/core/live/plan-watches.js:350	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	步行约 {0} 分钟。	src/core/live/plan-watches.js:350	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	接下来没有其他行程了。	src/core/live/plan-watches.js:353	
+yc6345	ok	Next on the itinerary: {0} at {1}.	下一项行程：{0}（{1}）。	src/core/live/plan-watches.js:353	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	该出发了：{0}。	src/core/live/plan-watches.js:363	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	约 {0} 分钟后出发：{1}。	src/core/live/plan-watches.js:364	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	要迟到了：{0}。	src/core/live/plan-watches.js:365	{0} = what
+3qig1w	ok	About {0} min away.	还有约 {0} 分钟路程。	src/core/live/plan-watches.js:365	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/live/plan-watches.js:366	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:367	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	{0} 分钟后：{1}。	src/core/live/plan-watches.js:368	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:369	
+1qviskq	ok	{0}: its planned time is over.	{0}：预定时间已结束。	src/core/live/plan-watches.js:372	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	请在 {0} 前出发。	src/core/live/plan-watches.js:373	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	已有模拟正在运行，请先停止。	src/core/live/sim-run.js:90	
 ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	这台设备上已经没有这次旅行了。	src/core/live/sim-run.js:277	
@@ -1722,17 +1722,17 @@ lawr3a	ok	You	我的位置	src/ui/screens/drive.js:130	context: route strip; Not
 ugf9pe	ok	at {0}	预定 {0}	src/ui/screens/drive.js:142	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
 102oezx	ok	Nothing more is planned with a place.	之后没有带地点的安排了。	src/ui/screens/drive.js:169	
 1mx989x	ok	Nothing more is planned within a day's drive.	一天车程内没有后续安排了。	src/ui/screens/drive.js:169	
-l329ve	ok	Directions to {0}	前往 {0} 的路线	src/ui/screens/drive.js:177	{0} = next.name
-kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	还没有下载地图链接，需要先联网一次。	src/ui/screens/drive.js:179	
-1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提问：{0}	src/ui/screens/drive.js:185	{0} = text
-1imrexv	ok	Shiori wasn't asked	未能向 Shiori 提问	src/ui/screens/drive.js:187	
-bigbss	ok	Try again.	请重试。	src/ui/screens/drive.js:187	
-ah9gez	ok	Turn GPS on	开启 GPS	src/ui/screens/drive.js:192	Note: 开启, as "你开启了 GPS" and the chip's GPS 开启.
-14ltb7u	ok	The itinerary has no places to choose from yet.	行程里还没有可选的地点。	src/ui/screens/drive.js:195	
-1sedy1m	ok	Where are you?	你在哪里？	src/ui/screens/drive.js:195	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
-1w8zbso	ok	annai now knows you're at {0}.	已将你的位置设为 {0}。	src/ui/screens/drive.js:200	{0} = p.name
-16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:299	
-1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:300	
+l329ve	ok	Directions to {0}	前往 {0} 的路线	src/ui/screens/drive.js:178	{0} = next.name
+kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	还没有下载地图链接，需要先联网一次。	src/ui/screens/drive.js:180	
+1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提问：{0}	src/ui/screens/drive.js:186	{0} = text
+1imrexv	ok	Shiori wasn't asked	未能向 Shiori 提问	src/ui/screens/drive.js:188	
+bigbss	ok	Try again.	请重试。	src/ui/screens/drive.js:188	
+ah9gez	ok	Turn GPS on	开启 GPS	src/ui/screens/drive.js:193	Note: 开启, as "你开启了 GPS" and the chip's GPS 开启.
+14ltb7u	ok	The itinerary has no places to choose from yet.	行程里还没有可选的地点。	src/ui/screens/drive.js:196	
+1sedy1m	ok	Where are you?	你在哪里？	src/ui/screens/drive.js:196	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
+1w8zbso	ok	annai now knows you're at {0}.	已将你的位置设为 {0}。	src/ui/screens/drive.js:201	{0} = p.name
+16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:300	
+1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:301	
 1py6vf8	ok	Unfinished translations	未完成的翻译	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	仍在试验中的功能，可能有问题，修复速度也可能比 annai 的其他部分慢。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	还没有懂该语言的人检查过的翻译。开启后，可以在设置 → 语言中选择。措辞可能有误，尚未翻译的部分仍显示英文。	src/ui/screens/experimental.js:25	Note: the place moved from 设置 → Shiori → 语言 to 设置 → 语言 (2026-10-28).
@@ -1833,23 +1833,23 @@ qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
 dqozwm	ok	All day	全天	src/ui/screens/item.js:52	
 13ktogn	ok	Booked: {0}	预订：{0}	src/ui/screens/item.js:65	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: a link from a plan item to the booking it stands for; {0} its title.
-fy5l1z	ok	When you come within {0}	距离 {0} 以内时	src/ui/screens/item.js:102	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	到达时	src/ui/screens/item.js:102	
-cuki22	ok	Not said by itself: it has no time.	没有设定时间，所以不会自动朗读。	src/ui/screens/item.js:103	
-hil4uo	ok	At {0}	{0} 时	src/ui/screens/item.js:103	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:105	
-mvw0og	ok	Its time has passed, so annai won't say it by itself.	时间已过，annai 不会再自动朗读。	src/ui/screens/item.js:105	Note: under a piece said at its start once that has passed, after "At 18:10 · "; Say it below still speaks it.
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:106	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:116	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:117	
-11trkwd	ok	Say it	朗读	src/ui/screens/item.js:124	
-kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:125	
-1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:143	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:145	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:160	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:171	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:173	
-p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:179	
+fy5l1z	ok	When you come within {0}	距离 {0} 以内时	src/ui/screens/item.js:105	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	到达时	src/ui/screens/item.js:105	
+cuki22	ok	Not said by itself: it has no time.	没有设定时间，所以不会自动朗读。	src/ui/screens/item.js:106	
+hil4uo	ok	At {0}	{0} 时	src/ui/screens/item.js:106	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+jurxnc	ok	annai won't say it by itself any more.	annai 不会再自动朗读。	src/ui/screens/item.js:110	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+1icks9w	ok	annai says it by itself while it is on screen.	annai 显示在屏幕上时，会自动朗读。	src/ui/screens/item.js:111	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 显示在屏幕上且 GPS 开启时，会自动朗读。	src/ui/screens/item.js:111	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	浏览器暂时不允许播放声音。请先轻点页面任意位置，再试一次。	src/ui/screens/item.js:121	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有声音都无法朗读。各声音的返回信息见“记录”，请在设置 → 模型中检查。	src/ui/screens/item.js:122	
+11trkwd	ok	Say it	朗读	src/ui/screens/item.js:129	
+kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item.js:130	
+1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:148	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:150	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:165	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:176	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:178	
+p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:184	
 1xtp0n4	ok	Headers, kept on this device	请求头（保存在本设备上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	无密钥	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearer 令牌（保存在本设备上）	src/ui/screens/mcp.js:5	

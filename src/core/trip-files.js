@@ -1,4 +1,5 @@
-import { shortName, readNames } from './names.js';
+import { shortName, readNames, NAME_MAX } from './names.js';
+import { cut } from './web-search.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
 import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js';
@@ -6,6 +7,7 @@ import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
 import { NotFoundError } from './workspace.js';
+import { timedOf } from './live/plan-watches.js';
 
 /**
  * A trip's Files (the file-details design): each file the user gave, what Shiori read from it, and the plan items that stand for those,
@@ -14,7 +16,7 @@ import { NotFoundError } from './workspace.js';
  * @typedef {{ at: number | null, day: string | null }} When  at: the instant; day: "YYYY-MM-DD"
  * @typedef {{ kind: 'booking', bookingKind: string, path: string, title: string, at: number | null, day: string | null }
  *   | { kind: 'plan', path: string, title: string, at: number | null, day: string | null } | { kind: 'photo' } | { kind: 'waiting' } | { kind: 'nothing' }} Became
- * @typedef {{ path: string, name: string, real: string, type: string, became: Became[] }} FileRow  name: Shiori's short name, else the title of the one booking, else real
+ * @typedef {{ path: string, name: string, titled: boolean, real: string, type: string, became: Became[] }} FileRow  name: Shiori's short name, else its bookings' titles, else real; titled: they name every booking whole
  * @typedef {{ files: import('./types.js').FileEntry[], bookings: { path: string, booking: any }[],
  *   items: { path: string, item: any, source?: string }[], names: Record<string, string>, toRead: string[], fallbackTz: string }} TripFiles
  * @typedef {{ path: string, item: Record<string, any>, at: number | null, day: string | null }} Planned
@@ -32,7 +34,7 @@ export async function tripZoneOf(ws, id) {
 
 /**
  * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
- * trip.json, the zone for a time whose own zone annai doesn't know, the bookings and the rows. A file that can't be read is left out.
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows and the rides (timedOf). A file that can't be read is left out.
  * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
  */
 export async function tripPlan(ws, id, phone = deviceZone()) {
@@ -42,7 +44,8 @@ export async function tripPlan(ws, id, phone = deviceZone()) {
   const tz = zoneOf(trip, phone);
   const items = (await read('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
   const bookings = (await read('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
-  return { trip, tz, bookings, rows: planRows(items, bookings, { fallbackTz: tz }) };
+  const o = { fallbackTz: tz };
+  return { trip, tz, bookings, rows: planRows(items, bookings, o), rides: timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), o).filter((x) => x.ride) };
 }
 
 /**
@@ -124,8 +127,13 @@ function rowOf(t, file) {
   for (const p of madeFrom(t, file.path)) became.push({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day });
   if (!became.length) became.push(t.toRead.includes(file.path) ? { kind: 'waiting' } : isPhotoType(file.type) ? { kind: 'photo' } : { kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
-  const only = became.length === 1 && became[0].kind === 'booking' ? became[0].title.trim() : '';
-  return { path: file.path, name: Object.hasOwn(t.names, file.path) ? shortName(t.names, file.path) : only || real, real, type: file.type, became };
+  // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own. One booking's is never cut: its file's screen heads the
+  // block with the whole title, so a cut name showed it twice.
+  const names = became.every((b) => b.kind === 'booking') ? [...new Set(became.map((b) => b.title.trim()))].filter(Boolean) : [];
+  const titles = names.join(' · ');
+  const booked = became.length > 1 && titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
+  const hers = Object.hasOwn(t.names, file.path);
+  return { path: file.path, name: hers ? shortName(t.names, file.path) : booked || real, titled: !hers && names.length === became.length && booked === titles, real, type: file.type, became };
 }
 
 /** The earliest day of what a file became, or null. @param {FileRow} r */

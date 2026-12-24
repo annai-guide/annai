@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
+import { pieceGone } from '../../src/ui/screens/item.js';
+import { LATE_MS } from '../../src/core/live/live.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
 const moment = (o = {}) => ({ now: at('08:00'), fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false, ...o });
@@ -1503,6 +1505,26 @@ test('start fires from its item\'s start until WINDOW_MIN after, and returns its
   assert.equal(PLAN.check(start, moment({ now: at('20:10:01') }), {}), null);
   // With no GPS it still fires: it needs no fix.
   assert.ok(PLAN.check(start, moment({ now: at('17:11'), live: false }), {}));
+});
+
+test("an item's details stop promising a piece when live mode would no longer say it: the item's end, 3 hours after a start with none, a stay's check-out, a time found 2 minutes late (\"annai says it by itself\" stayed)", () => {
+  const piece = 'The inn was a cannery once.';
+  const start = { at: iso('12:00'), tz: LA };
+  const place = { name: 'Harbor', ...BIXBY };
+  const inn = { kind: 'lodging', title: 'Inn', start, end: { at: iso('20:00'), tz: LA } };
+  for (const [what, item, last] of /** @type {[string, any, string][]} */ ([
+    ['its end', { end: { at: iso('13:15'), tz: LA }, place }, '13:15'], ['no end', { place }, '15:00'], ['a spot', { kind: 'spot', place }, '15:00'],
+    ['a stay, until its check-out', { kind: 'lodging', booking: '/trip/bookings/inn.json', place }, '20:00'], ['a time', {}, '12:02'],
+  ])) {
+    const w = /** @type {any} */ (planWatches([{ path: '/plan/x.json', item: { title: 'X', fixed: true, start, piece, ...item } }], new Map([['/bookings/inn.json', inn]]), { fallbackTz: LA }).find((x) => x.prepared));
+    /** Whether live mode says it to one who has stood there for 5 minutes. @param {number} now */
+    const says = (now) => {
+      const f = PLAN.check(w.when, here(BIXBY, now, { stop: { ...BIXBY, since: now - 300_000 } }), {});
+      return Boolean(f) && !(f?.at !== undefined && now - f.at >= LATE_MS); // live.js #firedOf: found late, it isn't said
+    };
+    for (let now = at('12:00'); now <= at('21:00'); now += 30_000) assert.equal(pieceGone(w.when, now), !says(now), `${what}, ${new Date(now).toISOString()}`);
+    assert.deepEqual([at(last) - 30_000, at(last) + 30_000].map((now) => pieceGone(w.when, now)), [false, true], what);
+  }
 });
 
 test("an arrival with a piece says the item's notes after it, as the arrival said them, with no place or title before (plan ahead, §4)", () => {

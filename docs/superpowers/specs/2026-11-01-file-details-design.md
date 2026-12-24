@@ -30,7 +30,7 @@ What they saw:
 1. **Files lists one row per file the user gave**, and nothing else.
    - That means the files under `/files/`, as today.
    - Photos follow today's rule: a photo that became a booking, or waits to be read, is in Files. Any other photo is among the trip's photos (spec check F2).
-   - **The row's name** is Shiori's short name for the file. Without one, it is the booking's title when the file became one booking that has a title. Otherwise it is the file's real name.
+   - **The row's name** is Shiori's short name for the file. Without one, it is the titles of the bookings the file became, in time order, each once ("Portland to New York · Harbor Inn · New York to Portland"); those of several bookings are cut at 80 characters, the longest a short name of hers may be, and a single booking's title is never cut. With no title, or when plan items came from it too (a calendar), it is the file's real name.
    - **Beneath the name, what the file is:**
      - one booking: its kind and day ("Stay · Nov 23");
      - several of one kind: their count and days ("2 flights · Nov 20, Nov 27");
@@ -72,7 +72,7 @@ What they saw:
    - each booking whose `source` is the file;
    - the plan items that stand for those bookings, or were made from the file. All of them are on the screen (goal 2).
    - It asks once: Delete, then "Tap again to delete", as today.
-   - A toast then says what went, for example "Deleted Hotel stay, 1 booking, and 2 itinerary items". The screen goes back.
+   - A toast then says what went, for example "Deleted Hotel stay, 1 booking, and 2 itinerary items". A file called by its bookings' titles, each of them whole, names them already, so their count isn't said ("Deleted Portland to New York · New York to Portland and 2 itinerary items"). The screen goes back.
    - **The raw file screen's Delete means the same for a file under `/files/`** (spec check a). That covers Open's screen and All files. A file the user gave has one meaning of Delete everywhere.
 5. **A booking with no file** (Shiori wrote it from what the user said) still opens the same screen: its block alone, without the preview, Open or Download. Its Delete removes the booking and the plan items that stand for it.
 6. **A tap on one booking of a file with several** (from the Plan, Now or a card) opens the file's screen at that booking's block. The screen scrolls the block into view and focuses its heading.

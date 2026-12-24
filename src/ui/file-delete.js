@@ -58,7 +58,8 @@ export async function deleteGroup(ctx, id, d) {
     if (!explainStorageFull(ctx, e)) ctx.notices.toast(messageOf(e));
     return null;
   }
-  const what = list([nameOf(d), ...countParts(file.length ? bookings.length : 0, items.length)]);
+  // A file called by its bookings' titles names them already: their count beside it read as that many more.
+  const what = list([nameOf(d), ...countParts(file.length && !d.file?.titled ? bookings.length : 0, items.length)]);
   // A booking with no file keeps its history (its JSON is tiny), and isn't listed under Deleted. If the page goes before the forget, the
   // file is simply kept, listed and restorable.
   const r = file.length ? await forget(ctx.store, id, { history: ownLife(await deletesOf(ctx.store, id), paths), mustFree: (p) => p === file[0], onlyDeleted: (p) => p !== file[0] }).catch(() => null) : null;

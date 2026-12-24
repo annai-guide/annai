@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planRows, planDays, stopNumbers } from '../../src/core/plan.js';
 import { upcoming, routeStrip, sunPlace, over, isOver, nextStop, dayStrip } from '../../src/core/now.js';
+import { timedOf, planWatches } from '../../src/core/live/plan-watches.js';
+import { tripPlan } from '../../src/core/trip-files.js';
 import { todayOf, nowOf, takeover, driveBack, drivingTrip, askIn } from '../../src/ui/today.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { dayIn, deviceZone } from '../../src/core/time.js';
 import { at, iso, off, LA, BIXBY, NEPENTHE, RIVER_INN, MCWAY } from './live-kit.js';
@@ -68,6 +70,154 @@ test("the route strip's line is a day's drive, 1000 km: a stop at about 900 km i
   assert.equal(s[0].minutes, 959); // 1,260 km of road: the first 30 at 50 km/h, the rest at 80
   // Past that line from where they are, with a stop on the plan: nothing is in the strip (Driving says so in its own words).
   assert.deepEqual(routeStrip(rows, off(RIVER_INN, 0, -300_000), at('09:00'), 'moving-fast').map((x) => x.name), []);
+});
+
+// A made-up flight at 10:00 that lands at 13:00, 1,500 km on; there, a tour at 15:00 (fixed), a walk at 16:00 that may move, and a dinner booked with no item.
+const [PORT, DOCK] = [BIXBY, off(BIXBY, 0, 1_500_000)];
+const PLANE = off(DOCK, 0, -804_000);
+/** @param {string} id @param {string} from @param {string | null} to @param {any} [o] */
+const planned = (id, from, to, o = {}) => ({ path: `/plan/${id}.json`, item: { id, title: id, fixed: true, start: { at: iso(from), tz: LA }, ...(to ? { end: { at: iso(to), tz: LA } } : {}), ...o } });
+const FLY = planned('fly', '10:00', '13:00', { kind: 'flight', place: { name: 'Port', ...PORT } });
+const THERE = [planned('tour', '15:00', null, { place: { name: 'Old Lighthouse', ...DOCK } }), planned('walk', '16:00', null, { fixed: false, place: { name: 'Pier', ...DOCK } })];
+/** @param {string} id @param {any} booking @returns {{ path: string, booking: any }} */
+const booking = (id, booking) => ({ path: `/bookings/${id}.json`, booking: { id, status: 'confirmed', source: `/files/${id}.pdf`, ...booking } });
+const DINNER = booking('dinner', { kind: 'restaurant', title: 'Dinner', start: { at: iso('17:00'), tz: LA }, place: { name: 'Harbor Table', ...DOCK } });
+const BOOKED = booking('fly', { kind: 'flight', title: 'AN 1', start: { at: iso('10:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Port', ...PORT } });
+/** The plan's rows and rides, as tripPlan gives them, and its strip from a point at a time. @param {any[]} items @param {any[]} [bookings] */
+const road = (items, bookings = []) => {
+  const byPath = new Map(bookings.map((b) => [b.path, b.booking]));
+  const rows = planRows(items, bookings, { fallbackTz: LA });
+  const rides = timedOf(items, byPath, { fallbackTz: LA }).filter((x) => x.ride);
+  const all = (/** @type {string} */ hhmm, /** @type {any} */ here, /** @type {string} */ day) => routeStrip(rows, here, at(hhmm, day), 'moving-fast', Infinity, { rides });
+  /** The stops the strip lists, and of them those it times as a drive (with no position, every one). */
+  const listed = (/** @type {string} */ hhmm, /** @type {any} */ here, day = '2026-11-27') => all(hhmm, here, day).map((x) => x.name);
+  const strip = (/** @type {string} */ hhmm, /** @type {any} */ here, day = '2026-11-27') => all(hhmm, here, day).filter((x) => !here || x.km !== null).map((x) => x.name);
+  /** Whether the reminders hold back the tour at that time for a ride that has left. */
+  const waits = (/** @type {string} */ hhmm) => {
+    const after = /** @type {any} */ (planWatches(items, byPath, { fallbackTz: LA }).find((w) => w.id === 'plan:tour:late')?.when).after;
+    return after !== null && after > at(hhmm);
+  };
+  return { rows, rides, listed, strip, waits };
+};
+
+test('aboard a flight, a train or a ride, what comes after it is listed with no distance until it arrives, as the reminders wait for it (from the plane: "Old Lighthouse, 804 km, 858 min"); the stop and its directions stay, as the plan can\'t say who is aboard', () => {
+  for (const kind of ['flight', 'rail', 'ferry', 'bus', 'coach']) {
+    const ride = { ...FLY, item: { ...FLY.item, kind } };
+    for (const [what, items, bookings] of /** @type {[string, any[], any[]][]} */ ([
+      ['an item', [ride, ...THERE], [DINNER]],
+      ['a booking with no item', THERE, [DINNER, { ...BOOKED, booking: { ...BOOKED.booking, kind } }]],
+      ['an item that may move, on its booking', [{ ...ride, item: { ...ride.item, fixed: false, booking: '/trip/bookings/fly.json' } }, ...THERE], [DINNER, { ...BOOKED, booking: { ...BOOKED.booking, kind } }]],
+    ])) {
+      const said = `${kind}, ${what}`;
+      const { rows, rides, listed, strip, waits } = road(items, bookings);
+      assert.deepEqual(strip('09:59', PLANE), ['Port', 'Old Lighthouse', 'Pier', 'Harbor Table'], `${said}: before it leaves, as ever`);
+      for (const hhmm of ['10:00', '12:20', '12:59']) {
+        assert.deepEqual([listed(hhmm, PLANE), strip(hhmm, PLANE), waits(hhmm)], [['Old Lighthouse', 'Pier', 'Harbor Table'], [], true], `${said}: aboard at ${hhmm}`);
+        const next = nextStop(rows, PLANE, at(hhmm), 'moving-fast', { rides });
+        assert.deepEqual([next?.name, next?.km, next?.minutes], ['Old Lighthouse', null, null], `${said}: what directions go to, with no minutes`);
+      }
+      assert.deepEqual([strip('13:00', PLANE), waits('13:00')], [['Old Lighthouse', 'Pier', 'Harbor Table'], false], `${said}: once it has arrived`);
+      assert.equal(nextStop(rows, PLANE, at('13:00'), 'moving-fast', { rides })?.name, 'Old Lighthouse');
+      // With no position nothing is timed from here: the next stops in order, and the sun where they are going.
+      assert.deepEqual(strip('12:20', null), ['Old Lighthouse', 'Pier', 'Harbor Table'], `${said}: no position`);
+      assert.deepEqual(sunPlace(null, rows, at('12:20')), DOCK);
+    }
+  }
+});
+
+test("the strip waits for the rides the reminders wait for, and for as long: a ride's own end (never its booking's, a return's), else its start; not for one that may move, nor for an old booking beside its rebooking", () => {
+  // A flight item with its own end, on one booking for the way out and back.
+  const back = { ...BOOKED, booking: { ...BOOKED.booking, end: { at: iso('20:00', '2026-12-04'), tz: LA } } };
+  const out = road([{ ...FLY, item: { ...FLY.item, booking: '/trip/bookings/fly.json' } }, ...THERE], [back]);
+  assert.deepEqual([out.strip('12:59', PLANE), out.strip('13:00', PLANE)], [[], ['Old Lighthouse', 'Pier']]);
+  // A night train to the next morning, on a return's booking: its row has lost its own end (the booking draws its own), the ride hasn't.
+  const night = planned('night', '22:00', null, { kind: 'rail', end: { at: iso('06:00', '2026-11-28'), tz: LA }, booking: '/trip/bookings/fly.json', place: { name: 'Port', ...PORT } });
+  const cafe = planned('cafe', '08:00', null, { start: { at: iso('08:00', '2026-11-28'), tz: LA }, place: { name: 'Cafe', ...DOCK } });
+  const slept = road([night, cafe], [{ ...back, booking: { ...back.booking, kind: 'rail', start: night.item.start } }]);
+  assert.deepEqual([slept.strip('23:00', PLANE), slept.strip('05:59', PLANE, '2026-11-28'), slept.strip('06:00', PLANE, '2026-11-28')], [[], [], ['Cafe']]);
+  // No end: nothing says how long it takes, so nothing waits past its start.
+  const open = road([planned('fly', '10:00', null, { kind: 'flight', place: { name: 'Port', ...PORT } }), ...THERE]);
+  assert.deepEqual([open.strip('10:01', PLANE), open.waits('10:01')], [['Old Lighthouse', 'Pier'], false]);
+  const loose = road([{ ...FLY, item: { ...FLY.item, fixed: false } }, ...THERE]);
+  assert.deepEqual([loose.strip('12:20', PLANE), loose.waits('12:20')], [['Old Lighthouse', 'Pier'], false]);
+  // A flight item that takes its kind from its booking is a ride too.
+  const unkinded = road([{ ...FLY, item: { ...FLY.item, kind: undefined, booking: '/trip/bookings/fly.json' } }, ...THERE], [BOOKED]);
+  assert.deepEqual([unkinded.strip('12:20', PLANE), unkinded.waits('12:20')], [[], true]);
+  // Its end is on the end's own zone: 16:00 on New York's clock, written with no offset, is 13:00 here.
+  const east = road([{ ...FLY, item: { ...FLY.item, end: { at: '2026-11-27T16:00', tz: 'America/New_York' } } }, ...THERE]);
+  assert.deepEqual([east.strip('12:59', PLANE), east.strip('13:00', PLANE)], [[], ['Old Lighthouse', 'Pier']]);
+  // The old booking (10:00 to 13:00) left beside the flight as it now is, at 14:00: on the way to the airport at 11:00, it and lunch are on the strip.
+  const lunch = planned('lunch', '12:00', null, { place: { name: 'Lunch', ...NEPENTHE } });
+  const moved = planned('new', '14:00', '17:00', { kind: 'flight', booking: '/trip/bookings/fly.json', place: { name: 'Port', ...PORT } });
+  const rebooked = road([lunch, moved], [BOOKED]);
+  assert.deepEqual([rebooked.listed('11:00', RIVER_INN), rebooked.strip('11:00', RIVER_INN)], [['Lunch', 'Port'], ['Lunch']]); // the port with no distance
+  assert.equal(nextStop(rebooked.rows, RIVER_INN, at('12:31'), 'moving-fast', { rides: rebooked.rides })?.name, 'Port'); // still listed, and what directions go to
+  // A connection where only one of the two flights has an item: from the air, its airport is no drive either.
+  const hub = { name: 'Hub', ...off(DOCK, 0, -300_000) };
+  const second = { ...BOOKED, path: '/bookings/on.json', booking: { ...BOOKED.booking, id: 'on', start: { at: iso('14:30'), tz: LA }, end: { at: iso('16:00'), tz: LA }, place: hub } };
+  assert.deepEqual(road([FLY], [second]).strip('12:20', PLANE), []);
+  assert.deepEqual(road([planned('on', '14:30', '16:00', { kind: 'flight', place: hub })], [BOOKED]).strip('12:20', PLANE), []);
+  // The item at 09:00, its booking still at 10:00: the booked time keeps its place on the strip beside the item's, with no distance, until it is left.
+  const early = road([planned('early', '09:00', '12:00', { kind: 'flight', booking: '/trip/bookings/fly.json', place: { name: 'Port', ...PORT } }), ...THERE], [BOOKED]);
+  assert.deepEqual([early.listed('09:30', RIVER_INN), early.listed('10:30', RIVER_INN)], [['Port'], []]); // the rest are more than a day's drive from there
+  assert.deepEqual([early.strip('09:30', RIVER_INN), early.strip('10:30', RIVER_INN)], [[], []]);
+  // What began before the ride left doesn't wait for it.
+  assert.deepEqual(road([planned('market', '09:45', '10:30', { place: { name: 'Market', ...RIVER_INN } }), FLY]).strip('10:05', BIXBY), ['Market']);
+});
+
+test("a ride of more than a day from its start to its end isn't under way on the strip: a round trip written as one item took the distances away for the whole stay; a 19 hour flight still holds them, and the reminders wait as ever", () => {
+  /** A flight item with a start and an end of its own, and a stop where it goes. */
+  const trip = (/** @type {string} */ leaves, /** @type {string} */ lands, /** @type {string} */ stop) => {
+    const items = [{ ...FLY, item: { ...FLY.item, start: { at: leaves, tz: LA }, end: { at: lands, tz: LA } } },
+      planned('tour', '15:00', null, { start: { at: stop, tz: LA }, place: { name: 'Old Lighthouse', ...DOCK } })];
+    return { ...road(items), items };
+  };
+  const near = off(DOCK, 0, -30_000);
+  // Out on the 20th, back on the 27th: on the 24th, there, the stop is a drive. Its reminders still wait for the ride's end, as before.
+  const week = trip(iso('10:00', '2026-11-20'), iso('20:00', '2026-11-27'), iso('15:00', '2026-11-24'));
+  assert.deepEqual(week.strip('09:00', near, '2026-11-24'), ['Old Lighthouse']);
+  const late = /** @type {any} */ (planWatches(week.items, new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:tour:late')?.when);
+  assert.equal(late.after, at('20:00', '2026-11-27'));
+  // 19 hours, the longest scheduled flights: held until it lands.
+  const long = trip(iso('10:00'), iso('05:00', '2026-11-28'), iso('08:00', '2026-11-28'));
+  assert.deepEqual([long.listed('04:59', near, '2026-11-28'), long.strip('04:59', near, '2026-11-28'), long.strip('05:00', near, '2026-11-28')], [['Old Lighthouse'], [], ['Old Lighthouse']]);
+  // A day exactly is still a ride; a minute more is not.
+  const day = trip(iso('10:00'), iso('10:00', '2026-11-28'), iso('15:00', '2026-11-28'));
+  assert.deepEqual(day.strip('09:00', near, '2026-11-28'), []);
+  const over = trip(iso('10:00'), iso('10:01', '2026-11-28'), iso('15:00', '2026-11-28'));
+  assert.deepEqual(over.strip('09:00', near, '2026-11-28'), ['Old Lighthouse']);
+  // A round trip held as one booking, with no item: the same.
+  const round = road([planned('tour', '15:00', null, { start: { at: iso('15:00', '2026-11-28'), tz: LA }, place: { name: 'Old Lighthouse', ...DOCK } })],
+    [{ ...BOOKED, booking: { ...BOOKED.booking, start: { at: iso('10:00', '2026-11-20'), tz: LA }, end: { at: iso('20:00', '2026-11-27'), tz: LA } } }]);
+  assert.deepEqual(round.strip('09:00', near, '2026-11-24'), ['Old Lighthouse']);
+  // An all-day item linked to a ride's booking has no moment to leave at: not behind You from midnight.
+  const ferry = { path: '/bookings/ferry.json', booking: { id: 'ferry', kind: 'ferry', status: 'unverified', unsure: [], title: 'Bay ferry', start: { at: iso('10:00'), tz: LA }, end: { at: iso('11:00'), tz: LA } } };
+  const all = road([planned('day', '00:00', null, { title: 'Ferry day', kind: 'all-day', booking: ferry.path, place: { name: 'Pier', ...DOCK } })], [ferry]);
+  assert.deepEqual(dayStrip(all.rows, all.rows, near, at('07:00'), 'moving-fast', { rides: all.rides }).behind, []);
+});
+
+test("a prepared day's strip from aboard: the airport they left is behind, not first below You, and what waits for the ride is listed with no distance, not among the stops ahead", () => {
+  const piece = { path: '/plan/tour.json', item: { ...THERE[0].item, piece: 'The light was lit in 1889.' } };
+  const { rows, rides } = road([FLY, piece, THERE[1]]);
+  const numbered = [...stopNumbers(planDays(rows, {}).days[0].rows).keys()];
+  const strip = (/** @type {string} */ hhmm) => {
+    const x = dayStrip(rows, numbered, PLANE, at(hhmm), 'moving-fast', { rides });
+    return [ids(x.behind), x.ahead.map((s) => s.row.item.id), ids(x.other)];
+  };
+  assert.deepEqual(strip('09:30'), [[], ['fly', 'tour', 'walk'], []]);
+  assert.deepEqual(strip('12:20'), [['fly'], [], ['tour', 'walk']]);
+  assert.deepEqual(strip('13:01'), [['fly'], ['tour', 'walk'], []]);
+});
+
+test('a trip read for Driving carries its rides: the fixed items and the booked ones with no item, in start order', async () => {
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  const trip = await createTrip(ws, { title: 'A' });
+  await ws.write(trip, '/plan/fly.json', FLY.item, { author: 'user' });
+  await ws.write(trip, '/plan/tour.json', THERE[0].item, { author: 'user' });
+  await ws.write(trip, '/bookings/train.json', { ...BOOKED.booking, kind: 'rail', title: 'Train', start: { at: iso('18:00'), tz: LA }, end: { at: iso('19:00'), tz: LA } }, { author: 'user' });
+  const { rides } = await tripPlan(ws, trip, 'UTC');
+  assert.deepEqual(rides.map((r) => [r.path, r.at, r.end, r.booked]), [['/plan/fly.json', at('10:00'), at('13:00'), undefined], ['/bookings/train.json', at('18:00'), at('19:00'), true]]);
 });
 
 test('the sun is worked out where the user is, else at the next stop with a place, else nowhere', () => {
@@ -300,7 +450,7 @@ test("a prepared day's strip: rows that are over are behind, the rows the road k
   assert.deepEqual([ids(lost.behind), lost.ahead.map((s) => s.row.item.id), ids(lost.other)], [[], ['gull', 'diner', 'hotel'], ['park']]);
 });
 
-test("a prepared day's strip: a flight, train or ride under way is not behind: a booking's start row, and a red-eye's, wait with the rest until it lands (plan ahead, §7.3)", () => {
+test("a prepared day's strip: a flight, train or ride is behind from its departure, under way too: a booking's start row, and a red-eye's (plan ahead, §7.3)", () => {
   const airport = { name: 'Test Airport', ...off(BIXBY, 0, -3000) };
   const rows = planRows([
     { path: '/plan/coffee.json', item: { id: 'coffee', title: 'Coffee at the airport', fixed: false, start: { at: iso('05:15'), tz: LA }, place: { name: 'Airport Cafe', ...off(BIXBY, 0, -3100) }, piece: 'The cafe opens early.' } },
@@ -316,12 +466,9 @@ test("a prepared day's strip: a flight, train or ride under way is not behind: a
     const x = dayStrip(rows, numbered, BIXBY, when, 'moving-fast');
     return { behind: x.behind.map((r) => r.item.title), ahead: x.ahead.map((s) => s.row.item.title), other: x.other.map((r) => r.item.title) };
   };
-  // Before it leaves, the flight is ahead; under way, it is with the rest, not behind, 45 minutes and three hours after its departure; landed, it is behind.
+  // Before it leaves, the flight is ahead; from its departure on it is behind: at that minute, under way, and landed.
   assert.deepEqual(strip(at('05:30')), { behind: [], ahead: ['Coffee at the airport', 'Morning flight', 'Night train'], other: [] });
-  assert.deepEqual(strip(at('06:45')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });
-  assert.deepEqual(strip(at('09:00')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });
-  assert.deepEqual(strip(at('09:31')), { behind: ['Coffee at the airport', 'Morning flight'], ahead: ['Night train'], other: [] });
-  // A red-eye (a plan item over two days): under way from its departure until its arrival the next morning.
-  assert.deepEqual(strip(at('23:30')), { behind: ['Coffee at the airport', 'Morning flight'], ahead: [], other: ['Night train'] });
-  assert.deepEqual(strip(at('06:01', '2026-11-28')), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
+  for (const when of ['06:00', '06:45', '09:31']) assert.deepEqual(strip(at(when)), { behind: ['Coffee at the airport', 'Morning flight'], ahead: ['Night train'], other: [] }, when);
+  // A red-eye (a plan item over two days): behind from its departure, that evening and the next morning.
+  for (const when of [at('23:30'), at('06:01', '2026-11-28')]) assert.deepEqual(strip(when), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
 });
