@@ -2,13 +2,13 @@
  * The level check (the second-drive design, section 3): how loud the user's voice has been lately, and the least a sound must reach to
  * begin a turn while something plays in the car, so lyrics never reach the model. Every doubt means no minimum: a floor not yet learned
  * (Detector), no voiceDb yet, a tap, a new route. It learns only from the turns she answered, as the second-loudest of the last few.
- * The numbers are a first guess; the drive's measurements are in the design.
+ * voiceDb is the voice's loud end, so the minimum is its whole spread under it: their quiet words beat lyrics as loud. See the design.
  */
 export const LEVEL = Object.freeze({
   /** A floor above this says something is playing; under it (a quiet car) there is no minimum. */
   NOISY_FLOOR_DB: -70,
-  /** The minimum, under voiceDb. */
-  BELOW_VOICE_DB: 10,
+  /** The minimum, under voiceDb: chosen on recordings at home and in a car, for a quiet line after loud ones to begin a turn too. */
+  BELOW_VOICE_DB: 20,
   /** A turn's peak this near voiceDb is at the user's own level. */
   OWN_WITHIN_DB: 6,
   /** How many of the turns she answered voiceDb looks at. */
