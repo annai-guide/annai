@@ -1837,7 +1837,7 @@ fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens
 o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:105	
 cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:106	
 hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:106	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-jurxnc	ok	annai won't say it by itself any more.	annaiはもう自動では読み上げません。	src/ui/screens/item.js:110	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:110	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
 1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:111	
 1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:111	
 1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:121	
