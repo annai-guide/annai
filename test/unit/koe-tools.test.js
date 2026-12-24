@@ -128,6 +128,16 @@ test('a photo reaches Koe only when its model takes photos; otherwise a stub, an
   }
 });
 
+test("a chat Koe that reads a photo of the trip's sees it (a live one doesn't: live-koe.test.js)", async () => {
+  const k = await agentKit([[sleep]], { koe: { type: [{ toolCalls: [{ name: 'read', input: { path: '/trip/files/p.webp' } }] }, sleep], input: ['text', 'image'] } });
+  await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+  k.agent.send('What does the sign say?');
+  await idleAtOnce(k);
+  const read = (await k.events(['tool.result'])).find((e) => e.data.name === 'read' && e.data.half === 'koe');
+  assert.deepEqual([read.data.content, read.data.images.length], ['The photo /trip/files/p.webp, 4032×3024, sent as 2000×1500.', 1]);
+  assert.ok(JSON.stringify(k.sent['model-koe'][1].messages).includes('"type":"image"'));
+});
+
 // The fix pass (S4): Koe answers at once, so it never waits on a PDF being told; Kokoro reads it.
 test("Koe reads a PDF its model can't read, typing or live: told at once to ask Kokoro, and no model is asked to tell it", async () => {
   const k = await agentKit([[sleep]], { koe: { type: [{ toolCalls: [{ name: 'read', input: { path: '/trip/files/booking.pdf' } }] }, sleep] }, utility: [{ text: 'Hotel booking: check-in 3 PM.' }] });

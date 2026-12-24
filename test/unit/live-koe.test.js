@@ -957,6 +957,26 @@ test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the
   }
 });
 
+// An answer to a live session's call carries words alone: the copy made for her (about 2 s on a slow phone) went nowhere, and the tool said she could see it.
+test("a live Koe that reads a photo of the trip's: no copy is made and no picture goes in, whole or a part of it; she is told that Kokoro can look", async () => {
+  const reads = (/** @type {any} */ args) => ({ said: 'Let me check.', audio: tone(0.2), tool: { name: 'read', args } });
+  const k = await liveKit([reads({ path: '/trip/files/p.webp' }), reads({ path: '/trip/files/P.webp', region: [0, 0, 0.5, 0.5] })]);
+  try {
+    await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+    for (const [n, line] of /** @type {[number, string][]} */ ([[1, 'What does the sign say?'], [2, 'And its corner?']])) {
+      await k.agent.send(line);
+      await soon(async () => got(k, 'toolResponse').length === n, 10_000);
+    }
+    const answers = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses).map((/** @type {any} */ r) => r.response.result);
+    assert.equal(answers[0], "The photo /trip/files/p.webp, 4032×3024.\nYou can't see photos here; ask Kokoro about it.");
+    assert.match(answers[1], /The photo \/trip\/files\/p\.webp, 4032×3024\.\nYou can't see photos here; ask Kokoro about it\.$/);
+    assert.deepEqual([k.codec.calls, got(k, 'clientContent').some((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].inlineData)], [[], false]);
+    assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'read').map((/** @type {any} */ e) => [e.data.ok, e.data.images]), [[true, undefined], [true, undefined]]);
+  } finally {
+    await k.done();
+  }
+});
+
 // Task 7: when the session drops (Review Focus 4).
 test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a fresh session starts at once, gets their line again, and the conversation carries on there', async () => {
   const k = await liveKit([
