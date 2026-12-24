@@ -2442,11 +2442,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller finds a plugin off that they didn't turn off.
 - **Approved:** 2026-11-26, chief's decision C262 (not the user's words), Q-AQ option (1); to undo: "one card at the next launch for a plugin an older annai switched off".
 
+### Undo on an Itinerary row can take back more or less than the last request
+- **Kind:** known limitation.
+- **What the traveller sees:** one tap on "Changed by Shiori · Undo" takes back what she changed for the newest line of theirs, or reminder, before it. Rarely that is not what they mean. More goes, the evening's prepare too, when she changed the item with nothing written that asked for it: a line Koe set aside and Kokoro then acted on, a review of Kokoro's own, or words spoken in Live that were never written down. Less goes when a line ("Thanks!"), a question of hers or a reminder falls between two changes of one item for one request: the later part goes, and the chip with it. Every version stays in Change it's history.
+- **Why:** nothing on a change says what asked for it; the log's order does (`beforeShiori`, src/core/plan.js), and these are the places where it can't. Counting the lines Koe set aside too would let loud music in a car split requests.
+- **Revisit when:** a traveller meets one.
+- **Approved:** 2026-12-24, chief's decision C1217 (not the user's words), Q-ID option (a); undo: "count lines Koe set aside for Undo too".
+
 ### A null in Reasoning levels doesn't reach the request
-- **Kind:** deferred.
-- **What the traveller sees:** on a chat model's page, Reasoning levels (JSON) takes a null meant to remove a field from one level's request (`{"high": {"stream": null}}`; every HTTP chat type's body sends `stream`), but the model record's merge drops it: after saving, the page shows that level without it, and the request at that level still carries the field. No official description's levels need one. Extra request fields keep their nulls since 2026-12-07, so a null there removes a field the type's own body sends from every chat request of that model (a level that sets that field adds it back: a level's patch comes after them).
-- **Why:** a level is a request patch too (spec §9.4), kept in the model record, whose layers merge as plain merge patches, where a null removes a setting; the change of 2026-12-07 kept the nulls of `extraBody` only (config.js `over`), what annai's own words tell travellers to use; its review found this (probed). It isn't in that change, which keeps to what travellers were told (the `"voice": null` advice) and the pages: a null for a whole level needs its own rule (`nearestLevel` would count a kept null level as a level), its own tests and a review, and no word of annai's leads a traveller to a null in Reasoning levels.
-- **Revisit when:** the next version: keep the nulls inside each level's patch through the layers, as `extraBody`'s, while a null for a whole level still removes that level (a level deleted on the page is stored as one, and `nearestLevel` would count a kept one as a level). A field of a description's level the traveller deletes is stored as a null too, and would then mean "remove it from the request", not "don't add it": the trade Extra request fields made on 2026-12-07.
+- **Kind:** known limitation.
+- **What the traveller sees:** on a chat model's page, a null typed into Reasoning levels (JSON), meant to remove a field from one level's request (`{"high": {"stream": null}}`; every HTTP chat type's body sends `stream`), is dropped when the page saves it: the page shows that level without it, and the request at that level still carries the field. No official description's levels need one. A null in the model's Extra request fields does remove a field the type's own body sends, from every chat request of that model, but not one the level itself adds.
+- **Why:** keeping the null would also turn a level emptied to `{}` into one that strips the type's own fields, the forced tool and the output cap, from the request at that level, since a field deleted from a description's level is stored as a null too (found by the review of the change that kept them).
+- **Revisit when:** an official description needs one, or a traveller asks.
+- **Approved:** 2026-12-24, chief's decision C1216 (not the user's words), Q-IC option (a); undo: "let a typed null take a field out of a level's request".
 
 ### A plugin whose start waits on something that ends late, or never, can't start again until that ends or annai restarts
 - **Kind:** known limitation.
