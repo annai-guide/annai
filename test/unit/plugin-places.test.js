@@ -1570,6 +1570,9 @@ for (const editions of [['en'], ['ja', 'en']]) {
     const wikiDown = await run('nearby', YUFUIN, down('wikipedia.org'));
     assert.deepEqual(new Set(rowsOf(wikiDown).map((r) => r[5])), new Set(['osm', 'wikipedia']));
     assert.deepEqual(endings(wikiDown), [`Wikipedia didn't answer, so its articles come from the ${PACKED}.`, HOLDS]);
+    // OpenStreetMap answering with no place there: what the pack holds of places isn't spoken of.
+    const empty = await run('nearby', YUFUIN, (url) => (url.includes('overpass') ? { elements: [] } : down('wikipedia.org')(url)));
+    assert.deepEqual(endings(empty), [`Wikipedia didn't answer, so its articles come from the ${PACKED}.`, HOLDS]);
     if (editions.length < 2) return;
     // OpenStreetMap down and one edition with it: that edition's articles from the pack.
     const both = await run('nearby', YUFUIN, (url) => (url.includes('ja.wikipedia.org') ? new Response('', { status: 503 }) : down('overpass')(url)));
