@@ -852,12 +852,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace or a traveller shows readings that wide on screen at a stop, or a stop missed this way.
 - **Approved:** 2026-12-14, chief's decision C741 (Q-EM option (a)), not the user's words. Undo: "tell a stop seen through wide readings as main did".
 
-### After Shiori changes an item, the row's Undo takes back all her changes to it since the traveller's last
-- **Kind:** deferred.
-- **What the traveller sees:** after "Cliffside is full" and her switch, the row's "Changed by Shiori · Undo" brings lunch back as it was before all her writes on it in a row: on a prepared day that is before the evening's prepare, so lunch returns to its first place without its piece, why, hours or other places; on a lunch she added, the chip ("Added by Shiori · Undo") offers to remove it. Go here instead under the old place gives back exactly the lunch before her switch, and Change it's history holds every version. The same holds since plan ahead part 1 for any change of hers on the day to an item she prepared the evening before (lunch moved later, say).
-- **Why:** the file's history can't tell one turn's writes of hers from another's. The fix, a mark on her writes' log entries where a new turn of hers began, at which `beforeShiori` ends her run, is a new field in every trip's log, backups and shares: a stored format's change, with its lessons entry.
-- **Revisit when:** the next version, for every write of hers (not the switch alone).
-
 ### A line can still be said aloud when voice goes off in the instant before she starts it
 - **Kind:** known limitation.
 - **What the user sees:** voice goes off (the voice chip, a setting, headphones taken out) in the few milliseconds between Shiori deciding to say a line or a question aloud and her voice starting. The line is still said aloud, on the phone's speaker if the headphones just went; after it she doesn't listen, and the line is on the screen as always. Once her voice has started, voice going off stops it mid-word, as before.

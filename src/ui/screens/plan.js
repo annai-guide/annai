@@ -49,7 +49,7 @@ export async function renderPlan(ctx, route) {
   const stored = new Map(plan.list.map((x) => [x.path, x.value]));
   /** @type {GapOf} */
   const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path), r.booking) : null);
-  // Plan files Shiori changed last, and what Undo does, from one read of the log.
+  // Plan files Shiori changed last, and what Undo does, from two reads of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
   // What the piece lines read (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces heard, from the
   // trip's reminder entries (nothing new stored), the spots passed and the time.
@@ -353,7 +353,7 @@ function othersLine(r, gap) {
 }
 
 /**
- * Undo for an item Shiori changed: back as it was before her changes, or, one she added, removed
+ * Undo for an item Shiori changed: back as it was before what she changed for the last request, or, one she added for it, removed
  * after asking (its history keeps it, spec §4.9).
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow} r @param {{ restore: string } | { remove: true } | undefined} u
  */
@@ -374,8 +374,13 @@ function undoChip(ctx, id, r, u) {
   return h('button', {
     class: 'chip undo', type: 'button',
     onclick: async () => {
-      await ctx.ws.restore(id, r.path, u.restore, { author: 'user' });
-      ctx.notices.toast(t`Undone: ${title} is back as it was before Shiori changed it.`);
+      // Asked again at the tap: where she has written it for another request since the Itinerary was drawn (as she works), the row is only drawn as it is now.
+      const now = /** @type {any} */ ((await shioriUndos(ctx.ws, id, [{ path: r.path, author: 'shiori' }])).get(r.path));
+      if (now?.restore === u.restore) {
+        await ctx.ws.restore(id, r.path, u.restore, { author: 'user' });
+        const name = String((await ctx.ws.readJSON(id, r.path).catch(() => null))?.title ?? title); // as it is now: after a switch, the place it is back at
+        ctx.notices.toast(t`Undone: ${name} is back as it was before Shiori's last change.`);
+      }
       ctx.render();
     },
   }, t`Changed by Shiori · Undo`);

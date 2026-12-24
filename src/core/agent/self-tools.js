@@ -5,7 +5,7 @@ import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
 import { asideLabel, cardText, MAX_TEXT } from './blocks.js';
 import { tracedFetch } from './net.js';
-import { newId, talks } from '../scopes.js';
+import { newId, talks, asks } from '../scopes.js';
 import { isTextType } from '../paths.js';
 import { text, toBase64 } from '../bytes.js';
 import { modelOf } from '../llm/config.js';
@@ -173,8 +173,7 @@ async function recall(agent, i, half = 'kokoro') {
   const places = [];
   for (const e of listed.filter((e) => !e.data?.task)) {
     // A line said while she works starts none, nor a wake that only carries her turn on.
-    const opens = !e.data?.meanwhile && (talks(e)
-      || (e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
+    const opens = !e.data?.meanwhile && asks(e);
     if (opens || !places.length) places.push([]);
     places[places.length - 1].push(e);
   }
