@@ -122,7 +122,7 @@ test("an offline pack whose servers can't be reached: its failure keeps what it 
   const f = /** @type {NonNullable<typeof m.failed[number]>} */ (m.failed.find((x) => x.said?.code === 'osm'));
   assert.equal(f.said?.code, 'osm');
   assert.deepEqual(/** @type {any} */ (f.said).inner, { code: 'unreachable', where: 'lz4.overpass-api.de', info: 'Failed to fetch' });
-  assert.match(failWords(/** @type {any} */ (f.said)), /^OpenStreetMapから応答がありませんでした（lz4\.overpass-api\.deに接続できませんでした（Failed to fetch）。端末がオフラインか、サーバーが停止している可能性があります。）。$/);
+  assert.match(failWords(/** @type {any} */ (f.said)), /^OpenStreetMapから応答がありませんでした（lz4\.overpass-api\.deに接続できませんでした（Failed to fetch）。端末がオフラインか、サーバーが停止している可能性があります）。$/);
 });
 
 test("an export that fails while backing up: the hold keeps what it was in data, English in message, and its card says it in Japanese", async () => {

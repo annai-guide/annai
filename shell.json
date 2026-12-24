@@ -1,5 +1,5 @@
 {
-  "build": "ea158e1fc21f",
+  "build": "2c5595a4946a",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -199,7 +199,7 @@
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "37f890a092ce",
-    "/src/plugins/places/index.js": "438aaa52eb03",
+    "/src/plugins/places/index.js": "12aa86db4faa",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
@@ -304,7 +304,7 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "bf8b137fe261",
+    "/l10n/ja.json": "a924f1a7fa01",
     "/l10n/zh-Hans.json": "fe1849fd6014",
     "/l10n/zh-Hant.json": "7549de591cf4"
   }
