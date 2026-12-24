@@ -1115,6 +1115,7 @@ export class LiveKoe {
       return true;
     } finally {
       this.#coming.delete(e);
+      this.#changed(); // no session took it: she owes no answer (owesAnswer)
     }
   }
 
@@ -1140,8 +1141,11 @@ export class LiveKoe {
     return !this.#stopped && (this.#calls.some((c) => c.s === this.#s) || Boolean(this.#due?.more) || [this.#pending, ...this.#queue].some((t) => t?.more));
   }
 
-  /** She still owes them an answer: one is due after a look-up, something of hers goes on (#hers: her turn, its voice, a call), or she hasn't begun on what they said or typed (Halves: Kokoro's turn waits for it). */
-  get owesAnswer() { return Boolean(this.#due?.more) || this.#hers() || this.#notes.some((n) => n.theirs && !n.answered); }
+  /**
+   * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
+   * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled).
+   */
+  get owesAnswer() { return this.#coming.size > 0 || this.#hers() || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
