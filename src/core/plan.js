@@ -29,7 +29,7 @@ import { asks } from './scopes.js';
  *   the end falls, on the end's own clock; endZone: the end's zone, named ("ET"), when its clock reads differently from the start's ('' when
  *   it doesn't, and when there is no end); set: the row is part of a set, of what kind (kindOf's: the item's own word annai knows, else its booking's); line: which day
  *   or night of how many (quiet lines); checkFields: the fields Shiori is unsure of, or of an old booking not confirmed, every part it has (checkOf's); bookingPath and booking: the booking a row is or stands for, none for a plan item that is another thing than its booking (anotherThing), whose rows open the item and carry no checks of the booking's; missing: it names a booking the trip doesn't have; note: what was wrong with its time;
- *   until: the end taken off a row (a set's start, an item standing for a booking of several days), as stored, for Shiori's list, where a night show is on till it ends;
+ *   until: the end taken off a row (a set's start, an item standing for a booking of several days), or of an item's booking that starts with it, as stored, for Shiori's list, which reads it where the item has none: a night show is on till it ends;
  *   none for a stay, a rental or a ride of more than a day (RIDE_MAX_MS), which would be on every day of it
  */
 
@@ -593,7 +593,10 @@ export function planRows(items, bookings, { fallbackTz }) {
     const draws = span && (!booking || other || (ref && drawer.get(ref) === path));
     // Its end is its own row, or its booking's; an item that is neither keeps its end (a second one for a booking with no times).
     const view = draws || (span && booking && spanOf(booking)) ? withoutEnd(item) : item;
-    out.push({ ...base, item: view, from: 'item', ...timesOf(view, fallbackTz), set: draws ? { kind, part: 'start' } : null, line: null, until: view === item ? undefined : untilOf(item, kind) });
+    const times = timesOf(view, fallbackTz);
+    // An item with no end that starts with its booking ends with it (a concert's, written with a start alone, was over half an hour in), by the booking's kind: a car's pick-up written `other` isn't on till its return.
+    const whole = view !== item ? item : held && momentOf(held.start, fallbackTz) === times.at ? held : null;
+    out.push({ ...base, item: view, from: 'item', ...times, set: draws ? { kind, part: 'start' } : null, line: null, until: whole ? untilOf(whole, whole === held ? kindOf(null, held) : kind) : undefined });
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
   }
   for (const [path, b] of byPath) {

@@ -1365,12 +1365,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real model writes a booking this way (seen so far: a stay as strings with a top-level name and address; a car with the same place at both ends).
 - **Approved:** 2026-11-18, chief's decision C111, "accept" (booking-time-next's proposed known limitation; not the user's words).
 
-### A booking read from a picture can take her two tries to save
-- **Kind:** deferred.
-- **What the traveller sees:** nothing but a moment's wait: a booking Shiori reads from a photo, a screenshot or a PDF is now and then refused once, because she didn't say which parts she is unsure of, and she writes it again. One more request.
-- **Why:** only she knows what she couldn't read, so a booking from a file must say it. In the real runs of 2026-12-22 (typed-booking-next) 6 of 18 such first writes lacked it, and each time her second write said she was sure of everything. All those pictures were easy to read, so they can't show whether the question ever brings out a doubt.
-- **Revisit when:** the next version: a real run with pictures that are hard to read. If she names her doubts without being asked, the refusal goes, and such a booking is saved as a typed one is.
-
 ### A booking saved by an older annai keeps what it wrote
 - **Kind:** known limitation.
 - **What the traveller sees:** saved before 2026-11-17: a ferry, bus or coach saved as `other` with no ride item ends "Ends · …" at its port with a leg from there (its details say Starts and Ends); a stay written with Arrival and Departure keeps its check-in and check-out swapped; a flight's arrival written with no zone of its own keeps the departure's zone. Saved before 2026-11-18: a flight given a leg with no time of arrival keeps its end at the leg before it, so its Arrives line and the Plan's arrival show the earlier leg's time until Shiori writes its legs or its end again (the traveller's own trace, 2026-10-18 to 11-17, holds no such write: its two flight writes give each last leg its arrival). Telling Shiori the right kind or time fixes each.
@@ -2607,11 +2601,23 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it happens on a real trip.
 - **Approved:** 2026-12-24, chief's decision C1220 (not the user's words), Q-IE option (a); undo: "build a rule that notices when they have left".
 
-### Koe's own view of today leaves out things Kokoro's list has
+### A booking for another trip, photographed with annai's camera button, is filed in the trip that is open
 - **Kind:** deferred.
-- **What the traveller sees:** asked quickly in the live voice or by Koe · Chat, she can say too little of today: a festival or a night train that began before today isn't in what Koe reads (a booked one with no plan item not even on its day); on a prepared day of 15 spots her view is cut at 2,000 characters, before tonight's dinner and all of tomorrow, while the morning's spots are still in it. She then says less than is planned, or asks Kokoro, whose list has it all.
-- **Why:** Koe's view (`compactView`, src/core/koe/context.js) picks and words the plan's rows by a rule of its own; Kokoro's list (`nextPlanItems`, src/core/agent/context.js) goes by days since 2026-12-24. One list for both, measured with Koe's models, would take that rule away and is shorter (1,831 characters at most on the fullest day tried).
-- **Revisit when:** the next version: one list for both halves (docs/progress.md).
+- **What the traveller sees:** with one trip open (or a new conversation), they photograph the confirmation of a hotel of another trip: the booking lands where they are, and the other trip's Plan lacks it (by reading; no run had a second trip). The same photo added with + goes to its trip: there she is told to look first.
+- **Why:** the camera's photo gets the booking's own instructions (`FILE_BOOKING`), not a hand-over's "First look in list_trips", which would cost a request on every photo of a view.
+- **Revisit when:** the next version: one clause for a booking of another of their trips, measured with a second trip; and with it whether the camera's words can be much shorter, as her instructions hold most of them.
+
+### A part Shiori couldn't read, and left out of the booking, is marked nowhere
+- **Kind:** deferred.
+- **What the traveller sees:** a boarding pass with glare over the departure: she stores no departure and names it as unsure, asks once, and the screen shows no Departs line and nothing to check; the booking is under "Not on a day". If they don't answer, nothing reminds them.
+- **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
+- **Revisit when:** the next version: such a part shown as missing, to fill in.
+
+### With Koe · Live, a confirmation code can be read aloud wrong
+- **Kind:** deferred.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
+- **Why:** the model speaks the characters as words of its own; what she reads is right.
+- **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
 
 ### With Koe · Live, a typed question whose answer isn't sounding within 8 seconds can be answered twice
 - **Kind:** deferred.

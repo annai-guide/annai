@@ -4,6 +4,7 @@ import { toBase64 } from '../bytes.js';
 import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords } from './blocks.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
+import { FILE_BOOKING } from '../bookings.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
@@ -584,10 +585,16 @@ export class Transcript {
     });
   }
 
-  /** What annai tells her of a message's files, after its words (handover.js), from its data: those that came with it, and that others never did. @param {any} d @returns {Part[]} */
+  /**
+   * What annai tells her of a message's photos and files, after them, from its data: what to do with a booking on a photo just taken (the camera button's; a
+   * part she is shown of a stored one has its region), as of one added with + (Koe files none), the files that came with it, and that others never did
+   * (handover.js). Without it Gemini 3.5 Flash-Lite named no photo as its booking's file in 97 of 97 runs (2026-12-24). The end is for the
+   * photos that are no booking: without it Claude Sonnet 5.6 told the traveller of a menu that it was "not a booking". @param {any} d @returns {Part[]}
+   */
   #handed(d) {
+    const photo = this.half !== 'koe' && d.images?.some((/** @type {any} */ i) => i.told && !i.region) ? /* en */ `${FILE_BOOKING} If none is, don't say so.` : '';
     const came = Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
-    return [came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));
+    return [photo, came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));
   }
 
   #waitsForResults() {
