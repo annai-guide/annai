@@ -165,6 +165,29 @@ test("the strip waits for the rides the reminders wait for, and for as long: a r
   assert.deepEqual(road([planned('market', '09:45', '10:30', { place: { name: 'Market', ...RIVER_INN } }), FLY]).strip('10:05', BIXBY), ['Market']);
 });
 
+test("a ride of more than a day from its start to its end isn't under way on the strip: a round trip written as one item took the distances away for the whole stay; a 19 hour flight still holds them, and the reminders wait as ever", () => {
+  /** A flight item with a start and an end of its own, and a stop where it goes. */
+  const trip = (/** @type {string} */ leaves, /** @type {string} */ lands, /** @type {string} */ stop) => {
+    const items = [{ ...FLY, item: { ...FLY.item, start: { at: leaves, tz: LA }, end: { at: lands, tz: LA } } },
+      planned('tour', '15:00', null, { start: { at: stop, tz: LA }, place: { name: 'Old Lighthouse', ...DOCK } })];
+    return { ...road(items), items };
+  };
+  const near = off(DOCK, 0, -30_000);
+  // Out on the 20th, back on the 27th: on the 24th, there, the stop is a drive. Its reminders still wait for the ride's end, as before.
+  const week = trip(iso('10:00', '2026-11-20'), iso('20:00', '2026-11-27'), iso('15:00', '2026-11-24'));
+  assert.deepEqual(week.strip('09:00', near, '2026-11-24'), ['Old Lighthouse']);
+  const late = /** @type {any} */ (planWatches(week.items, new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:tour:late')?.when);
+  assert.equal(late.after, at('20:00', '2026-11-27'));
+  // 19 hours, the longest scheduled flights: held until it lands.
+  const long = trip(iso('10:00'), iso('05:00', '2026-11-28'), iso('08:00', '2026-11-28'));
+  assert.deepEqual([long.listed('04:59', near, '2026-11-28'), long.strip('04:59', near, '2026-11-28'), long.strip('05:00', near, '2026-11-28')], [['Old Lighthouse'], [], ['Old Lighthouse']]);
+  // A day exactly is still a ride; a minute more is not.
+  const day = trip(iso('10:00'), iso('10:00', '2026-11-28'), iso('15:00', '2026-11-28'));
+  assert.deepEqual(day.strip('09:00', near, '2026-11-28'), []);
+  const over = trip(iso('10:00'), iso('10:01', '2026-11-28'), iso('15:00', '2026-11-28'));
+  assert.deepEqual(over.strip('09:00', near, '2026-11-28'), ['Old Lighthouse']);
+});
+
 test("a prepared day's strip from aboard: what waits for the ride is with the rest, listed with no distance, not among the stops ahead", () => {
   const piece = { path: '/plan/tour.json', item: { ...THERE[0].item, piece: 'The light was lit in 1889.' } };
   const { rows, rides } = road([FLY, piece, THERE[1]]);

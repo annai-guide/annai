@@ -1429,11 +1429,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai reads a position in the air (the trace's speeds in flight, after the trip), or a traveller reports the shape.
 - **Approved:** 2026-11-17, chief's decision C91 (the leave re-review's proposed known limitation 3, with the design check's "Running late" line, accepted as worded; not the user's words).
 
-### Aboard a booked ride with no plan item, Driving's strip can still time a stop by car
-- **Kind:** deferred.
-- **What the traveller sees:** aboard a flight (or a train or ride) that is only a booking, the strip shows a drive's minutes for a stop timed before it lands: a hotel's check-in at 16:00 on a flight from 15:00 to 22:58. A round trip booked as one, from the day out to the day back, is one such ride all the way, so on the way out the stops where they are going show them too. A round trip written as one plan item does the opposite: from the way out until the way back lands, the stops show no distance, as the reminders hold what comes after it.
-- **Why:** a booked ride holds back only what comes after it lands, as the reminders do (`waitsFor`); otherwise a round trip's booking would hold back the whole week.
-- **Revisit when:** the next version.
+### Driving's strip shows no distance after a ride under way, for anyone
+- **Kind:** known limitation.
+- **What the traveller sees:** while a flight, train or ride on the plan is under way, Driving lists what comes after it with its time and directions but with no distance and no minutes, whether or not the traveller is aboard: on the road to meet a friend's flight, after a missed train or an early landing, and with an old booking left in place beside its rebooking. From the air it can still time a stop by car: one due before a flight that is only a booking lands (a check-in at 16:00 on a flight from 15:00 to 22:58), and one after the way out of a round trip on one booking.
+- **Why:** annai can't tell who is aboard. A ride that is only a booking holds back what comes after it lands, as the reminders do (`waitsFor`), else a round trip's booking would hold back the whole week; and a ride of more than 24 hours from its start to its end isn't under way on the strip, so that a round trip written as one item doesn't either.
+- **Revisit when:** it is seen in use.
+- **Approved:** 2026-12-24, chief's decision C1203 (not the user's words), Q-IA option (a); undo: "distances for everyone, also from the air".
 
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.

@@ -12,6 +12,9 @@ import { waitsFor } from './live/plan-watches.js';
  */
 
 const MIN = 60_000;
+/** A ride longer than this from start to end isn't under way on the strip (chief's C1203): the longest scheduled flights take about 19 hours (New York to
+ * Singapore), so longer is a round trip written as one item, which took the distances away all week. A train of several days shows them too. */
+const RIDE_MAX_MS = 24 * 60 * MIN;
 /** @param {any} p @returns {p is Point} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**
@@ -60,7 +63,7 @@ export function upcoming(rows, now, limit = 4, { passed } = {}) {
 export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides = [] } = {}) {
   // Every row is asked as no flight, whatever it is, so that it waits for booked rides too: a booked leg holds back its connection (with an item for the
   // second flight alone, its airport is no drive from aboard the first).
-  const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at)), { at, flight: false }) ?? now) > now;
+  const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at) && (x.end ?? x.at) - x.at <= RIDE_MAX_MS), { at, flight: false }) ?? now) > now;
   const reach = (/** @type {PlanRow} */ r) => !here || meters(here, r.item.place) / 1000 <= LEG_MAX_KM;
   const left = (/** @type {PlanRow} */ r) => r.at !== null && r.at <= now && carries(r);
   return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r)), now, limit, { passed }).map((row) => {
