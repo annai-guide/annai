@@ -1064,7 +1064,7 @@ test("two confirmations of one flight, with no item, remind once: one booked rid
   assert.deepEqual(ids([onPlan('fly', { kind: 'flight', start: { at: iso('14:05'), tz: LA }, booking: '/trip/bookings/b.json' })], two), ['plan:fly:leave', 'plan:fly:coming-up']);
 });
 
-test("a booking with no item only adds reminders: what an item gets is what it gets without it (an old booking left beside its rebooking read the new flight as a connection: \"Leave soon\" for the cancelled one, none for the real one)", () => {
+test("a booking with no item takes nothing from a flight item, and from the rest only a wait for a booked ride that arrives before them (an old booking left beside its rebooking read the new flight as a connection: \"Leave soon\" for the cancelled one, none for the real one)", () => {
   const items = (/** @type {any[]} */ list, /** @type {[string, any][]} */ bookings) => planWatches(/** @type {any} */ (list), new Map(bookings), { fallbackTz: LA })
     .filter((w) => !w.id.startsWith('plan:/bookings/') && w.id !== 'plan:linger');
   const fly = (/** @type {string} */ hhmm, /** @type {string} */ ref) => onPlan('fly', { kind: 'flight', start: { at: iso(hhmm), tz: LA }, place: SFO_, booking: `/trip/bookings/${ref}.json` });
@@ -1082,14 +1082,56 @@ test("a booking with no item only adds reminders: what an item gets is what it g
   assert.deepEqual(delayed.map((w) => [w.id, /** @type {any} */ (w.when).after ?? null]), [['plan:fly:leave', null], ['plan:fly:late', null], ['plan:fly:arrived', null]]);
   assert.equal(delayed[0].fallback, 'Leave soon: Flight UA departs 10:30, SFO.');
   assert.ok(ids([fly('10:30', 'ua')], [ticket('ua', '09:05', '11:50')]).includes('plan:/bookings/ua:leave'));
-  // What is planned after a booked flight is timed as without it: it doesn't wait for the flight, and counts from the stop before the two.
-  const coffee = onPlan('coffee', { start: { at: iso('07:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  // What comes before a delayed item says what it said, its end line too: it names the item's time, not the booked one.
+  const lunch = onPlan('lunch', { start: { at: iso('08:00'), tz: LA }, end: { at: iso('09:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  const ofLunch = (/** @type {[string, any][]} */ bookings) => items([lunch, fly('10:30', 'ua')], bookings).filter((w) => w.id.startsWith('plan:lunch:'));
+  assert.deepEqual(ofLunch([ticket('ua', '09:05', '11:50')]), ofLunch([]));
+  // Beside a booked flight with no item: what starts before it lands is timed as without it; what starts after waits for the landing and counts from
+  // the stop before the two. An end line names the flight, which no item links.
+  const coffee = onPlan('coffee', { start: { at: iso('07:00'), tz: LA }, end: { at: iso('07:30'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
   const dinner = onPlan('dinner', { start: { at: iso('17:00'), tz: LA }, place: { name: 'Pier', ...MCWAY } });
   const taxi = onPlan('taxi', { kind: 'car', start: { at: iso('17:30'), tz: LA }, place: { name: 'Inn', ...MCWAY } });
+  const rest = (/** @type {any[]} */ ws) => ws.map((w) => ({ ...w, when: { ...w.when, after: null, upcoming: null } }));
   for (const o of [{}, { place: SFO_ }]) {
-    const booked = [ticket('ua', '09:05', '11:50', o)];
-    assert.deepEqual(items([coffee, dinner, taxi], booked).filter((w) => !w.id.endsWith(':ended')), items([coffee, dinner, taxi], []));
+    const [alone, beside] = [items([coffee, dinner, taxi], []), items([coffee, dinner, taxi], [ticket('ua', '09:05', '11:50', o)])];
+    assert.deepEqual(rest(beside), rest(alone));
+    for (const [w, was] of beside.map((w, i) => [/** @type {any} */ (w), /** @type {any} */ (alone[i])])) {
+      assert.equal(w.when.after ?? null, /plan:(dinner|taxi):(leave|late|coming-up)/.test(w.id) ? at('11:50') : was.when.after ?? null, w.id);
+    }
+    assert.deepEqual(/** @type {any} */ (beside.find((w) => w.id === 'plan:coffee:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['coffee', 'UA', 'dinner', 'taxi']);
   }
+});
+
+test("lunch at the end of a booked train with no item waits for the arrival, so nobody on board is \"Running late\" for it; a flight item waits for items alone", () => {
+  const train = ticket('tr', '09:00', '12:30', { kind: 'rail' });
+  const of = (/** @type {any} */ item) => planWatches(/** @type {any} */ ([item]), new Map([train]), { fallbackTz: LA });
+  const when = (/** @type {any[]} */ ws, /** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id)).when;
+  const lunch = of(onPlan('lunch', { start: { at: iso('13:00'), tz: LA }, place: { name: 'Grill', ...MONTEREY } }));
+  assert.deepEqual(['leave', 'late'].map((e) => when(lunch, `plan:lunch:${e}`).after), [at('12:30'), at('12:30')]);
+  // 100 km from the table at 12:20, still on the train.
+  assert.equal(PLAN.check(when(lunch, 'plan:lunch:late'), here(off(MONTEREY, 0, 100_000), at('12:20')), {}), null);
+  assert.ok(PLAN.check(when(lunch, 'plan:lunch:late'), here(off(MONTEREY, 0, 100_000), at('12:31')), {}));
+  // A taxi item at the station, too: its "In N min" waits with it.
+  assert.equal(when(of(onPlan('cab', { kind: 'car', start: { at: iso('13:00'), tz: LA }, place: HARBOR_INN })), 'plan:cab:coming-up').after, at('12:30'));
+  assert.equal(when(of(onPlan('fly', { kind: 'flight', start: { at: iso('16:00'), tz: LA }, place: SFO_ })), 'plan:fly:leave').after, null);
+});
+
+test("what is next names a booked ride only where no item links its booking: a flight whose item moved is named at the item's time, never at the booking's old one", () => {
+  const lunch = onPlan('lunch', { start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  const moved = onPlan('fly', { kind: 'flight', start: { at: iso('16:00'), tz: LA }, booking: '/trip/bookings/ua.json' });
+  const ws = planWatches(/** @type {any} */ ([lunch, moved]), new Map([ticket('ua', '14:05', '16:30')]), { fallbackTz: LA });
+  const next = (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id)).when.upcoming.map((/** @type {any} */ u) => [u.title, u.at]);
+  for (const id of ['plan:lunch:ended', 'plan:linger']) assert.deepEqual(next(id), [['lunch', at('12:00')], ['fly', at('16:00')]], id);
+  assert.ok(ws.some((w) => w.id === 'plan:/bookings/ua:leave'), 'the booked time has its own reminders still');
+});
+
+test("a booked ride with no item is a stop as an item is: what is next names it, its place is a plan place, and its reminders count the drive from the stop before it", () => {
+  const coffee = onPlan('coffee', { start: { at: iso('07:00'), tz: LA }, end: { at: iso('07:30'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  const ws = planWatches(/** @type {any} */ ([coffee]), new Map([ticket('ua', '14:05', '16:30', { place: SFO_ }), ticket('cab', '18:00', undefined, { kind: 'car', place: HARBOR_INN })]), { fallbackTz: LA });
+  const when = (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id)).when;
+  for (const id of ['plan:coffee:ended', 'plan:linger']) assert.deepEqual(when(id).upcoming.map((/** @type {any} */ u) => u.title), ['coffee', 'UA', 'CAB'], id);
+  assert.deepEqual(when('plan:linger').places.map((/** @type {any} */ p) => p.name), ['Cafe', 'SFO', 'Harbor Inn']);
+  assert.deepEqual([when('plan:/bookings/ua:leave').from?.name, when('plan:/bookings/cab:coming-up').from?.name], ['Cafe', 'Cafe']);
 });
 
 test("a flight is named by its booking beside a shuttle on it, and beside the other leg of its booking when that one has no item", () => {
@@ -1104,6 +1146,11 @@ test("a flight is named by its booking beside a shuttle on it, and beside the ot
   assert.deepEqual(said([shuttle, onPlan('fly', { kind: 'flight', start: { at: iso('14:05'), tz: LA }, ...link })], [ua]), ['Leave soon: Flight UA 123 departs 14:05.']);
   const back = onPlan('back', { kind: 'flight', start: { at: iso('19:00'), tz: LA }, ...link });
   assert.deepEqual(said([back], [ticket('ua', '07:00', '23:00', { title: 'UA 123' })]), ['Leave soon: Flight UA 123 departs 07:00.', 'Leave soon: Flight UA 123 departs 19:00.']);
+  // On a booking that is no flight's (a package) a shuttle counts as a leg, as before: the flight keeps its own title, not the package's.
+  const pkg = /** @type {[string, any]} */ (['/bookings/pk.json', { id: 'pk', kind: 'other', status: 'unverified', source: '/files/f.pdf', unsure: [], title: 'Hawaii 5-night package', start: { at: iso('11:00'), tz: LA } }]);
+  const on = { booking: '/trip/bookings/pk.json' };
+  assert.deepEqual(said([onPlan('go', { title: 'UA 1175 to Honolulu', kind: 'flight', start: { at: iso('11:00'), tz: LA }, ...on }), onPlan('van', { kind: 'bus', start: { at: iso('17:00'), tz: LA }, ...on })], [pkg]),
+    ['Leave soon: UA 1175 to Honolulu at 11:00.']);
 });
 
 test("booked rides with no item wait for one another: a connection is carried, one that departs before the other arrives is no connection, and nothing planned beside them ends the wait", () => {
@@ -1124,11 +1171,19 @@ test("booked rides with no item wait for one another: a connection is carried, o
   // A round trip's booking ends at the way back's arrival, days on: a flight the next day is not behind it.
   const round = ticket('rt', '07:00', undefined, { end: { at: iso('16:00', '2026-11-30'), tz: LA } });
   assert.ok(ids([], [round, ticket('hop', '10:00', undefined, { start: { at: iso('10:00', '2026-11-28'), tz: LA } })]).includes('plan:/bookings/hop:leave'));
-  // Behind a flight she wrote an item for, as behind a booked one; and a ride's reminder waits for the landing.
-  const inbound = onPlan('in', { kind: 'flight', start: { at: iso('09:00'), tz: LA }, end: { at: iso('10:55'), tz: LA } });
-  assert.ok(!ids([inbound], [ticket('ua1204', '12:00', '18:40')]).includes('plan:/bookings/ua1204:leave'));
-  const train = planWatches([], new Map([first, ticket('tr', '12:30', undefined, { kind: 'rail', place: { name: 'Station', ...MONTEREY } })]), { fallbackTz: LA });
-  assert.equal(/** @type {any} */ (train.find((w) => w.id === 'plan:/bookings/tr:leave')).when.after, at('10:55'));
+  // An item holds nothing back from a booked ride: a flight's item left at the old time while the booking alone moved read the new time as a
+  // connection, and nothing came for it. A flexible one holds nothing back either.
+  const old = onPlan('fly', { kind: 'flight', start: { at: iso('14:05'), tz: LA }, end: { at: iso('16:30'), tz: LA }, place: SFO_, booking: '/trip/bookings/ua.json' });
+  const moved = ids([old], [ticket('ua', '17:00', '19:25', { place: SFO_ })]);
+  for (const id of ['plan:/bookings/ua:leave', 'plan:/bookings/ua:late']) assert.ok(moved.includes(id), id);
+  const maybe = ['flight', 'ferry'].map((kind) => onPlan(kind, { kind, fixed: false, start: { at: iso('09:00'), tz: LA }, end: { at: iso('11:00'), tz: LA } }));
+  assert.ok(ids(maybe, [ticket('ua', '12:00', '14:00')]).includes('plan:/bookings/ua:leave'));
+  // A booked ride waits for booked rides' arrival, with a place or without, and for the last of them.
+  const after = (/** @type {[string, any]} */ second, /** @type {string} */ id) => /** @type {any} */ (planWatches([], new Map([first, second]), { fallbackTz: LA }).find((w) => w.id === id)).when.after;
+  assert.equal(after(ticket('tr', '12:30', undefined, { kind: 'rail', place: { name: 'Station', ...MONTEREY } }), 'plan:/bookings/tr:leave'), at('10:55'));
+  assert.equal(after(ticket('ua1204', '13:00', '18:40'), 'plan:/bookings/ua1204:leave'), at('10:55'));
+  assert.equal(after(ticket('cab', '11:00', undefined, { kind: 'car', place: HARBOR_INN }), 'plan:/bookings/cab:coming-up'), at('10:55'));
+  assert.ok(!ids([], [ticket('a', '05:00', '07:00'), ticket('b', '08:00', '10:55'), ticket('c', '11:30', '14:00')]).includes('plan:/bookings/c:leave'));
 });
 
 test("a booked flight with no item, on the live engine: its reminder comes, the push relay holds its copies, watch_list names its booking, and an item written for it, or the booking's going, takes them over", async () => {
@@ -1137,7 +1192,7 @@ test("a booked flight with no item, on the live engine: its reminder comes, the 
   const copies = async () => (await k.live.reminders())?.map((r) => [r.watch, r.due, r.shown]);
   assert.deepEqual(await copies(), [['plan:/bookings/ua:leave', at('11:35'), 'Leave soon: Flight UA 512 departs 14:05.'], ['plan:/bookings/ua:coming-up', at('13:50'), 'In 15 min: Flight UA 512 departs 14:05.']]);
   assert.match(String(await k.live.listWatches(k.trip)), /plan:\/bookings\/ua:leave\tsystem/);
-  await assert.rejects(k.live.cancelWatch(k.trip, 'plan:/bookings/ua:leave'), /To move it, change the plan item's time, and its booking's too .* only removing the booking stops, so if they keep the booking, let it pass\./);
+  await assert.rejects(k.live.cancelWatch(k.trip, 'plan:/bookings/ua:leave'), /To move it, change the plan item's time, and its booking's too .* \(the booking alone where there is no item\)\. .* Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking; .* tell them it will still come\./);
   await k.ws.write(k.trip, '/plan/fly.json', { id: 'fly', title: 'UA 512 to Denver', kind: 'flight', fixed: true, booking: '/trip/bookings/ua.json', start: flight.start }, { author: 'shiori' });
   await k.settle();
   assert.deepEqual((await copies())?.map(([w]) => w), ['plan:fly:leave', 'plan:fly:coming-up']);
@@ -1218,7 +1273,7 @@ test("the push relay's copy of a ride with a place carries its start and its ite
   const k = await liveKit({ live: false, plan: { taxi: { title: 'Taxi to Harbor Inn', kind: 'car', fixed: true, start: { at: iso('12:20', day), tz: LA }, place: HARBOR_INN } } });
   const list = await k.live.reminders();
   assert.deepEqual(list?.filter((r) => r.watch.startsWith('plan:taxi:')).map((r) => [r.watch, r.due, r.text, r.shown, r.start, r.what]), [
-    ['plan:taxi:coming-up', at('11:50', day), 'Coming up: Taxi to Harbor Inn at 12:20.', 'In 15 min: Taxi to Harbor Inn at 12:20.', at('12:20', day), 'Taxi to Harbor Inn at 12:20'],
+    ['plan:taxi:coming-up', at('11:50', day), 'Coming up: Taxi to Harbor Inn at 12:20.', 'Taxi to Harbor Inn at 12:20', at('12:20', day), 'Taxi to Harbor Inn at 12:20'],
   ]);
   k.live.dispose();
 });

@@ -560,7 +560,7 @@ export class Live {
 
   /** Cancels one of her watches (spec §7.2 watch.cancel). @param {string} scope @param {string} id @returns {Promise<string>} */
   async cancelWatch(scope, id) {
-    if (String(id).startsWith('plan:')) throw new Error(/* en */ `${id} is one of the plan's own reminders: it follows the plan. To move it, change the plan item's time, and its booking's too for a booked flight, train or ride. To stop it, remove the plan item; a booked one is still reminded of from its booking, which only removing the booking stops, so if they keep the booking, let it pass.`);
+    if (String(id).startsWith('plan:')) throw new Error(/* en */ `${id} is one of the plan's own reminders: it follows the plan. To move it, change the plan item's time, and its booking's too for a booked flight, train or ride (the booking alone where there is no item). To stop it, remove the plan item. Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking; removing the booking is all that stops that, so if the booking stays, tell them it will still come.`);
     return this.#run(async () => {
       const w = (this.#watches.get(scope) ?? []).find((x) => x.id === id);
       if (!w) throw new Error(/* en */ `There is no watch ${id} here. watch_list shows them.`);
@@ -630,8 +630,9 @@ export class Live {
             due = null;
           }
           const say = /** @type {import('./plan-watches.js').PlanSay} */ (w.say);
-          // In the item's zone, as the Plan says its time.
-          if (typeof due === 'number' && Number.isFinite(due)) out.push({ key: this.#keyOf(scope, w), scope, watch: w.id, due, when: dueWords(isoInZone(due, /** @type {any} */ (w.when).tz)), text: w.fallback, shown: plainReminder({ watch: w.id, text: w.fallback, plan: say }), says: saysOf(w), here, ...(event === 'coming-up' ? { start: forAt(w) ?? undefined, what: planItemWords(say) } : {}) });
+          // In the item's zone, as the Plan says its time. A coming-up with a place is a ride's, due a drive ahead: no minutes in its words.
+          const shown = event === 'coming-up' && /** @type {any} */ (w.when).place ? planItemWords(say) : plainReminder({ watch: w.id, text: w.fallback, plan: say });
+          if (typeof due === 'number' && Number.isFinite(due)) out.push({ key: this.#keyOf(scope, w), scope, watch: w.id, due, when: dueWords(isoInZone(due, /** @type {any} */ (w.when).tz)), text: w.fallback, shown, says: saysOf(w), here, ...(event === 'coming-up' ? { start: forAt(w) ?? undefined, what: planItemWords(say) } : {}) });
         }
       }
       return out.sort((a, b) => a.due - b.due);

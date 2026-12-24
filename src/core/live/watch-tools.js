@@ -43,7 +43,7 @@ export function watchTools(live) {
     },
     {
       name: 'watch_cancel', pluginId: core, group: 'Time',
-      description: "Cancel one of your watches by its id (watch_list shows them). The plan's own reminders follow the plan and its bookings: change the plan item instead, and a booked flight's or ride's booking with it.",
+      description: "Cancel one of your watches by its id (watch_list shows them). The plan's own reminders follow the plan and its bookings: change the plan item instead, and a booked flight's or ride's booking with it (the booking alone where there is no item).",
       input: { type: 'object', properties: { id: { type: 'string', minLength: 1 } }, required: ['id'] },
       run: async (/** @type {{ id: string }} */ i, /** @type {any} */ call) => live.cancelWatch(call.scope, String(i.id)),
     },

@@ -126,18 +126,19 @@ export function planWatches(items, bookings, { fallbackTz }) {
   let prev = null;
   /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
   let landed = null;
-  // A booking with no item only adds: items wait for and count from items alone (an old booking beside its rebooking silenced the new flight). A
-  // booked one waits for any ride that arrives before it departs.
-  /** @type {number[]} when the fixed carriers so far arrive */
+  // A booked ride waits only for booked ones that arrive before it departs (its own moved item silenced it, as a connection), as do items that are no
+  // flight (lunch at a booked train's end). A flight item waits for items alone (an old booking beside its rebooking silenced the new flight).
+  /** @type {number[]} when the booked carriers so far arrive */
   const arrivals = [];
-  // The legs on each booking, its flight items: one that several of them link (a trip out and back, with connections, on one confirmation) names
-  // none of them. An item's own known kind decides (kindOf), so a shuttle on a flight's booking is no leg.
+  // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
+  // out and back, with connections, on one confirmation) names none of them. An item's own known kind decides (kindOf).
   /** @type {Map<string, number>} */
   const onBooking = new Map();
   for (const x of written) {
     const ref = bookingRef(x.item.booking);
     const booking = ref ? bookings.get(ref) : null;
-    if (ref && kindOf(x.item, booking) === 'flight') onBooking.set(ref, (onBooking.get(ref) ?? 0) + 1);
+    const kind = kindOf(x.item, booking);
+    if (ref && (kindOf(null, booking) === 'flight' ? kind === 'flight' : CARRIERS.has(kind))) onBooking.set(ref, (onBooking.get(ref) ?? 0) + 1);
   }
   /** @type {Place[]} */
   const places = [];
@@ -190,10 +191,11 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // it arrives) is carried there: it gets neither leave nor running late.
     const by = flight ? x.at - AIRPORT_EARLY_MIN * MIN : x.at;
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
-    const follows = x.booked ? arrivals.filter((t) => t <= x.at) : [];
-    const waits = !x.booked ? landed : follows.length ? Math.max(...follows) : null;
+    const follows = [...(x.booked || landed === null ? [] : [landed]), ...(flight && !x.booked ? [] : arrivals.filter((t) => t <= x.at))];
+    const waits = follows.length ? Math.max(...follows) : null;
     const carried = carrier && waits !== null && by < waits;
-    upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
+    // What comes next names a booked ride only where no item links its booking (a moved item has the time now).
+    if (!x.booked || !written.some((w) => bookingRef(w.item.booking) === x.path)) upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
     // fallback: annai's English, for Shiori; say: the data the user's words are made from.
     /* en */
     if (place) {
@@ -246,7 +248,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
-    if (carrier && base.fixed) arrivals.push(base.end ?? base.at);
+    if (carrier && x.booked) arrivals.push(base.end ?? base.at);
     if (carrier && !x.booked) {
       prev = place && before && far(before, { place }) ? before : null;
       if (base.fixed) landed = Math.max(landed ?? -Infinity, base.end ?? base.at);
