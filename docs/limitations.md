@@ -2010,7 +2010,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### A Backup or Share during which two changes land fails with Try again
 - **Kind:** known limitation.
 - **What the traveller sees:** a Backup or Share during which two changes land (two pack downloads ending, or one ending and a file deleted for good or a trip removed, within one export) fails with "Something on this device changed while exporting, so nothing was exported. Try again."; automatic backups try again by themselves after 15 minutes, without lengthening their wait.
-- **Why:** an export reads a trip one moment at a time and starts again once when a change frees what it listed; one fresh start covers one change, and an unbounded retry could hang an export behind a fault.
+- **Why:** an export lists everything at one moment, then reads each file, and starts again once when a change anywhere on the phone frees what it listed; one fresh start covers one change, and an unbounded retry could hang an export behind a fault. The time for two changes to land is the whole export (measured 2026-12-24 on a server, about 3 s for 600 MB of files; a phone not measured), where it was one trip's reading before the one listing.
 - **Revisit when:** a traveller meets it.
 - **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended.
 
