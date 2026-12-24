@@ -2,6 +2,9 @@ import { CHAT_ROLES, readConfig, newProvider, newModel, saveProvider, saveModel,
 import { ROLE_KINDS } from './provider-desc.js';
 import { pricesAt } from './cost.js';
 import { t } from '../l10n.js';
+import { readAppSettings } from '../settings.js';
+import { readingOrder } from '../languages.js';
+import { browserVoiceFor } from '../voice/where.js';
 
 /**
  * Providers made from provider plugins' descriptions (spec §9.8): its values are the template layer of
@@ -323,18 +326,33 @@ function refuseHeld(cfg, providerId, abilityId, providerModelId) {
   }
 }
 
+/** The language a voice's name says, as makers write it: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja. */
+const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_))|(?<=-)[a-z]{2}$/;
+
 /**
- * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer. It takes the first free name (named),
- * in takingNames (config.js); refused by refuseHeld.
- * @param {{ ws: Workspace }} c @param {string} providerId @param {string} abilityId
+ * A listed voice model's tunables, its voice the first of its `voices` (the best to start with first) in a language of the traveller's (readingOrder: hers, theirs,
+ * English), by the rule the phone's own voices are chosen by; the list's own `voice` where no name says one of them.
+ * @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables
+ */
+async function inTheirLanguage({ ws, locale }, tunables) {
+  const voices = [].concat(tunables.voices ?? []).map((v) => ({ id: String(v), name: '', lang: VOICE_LANG.exec(v)?.[0] ?? '', local: true, default: false }));
+  const voice = readingOrder(await readAppSettings(ws), locale).map((l) => browserVoiceFor(voices, { lang: l.locale })).find(Boolean);
+  return voice ? { ...tunables, voice: voice.id } : tunables;
+}
+
+/**
+ * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer, a voice's in the traveller's language (inTheirLanguage).
+ * It takes the first free name (named), in takingNames (config.js); refused by refuseHeld.
+ * @param {{ ws: Workspace, locale?: string }} c @param {string} providerId @param {string} abilityId
  * @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
  */
-export async function addListedModel({ ws }, providerId, abilityId, listed) {
+export async function addListedModel({ ws, locale }, providerId, abilityId, listed) {
+  const tunables = listed.tunables && { tunables: await inTheirLanguage({ ws, locale }, listed.tunables) };
   return takingNames(ws, async () => {
     const cfg = await readConfig(ws);
     const start = startFor(cfg, providerId, abilityId);
     refuseHeld(cfg, providerId, abilityId, listed.providerId);
-    const rec = named(newModel(providerId, abilityId, { template: { id: `list/${listed.providerId}`, version: '', values: { ...start, ...listed } } }), names(cfg));
+    const rec = named(newModel(providerId, abilityId, { template: { id: `list/${listed.providerId}`, version: '', values: { ...start, ...listed, ...tunables } } }), names(cfg));
     await saveModel(ws, rec);
     return rec.id;
   });

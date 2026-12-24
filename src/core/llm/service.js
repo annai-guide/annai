@@ -29,18 +29,18 @@ import { thrownWords } from '../errors.js';
  * with fallback, traced.
  * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, plugins: import('../plugins.js').PluginHost,
  *   fetch?: (url: string, init?: RequestInit) => Promise<Response>, base?: string, ready?: Promise<unknown>, pluginsCanLoad?: () => Promise<unknown>,
- *   probe?: (url: string) => Promise<boolean>, openSocket?: (url: string, protocols: string[]) => any, whyNoPlugins?: () => string | undefined, uploads?: Uploads }} c
+ *   probe?: (url: string) => Promise<boolean>, openSocket?: (url: string, protocols: string[]) => any, whyNoPlugins?: () => string | undefined, uploads?: Uploads, locale?: string }} c
  *   ready: settles once the installed plugins have started; pluginsCanLoad: settles when a plugin's files can be loaded
  *   (in browsers, once a service worker controls the page), else throws why; whyNoPlugins: why plugins can't load on this
  *   page, if they can't, said for a missing protocol (spec §5.3); probe: whether a server answers at an address at all, asked
  *   in no-cors mode, which a browser lets through to any server, to tell "blocks web apps" from "down" (spec §9.8);
  *   openSocket: makes a live session's WebSocket (tests); uploads: the photo uploads' record (tests hand in theirs, to ask it what is off; it answers
- *   for this service's providers going)
+ *   for this service's providers going); locale: the phone's language, for a listed voice's start where the user chose no languages
  */
 export function createLlm({
   store, ws, plugins, fetch: get = (url, init) => fetch(url, init), base = '', ready = Promise.resolve(), pluginsCanLoad = () => Promise.resolve(),
   probe = (/** @type {string} */ url) => get(url, { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false), openSocket, whyNoPlugins = () => undefined,
-  uploads = new Uploads(ws),
+  uploads = new Uploads(ws), locale,
 }) {
   const bench = new Bench();
   /** Tunables a live model had to open with instead (decision 11: v1beta without proactive audio), until annai restarts. @type {Map<string, Record<string, any>>} */
@@ -354,7 +354,7 @@ export function createLlm({
      * takingNames (config.js) orders their names with a sync's: both take the first free name, and both are refused when the ability has that id (refuseHeld).
      * @param {string} providerId @param {string} abilityId @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
      */
-    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws }, providerId, abilityId, listed),
+    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale }, providerId, abilityId, listed),
     /**
      * A voice needs one its server knows, which only its list says (the probe of 2026-11-20: HeyGen, Google, xAI, Mistral and Kokoro answered
      * 400 to a request with no voice; Fish Audio and ByteDance take none): the list's entry for this id (case ignored), read for up to
@@ -372,7 +372,7 @@ export function createLlm({
       const found = listed.find((m) => m.providerId.toLowerCase() === wanted);
       if (!found || !(await sameConnection())) return addModelById({ ws }, providerId, abilityId, providerModelId);
       const { name: _, loaded: __, ...start } = found; // named by its id; loaded is said on a list, never kept
-      return addListedModel({ ws }, providerId, abilityId, start);
+      return addListedModel({ ws, locale }, providerId, abilityId, start);
     },
     /**
      * Add's tap on a provider with code: its plugin, with what it requires; then null when the plugin has its own

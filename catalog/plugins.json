@@ -507,7 +507,7 @@
     {
       "id": "provider-openrouter",
       "name": "OpenRouter",
-      "version": "2.6.1",
+      "version": "2.6.2",
       "description": "One key for many models, free ones among them, with transcription and voices too. Sign in with OpenRouter, or give a key.",
       "category": "providers",
       "keywords": [],
@@ -519,7 +519,7 @@
       "free": true,
       "local": false,
       "code": true,
-      "size": 32511,
+      "size": 32533,
       "requires": [
         {
           "id": "chat-completions",
@@ -533,7 +533,7 @@
       "featured": "Sign in with OpenRouter is the quickest way, and it starts you on free models.",
       "provides": {},
       "files": {
-        "annai-plugin.json": "7202f7700efb500c6e498529b88ac45772b18065b70e7fcb7b2eba596410c518",
+        "annai-plugin.json": "4f0bd90925a2a546da716a2db779126410abe054cc89f84d8f8e0a8112a4f8e6",
         "index.js": "46007b34a1c7e5274f2f71eca123daac6b38733ecd4e84f3ec5dfdca95e8469b"
       }
     },
@@ -735,7 +735,7 @@
     {
       "id": "speech-openai",
       "name": "OpenAI-compatible speech",
-      "version": "0.7.3",
+      "version": "0.7.4",
       "description": "Transcription and voices through the OpenAI audio API: OpenAI, OpenRouter, Groq and local servers such as Speaches, whisper.cpp and Kokoro.",
       "category": "developer",
       "keywords": [],
@@ -743,7 +743,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 17786,
+      "size": 17864,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -752,8 +752,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "09eedccb4468b4dba9097c2aec3ae0b3683900ef47c7f4e377ccdf08d7afa83c",
-        "index.js": "43c424a20f867913e13c218873670c213faa3b112cf3afd5783b9bfd67321c3f"
+        "annai-plugin.json": "f4f207303482cb0504a1f61591dc894f9ac2e41dfa4a900a965140403031b661",
+        "index.js": "f4494018c78ec69b11aab6cea8e42e786292520709dee8941b3e33e51d8d8b46"
       }
     },
     {

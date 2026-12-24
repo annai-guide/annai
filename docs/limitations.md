@@ -1945,12 +1945,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** not measured: the editions design's counts at Tokyo Station took 82.5 s for 1 km, and its 5 km batches timed out at 65 and 72 s (2026-11-20); a town (Takayama, 5 km) answered in 53.5 s. The query is as it was before the pack's caps went.
 - **Revisit when:** the next build on the pack: run the pack's own query at a city centre and a built-up corridor, then a smaller radius or a split by kind, from the measurement.
 
-### Microsoft's MAI voices start with a Czech voice
-- **Kind:** deferred.
-- **What the traveller sees:** a Microsoft MAI voice added from OpenRouter's list (or by id) starts with the list's first voice, a Czech one (`cs-CZ-Grant`), for sentences in the traveller's own languages; setting its Voice fixes it.
-- **Why:** the list's rule takes the first warm or neutral voice, else the first, and MAI's voices are named by locale, none of them warm or neutral by name. Found by voice-id-next's final review (2026-11-20).
-- **Revisit when:** the next build on OpenRouter's voices: a voice named by a locale picked by the traveller's first language.
-
 ### A refused voice sample is asked again in other formats, the same request for a voice that only sends uncompressed audio
 - **Kind:** deferred.
 - **What the traveller sees:** nothing on screen; a refused sample or sentence of a HeyGen or Gemini voice through OpenRouter makes three identical requests (the format retry asks MP3 then WAV, and both are asked as uncompressed audio for these voices) before the next voice speaks.

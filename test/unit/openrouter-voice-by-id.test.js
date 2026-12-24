@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readConfig, modelOf, providerOf, removeModel, newModel, saveModel, saveProvider } from '../../src/core/llm/config.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { REQUEST_MS } from '../../src/core/llm/uploads.js';
 import { speechProblem } from '../../src/ui/speech-check.js';
 import { hostKit } from './package-kit.js';
@@ -64,10 +65,10 @@ function openRouter({ list = 'up' } = {}) {
   return { fetch, said, lists };
 }
 
-/** OpenRouter added with the stand-in's key, and its models as they are now. @param {ReturnType<typeof openRouter>} or */
-async function added(or) {
+/** OpenRouter added with the stand-in's key, and its models as they are now. @param {ReturnType<typeof openRouter>} or @param {string} [locale] the phone's language */
+async function added(or, locale) {
   const k = await hostKit();
-  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: or.fetch });
+  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: or.fetch, locale });
   const id = await llm.addProvider('provider-openrouter', { key: KEY });
   const model = async (/** @type {string} */ modelId) => modelOf((await readConfig(k.ws)).models[modelId]);
   /** The model whose provider model id this is, of the ones OpenRouter's description gave. @param {string} pid */
@@ -117,7 +118,7 @@ test("Online, a voice added by id starts with the voice OpenRouter's list gives 
     const m = await model(made);
     assert.equal(m.providerId, providerId, typed);
     assert.equal(m.name, providerId, 'named by its id, as any model added by id');
-    assert.deepEqual(m.tunables, { voice, voices, styled: false }, `${typed}: its voices for the Voice field, its voice, and no style: its vendor takes none`);
+    assert.deepEqual(m.tunables, { voice, voices: [...new Set([...voices.filter((v) => /neutral|af_heart/.test(v)), ...voices])], styled: false }, `${typed}: its voices for the Voice field, the warm and neutral ones first, its voice, and no style: its vendor takes none`);
     const clip = (await sample(o, made)).clip;
     // The clip's type is what the maker sent: asserted where the probes recorded it (HeyGen's raw PCM, which annai makes a WAV; Grok's MP3).
     if (recordedType(providerId)) assert.equal(clip?.mediaType, format === 'pcm' ? 'audio/wav' : 'audio/mpeg', typed);
@@ -139,6 +140,36 @@ test("Online, a voice added by id starts with the voice OpenRouter's list gives 
   assert.equal(or.lists.length, cases.length + 1);
   // The id is the list's, whatever case was typed: Kokoro again, typed in another case, is the model just added, refused as already added.
   await assert.rejects(llm.addModelById(id, 'voice', 'HexGrad/Kokoro-82M'), { held: true });
+});
+
+test("A listed voice starts with the first in a language of the traveller's (Shiori's fixed one, theirs in order, English), a neutral one before a sad one, wherever the list's names say theirs: Microsoft's, Deepgram's, Mistral's; added from the list or by id", async () => {
+  const mai = 'microsoft/mai-voice-2.1';
+  const mai2 = 'microsoft/mai-voice-2'; // en-US, es-MX, fr-FR and de-DE only
+  const [aura, voxtral] = ['deepgram/aura-2', 'mistralai/voxtral-mini-tts-3-0'];
+  /** @type {[string, Record<string, any> | null, Record<string, string>][]} the phone's language, the Languages setting, each model's voice */
+  const cases = [
+    ['en-US', null, { [mai]: 'en-US-Ethan:MAI-Voice-2.1', [aura]: 'aura-2-thalia-en', [voxtral]: 'en_paul_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    ['en-GB', null, { [mai]: 'en-GB-Emily:MAI-Voice-2.1' }],
+    ['fr-CA', null, { [mai2]: 'fr-FR-Soleil:MAI-Voice-2', [aura]: 'aura-2-agathe-fr', [voxtral]: 'fr_marie_neutral', 'x-ai/grok-voice-tts-1.0': 'eve' }],
+    ['cs-CZ', null, { [mai]: 'cs-CZ-Grant:MAI-Voice-2.1' }],
+    ['zh-TW', null, { [mai]: 'zh-CN-Bo:MAI-Voice-2.1' }],
+    // Their list wins over the phone's; a language no voice has gives the next listed, then English.
+    ['en-US', { spoken: ['ja', 'es'] }, { [aura]: 'aura-2-ama-ja', [mai2]: 'es-MX-Valeria:MAI-Voice-2' }],
+    ['ja-JP', { spoken: ['yue'] }, { [mai]: 'en-US-Ethan:MAI-Voice-2.1' }],
+    ['en-US', { spoken: ['en'], answer: 'de' }, { [mai2]: 'de-DE-Klaus:MAI-Voice-2' }],
+  ];
+  for (const [locale, languages, voices] of cases) {
+    const o = await added(openRouter(), locale);
+    if (languages) await updateAppSettings(o.k.ws, { languages });
+    const list = await o.llm.listModels(o.id, 'voice');
+    for (const [pid, voice] of Object.entries(voices)) {
+      const byId = await o.byId(pid);
+      assert.equal((await o.model(byId)).tunables?.voice, voice, `${pid}, by id: ${locale} ${JSON.stringify(languages)}`);
+      await removeModel(o.k.ws, byId);
+      const listed = await o.llm.addListedModel(o.id, 'voice', /** @type {any} */ (list.find((m) => m.providerId === pid)));
+      assert.equal((await o.model(listed)).tunables?.voice, voice, `${pid}, from the list: ${locale} ${JSON.stringify(languages)}`);
+    }
+  }
 });
 
 test("With no list to read (offline, refused, or no answer in REQUEST_MS), a voice is added by id as before: Women KatKat, which each maker refuses, and the refused sample says what to change, its words as each maker's answer gives them", async (t) => {
