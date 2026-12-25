@@ -45,7 +45,7 @@ test('a server added with a bearer token: its tools registered as mcp_<server>_<
     assert.equal(await k.call('mcp_trail_echo', { text: 'tide' }), 'tide');
     const who = await k.call('mcp_trail_whoami', {});
     assert.doesNotMatch(JSON.stringify(who), new RegExp(TOKEN));
-    await assert.rejects(k.call('mcp_trail_fail', {}), (/** @type {any} */ e) => e.constructor === Error && /failed on purpose/.test(e.message));
+    await assert.rejects(k.call('mcp_trail_fail', {}), (/** @type {any} */ e) => e.constructor === Error && /failed on purpose/.test(e.message) && !/Refresh tools/.test(e.message));
     const img = await k.call('mcp_trail_map', {});
     assert.equal(img.images[0].mediaType, 'image/png');
     const web = (await k.store.tx(['events'], 'readonly', (t) => t.listEvents(k.trip, { types: ['net.request'] })));
@@ -315,7 +315,7 @@ test('a tool\'s input schema goes to the model up to a size, and one over it as 
   }
 });
 
-for (const noTool of /** @type {const} */ (['error', 'result'])) {
+for (const noTool of /** @type {const} */ (['error', 'result', 'bare', 'dotted'])) {
   test(`a tool its server no longer has (said as the protocol's ${noTool}): Shiori reads to have Refresh tools tapped, and the server's new list is taken then, not before`, async () => {
     const tools = [{ name: 'tides', description: 'Tide times.' }];
     const s = await startMcpServer({ tools, noTool });
@@ -327,8 +327,8 @@ for (const noTool of /** @type {const} */ (['error', 'result'])) {
       assert.equal(await k.call('mcp_trail_tides', {}), 'tides');
       tools.splice(0, 1, { name: 'sea', description: 'The sea.' }, { name: 'sky', description: 'The sky.' });
       const asked = lists();
-      await assert.rejects(k.call('mcp_trail_tides', {}), (/** @type {any} */ e) => /tides/.test(e.message)
-        && e.message.endsWith(' If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers.'));
+      await assert.rejects(k.call('mcp_trail_tides', {}), (/** @type {any} */ e) => (noTool === 'bare' || /tides/.test(e.message))
+        && /[a-z]\. If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers\.$/.test(e.message));
       await new Promise((done) => { setTimeout(done, 100); }); // a list asked for by itself would have come by now: the server is on this machine
       assert.deepEqual([lists(), names()], [asked, ['mcp_trail_tides']]);
       assert.deepEqual(await k.servers.refresh('trail'), { tools: 2 });

@@ -139,11 +139,12 @@ const describe = (said, server) => {
 };
 
 /**
- * A server's words for a failed call, with what to do when it no longer has the tool ("Unknown tool: x", or "Tool x not found", as the JavaScript SDK says it). annai takes a changed
- * list only when the user asks for it: they added the server for the tools it had. @param {string} said
+ * A server's words for a failed call, with what to do when it no longer has the tool ("Unknown tool: x"; "Tool x not found", as the JavaScript SDK says it; "tool not found",
+ * as the Rust SDK does), a full stop between the two where the server's words have none. annai takes a changed list only when the user asks for it: they added the server for the
+ * tools it had. @param {string} said
  */
-const failed = (said) => (/unknown tool|tool \S+ not found/i.test(said)
-  ? /* en */ `${said} If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers.` : said);
+const failed = (said) => (/unknown tool|tool (\S+ )?not found/i.test(said)
+  ? /* en */ `${said.replace(/(?<![.!?。！？])$/u, '.')} If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers.` : said);
 
 /** @param {any} annai */
 export async function activate(annai) {
