@@ -1,5 +1,5 @@
 import { LiveInput } from '../realtime/input.js';
-import { escapeTags, wrapNote, theirs, koeLine, sentWords } from '../agent/blocks.js';
+import { escapeTags, quote, wrapNote, theirs, koeLine, sentWords } from '../agent/blocks.js';
 import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
@@ -1063,7 +1063,7 @@ export class LiveKoe {
     const s = this.#sounding;
     if (!lines.length || this.state !== 'open' || this.#hers(false, s?.cut ? s : null) || this.#input?.active || this.#due
       || (this.#urgent && !this.#urgent.spoke) || this.#hearFirst) return false;
-    const text = lines.map((l) => `[annai] ${escapeTags(JSON.stringify(String(l)))}`); // as wake() wraps a line
+    const text = lines.map((l) => `[annai] ${escapeTags(quote(String(l)))}`); // as wake() wraps a line
     this.#text(text.join('\n'), undefined, false, text);
     const due = /** @type {{ fyi?: boolean } | null} */ (this.#due); // #text's wait (the gate's narrowing of #due doesn't see it)
     if (due) due.fyi = true;
@@ -1159,7 +1159,7 @@ export class LiveKoe {
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */
   wake(w) {
     // The words as the loop gives a model (told): a held wake's "annai already showed its reminder" note too, or she says it a second time.
-    const text = `[annai] ${escapeTags(JSON.stringify(String(told(w) ?? '')))}`;
+    const text = `[annai] ${escapeTags(quote(String(told(w) ?? '')))}`;
     // Its conversation goes with it, for a close that hands it on (Halves.remind's names none: the open one's).
     const given = { ...w, line: text, scope: w.scope ?? this.c.koe.target ?? ME };
     // An urgent watch fired (drive-test design §7): said now, as an urgent note is; out of view, it waits as any wake does.

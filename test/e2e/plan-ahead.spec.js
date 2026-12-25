@@ -631,13 +631,15 @@ const SPOT = { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, star
 const SAT = 'Please prepare Sat, Apr 3 for us.';
 /** What Saturday still lacks once the spot made it a prepared day: lunch lacks both (the user's U312). */
 const SAT_MISSING = 'Still missing: what Shiori says at Lunch at Cliffside Diner; other places for Lunch at Cliffside Diner.';
-/** The line again then, with what is still missing. */
-const SAT_GAPS = `${SAT} ${SAT_MISSING}`;
+/** The line again then, with what is still missing: the plan's names in it quoted, as they are no words of the traveller's. */
+const SAT_GAPS = `${SAT} Still missing: what Shiori says at "Lunch at Cliffside Diner"; other places for "Lunch at Cliffside Diner".`;
 /** Prepare this day's line on a day it hasn't prepared, or has with nothing missing ahead; on a part-prepared day, what is missing comes first, then KEEP. */
 const PREPARE_LINE = "Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.";
 const KEEP = 'Keep annai on screen until Shiori is done.';
 /** How many times a request holds a text. @param {any} body @param {string} text */
-const times = (body, text) => JSON.stringify(body?.messages ?? []).split(text).length - 1;
+const times = (body, text) => JSON.stringify(body?.messages ?? []).split(inJson(text)).length - 1;
+/** A text as it stands inside a request's JSON. @param {string} text */
+const inJson = (text) => JSON.stringify(text).slice(1, -1);
 
 test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with its line, never a past day, an empty one, No time yet or Not on a day; a tap sends the traveller's own line into the trip and shows the conversation; the dock's Stop keeps the spot she wrote, with its Undo; the button again goes on, with both lines and the spot in her request; the Itinerary then numbers the day and shows the pieces", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
@@ -747,7 +749,8 @@ const GAPS = {
   '/plan/stars.json': { id: 'stars', title: 'Stargazing at the lookout', fixed: false, start: at('22:00', '2027-04-03'), end: at('00:30', '2027-04-04'), place: LOOKOUT },
   '/plan/dune.json': { id: 'dune', title: 'Lunch at Dune Café', kind: 'meal', fixed: false, start: at('12:00', '2027-04-04'), end: at('13:00', '2027-04-04'), place: DUNE },
 };
-/** What Saturday lacks at first, as the button's line and its tap say it. */
+/** What Saturday lacks at first, as the tap sends it (the plan's names quoted), and as the button's line says it. */
+const SAT_ASKS = 'Still missing: what Shiori says at "Harbor festival", "Test Lighthouse", "Dinner at Harbor Grill", and "Stargazing at the lookout"; other places for "Lunch at Cliffside Diner" and "Stargazing at the lookout".';
 const SAT_LACKS = 'Still missing: what Shiori says at Harbor festival, Test Lighthouse, Dinner at Harbor Grill, and Stargazing at the lookout; other places for Lunch at Cliffside Diner and Stargazing at the lookout.';
 /** Her result for the piece she writes on the stargazing in her turn: it still has no other places. */
 const STARS_PATCHED = 'Patched /trip/plan/stars.json. It still has no other places: patch them in before your closing, or name it in your closing, and why.';
@@ -814,10 +817,10 @@ test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or 
     await tap('Fri, Apr 2', 1);
     await tap('Sat, Apr 3', 2);
     await tap('Sun, Apr 4', 3);
-    const lines = ['Please prepare Fri, Apr 2 for us.', `Please prepare Sat, Apr 3 for us. ${SAT_LACKS}`, 'Please prepare Sun, Apr 4 for us.'];
+    const lines = ['Please prepare Fri, Apr 2 for us.', `Please prepare Sat, Apr 3 for us. ${SAT_ASKS}`, 'Please prepare Sun, Apr 4 for us.'];
     expect(await userLines(page, trip)).toEqual(lines);
     // Each reached her as the traveller's own line, the last message of its request.
-    expect(server.bodies('/b/v1/messages').map((/** @type {any} */ b) => lines.findIndex((l) => JSON.stringify(b.messages.at(-1)).includes(l)))).toEqual([0, 1, 2]);
+    expect(server.bodies('/b/v1/messages').map((/** @type {any} */ b) => lines.findIndex((l) => JSON.stringify(b.messages.at(-1)).includes(inJson(l))))).toEqual([0, 1, 2]);
     expect(JSON.stringify(server.bodies('/b/v1/messages')[2].messages)).toContain(STARS_PATCHED);
     // The Itinerary and the button's line agree with her result: the stargazing lacks only its other places.
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
@@ -1176,7 +1179,8 @@ test("Prepare this day while the Itinerary's trip is still opening and the trave
 // piece and no other places and a walk with other places and no piece, both ahead (Prepare this day's gaps, the user's U312).
 const WORDS_GAPS = {
   '/plan/tea.json': { id: 'tea', title: 'Tea at Test Tea House', kind: 'meal', fixed: false, start: at('16:00'), place: { name: 'Test Tea House', ...south(25_000) }, piece: PIECES.diner },
-  '/plan/cove.json': { id: 'cove', title: 'Test Cove walk', fixed: false, start: at('17:00'), end: at('17:30'), place: { name: 'Test Cove', ...south(35_000) }, alternatives: [{ title: 'Test Dunes walk', place: { name: 'Test Dunes', ...south(36_000) } }] },
+  // Its name has a sentence's end inside: the line sent has it whole.
+  '/plan/cove.json': { id: 'cove', title: 'Test Cove walk. Low tide', fixed: false, start: at('17:00'), end: at('17:30'), place: { name: 'Test Cove', ...south(35_000) }, alternatives: [{ title: 'Test Dunes walk', place: { name: 'Test Dunes', ...south(36_000) } }] },
 };
 for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
   test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation; Prepare this day, its line, and the traveller's line it sends, in their language when they speak it (part 4), with what is still missing marked, said first in the button's line and named in the line it sends, both kinds in one sentence or each alone (U312)`, async ({ page }) => {
@@ -1219,19 +1223,22 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     // space between sentences in Japanese and Chinese).
     await expect(day.locator('.plan-row', { hasText: 'Test Tea House' }).locator('.gap')).toHaveText([w('No other places')]);
     await expect(day.locator('.plan-row', { hasText: 'Test Cove walk' }).locator('.gap')).toHaveText([w('Nothing to say here yet')]);
-    const both = w('Still missing: what Shiori says at {0}; other places for {1}.').replace('{0}', 'Test Cove walk').replace('{1}', 'Tea at Test Tea House');
+    const gaps = w('Still missing: what Shiori says at {0}; other places for {1}.');
+    const both = gaps.replace('{0}', 'Test Cove walk. Low tide').replace('{1}', 'Tea at Test Tea House');
+    // In the line a tap sends, the plan's names are quoted.
+    const asked = gaps.replace('{0}', '"Test Cove walk. Low tide"').replace('{1}', '"Tea at Test Tea House"');
     const line = day.locator('.prepare-day .sub');
     await expect(line).toHaveText(`${both}${w('Keep annai on screen until Shiori is done.')}`);
     const label = String(await page.getByRole('tab', { selected: true }).textContent());
     await day.getByRole('button', { name: w('Prepare this day') }).click();
-    const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${both}`;
+    const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${asked}`;
     await expect(page.locator('.convo .you p')).toHaveText([sent]);
     await expect.poll(() => userLines(page, trip)).toEqual([sent]);
     // One kind alone, in three writes: the walk's piece written (the tea still lacks other places); the tea's other places written and the walk's piece
     // taken off (the walk lacks its piece); the walk's piece written again, so nothing is missing and the line is the day's.
     for (const [patch, said] of /** @type {[Record<string, any>, string][]} */ ([
       [{ '/plan/cove.json': { piece: PIECES.kestrel } }, `${w('Still missing: other places for {0}.').replace('{0}', 'Tea at Test Tea House')}${w('Keep annai on screen until Shiori is done.')}`],
-      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk')}${w('Keep annai on screen until Shiori is done.')}`],
+      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk. Low tide')}${w('Keep annai on screen until Shiori is done.')}`],
       [{ '/plan/cove.json': { piece: PIECES.kestrel } }, w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.")],
     ])) {
       await writeRecords(page, trip, { patch });
