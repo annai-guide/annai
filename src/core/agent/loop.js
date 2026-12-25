@@ -1734,7 +1734,7 @@ export class Agent {
   }
 
   /**
-   * The sign's Stop (spec §6.7): her voice (annai's own too), her turn or one still gathering, and her microphone; it opens nothing. A tap's microphone
+   * The sign's Stop (spec §6.7): her voice (annai's own too), her turn or one still gathering, and her microphone, what is being said into it let go; it opens nothing. A tap's microphone
    * (one still opening too) closes, and her turn ends with it, whatever it is doing, her question to the user (`ask`, or annai's own card) and her `wait` among
    * it: the Stop is for her, and the card that stands is the silent one of a reminder she owed, not her question (the user's pick, 2026-11-30: "it stops her
    * without opening the microphone, so the card stands and your music plays on"). With nothing running it only lets go of what sounds or listens.
@@ -1742,6 +1742,7 @@ export class Agent {
   stop() {
     this.#stops++;
     this.#tapping = null; // a tap's microphone still opening closes as it opens (#tapListen)
+    if (this.#speaking && this.#ear) this.#ear.scope = ''; // what they were saying is let go (#route), as an open lets it go
     if (this.voice?.speaker.speaking) {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();

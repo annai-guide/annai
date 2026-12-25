@@ -733,6 +733,37 @@ for (const phase of ['being said', 'her own listening for the answer', 'waiting 
   });
 }
 
+// What they are saying as they press the Stop is let go, as with Live and phone dictation: only a line said whole before it is hers (below, "A line said in the window after she spoke …").
+for (const how of ['asleep before their tap', 'at work as they tapped']) {
+  test(`the Stop while they speak, she ${how}: what they were saying goes nowhere, and she says nothing`, async (t) => {
+    useClock(t);
+    let go = () => {};
+    const door = new Promise((r) => { go = () => r(undefined); });
+    const k = await agentKit([[say('Nothing.'), say('You said something.')]], { voice: { speechIn: ['m-hear'], hears: ['well maybe we'] }, hold: () => door });
+    if (how === 'at work as they tapped') {
+      k.agent.send('Where should we eat?');
+      await until(() => k.requests.length === 1);
+    }
+    const before = k.requests.length;
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    const line = await clip('where-eat');
+    k.platform.mic.feed(cat(quiet(0.3), line.subarray(0, Math.round(line.length * 0.6))), 16_000);
+    assert.equal(k.agent.state.name, 'hearing');
+    k.agent.stop();
+    go();
+    await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual([k.requests.length - before, k.transcribed, plays(k), (await k.events(['heard'])).length], [0, [], [], 0]);
+    assert.deepEqual([k.agent.state.name, k.platform.mic.isOpen()], ['sleeping', false]);
+    k.agent.tap(); // and the next tap is as any
+    await until(() => k.agent.state.name === 'listening');
+    await hear(k, 'where-eat');
+    await idleAtOnce(k);
+    assert.equal((await k.events(['heard'])).length, 1);
+  });
+}
+
 // The Stop puts the dock to sleep at once (Agent.stop); the turn it stopped winds down after that (its next request prepared, its last writes), and nothing of that sets Thinking…
 // and the sign's Stop again: the loop checks the Stop before it says Thinking… and before it asks her model, and a tap in the wind-down shows no work of the stopped turn.
 test('the Stop between her steps (her next request being prepared): the dock stays sleeping, no Thinking… and no new request after it', async (t) => {
