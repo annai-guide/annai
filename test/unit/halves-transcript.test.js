@@ -504,6 +504,8 @@ test("Koe's note about a line they said is owed from its own place, and one with
       if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
       await record(store, SCOPE, end === 'reply' ? { type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'kokoro', handover: null } } : { type: 'error', actor: 'system', data: { kind: 'silent', wake: 'w1', half: 'kokoro', message: 'x', to } });
       assert.equal((await Transcript.load(store, SCOPE, { half: 'kokoro' })).unanswered, owed, `${what}, ${end}`);
+      const [a, b] = await Promise.all(/** @type {const} */ (['koe', 'kokoro']).map(async (half) => (await Transcript.load(store, SCOPE, { half, nonce: NONCE })).passedAt));
+      assert.equal(a, b, `${what}, ${end}: the page asks Koe's reading which note passes a line on, a reload goes by Kokoro's`);
     }
   }
 });
