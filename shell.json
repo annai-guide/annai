@@ -1,5 +1,5 @@
 {
-  "build": "664d0f138c21",
+  "build": "32ef4c7d17d5",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -92,7 +92,7 @@
     "/src/core/llm/partial-json.js": "05dab759f366",
     "/src/core/llm/reasoning.js": "944a3f6e351d",
     "/src/core/llm/retry.js": "11d33952ff69",
-    "/src/core/llm/service.js": "e23e9f65f059",
+    "/src/core/llm/service.js": "18ec72b5d65c",
     "/src/core/llm/speech.js": "15b0f0e88dbb",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "117bdbafca80",
