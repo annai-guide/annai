@@ -446,7 +446,7 @@ export function gap(model, request, provider) {
 
 /** The request again, telling the next model what the cut-off reply had said. @param {Request} request @param {string} said @returns {Request} */
 export function continueAfter(request, said) {
-  const note = /* en */ `[annai: your reply was cut off by a connection problem. You had already said: "${said}✂". Continue exactly where it stops, without repeating any of it.]`;
+  const note = /* en */ `[annai: your reply was cut off by a connection problem. You had already said: "${oneLine(said)}✂". Continue exactly where it stops, without repeating any of it.]`;
   return { ...request, messages: [...request.messages, { role: 'user', parts: [{ type: 'text', text: note }] }] };
 }
 

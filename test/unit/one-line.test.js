@@ -12,7 +12,7 @@ import { nowBlock } from '../../src/core/agent/context.js';
 import { instruction, renderForSummary } from '../../src/core/agent/compaction.js';
 import { quote } from '../../src/core/agent/blocks.js';
 import { compactView } from '../../src/core/koe/context.js';
-import { photosAsWords } from '../../src/core/llm/fallback.js';
+import { photosAsWords, continueAfter } from '../../src/core/llm/fallback.js';
 import { resolveSpeech, HeardMemory } from '../../src/core/voice/resolve.js';
 import { parseIcs, planItems } from '../../src/core/ics.js';
 import { oneLine, tsv } from '../../src/core/tsv.js';
@@ -106,6 +106,12 @@ test('a photo told in words by another model, now and later in the conversation,
   for (const messages of [first, second]) assert.match(JSON.stringify(messages), /A sign:\\\\nOPEN 9-5\\\\nClosed on Mondays/, 'its words are all there');
   const [pdf] = photosAsWords({ messages: [{ role: 'user', parts: [{ type: 'document', mediaType: 'application/pdf', data: '', hash: 'h', path: '/trip/files/ferry.pdf' }] }] }, { readings: () => ({ text: 'What it says: Ferry\n08:10', images: [] }) }).messages[0].parts;
   assert.equal(/** @type {any} */ (pdf).text, '[a PDF: "/trip/files/ferry.pdf"] What it says: Ferry\\n08:10');
+});
+
+test('the note that carries a cut-off reply on holds what had been said on one line', () => {
+  const { messages } = continueAfter({ messages: [{ role: 'user', parts: [{ type: 'text', text: 'When is the last ferry?' }] }] }, 'The page says:\nLast boat at nine.');
+  assert.deepEqual(plainLines(messages), ['When is the last ferry?']);
+  assert.match(String(/** @type {any} */ (messages.at(-1)).parts[0].text), /You had already said: "The page says:\\nLast boat at nine\.✂"/);
 });
 
 test('heard words are one line, written down before or just now', async () => {
