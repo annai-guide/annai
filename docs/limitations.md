@@ -1154,12 +1154,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 
-### After a tap, the next note waits 4 to 8 seconds, not about 2
+### After a tap in the quiet after "Let me check.", the next note waits until her unheard answer is over
 - **Kind:** known limitation.
-- **What the user sees:** in live voice, the user taps her while she speaks (which cuts her voice), and Kokoro's next note comes 0.5 seconds later. It is said 4 to 8 seconds after the tap, not at the 2 seconds the hold is meant to give (23 of 23 such runs, real Gemini, 2026-11-12). If the user speaks first, it comes 1.5 to 3.4 seconds after they finish, after her answer to them. Nothing is lost: all 23 were said once.
-- **Why:** the provider keeps making the reply the tap cut, with no one hearing it, for about 7 seconds (median 7.2 s), and annai holds the note until that reply ends, so that one input is in flight at a time. Ending it at the tap means closing the live session and opening a new one at every tap.
+- **What the user sees:** in live voice, the user asks something Koe looks up herself, taps her in the quiet after "Let me check.", and says nothing more. Her answer is written, not spoken, as the tap stopped her. A note of Kokoro's that comes meanwhile is said only once that answer would have been said to its end: 22 to 33 seconds after the tap, for a recap of two days (4 of 4 such runs, real Gemini, 2026-12-25). Nothing is lost: the answer is on the screen whole, and the note is said once. What the user says after the tap goes in at once. After a tap that cuts a line she is saying, the note comes at the 2 seconds the hold is meant to give.
+- **Why:** the provider makes the answer for about 4 to 5 seconds and ends it only when all of it would have played. A note that goes in before that ends it there, with the rest of the written answer lost.
 - **Revisit when:** the wait bothers the user on a drive.
-- **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)".
+- **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)", of the wait after any tap that stopped her; shrunk to this 2026-12-25.
 
 ### With Koe on a chat model, a note can be lost when Koe says one note and calls already_told for another
 - **Kind:** known limitation.

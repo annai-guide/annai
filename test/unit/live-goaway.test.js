@@ -230,6 +230,36 @@ test('Koe live: a GoAway while the traveller speaks: their question is answered 
   }
 });
 
+// A tap cut her, and the provider still makes the rest: no rest yet, so their first words after the tap don't meet a session being made.
+test('Koe live: a GoAway, then a tap in the middle of a long reply: what they say after the tap is answered where the session is, then it moves', async () => {
+  const k = await liveKit([
+    { heard: 'Where should we eat?', said: 'There is a taco stand ahead, and past it a long row of others.', audio: tone(9) },
+    { heard: 'Where should we eat?', said: 'The taco stand.', audio: tone(0.3) },
+    { said: 'Yes, I remember.', audio: tone(0.2) },
+  ], { pace: 1, agent: { secondMs: 1000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await say(k, 'where-eat');
+    await until(() => k.agent.live.view.name === 'speaking', 10_000);
+    k.server.goAway(300);
+    await soon(async () => (await lives(k, 'goaway')).length === 1, 10_000);
+    await new Promise((r) => setTimeout(r, 1000)); // some of it heard
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => (await spoken(k)).length === 1, 5000); // her line, written up to the tap
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(setups(k), 1, 'not moved at the tap');
+    await say(k, 'where-eat');
+    await soon(async () => (await spoken(k)).includes('The taco stand.'), 10_000);
+    await until(() => moved(k), 10_000);
+    assert.deepEqual([setups(k), after(k, 2)], [2, []], 'moved once that was answered, with nothing left to go in');
+  } finally {
+    await k.done();
+  }
+});
+
 test('Koe live: a GoAway before her answer to a typed line has begun: she answers it on the connection being left, then the session moves', async () => {
   const k = await liveKit([{ said: 'Ten, every day.', audio: tone(0.2) }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
   try {
