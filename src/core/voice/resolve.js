@@ -141,7 +141,7 @@ async function pcmOf(audio, encoder) {
  * model expected to hear it, chooses recording or phone dictation. Dictation is exclusive: when it
  * comes first, segments arrive as text only. With nothing usable, the reason says what to add: why, for a model to read, in annai's
  * English; words, for the user's card, in the screens' language.
- * @param {{ list: string[], model: Hearer | null, asr: (id: string) => boolean, dictation: boolean, names?: (name: string) => string }} c  dictation: this browser has it, and it hasn't failed;
+ * @param {{ list: string[], model: Hearer | null, asr: (id: string) => boolean, dictation: boolean, names?: (name: string) => string }} c  dictation: this browser has it and it is to be asked (howToListen leaves out one resting after a failure, where something else hears);
  *   names: the screens' names for models (config.js modelNames), for the user's card; what a model reads names it alone
  * @returns {{ kind: 'record' | 'dictation' } | { kind: null, why: string, words: string }}
  */
