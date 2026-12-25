@@ -2158,7 +2158,7 @@ test("the place's own edition hanging: it is given up at half the limit, so Wiki
   }
 });
 
-test("an answer too long for a tool result gives up the place's own part first: none of the traveller's articles goes for it, from the pack or online", async () => {
+test("a pack-fed answer too long for a tool result gives up the place's own part first: none of the traveller's articles goes for it", async () => {
   const { run, ws, trip } = await setup({ trip: true });
   await speaks(ws, ['de', 'fr']);
   const at = [KIYOMIZU.lat, KIYOMIZU.lng];
@@ -2240,6 +2240,27 @@ test("from the pack too: the place's own farther than theirs' 50th are left out 
   const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
   assert.equal(rowsOf(out).length, 50);
   assert.deepEqual(endings(out), [FROM_PACK, HOLDS]);
+});
+
+test("more than 50 articles of the traveller's editions, with some of the place's own beside them: Wikidata is still asked about 50 at most", async () => {
+  const { run, asked, ws } = await setup();
+  await speaks(ws, ['ja']);
+  const at = { lat: 48.8584, lng: 2.2945 };
+  // English's 50 and 5 that only Japanese has, and 20 nearer ones only French has.
+  const lists = { en: southOf(at, 'Article', 50, 100, 5), ja: southOf(at, '記事', 5, 100, 5, 2000), fr: southOf(at, 'Propre', 20, 10, 1, 5000) };
+  await run('nearby', at, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url) : lists[/** @type {'en'} */ (new URL(url).hostname.split('.')[0])]));
+  const [wikidataAsk] = asked.filter((a) => a.url.includes('wikidata.org'));
+  assert.equal(String(new URL(wikidataAsk.url).searchParams.get('ids')).split('|').length, 50);
+});
+
+test("from a pack of two parts, in Japan and in the United States, asked in Japan: each part is wanted in its own place's editions, so nothing is said to be lacking", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 3, own: 2, osm: true });
+  await ws.write(/** @type {string} */ (trip), '/offline/wikipedia/w2.json', JSON.stringify({ at: [McWay.lat, McWay.lng], radius: 10000, pages: [] }), { author: 'system' });
+  const pack = /** @type {any} */ (await ws.readJSON(/** @type {string} */ (trip), '/offline/pack.json'));
+  pack.files.push({ id: 'w2', kind: 'wikipedia', path: '/offline/wikipedia/w2.json', bytes: 1, items: 0, edition: 'en' });
+  await ws.write(/** @type {string} */ (trip), '/offline/pack.json', JSON.stringify(pack), { author: 'system' });
+  assert.deepEqual(endings(await run('nearby', KIYOMIZU, () => { throw new Error('asked'); })), [FROM_PACK, HOLDS]);
 });
 
 test("a list filled from the pack keeps its summaries: English down while the place's own edition answers, and the place's own down while English answers", async () => {
