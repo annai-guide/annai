@@ -173,7 +173,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Only the phone that made a link can update it or take it back
 - **Kind:** known limitation.
-- **What the traveller sees:** after a new phone, Erase, removing the trip, or a trip brought back from a file as a new one, the link goes on working and annai doesn't know it. Remove and Erase say to take it back first. Deleting the gist on GitHub ends it.
+- **What the traveller sees:** after a new phone, Erase, removing the trip, a trip brought back from a file as a new one, or a phone that filled up in the seconds the link was being sent (annai says then that it couldn't note it), the link goes on working and annai doesn't know it. Remove and Erase say to take it back first. Deleting the gist on GitHub ends it.
 - **Why:** the link's record holds its key and never travels.
 - **Revisit when:** the user meets it.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the links' records in the backup".
