@@ -291,6 +291,17 @@ test('a gist deleted by hand and a send that breaks off: the panel opened again 
   }
 });
 
+test("a first send that broke off keeps what was asked: the panel opened again doesn't put back the places left out", async (ctx) => {
+  const p = await panel(ctx);
+  const PLACES = 'Include where photos were taken and where you went';
+  p.tick(PLACES, false);
+  p.gh.drop('PATCH');
+  p.button('Get a link')?.click();
+  await until(() => /couldn't reach GitHub/.test(p.said()), 'the words');
+  const q = p.again();
+  await until(() => q.button('Get a link') && q.box(PLACES).checked === false, 'left out still');
+});
+
 test('the screen is held on while the trip goes up, and let go when it has', async (ctx) => {
   let held = 0;
   const p = await panel(ctx, { awake: { during: async (job) => { held++; try { return await job; } finally { held--; } } } });
