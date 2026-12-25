@@ -283,8 +283,10 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         const archive = bring ? await bring((words) => { status.textContent = words; }, quit.signal) : opened;
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
+        // The user's own backup: from their backup place, ticked, or taken for theirs with the profile and memory.
+        const ownFile = Boolean(from) || (own?.input.checked ?? false) || (me?.input.checked ?? false);
         const result = await importArchive(ctx.store, archive, {
-          trips, link, mine: Boolean(from) || (own?.input.checked ?? false), me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, link, mine: ownFile, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
@@ -313,8 +315,11 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
         toldIfLeft(ctx, quit.signal, titles, from ? (await ctx.backups?.get(from.target).catch(() => null))?.name : null);
+        // Someone else's trips stay still till the user talks in them (live.js).
+        const still = ownFile ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
+          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
           h('div', { class: 'acts' }, ...(result.trips.length > MANY ? [h('a', { class: 'btn pri', href: '#/trips' }, t`Go to Trips`)]
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,

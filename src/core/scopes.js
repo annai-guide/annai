@@ -49,6 +49,13 @@ export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: [
   .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
 
 /**
+ * Whether a trip is someone else's from a file and nobody has talked in it here: till they do, it stays still, as a simulation's is outside its run
+ * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
+ * @param {Store} store @param {ScopeRecord} rec
+ */
+export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked && (await store.tx(['events'], 'readonly', (t) => fileEnd(t, rec.id))));
+
+/**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
  * @param {Store} store @param {ScopeRecord} rec
  */

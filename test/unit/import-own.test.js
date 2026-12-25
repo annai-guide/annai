@@ -47,11 +47,11 @@ const { renderImport } = await import('../../src/ui/screens/import.js');
 const TICK = /^My own backup: Shiori carries on, and reminders come back$/;
 
 /** A trip's file, or a backup's. @param {any} o */
-async function fileOf(o) {
+async function fileOf({ dates = {}, ...o }) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
-  const id = await createTrip(ws, { title: 'Ferry week' });
+  const id = await createTrip(ws, { title: 'Ferry week', ...dates });
   const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id] } : {}), app: 'test', ...o });
   return new File([blob], 'ferry.annai.zip');
 }
@@ -77,8 +77,21 @@ async function imported(file, { from = null, tick = false } = {}) {
   await go.on.click();
   const trip = (await listTrips(store)).active.find((s) => s.title === 'Ferry week');
   assert.ok(trip, screen.textContent);
-  return { asked: Boolean(label), imported: trip.imported };
+  return { asked: Boolean(label), imported: trip.imported, said: /** @type {string} */ (screen.textContent) };
 }
+/** Whether it asked, and whose it took the trip for. @param {File} file @param {Parameters<typeof imported>[1]} [o] */
+const whose = async (file, o) => {
+  const { said: _, ...r } = await imported(file, o);
+  return r;
+};
+
+test("someone else's dated trip is said to remind once they talk with her there; their own isn't", async () => {
+  const file = await fileOf({ kind: 'trip', include: PRESETS.backup, dates: { start: '2027-04-02', end: '2027-04-04' } });
+  const sentence = /Shiori reminds you of it once you've talked with her there\./;
+  assert.match((await imported(file)).said, sentence);
+  assert.doesNotMatch((await imported(file, { tick: true })).said, sentence);
+  assert.doesNotMatch((await imported(await fileOf({ kind: 'trip', include: PRESETS.backup }))).said, sentence, 'a chat has no dates to remind of');
+});
 
 test("the preview names the reminders and the files waiting with Shiori that can come in: with one's own backup, never a plain Share", async () => {
   const store = createMemoryStore();
@@ -113,16 +126,16 @@ test("a file that could be the user's own backup asks whose it is: ticked, its t
   for (const o of [{ kind: 'trip', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.share },
     { kind: 'trip', include: { ...PRESETS.share, history: true }, share: { places: true } }, { kind: 'trip', include: { ...PRESETS.share, memory: true }, share: { places: false } }]) {
     const file = await fileOf(o);
-    assert.deepEqual(await imported(file), { asked: true, imported: true });
-    assert.deepEqual(await imported(file, { tick: true }), { asked: true, imported: undefined });
+    assert.deepEqual(await whose(file), { asked: true, imported: true });
+    assert.deepEqual(await whose(file, { tick: true }), { asked: true, imported: undefined });
   }
 });
 
 test("a plain Share isn't asked about: it is someone else's", async () => {
-  assert.deepEqual(await imported(await fileOf({ kind: 'trip', include: PRESETS.share, share: { places: false } })), { asked: false, imported: true });
+  assert.deepEqual(await whose(await fileOf({ kind: 'trip', include: PRESETS.share, share: { places: false } })), { asked: false, imported: true });
 });
 
 test("a backup opened from the user's backup place is their own, with nothing asked", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' } };
-  assert.deepEqual(await imported(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from }), { asked: false, imported: undefined });
+  assert.deepEqual(await whose(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from }), { asked: false, imported: undefined });
 });

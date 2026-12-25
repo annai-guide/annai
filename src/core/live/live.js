@@ -7,7 +7,7 @@ import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd, staysStill } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
@@ -225,6 +225,8 @@ export class Live {
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
   #still = new Set();
+  /** @type {Set<string>} trips from someone else's file that nobody has talked in: nothing of theirs reminds, speaks or is in play till somebody does (staysStill) */
+  #sent = new Set();
 
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, registry: import('../registry.js').Registry,
@@ -759,7 +761,7 @@ export class Live {
   #nextTrips() {
     const now = this.clock.now();
     const zone = this.timeZone();
-    const rows = [...this.#rows].filter(([id]) => !this.#still.has(id));
+    const rows = [...this.#rows].filter(([id]) => !this.#stillIs(id));
     const ahead = rows.filter(([, r]) => phaseOf(r, now, zone) === 'future');
     const first = ahead.reduce((m, [, r]) => (m === null || String(r.start) < m ? String(r.start) : m), /** @type {string | null} */ (null));
     if (first === null || rows.some(([, r]) => phaseOf(r, now, zone) === 'happening' && String(r.end ?? r.start) >= first)) return [];
@@ -768,7 +770,7 @@ export class Live {
 
   /** Whether a trip's dates hold today; a simulation's never do. @param {string} id */
   #happening(id) {
-    return !this.#still.has(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
+    return !this.#stillIs(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
   }
 
   /**
@@ -982,7 +984,12 @@ export class Live {
    * @param {string} scope
    */
   #inPlay(scope) {
-    return this.#sim ? scope === this.#sim.trip : !this.#still.has(scope);
+    return this.#sim ? scope === this.#sim.trip : !this.#stillIs(scope);
+  }
+
+  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before anybody talks in it. @param {string} id */
+  #stillIs(id) {
+    return this.#still.has(id) || this.#sent.has(id);
   }
 
   /** A simulation runs, and the open trip isn't its own: nothing of it may go there (choice 10). */
@@ -1268,6 +1275,10 @@ export class Live {
   async #loadRows() {
     const { active, draft } = await listTrips(this.store);
     this.#rows = new Map(active.map((s) => [s.id, { ...tripMirror(s), talked: s.talked ?? null }]));
+    const sent = new Set();
+    for (const s of active) if (await staysStill(this.store, s)) sent.add(s.id);
+    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // the first line in it: its plan is read now
+    this.#sent = sent;
     this.#draft = draft;
     return active;
   }
