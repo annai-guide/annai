@@ -712,7 +712,7 @@ export async function renderTalk(ctx, route) {
       // The day one tap away (plan ahead, the user's pick "One tap away"): the trip's Itinerary, the sheet the Next line opens; `me`'s has none.
       trip ? h('a', { class: 'btn ghost talk-plan', href: `#/trip/${encodeURIComponent(trip)}/plan`, text: t`Itinerary` }) : null,
       ...(tidy ? [tidy.el, tidy.status] : [])),
-    trip ? await nextLine(ctx, trip) : null,
+    trip ? await nextLine(ctx, trip).catch(() => null) : null, // a plan that can't be read (a trip that came in a file can hold anything) leaves the line out
     cost,
     list.childElementCount || readOnly ? null : empty,
     list,

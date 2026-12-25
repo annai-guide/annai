@@ -14,7 +14,7 @@ standInPage();
 const { renderTrips } = await import('../../src/ui/screens/trips.js');
 const { renderTrip } = await import('../../src/ui/screens/trip.js');
 const { renderPlan } = await import('../../src/ui/screens/plan.js');
-const { nextLine } = await import('../../src/ui/screens/talk.js');
+const { nextLine, renderTalk } = await import('../../src/ui/screens/talk.js');
 
 /** No text can be made of it. */
 const NOT_TEXT = { toString: 1, valueOf: 1 };
@@ -50,6 +50,7 @@ async function withOdd({ files = {}, events = [], dates = { start: '2026-11-27',
     details: async () => (await renderTrip(ctx, trip())).textContent,
     itinerary: async () => (await renderPlan(ctx, trip('plan'))).textContent,
     next: () => nextLine(ctx, id),
+    talk: () => renderTalk(ctx, trip('talk')),
   };
 }
 
@@ -74,6 +75,16 @@ test("one odd value in a trip that came in leaves home, the other trips' reminde
     assert.ok((await o.k.live.reminders())?.some((r) => r.text === 'OWN'), `${name}: the other trip's reminder stands`);
     await o.k.to(at('09:00') + 1000);
     assert.ok(o.k.agent.wakes.some((w) => JSON.stringify(w).includes('OWN')) || o.k.agent.reminders.some((r) => r.text === 'OWN'), `${name}: and comes`);
+    o.k.live.dispose();
+  }
+});
+
+test("a trip whose plan can't be read still opens its conversation, the way to its Details", async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  for (const odd of [{ ...LUNCH, title: NOT_TEXT }, { ...LUNCH, start: { ...LUNCH.start, tz: NOT_TEXT } }]) {
+    const o = await withOdd({ files: { '/plan/lunch.json': odd } });
+    const screen = await o.talk();
+    assert.ok(screen.querySelectorAll('a').some((/** @type {any} */ a) => a.getAttribute('href') === `#/trip/${encodeURIComponent(o.id)}`));
     o.k.live.dispose();
   }
 });
