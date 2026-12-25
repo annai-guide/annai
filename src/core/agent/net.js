@@ -116,14 +116,14 @@ const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/
  * bits take), a Basic value of 6 or more base64 characters that decode to UTF-8 text with a colon (RFC 7617's user:password; "Basic
  * authentication" and "Basic Economy/Main" stay; 6, as words of 2 to 4 letters such as "Only" decode to one), a presigned URL's signature, credential and
  * token, and an address's name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each
- * is as narrow as its credential allows.
+ * is as narrow as its credential allows. A least length is written before its run ({8}, then *): V8 can't match one written {8,} over some millions of characters.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
  */
 const SHAPES = [
   [USERINFO, (_, from) => `${from}${BLANK}@`],
   [/\bAWS4-HMAC-SHA256\s+Credential=[^\s,]+(?:,\s*SignedHeaders=[^\s,]+)?(?:,\s*Signature=[0-9a-f]+)?/gi, () => `AWS4-HMAC-SHA256 ${BLANK}`],
-  [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8,})/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
-  [/\b(Basic)\s+([A-Za-z0-9+/]{6,}={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],
+  [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8}[A-Za-z0-9._~+/=-]*)/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
+  [/\b(Basic)\s+([A-Za-z0-9+/]{6}[A-Za-z0-9+/]*={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],
   [/\b(Signature|X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token)=[^&\s"'<>]+/gi, (_, name) => `${name}=${BLANK}`],
 ];
 
