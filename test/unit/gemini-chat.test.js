@@ -10,7 +10,7 @@ import { modelTrace } from '../../src/core/llm/trace.js';
 import { levelsFor } from '../../plugins-official/gemini-api/levels.js';
 import { bodyText } from '../fakes/body.js';
 import { startGeminiServer } from '../fakes/gemini-server.js';
-import { agentKit, idleAtOnce } from './agent-kit.js';
+import { agentKit, idleAtOnce, hear, until } from './agent-kit.js';
 import { Transcript, KOE_WINDOW, KOE_JUMP } from '../../src/core/agent/transcript.js';
 import { TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 import { callRole } from '../../src/core/llm/fallback.js';
@@ -380,24 +380,30 @@ test('annai\'s marks on words are its own: no provider is sent `refused` or `sum
 
 const SIGN = 'What does the sign say?';
 /**
- * Shiori's whole agent against the stand-in for Google, which blocks what `blocks` says of a request's input (as text). asked: whether each request was blocked, and its input.
- * @param {(input: string) => boolean} blocks @param {{ keep?: boolean, logged?: boolean, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a phone that keeps no record of her replies
+ * Shiori's whole agent against the stand-in for Google, which blocks what `blocks` says of a request's input (as text; down: the write-down of a heard line).
+ * asked: who made each request (a side job has no tools), whether it was blocked, and its input.
+ * @param {(input: string, down: boolean) => boolean} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
+ *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori)
  */
-async function shiori(blocks, { keep = false, logged = true, kit = {} } = {}) {
+async function shiori(blocks, { keep = false, logged = true, koe = false, kit = {} } = {}) {
   const block = JSON.parse(await fixture('safety-block-400.json'));
-  /** @type {{ blocked: boolean, input: string, side: boolean }[]} */
+  /** @type {{ who: 'koe' | 'kokoro' | 'side', blocked: boolean, input: string }[]} */
   const asked = [];
   const s = await startGeminiServer({ replies: [(body) => {
     const input = JSON.stringify(body.input);
-    const blocked = blocks(input);
-    asked.push({ blocked, input, side: !body.tools?.length });
+    const down = /write down/i.test(body.system_instruction ?? '') && !body.tools?.length;
+    const who = !body.tools?.length ? 'side' : body.tools.some((/** @type {any} */ t) => t.name === 'tell_kokoro') ? 'koe' : 'kokoro';
+    const blocked = blocks(input, down);
+    asked.push({ who, blocked, input });
     if (blocked) return { error: { status: 400, body: block } };
+    if (down) return { text: SIGN };
     if (!body.tools?.length || input.includes('[annai: housekeeping]')) return { text: 'They planned dinner.' };
-    return body.input.at(-1).type === 'function_result' ? { text: 'Done.' } : { calls: [{ name: 'speak', input: { text: 'Here you are.' } }, { name: 'sleep', input: {} }] };
+    if (body.input.at(-1).type === 'function_result') return { text: 'Done.' };
+    return { calls: [...(koe && who === 'kokoro' ? [] : [{ name: 'speak', input: { text: 'Here you are.' } }]), { name: 'sleep', input: {} }] };
   }] });
   const gemini = { ability: { type: 'gemini', baseUrl: s.url, tunables: { keep } } };
   const model = { providerId: 'gemini-3.5-flash-lite', contextWindow: 1_048_576, input: ['text', 'image', 'pdf', 'audio'] };
-  const k = await agentKit([gemini], { models: [model], agent: { timers: { set: () => 1, clear: () => {} } }, ...kit, ...(kit.utility === 'gemini' ? { utility: gemini, utilityModel: model } : {}) });
+  const k = await agentKit([gemini], { models: [model], agent: { timers: { set: () => 1, clear: () => {} } }, ...kit, ...(kit.utility === 'gemini' ? { utility: gemini, utilityModel: model } : {}), ...(koe ? { koe: { type: gemini, input: model.input, model } } : {}) });
   k.llm.types().set('gemini', loadGemini());
   const kept = new Kept({ ws: k.ws });
   k.llm.call = async (/** @type {any} */ c) => callRole({ ...c, role: c.role ?? 'main', config: await k.llm.config(), types: k.llm.types(), keyFor: async () => KEY, bench: k.llm.bench, sleep: async () => {}, kept, ...(logged ? { trace: modelTrace(k.store, c.scope ?? SYS) } : {}) });
@@ -430,6 +436,39 @@ for (const [keep, logged] of [[true, true], [false, true], [false, false]]) {
   });
 }
 
+for (const keep of [true, false]) {
+  const how = keep ? 'Google keeping the conversation' : 'the conversation sent whole each turn';
+  test(`Koe and Kokoro both on Gemini, a photo and a line whose words Google blocks: each half is blocked once, and every later line is answered, ${how}`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { keep, koe: true });
+    try {
+      await k.ws.write(k.trip, '/files/sign.webp', new TextEncoder().encode('640x480'), { author: 'user', type: 'image/webp', meta: { width: 640, height: 480 } });
+      await say(SIGN, { photos: [{ path: '/trip/files/sign.webp' }] });
+      assert.deepEqual(asked.filter((a) => a.blocked).map((a) => a.who).sort(), ['koe', 'kokoro'], 'once each');
+      for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?', 'Are you there?']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+
+  test(`Koe and Kokoro both on Gemini, a spoken line whose sound and words Google blocks: each half is blocked once, and once its words are written down every later line is answered, ${how}`, async () => {
+    const { s, k, asked, say } = await shiori((input, down) => input.includes(SIGN) || (input.includes('"type":"audio"') && !down), { keep, koe: true, kit: { voice: { speechIn: ['send-audio'] } } });
+    try {
+      k.agent.tap();
+      await until(() => k.platform.mic.isOpen());
+      await hear(k, 'where-eat');
+      await until(() => asked.some((a) => a.who === 'side'), 8000); // the write-down, after both halves were blocked
+      await idleAtOnce(k, 8000);
+      assert.equal((await k.events(['heard.text']))[0].data.text, SIGN);
+      assert.deepEqual(asked.filter((a) => a.blocked).map((a) => a.who).sort(), ['koe', 'kokoro'], 'once each');
+      for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
 for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text: 'They planned dinner.' }]], ['Google too', 'gemini']])) {
   test(`a summary that ends right before a blocked line, and one that covers it, written by ${how}: neither is sent what Google blocked, and every later line is answered`, async () => {
     const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { kit: { utility } });
@@ -444,7 +483,7 @@ for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text
       assert.ok(asked.slice(from).every((a) => a.input.includes('They planned dinner.')), 'the summary still goes');
       // The blocked line is in the part summarized now: the model that writes it isn't sent it.
       assert.equal(await summarize(), true);
-      const request = utility === 'gemini' ? asked.findLast((a) => a.side)?.input : JSON.stringify(k.sent['model-u'].at(-1).messages);
+      const request = utility === 'gemini' ? asked.findLast((a) => a.who === 'side')?.input : JSON.stringify(k.sent['model-u'].at(-1).messages);
       assert.ok(request?.includes('They planned dinner.') && request.includes('And the weather?') && !request.includes(SIGN));
       assert.deepEqual(await say('Hello?'), { spoke: 1, blocked: 0 });
       assert.deepEqual(k.notices, []);
