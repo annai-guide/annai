@@ -305,14 +305,20 @@ test("move_file takes what a mail brought with it, naming the mail where it went
   // She moves the PDF after its mail: it is there.
   assert.equal(await run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: kyoto }, 'h-1'), 'Nothing to move: /trip/files/voucher-9031447208.pdf is in "Kyoto" already, as /trip/files/voucher-9031447208.pdf.');
   assert.deepEqual(await sources(k, kyoto), there);
-  // Not one that never was there, nor one taken out of there since.
+  // Not one that never was there; nor one sent to another trip than the one asked about, though that has a file of its name.
   await assert.rejects(run(k, 'move_file', { path: '/trip/files/none.pdf', trip: kyoto }), /there is no file/);
+  const osaka = await createTrip(k.ws, { title: 'Osaka' });
+  await k.ws.write(osaka, '/files/voucher-9031447208.pdf', utf8('%PDF other'), { author: 'user', type: 'application/pdf' });
+  await assert.rejects(run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: osaka }), /there is no file/);
   await undoHandover(k.ws, k.trip, 'h-1');
   assert.deepEqual(await sources(k, k.trip), before);
   assert.deepEqual((await k.ws.list(k.trip, '/plan/')).map((/** @type {any} */ f) => f.source), ['/files/stay.ics']);
   assert.deepEqual(await sources(k, kyoto), [['/files/Your booking.eml', undefined]]);
   // Moved back, it is here again: a second move is a move.
   assert.match(await run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: kyoto }, 'h-2'), /^Moved /);
+  // A new file of its name handed in after: that one moves, though the old one went there.
+  await k.ws.write(k.trip, '/files/voucher-9031447208.pdf', utf8('%PDF new'), { author: 'user', type: 'application/pdf' });
+  assert.match(await run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: kyoto }, 'h-3'), /^Moved .* as \/trip\/files\/voucher-9031447208 \(2\)\.pdf/);
 });
 
 test("a mail and its files named together, a file first: each moves once, the hand-over's copy lists them where they are", async (t) => {

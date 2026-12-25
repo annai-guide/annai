@@ -593,10 +593,20 @@ test("a saved mail added to a trip brings its voucher and its calendar as files 
   await expect(main.getByText('Subject: 🛎 Your booking at Harbour Row Rooms is confirmed - 9031.447.208')).toBeVisible();
   await expect(main.getByText('Attached: voucher-9031447208.pdf (71 bytes)')).toBeVisible();
   await expect(main.getByText('Confirmation number 9031.447.208')).toBeVisible();
-  await expect(main.getByText('Change your booking (https://click.example.com/')).toBeVisible();
+  // A link's words without its address: none can be tapped here, and a mailer's are often hundreds of characters.
+  await expect(main.getByText('Change your booking')).toBeVisible();
+  await expect(main.getByText('click.example.com')).toHaveCount(0);
   await expect(main.locator('a[href*="example.com"], img, iframe, textarea')).toHaveCount(0);
   const downloading = page.waitForEvent('download');
   await main.getByRole('button', { name: 'Download' }).click();
   expect((await downloading).suggestedFilename()).toBe('Your booking.eml');
   expect(asked.filter((u) => u.includes('example.com'))).toEqual([]);
+  // A picture the mail's text draws isn't kept as a file, and the screen names it.
+  const drawn = ['Subject: Our tickets', 'Content-Type: multipart/related; boundary=b', '', '--b', 'Content-Type: text/html', '', '<p>Here they are</p><img src="cid:t1">',
+    '--b', 'Content-Type: image/png; name="ticket.png"', 'Content-ID: <t1>', '', 'x', '--b--', ''].join('\r\n');
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
+  await page.getByLabel('Add photos or files').setInputFiles({ name: 'tickets.eml', mimeType: 'message/rfc822', buffer: Buffer.from(drawn) });
+  await expect(page.getByText('Added a file')).toBeVisible();
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}/file?path=${encodeURIComponent('/files/tickets.eml')}`);
+  await expect(main.getByText('Pictures in its text, not kept as files: ticket.png (1 byte)')).toBeVisible();
 });

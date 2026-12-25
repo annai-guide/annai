@@ -105,7 +105,7 @@ function parse(s, left, up = '', deep = 0) {
   // A mail in it is sent as it is (RFC 2046 §5.2.1) or, against that, encoded; as it is, no copy of it is made, however many sit in one another.
   const how = head['content-transfer-encoding'] ?? '';
   if (kindOf(p) === MAIL) p.parts = [parse((/^(base64|quoted-printable)/i.test(how) ? toBinary(sent(raw, how)) : raw).trimStart(), left, MAIL, deep + 1)];
-  if (!type.startsWith('multipart/') || !params.boundary || params.boundary.length > 200) return p; // RFC 2046 has at most 70
+  if (!type.startsWith('multipart/') || !params.boundary || params.boundary.length > 200) return p; // RFC 2046 has at most 70; a pattern of 250,000 characters throws
   const mark = `\\r?\\n--${params.boundary.replace(/\W/g, '\\$&')}(?=(?:--)?[ \\t]*(?:\\r?\\n|$))`;
   for (const x of `\n${raw}`.split(new RegExp(mark), left.parts + 1).slice(1)) {
     if (x.startsWith('--') || left.parts <= 0) break;
@@ -130,7 +130,7 @@ const headOf = (mail) => /* en */ ['From', 'To', 'Subject', 'Date'].map((k) => [
 const says = (s) => s.replace(/https?:\S+/g, '').replace(/[^\p{L}\p{N}]+/gu, '').length;
 
 /**
- * What a part says. Of a mail's two forms (plain text, and the page) the one that says more, plain text when they say the same: a booking site's plain
+ * What a part says. Of a mail's two forms (plain text, and the page) the one that says more, the first of them (the plain text) when they say the same: a booking site's plain
  * text is often a line that asks for a mail app that shows pages. A mail in the mail is headed by its own headers. @param {Part} p @returns {string}
  */
 function wordsOf(p) {
@@ -166,7 +166,7 @@ export function readMail(bytes, { addresses = true } = {}) {
       files.push(p);
       continue;
     }
-    // A data: address longer than a tag is read as one (html-text.js, 4000: a picture written into the page) would read as text and win by its length.
+    // A tag longer than 4000 characters is text to html-text.js, so a picture written into the page as a data: address would read as words and win by their length.
     let s = decode(sent(p.raw, p.head['content-transfer-encoding']), p.params.charset)
       .replace(/\bdata:[^"'\s<>]*/g, (m) => (m.length > 4000 ? 'data:' : m)).slice(0, HTML_MAX); // as much of a text as of a page
     if (page) for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(unhex(id, PERCENT)); // a cid: address writes some of its Content-ID's marks in hex (RFC 2392)

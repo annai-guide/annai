@@ -89,6 +89,8 @@ test('a mail in a mail sent as base64 (an .eml picked by hand) is read too; past
   const deep = readMail(utf8(s));
   assert.equal(deep.text, Array.from({ length: 10 }, (_, i) => `Subject: ${i + 2}`).join('\n\n'));
   assert.deepEqual(files(deep), [['attachment', MAIL, false]]);
+  // Blank lines before the headers of a mail in a mail are passed over, as before a mail's own.
+  assert.equal(readMail(utf8(mixed([plain('See'), 'Content-Type: message/rfc822\r\n\r\n\r\nSubject: inner\r\n\r\nRoom 12']))).text, 'See\n\nSubject: inner\n\nRoom 12');
 });
 
 test("a name can't leave its folder or show its ending reversed, and one with none is named by its kind", () => {
@@ -130,6 +132,7 @@ test('a long name in pieces is joined by their numbers, whatever order they are 
   assert.equal(name("filename*1*=%20b.pdf; filename*0*=utf-8''a"), 'a b.pdf');
   assert.equal(name('filename*0="Mika\'s "; filename*1="friend\'s ticket.pdf"'), "Mika's friend's ticket.pdf");
   assert.equal(name("filename*=shift_jis''%8F%68.pdf"), '宿.pdf');
+  assert.equal(name('filename*0="100%41 "; filename*1="sure.pdf"'), '100%41 sure.pdf');
 });
 
 test("an empty name in one header doesn't hide the name in the other; a photo sent as application/octet-stream is kept as a photo", () => {
@@ -226,6 +229,8 @@ test('what breaks the format still reads: cut off part way, a boundary that neve
   assert.equal(readMail(utf8(lines)).text, 'Room 12\n--bxy\n--bed and breakfast--');
   // A boundary with marks a pattern would read as its own.
   assert.equal(readMail(utf8(`From: a@example.com\r\nContent-Type: multipart/mixed; boundary="a+(b)?[c]"\r\n\r\n--a+(b)?[c]\r\n${plain('Room 12')}\r\n--a+(b)?[c]--\r\nafter`)).text, 'Room 12');
+  // What a mailing list adds after the last boundary is no part of the mail, its own blank line or not.
+  assert.equal(readMail(utf8(`${mixed([plain('Room 12')])}\r\nYou get this as a member.\r\n\r\nUnsubscribe\r\n`)).text, 'Room 12');
   assert.equal(readMail(utf8('Subject: only this')).head, 'Subject: only this');
 });
 
@@ -260,6 +265,8 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
     nest, mails, head + fill('--b\n\n'), head + fill('--\n'), `Subject: x\r\n\r\n${fill('\n')}`, `Subject: ${fill('=?utf-8?q?a_b?= ')}`, `Subject: ${fill('=?a?b?')}`,
     `To: a\r\n${fill(' b,\r\n')}`, `Content-Type: multipart/mixed${fill(';a*0=x')}`, `Content-Type: multipart/mixed;boundary="${fill('\\"a;b=')}`,
     `Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${fill('= = ')}`, `To: a\n${fill(' \n')}`, `Content-Type: a/b;name="${fill('\\"')}"`,
+    // A boundary longer than a pattern can hold: read as text, not thrown.
+    `Content-Type: multipart/mixed; boundary="${'+'.repeat(250_000)}"\r\n\r\nx`,
     // A long form and thousands of short ones: each must be counted once.
     mixed([plain('Check-in from three. '.repeat(50_000)), ...Array.from({ length: 3000 }, () => plain('x'))], 'alternative'),
   ].map(utf8);
