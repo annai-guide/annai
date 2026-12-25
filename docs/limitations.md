@@ -2353,6 +2353,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller meets it and minds, or a release rewords many messages at once.
 - **Approved:** 2026-12-14, chief's decision C742 (Q-EK option (a)), not the user's words. Undo: "make a language pick wait for the newer release".
 
+### MCP servers that want you to sign in can't be added
+- **Kind:** known limitation.
+- **What the traveller sees:** a server that signs you in with an account (Notion, Tripomatic) can't be added; annai says so. Servers with no key, a token or headers work.
+- **Why:** on 2026-12-24, 11 of 47 well-known servers let a web page do the whole sign-in, and Google's calendar, mail and files, Todoist, Dropbox and Expedia were not among them: they refuse a web page at its first request, whatever annai does.
+- **Revisit when:** Google's or Todoist's server allows a browser's calls, or a traveller asks for one that does.
+- **Approved:** 2026-12-24, the user's answer (U639): "Leave it, and say so plainly (Recommended)".
+
 ### A conversation a traveller's own server began can be refused by another provider
 - **Kind:** known limitation.
 - **What the traveller sees:** when Claude takes over a conversation their own server began, chosen or as the fallback, it refuses every request until a summary or Start fresh drops the calls whose id was used twice. OpenAI's Chat Completions is reported to refuse ids of more than 40 characters (vLLM's have 46), and Gemini may read an earlier result under a later call's name. From users' reports and by reading, not run.
