@@ -201,8 +201,8 @@ test('two adds of one name at once leave exactly one server', async () => {
   }
 });
 
-// Fix pass 8c-3: Remove takes the server's tools and card away at once, and never waits long on the server.
-test("8c-3: Remove takes the server's tools and card away at once, gives up on a server that never answers after 5 seconds, then forgets its key and its file, and keeps no key in the trace", { timeout: 20_000 }, async () => {
+// Fix pass 8c-3: Remove forgets everything here first, and never waits long on the server.
+test('8c-3: Remove forgets the server here before it ends the session, gives up on a server that never answers after 5 seconds, and keeps no key in the trace', { timeout: 20_000 }, async () => {
   const s = await startMcpServer({ token: TOKEN });
   try {
     const k = await kit();
@@ -216,13 +216,11 @@ test("8c-3: Remove takes the server's tools and card away at once, gives up on a
     while (!s.requests.some((r) => r.method === 'DELETE')) await new Promise((done) => setTimeout(done, 10));
     assert.equal(k.registry.list('tool').filter((t) => t.name.startsWith('mcp_')).length, 0);
     assert.deepEqual(await k.servers.list(), []);
-    // The server answers nothing yet: its key and its file are still here, for a removal cut short now to be done again.
-    assert.ok(await k.ws.read(SYS_SETTINGS, '/mcp/trail.json'));
+    assert.equal(await k.ws.read(SYS_SETTINGS, '/mcp/trail.json'), undefined);
+    assert.equal((await readAppSettings(k.ws)).tools?.mcp_trail_echo, undefined);
     await removing;
     const took = Date.now() - started;
     assert.ok(took >= 4_500 && took < 9_000, `gave up after ${took} ms`);
-    assert.equal(await k.ws.read(SYS_SETTINGS, '/mcp/trail.json'), undefined);
-    assert.equal((await readAppSettings(k.ws)).tools?.mcp_trail_echo, undefined);
     assert.equal(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:trail')), undefined);
     const all = await k.everything();
     assert.doesNotMatch(all, new RegExp(key));
@@ -232,7 +230,7 @@ test("8c-3: Remove takes the server's tools and card away at once, gives up on a
   }
 });
 
-test('8c-3: a Remove cut short at any step leaves the server to be removed again, here and after a restart', async () => {
+test('8c-3: a Remove that fails partway can be done again, and nothing comes back at the next start', async () => {
   const s = await startMcpServer({});
   try {
     const k = await kit();
@@ -253,23 +251,15 @@ test('8c-3: a Remove cut short at any step leaves the server to be removed again
     assert.deepEqual(await k.ws.history(SYS_SETTINGS, '/mcp/trail.json'), []);
     assert.equal(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:trail')), undefined);
     assert.equal(k.registry.list('tool').filter((t) => t.name.startsWith('mcp_')).length, 0);
-    // The secret before the file: cut short at either, the server is listed again, and at the next start, to be removed again.
-    for (const at of ['secrets', 'files']) {
-      await k.servers.add({ name: 'tides', url: s.url, token: TOKEN });
-      failNext(at);
-      await assert.rejects(k.servers.remove('tides'), /disk is full/);
-      assert.deepEqual((await k.servers.list()).map((/** @type {any} */ x) => x.name), ['tides'], at);
-      const next = k.relaunch();
-      await next.addBuiltin(new URL('../../src/plugins/mcp/index.js', import.meta.url).href);
-      const after = next.registry.list('mcp-servers')[0];
-      assert.deepEqual((await after.list()).map((/** @type {any} */ x) => [x.name, x.auth]), [['tides', at === 'secrets' ? 'token' : 'gone']], at);
-      await after.remove('tides');
-      assert.deepEqual(await after.list(), []);
-      assert.equal(await k.ws.read(SYS_SETTINGS, '/mcp/tides.json'), undefined);
-      assert.equal(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:tides')), undefined);
-      // This session's own list still holds it: removed there too, so that it can be added again.
-      await k.servers.remove('tides');
-    }
+    // The secret last: when that fails and annai closes, the next start forgets it.
+    await k.servers.add({ name: 'tides', url: s.url, token: TOKEN });
+    failNext('secrets');
+    await assert.rejects(k.servers.remove('tides'), /disk is full/);
+    const next = k.relaunch();
+    await next.addBuiltin(new URL('../../src/plugins/mcp/index.js', import.meta.url).href);
+    assert.equal(next.registry.list('tool').filter((t) => t.name.startsWith('mcp_')).length, 0);
+    assert.deepEqual(await next.registry.list('mcp-servers')[0].list(), []);
+    assert.equal(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:tides')), undefined);
   } finally {
     await s.stop();
   }
@@ -403,13 +393,21 @@ test("minors 6 and 7: headers annai sets itself are refused, and so is a token o
   }
 });
 
-test('fix pass R2: a server added with no key never gets a key this device still has for a server of that name', async () => {
+test("fix pass R2: a server added again with no key never gets the key a failed remove left this session", async () => {
   const s = await startMcpServer({});
   try {
     const k = await kit();
     const KEY = 'zap1a2b3c4d5e6f7g8h9';
-    // A key with no server of its name: an add cut short, or an import that dropped the server.
-    await k.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('plugin:mcp:trail', { keys: [KEY], token: TOKEN }));
+    await k.servers.add({ name: 'trail', url: `${s.origin}/api/s/${KEY}/mcp`, token: TOKEN });
+    // The remove fails at its last step, forgetting the secret: it stays until the next start.
+    const tx = k.store.tx.bind(k.store);
+    k.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => {
+      if (mode !== 'readwrite' || !stores.includes('secrets')) return tx(stores, mode, fn);
+      k.store.tx = tx;
+      return Promise.reject(new Error('The disk is full.'));
+    });
+    await assert.rejects(k.servers.remove('trail'), /disk is full/);
+    assert.ok(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:trail')), 'the stale secret is there');
     const asked = s.requests.length;
     await k.servers.add({ name: 'trail', url: s.url });
     const sent = s.requests.slice(asked);
