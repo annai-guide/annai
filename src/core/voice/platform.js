@@ -33,10 +33,9 @@
  * @typedef {{ available(): boolean, voices(): SystemVoice[],
  *   say(text: string, o: { signal: AbortSignal, voice?: string, rate?: number, lang?: string, onLevel?: (x: number) => void }): Promise<{ ended: boolean, charIndex: number }> }} Synth
  *   the browser voice; charIndex: where the word being spoken starts
- * @typedef {{ available(): boolean, local?(lang?: string): Promise<boolean>,
- *   open(o: { lang?: string, local?: boolean, onSegment: (text: string) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error & { code?: string }) => void }): { close(): void } }} Dictation
- *   phone dictation (§10.2); onQuiet: what began like speech gave no words (a noise); local(): whether it can recognize speech on this
- *   phone for the language now, nothing to download (§11.7); open's local: do so
+ * @typedef {{ available(): boolean,
+ *   open(o: { lang?: string, onSegment: (text: string) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error & { code?: string }) => void }): { close(): void } }} Dictation
+ *   phone dictation (§10.2); onQuiet: what began like speech gave no words (a noise); onError's code: the browser's word for the failure (mic.js has its cards)
  * @typedef {'play-and-record' | 'playback' | 'ambient'} SessionType  the audio session type (§10.1): playback while she speaks and after, play-and-record while listening;
  *   ambient in playback's place with Keep my music playing on (Voice.session): other apps' music plays on under her, not lowered, and silent mode silences her
  * @typedef {{ player: Player, synth: Synth, mic: Mic, dictation: Dictation, session(type: SessionType): void, mixes?(): boolean, encoder?: Encoder,

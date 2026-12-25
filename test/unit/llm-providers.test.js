@@ -619,20 +619,20 @@ test("an add and a sync that run together never give one free name to two models
   await k.host.install(new Map(Object.entries(next).map(([n, t]) => [n, new TextEncoder().encode(t)])), { source: 'official' });
   await k.host.start('provider-x');
   // provider-y's add is held where it has read the names taken and is about to write its models.
-  const write = k.ws.writeMany.bind(k.ws);
+  const write = k.ws.writeAcross.bind(k.ws);
   /** @type {() => void} */
   let release = () => {};
   /** @type {() => void} */
   let reached = () => {};
   const held = new Promise((resolve) => { reached = () => resolve(undefined); });
   let first = true;
-  k.ws.writeMany = async (scope, changes, opts, more) => {
-    if (first && changes.some((/** @type {any} */ c) => c.path.startsWith('/llm/providers/'))) {
+  k.ws.writeAcross = async (changes, o) => {
+    if (first && changes.some((c) => c.path.startsWith('/llm/providers/'))) {
       first = false;
       reached();
       await new Promise((go) => { release = () => go(undefined); });
     }
-    return write(scope, changes, opts, more);
+    return write(changes, o);
   };
   const adding = k.llm.addProvider('provider-y', { key: 'sk-y' });
   await held;

@@ -6,18 +6,19 @@ import { t } from '../l10n.js';
 import { meters } from '../live/geo.js';
 import { StorageFullError, thrownWords } from '../errors.js';
 import { anySignal } from '../signals.js';
-import { guideEditions, voyageApi, wikimediaTurn, isWikimedia, nearUrl, articlesOf, wikiSaid, agentHeader, sitelinksUrl, titlesOf, summariesUrl, SUMMARIES_PER_ASK } from '../wiki.js';
+import { editionsAt, guideEditions, voyageApi, wikimediaTurn, isWikimedia, nearUrl, articlesOf, wikiSaid, agentHeader, sitelinksUrl, titlesOf, summariesUrl, SUMMARIES_PER_ASK } from '../wiki.js';
 import { forget } from '../forget.js';
 import { AHEAD_DIR } from '../voice/ahead.js';
 
 /**
  * Downloads a trip's offline pack (spec §11.5), one request at a time with a second between them: the parts its plan needs that the pack
- * lacks or has from more than a month ago (a Wikipedia part once per edition the traveller reads, and, with more than one, its second stage: each
- * edition's summary of the articles the part's lists hold that its own list lacks), the quick ones first: every Wikipedia part's lists (the stops'
- * and the way's), then the Wikivoyage guides for the names the trip, the plan and those lists' titles give (English's, found by the names, or
+ * lacks or has from more than a month ago (a Wikipedia part once per edition read there, the traveller's and the place's own (wiki.js editionsAt), and,
+ * with more than one, its second stage: each edition's summary of the articles the part's lists hold that its own list lacks), the quick ones first:
+ * every Wikipedia part's lists in the traveller's editions (the stops' and the way's), then the Wikivoyage guides for the names the trip, the plan and those lists' titles give (English's, found by the names, or
  * by an edition's link to English for a name English lacks; for a name English lacks whose first page in the traveller's editions links no
- * English page, that page; each of the traveller's other editions' part is the page the guide's page links to), then the second stages, then
- * OpenStreetMap's parts (Overpass answers one in 35 to 54 s). Parts the plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
+ * English page, that page; each of the traveller's other editions' part is the page the guide's page links to), then the lists in the places' own
+ * editions, which no guide is found by, so that they come later for nobody, then the second stages, then
+ * OpenStreetMap's parts (Overpass answers one in 35 to 54 s); with one listed edition those come before the places' own lists and the stages. Parts the plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace
@@ -138,15 +139,22 @@ export const pathOf = (p, edition = 'en') => `${DIR}${p.kind}/${p.id}${p.kind ==
  * @param {Pick<Part, 'id'>} p @param {string[]} editions
  */
 export const morePath = (p, editions) => `${DIR}wikipedia/${p.id}.x.${[...editions].sort().join('.')}.json`;
-/** Its files: each part's, a Wikipedia part's in every edition and, with more than one edition, its second stage after them. @param {PackPlan} plan @param {string[]} editions @returns {Want[]} */
-export const wanted = (plan, editions) => plan.parts.flatMap((p) => {
+/**
+ * Its files: each part's, a Wikipedia part's in every edition read there and, with more than one, its second stage after them. @param {PackPlan} plan
+ * @param {string[]} theirs the traveller's editions @returns {Want[]}
+ */
+export const wanted = (plan, theirs) => plan.parts.flatMap((p) => {
   if (p.kind !== 'wikipedia') return [{ part: p, edition: null, path: pathOf(p) }];
+  const editions = editionsAt(theirs, p.at);
   /** @type {Want[]} */
   const lists = editions.map((e) => ({ part: p, edition: e, path: pathOf(p, e) }));
   return editions.length > 1 ? [...lists, { part: p, edition: null, path: morePath(p, editions), editions: [...editions].sort() }] : lists;
 });
-/** English rows from before editions, without ids to merge by, beside another edition: downloaded again, kept till then. @param {Pick<PackFile, 'kind' | 'edition'> | undefined} f @param {string[]} editions */
-export const lacksIds = (f, editions) => f?.kind === 'wikipedia' && f.edition === undefined && editions.length > 1;
+/**
+ * English rows from before editions, without ids to merge by, of a part another edition is read in too: downloaded again, kept till then.
+ * @param {Pick<PackFile, 'kind' | 'edition'> | undefined} f @param {Part} part @param {string[]} theirs the traveller's editions
+ */
+export const lacksIds = (f, part, theirs) => f?.kind === 'wikipedia' && f.edition === undefined && part.kind === 'wikipedia' && editionsAt(theirs, part.at).length > 1;
 /** A guide file's id, from its path: its guide's key's fingerprint (see guideFile), whatever the edition. @param {string} path */
 const idOf = (path) => path.slice(`${DIR}wikivoyage/`.length).split('.')[0];
 /**
@@ -205,7 +213,8 @@ function pause(ms, signal) {
 /**
  * @param {{ ws: Workspace, scope: string, fetch: Fetch, version: string, editions: string[], signal?: AbortSignal,
  *   onProgress?: (p: Progress) => void, gapMs?: number, now?: () => number, answerMs?: number, busyMs?: number }} o
- *   editions: the Wikipedia editions the traveller's languages read (wiki.js editionsOf); the guides' are those of them with a Wikivoyage
+ *   editions: the Wikipedia editions the traveller's languages read (wiki.js editionsOf): a part adds its place's own, and the guides' are those of
+ *   them with a Wikivoyage
  * @returns {Promise<Manifest>}
  */
 export async function downloadPack(o) {
@@ -228,10 +237,9 @@ async function fetchPack(o) {
   // Her voice kept for the plan's pieces shares the folder (voice/ahead.js): never a part of the pack's, so never one it deletes (`gone`).
   const have = new Map((await ws.list(scope, DIR)).filter((f) => !f.path.startsWith(AHEAD_DIR)).map((f) => [f.path, f]));
   const prev = new Map((old?.files ?? []).map((f) => [f.path, f]));
-  // A file the manifest doesn't name (a run stopped before it) is as its path says (see `entry`).
-  const fresh = (/** @type {Omit<PackFile, 'bytes' | 'at' | 'items'>} */ e) => {
-    const f = have.get(e.path);
-    return f !== undefined && now() - (prev.get(e.path)?.at || f.modified) <= STALE_MS && !lacksIds(prev.get(e.path) ?? e, o.editions);
+  const fresh = (/** @type {string} */ path) => {
+    const f = have.get(path);
+    return f !== undefined && now() - (prev.get(path)?.at || f.modified) <= STALE_MS;
   };
   /** @type {Map<string, PackFile>} */
   const files = new Map();
@@ -294,8 +302,12 @@ async function fetchPack(o) {
     failed.push(f);
     return f;
   };
-  /** A file's manifest entry as its path says: another edition's names it, English's doesn't; a save writes 'en', keepOld what the old entry said. */
-  const entry = (/** @type {Want} */ w) => ({ id: w.part.id, kind: w.editions ? /** @type {const} */ ('wikipedia-editions') : w.part.kind, path: w.path, ...(w.edition && w.edition !== 'en' ? { edition: w.edition } : {}) });
+  /**
+   * A file's manifest entry as its path says: another edition's names it; English's doesn't where the manifest does (keepOld keeps what the old entry
+   * said, a save writes 'en'), and does where the manifest doesn't name the file at all, a run stopped before it: that run wrote ids, so it isn't asked
+   * again as a file from before editions (those are over a month old by now, and are fetched again for their age).
+   */
+  const entry = (/** @type {Want} */ w) => ({ id: w.part.id, kind: w.editions ? /** @type {const} */ ('wikipedia-editions') : w.part.kind, path: w.path, ...(w.edition && (w.edition !== 'en' || !prev.has(w.path)) ? { edition: w.edition } : {}) });
   /** When a file the pack has came: the manifest's time, else the file's own (a run stopped before its manifest). @param {string} path */
   const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
   /** A second stage's lists: its part's file in each edition. @param {Want} w */
@@ -304,8 +316,9 @@ async function fetchPack(o) {
   // A second stage holds the other editions' summaries of the articles its lists hold: it is kept while they are, and fetched again when any of
   // them is fetched again in this run (they may name other articles) or came after it (a stage that failed after its lists came keeps its old copy,
   // which then covers older lists: the next run brings it), or, as every part, when it is a month old.
+  // A file the manifest doesn't name (a run stopped before it) is as its path says (see `entry`).
   for (const w of want) {
-    if (fresh(entry(w)) && listsOf(w).every((l) => files.has(l) && cameAt(l) <= cameAt(w.path))) keepOld(entry(w));
+    if (fresh(w.path) && !lacksIds(prev.get(w.path) ?? entry(w), w.part, o.editions) && listsOf(w).every((l) => files.has(l) && cameAt(l) <= cameAt(w.path))) keepOld(entry(w));
   }
   const todo = want.filter((w) => !files.has(w.path));
   /** @type {Map<string, Failure>} what each file this run didn't get failed with */
@@ -342,7 +355,7 @@ async function fetchPack(o) {
       try {
         // The Overpass servers by the switch as it is now, part by part: turned off, VK's server is asked nothing more.
         const got = p.kind === 'osm' ? await osm(p, ask, () => pause(o.busyMs ?? BUSY_MS, signal), overpassServers(await readAppSettings(ws)), hosts)
-          : w.editions ? await more(p, o.editions, (path) => ws.readJSON(scope, path), ask, headers, (host) => fails.set(host, { n: 0 })) : await wikipedia(p, w.edition ?? 'en', ask, headers);
+          : w.editions ? await more(p, editionsAt(o.editions, p.at), (path) => ws.readJSON(scope, path), ask, headers, (host) => fails.set(host, { n: 0 })) : await wikipedia(p, w.edition ?? 'en', ask, headers);
         await save({ ...entry(w), items: got.count, ...(w.edition ? { edition: w.edition } : {}) }, got.content);
         // A second stage's requests start each host's count over as they answer (more); a failure of one counts under that host's own key.
         if (!w.editions) fails.set(source, { n: 0 });
@@ -364,12 +377,11 @@ async function fetchPack(o) {
     }
   };
   // The quick ones first, a request a second: every Wikipedia part's lists, the stops' and the way's, so the guides read the titles they give; then the
-  // guides (they read every guide edition's lists); then the second stages, which need every list of their part; then what takes long, OpenStreetMap's parts
-  // (Overpass answers one in 35 to 54 s: hours for a long trip). At three editions a part is 3 list requests and about 5 for its stage (8 in all: the
+  // guides (they read every guide edition's lists); then the lists in the places' own editions, one more a part; then the second stages, which need every list of their part; then what takes long, OpenStreetMap's parts
+  // (Overpass answers one in 35 to 54 s: hours for a long trip; with one listed edition they go before the places' own lists and the stages, below). At three editions a part is 3 list requests and about 5 for its stage (8 in all: the
   // editions design's count, 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) a 105-part trip's lists take about
   // 7 minutes and its stages about 12 more, so the guides come in between: with the stages first, the first guide came 20 minutes in.
-  const isList = (/** @type {Want} */ w) => w.part.kind === 'wikipedia' && !w.editions;
-  await fetchParts(todo.filter(isList));
+  await fetchParts(todo.filter((w) => w.edition !== null && o.editions.includes(w.edition)));
 
   /** @type {Guide[]} */
   const guides = [];
@@ -391,7 +403,7 @@ async function fetchPack(o) {
   const guideIn = async (g, edition, title) => {
     const f = { ...fileIn(g, edition), kind: /** @type {const} */ ('wikivoyage') };
     const source = textSource(edition);
-    if (fresh(f)) keepOld(f, 1);
+    if (fresh(f.path)) keepOld(f, 1);
     else if (guidesStuck() || gaveUp(source)) {
       if (gaveUp(source)) left({ source: 'wikivoyage', title }, source);
       if (have.has(f.path)) keepOld(f, 1);
@@ -547,8 +559,12 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  await fetchParts(todo.filter((w) => w.editions));
-  await fetchParts(todo.filter((w) => w.part.kind === 'osm'));
+  // With one listed edition (English alone), the places' own lists and the stages hold nothing that traveller got before they were read, so
+  // OpenStreetMap's parts go first; with more, a stage holds their own languages' summaries too, so it stays ahead of them.
+  const own = todo.filter((w) => w.edition !== null && !o.editions.includes(w.edition));
+  const stages = todo.filter((w) => w.editions);
+  const maps = todo.filter((w) => w.part.kind === 'osm');
+  for (const list of o.editions.length > 1 ? [own, stages, maps] : [maps, own, stages]) await fetchParts(list);
   /** @type {Manifest} */
   const manifest = {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],
@@ -643,7 +659,7 @@ async function wikipedia(p, edition, ask, headers) {
  * edition: [title, lat, lng, summary, id, edition], at the place the lists give the item. Any request that fails fails the stage: no file. Each
  * request counts under its own host, as a list's does ('wikidata', or the edition's label): an answer starts that host's count over (`up`), and a
  * failure carries its host as `source`.
- * @param {import('./plan.js').WikiPart} p @param {string[]} editions the reading order's @param {(path: string) => Promise<any>} read
+ * @param {import('./plan.js').WikiPart} p @param {string[]} editions those read there, in the order @param {(path: string) => Promise<any>} read
  * @param {Ask} ask @param {Record<string, string>} headers @param {(source: string) => void} up
  */
 async function more(p, editions, read, ask, headers, up) {

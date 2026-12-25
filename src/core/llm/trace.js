@@ -150,7 +150,7 @@ export function modelTrace(store, scope) {
       const data = { ...i, ...(citations ? { citations } : {}), attempts: i.attempts.map((a) => (a.error ? { ...a, error: scrub(a.error) } : a)) };
       /** @type {[string, string][]} */
       const texts = [['reply', unkeyed(text)], ['reasoning', unkeyed(reasoning)]];
-      if (parts) texts.push(['parts', unkeyed(JSON.stringify(parts))]);
+      if (parts) texts.push(['parts', JSON.stringify(parts, (_, v) => (typeof v === 'string' ? unkeyed(v) : v))]); // inside its strings: what is kept is always JSON
       return append({ ts: Date.now(), type: 'model.turn', actor: 'system', data }, texts);
     },
   };

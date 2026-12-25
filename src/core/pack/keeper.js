@@ -108,7 +108,7 @@ export class PackKeeper {
     const want = wanted(plan, editions);
     const kept = new Map((manifest?.files ?? []).map((f) => [f.path, f]));
     // A file the manifest doesn't name is missing too: a download that stopped before its manifest left it.
-    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || !kept.has(w.path) || lacksIds(kept.get(w.path), editions);
+    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || !kept.has(w.path) || lacksIds(kept.get(w.path), w.part, editions);
     const missing = want.filter(lacks);
     // Counted for the estimate: those, and the files a month old now (a fresh second stage the download fetches again for a newer list is not).
     const fetched = want.filter((w) => lacks(w) || !(now - (kept.get(w.path)?.at ?? now) <= STALE_MS));

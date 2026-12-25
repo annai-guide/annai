@@ -1,5 +1,5 @@
 import { h, t, plural, messageOf, whenGone, otherLang } from '../dom.js';
-import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME, SYS } from '../../core/scopes.js';
+import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, fileEnd, ME, SYS } from '../../core/scopes.js';
 import { secretFreeLog } from '../../core/agent/net.js';
 import { thrownWords } from '../../core/errors.js';
 import { waitingCount, tripPlan } from '../../core/trip-files.js';
@@ -308,7 +308,7 @@ export function litOf(phase, step) {
 
 /** Her last line in a conversation, and her reply so far before it. @param {any} ctx @param {string} scope @returns {Promise<{ text: string, before: string[] }>} */
 async function herLast(ctx, scope) {
-  const [e] = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['out.speak'], reverse: true, limit: 1 }));
+  const [e] = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ x) => x.listEvents(scope, { types: ['out.speak'], reverse: true, limit: 1, after: await fileEnd(x, scope) }));
   if (!e) return { text: '', before: [] };
   return { text: String({ ...e.data, ...(await storedTexts(ctx.store, e)) }.text ?? '').slice(0, SHOWN), before: await replyBefore(ctx.store, scope, e).catch(() => []) };
 }

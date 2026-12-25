@@ -1,5 +1,6 @@
 import { SYS } from '../scopes.js';
-import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe } from './config.js';
+import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe, keepConnections } from './config.js';
+import { learnSecrets } from './connection.js';
 import { ROLE_KINDS, OLD_KOE } from './provider-desc.js';
 import { decide as decideWith } from './decide.js';
 import { logEvent } from '../events.js';
@@ -412,6 +413,7 @@ export function createLlm({
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
       await splitOldKoe(ws).catch(() => {}); // an old backup's one Koe list, written split as at start-up (spec §9.6)
+      await keepConnections(ws).catch(() => {}); // its providers' extra headers, moved as at start-up (spec §9.9)
       await pluginsCanLoad();
       const had = await plugins.installed();
       /** @type {import('./official.js').CatalogPlugin[] | Error} */
@@ -640,6 +642,7 @@ export function createLlm({
       const r = await callRole({
         role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: async (id) => keys.get(id) ?? null, bench: new Bench(),
         fetch: get, signal, onEvent, trace: modelTrace(store, SYS), registry: plugins.registry, uploads, tally: ws,
+        record: { keepParts: true }, // declining is its answer here: a person reads the words
       });
       bench.clear(modelId);
       return r;
@@ -673,7 +676,7 @@ export function createLlm({
       const { type, endpoint, ability, model, key, secret } = await resolve(modelId);
       if (!type.realtime || !type.audio) throw new ProviderError('bad-request', /* en */ `${model.name} isn't a live voice model.`, { said: { code: 'not-live', name: model.name } });
       const trace = modelTrace(store, scope);
-      if (secret) trace.secret(secret);
+      learnSecrets(trace, endpoint, secret);
       const tunables = { ...endpoint.tunables, ...model.tunables, ...liveTunables.get(modelId) };
       const session = openLive({
         type, endpoint, ability, model, key, tunables, setup, trace,
