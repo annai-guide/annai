@@ -222,7 +222,7 @@ function passphraseForm(ctx, body, source, problem) {
  *   the archive; its signal stops it when the user leaves
  */
 function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = null } = {}) {
-  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs. Not asked of a plain Share, which has nothing it decides.
+  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs. Not asked of a plain Share, which is taken as someone else's.
   const own = !from && (desc.trips.length || desc.waiting) && (desc.kind === 'everything' || desc.include.history || desc.include.memory || desc.trips.some((/** @type {any} */ trip) => trip.reminders))
     ? checkbox(t`My own backup: Shiori carries on, and my reminders come back`, false) : null;
   const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, Boolean(from) && fresh) : null;
