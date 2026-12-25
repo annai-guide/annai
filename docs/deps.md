@@ -6,7 +6,7 @@ What annai ships that it didn't write, why, what it uses of it, and what to watc
 
 - **What we use:** the shapes and names of its provinces (`ne_10m_admin_1_states_provinces`) and of its disputed areas (`ne_10m_admin_0_disputed_areas`), from which `scripts/place-editions.mjs` works out which degrees of the map each line of `scripts/place-editions.tsv` covers; and its towns (`ne_10m_populated_places_simple`), only to check the result. annai ships the grid of languages alone: no shape, no name. The zips are downloaded by hand from naturalearthdata.com and not committed.
 - **Why:** nothing on the phone says which languages are official at a point, and asking a server would take a request for every point and make one source say whose land it is. **Licence:** "in the public domain" (naturalearthdata.com, terms of use, read 2026-12-24).
-- **Watch for:** its borders follow who holds the land ("de facto"), so the table's claimed lines, not its provinces, keep a contested place from being one side's; what was claimed after May 2022 isn't in it (four provinces of Ukraine have lines by hand); a new release can rename a place or a province, and the script then stops and names it.
+- **Watch for:** its borders follow who holds the land ("de facto"), so the table's claimed lines, not its provinces, keep a contested place from being one side's; what was claimed after May 2022 isn't in it (four provinces claimed later have lines by hand); a new release can rename a place or a province, and the script then stops and names it.
 
 ## PDF.js (pdfjs-dist 6.4.299, legacy build)
 

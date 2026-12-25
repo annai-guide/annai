@@ -1,6 +1,7 @@
 /**
  * Which Wikipedia editions are a place's own: those of the languages official there, English left out, as annai always reads it. A grid of languages,
- * never of countries: near a border it holds both sides', and where a place is claimed by more than one side every side's or none.
+ * never of countries: near a border it holds both sides', and where a place is claimed by more than one side every side's, or none
+ * where nobody lives.
  *
  * Written by scripts/place-editions.mjs from Natural Earth's provinces and disputed areas (public domain) and the judgements in
  * scripts/place-editions.tsv: change those and run it again, never this file.
