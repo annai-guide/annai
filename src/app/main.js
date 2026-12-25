@@ -17,7 +17,7 @@ import { StorageFullError, thrownWords } from '../core/errors.js';
 import { sentences } from '../core/intl.js';
 import { createLlm } from '../core/llm/service.js';
 import { moveOver } from '../core/llm/move-over.js';
-import { splitOldKoe } from '../core/llm/config.js';
+import { splitOldKoe, keepConnections } from '../core/llm/config.js';
 import { finishReturn } from '../ui/provider-setup.js';
 import { secretFreeLog, withoutSecretsIn, tracedFetch, shownWithoutSecrets } from '../core/agent/net.js';
 import { disabledCard, reloadCard, startCards, NEEDS_RELOAD, pluginsHeld } from '../ui/plugin-cards.js';
@@ -136,6 +136,8 @@ async function boot() {
   const moved = await moveOver(ws, store).catch((e) => { console.warn(/* en */ "the old endpoints couldn't be moved over", e); return null; });
   // Koe's one list from before Realtime and Classic is written split, once (spec §9.6).
   await splitOldKoe(ws).catch((e) => console.warn(/* en */ "Koe's old list couldn't be split", e));
+  // What an annai from before kept in a provider's record goes to its secret, once (spec §9.9); if this fails, at the next start.
+  await keepConnections(ws).catch((e) => console.warn(/* en */ "the providers' records couldn't be brought up to date", e));
   syncTripTitles(ws); // before Live reads /trip.json
   syncNames(ws); // a deleted file's short name goes with it
   const plugins = new PluginHost({ registry, workspace: ws });

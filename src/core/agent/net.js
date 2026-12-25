@@ -34,7 +34,8 @@ export async function knownSecrets(store, { strict = false } = {}) {
   const out = new Set();
   const add = (/** @type {unknown} */ v) => {
     if (typeof v === 'string') {
-      if (v.length >= SECRET_MIN) out.add(v);
+      // A header's value kept whole ("Bearer …") is also its token alone, as a server says it back.
+      for (const s of [v, v.replace(/^(?:Bearer|Basic)\s+/i, '')]) if (s.length >= SECRET_MIN) out.add(s);
     } else if (v && typeof v === 'object') {
       for (const x of Object.values(v)) add(x);
     }

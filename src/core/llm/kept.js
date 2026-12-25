@@ -3,6 +3,7 @@ import { forget as forgetHistory } from '../forget.js';
 import { sha256Hex } from '../hash.js';
 import { safeId, sameOrigin, noRedirect, retryAfterOf } from './contract.js';
 import { anySignal } from '../signals.js';
+import { learnSecrets } from './connection.js';
 import { REQUEST_MS } from './uploads.js';
 
 /**
@@ -354,7 +355,7 @@ export class Kept {
  */
 export async function deleteTurn({ type, endpoint, key, id, fetch, signal, trace, now }) {
   if (!type.forgetRequest) return { done: false, status: 0 };
-  if (key) trace?.secret(key);
+  learnSecrets(trace, endpoint, key);
   const r = type.forgetRequest({ endpoint, key, id });
   const started = now();
   let status = 0;
@@ -384,7 +385,7 @@ export async function deleteTurn({ type, endpoint, key, id, fetch, signal, trace
  */
 export async function lookTurn({ type, endpoint, key, id, fetch, signal, trace, now, missing }) {
   if (!type.lookRequest) return 'unknown';
-  if (key) trace?.secret(key);
+  learnSecrets(trace, endpoint, key);
   const r = type.lookRequest({ endpoint, key, id });
   const started = now();
   let status = 0;

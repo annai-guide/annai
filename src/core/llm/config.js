@@ -3,6 +3,12 @@ import { t, tc } from '../l10n.js';
 import { mergePatch, diffPatch } from '../patch.js';
 import { ValidationError, NotFoundError } from '../workspace.js';
 import { SYS_SETTINGS, newId } from '../scopes.js';
+import { APP, readAppSettings } from '../settings.js';
+import { forgetWith } from '../forget.js';
+import { parted, joined, lacks, wordsOf } from './connection.js';
+import { KEY_BLANK } from '../address.js';
+import { blankAll } from '../agent/net.js';
+import { text } from '../bytes.js';
 import { LEVELS, ROLE_LEVELS } from './reasoning.js';
 import { kindWords } from './contract.js';
 
@@ -82,11 +88,14 @@ export const STAND_INS = Object.freeze({
 /** "Send audio to the model", then phone dictation (§10.3); speech-out ends with the browser voice (§9.6). @type {Readonly<Record<string, readonly string[]>>} */
 export const SPEECH_DEFAULTS = Object.freeze({ 'speech-in': Object.freeze(['send-audio', 'dictation']), 'speech-out': Object.freeze(['browser-voice']) });
 
-const providerPath = (/** @type {string} */ id) => /* en */ `/llm/providers/${id}.json`;
+const PROVIDERS = '/llm/providers/';
+const providerPath = (/** @type {string} */ id) => /* en */ `${PROVIDERS}${id}.json`;
 const modelPath = (/** @type {string} */ id) => /* en */ `/llm/models/${id}.json`;
 const ROLES_PATH = '/llm/roles.json';
 const UPLOADS_PATH = '/llm/uploads.json';
 const secretId = (/** @type {string} */ providerId) => `llm:${providerId}`;
+/** Where the rest a provider's connection keeps like its key is (connection.js). An id of its own, so an annai from before it still reads the key. */
+const connectionId = (/** @type {string} */ providerId) => `llm:${providerId}:connection`;
 /** What each kind of ability is called when its description gives no name, in annai's English: a model and the log read it. */
 /* en */
 const KIND_NAMES = /** @type {Record<string, string>} */ ({ chat: 'Chat', transcription: 'Transcription', voice: 'Voice', realtime: 'Live voice' });
@@ -270,9 +279,12 @@ export function providerBase(rec, tunablesFor = () => ({})) {
 export function endpointOf(rec, abilityId, tunableDefaults = {}) {
   const p = providerOf(rec, () => tunableDefaults);
   const a = p.abilities[abilityId];
+  const address = a?.baseUrl ?? p.baseUrl;
   return {
     id: `${rec.id}/${abilityId}`, provider: rec.id, ability: abilityId, type: a?.type ?? '', name: p.name,
-    baseUrl: a?.baseUrl ?? p.baseUrl, headers: p.headers, tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
+    // What isn't on this device (connection.js) is never sent as its blank: no address then, which a call refuses in words, and no such header.
+    baseUrl: address.includes(KEY_BLANK) ? '' : address, headers: Object.fromEntries(Object.entries(p.headers).filter(([, value]) => value)),
+    tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
   };
 }
 
@@ -320,6 +332,20 @@ export function diffLayer(edited, base) {
   return diffPatch(shown, edited);
 }
 
+/** The providers' records as the settings hold them; one that isn't valid is skipped. @param {Workspace} ws */
+async function storedProviders(ws) {
+  /** @type {ProviderRecord[]} */
+  const out = [];
+  for (const f of await ws.list(SYS_SETTINGS, PROVIDERS)) {
+    const rec = await ws.readJSON(SYS_SETTINGS, f.path).catch(() => null);
+    if (rec && !validate(PROVIDER_SCHEMA, rec).length) out.push(rec);
+  }
+  return out;
+}
+
+/** A stored record with the rest of its connection from its secret (connection.js). @param {Workspace} ws @param {ProviderRecord} rec */
+const whole = async (ws, rec) => (lacks(rec) ? joined(rec, await ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret(connectionId(rec.id)))) : rec);
+
 /**
  * Every provider, model and role. Records that aren't valid are skipped, and a model only counts
  * while its provider has its ability. @param {Workspace} ws @returns {Promise<ModelConfig>}
@@ -327,10 +353,7 @@ export function diffLayer(edited, base) {
 export async function readConfig(ws) {
   /** @type {ModelConfig} */
   const cfg = { providers: {}, models: {}, roles: {} };
-  for (const f of await ws.list(SYS_SETTINGS, '/llm/providers/')) {
-    const rec = await ws.readJSON(SYS_SETTINGS, f.path).catch(() => null);
-    if (rec && !validate(PROVIDER_SCHEMA, rec).length) cfg.providers[rec.id] = rec;
-  }
+  for (const rec of await storedProviders(ws)) cfg.providers[rec.id] = await whole(ws, rec);
   /** @type {Map<string, Set<string>>} */
   const has = new Map(Object.values(cfg.providers).map((p) => [p.id, new Set(Object.keys(providerOf(p).abilities))]));
   for (const f of await ws.list(SYS_SETTINGS, '/llm/models/')) {
@@ -401,14 +424,75 @@ function rolesFrom(saved, cfg) {
   return { roles: out, chosen };
 }
 
-/** Saves a provider, and any of its models and the roles given, in one transaction. @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles] */
+/**
+ * Saves a provider, what its connection keeps like a key in its secret (connection.js), and any of its models and the roles given, in one transaction.
+ * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles]
+ */
 export async function saveProvider(ws, rec, models = [], roles = null) {
   check(PROVIDER_SCHEMA, rec, providerPath(rec.id));
   for (const m of models) check(MODEL_SCHEMA, m, modelPath(m.id));
-  await ws.writeMany(SYS_SETTINGS, [
-    { path: providerPath(rec.id), content: rec }, ...models.map((m) => ({ path: modelPath(m.id), content: m })),
-    ...(roles ? [{ path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen) }] : []),
-  ], { author: 'user' });
+  const { rec: shown, kept } = parted(rec);
+  const opts = { author: 'user' };
+  await ws.writeAcross([
+    { scope: SYS_SETTINGS, path: providerPath(rec.id), content: shown, opts }, ...models.map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m.id), content: m, opts })),
+    ...(roles ? [{ scope: SYS_SETTINGS, path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen), opts }] : []),
+  ], { stores: ['secrets'], inTx: (t) => (kept ? t.putSecret(connectionId(rec.id), kept) : t.deleteSecret(connectionId(rec.id))) });
+}
+
+/** The log entries that say what a server was asked and answered, and their fields for its address and its words, which the Trace blanks (trace.js). */
+const TRACED = ['net.request', 'model.turn', 'live.session', 'error', 'plugin.error'];
+const QUOTES = new Set(['url', 'error', 'why', 'message', 'stack']);
+
+/** Every word any version of a provider's record kept whole that its secret keeps now, from its history. @param {import('../types.js').Tx} t @returns {Promise<string[]>} */
+async function wordsBefore(t) {
+  const history = (await t.listEvents(SYS_SETTINGS, { types: ['file.write', 'file.delete'] })).filter((e) => String(e.data?.path).startsWith(PROVIDERS));
+  /** @type {string[]} */
+  const words = [];
+  for (const hash of new Set(history.flatMap((e) => [e.data.old, e.data.new]))) {
+    const blob = typeof hash === 'string' ? await t.getBlob(hash) : null;
+    try {
+      if (blob) words.push(...wordsOf(parted(JSON.parse(text(new Uint8Array(blob.data)))).kept));
+    } catch {
+      // not a record annai can read: nothing to take from it
+    }
+  }
+  return words;
+}
+
+/** Blanks words in what the Trace kept, as it blanks them now; a conversation's own words stay as they are. @param {import('../types.js').Tx} t @param {string[]} words longest first */
+async function blankTrace(t, words) {
+  const forms = words.flatMap((w) => [w, encodeURIComponent(w)]);
+  for (const { id } of words.length ? await t.listScopes() : []) {
+    for (const e of await t.listEvents(id, { types: TRACED })) {
+      const data = JSON.stringify(e.data ?? {});
+      if (forms.some((w) => data.includes(w))) await t.putEvent({ ...e, data: JSON.parse(data, (k, v) => (typeof v === 'string' && QUOTES.has(k) ? blankAll(v, words) : v)) });
+    }
+  }
+}
+
+/**
+ * Takes what the records of an annai from before, or of its backup, still say whole of their connections to the providers' secrets, blanks it in the
+ * Trace, and forgets every earlier version of a provider's record, those of providers removed since too (spec §4.9). At start-up and after a restore: one
+ * transaction where there is something to do, noted in the app's settings, which a restore of older ones brings back without the note.
+ * @param {Workspace} ws @returns {Promise<boolean>} whether it did anything
+ */
+export async function keepConnections(ws) {
+  const old = (await storedProviders(ws)).filter((rec) => parted(rec).kept);
+  if (!old.length && (await readAppSettings(ws)).connectionsKept) return false;
+  const parts = await Promise.all(old.map(async (rec) => ({ id: rec.id, ...parted(await whole(ws, rec)) })));
+  const opts = { author: 'system' };
+  await ws.writeAcross([
+    ...parts.map(({ id, rec }) => ({ scope: SYS_SETTINGS, path: providerPath(id), content: rec, opts })),
+    { scope: SYS_SETTINGS, path: APP, patch: { connectionsKept: true }, opts },
+  ], {
+    stores: ['secrets'],
+    inTx: async (t) => {
+      for (const { id, kept } of parts) await t.putSecret(connectionId(id), kept);
+      await blankTrace(t, [...new Set([...parts.flatMap(({ kept }) => wordsOf(kept)), ...await wordsBefore(t)])].sort((a, b) => b.length - a.length));
+      await forgetWith(t, SYS_SETTINGS, { history: (p) => p.startsWith(PROVIDERS) });
+    },
+  });
+  return true;
 }
 
 /** @type {WeakMap<Workspace, Promise<unknown>>} each workspace's name-takers: the end of the last one started */
@@ -543,7 +627,7 @@ export async function removeProviderRecords(ws, id) {
     ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
     { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
     { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
-  ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
+  ], { stores: ['secrets'], inTx: async (t) => { for (const s of [secretId(id), connectionId(id)]) await t.deleteSecret(s); } });
   return [...gone];
 }
 

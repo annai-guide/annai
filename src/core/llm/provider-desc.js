@@ -1,6 +1,7 @@
 import { validate } from '../schema.js';
 import { pricesProblem } from './cost.js';
 import { t } from '../l10n.js';
+import { KEY_BLANK } from '../address.js';
 
 /**
  * A provider description (spec §5.2, §9.1): what a provider plugin's annai-plugin.json says of one
@@ -126,10 +127,12 @@ export function localNote(baseUrl) {
 /**
  * Why an address can't be one a key is sent to, as data, or null: it must parse, and be https, or http only for localhost and
  * 127.0.0.1, as annai's security policy allows (spec §15, connect-src), with no name or password in it (`name:password@`), as the Fetch
- * standard refuses a request to such an address (Chromium and WebKit do, measured 2026-11-25). @param {string} url
- * @returns {{ code: 'not-url' | 'scheme' | 'credentials' } | { code: 'http', port: string } | null}
+ * standard refuses a request to such an address (Chromium and WebKit do, measured 2026-11-25). blank: a part that may be a key isn't on this
+ * device (connection.js: a backup without keys brought the address). @param {string} url
+ * @returns {{ code: 'not-url' | 'scheme' | 'credentials' | 'blank' } | { code: 'http', port: string } | null}
  */
 function addressFault(url) {
+  if (url.includes(KEY_BLANK)) return { code: 'blank' };
   /** @type {URL} */
   let u;
   try {
@@ -155,6 +158,8 @@ export function addressProblem(url) {
   /* en */
   if (f.code === 'credentials') return 'This address holds a name or password before an @. Leave it out.';
   /* en */
+  if (f.code === 'blank') return `Part of this address isn't on this device: type the whole address, with what belongs in place of ${KEY_BLANK}.`;
+  /* en */
   const must = 'An address must start with https:// (http:// only for localhost or 127.0.0.1).';
   /* en */
   return f.code === 'http' ? `${must} Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: ${serve(f.port)}. The server must also allow CORS from annai.guide.` : must;
@@ -166,6 +171,7 @@ export function addressShown(url) {
   if (!f) return null;
   if (f.code === 'not-url') return t`That isn't a web address: give it with https:// in front.`;
   if (f.code === 'credentials') return t`This address holds a name or password before an @. Leave it out.`;
+  if (f.code === 'blank') return t`Part of this address isn't on this device: type the whole address, with what belongs in place of ${KEY_BLANK}.`;
   return f.code === 'http' ? t`An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: ${serve(f.port)}. The server must also allow CORS from annai.guide.`
     : t`An address must start with https:// (http:// only for localhost or 127.0.0.1).`;
 }

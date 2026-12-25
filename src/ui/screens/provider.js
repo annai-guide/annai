@@ -200,6 +200,7 @@ export async function renderProvider(ctx, id) {
       }).el : null,
       desc?.freeTier ? h('p', { class: 'sub', text: t`On, its calls show as free in the Trace, and count nothing toward Spend per day.` }) : null,
       headers.el,
+      h('p', { class: 'sub', text: t`Their values are kept like your API key: type them again after restoring a backup without keys.` }),
       h('div', { class: 'acts' }, save, saving,
         hasKey ? twoStep(t`Remove key`, t`Tap again to remove the key`, async () => {
           await asking(status, () => ctx.llm.reconnect(id, () => setKey(ctx.store, id, null)));

@@ -1,6 +1,7 @@
 import { SYS_SETTINGS } from '../scopes.js';
 import { mergePatch } from '../patch.js';
 import { sameOrigin, noRedirect } from './contract.js';
+import { learnSecrets } from './connection.js';
 
 /**
  * Photos uploaded to a provider's files API (spec §4.8): each request copy once, by endpoint
@@ -183,7 +184,7 @@ export const sendMs = (bytes, shared = false) => Math.ceil(((shared ? 2 : 1) * b
  */
 export async function sweepUploads({ type, endpoint, key, fetch, trace, now = Date.now, all = false }) {
   if (!type.listUploadsRequest || !type.readUploads || !type.deleteUploadRequest) return { outcome: 'none', deleted: 0, left: 0 };
-  if (key) trace?.secret(key);
+  learnSecrets(trace, endpoint, key);
   /** @type {{ id: string, name: string, createdAt: number }[]} */
   const ours = [];
   /** @type {Set<string>} */
