@@ -151,7 +151,8 @@ export function exportPanel(ctx, what) {
     make: async () => ({
       ...(await make()),
       less: history.input.checked ? t`Untick History, or choose Share, then Build file.` : t`Choose Share, then Build file, to send it.`,
-      choices: { history: history.input.checked, memory: memory.input.checked, places: places.input.checked, madeBy: madeBy.input.checked },
+      // A box that is ticked and greyed out (Memory, for History's sake) is not the sender's choice.
+      choices: { history: history.input.checked, memory: memory.input.checked && !memory.input.disabled, places: places.input.checked, madeBy: madeBy.input.checked },
     }),
     hold: (on) => {
       sending = on ? { scope, panel } : null;

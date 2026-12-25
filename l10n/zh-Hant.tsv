@@ -1142,9 +1142,9 @@ xyveyo	ok	Passphrase (optional)	密碼片語（選填）	src/ui/export-panel.js:
 kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	設定密碼片語後，檔案會被加密。不設定的話，拿到檔案的人都能讀取。	src/ui/export-panel.js:143	
 9sfnbq	draft	Choose Share, then Build file, to send it.	要傳送，請選擇「分享」，再點一下「產生檔案」。	src/ui/export-panel.js:153	
 lb4ifb	draft	Untick History, or choose Share, then Build file.	請取消勾選「歷史」，或選擇「分享」後點一下「產生檔案」。	src/ui/export-panel.js:153	
-1sh99lf	ok	Export	匯出	src/ui/export-panel.js:161	
-laav31	ok	Export {0}	匯出「{0}」	src/ui/export-panel.js:162	{0} = what.title
-xyot5w	ok	Export everything	匯出全部	src/ui/export-panel.js:162	
+1sh99lf	ok	Export	匯出	src/ui/export-panel.js:162	
+laav31	ok	Export {0}	匯出「{0}」	src/ui/export-panel.js:163	{0} = what.title
+xyot5w	ok	Export everything	匯出全部	src/ui/export-panel.js:163	
 141racs#other	ok	# bookings	# 筆預訂	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	# 個行程項目	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	同時刪除 Shiori 從中讀取的 {0}。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"

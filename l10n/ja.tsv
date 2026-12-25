@@ -1142,9 +1142,9 @@ xyveyo	ok	Passphrase (optional)	パスフレーズ（任意）	src/ui/export-pan
 kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	パスフレーズを設定すると、ファイルは暗号化されます。設定しない場合、ファイルを持っている人は誰でも中身を読めます。	src/ui/export-panel.js:143	
 9sfnbq	draft	Choose Share, then Build file, to send it.	送るには「共有」を選び、「ファイルを作成」をタップしてください。	src/ui/export-panel.js:153	
 lb4ifb	draft	Untick History, or choose Share, then Build file.	「履歴」のチェックを外すか、「共有」を選んで「ファイルを作成」をタップしてください。	src/ui/export-panel.js:153	
-1sh99lf	ok	Export	エクスポート	src/ui/export-panel.js:161	
-laav31	ok	Export {0}	{0}をエクスポート	src/ui/export-panel.js:162	{0} = what.title
-xyot5w	ok	Export everything	すべてをエクスポート	src/ui/export-panel.js:162	
+1sh99lf	ok	Export	エクスポート	src/ui/export-panel.js:162	
+laav31	ok	Export {0}	{0}をエクスポート	src/ui/export-panel.js:163	{0} = what.title
+xyot5w	ok	Export everything	すべてをエクスポート	src/ui/export-panel.js:163	
 141racs#other	ok	# bookings	予約#件	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	旅程の項目#件	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	Shioriがこのファイルから読み取った{0}も削除されます。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"

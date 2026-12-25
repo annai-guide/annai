@@ -261,14 +261,25 @@ test('a link is built as a Share and keeps its four boxes: a panel opened later 
   // Changed and sent: the next panel has the new ones.
   q.tick(PLACES, true);
   q.tick(HISTORY, true);
-  q.tick('Memory', false);
   q.tick('Show who made it', false);
   q.button('Update the link')?.click();
   await until(() => p.gh.gists.get(link.id)?.versions.length === 4 && /^Updated/.test(q.said()), 'the second update');
   assert.deepEqual(await held(), { madeBy: undefined, position: true });
   const r = p.again();
   await until(() => r.button('Update the link') && r.box(HISTORY).checked, 'the boxes as sent');
-  assert.deepEqual(boxes(r), [true, false, true, false]);
+  assert.deepEqual(boxes(r), [true, true, true, false]);
+});
+
+test('History ticked alone and then unticked leaves Memory as it was: unticked, on a panel opened later too', async (ctx) => {
+  const p = await panel(ctx);
+  const HISTORY = 'History (every version and the log)';
+  p.tick(HISTORY, true);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  const q = p.again();
+  await until(() => q.button('Update the link') && q.box(HISTORY).checked, 'the boxes as sent');
+  q.tick(HISTORY, false);
+  assert.equal(q.box('Memory').checked, false);
 });
 
 test('a gist deleted by hand and a send that breaks off: the panel opened again still says the new link is to be sent', async (ctx) => {
