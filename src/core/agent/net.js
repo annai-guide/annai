@@ -333,8 +333,8 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 /**
  * Whether a redirect would take on what a request carries, to whatever address it names: a body, or a key in a header of its own. Authorization
- * alone stays behind at another origin (the Fetch standard; test/e2e/redirect.spec.js), so a plain read with a token follows one, as to a renamed
- * repository. @param {RequestInit} init
+ * alone stays behind at another origin (the Fetch standard; test/e2e/redirect.spec.js, in Chromium and Linux WebKit; not measured on an iPhone),
+ * so a plain read with a token follows one, as to a renamed repository. @param {RequestInit} init
  */
 const carries = (init) => (init.body ?? null) !== null || [...new Headers(init.headers).keys()].some((n) => n !== 'authorization' && CREDENTIAL.test(n));
 
