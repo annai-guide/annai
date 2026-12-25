@@ -98,7 +98,7 @@ export function homeScreenLine(ctx) {
 /**
  * Downloads a link's file. Throws words for the screen, whatever went wrong; an AbortError once signal (the user left) ends it. A file larger than any
  * annai file, or than the room this device gives annai, is stopped there; what comes is put away in Blobs of 1 MiB, as an encrypted file's parts are
- * (archive-crypto.js), so the page never holds the whole file in memory of its own.
+ * (archive-crypto.js), so the page's own memory never holds the whole file.
  * @param {URL} url @param {{ signal: AbortSignal, onProgress: (came: number, total: number) => void }} o total: 0 when the site doesn't say
  * @returns {Promise<Blob>}
  */

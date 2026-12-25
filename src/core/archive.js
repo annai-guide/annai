@@ -490,8 +490,8 @@ export function checkManifest(manifest) {
  * is checked when it is imported (importArchive). Throws ArchiveError (or NeedsPassphraseError / PassphraseError) without touching storage.
  * @param {Blob | Uint8Array} file
  * @param {string} [passphrase]
- * @param {{ sealed?: boolean }} [o] sealed: only an encrypted file opens. A link that carries its file's key says who made the file; a plain one put at
- *   its address since is someone else's, and would open under the sender's name.
+ * @param {{ sealed?: boolean }} [o] sealed: only an encrypted file opens, for a link that carries its file's key: whoever can write at the file's address
+ *   could put a plain one there, which would open under the sender's name; one that the key opens is the sender's.
  * @returns {Promise<OpenedArchive>}
  */
 export async function peekArchive(file, passphrase, { sealed = false } = {}) {

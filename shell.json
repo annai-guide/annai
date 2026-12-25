@@ -1,5 +1,5 @@
 {
-  "build": "07ffcae46fe5",
+  "build": "617535b6feb0",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "595c153d483d",
-    "/src/core/archive.js": "5fd0bbf0fb3c",
+    "/src/core/archive.js": "45f0cd251f23",
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "91309d766eea",
@@ -207,7 +207,7 @@
     "/src/plugins/voice-browser/index.js": "890dbec93f43",
     "/src/plugins/web/free.js": "c7f9d95958be",
     "/src/plugins/web/index.js": "89a94fa5259d",
-    "/src/ui/base.css": "7b7102b5fafe",
+    "/src/ui/base.css": "fb8217a023b5",
     "/src/ui/cards.js": "cc78cef84d11",
     "/src/ui/composer.js": "b0d3f2ed76c4",
     "/src/ui/credits.js": "41a7b364b5ae",
@@ -238,7 +238,7 @@
     "/src/ui/notices.js": "b6166ffcf69c",
     "/src/ui/offline-pack.js": "cb14f9377cda",
     "/src/ui/open-file.js": "0d6655f94391",
-    "/src/ui/open-link.js": "55c11e0fc442",
+    "/src/ui/open-link.js": "1d5b028d3a92",
     "/src/ui/open-trip.js": "3ea153777b02",
     "/src/ui/photo-codec.js": "1a47b78739f8",
     "/src/ui/preview.js": "da6502865335",

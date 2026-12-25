@@ -60,6 +60,7 @@ Object.assign(env, {
 });
 const { renderImport } = await import('../../src/ui/screens/import.js');
 const { renderTrips } = await import('../../src/ui/screens/trips.js');
+const { setPendingImport } = await import('../../src/ui/import-state.js');
 
 /** @type {http.Server} */
 let server;
@@ -405,6 +406,11 @@ test('a link opened again takes the place of the trip it gave, when nothing was 
   await again.wait(/You already have "Shared Big Sur"/);
   assert.equal(again.chosen(), 'replace');
   assert.doesNotMatch(again.words(), CHANGED);
+  // The same file picked on the device starts as it always did.
+  setPendingImport([new File([await them.share()], 'big-sur.annai.zip')], { archive: true });
+  const picked = /** @type {any} */ (await renderImport(me.ctx, { params: {} }));
+  await until(() => /You already have/.test(picked.textContent));
+  assert.equal(picked.all.find((/** @type {any} */ e) => e.attrs.type === 'radio' && e.checked).attrs.value, 'new');
   again.tap('Import');
   await again.wait(/1 older copy moved to Archived\./);
   leave();
