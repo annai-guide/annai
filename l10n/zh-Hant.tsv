@@ -840,19 +840,19 @@ yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it
 woxuej	ok	There is no {0} or {1} in this package.	此套件中沒有 {0} 或 {1}。	src/core/packages.js:363	{0} = MANIFEST_FILE; {1} = SKILL_FILE
 1r65tkq	ok	It is too large: it unpacks to more than {0}.	體積太大，解壓縮後會超過 {0}。	src/core/packages.js:381	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
 jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	這不是網址。請貼上 zip 檔案、annai-plugin.json 或 SKILL.md 的網址。	src/core/packages.js:461	
-13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:497	
-1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:508	{0} = u.host
-4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:522	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
-hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:538	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
-pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:551	{0} = u.host; {1} = status; {2} = name; {3} = from
-apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:553	{0} = name; {1} = u.host; {2} = from
-1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:621	
-1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:631	{0} = MANIFEST_FILE; {1} = url.host
-1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:671	Note: one of a list of what an update adds.
-1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:672	{0} = s.name
-1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:673	{0} = p.name
-14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:674	{0} = o; Note: one of a list of what an update adds.
-tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:674	{0} = o; Note: one of a list of what an update adds.
+13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:496	
+1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:504	{0} = u.host
+4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:518	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
+hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:534	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
+pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:547	{0} = u.host; {1} = status; {2} = name; {3} = from
+apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:549	{0} = name; {1} = u.host; {2} = from
+1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:617	
+1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:627	{0} = MANIFEST_FILE; {1} = url.host
+1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:667	Note: one of a list of what an update adds.
+1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:668	{0} = s.name
+1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:669	{0} = p.name
+14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
+tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
 1009iza	ok	Restaurant	餐廳	src/core/plan.js:82	
 1cyh7n5	draft	Coach	長途客運	src/core/plan.js:82	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
@@ -2081,7 +2081,6 @@ almzup	ok	live voice	即時語音	src/ui/screens/plugin-install.js:133	Note: one
 j73cn3	ok	transcription	語音轉文字	src/ui/screens/plugin-install.js:133	
 zen9ix	ok	voice	聲音	src/ui/screens/plugin-install.js:133	Note: A provider's ability to speak: the glossary's voice (聲 / 聲音), not the Voice screen.
 w2ndgc	ok	nothing yet	尚無	src/ui/screens/plugin-install.js:137	
-xjdn08	ok	From {0}, which passed annai on to {1}	來自 {0}，由它轉到了 {1}	src/ui/screens/plugin-install.js:172	{0} = value; {1} = list(from.sentFrom, 'plain'); Note: the address the user gave, then the other sites its redirect led to, where the files came from
 1vmhfh0	ok	From a file: {0}	來自檔案：{0}	src/ui/screens/plugin-install.js:174	{0} = value
 62wi84	ok	From annai	來自 annai	src/ui/screens/plugin-install.js:175	
 17ahsv6	ok	Version {0} is installed now. Installing replaces it.	目前已安裝版本 {0}，安裝後會取代它。	src/ui/screens/plugin-install.js:187	{0} = v

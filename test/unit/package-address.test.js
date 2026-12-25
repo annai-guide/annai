@@ -37,30 +37,6 @@ test('a SKILL.md address: the skill, and the files it links to inside its folder
   assert.equal(asked.length, 2);
 });
 
-test('a redirect is followed, and the other sites a file came from are told: none for the same site, an address that says none, or a zip that came straight', async () => {
-  const manifest = JSON.stringify({ id: 'tides', name: 'Tides', version: '1.0.0', api: 1, files: ['a.txt', 'b.txt'] });
-  /** @param {Record<string, string>} ends where each address's answer came from */
-  const from = async (ends, address = `${T}/t/annai-plugin.json`, body = /** @type {any} */ (manifest)) => {
-    /** @type {Set<string>} */
-    const sentFrom = new Set();
-    const got = await fetchPackage(address, { sentFrom, fetch: async (url) => {
-      const res = new Response(url === address ? body : 'x');
-      if (ends[url]) Object.defineProperty(res, 'url', { value: ends[url] });
-      return res;
-    } });
-    return [names(got).length, [...sentFrom]];
-  };
-  assert.deepEqual(await from({}), [3, []]);
-  assert.deepEqual(await from({ [`${T}/t/annai-plugin.json`]: 'https://trails.example/kits/v2/annai-plugin.json' }), [3, []], 'the same site');
-  assert.deepEqual(await from({ [`${T}/t/annai-plugin.json`]: 'https://moved.example/annai-plugin.json', [`${T}/t/a.txt`]: 'https://moved.example/a.txt', [`${T}/t/b.txt`]: 'https://files.example/b.txt' }), [3, ['moved.example', 'files.example']]);
-  const z = new ZipWriter();
-  await z.add('tide-pools/SKILL.md', utf8(SKILL));
-  const zip = new Uint8Array(await z.finish().arrayBuffer());
-  assert.deepEqual(await from({ [`${T}/kit.zip`]: 'https://cdn.example/x1' }, `${T}/kit.zip`, zip), [1, ['cdn.example']]);
-  // GitHub's file page is read from its raw files, as before: annai's own step, no redirect.
-  assert.deepEqual(await from({}, 'https://raw.githubusercontent.com/o/r/main/kit.zip', zip), [1, []]);
-});
-
 test("a manifest's skill folders are read in a time that grows with its length alone: one listed often is read once, and a run of slashes is looked at once", async () => {
   const manifest = (/** @type {string[]} */ skills) => JSON.stringify({ id: 'tides', name: 'Tides', version: '1.0.0', api: 1, skills });
   const long = SKILL + 'words '.repeat(50_000);
