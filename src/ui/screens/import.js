@@ -1,5 +1,5 @@
 import { h, crumb, t, plural, field, checkbox, radios, messageOf } from '../dom.js';
-import { peekArchive, describeArchive, importArchive, serversAt, NeedsPassphraseError } from '../../core/archive.js';
+import { peekArchive, describeArchive, importArchive, asItCame, serversAt, NeedsPassphraseError } from '../../core/archive.js';
 import { PassphraseError } from '../../core/archive-crypto.js';
 import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIfLeft } from '../import-state.js';
 import { openFileButton } from '../open-file.js';
@@ -144,8 +144,8 @@ async function pickSource([archive]) {
   return { name: archive.file.name, blob: archive.file };
 }
 
-/** Whether nothing here was used yet: no trip, or only ones that came in someone else's file and that nobody has talked in. @param {any[]} trips */
-const unusedYet = (trips) => trips.every((s) => s.imported && !s.talked);
+/** Whether nothing here was used yet: no trip, or only ones still as they came in someone else's file. @param {any} store @param {any[]} trips */
+const unusedYet = async (store, trips) => (await Promise.all(trips.map((s) => asItCame(store, s)))).every(Boolean);
 
 /** Reads a file's manifest, and shows its preview, or what it needs, or why it didn't open. @param {any} ctx @param {HTMLElement} body @param {Source} source @param {string} [passphrase] */
 async function step(ctx, body, source, passphrase) {
@@ -155,8 +155,9 @@ async function step(ctx, body, source, passphrase) {
     const opened = await peekArchive(source.blob, passphrase, { sealed: Boolean(link?.key) });
     const { active, archived } = await listTrips(ctx.store);
     const desc = await describeArchive(ctx.store, opened, { changes: Boolean(link) });
+    const fresh = await unusedYet(ctx.store, [...active, ...archived]);
     // A link's screen left meanwhile takes no preview: it would hold the file until the next move.
-    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, unusedYet([...active, ...archived]), { link: Boolean(link) }));
+    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, fresh, { link: Boolean(link) }));
   } catch (e) {
     if (e instanceof PassphraseError && link?.key) e.shown = t`This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.`;
     else if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {
@@ -174,7 +175,7 @@ async function step(ctx, body, source, passphrase) {
 async function openPeeked(ctx, body, manifest, from) {
   const { active, archived } = await listTrips(ctx.store);
   const desc = await describeArchive(ctx.store, { manifest });
-  body.replaceChildren(preview(ctx, body, null, desc, from, unusedYet([...active, ...archived]), { bring: filesOf(ctx, manifest, from) }));
+  body.replaceChildren(preview(ctx, body, null, desc, from, await unusedYet(ctx.store, [...active, ...archived]), { bring: filesOf(ctx, manifest, from) }));
 }
 
 /**
@@ -218,7 +219,7 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trips but ones from a file that nobody has talked in (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
+ * @param {boolean} fresh this device has no trips but ones still as they came in a file (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
  * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
  *   its sender may have made anew;
  *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
@@ -255,7 +256,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
-  /** Whether a trip starts on Replace mine: a link's copy unchanged here, or, from a file, one whose copies here nobody has talked in. @param {any} trip */
+  /** Whether a trip starts on Replace mine: a link's copy unchanged here, or, from a file, one whose copies here are still as they came in a file. @param {any} trip */
   const starts = (trip) => Boolean(trip.existing) && (link ? !trip.changed : trip.unused);
   // Many chats are one row with one choice: a backup of a year's chats would be hundreds of rows.
   const chats = desc.trips.filter((/** @type {any} */ trip) => trip.dated === false);
@@ -271,7 +272,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       : null)] : [];
   /**
    * A link opened again is mostly the sender's newer copy of a trip that came by it, so Import takes its place, unless something was done with it here:
-   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy nobody has talked in gives way too (the user's own backup opened again,
+   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy still as it came in a file gives way to a file too (the user's own backup opened again,
    * this time ticked).
    * @param {any} trip
    */

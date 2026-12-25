@@ -297,16 +297,24 @@ test('the way back after a forgotten tick, on a new phone: one tick brings the t
   assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week'], archived: ['Ferry week', 'Hill week'] });
 });
 
-test('one of the copies talked in meanwhile: it stays, the file\'s comes beside it, and the phone is one in use', async () => {
+test("one of the copies used meanwhile: it stays, the file's comes beside it, and the phone is one in use", async () => {
   const file = await wholeBackup(['Ferry week', 'Hill week']);
-  const phone = await keptPhone();
-  await phone.take(file, false);
-  const hill = /** @type {any} */ ((await listTrips(phone.store)).active.find((s) => s.title === 'Hill week'));
-  await record(phone.store, hill.id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'hello']] });
-  assert.deepEqual(await phone.take(file, true), [false, false]);
-  assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week', 'Hill week (sent)'], archived: ['Ferry week'] });
-  const kept = (await listTrips(phone.store)).active.find((s) => s.id === hill.id);
-  assert.ok(kept, 'the one talked in is still active');
+  /** @type {[string, (store: any, id: string) => Promise<unknown>][]} */
+  const rows = [
+    ['a line said there', (store, id) => record(store, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'hello']] })],
+    ['a booking of their own added', (store, id) => new Workspace(store).write(id, '/bookings/mine.json', '{}', { author: 'user' })],
+    ['a copy the last release brought in, which kept no word of whose its file was', (store, id) => store.tx(['events'], 'readwrite', (/** @type {any} */ t) => t.appendEvent(id, { ts: Date.now(), type: 'import', actor: 'user', data: {} }))],
+  ];
+  for (const [what, use] of rows) {
+    const phone = await keptPhone();
+    await phone.take(file, false);
+    const hill = /** @type {any} */ ((await listTrips(phone.store)).active.find((s) => s.title === 'Hill week'));
+    await use(phone.store, hill.id);
+    assert.deepEqual(await phone.take(file, true), [false, false], what);
+    assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week', 'Hill week (sent)'], archived: ['Ferry week'] }, what);
+    const kept = (await listTrips(phone.store)).active.find((s) => s.id === hill.id);
+    assert.ok(kept, `${what}: that copy is still active`);
+  }
 });
 
 test("a trip of the user's own gives way to no file by default, talked in or not", async () => {

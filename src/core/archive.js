@@ -705,8 +705,8 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
       putAway: here.length > 0 && here.every((l) => l.status === 'archived'),
       // Any of them: "Replace mine" archives every one.
       changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
-      // Every copy here came in someone else's file, as far as annai knows, and nobody has said a line in one.
-      unused: mine.length > 0 && mine.every((l) => l.imported && !l.talked),
+      // Every copy here is still as it came in someone else's file.
+      unused: mine.length > 0 && (await Promise.all(mine.map((l) => asItCame(store, l)))).every(Boolean),
     });
   }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
@@ -723,14 +723,18 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
 /**
  * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, a place walked in it, or a file written or deleted by the
  * user or Shiori (not by annai itself), since it last came in by a link; always, for one whose last import wasn't by a link (their own, or a file's,
- * which may hold the photos a link leaves out). @param {Store} store @param {string} id
+ * which may hold the photos a link leaves out). anyFile: since it last came in any file that wasn't the user's own (its entry says `mine: false`).
+ * @param {Store} store @param {string} id @param {boolean} [anyFile]
  */
-const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) => {
+const changedHere = (store, id, anyFile = false) => store.tx(['events'], 'readonly', async (t) => {
   const [came] = await t.listEvents(id, { types: ['import'], reverse: true, limit: 1 });
-  if (!came?.data?.link) return true;
+  if (!came?.data?.link && !(anyFile && came?.data?.mine === false)) return true;
   const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'location', 'file.write', 'file.delete'] });
   return since.some((e) => talks(e) || e.type === 'location' || (e.type.startsWith('file.') && e.actor !== 'system'));
 });
+
+/** Whether a trip is still as it came in someone else's file: nothing said or done in it here since. @param {Store} store @param {ScopeRecord} trip */
+export const asItCame = async (store, trip) => Boolean(trip.imported) && !(await changedHere(store, trip.id, true));
 
 /**
  * One of them as it comes from someone else's file: each line quoted, under a line of annai's, so none reads as what this user told her or asked of her,
