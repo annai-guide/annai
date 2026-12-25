@@ -755,7 +755,7 @@ test('a simulation\'s trip stays still when the read that says so fails: its wat
     await k.settle();
     assert.equal(b.log.length, 1);
     b.heal();
-    assert.equal(await k.live.listWatches(sim), 'No watches.');
+    assert.equal((await k.live.reminders())?.some((/** @type {any} */ r) => r.scope === sim), false, 'none of it is in play'); // she can list it all the same, from its file
   } finally {
     await k.stop();
   }
@@ -769,7 +769,7 @@ test('a simulation brings its trip\'s plan and watches into play, and its end ta
     await k.settle();
     assert.ok((await planIn(k, sim)).includes('plan:plain:coming-up'));
     assert.ok((await k.live.listWatches(sim)).includes('w-sim'));
-    const b = breakReads(k, (op, scope) => op === 'listFiles');
+    const b = breakReads(k, (op, scope, path) => op === 'listFiles' && !String(path).startsWith('/watches')); // hers are listed from their files
     await giveBack();
     assert.deepEqual(await planIn(k, sim), [], 'it reminds of nothing on the real clock, read or no read');
     assert.deepEqual(await planIn(k, k.trip), []);
@@ -777,7 +777,7 @@ test('a simulation brings its trip\'s plan and watches into play, and its end ta
     await k.to(k.clock.now() + 70_000);
     await k.settle();
     assert.ok((await planIn(k, k.trip)).includes('plan:tea:coming-up'));
-    assert.equal(await k.live.listWatches(sim), 'No watches.');
+    assert.equal((await k.live.reminders())?.some((/** @type {any} */ r) => r.scope === sim), false, 'none of it is in play'); // she can list it all the same, from its file
   } finally {
     await k.stop();
   }

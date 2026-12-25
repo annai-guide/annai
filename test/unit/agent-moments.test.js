@@ -536,6 +536,7 @@ test("a watch's wake waiting behind her answer when the traveller taps to stop h
     await k.voice.unlock();
     k.agent.send('Tell me about the lighthouse');
     await sounding(k);
+    await until(() => (k.sent['model-0'] ?? []).length > 0 && !k.agent.kokoro.busy, 30_000); // done with their line: an add-on that finds Kokoro at work is let go
     k.agent.wake(addOn({ text: LUNCH, titles: ['Lunch at Cliffside Diner'] })); // Kokoro's, never the session's
     k.agent.wake(MUSEUM); // waits for her line to end
     await soon(async () => (k.sent['model-0'] ?? []).some((/** @type {any} */ r) => JSON.stringify(r).includes('planned time of'))); // Kokoro has her add-on
