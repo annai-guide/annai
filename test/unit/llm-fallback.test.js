@@ -9,6 +9,7 @@ import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
+import { decide } from '../../src/core/llm/decide.js';
 import { callRole, photosAsWords, candidates, Bench, AllFailedError, COOLDOWN_MS, continueAfter, failedText, attemptWhy, restText, whyWords, estimateTokens, restOf, nextStep } from '../../src/core/llm/fallback.js';
 import { activate as scripted } from '../../plugins-official/scripted-model/index.js';
 import { useClock } from './clock.js';
@@ -79,6 +80,12 @@ test('every model declines a side job: it fails, in their words, or in the scree
   } finally {
     setWords('en', {});
   }
+});
+
+test('a quick decision that Main declines too fails: no option is picked as certain from a refusal', async () => {
+  const s = setup([[{ text: 'No.', stop: 'refusal' }]]);
+  const decided = decide({ prompt: 'Sunset is in 10 minutes.', options: [{ id: 'stay', label: 'Stay' }, { id: 'go', label: 'Leave' }], call: (role, request) => call(s, { role, request }) });
+  await assert.rejects(decided, (/** @type {any} */ e) => e instanceof AllFailedError && e.attempts[0].error === 'No.');
 });
 
 test('the first model that answers is the answer, with no fallback', async () => {

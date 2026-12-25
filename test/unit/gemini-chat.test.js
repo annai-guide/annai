@@ -13,6 +13,7 @@ import { startGeminiServer } from '../fakes/gemini-server.js';
 import { agentKit, idleAtOnce, hear, until } from './agent-kit.js';
 import { Transcript, KOE_WINDOW, KOE_JUMP } from '../../src/core/agent/transcript.js';
 import { TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
+import { renderForSummary } from '../../src/core/agent/compaction.js';
 import { callRole, failedText } from '../../src/core/llm/fallback.js';
 import { Kept } from '../../src/core/llm/kept.js';
 import { sse } from '../../src/core/llm/sse.js';
@@ -377,6 +378,20 @@ test("a message Google blocked stays out where Koe's window now begins with it",
   assert.ok(JSON.stringify(messages[0]).includes(BAD), 'the window begins with it');
   const sent = sentOf(messages);
   assert.ok(!sent.includes(BAD) && sent.includes(`Message ${KOE_JUMP + 1}`));
+});
+
+test("a summary's writer is sent nothing of a message any provider refused: not its words, a tool's result in it or what was spoken", () => {
+  const LINE = 'Tell me about the graffiti.';
+  const other = renderForSummary(conversation([line(LINE), reply("I can't help with that.", 'refusal'), line('Why not?')]));
+  assert.ok(!other.includes(LINE) && other.includes("can't help") && other.includes('Why not?'), `another provider's refusal too: ${other}`);
+  const text = renderForSummary([
+    user(words('Hello.')),
+    { role: 'assistant', parts: [{ type: 'tool_call', id: 'c1', name: 'web_fetch', input: {} }] },
+    user({ type: 'tool_result', id: 'c1', content: 'A web page a provider blocks.' }, { type: 'speech', id: 's1', text: 'And what it says aloud.' }),
+    { role: 'assistant', parts: [{ type: 'text', text: BLOCKED, refused: true }] },
+    user(words('Never mind.')),
+  ]);
+  assert.ok(!text.includes('web page') && !text.includes('aloud') && text.includes('Hello.') && text.includes('web_fetch') && text.includes('Never mind.'), text);
 });
 
 test('annai\'s marks on words are its own: no provider is sent `refused` or `summary`', () => {
