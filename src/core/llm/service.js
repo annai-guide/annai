@@ -486,6 +486,15 @@ export function createLlm({
       await drop(plugin);
     },
     /**
+     * Install fresh over a provider plugin: what its providers keep at the provider is deleted first, while their keys are here, as at Remove;
+     * work is the install, whose one write takes their records (PluginHost.install's fresh).
+     * @template T @param {string} plugin @param {() => Promise<T>} work @returns {Promise<T>}
+     */
+    async startingFresh(plugin, work) {
+      const made = Object.values((await readConfig(ws)).providers).filter((p) => p.plugin === plugin);
+      return made.reduce((next, p) => () => releasing(p.id, next, true), work)();
+    },
+    /**
      * Switches an ability on or off, saved at once. Turning one on installs its official protocol
      * first; when that can't be done (offline), it says so and stays off.
      * @param {string} providerId @param {string} abilityId @param {boolean} on

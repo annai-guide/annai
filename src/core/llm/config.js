@@ -530,21 +530,31 @@ function without(file, gone) {
 }
 
 /**
- * Removes a provider with its models and their places in roles, its key and the photos uploaded to its abilities
- * (spec §4.9: removing means removing), all in one transaction; the roles and uploads as their locks read them.
- * @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed
+ * What takes providers out, for one transaction (spec §4.9: removing means removing): each with its models and their places in roles, the photos
+ * uploaded to its abilities and, in inTx (the secrets store), its key; the roles and uploads as their locks read them.
+ * @param {Workspace} ws @param {string[]} ids
  */
-export async function removeProviderRecords(ws, id) {
-  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => m.provider === id).map((m) => m.id));
-  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))) : uploads);
+export async function providersGone(ws, ids) {
+  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => ids.includes(m.provider)).map((m) => m.id));
+  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !ids.includes(k.split('/')[0]))) : uploads);
   const opts = { author: 'user' };
-  await ws.writeAcross([
-    { scope: SYS_SETTINGS, path: providerPath(id), content: null, opts },
-    ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
-    { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
-    { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
-  ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
-  return [...gone];
+  return {
+    models: [...gone],
+    writes: [
+      ...ids.map((id) => ({ scope: SYS_SETTINGS, path: providerPath(id), content: null, opts })),
+      ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
+      { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
+      { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
+    ],
+    inTx: async (/** @type {import('../types.js').Tx} */ t) => { for (const id of ids) await t.deleteSecret(secretId(id)); },
+  };
+}
+
+/** Removes a provider (providersGone), all in one transaction. @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed */
+export async function removeProviderRecords(ws, id) {
+  const { models, writes, inTx } = await providersGone(ws, [id]);
+  await ws.writeAcross(writes, { stores: ['secrets'], inTx });
+  return models;
 }
 
 /** Removes a model and its places in roles. @param {Workspace} ws @param {string} id */

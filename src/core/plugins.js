@@ -25,6 +25,7 @@ import { orderSearch, searchOffIn, trusted } from './web-search.js';
 import { mergePatch, diffPatch } from './patch.js';
 import { addressProblem, addressShown } from './llm/provider-desc.js';
 import { checkSetup } from './llm/setup.js';
+import { readConfig, providersGone } from './llm/config.js';
 import { catalogFacts } from './catalog-facts.js';
 import { toBase64, fromBase64 } from './bytes.js';
 import { OFFICIAL_NAMES } from './official-names.js';
@@ -281,7 +282,8 @@ export class PluginHost {
 
   /**
    * Installs (or replaces) a package from its files, e.g. an unzipped one. Everything is checked
-   * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept):
+   * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept, the
+   * providers made from it among it):
    * all or nothing, so a write that fails leaves the one installed as it was (running, if it was). A package's old versions go once
    * written (choice 3): an install replaces its files outright, and their space comes back.
    * annai's own plugin's translations are no files of its package: they come from its catalog (fetchTranslations), so what is
@@ -316,13 +318,18 @@ export class PluginHost {
     const uses = fresh ? Object.entries((await readAppSettings(this.ws)).uses ?? {}).filter(([, v]) => v === id).map(([k]) => [k, null]) : [];
     const opts = { author: 'system' };
     const had = fresh ? await this.saved(id) : null;
+    // The providers made from the one replaced are what it kept too: they go as Remove takes them, each with its key.
+    const made = fresh ? Object.values((await readConfig(this.ws)).providers).filter((p) => p.plugin === id).map((p) => p.id) : [];
+    const providers = made.length ? await providersGone(this.ws, made) : null;
     const cleared = await this.ws.writeAcross([
       ...gone.map((f) => ({ scope: SYS_PLUGINS, path: f.path, content: null, opts })),
       ...[...toWrite].map(([path, bytes]) => ({ scope: SYS_PLUGINS, path, content: bytes, opts })),
       { scope: SYS_PLUGINS, path: STATE, patch: { [id]: diffPatch(before ?? {}, record) }, opts },
       ...(uses.length ? [{ scope: SYS_SETTINGS, path: APP, patch: { uses: Object.fromEntries(uses) }, opts }] : []),
+      ...(providers?.writes ?? []),
     ], { stores: ['secrets'], inTx: async (t) => {
       const bytes = fresh ? await forgetOwn(t, id) : 0;
+      await providers?.inTx(t);
       await (keys.length ? t.putSecret(ADDRESS(id), { address: url, keys }) : t.deleteSecret(ADDRESS(id)));
       return bytes;
     } });

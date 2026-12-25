@@ -1,4 +1,4 @@
-import { h, crumb, t, tc, linkIn, otherLang, messageOf as message } from '../dom.js';
+import { h, crumb, t, tc, plural, linkIn, otherLang, messageOf as message } from '../dom.js';
 import { list, sentences } from '../format.js';
 import { pendingPackage, setPendingPackage } from '../plugin-pending.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -178,17 +178,18 @@ export function sourceLine(from) {
 const samePlace = (a, b) => a?.source === b?.source && (b?.source !== 'url' || sourceHost(a) === sourceHost(b));
 
 /**
- * Installing over the installed package of its id: an update from where it came, or one from another place.
- * @param {{ version: string, from: { source?: string, url?: string, file?: string } }} previous @param {{ source?: string, url?: string, file?: string }} from
+ * Installing over the installed package of its id: an update from where it came, or one from another place. made: the providers made from it, by name.
+ * @param {{ version: string, from: { source?: string, url?: string, file?: string } }} previous @param {{ source?: string, url?: string, file?: string }} from @param {string[]} [made]
  */
-export function overLine(previous, from) {
+export function overLine(previous, from, made = []) {
   const v = previous.version;
   if (samePlace(previous.from, from)) return t`Version ${v} is installed now. Installing replaces it.`;
   const { kind, value } = placeOf(previous.from);
   // Where it came from, as a value: its address, an address, a file (by name), or annai.
   const place = kind === 'host' ? value : kind === 'address' ? t`an address` : kind === 'named file' ? t`a file: ${value}` : kind === 'file' ? tc('installed from')`a file` : /* en */ 'annai';
   return sentences(t`Version ${v} is installed now, from ${place}, not where this one comes from.`,
-    t`If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.`);
+    t`If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.`,
+    made.length ? plural(made.length, 'Installing fresh also removes {0}, with its key and models.', 'Installing fresh also removes {0}, with their keys and models.', list(made)) : '');
 }
 
 /** An http(s) address or null. @param {unknown} url */
@@ -270,6 +271,8 @@ export async function renderPluginInstall(ctx) {
   const owners = [...new Set(mine.map((s) => s.owner))];
   // Over one from another place: keep what it keeps, or start fresh.
   const elsewhere = Boolean(pkg.previous && !samePlace(pkg.previous.from, from));
+  // Fresh takes the providers made from it too, as Remove does: said by name.
+  const made = elsewhere ? Object.values((await readConfig(ctx.plugins.ws)).providers).filter((x) => x.plugin === pkg.id).map((x) => providerOf(x).name) : [];
   // Code that isn't annai's own (here, from a file or an address): what it can do with the keys saved now, by name.
   const risk = pkg.code ? keysRisk(await keyNames(ctx.plugins)) : null;
   /** @type {[string, { use?: typeof mine, fresh?: boolean }][]} */
@@ -304,7 +307,7 @@ export async function renderPluginInstall(ctx) {
         : h('p', { class: 'skill-note', text: t`A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.` }),
     // A search plugin's free-tier line is its own words (L7's); the link is annai's.
     keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? h('a', { href: keyInfo.url, target: '_blank', rel: 'noopener noreferrer', text: t`Get a key` }) : null) : null,
-    pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from) }) : null,
+    pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from, made) }) : null,
     // What a new version adds is said on its own, so nothing new slips in with an update.
     pkg.previous && addsAnything(pkg.previous.added) ? h('section', { class: 'panel', 'aria-label': t`New in this version` },
       h('h2', { class: 'section', text: t`New in this version` }),
@@ -328,11 +331,12 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
     // What it needs (annai's own, from its catalog) may be code too.
     if (pkg.code || pkg.requires?.length) await serviceFirst(ctx);
     // With what it requires, all or nothing (spec §5.3); over an installed package, its own start is the tail's below.
-    if (pkg.requires?.length) await installWith(ctx.plugins, p.files, from, { tap: true });
-    else {
+    const install = async () => {
+      if (pkg.requires?.length) return void await installWith(ctx.plugins, p.files, from, { tap: true });
       await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
       await ctx.plugins.install(p.files, from);
-    }
+    };
+    await (fresh && ctx.llm ? ctx.llm.startingFresh(pkg.id, install) : install());
     for (const s of use) await ctx.plugins.choose(s.kind, s.name, pkg.id);
   } catch (e) {
     if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${pkg.name} wasn't installed`, body: message(e), errors: [e] });

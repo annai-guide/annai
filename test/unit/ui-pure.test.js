@@ -1184,6 +1184,10 @@ test("M6: a package over an installed one of its id says so: an update from wher
     assert.equal(overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, from),
       "Version 1.0.0 is installed now, from trails.example/kit/annai-plugin.json, not where this one comes from. If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.");
   }
+  // The providers made from the installed one go with Install fresh: named.
+  const over = (/** @type {string[]} */ made) => overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, { source: 'file', file: 'kit.zip' }, made);
+  assert.match(over(['Trail LLM']), /installing fresh removes them\. Installing fresh also removes Trail LLM, with its key and models\.$/);
+  assert.match(over(['Trail LLM', 'Trail LLM (2)']), / Installing fresh also removes Trail LLM and Trail LLM \(2\), with their keys and models\.$/);
 });
 
 test("M6 fix: an owner that isn't annai's own (a built-in or an official plugin) is always shown with its id, so no manifest name passes for annai's", async () => {
