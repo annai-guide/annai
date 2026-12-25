@@ -9,6 +9,7 @@ import { newId, talks, asks } from '../scopes.js';
 import { isTextType } from '../paths.js';
 import { text, toBase64 } from '../bytes.js';
 import { modelOf } from '../llm/config.js';
+import { AllFailedError, whyOf, whyWords } from '../llm/fallback.js';
 
 /** The most model calls a helper may make. */
 export const TASK_STEPS = 25;
@@ -56,6 +57,9 @@ export function selfTools(agent) {
             const r = await agent.llm.call({
               role: 'utility', level: i.reasoning, signal: call.signal, scope: agent.scope, record: { tag: 'task', wake: call.wake },
               request: { system: TASK_SYSTEM, messages, tools: definitions(tools) },
+            }).catch((e) => {
+              // She is told why: that error's own words are "can't reach her model", though one that declined was reached.
+              throw e instanceof AllFailedError ? new Error(whyWords(whyOf(e, { role: 'utility', online: agent.online() }), true)) : e;
             });
             said = r.reply.text || said;
             const cfg = await agent.llm.config();
