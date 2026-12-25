@@ -114,8 +114,8 @@ export const kindWord = (k) => (typeof k === 'string' ? KINDS.get(k.trim().toLow
 /**
  * A plan item's kind: its own word when the table knows it, else its booking's, else ''. Its own decides, so a car pick-up or a
  * check-out on a flight's booking is no flight; an unknown word or none takes the booking's, so a flight written "transport" on its
- * booking keeps the 2-hour margin (leave-next's fix round 2, Call 3). But one that starts before its flight, train or ride leaves is not that
- * ride (a bag drop): it is an ordinary item. One that starts later may be its second leg or its new time. A booking's own rows: kindOf(null, booking).
+ * booking keeps the 2-hour margin (leave-next's fix round 2, Call 3). But an item of no known kind that starts before its booking leaves is not
+ * that flight, train or ride (a bag drop): it is ordinary. One that starts later may be its second leg or new time. A booking's own rows: kindOf(null, booking).
  * @param {any} it @param {any} booking @returns {string}
  */
 export const kindOf = (it, booking) => {

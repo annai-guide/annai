@@ -733,6 +733,11 @@ test("a stay whose check-in sorts before the flight that takes the traveller the
       { path: '/plan/in.json', item: { title: 'Flight in', kind: 'flight', fixed: true, start: { at: '2026-11-27T06:00:00-08:00', tz: LA }, end: { at: '2026-11-27T13:05:00-05:00', tz: NY }, place: { name: 'SFO', ...SFO } } },
       { path: '/plan/on.json', item: { title: 'Flight on', kind: 'flight', fixed: true, start: { at: '2026-11-27T17:55:00-05:00', tz: NY }, end: { at: '2026-11-27T21:00:00-05:00', tz: NY }, place: { name: 'Hub', ...HUB } } },
     ]],
+    // A bag drop at the airport between the check-in and the flight out: what the flight leaves behind is the stay still, not the desk.
+    ['a flight in with a bag drop at its airport', [
+      { path: '/plan/bag.json', item: { title: 'Bag drop', kind: 'other', fixed: true, start: { at: '2026-11-27T13:05:00-08:00', tz: LA }, place: { name: 'SFO', ...SFO } } },
+      { path: '/plan/out.json', item: { title: 'Flight out', kind: 'flight', fixed: true, start: { at: '2026-11-27T14:00:00-08:00', tz: LA }, end: { at: '2026-11-27T22:58:00-05:00', tz: NY }, place: { name: 'SFO', ...SFO } } },
+    ]],
   ]);
   for (const [name, flights] of shapes) {
     const leaveOf = (/** @type {'tour' | 'home'} */ id) => /** @type {any} */ (stayedAfter(flights, id).find((w) => w.id === `plan:${id}:leave`)).when;
@@ -1143,7 +1148,7 @@ test("what is next names a booked ride only where no item of its own kind links 
   assert.deepEqual(/** @type {any} */ (boat.find((w) => w.id === 'plan:lunch:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['lunch', 'boat']);
 });
 
-test("an item that says no kind annai knows is no flight, train or ride when it starts before the one it is booked on: it reads as one written `other` (a bag drop at 13:05 took the 14:05 flight's \"Leave soon\", an hour early); at that very moment or later it is one, with the flight's 2 hours", () => {
+test("an item that says no kind annai knows is no flight, train or ride when it starts before its booking leaves: it reads as one written `other` (a bag drop at 13:05 took the 14:05 flight's \"Leave soon\", an hour early); at that very moment or later it is one, with the flight's 2 hours", () => {
   const link = { booking: '/trip/bookings/ua.json' };
   const lunch = onPlan('lunch', { start: { at: iso('13:30'), tz: LA }, place: { name: 'Grill', ...MONTEREY } });
   const fly = onPlan('fly', { kind: 'flight', start: { at: iso('14:05'), tz: LA }, place: SFO_, ...link });
@@ -1168,6 +1173,7 @@ test("an item that says no kind annai knows is no flight, train or ride when it 
   }
   // A stay's check-in, written before the booked one, is still the stay's: no "Leave soon", no "Running late".
   assert.deepEqual(ids([onPlan('in', { start: { at: iso('14:00'), tz: LA }, place: HARBOR_INN, booking: '/trip/bookings/inn.json' })], [ticket('inn', '15:00', undefined, { kind: 'lodging' })]), ['plan:in:arrived']);
+  assert.deepEqual(ids([onPlan('cab', { start: { at: iso('13:50'), tz: LA }, place: HARBOR_INN, booking: '/trip/bookings/cab.json' })], [ticket('cab', '14:00', undefined, { kind: 'car' })]), ['plan:cab:coming-up', 'plan:cab:arrived', 'plan:/bookings/cab:coming-up']);
 });
 
 test("with no position a flight's \"Leave soon\" counts from where they come from, not from a stop at its own airport after the time to be there (a bag drop with a place, an hour before it, left the flight with none)", () => {
