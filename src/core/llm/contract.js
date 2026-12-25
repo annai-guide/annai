@@ -501,7 +501,8 @@ export function safeId(id) {
  *   native is kept for, so a model outside the scope is sent exactly what it was before natives
  * @property {(body: string) => number | undefined} [retryAfter]  ms an error response's words ask to wait, when no header says
  * @property {(status: number, body: string, c: CallSpec) => string | null} [refusal]  an error response that is the model declining (a safety block):
- *   its words, which end the turn as a reply that stops with 'refusal', so no other model is tried; null for any other error. c: the call
+ *   its words, a reply that stops with 'refusal': her turn ends with them and no other model is tried, while a side job asks the next
+ *   (fallback.js); null for any other error. c: the call
  * @property {(c: { endpoint: import('./config.js').Endpoint, key: string | null }) => { url: string, headers: Record<string, string> }} [listRequest]
  * @property {(json: any) => ListedModel[]} [readList]
  * @property {(c: { endpoint: import('./config.js').Endpoint, key: string | null, tunables: Record<string, any>, bytes: Uint8Array, mediaType: string, name: string, expiresInSeconds: number }) => { url: string, headers: Record<string, string>, body: FormData }} [uploadRequest]

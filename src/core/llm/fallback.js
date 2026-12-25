@@ -18,7 +18,8 @@ import { quote } from '../agent/blocks.js';
 /**
  * Roles and fallback (spec §9.6). A role's models are tried front to back; an empty chat role uses
  * the main list. Models that can't take the request are skipped, a model that fails rests (it is
- * "benched") for a while, and a model that answers, even to decline, is the answer.
+ * "benched") for a while, and a model that answers is the answer. One that declines answers a turn of
+ * Shiori's (and "Try this model"); in a side job it has failed, and the next is asked (callRole).
  * @typedef {import('./config.js').ModelConfig} ModelConfig
  * @typedef {import('./config.js').Model} Model
  * @typedef {import('./contract.js').Request} Request
