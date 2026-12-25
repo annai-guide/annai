@@ -90,6 +90,14 @@ test("Plugins says so before the tap, on the third party's whose code ran alone"
   const told = await removalWords(k.ctx, await k.host.describe());
   const says = 'Once it is turned off or removed, annai restarts: only that ends its code.';
   assert.deepEqual(['tide-clock', 'own-clock', 'tide-pools'].map((id) => told.get(id)?.lines), [[says], [], []]);
+  // Off, its code still running until annai starts again (the restart called off, or switched off after crashes): only Remove is left to bring it.
+  const off = ['annai restarts once it is removed: only that ends its code.'];
+  await k.host.setEnabled('tide-clock', false);
+  assert.deepEqual((await removalWords(k.ctx, await k.host.describe())).get('tide-clock')?.lines, off);
+  await k.host.setEnabled('tide-clock', true);
+  await k.host.start('tide-clock');
+  k.host.registry.isDisabled = (/** @type {string} */ id) => id === 'tide-clock';
+  assert.deepEqual((await removalWords(k.ctx, await k.host.describe())).get('tide-clock')?.lines, off);
 });
 
 test("a third party's code that ran, replaced by a package without code, waits for annai's next start to end; annai's own doesn't", async () => {

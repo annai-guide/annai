@@ -71,7 +71,8 @@ export async function removalWords(ctx, rows) {
       const has = rows.find((o) => o.id === q.id);
       if (has && !satisfies(has.version, q.version)) lines.push(t`It needs ${has.name} ${q.version}, and version ${has.version} is installed, so it may not work until one of them is updated.`);
     }
-    if (ctx.plugins.outlives(r.id)) lines.push(t`Once it is turned off or removed, annai restarts: only that ends its code.`);
+    // Off already (by the user with the restart called off, or after crashes), only Remove is left to bring it.
+    if (ctx.plugins.outlives(r.id)) lines.push(r.enabled && !r.failing ? t`Once it is turned off or removed, annai restarts: only that ends its code.` : t`annai restarts once it is removed: only that ends its code.`);
     out.set(r.id, { providers, named, lines });
   }
   return out;

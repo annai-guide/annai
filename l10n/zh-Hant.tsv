@@ -2173,13 +2173,14 @@ j3sbh5	ok	No provider is set up from it yet.	還沒有用它設定任何供應�
 e1enek#other	ok	Removing it removes {0}, with their keys and models.	移除它會一併移除 {0} 及其金鑰和模型。	src/ui/screens/plugins.js:68	plural; # = providers.length; {0} = list(names); English: "Removing it removes {0}, with its key and models." (one), "Removing it removes {0}, with their keys and models." (other)
 fj8j97	ok	Needed by {0}.	{0} 需要它。	src/ui/screens/plugins.js:69	{0} = list(needs)
 kfz4wr	draft	It needs {0} {1}, and version {2} is installed, so it may not work until one of them is updated.	需要 {0} {1}，但已安裝的是版本 {2}。在其中一個更新之前，它可能無法正常運作。	src/ui/screens/plugins.js:72	{0} = has.name; {1} = q.version; {2} = has.version
-1nh0pkm	ok	Once it is turned off or removed, annai restarts: only that ends its code.	關閉或移除它後，annai 會重新啟動：只有重新啟動才能結束它的程式碼。	src/ui/screens/plugins.js:74	
-dbgp9n	ok	Model provider	模型供應商	src/ui/screens/plugins.js:85	
-v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:85	
-miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:104	
-97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:108	{0} = update.available
-jgr98x	ok	{0} didn't start	{0} 沒有啟動	src/ui/screens/plugins.js:125	{0} = r.name
-s74tk7	ok	Turn on	開啟	src/ui/screens/plugins.js:129	
+1nh0pkm	ok	Once it is turned off or removed, annai restarts: only that ends its code.	關閉或移除它後，annai 會重新啟動：只有重新啟動才能結束它的程式碼。	src/ui/screens/plugins.js:75	
+tjwjkq	ok	annai restarts once it is removed: only that ends its code.	移除它後，annai 會重新啟動：只有重新啟動才能結束它的程式碼。	src/ui/screens/plugins.js:75	
+dbgp9n	ok	Model provider	模型供應商	src/ui/screens/plugins.js:86	
+v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:86	
+miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:105	
+97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:109	{0} = update.available
+jgr98x	ok	{0} didn't start	{0} 沒有啟動	src/ui/screens/plugins.js:126	{0} = r.name
+s74tk7	ok	Turn on	開啟	src/ui/screens/plugins.js:130	
 ura2r7	ok	{0} a minute of speech	每分鐘語音 {0}	src/ui/screens/provider.js:31	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	每百萬字元 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMillionChars)
 1xducp7	ok	{0} in, {1} out	輸入 {0}，輸出 {1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
