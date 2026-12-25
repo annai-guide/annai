@@ -91,7 +91,7 @@ export function activate(annai) {
 | `annai.llm(role, request)` | a model call through a role (`main`, `utility`, `decide`), with fallback; returns the reply. It is in the trace, tagged `plugin:<id>`. Don't await it in an `activate()` (see "The entry module"). |
 | `annai.llm.decide({ prompt, options, threshold? })` | a quick decision (spec §9.7): `{ optionId: probability }`. Don't await it in an `activate()` either. |
 | `annai.wake(reason)` | wakes Shiori, with the reason she sees, in the conversation that is open when you call it: if the traveller opens another before she gets to it, it is written into the first and she answers it when that is opened again. Quiet hours and the per-hour limit apply (spec §6.6). |
-| `annai.net.fetch(url, init?)` | a web request, recorded in the trace without any secret annai keeps |
+| `annai.net.fetch(url, init?)` | a web request, recorded in the trace without any secret annai keeps (a tool's `call.fetch` is the same). One that carries a body, or a key in a header of its own, goes only to the address you give: answered with a redirect, it fails with an `Error` whose `kind` is `redirect`, with `shown` for the screens. A read with only `Authorization` follows one, as browsers leave that header behind at another origin. To have it otherwise, name `redirect` in `init` yourself (`'follow'`, or `'manual'` to read the answer) |
 | `annai.ui.card({ title, body, tone?, actions? })`, `annai.ui.toast(text)` | a system card or a toast. These are never in Shiori's voice. They carry your words' language when it isn't the screens'. |
 | `annai.ui.slot(slot, item)`, `annai.ui.cardType(item)`, `annai.ui.component(name, impl)`, `annai.ui.screen(item)`, `annai.ui.theme(file)` | what your plugin adds to annai's screens: see "The UI" below. Each returns a function that removes it. |
 | `annai.hooks.on(fn, { types? })` | follows the log: see "Following the log" below |
@@ -601,7 +601,7 @@ export function activate(annai) {
   - `auth`, `refused`, `missing` and `setup` need the user, so annai shows a card once.
   - `rate` (with `retryAt`) and `other` are tried again later.
   - A `TypeError` and the like count as a bug in your plugin, bar the browser's own fetch and address sentences, and a browser `Event` with no words (as under "Tools Shiori uses", "Errors are answers").
-- **Send every request through `annai.net.fetch`,** so the trace shows it.
+- **Send every request through `annai.net.fetch`,** so the trace shows it. An upload follows no redirect: let that error through as it is (its `kind` is `redirect`), and annai tells the user which address to check.
 
 ## Search providers
 

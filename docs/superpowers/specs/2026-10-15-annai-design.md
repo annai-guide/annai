@@ -236,6 +236,7 @@ Removing a trip deletes it from the device and frees its space at once. There is
   - Its list of tools is the one it gave when it was added, or at the user's last Refresh tools: annai doesn't ask for it again by itself, and a call to a tool the server no longer has tells Shiori that the user can tap it. A description is cut at 1,024 characters, and an input schema of over 20,000 is left out (`SCHEMA_MAX`), as both go with every request.
   - The server must allow browser access (CORS).
   - Auth is a URL plus headers or a bearer token. OAuth for MCP comes later.
+  - A server that answers with a redirect is asked once more with the / at its address's end the other way, on the same server; any other redirect is an error that says to add the server again with its new address.
   - An image a tool returns is kept as a file in the trip's `/files/` (`<server>_<tool>` with its type's ending: `.png`, `.jpg`, `.webp` or `.gif`; the file there already when it holds the same image), named like any other (§4.9), and the result tells the model its path, so `show` can show it. A model that can't see photos gets the path alone. An image that can't be kept (storage full) leaves the tool's words, saying so.
 - **Code plugins.** Full-trust ES modules with the same powers as built-ins. The install screen says so plainly: "This plugin gets full access to your trips and API keys." For one that isn't annai's own (from a file or an address), it says what that means for the keys saved now, naming whose by name only, never a value: "It can read every key saved in annai and send it anywhere: now your keys for Google Gemini, maiGo and Forgejo.", and its Install button says **Install anyway**. An update from an address that brings new code says the same, with **Update anyway**. annai's own official plugins keep the first sentence alone.
 - **Model providers** (provider plugins). One provider: its address, how its key is sent, its abilities (chat, transcription, voice, each through a protocol plugin's endpoint type), its models with prices and capabilities, the roles it suggests, its key page and notes. Most are data only, a `provider` description in the manifest and no `entry` (§9.1).
@@ -289,7 +290,7 @@ A module exports `activate(annai)`, which returns a cleanup function.
   - `storage` (backup targets)
 - **What plugins can use:**
   - `files`, `events` (an entry lists the stored content it keeps in `refs`)
-  - `net.fetch` (traced)
+  - `net.fetch` (traced; a request that carries a body or a key goes only to the address given, and a redirect is an error in words)
   - `llm(role, request)`
   - their own `settings` and `secrets`
   - `wake(reason)`
