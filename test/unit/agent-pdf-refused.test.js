@@ -465,7 +465,8 @@ test("a model resting in Koe's turn is not asked, so the other's refusal marks t
   await new Promise((r) => setTimeout(r, 10 * 60_000));
   await talk(k.agent, k, ['Read it again']);
   assert.deepEqual(k.sent['model-koet'].slice(1).map(hasPdf), [false, false], 'her read, and the request after it: no PDF');
-  assert.equal(refusedWords(k.sent['model-koet'].at(-1)).length, 1, 'the words in its place');
+  // Its read has the id of an earlier call (the stand-in numbers each model's calls apart), and its result is in the request all the same.
+  assert.equal(refusedWords(k.sent['model-koet'].at(-1)).length, 2, 'the words at the first read and at its new one');
   assert.equal((await spoken(k)).at(-1), 'Not from the PDF.');
   assert.equal((await k.events(['pdf.refused'])).length, 1, 'never tested again');
   assert.deepEqual(cards(k), [TITLE]);
