@@ -162,6 +162,18 @@ test("what can't be had for another reason than the connection stays to come, an
   assert.equal(await b.coming(), undefined);
 });
 
+test("a provider's plugin the traveller had switched off stays off, where their own backup brings it back with the settings", async () => {
+  const at = await site(CATALOG);
+  const a = await phone(at);
+  await a.llm.addProvider('provider-hi', { key: 'made-up-key-0001' });
+  await a.host.setEnabled('provider-hi', false);
+  const blob = await a.backup();
+  const b = await phone(at);
+  await restore(b, blob, { settings: 'replace' });
+  await b.llm.restorePlugins({ imported: true });
+  assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-hi': false });
+});
+
 test("settings restored alone keep the names a restore before it still has to come", async () => {
   const at = await site(CATALOG);
   const blob = await (await old(at)).backup();
