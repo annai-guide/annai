@@ -554,6 +554,7 @@ export class Voice {
     if (!platform) throw new Error(t`This browser can't use the microphone here.`);
     const { pauseMs } = voiceSettings(await readAppSettings(this.ws));
     const recording = await this.#recordWith();
+    if (signal?.aborted) return null; // while it read how to record
     return new Promise((resolve, reject) => {
       /** @type {{ close(): void } | null} */
       let session = null;

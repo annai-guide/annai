@@ -283,9 +283,10 @@ test("a reload while a second watch's wake waits behind her turn for the first: 
 
 // Another tab takes annai over while her turn waits on her model, with a second watch's wake queued behind it (held in the log, as above): the new tab's open
 // shows both reminders, so the old tab, whose turn then fails on its closed store, must raise no Reminder card for either (main.js's onStolen tells its halves
-// it is leaving). That is what it asserts, in cards: no voice is on here, so what it would say aloud isn't heard. It also checks that onStolen closes the old tab's
-// live session (hush 'away', seen as the call: no live session runs here), which would otherwise keep its microphone and voice in a second visible window.
-test("a tab taken over while her turn waits on her model and a second watch's wake waits behind it: the old tab shows no reminder, the new tab's open shows each once", async ({ page, context }) => {
+// it is leaving). That is what it asserts, in cards, for as long as the old page is there: its load again is held here (voice.settled(), which reloadSettled waits
+// for). No voice is on here, so what it would say aloud isn't heard. It also checks that onStolen closes the old tab's live session (hush 'away', seen as the
+// call: no live session runs here).
+test("a tab taken over while her turn waits on her model and a second watch's wake waits behind it: the old tab shows no reminder until it loads again, the new tab's open shows each once", async ({ page, context }) => {
   const LEAVE = 'Leave for the airport by 14:10';
   const CHECK_OUT = 'Check out by 11';
   /** @type {() => void} */
@@ -308,6 +309,8 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
         return hush.apply(this, a);
       };
       /** @type {any} */ (window).hushed = [];
+      const { Voice } = await import(/** @type {string} */ ('/src/core/voice/voice.js'));
+      Voice.prototype.settled = () => new Promise((resolve) => { /** @type {any} */ (window).loadAgain = resolve; });
     });
     await page.getByRole('button', { name: 'Type', exact: true }).click();
     await page.waitForFunction(() => Boolean(/** @type {any} */ (window).agent));
@@ -333,7 +336,7 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
     await second.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
     expect(await page.evaluate(() => /** @type {any} */ (window).hushed), 'nothing hushed the old tab before the takeover (it never went out of view)').toEqual([]);
     await second.getByRole('button', { name: 'Use it here' }).click();
-    await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+    await page.waitForFunction(() => Boolean(/** @type {any} */ (window).loadAgain));
     expect(await page.evaluate(() => /** @type {any} */ (window).hushed), 'the old tab closes its live session as it is taken over').toEqual(['away']);
     const notices = second.locator('.notices .notice:not(.notice-stack)');
     await expect(notices.filter({ hasText: LEAVE })).toHaveCount(1, { timeout: 30_000 });
@@ -346,6 +349,8 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
       return !w.agent.busy && w.cards.includes('Shiori stopped');
     }), { timeout: 30_000 }).toBe(true);
     expect(await page.evaluate(() => /** @type {any} */ (window).cards.filter((/** @type {string} */ title) => title === 'Reminder'))).toEqual([]);
+    await page.evaluate(() => { /** @type {any} */ (window).loadAgain(); });
+    await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
     await expect(notices.filter({ hasText: LEAVE })).toHaveCount(1);
     await expect(notices.filter({ hasText: CHECK_OUT })).toHaveCount(1);
   } finally {
@@ -702,10 +707,10 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
       await put(id, 'out.speak', { id: 's1', wake: 'w1' }, 'Filing it.');
       return id;
     };
-    // Another job's card while her turn runs (a watch that can't be checked, live.js): it names no turn of hers.
+    // Another job's card while her turn runs (a reminder that was removed, live.js): it names no turn of hers.
     const a = await start('Big Sur');
     await ws.write(a, '/notes/flight.md', 'AN 123', { author: 'shiori', handover: 'h-1' });
-    await put(a, 'error', { kind: 'trigger', message: "A watch can't be checked." });
+    await put(a, 'error', { kind: 'trigger', message: 'A watch was removed.' });
     await stopped(a);
     // The user's words while her turn runs, then her turn ends after her write: the line stays under her line, not under their words.
     const b = await start('Kyoto');
@@ -759,7 +764,7 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
   }
 });
 
-// A watch's note (live.js: a trigger type that throws) names no turn of hers: it has no heading, so no "Her turn ended" is drawn or read above it;
+// A watch's note (live.js: a reminder of a kind annai no longer has) names no turn of hers: it has no heading, so no "Her turn ended" is drawn or read above it;
 // the notes about her turn keep theirs (the re-review 2 of trigger-crash-next).
 test("a watch's note has no heading, so no \"Her turn ended\" over it; the other notes keep theirs", async ({ page }) => {
   await openApp(page, '#/trips');
@@ -775,7 +780,7 @@ test("a watch's note has no heading, so no \"Her turn ended\" over it; the other
     const put = (data) => record(store, id, { type: 'error', actor: 'system', data });
     await put({ kind: 'model', message: "Shiori can't reach her model." });
     await put({ kind: 'compaction', message: "Shiori couldn't tidy up the conversation." });
-    await put({ kind: 'trigger', type: 'plan', watch: 'plan:tide:low', title: 'Low tide', why: 'no tide table.', message: 'The plan watch plan:tide:low hit an error in its trigger: no tide table.' });
+    await put({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here.', message: 'The watch w-1 was removed: annai has no trigger type arrived.' });
     await put({ kind: 'budget', message: 'Stopped by a budget.' });
     await put({ kind: 'silent', message: 'Her model finished without saying anything to you.' });
     await put({ kind: 'stopped', wake: 'stop', message: 'Stopped.', quiet: true }); // nothing is taken up on opening
@@ -783,8 +788,8 @@ test("a watch's note has no heading, so no \"Her turn ended\" over it; the other
     return id;
   });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
-  const note = page.locator('.convo li.system', { hasText: 'ran into a problem' });
-  await expect(note).toHaveText('The watch for "Low tide" ran into a problem: no tide table.'); // its whole text, which a screen reader reads: no heading
+  const note = page.locator('.convo li.system', { hasText: 'was removed' });
+  await expect(note).toHaveText('The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.'); // its whole text, which a screen reader reads: no heading
   await expect(note.locator('strong')).toHaveCount(0);
   await expect(page.locator('.convo li.system strong')).toHaveText(["Shiori can't reach her model", "Shiori couldn't tidy up the conversation", 'A budget ended her turn', 'Her turn ended']);
 });

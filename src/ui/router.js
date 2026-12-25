@@ -1,7 +1,10 @@
+import { decodeSafe } from '../core/agent/net.js';
+
 /**
  * Hash routes: "#/<screen>" (shell.js's SCREENS), "#/trip/<id>/<talk, file, plan, booking, item, recap or replay>", "#/talk/me" (`me`'s lines, read-only),
  * plugins' pages: "#/ext/<plugin>/<screen>", "#/plugin-page/<plugin>/<page>", "#/trip/<id>/ext/<plugin>/<tab>". An old address of a file that waited with Shiori names no screen: it goes home (redirectOf).
- * "#import=<url>" (spec §12.3) becomes the import screen with that URL. A mangled link (a broken %-escape) opens Trips.
+ * "#import=<url>" (spec §12.3) becomes the import screen with that URL; one cut inside a %-escape too, which that screen says. Any other mangled link
+ * (a broken %-escape) opens Trips.
  * @param {string} hash
  * @returns {{ name: string, parts: string[], params: Record<string, string> }}
  */
@@ -16,7 +19,7 @@ export function parseHash(hash) {
 /** @param {string} hash */
 function parse(hash) {
   const raw = hash.replace(/^#/, '');
-  if (raw.startsWith('import=')) return { name: 'import', parts: ['import'], params: { url: decodeURIComponent(raw.slice('import='.length)) } };
+  if (raw.startsWith('import=')) return { name: 'import', parts: ['import'], params: { url: decodeSafe(raw.slice('import='.length)) } };
   const h = raw.startsWith('/') ? raw : '/trips';
   const q = h.indexOf('?');
   const path = q < 0 ? h : h.slice(0, q);

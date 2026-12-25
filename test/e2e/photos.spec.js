@@ -293,7 +293,7 @@ test('Show Shiori this part: zoomed in, the part on screen goes to her in your m
   await expect(viewer).toHaveAttribute('data-zoom', '2.5');
   await viewer.getByRole('button', { name: 'Show Shiori this part' }).click();
   await atConversation(page);
-  await expect(page.locator('.convo .you p').last()).toHaveText(/^Look at this part of \/trip\/files\/2026-11-26-1904\.\w+\.$/);
+  await expect(page.locator('.convo .you p').last()).toHaveText(/^Look at this part of "\/trip\/files\/2026-11-26-1904\.\w+"\.$/);
   await expect(page.locator('.convo .you img').last()).toBeVisible();
   await expect(viewer).toHaveCount(0);
 });
