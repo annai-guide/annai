@@ -2907,6 +2907,8 @@ export class Agent {
       return true;
     };
     const stuck = new Stuck();
+    /** Replies in a row that held a call whose arguments were cut short or broken: three end the turn, as three identical calls do. */
+    let cuts = 0;
     let steps = 0;
     let triedCompacting = false;
     /** The test of a request every model it went to refused: its PDFs as words, for the next request (below); models: those that refused it. @type {{ why: import('../llm/fallback.js').Why, words: string, files: Map<string, any>, models: Set<string> } | null} */
@@ -3189,6 +3191,8 @@ export class Agent {
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
       }
+      cuts = calls.some((/** @type {any} */ c) => unreadable(c.name, c.input)) ? cuts + 1 : 0;
+      if (cuts === 3) stop = true;
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;

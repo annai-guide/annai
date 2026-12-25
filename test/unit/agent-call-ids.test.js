@@ -196,3 +196,42 @@ for (const [type, write] of /** @type {[string, (calls: Call[], n: number) => st
     assert.equal(await k.ws.readText(k.trip, '/notes/b.md'), 'The cafe opens at nine.');
   });
 }
+
+/** Gemini's interactions, its safety filter blocking the reply inside its last call: an error event in place of the call's end. @param {Call[]} calls @param {number} n */
+const viaBlocked = (calls, n) => eventStream([
+  { event_type: 'step.start', index: 0, step: { type: 'function_call', id: `gem_${n}`, name: calls.at(-1)?.name, arguments: {} } },
+  ...inPieces(argsOf(/** @type {Call} */ (calls.at(-1)))).map((x) => ({ event_type: 'step.delta', index: 0, delta: { type: 'arguments_delta', arguments: x } })),
+  { event_type: 'error', error: { code: 'invalid_request', message: 'The response was blocked due to safety (harmful content).' } },
+], 'event_type');
+
+// Each try differs, as a model's does, so no three calls are identical: a server that cuts or blocks every reply inside a call was asked again without end.
+for (const [who, o] of WHO) {
+  for (const [what, type, write, before] of /** @type {[string, string, (calls: Call[], n: number) => string, Call[]][]} */ ([
+    ['is cut inside a call it never gives', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), []],
+    ['is cut so, after a whole card', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), [CARD]],
+    ['is blocked for safety inside a call', 'gemini', viaBlocked, []],
+    ['is cut inside a call it gives as text', 'chat-completions', viaChat(own), []],
+  ])) {
+    test(`${who}, ${type}: every reply ${what}, in other words each time: the third ends the turn`, async (t) => {
+      useClock(t);
+      const s = server(type, (_, n) => write([...before, speak(`Take ${n}. ${CUT}`, true)], n), [[]]);
+      const k = await kitOf(s, o);
+      k.agent.send('Plan the day');
+      await idleAtOnce(k, 120_000);
+      assert.equal(s.held.length, 3);
+      assert.deepEqual([k.agent.state.name, k.notices.map((/** @type {any} */ x) => x.title)], ['sleeping', ['Shiori stopped repeating herself']]);
+      assert.equal((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'speak' && !e.data.ok).length, 3);
+    });
+  }
+}
+
+test('cut replies are counted in a row: two, a whole one, two more, and the turn goes on to its end', async (t) => {
+  useClock(t);
+  const cut = (/** @type {string} */ first) => [speak(`${first} ${CUT}`, true)];
+  const plan = [cut('One.'), cut('Two.'), [{ name: 'write', input: { path: '/trip/notes/a.md', content: 'The cafe opens at nine.' } }], cut('Three.'), cut('Four.'), [speak('Saved.'), SLEEP]];
+  const s = server('openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), plan);
+  const k = await kitOf(s, null);
+  k.agent.send('Save it');
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual([s.held.length, k.agent.state.name, k.notices], [6, 'sleeping', []]);
+});
