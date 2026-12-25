@@ -77,6 +77,7 @@ async function mias() {
   await record(a.store, id, { type: 'msg.user', actor: 'user', data: { wake: 'w-1' }, texts: [['text', 'MIA: is the ferry on Sunday?']] });
   await record(a.store, id, { type: 'model.turn', actor: 'shiori', data: { wake: 'w-1', role: 'main', answeredBy: 'A', cost: 5 } });
   await record(a.store, id, { type: 'out.speak', actor: 'shiori', data: { wake: 'w-1' }, texts: [['text', 'MIA SAYS it sails at nine.']] });
+  await record(a.store, id, { type: 'turn.end', actor: 'system', data: { wake: 'w-1' } });
   await a.ws.write(id, '/files/ticket.pdf', utf8('a ticket'), { author: 'user', type: 'application/pdf', handover: 'h-1' });
   await a.ws.write(id, '/notes/ferry.md', 'MIA: the ferry sails at nine.', { author: 'shiori', handover: 'h-1' });
   await a.ws.write(id, '/plan/pier.json', { id: 'pier', title: 'Pier' }, { author: 'user' });
