@@ -207,7 +207,7 @@ export function renderForSummary(messages, max = Infinity) {
 /** A photo in words: where it came from, quoted (a file's name can be its sender's), and which part (spec §6.5 stubs). @param {{ path?: string, region?: number[] }} p */
 export const photoStub = (p) => `[photo${p.path ? ` ${quote(p.path)}` : ''}${p.region ? `, part [${p.region.join(', ')}]` : ''}]`;
 
-/** @param {Message[]} messages */
+/** Each part a line of its own, whatever it holds (a page's text, a pasted list): who said it stands at its start, and nowhere else. @param {Message[]} messages */
 function asText(messages) {
   const cut = (/** @type {string} */ s, /** @type {number} */ n) => (s.length > n ? `${s.slice(0, n)}…` : s);
   return messages.map((m) => m.parts.map((p) => {
@@ -219,5 +219,5 @@ function asText(messages) {
     if (p.type === 'speech') /* en */ return `User (spoke): ${p.text ?? NOT_TRANSCRIBED}`;
     if (p.type === 'audio') /* en */ return 'User: [audio]';
     return '';
-  }).filter(Boolean).join('\n')).join('\n\n');
+  }).filter(Boolean).map(oneLine).join('\n')).join('\n\n');
 }

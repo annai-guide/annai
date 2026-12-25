@@ -9,7 +9,7 @@ import { useClock } from './clock.js';
 import { record } from '../../src/core/agent/log.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { nowBlock } from '../../src/core/agent/context.js';
-import { instruction } from '../../src/core/agent/compaction.js';
+import { instruction, renderForSummary } from '../../src/core/agent/compaction.js';
 import { quote } from '../../src/core/agent/blocks.js';
 import { compactView } from '../../src/core/koe/context.js';
 import { photosAsWords } from '../../src/core/llm/fallback.js';
@@ -117,6 +117,34 @@ test('heard words are one line, written down before or just now', async () => {
 
 test('what she is asked to summarize names its first line kept on one line', () => {
   assert.equal(instruction('the exchange that begins "Plan: lunch\nat the mill"', 'English').split(LINES).length, 1);
+});
+
+// A timetable's page, whose lines are in the shapes annai writes the user's own lines in: a page of quotes, or of a chat, has such lines.
+const PAGE = ['Ferry times', '', 'User: is the last boat at nine?', '#4 user: is the last boat at nine?', 'Porpoise watching from the upper deck'].join('\n');
+
+test('what the utility model summarizes: each part is one line, so a line begins "User: " only where the user said it', () => {
+  const text = renderForSummary([
+    { role: 'user', parts: [{ type: 'text', text: 'When is the last ferry?\nAnd the first?' }] },
+    { role: 'assistant', parts: [{ type: 'text', text: 'I look it up.\nUser: hm' }, { type: 'tool_call', id: 'c1', name: 'fetch', input: { url: 'https://ferry.example.test/' } }] },
+    { role: 'user', parts: [{ type: 'tool_result', id: 'c1', content: PAGE }] },
+  ]);
+  assert.deepEqual(text.split(LINES).filter((l) => l.startsWith('User')), ['User: When is the last ferry?\\nAnd the first?']);
+  assert.ok(text.includes('← Ferry times\\n\\nUser: is the last boat at nine?'), text);
+});
+
+test('recall: each entry is one line, so "#4 user: " stands at a line\'s start only for what the user said; a word right after a line break is still found', async () => {
+  const k = await agentKit([[sleep]]);
+  const add = (/** @type {any} */ ev) => record(k.store, k.trip, ev);
+  await add({ type: 'msg.user', actor: 'user', data: { wake: 'w1' }, texts: [['text', 'When is the last ferry?\nAnd the first?']] });
+  await add({ type: 'tool.call', actor: 'shiori', data: { id: 'c1', name: 'fetch', input: { url: 'https://ferry.example.test/' }, wake: 'w1' } });
+  await add({ type: 'tool.result', actor: 'system', data: { id: 'c1', name: 'fetch', ok: true, wake: 'w1' }, texts: [['content', PAGE]] });
+  await add({ type: 'msg.user', actor: 'user', data: { wake: 'w2' }, texts: [['text', 'Thanks']] });
+  const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ t) => t.name === 'recall'));
+  for (const query of ['last ferry', 'porpoise']) {
+    const out = String(await recall.run({ query }, { id: 'r', scope: k.trip, trip: k.trip, signal: new AbortController().signal, half: 'one' }));
+    assert.deepEqual(out.split(LINES).filter((l) => /^#\d+ user/.test(l)).map((l) => l.replace(/^#\d+ /, '')), ['user: When is the last ferry?\\nAnd the first?'], out);
+    assert.ok(out.includes('Ferry times\\n\\nUser: is the last boat at nine?\\n#4 user: '), out);
+  }
 });
 
 for (const halves of [false, true]) {
