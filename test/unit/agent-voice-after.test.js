@@ -272,16 +272,17 @@ test("her own listening's dictation that keeps failing, nothing else to hear, sa
   const k = await agentKit([[...turn('Anything else?'), ...turn('And food?'), ...turn('A drink?'), ...turn('Tea or coffee?')]], { voice: { dictation: true, speechIn: ['send-audio', 'dictation'] } });
   const opens = () => k.platform.log.filter((/** @type {string} */ l) => l === 'dictation open').length;
   const cards = () => k.notices.map((/** @type {any} */ n) => n.title);
-  /** A typed line, her reply and her own listening; then does what her dictation does. @param {string} line @param {() => void} then */
+  /** A typed line, her reply and her own listening, once it hears; then does what her dictation does. @param {string} line @param {() => void} then */
   const listens = async (line, then) => {
     const n = opens();
     k.agent.send(line);
-    await until(() => opens() > n);
+    await until(() => opens() > n && k.agent.state.name === 'listening');
     then();
     await idleAtOnce(k);
   };
   const fails = () => k.platform.dictation.fail('network');
   await listens('Thanks', fails);
+  assert.deepEqual(cards(), ['Phone dictation stopped']);
   await listens('Thanks again', fails);
   assert.deepEqual(cards(), ['Phone dictation stopped'], 'one card for her own listening');
   k.agent.tap();
@@ -313,10 +314,12 @@ test('sound that gets stuck under her own listening is said each time, one card 
   const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
   const k = await agentKit([[...turn('Anything else?'), ...turn('And food?')]], { voice: { speechIn: ['m-hear'], hears: [] } });
   await k.voice.unlock();
+  const mics = () => k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length;
   for (const [i, line] of ['Thanks', 'Thanks again'].entries()) {
-    const n = k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length;
+    const n = mics();
     k.agent.send(line);
-    await until(() => k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length > n);
+    // Her listening hears by then, so the microphone's own failure says the card, not a voice that couldn't speak.
+    await until(() => mics() > n && k.agent.state.name === 'listening');
     k.voice.soundStopped();
     await idleAtOnce(k);
     assert.equal(k.notices.length, i + 1, line);
