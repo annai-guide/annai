@@ -936,6 +936,17 @@ test('peeking at an archive reads only its manifest, and the content is checked 
   assert.equal((await b.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(note.hash))), false);
 });
 
+test("a large backup's preview reads its trips one after the other, so the file about once, not once for each trip", async () => {
+  const a = await device();
+  for (let i = 0; i < 30; i++) await createTrip(a.ws, { title: `Trip ${i}` });
+  const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  const file = new PiecesOnly([blob]);
+  const opened = await peekArchive(file);
+  file.taken = 0;
+  assert.equal((await describeArchive((await device()).store, opened)).trips.length, 30);
+  assert.ok(file.taken <= 2 * file.size, `read ${file.taken} bytes of a file of ${file.size}`);
+});
+
 test('an import of a peeked archive brings the history in and reports how far it has read', async () => {
   const a = await device();
   const trip = await sampleTrip(a.ws);

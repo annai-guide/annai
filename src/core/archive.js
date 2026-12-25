@@ -611,17 +611,17 @@ export async function describeArchive(store, { manifest, zip }) {
       return null;
     }
   };
-  const trips = await Promise.all(manifest.scopes
-    .filter((s) => s.record.kind === 'trip')
-    .map(async (s) => {
-      const files = manifest.files.filter((f) => f.scope === s.record.id);
-      const existing = local.find((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
-      return {
-        scope: s.record.id, title: s.record.title, files: files.length,
-        bytes: files.reduce((n, f) => n + f.size, 0), history: Boolean(s.events),
-        existing: existing?.id ?? null, existingTitle: existing?.title ?? null, dated: await dated(s.record.id),
-      };
-    }));
+  const trips = [];
+  // One after the other: the file is read a window at a time, and a thousand trips asked for at once would each read one of their own.
+  for (const s of manifest.scopes.filter((x) => x.record.kind === 'trip')) {
+    const files = manifest.files.filter((f) => f.scope === s.record.id);
+    const existing = local.find((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
+    trips.push({
+      scope: s.record.id, title: s.record.title, files: files.length,
+      bytes: files.reduce((n, f) => n + f.size, 0), history: Boolean(s.events),
+      existing: existing?.id ?? null, existingTitle: existing?.title ?? null, dated: await dated(s.record.id),
+    });
+  }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
   return {
     kind: manifest.kind, created: manifest.created, app: manifest.app, include: manifest.include,
