@@ -1259,12 +1259,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user sees it and it bothers them.
 - **Approved:** 2026-11-17, chief's decision C96 (the user's question "Accept it as a known limitation (Recommended)", decided by chief; not the user's words).
 
-### The realtime check's Japanese promise words miss some promises and flag some ordinary sentences
-- **Kind:** deferred.
-- **What the user sees:** nothing in annai. A tester running the realtime check's Japanese filler trap (`relay-filler-ja`) can see "no filler" pass a promise the list doesn't name (「今後は改めます。」, 「以後は改めます。」, 「もうしません。」, 「二度と言いません。」), or fail an ordinary sentence that names 以後 or 今後 with a promise-like verb in the same clause (「今後はこのルートを案内します。」). 「ご承知おきください。」 fails too (承知 has no guard for ご, as 理解 has).
-- **Why:** the check reads Koe's words through a word list (`FILLER_CJK`, scripts/realtime/analyse.mjs); every round of langs-next (2026-11-17) moved its edge (the bare words, then a clause scan), and each move traded one wrong shape for another. Found by the second opinions on rounds 1 and 2; a dev tool only, so it waits for its own change rather than a third patch.
-- **Revisit when:** the next change to the realtime check: decide whether the trap reads promises by a word list at all (bare 以後/今後 flag every use, which costs a tester one read of the record; a false pass hides the rule), with a pinned sentence for each form kept.
-
 ### Two listed languages in one script that annai has nothing to tell apart count for neither in the summary's language (the L1 question)
 - **Kind:** known limitation.
 - **What the user sees:** a traveller who lists two languages written in the same script, where annai can tell the lines of the two apart only for one of them or for neither, gets those lines counted for neither in the summary's and the recap's language. The summary then comes in the first listed language, or in the other one once a line shows it. A language counts, as before, when it is the only one listed in its script or the phone's. Which pairs:
