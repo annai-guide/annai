@@ -2602,7 +2602,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An answer that comes just as Koe goes down can be missing until annai is opened again, or for good if the signal goes too
 - **Kind:** deferred.
-- **What the traveller sees:** one of two things. (1) Shiori is told "Not sent: tell the user yourself" and the signal goes before she can: they see only "Shiori can't reach her model", the answer is nowhere, and they ask again. (2) She had put something else on a card, or asked them something, at that moment: annai takes it that she has talked to them, so it neither asks her to tell them nor shows the answer then. Unless Shiori has spoken to them in between, it is on the card "Shiori's answer" when annai is opened again, or sooner if Koe comes back and then neither half can be reached.
+- **What the traveller sees:** one of two things. (1) Shiori is told "Not sent: tell the user yourself" and the signal goes before she can: they see only "Shiori can't reach her model", the answer is nowhere, and they ask again. (2) She had put something else on a card, or asked them something, at that moment: annai takes it that she has talked to them, so it doesn't put the answer up then, nor ask her again if her turn ends there. Unless Shiori has spoken to them in between, it is on the card "Shiori's answer" when annai is opened again, or sooner if Koe comes back and then neither half can be reached.
 - **Why:** (1) the words never became a note, so nothing is written down as owed; written down then, they would show a second time where she had just put them on a card or in a question herself. (2) annai can't tell her card from the answer.
 - **Revisit when:** the next version.
 
