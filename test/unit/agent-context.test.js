@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, ME, DRAFT_TITLE, saveCallMe } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, setTripStatus, ME, DRAFT_TITLE, saveCallMe } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { CORE } from '../../src/core/agent/instructions.js';
@@ -78,6 +78,18 @@ test("the snapshot: her own memory write waits for a cold cache, a personality c
   assert.match(nextSnapshot(first, await take(), { cold: true }).memory, /tide pools/);
   const other = await createTrip(ws, { title: 'Kyoto' });
   assert.equal(nextSnapshot(first, await takeSnapshot({ ws, registry, trip: other, personalityName: 'shiori' }), { cold: false }).trip, other);
+});
+
+test('an archived conversation: she is told that nothing in it reminds, at the next wake, warm cache or not, and that it does again after Unarchive', async () => {
+  const { store, ws, trip, registry } = await setup();
+  const take = () => takeSnapshot({ ws, registry, trip, personalityName: 'shiori' });
+  const before = await take();
+  await setTripStatus(store, trip, 'archived');
+  const archived = nextSnapshot(before, await take(), { cold: false });
+  assert.match(systemText(archived), /# This conversation is archived\nNothing in it reminds the user, its plan included, until they tap Unarchive in its Details\. If they are going, or ask to be reminded, tell them that first\./);
+  assert.doesNotMatch(systemText(before), /archived/);
+  await setTripStatus(store, trip, 'active');
+  assert.doesNotMatch(systemText(nextSnapshot(archived, await take(), { cold: false })), /archived/);
 });
 
 test("a profile, global memory, trip memory or trip.json edit the user made shows at her next wake, warm cache or not, and so does a memory file they deleted; her own writes, annai's start-up and a plugin's wait for a cold cache (the snapshot review: S1)", async () => {
