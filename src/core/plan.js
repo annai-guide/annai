@@ -1,5 +1,5 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
+import { checkOf, missingOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
@@ -633,6 +633,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null, until: split ? untilOf(b, kind) : undefined };
+    if (missingOf(b).includes('start')) start.note = t`Its date or time is missing.`; // why it is "Not on a day"
     if (drawer.has(path) && !carries(start)) continue;
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;

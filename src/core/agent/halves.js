@@ -46,7 +46,7 @@ export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't
  * annai's own fact in Kokoro's wake for reminders Koe is given to say (it says them at once, and she starts at once): she doesn't pass them on.
  * @param {import('./loop.js').Reminder[]} list
  */
-const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => `"${r.text}"`).join(', ')}. Don't pass them on.`;
+const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => quote(r.text)).join(', ')}. Don't pass them on.`;
 /**
  * What an open live session is told of a line annai has just given the user (plan ahead, §6.2): its words, so Koe can answer about it without
  * reading the file, and that it is said (already_told, the live tool for "nothing to add", answers the text turn). @param {import('./loop.js').Reminder} r
@@ -1559,7 +1559,7 @@ export class Halves {
     const shown = this.kokoro.remind(rest, scope);
     const owed = rest.filter((r) => !(r.cue && r.plan)); // a plan cue is hers to let pass: "Reminders" would make her say it
     if (scope && scope !== (this.kokoro.target ?? ME) && this.koeState === 'live' && this.live.voiced && owed.length) {
-      const w = /** @type {Wake} */ ({ kind: 'trigger', text: /* en */ `Reminders for the user, from another of their conversations: ${owed.map((r) => `"${r.text}"`).join(', ')}`, ...(o.urgent ? { urgent: true } : {}) });
+      const w = /** @type {Wake} */ ({ kind: 'trigger', text: /* en */ `Reminders for the user, from another of their conversations: ${owed.map((r) => quote(r.text)).join(', ')}`, ...(o.urgent ? { urgent: true } : {}) });
       this.#alongside(this.#live(() => this.live.wake(w), w));
     }
     await shown;

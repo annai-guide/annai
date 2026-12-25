@@ -28,6 +28,8 @@ const MANIFEST_MAX = 8 * 1024 * 1024;
 /** The longest wait GitHub may ask for that annai sits out; a longer one ends this backup for now. */
 const MAX_WAIT = 5 * 60_000;
 const MANIFEST = 'annai-archive.json';
+/** A repository as owner/name. */
+const NAME = /^[\w.-]+\/[\w.-]+$/;
 /** The top-level files and folders of annai's backups. */
 const OURS = new Set([MANIFEST, 'me', 'trips', 'system', 'blobs']);
 /** What else a backup repository may hold at its top; kept as it is. */
@@ -197,7 +199,7 @@ function webAddress(u) {
 function ready(g) {
   const { both } = g.l10n;
   if (!webAddress(g.base)) throw refuse(g, 'setup', both`Check GitHub's API address: it must be a web address that starts with https://.`);
-  if (!/^[\w.-]+\/[\w.-]+$/.test(g.repo)) throw refuse(g, 'setup', both`Write the repository as owner/name, for example you/annai-backup.`);
+  if (!NAME.test(g.repo)) throw refuse(g, 'setup', both`Write the repository as owner/name, for example you/annai-backup.`);
   if (!g.token) throw refuse(g, 'setup', both`Paste an access token for the repository, then save.`);
 }
 
@@ -282,6 +284,8 @@ async function start(g) {
 async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, signal, maxFile = MAX_FILE } = {}) {
   const { both, format } = g.l10n;
   const repo = await repoInfo(g);
+  // Under its name as it is now: a renamed one's old name is answered with a redirect, which a read follows and an upload doesn't.
+  if (NAME.test(repo.full_name)) g.repo = repo.full_name;
   const branch = repo.default_branch;
   let parent = await headOf(g, branch);
   if (parent === 'empty') parent = await start(g);

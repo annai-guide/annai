@@ -8,6 +8,7 @@ import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
 import { thrownWords } from '../../core/errors.js';
+import { answerBytes, answerJSON } from '../../core/answer.js';
 import { nestsUser } from '../../core/agent/net.js';
 
 export const manifest = {
@@ -58,6 +59,13 @@ async function step(call, fn, ms = Infinity) {
   }
 }
 
+/** A page's text, read no further than ANSWER_MAX. @param {Response} res @param {string} who whose answer it is, for the words */
+const readText = async (res, who) => new TextDecoder().decode(await answerBytes(res, who));
+
+/** Why a way to read a page failed. @param {any} e @param {string} who @param {string} otherwise */
+/* en */
+const whyNot = (e, who, otherwise) => (e?.late ? `${who} didn't answer in time` : e?.said?.code === 'too-much' || e?.said?.code === 'cut' ? e.message.replace(/\.$/, '') : otherwise);
+
 /** @param {any} annai */
 export function activate(annai) {
   const { tsv } = annai.helpers;
@@ -79,9 +87,11 @@ export function activate(annai) {
     /* en */
     const name = new URL(url).pathname.split('/').pop() || 'document';
     if (type === 'application/pdf' || type.startsWith('image/')) {
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      const bytes = await answerBytes(res, 'the site', FILE_MAX).catch((e) => {
+        if (e.said?.code !== 'too-much') throw e;
+      });
       /* en */
-      if (bytes.byteLength > FILE_MAX) return `Source: ${url} (${how})\n\nThis ${type} is over 10 MB, too big to read here.`;
+      if (!bytes) return `Source: ${url} (${how})\n\nThis ${type} is over 10 MB, too big to read here.`;
       const input = call.model?.input ?? ['text'];
       if (type === 'application/pdf') {
         /* en */
@@ -92,15 +102,16 @@ export function activate(annai) {
       /* en */
       return { content: `Source: ${url} (${how}): an image.`, images: [{ mediaType: type, data: toBase64(bytes) }] };
     }
-    const raw = await res.text();
+    if (type && !type.startsWith('text/') && !type.includes('html') && !type.includes('json') && !type.includes('xml')) {
+      res.body?.cancel().catch(() => {});
+      /* en */
+      return `Source: ${url} (${how})\n\nIt's a ${type} file, which fetch can't read. It reads web pages, text, PDFs and images.`;
+    }
+    const raw = await readText(res, 'the site');
     if (type.includes('html')) {
       const { title, text } = htmlToText(raw, url);
       /* en */
       return piece(text, from, `Source: ${url} (${how})${title ? `\nTitle: ${title}` : ''}`);
-    }
-    if (type && !type.startsWith('text/') && !type.includes('json') && !type.includes('xml')) {
-      /* en */
-      return `Source: ${url} (${how})\n\nIt's a ${type} file, which fetch can't read. It reads web pages, text, PDFs and images.`;
     }
     /* en */
     return piece(raw, from, `Source: ${url} (${how})`);
@@ -144,7 +155,7 @@ export function activate(annai) {
         } catch (e) {
           if (/** @type {any} */ (e)?.final) throw e;
           if (call.signal.aborted) throw e;
-          why.push(/** @type {any} */ (e)?.late ? "the site didn't answer in time" : "the site doesn't let web apps read it directly");
+          why.push(whyNot(e, 'the site', "the site doesn't let web apps read it directly"));
         }
       } else {
         why.push('an http address can only be read through a reader');
@@ -154,7 +165,7 @@ export function activate(annai) {
       try {
         const got = await step(call, async (signal) => {
           const res = await call.fetch(`${READER}${href}`, { signal, headers: { accept: 'text/plain', ...(k ? { authorization: `Bearer ${k}` } : {}) } });
-          return { status: res.status, text: res.ok ? await res.text() : '' };
+          return { status: res.status, text: res.ok ? await readText(res, 'Jina Reader') : '' };
         });
         if (got.status >= 200 && got.status < 300) return piece(got.text, from, `Source: ${href} (read through Jina Reader)`);
         why.push(got.status === 401 || got.status === 403
@@ -162,7 +173,7 @@ export function activate(annai) {
           : `Jina Reader answered ${got.status}`);
       } catch (e) {
         if (call.signal.aborted) throw e;
-        why.push(/** @type {any} */ (e)?.late ? "Jina Reader didn't answer in time" : "Jina Reader couldn't be reached");
+        why.push(whyNot(e, 'Jina Reader', "Jina Reader couldn't be reached"));
       }
       // 3. Exa's reader, which needs no key, unless the user unticked Exa (Settings → Tools).
       if (!((await readAppSettings(annai.files)).web?.searchOff ?? []).includes('exa') && !cooldowns.left('exa')) {
@@ -205,7 +216,7 @@ export function activate(annai) {
       const res = await get(`${SEARCH}?q=${encodeURIComponent(query)}`, { signal, headers: { accept: 'application/json', authorization: `Bearer ${await key()}`, 'x-respond-with': 'no-content' } });
       /* en */
       if (!res.ok) throw Object.assign(new Error(res.status === 401 || res.status === 403 ? 'Jina Search refused the key' : `Jina Search answered ${res.status}`), { status: res.status });
-      const body = await res.json();
+      const body = await answerJSON(res, 'Jina Search');
       return (body?.data ?? []).map((/** @type {any} */ d) => ({ title: d.title, url: d.url, snippet: d.description ?? d.content }));
     },
   };

@@ -127,7 +127,7 @@ test('clashes lists what a plugin registers that it does not own, and who does; 
 test('hooks and adding slots never clash', () => {
   const r = new Registry();
   r.setRules(rules());
-  for (const kind of ['hook', 'ui:status-chip', 'ui:now-section', 'ui:dock-action', 'ui:trip-tab', 'ui:settings-page', 'ui:screen', 'ui:theme', 'sensor', 'trigger', 'schema']) {
+  for (const kind of ['hook', 'ui:status-chip', 'ui:now-section', 'ui:dock-action', 'ui:trip-tab', 'ui:settings-page', 'ui:screen', 'ui:theme', 'sensor', 'schema']) {
     assert.equal(NAMED[kind], undefined, kind);
     r.add('late', kind, { id: 'same', name: 'same' });
     r.add('early', kind, { id: 'same', name: 'same' });

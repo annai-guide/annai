@@ -1,4 +1,5 @@
 import { h, crumb, t, tc, field, checkbox, twoStep, savedField, savedCheck, savedRadios, messageOf, numberIn } from '../dom.js';
+import { webLink } from '../markdown.js';
 import { placeStatus, holdNote, placeHref, newerText, relTime, when, size, numField, limitFromField, limitField, limitText, sentences } from '../format.js';
 import { offeredTypes } from '../../core/llm/official.js';
 import { connectionOf } from '../platform.js';
@@ -225,7 +226,7 @@ async function renderPlace(ctx, id) {
   }, t`Show the backups here`);
   const more = inputs.filter((/** @type {any} */ i) => i.f.advanced);
   const help = type.help
-    ? h('p', { class: 'sub' }, type.help, /^https:\/\//.test(type.helpUrl ?? '') ? [' ', h('a', { href: type.helpUrl, target: '_blank', rel: 'noopener noreferrer' }, type.helpLabel ?? t`How to set it up`)] : null)
+    ? h('p', { class: 'sub' }, type.help, /^https:\/\//.test(type.helpUrl ?? '') ? [' ', webLink(type.helpUrl, [type.helpLabel ?? t`How to set it up`])] : null)
     : null;
   return h('div', { class: 'screen' }, ...top,
     holdPanel,

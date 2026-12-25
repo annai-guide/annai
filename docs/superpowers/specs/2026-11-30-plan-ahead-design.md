@@ -512,7 +512,8 @@ on the link.
   moving). On a day that isn't prepared, the strip is as today: the next three stops.
 - **Directions skip spots** (the main session's call). The maps card and "How long?" (drive.js:25, 86-95, checked: today `stops[0]`)
   take `nextStop(…)`, a new helper in now.js: the first of `routeStrip(rows, here, now, activity, Infinity)` that isn't a spot (a passed spot changes nothing: it is never the answer),
-  so it is found past the strip's own length (the check's finding: three spots ahead left no stop for directions).
+  so it is found past the strip's own length (the check's finding: three spots ahead left no stop for directions). Since 2026-12-24 the name in what "How long?" sends is
+  quoted (`How long until we reach "…"?`, or "our next stop" with none): what a tap sends is the traveller's own line, and the name is the plan's, a calendar's or a file's.
 - **"Where are you?"** lists no spots (§3).
 - **The latest card** shows a said piece as its conversation line, since Driving draws `reminder` entries already (drive.js:17).
 

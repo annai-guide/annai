@@ -90,13 +90,18 @@ const PAGES_WITHIN = 2 * 1024 * 1024;
 export function pdfPages(bytes) {
   const text = new TextDecoder('latin1').decode(bytes.subarray(0, PAGES_WITHIN));
   if (!text.startsWith('%PDF-')) return null;
+  // One pass: what stands between two of a dictionary's marks ("<<" or ">>") is a page tree's when it says so, and the first count there is its.
   let most = 0;
-  for (const m of text.matchAll(/\/Type\s*\/Pages(?![A-Za-z])/g)) {
-    // The dictionary it is in: from the last "<<" before it to the first ">>" after it.
-    const from = text.lastIndexOf('<<', m.index);
-    const to = text.indexOf('>>', m.index);
-    const count = /\/Count\s+(\d+)/.exec(text.slice(from < 0 ? m.index : from, to < 0 ? undefined : to));
-    if (count) most = Math.max(most, Number(count[1]));
+  let pages = false;
+  let count = 0;
+  for (const m of text.matchAll(/<<|>>|\/Type\s*\/Pages(?![A-Za-z])|\/Count\s+(\d+)|$/g)) {
+    if (m[1]) count ||= Number(m[1]);
+    else if (m[0][0] === '/') pages = true;
+    else {
+      if (pages) most = Math.max(most, count);
+      pages = false;
+      count = 0;
+    }
   }
   return most > 0 ? most : null;
 }

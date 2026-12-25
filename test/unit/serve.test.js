@@ -35,10 +35,20 @@ const get = (url, { method = 'GET', headers = {} } = {}) => new Promise((resolve
   }).on('error', reject).end();
 });
 
+/** The status for a request target as it is given. @param {string} origin @param {string} path @returns {Promise<number | undefined>} */
+const statusOf = (origin, path) => new Promise((resolve, reject) => {
+  http.request({ host: '127.0.0.1', port: new URL(origin).port, path }, (res) => {
+    res.resume();
+    resolve(res.statusCode);
+  }).on('error', reject).end();
+});
+
 test('the dev server answers a malformed URL with 400 and keeps running', async () => {
   const server = await start(fileURLToPath(new URL('../../scripts/serve.mjs', import.meta.url)));
   try {
     assert.equal((await fetch(`${server.origin}/%E0`)).status, 400);
+    // A target that reads as no address, which fetch wouldn't send.
+    for (const path of ['//[', '//:', '//a:99999/', 'http://[']) assert.equal(await statusOf(server.origin, path), 400, path);
     assert.equal((await fetch(`${server.origin}/_headers`)).status, 200);
   } finally {
     server.stop();

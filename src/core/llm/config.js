@@ -1,7 +1,7 @@
 import { validate } from '../schema.js';
 import { t, tc } from '../l10n.js';
 import { mergePatch, diffPatch } from '../patch.js';
-import { ValidationError, NotFoundError } from '../workspace.js';
+import { ValidationError, NotFoundError, readJSONIn } from '../workspace.js';
 import { SYS_SETTINGS, newId } from '../scopes.js';
 import { LEVELS, ROLE_LEVELS } from './reasoning.js';
 import { kindWords } from './contract.js';
@@ -322,14 +322,21 @@ export function diffLayer(edited, base) {
 
 /**
  * Every provider, model and role. Records that aren't valid are skipped, and a model only counts
- * while its provider has its ability. @param {Workspace} ws @returns {Promise<ModelConfig>}
+ * while its provider has its ability. keys: for a call, filled with each provider's key, read with its record in one transaction,
+ * as saveProvider writes them: an address and a key a call has are always of one moment.
+ * @param {Workspace} ws @param {Map<string, string>} [keys] @returns {Promise<ModelConfig>}
  */
-export async function readConfig(ws) {
+export async function readConfig(ws, keys) {
   /** @type {ModelConfig} */
   const cfg = { providers: {}, models: {}, roles: {} };
   for (const f of await ws.list(SYS_SETTINGS, '/llm/providers/')) {
-    const rec = await ws.readJSON(SYS_SETTINGS, f.path).catch(() => null);
-    if (rec && !validate(PROVIDER_SCHEMA, rec).length) cfg.providers[rec.id] = rec;
+    const [rec, key] = await ws.store.tx(keys ? ['files', 'blobs', 'secrets'] : ['files', 'blobs'], 'readonly', async (t) => {
+      const r = await readJSONIn(t, SYS_SETTINGS, f.path);
+      return [r, keys && r ? await t.getSecret(secretId(r.id)) : null];
+    }).catch(() => []); // here, not at the read: a request that fails ends its transaction, whoever catches it
+    if (!rec || validate(PROVIDER_SCHEMA, rec).length) continue;
+    cfg.providers[rec.id] = rec;
+    if (typeof key === 'string' && key) keys?.set(rec.id, key);
   }
   /** @type {Map<string, Set<string>>} */
   const has = new Map(Object.values(cfg.providers).map((p) => [p.id, new Set(Object.keys(providerOf(p).abilities))]));
@@ -401,14 +408,17 @@ function rolesFrom(saved, cfg) {
   return { roles: out, chosen };
 }
 
-/** Saves a provider, and any of its models and the roles given, in one transaction. @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles] */
-export async function saveProvider(ws, rec, models = [], roles = null) {
+/**
+ * Saves a provider, and any of its models, the roles and the new key given, in one transaction (the key only in secrets, as setKey).
+ * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles] @param {{ key?: string | null }} [o]
+ */
+export async function saveProvider(ws, rec, models = [], roles = null, { key } = {}) {
   check(PROVIDER_SCHEMA, rec, providerPath(rec.id));
   for (const m of models) check(MODEL_SCHEMA, m, modelPath(m.id));
   await ws.writeMany(SYS_SETTINGS, [
     { path: providerPath(rec.id), content: rec }, ...models.map((m) => ({ path: modelPath(m.id), content: m })),
     ...(roles ? [{ path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen) }] : []),
-  ], { author: 'user' });
+  ], { author: 'user' }, key ? { stores: ['secrets'], inTx: (t) => t.putSecret(secretId(rec.id), key) } : {});
 }
 
 /** @type {WeakMap<Workspace, Promise<unknown>>} each workspace's name-takers: the end of the last one started */
