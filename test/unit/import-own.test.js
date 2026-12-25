@@ -99,9 +99,8 @@ const whose = async (file, o) => {
   return { asked, imported: mark };
 };
 
-/** A file's preview, on a phone with a trip of its own unless it has none, once its rows are drawn. @param {Blob} blob @param {{ from?: any, fresh?: boolean }} [o] */
-async function preview(blob, { from = null, fresh = false } = {}) {
-  const store = createMemoryStore();
+/** A file's preview, on a phone with a trip of its own unless it has none, or on one kept from before, once its rows are drawn. @param {Blob} blob @param {{ from?: any, fresh?: boolean, store?: any }} [o] */
+async function preview(blob, { from = null, fresh = false, store = createMemoryStore() } = {}) {
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   if (!fresh) await createTrip(ws, { title: 'Lake week' });
@@ -486,6 +485,15 @@ test('a newer file of a trip that is here only in Archived has the box off; with
   assert.deepEqual(await looked.held(), { active: [], archived: ['Ferry week', 'Ferry week'] });
   await looked.take(all, false);
   assert.deepEqual((await looked.held()).active, ['Ferry week (sent)', 'Hill week (sent)']);
+});
+
+test('beside a copy that is here, the choice says which of two would remind: not of a chat or a finished trip, which remind of nothing', async () => {
+  const { all } = await backupOf({ 'Ferry week': AHEAD, 'Old week': OVER, 'What to pack': {} });
+  const phone = await keptPhone();
+  await phone.take(all, false);
+  const rows = (await preview(all, { store: phone.store })).rows();
+  assert.deepEqual(rows.map((row) => /If you keep both, annai reminds you by the one you last talked in\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
+  assert.equal(rows.filter((row) => /You already have/.test(row)).length, 3, rows.join('\n'));
 });
 
 test('two copies of a trip in one file replace the copy here, never each other', async () => {

@@ -243,7 +243,8 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   const retell = () => { for (const again of retold) again(); };
   // Someone else's trip is one the user is going on too, or one to look at: nothing in a file says which, so it is asked once, here. Not of what reminds
   // of nothing, a chat with no plan or booking, a finished trip or one the file has in Archived, nor of their own backup, which comes back as it was.
-  const ahead = desc.trips.filter((/** @type {any} */ trip) => !trip.archived && (trip.dated !== false || trip.planned) && phaseOf(trip, Date.now()) !== 'past');
+  const reminds = (/** @type {any} */ trip) => !trip.archived && (trip.dated !== false || trip.planned) && phaseOf(trip, Date.now()) !== 'past';
+  const ahead = desc.trips.filter(reminds);
   // Off where each of them is here only in Archived: a newer file or link of a trip they put away is one more to look at.
   const going = ahead.length && !vouched ? checkbox(plural(ahead.length, "I'm going on this trip: remind me of it", "I'm going on these trips: remind me of them"), !ahead.every((/** @type {any} */ trip) => trip.putAway)) : null;
   if (going) retold.push(() => { going.el.hidden = ownFile(); });
@@ -272,8 +273,8 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       : null)] : [];
   /**
    * A link opened again is mostly the sender's newer copy of a trip that came by it, so Import takes its place, unless something was done with it here:
-   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy still as it came in a file gives way to a file too (the user's own backup opened again,
-   * this time ticked).
+   * the new copy wouldn't have that, and it would go to Archived unnoticed. From a file too, a copy gives way only while it is still as it came (the user's
+   * own backup opened again, this time ticked).
    * @param {any} trip
    */
   const card = (trip) => {
@@ -288,7 +289,9 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       trip.existing
         ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
         : null,
-      trip.changed ? h('span', { class: 'sub', text: t`Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.` }) : null);
+      trip.changed ? h('span', { class: 'sub', text: t`Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.` }) : null,
+      // Of two active copies only the trip in play reminds (live.js #play), so a newer file added beside theirs may stay quiet.
+      trip.existing && reminds(trip) ? h('span', { class: 'sub', text: t`If you keep both, annai reminds you by the one you last talked in.` }) : null);
   };
   // A backup previewed from its manifest alone (a git place's) can't tell a trip from a chat: more than a few such rows fold under one, so
   // Import isn't under hundreds of rows. Each is there, with its own choice, opened; the fold says how many have one.
