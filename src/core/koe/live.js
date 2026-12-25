@@ -1661,6 +1661,8 @@ export class LiveKoe {
     else if (e.type === 'made' && this.#t && this.#makes) { // all made: never a turn of its own, as it comes after what it ends
       this.#t.made = true;
       if (this.#t.endBy && !this.#t.calls) this.#endNow(this.#t); // its calls answered: nothing more of it can come
+      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so it holds nothing (#cutCounts).
+      else if (this.#stopped && this.#t.cut && !this.#t.calls && !this.#t.stream && this.#t.spoken) { this.#t.done = true; this.#said(this.#t, null); }
     }
     else if (e.type === 'tool') this.#tool(s, (this.#t ??= this.#begin(due)), e, due);
     else if (e.type === 'audio') {

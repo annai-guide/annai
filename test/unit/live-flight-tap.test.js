@@ -256,6 +256,29 @@ test('a tap in the middle of a long reply, a note half a second later: it goes i
   }
 });
 
+test('a tap in the quiet after "Checking your notes.", her unspoken continuation all made long before the provider would end it: written whole as it is made, and the note goes in at their 2 s', async () => {
+  const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
+  const { k, t0, w } = await start({ turns: [LOOKS, { said: LONG, audio: tone(12), delayMs: 1500 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await wait(500);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap; the provider would end the continuation some 12 s after it began`);
+    assert.match(textsIn(k).at(-1) ?? '', new RegExp(`${OVER.source}[^\\n]*\\n<from_kokoro [^\\n]*pass closes`), "annai's line, then the note, as one text");
+    const all = await lines(k);
+    assert.deepEqual(all.map((l) => [l.text, l.voice, l.cut]), [['Hello there.', true, false], ['Checking your notes.', true, false], [LONG, false, false], [PASS, true, false]]);
+    assert.deepEqual([await shown(k), cues(k), k.server.connections().length], [[[FOR_USER, false]], [], 1], 'the note she was answering on its silent card, nothing asked once more, the same session');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
 test('a tap in the quiet after "Checking your notes.", her unspoken continuation half made when their 2 s are up: it is written whole, and the note goes in after it', async () => {
   const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
   const { k, t0, w } = await start({ turns: [LOOKS, { said: LONG, audio: tone(4), delayMs: 1500, gap: { at: 96_000, ms: 2500 } }, { said: PASS, audio: tone(0.8) }, OKAY] });
@@ -269,7 +292,7 @@ test('a tap in the quiet after "Checking your notes.", her unspoken continuation
     const all = await lines(k);
     assert.deepEqual(all.map((l) => [l.text, l.voice, l.cut]), [['Hello there.', true, false], ['Checking your notes.', true, false], [LONG, false, false], [PASS, true, false]]);
     assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, LONG)) - 100, 'after her unspoken continuation');
-    assert.ok(!textsIn(k).some((x) => OVER.test(x)), 'nothing is said to be over: no reply is going on');
+    assert.ok(textsIn(k).some((x) => OVER.test(x)), 'the provider still has it to end, so annai\'s line goes ahead of the note');
   } finally {
     w.stop();
     await k.done();
