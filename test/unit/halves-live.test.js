@@ -34,6 +34,39 @@ test("a realtime model first in Koe's list: Koe is live; resting, the text model
   }
 });
 
+// Koe · Live as in chat: what Koe heard and passes on is written as she does it (0 of 527 notes of a real live Koe came before the line).
+test("Koe live: a second question said while Kokoro works, passed on while her last request, which has the line, is out: she answers the first alone, then the second; asked about again, nothing more", async () => {
+  /** @type {any} */
+  let k = null;
+  const heard = (/** @type {string} */ id, /** @type {string} */ text) => k.agent.koe.log({ type: 'heard', actor: 'user', data: { id, ms: 900, source: 'live', text } });
+  const asks = (/** @type {string} */ text) => k.agent.channel.send('koe', text, 'append', 'tool');
+  const tells = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'tell_koe', input: { text, for_user: text } }, { name: 'sleep', input: {} }] });
+  let calls = 0;
+  k = await liveKit([], {
+    kokoro: [[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, tells('Check-in is at 3.'), tells('Parking is free.'), tells('Again.')]],
+    server: { onText: { match: /from_kokoro/, turn: { said: 'Here it is.', audio: tone(0.3) } } },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0') return;
+      if (++calls === 1) await heard('h-2', 'and is there parking');
+      if (calls === 2) await asks('Is there parking?');
+    },
+  });
+  try {
+    assert.equal(k.agent.koeState, 'live');
+    await heard('h-1', 'when is check-in');
+    await asks('When is check-in?');
+    const told = async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.text);
+    await soon(async () => (await told()).length >= 2, 10_000);
+    await k.agent.idle();
+    assert.ok(JSON.stringify(k.sent['model-0'][1].messages).includes('and is there parking') && !JSON.stringify(k.sent['model-0'][1].messages).includes('Is there parking?'), 'her second request has the line, not the question');
+    await asks('Is there parking?');
+    await k.agent.idle();
+    assert.deepEqual([await told(), calls], [['Check-in is at 3.', 'Parking is free.'], 3]);
+  } finally {
+    await k.done();
+  }
+});
+
 test("Classic chosen: Koe talks through the loop, voice on or off, though Realtime holds a model that could answer; Classic resting, Koe is down, never a muted session", async () => {
   const k = await liveKit([], { live: { first: false }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   try {
