@@ -2589,10 +2589,16 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An answer annai closed over comes back on a silent card
 - **Kind:** known limitation.
-- **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left.
+- **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left.
 - **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
 - **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
 - **Approved:** PENDING Q-IF
+
+### A line of theirs can go unanswered after a reload when Shiori shows a card just after it
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say something while Koe waits for Shiori, and Shiori puts a card up in a later step before Koe has replied to that line. If annai is closed or reloaded in that moment, nobody takes the line up: it is in the conversation, and they ask again. (On a stand-in: 3 to 5 closing points of a talk made for it, 2026-12-24.)
+- **Why:** a card of Kokoro's counts as an answer to everything Koe still owed when it came (src/core/agent/transcript.js), read by Kokoro or not. "Which turn of Koe's an answer ends" was mended twice on that day; a third mend starts from the top, with what Kokoro's own words and cards settle.
+- **Revisit when:** the next version, with "Something said just before her last request, passed on while it is out, can go unanswered after a reload".
 
 ### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
 - **Kind:** deferred.
