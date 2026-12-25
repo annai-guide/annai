@@ -13,7 +13,7 @@ import { UNTRANSCRIBED } from '../agent/instructions.js';
 /**
  * What is not for her, and what a Koe does with it. A live Koe's names no reply that is none ("no reply: no words, no sound"): told so, she said it aloud ("No response needed."), to what wasn't for her and in place of
  * an answer; told only that it is none of hers, she gives Gemini's own mark for quiet, which annai never plays (real Gemini 3.8 Live, 2026-12-22: docs/lessons-full.md). In the car and with headphones others' talk cuts
- * her: told to go on after it, she did in 30 of 56 test talks, 6 of 56 without (2026-12-24). @param {string} then
+ * her: told to go on after it, she did in 30 of 56 test talks in the car's mode, to the end in 11; without it 6 and 5 (2026-12-24). @param {string} then
  */
 const LEAVE = (then) => /* en */ `- Not everything you hear is for you. Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak ${then}. Never change language because of a stray word.`;
 /* en */ const GREET = '- A greeting in a language the user speaks gets a greeting; "what?" gets your last words again.';
