@@ -507,6 +507,7 @@ bzrasi	ok	Shiori answers as one half for now	しばらくはShioriが一人で�
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	メッセージをKoeに渡せませんでした：{0}	src/core/agent/halves.js:1098	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	タップしてもう一度お試しください。	src/core/agent/halves.js:1270	
 13548dd	ok	That conversation didn't open	その会話を開けませんでした	src/core/agent/halves.js:1504	Note: a card when a conversation fails to open (+, the type box, the camera, Ask Shiori about this, Open on annai's card); 会話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/halves.js:1704	
 15junxn	ok	One moment…	準備中…	src/core/agent/loop.js:172	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	タップして話す	src/core/agent/loop.js:172	
 1ldobgc	ok	Tap to interrupt	タップして中断	src/core/agent/loop.js:172	
@@ -538,7 +539,6 @@ ssozn1	ok	A photo wasn't sent to Shiori	写真をShioriに送れませんでし�
 275uhj	ok	Ask her to go on, or ask again in other words.	続けるように頼むか、言い方を変えてもう一度聞いてみてください。	src/core/agent/loop.js:3224	Note: "Ask" is asking Shiori (頼む, 聞く), not the glossary's Ask (Safari's permission choice, 確認).
 1nvuxc8	ok	Her model finished without saying anything to you.	Shioriのモデルが、何も返事をしないまま終了しました。	src/core/agent/loop.js:3269	Note: "Her" is Shiori's in ja.
 2bgbpn	ok	Shiori didn't answer	Shioriから返事がありませんでした	src/core/agent/loop.js:3273	
-1mjdfzn	ok	Shiori can't reach her model	Shioriがモデルに接続できません	src/core/agent/loop.js:3367	
 12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	このモデルが受け付ける写真の形式は{0}だけですが、このブラウザでは作成できません。「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:3428	{0} = names
 plw9ns	draft	a PDF without a name	名前のないPDF	src/core/agent/loop.js:3497	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
 pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	会話を次に要約するか新しく始めるまで、ShioriはそのPDFなしで続けます。	src/core/agent/loop.js:3498	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (ja has no plural): そのPDF names the PDFs of the sentence before.

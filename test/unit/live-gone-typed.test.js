@@ -1144,3 +1144,100 @@ test('a typed line the model never answers, then the provider closes the session
     await k.done();
   }
 });
+
+// A line she passed on to Kokoro (tell_kokoro) has left the list of what goes in again (live.js DID), so the line's card can't speak for it. Where the link then dies for
+// both, his "couldn't check" is words for Koe, who has no session left to say it: annai's card says her model can't be reached (halves.js #backstop; plan decision 21).
+const PASSED = { said: 'Let me check.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: LINE } } };
+const UNREACHED = [{ rules: [{ match: '.', reply: { error: 'unreachable', message: 'No link.' } }] }];
+const CANT = [["Shiori can't reach her model", "model-0: annai couldn't reach this address. It may be down, or it may not allow web apps."]];
+/** A typed line passed on, her "Let me check." said and no microphone; every call of Kokoro's waits until free(). @param {any[]} [turns] @param {any[]} [kokoro] */
+async function passed(turns = [PASSED], kokoro = UNREACHED) {
+  let free = () => {};
+  const gate = new Promise((r) => { free = () => r(undefined); });
+  const k = await liveKit(turns, { kokoro, hold: () => gate });
+  await k.voice.unlock();
+  await keep(k);
+  k.agent.send(LINE);
+  await soon(async () => got(k, 'toolResponse').length > 0 && (await spoken(k)).includes('Let me check.'), 10_000);
+  await until(() => !k.agent.live.busy, 5000);
+  return { k, free };
+}
+
+test('a line she passed on to Kokoro, the link dies, and his request fails after the live session has ended: the card that her model can\'t be reached, once', async () => {
+  const { k, free } = await passed();
+  try {
+    const d = dead(k);
+    drop(k);
+    await until(() => d.asked() === 1, 5000);
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(notes(k), [], 'the line is not in the list: no card of it');
+    free();
+    await soon(async () => notes(k).length > 0, 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), CANT);
+  } finally {
+    free();
+    await k.done();
+  }
+});
+
+test('a line she passed on to Kokoro, and his request fails while the live session connects again, which fails: the same card, once', async () => {
+  const { k, free } = await passed();
+  try {
+    const d = dead(k);
+    drop(k);
+    await until(() => d.asked() === 1, 5000);
+    free();
+    await until(() => k.agent.live.owing, 5000); // his "couldn't check" waits for the connection
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), CANT);
+  } finally {
+    free();
+    await k.done();
+  }
+});
+
+test('a line she passed on to Kokoro, his request fails first and the live socket is up but dead: his "couldn\'t check" gets nothing back, no fresh session comes, and the same card, once', async () => {
+  const { k, free } = await passed([PASSED, { silent: true }]);
+  try {
+    const d = dead(k);
+    free();
+    await soon(async () => texts(k).some((t) => t.includes("couldn't check")), 10_000); // it went into the dead session
+    await until(() => d.asked() >= 1, 30_000);
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), CANT);
+  } finally {
+    free();
+    await k.done();
+  }
+});
+
+for (const [name, reply, words] of /** @type {[string, any, string][]} */ ([
+  ["his answer", { toolCalls: [{ name: 'tell_koe', input: { text: 'It opens at nine.', for_user: 'It opens at nine.' } }, ...sleep.toolCalls] }, 'It opens at nine.'],
+  ["that he couldn't check", { error: 'unreachable', message: 'No link.' }, "I couldn't check."],
+])) {
+  test(`a line she passed on to Kokoro, and she said ${name} before the link dies: no card`, async () => {
+    const { k, free } = await passed([PASSED, { said: words, audio: tone(0.2) }], [{ rules: [{ match: '.', reply }] }]);
+    try {
+      free();
+      await soon(async () => (await spoken(k)).includes(words), 10_000);
+      await until(() => !k.agent.live.busy, 5000);
+      await idleAtOnce(k);
+      const d = dead(k);
+      drop(k);
+      await until(() => d.asked() === 1, 5000);
+      d.fail();
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await idleAtOnce(k);
+      assert.deepEqual(notes(k), []);
+    } finally {
+      free();
+      await k.done();
+    }
+  });
+}

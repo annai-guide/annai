@@ -1689,7 +1689,7 @@ export class Halves {
    * a note's for_user or a gated speak as "Shiori's answer", a gated question as itself, checked as ask checks Shiori's
    * own; one it would refuse, as its words, or with none only a Trace line. Her card is on the screen already: a word about it that never came is let go, and a note that came with one leaves the user not empty-handed. A note's
    * own text is for Koe, never shown or said: with no for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
-   * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
+   * were words for Koe: no card (plan decision 21), but where a live Koe has no session left to say "couldn't check" (a link that fails both halves), annai's card says her model can't be reached. A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
    * @returns {Promise<boolean>} a note was given the user here
    */
   async #backstop(notes) {
@@ -1701,6 +1701,7 @@ export class Halves {
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently
+        else if (w.why === 'kokoro-failed' && this.koeState === 'live' && this.live.state === 'closed') this.#notice({ tone: 'warn', title: t`Shiori can't reach her model`, body: whyWords(this.#lost.kokoro ?? {}, false), key: KOKORO_CARD }); // no voice was left to say it
         else {
           if (await this.#present(w, false)) gave = true;
           else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
@@ -1762,7 +1763,7 @@ export class Halves {
   }
 
   /**
-   * Koe tells the user Kokoro couldn't check, once, in plain words; no card (plan decision 21). Only while
+   * Koe tells the user Kokoro couldn't check, once, in plain words; no card while she can say it (plan decision 21; #backstop). Only while
    * someone waits for Kokoro (Koe asked it, or waits): a check nobody waited for, one her words answered already among them (#lineTold), gets a card
    * instead, and so does one that failed with a card of hers up that no note has told of. Koe reads it, so it is annai's English. @param {Why} why @param {unknown} e
    */

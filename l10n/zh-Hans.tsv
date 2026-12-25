@@ -507,6 +507,7 @@ bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1098	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1270	
 13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1504	Note: 对话 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/halves.js:1704	
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:172	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:172	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:172	
@@ -538,7 +539,6 @@ ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/c
 275uhj	ok	Ask her to go on, or ask again in other words.	可以让她继续，或者换个说法再问。	src/core/agent/loop.js:3224	Note: "Ask" is the verb (让, 问), not the glossary's Ask, Safari's 询问 choice.
 1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3269	
 2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3273	
-1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/loop.js:3367	
 12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3428	{0} = names
 plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3497	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
 pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3498	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
