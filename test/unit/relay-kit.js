@@ -1,5 +1,5 @@
-import { makeRelay, subscriptionName } from '../../relay/src/relay.js';
-import { memoryNamespace, memoryLimiter } from '../../relay/memory.js';
+import { makeRelay, ownLimiter, subscriptionName } from '../../relay/src/relay.js';
+import { memoryNamespace } from '../../relay/memory.js';
 import { newVapidJwk, readVapidKey } from '../../relay/src/vapid.js';
 import { toB64u } from '../../relay/src/b64.js';
 
@@ -32,7 +32,7 @@ export async function relayKit({ limit = 300, statuses = [], send, extraPushOrig
   const { worker, PushRelay } = makeRelay({ now: () => t, send: send ?? record, ...(timeout ? { timeout } : {}) });
   const jwk = await newVapidJwk();
   /** @type {any} */
-  const env = { VAPID_KEY: jwk, ORIGINS: `${APP}, http://127.0.0.1:8790`, EXTRA_PUSH_ORIGINS: extraPushOrigins.join(','), ...(limit === null ? {} : { LIMIT: memoryLimiter({ limit, now: () => t }) }), ...(subject ? { VAPID_SUBJECT: subject } : {}) };
+  const env = { VAPID_KEY: jwk, ORIGINS: `${APP}, http://127.0.0.1:8790`, EXTRA_PUSH_ORIGINS: extraPushOrigins.join(','), ...(limit === null ? {} : { LIMIT: ownLimiter(() => t, limit) }), ...(subject ? { VAPID_SUBJECT: subject } : {}) };
   env.RELAY = memoryNamespace(PushRelay, env, { now: () => t, timers: false });
   const key = (await readVapidKey(jwk)).publicKey;
   /**

@@ -59,6 +59,11 @@ async function readFailing(text) {
 /** The encrypted reasoning item reasoning.sse ends with, without its status. */
 const RS_1 = { id: 'rs_1', type: 'reasoning', summary: [{ type: 'summary_text', text: '**Looking at the square**\n\nIt is red.' }, { type: 'summary_text', text: '**Reporting**\n\nCall the tool.' }], encrypted_content: 'gAAAAABencryptedReasoning==' };
 
+test("read: an event that is no object (a server's null, a number) is passed over, and the rest of the reply is read", async () => {
+  const text = await fixture('text.sse');
+  assert.deepEqual(await read(`data: null\n\ndata: 5\n\n${text}`), await read(text));
+});
+
 test('build: a conversation with photos, a PDF, tool calls and results, this model’s reasoning and phases, with the now block last', () => {
   const s = spec({
     request: {

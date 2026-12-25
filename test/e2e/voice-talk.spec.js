@@ -339,3 +339,51 @@ test("the tests' fake microphone opens long after the last click, as a phone's d
   });
   expect(got).toBe('opened');
 });
+
+test('the classic microphone closes out of view, and none opens until a tap back in view; Test the microphone ends with its screen and out of view, and claims no wait (spec §10.4)', async ({ page }) => {
+  const server = await startModelServer({
+    '/b/v1/messages': sse(anthropicToolReply([{ name: 'sleep', input: {} }])),
+    // Not asked here: there for Custom provider to find as they are added.
+    '/ears/audio/transcriptions': { status: 200, type: 'application/json', body: JSON.stringify({ text: '' }) },
+    '/voice/audio/speech': longWav(1),
+  });
+  try {
+    // A silent clip: only the close ends a listening before its own time (a tap's 8 s, the test's 15 s).
+    const silent = test.info().outputPath('silent.wav');
+    await writeFile(silent, encodeWav(new Float32Array(16_000), 16_000));
+    await fakeMicrophone(page, [silent]);
+    await setUpVoice(page, server.origin);
+    const count = (/** @type {'__micOpens' | '__micStops'} */ name) => page.evaluate((n) => /** @type {any} */ (window)[n], name);
+    /** @param {'hidden' | 'visible'} state */
+    const view = (state) => page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    const label = page.locator('.talk-label');
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    await expect(label).toHaveText(/^Listening/, { timeout: 20_000 });
+    await view('hidden');
+    await expect(label).toHaveText('Tap to talk', { timeout: 3_000 });
+    await expect.poll(() => count('__micStops'), { timeout: 3_000 }).toBe(1);
+    await view('visible');
+    await page.waitForTimeout(600); // long enough for a microphone that would open by itself
+    expect(await count('__micOpens')).toBe(1);
+
+    await page.goto('/#/voice');
+    const test15 = page.getByRole('button', { name: 'Test the microphone' });
+    const status = page.locator('div.acts:has(button:text-is("Test the microphone")) + p[role="status"]');
+    await test15.click();
+    await expect.poll(() => count('__micOpens')).toBe(2);
+    await view('hidden');
+    await expect.poll(() => count('__micStops'), { timeout: 3_000 }).toBe(2);
+    await expect(test15).toBeEnabled();
+    await expect(status).toHaveText('');
+    await view('visible');
+    await test15.click();
+    await expect.poll(() => count('__micOpens')).toBe(3);
+    await page.goto('/#/settings');
+    await expect.poll(() => count('__micStops'), { timeout: 3_000 }).toBe(3);
+  } finally {
+    await server.stop();
+  }
+});

@@ -153,6 +153,10 @@
       "name": "GitHub",
       "description": "把所有內容備份到 GitHub 私人儲存庫。每次備份就是一次提交，只上傳有變更的檔案。"
     },
+    "storage-gitlab": {
+      "name": "GitLab",
+      "description": "把所有內容備份到 gitlab.com 或自己的 GitLab 伺服器上的私人專案，每次備份是一個封存檔，儲存在該專案的套件儲存庫中。"
+    },
     "storage-s3": {
       "name": "S3 相容儲存",
       "description": "將所有內容備份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 相容儲存服務的儲存貯體，每次備份產生一個封存檔。"
@@ -190,9 +194,10 @@
     "search-searxng": "a1042c2983d769d98914a1052e904352050540749656c66bc074e01646f2d9e1",
     "search-serper": "79f201e4dc5a3c17335ce5524dbbf90590a670fd4b150427354ead5a40282723",
     "search-tavily": "0f40ae86454b63d120883dc20881019a374b704ba21b04829dd5c64edf6fa125",
-    "speech-openai": "ccb68581f5e9542faa675696869a9b2be12377cd014b90adbf3468f13d8d442e",
+    "speech-openai": "be2eaaab5b818ae139c2310bededc3f5da1d1a429e414ee1100b674389555f6e",
     "storage-forgejo": "0ce084c45aaa2eabf3e1aea2cd7c5c4d9126a6c837704d4fbfa24653301ad185",
     "storage-github": "fae77b9f916eca2e17399e80e3dd7a7808131b450dcf7cc3602ae2f865135a2c",
+    "storage-gitlab": "85510bfcf4a494796e852bfb75f8ad82f9c6d3a2bb94461717e42b0753cdd1a6",
     "storage-s3": "2d7af5f4525886360f2e6e21676a3c01845f034a9f51427a478f43af6fe843d8",
     "storage-webdav": "901d2173eceb1aa6079e1a47ace0fa1fd8a9cfa9763d9edd4e49d1db5d5ec6df"
   }

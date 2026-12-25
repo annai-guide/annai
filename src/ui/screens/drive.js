@@ -2,7 +2,7 @@ import { h, crumb, t, tc, asUser, messageOf } from '../dom.js';
 import { reminderParts } from './talk.js';
 import { storedTexts } from '../../core/agent/log.js';
 import { annais } from '../../core/agent/loop.js';
-import { talks } from '../../core/scopes.js';
+import { talks, fileEnd } from '../../core/scopes.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -14,6 +14,7 @@ import { distance, duration, sentenceGap, sentences, speaksScreens, wording, rep
 import { knownFix } from '../live-chip.js';
 import { PLAN_FILE, planDays, stopNumbers, isSpot, pieceWords } from '../../core/plan.js';
 import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
+import { quote } from '../../core/agent/blocks.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
 const CARDS = ['out.show', 'out.speak', 'reminder'];
@@ -44,13 +45,13 @@ function after(was, e) {
   return ends ? { ...was, cards: [] } : was; // what is on the screen stays until the next thing of hers
 }
 
-/** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words. @param {boolean} speaks @param {{ name: string } | undefined} next */
+/** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words. The stop's name is the plan's (a calendar's, a file's), so it is quoted. @param {boolean} speaks @param {{ name: string } | undefined} next */
 const quickAsks = (speaks, next) => [
   [t`What's around here?`, asUser(speaks)`What is around us right now that is worth knowing about?`],
   [t`Food`, asUser(speaks)`Where can we eat along the way?`],
   [t`Fuel or charging`, asUser(speaks)`Where is the next fuel station or charger?`],
   [t`Restroom`, asUser(speaks)`Where is the nearest restroom?`],
-  [t`How long?`, next ? asUser(speaks)`How long until we reach ${next.name}?` : asUser(speaks)`How long until our next stop?`],
+  [t`How long?`, next ? asUser(speaks)`How long until we reach ${quote(next.name)}?` : asUser(speaks)`How long until our next stop?`],
 ];
 
 /** How far and how long to a stop, for the road ahead: "≈ 26 mi · about 1 hr, 12 min"; a minute at least, even standing at it. @param {{ km: number | null, minutes: number | null }} s */
@@ -240,7 +241,8 @@ export async function renderDrive(ctx) {
     else if (take(e)) drawLatest();
   });
   try {
-    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o }));
+    const own = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => fileEnd(t, id)); // a file's maker's cards aren't hers to show here
+    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o, after: Math.max(o.after ?? 0, own) }));
     const [last] = await newest({ types: CARDS, limit: 1 });
     // What stood before it: past 20 entries (a drive's radio, let pass, between a card and her word) her words show alone.
     const before = last ? await newest({ types: [...CARDS, ...ENDS], before: last.seq, limit: 20 }) : [];

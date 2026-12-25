@@ -1,4 +1,5 @@
 import { toBase64 } from '../bytes.js';
+import { oneLine } from '../tsv.js';
 import { t } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { pickFormat, formatOf, mediaTypeOf, rankOf } from './formats.js';
@@ -27,8 +28,8 @@ import { encodeWav, pcm16, resample, SEND_RATE } from './pcm.js';
 
 /** A segment nothing could write down (spec §10.3). */
 export const NOT_TRANSCRIBED = /* en */ '[audio, not transcribed]';
-/** Providers refuse empty text. @param {string} s */
-const said = (s) => s.trim() || /* en */ '(nothing clear was said)';
+/** What was heard, as a model reads it: on one line, as a line of its own would read as typed; providers refuse empty text. @param {string} s */
+const said = (s) => oneLine(s.trim()) || /* en */ '(nothing clear was said)';
 
 /** How much heard sound memory holds, in bytes: about 8 minutes of speech as it is sent. */
 export const HEARD_MAX_BYTES = 16 * 1024 * 1024;
@@ -141,7 +142,7 @@ async function pcmOf(audio, encoder) {
  * model expected to hear it, chooses recording or phone dictation. Dictation is exclusive: when it
  * comes first, segments arrive as text only. With nothing usable, the reason says what to add: why, for a model to read, in annai's
  * English; words, for the user's card, in the screens' language.
- * @param {{ list: string[], model: Hearer | null, asr: (id: string) => boolean, dictation: boolean, names?: (name: string) => string }} c  dictation: this browser has it, and it hasn't failed;
+ * @param {{ list: string[], model: Hearer | null, asr: (id: string) => boolean, dictation: boolean, names?: (name: string) => string }} c  dictation: this browser has it and it is to be asked (howToListen leaves out one resting after a failure, where something else hears);
  *   names: the screens' names for models (config.js modelNames), for the user's card; what a model reads names it alone
  * @returns {{ kind: 'record' | 'dictation' } | { kind: null, why: string, words: string }}
  */

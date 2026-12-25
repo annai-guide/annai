@@ -6,6 +6,7 @@ import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
+import { isDate } from './schema.js';
 import { NotFoundError } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
 
@@ -75,7 +76,7 @@ function whenOf(start, fallbackTz) {
   const s = record(start);
   const at = s?.at;
   const tz = validZone(s?.tz) ? s?.tz : fallbackTz;
-  if (typeof at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(at)) {
+  if (typeof at === 'string' && isDate(at)) {
     const ms = instantAt(`${at}T00:00`, tz);
     return { at: Number.isFinite(ms) ? ms : null, day: at };
   }
@@ -119,21 +120,35 @@ function madeFrom(t, path) {
   return out.sort(byTime);
 }
 
+/** What names a file as where it came from: bookings, then plan items. @param {TripFiles} t @param {string} path @returns {Became[]} */
+const becameOf = (t, path) => [
+  ...blocksOf(t, path).map((b) => /** @type {Became} */ ({ kind: 'booking', bookingKind: String(b.booking.kind ?? ''), path: b.path, title: typeof b.booking.title === 'string' ? b.booking.title : '', at: b.at, day: b.day })),
+  ...madeFrom(t, path).map((p) => /** @type {Became} */ ({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day })),
+];
+
+/**
+ * What came of a file no booking or plan item names: of the mail it was attached to, or, for a mail, of the files kept from it (mail.js: a booking's mail and its
+ * PDF are one booking, and Shiori names one of them), so neither says "Nothing yet" of a booking she made. Not of a sibling: with two tickets in one mail, the one
+ * she missed still says so. @param {TripFiles} t @param {import('./types.js').FileEntry} file
+ */
+function fromItsMail(t, file) {
+  return t.files.filter((f) => f.hash === file.source || f.source === file.hash).flatMap((f) => becameOf(t, f.path));
+}
+
 /** One file's row, photo or not. @param {TripFiles} t @param {import('./types.js').FileEntry} file @returns {FileRow} */
 function rowOf(t, file) {
+  const own = becameOf(t, file.path);
   /** @type {Became[]} */
-  const became = [];
-  for (const b of blocksOf(t, file.path)) became.push({ kind: 'booking', bookingKind: String(b.booking.kind ?? ''), path: b.path, title: typeof b.booking.title === 'string' ? b.booking.title : '', at: b.at, day: b.day });
-  for (const p of madeFrom(t, file.path)) became.push({ kind: 'plan', path: p.path, title: typeof p.item.title === 'string' ? p.item.title : '', at: p.at, day: p.day });
-  if (!became.length) became.push(t.toRead.includes(file.path) ? { kind: 'waiting' } : isPhotoType(file.type) ? { kind: 'photo' } : { kind: 'nothing' });
+  const became = own.length ? own : t.toRead.includes(file.path) ? [{ kind: 'waiting' }] : isPhotoType(file.type) ? [{ kind: 'photo' }] : fromItsMail(t, file);
+  if (!became.length) became.push({ kind: 'nothing' });
   const real = file.path.split('/').pop() ?? file.path;
   // With no short name of hers, its bookings' titles name it, each once; a calendar keeps its own. One booking's is never cut: its file's screen heads the
   // block with the whole title, so a cut name showed it twice.
-  const names = became.every((b) => b.kind === 'booking') ? [...new Set(became.map((b) => b.title.trim()))].filter(Boolean) : [];
+  const names = own.every((b) => b.kind === 'booking') ? [...new Set(own.map((b) => 'title' in b ? b.title.trim() : ''))].filter(Boolean) : [];
   const titles = names.join(' · ');
-  const booked = became.length > 1 && titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
+  const booked = own.length > 1 && titles.length > NAME_MAX ? `${cut(titles, NAME_MAX - 1).trimEnd()}…` : titles;
   const hers = Object.hasOwn(t.names, file.path);
-  return { path: file.path, name: hers ? shortName(t.names, file.path) : booked || real, titled: !hers && names.length === became.length && booked === titles, real, type: file.type, became };
+  return { path: file.path, name: hers ? shortName(t.names, file.path) : booked || real, titled: !hers && own.length > 0 && names.length === own.length && booked === titles, real, type: file.type, became };
 }
 
 /** The earliest day of what a file became, or null. @param {FileRow} r */

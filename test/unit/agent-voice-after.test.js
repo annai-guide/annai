@@ -201,6 +201,21 @@ test('a microphone that is refused: a card with this phone’s steps (spec §17 
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
+test("a microphone that can't open says so once for her own listening, however many replies, and again at a tap", async (t) => {
+  useClock(t);
+  const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
+  const k = await agentKit([[...turn('One?'), ...turn('Two?'), ...turn('Three?')]], { voice: { speechIn: ['m-hear'], hears: [], micFails: 'NotReadableError' } });
+  const cards = () => k.notices.map((/** @type {any} */ n) => n.title);
+  for (const line of ['a', 'b', 'c']) {
+    k.agent.send(line);
+    await idleAtOnce(k);
+  }
+  assert.deepEqual(cards(), ['The microphone is busy']);
+  k.agent.tap();
+  await until(() => k.notices.length === 2);
+  assert.deepEqual(cards(), ['The microphone is busy', 'The microphone is busy']);
+});
+
 test('phone dictation in the loop: its words need no transcription; when it fails, recording takes over (spec §10.3)', async (t) => {
   useClock(t);
   const k = await agentKit([[say('A gas station is 2 miles on.'), say('And a café.')]], { voice: { dictation: true, speechIn: ['dictation', 'm-hear'], hears: ['and a coffee'] } });
@@ -218,6 +233,113 @@ test('phone dictation in the loop: its words need no transcription; when it fail
   await idleAtOnce(k);
   assert.deepEqual(k.transcribed, ['m-hear']);
   assert.match(JSON.stringify(k.requests[1].messages.at(-1)), /and a coffee/);
+});
+
+// The free set-up: a main model that takes no sound, speech-in as annai starts with it, no transcription model.
+for (const code of ['network', 'audio-capture']) {
+  test(`phone dictation fails (${code}) and nothing else hears: a card says so, nothing is recorded, and the next tap hears them (spec §10.3)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[say('A gas station is 2 miles on.')]], { voice: { speechIn: ['send-audio', 'dictation'], dictation: true } });
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    k.platform.dictation.fail(code);
+    await until(() => k.notices.length > 0);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Phone dictation stopped']);
+    assert.equal(k.agent.state.name, 'sleeping');
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    k.platform.dictation.say('is there a gas station nearby');
+    await idleAtOnce(k);
+    assert.deepEqual(k.requests.map((/** @type {any} */ r) => r.messages.at(-1).parts[1].text), ['is there a gas station nearby']);
+    assert.ok(!k.platform.log.includes('mic open'), 'no recording that nothing hears');
+    const lines = (await k.events(['speech.browser'])).map((/** @type {any} */ e) => [e.data.failed, e.data.message]);
+    assert.deepEqual(lines.filter(([failed]) => failed), [[code, `Phone dictation failed (${code}).`]], 'the Trace has the code');
+  });
+}
+
+test("said on an iPhone with no connection, a line is in the chat at once as words, though a model that takes sound comes first in Speech in (spec §10.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Two stops ahead.')]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio', 'dictation'], dictation: true } });
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+  t.after(() => { delete (/** @type {any} */ (globalThis.navigator)).onLine; });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('where should we stop for lunch');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.source, e.data.text]), [['dictation', 'where should we stop for lunch']]);
+  assert.ok(!k.platform.log.includes('mic open'));
+});
+
+test("phone dictation that fails in her own listening, with nothing else to hear: speak's result says why (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakOnly('Anything else?'), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { dictation: true, speechIn: ['dictation'] } });
+  k.agent.send('Thanks');
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.fail('network');
+  await idleAtOnce(k);
+  const [speak] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'speak');
+  assert.match(speak.data.content, /annai couldn't listen: Phone dictation stopped\./);
+});
+
+test("her own listening's dictation that keeps failing, nothing else to hear, says so once until a line is heard; a tap's says so each time (spec §10.3)", async (t) => {
+  useClock(t);
+  const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
+  const k = await agentKit([[...turn('Anything else?'), ...turn('And food?'), ...turn('A drink?'), ...turn('Tea or coffee?')]], { voice: { dictation: true, speechIn: ['send-audio', 'dictation'] } });
+  const opens = () => k.platform.log.filter((/** @type {string} */ l) => l === 'dictation open').length;
+  const cards = () => k.notices.map((/** @type {any} */ n) => n.title);
+  /** A typed line, her reply and her own listening, once it hears; then does what her dictation does. @param {string} line @param {() => void} then */
+  const listens = async (line, then) => {
+    const n = opens();
+    k.agent.send(line);
+    await until(() => opens() > n && k.agent.state.name === 'listening');
+    then();
+    await idleAtOnce(k);
+  };
+  const fails = () => k.platform.dictation.fail('network');
+  await listens('Thanks', fails);
+  assert.deepEqual(cards(), ['Phone dictation stopped']);
+  await listens('Thanks again', fails);
+  assert.deepEqual(cards(), ['Phone dictation stopped'], 'one card for her own listening');
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  fails();
+  await until(() => cards().length === 2);
+  await listens('Hm', () => k.platform.dictation.say('a coffee please'));
+  await listens('Good', fails);
+  assert.deepEqual(cards(), ['Phone dictation stopped', 'Phone dictation stopped', 'Phone dictation stopped'], 'it heard a line since: told again');
+});
+
+test("a tap's dictation that fails with nothing else to hear leaves annai's own card waiting, and its button answers it (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[]], { voice: { mode: 'on', speechIn: ['send-audio', 'dictation'], dictation: true } });
+  const got = k.agent.confirm({ id: 'c1', wake: 'w1' }, { question: 'Remove the booked dinner?', options: ['Remove it', 'Not now'] });
+  await until(() => k.agent.state.name === 'waiting' && !k.voice.speaker.speaking, 40_000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.fail('network');
+  await until(() => k.notices.length > 0);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Phone dictation stopped']);
+  assert.equal(k.agent.cardWaits, true);
+  k.agent.answer(/** @type {string} */ (k.agent.pendingId), 'Remove it');
+  assert.deepEqual(await got, { chosen: 'Remove it', how: 'tap' });
+});
+
+test('sound that gets stuck under her own listening is said each time, one card already up or not (spec §10.1)', async (t) => {
+  useClock(t);
+  const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
+  const k = await agentKit([[...turn('Anything else?'), ...turn('And food?')]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  await k.voice.unlock();
+  const mics = () => k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length;
+  for (const [i, line] of ['Thanks', 'Thanks again'].entries()) {
+    const n = mics();
+    k.agent.send(line);
+    // Her listening hears by then, so the microphone's own failure says the card, not a voice that couldn't speak.
+    await until(() => mics() > n && k.agent.state.name === 'listening');
+    k.voice.soundStopped();
+    await idleAtOnce(k);
+    assert.equal(k.notices.length, i + 1, line);
+    await k.voice.unlock();
+  }
 });
 
 test("phone dictation that reports speech and then fails before its words, recording taking over: the speech it began ends with it, and the tap's microphone closes at its 8 s (B6)", async (t) => {

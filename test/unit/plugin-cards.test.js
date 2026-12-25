@@ -69,6 +69,15 @@ test("Install fresh passes install() the fresh flag, and the screen calls no res
   const ctx = { plugins: { install: async (/** @type {any} */ _files, /** @type {any} */ from) => { installed.push(from); }, installed: async () => ({ hello: { enabled: true } }), needsRestart: () => false, start: async () => {} }, notices: { card: (/** @type {any} */ c) => cards.push(c), toast() {} }, go() {} };
   await installPending(ctx, [], { fresh: true });
   assert.deepEqual([installed, cards], [[{ source: 'official', fresh: true }], []]);
+  // Through the service, which first deletes what the old one's providers keep at the provider (startingFresh); an install that keeps them doesn't pass it.
+  /** @type {string[]} */
+  const passed = [];
+  const llm = { startingFresh: async (/** @type {string} */ id, /** @type {() => Promise<unknown>} */ work) => { passed.push(id); return work(); } };
+  for (const fresh of [true, false]) {
+    setPendingPackage(/** @type {any} */ ({ files: new Map(), pkg: { id: 'hello', name: 'Hello checks' }, from: { source: 'official' } }));
+    await installPending({ ...ctx, llm }, [], { fresh });
+  }
+  assert.deepEqual([passed, installed.map((x) => x.fresh)], [['hello'], [true, true, false]]);
 });
 
 test("the \"installed, but it didn't start\" card ends the start error as a sentence, then \"You can turn it on or off, or remove it, in Settings → Plugins.\": a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {

@@ -30,14 +30,14 @@ export const SOURCES = [
   {
     name: 'Wikipedia',
     hosts: ['*.wikipedia.org'],
-    use: t`Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak and in English. Each article Shiori reads comes with its address. Free search's last resort, on whatever you tick, sends it the words searched.`,
+    use: t`Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak, in English and in those spoken there. Each article Shiori reads comes with its address. Free search's last resort, on whatever you tick, sends it the words searched.`,
     credit: /* en */ "Text by Wikipedia's contributors, under CC BY-SA 4.0.",
     links: /* en */ [{ href: 'https://www.wikipedia.org/', text: 'Wikipedia' }, CC_BY_SA],
   },
   {
     name: 'Wikidata',
     hosts: ['www.wikidata.org'],
-    use: t`Which editions of Wikipedia have each article about a place nearby, and its title there, so Shiori's nearby tool and the offline pack bring it in each of your languages. It is sent Wikidata item ids, never your location.`,
+    use: t`Which editions of Wikipedia have each article about a place nearby, and its title there, so Shiori's nearby tool and the offline pack bring it in each of your languages and in those spoken there. It is sent Wikidata item ids, never your location.`,
     credit: /* en */ 'Data from Wikidata, under CC0.',
     links: /* en */ [{ href: 'https://www.wikidata.org/', text: 'Wikidata' }, { href: 'https://creativecommons.org/publicdomain/zero/1.0/', text: 'CC0' }],
   },

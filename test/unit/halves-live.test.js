@@ -34,6 +34,107 @@ test("a realtime model first in Koe's list: Koe is live; resting, the text model
   }
 });
 
+/**
+ * Koe · Live, a talk whose entries are written by hand: what they say, what Koe passes on; Koe says each note of Kokoro's. @param {any[]} replies Kokoro's
+ * @param {(n: number, w: { heard: (id: string, text: string) => Promise<any>, typed: (text: string) => Promise<any>, asks: (text: string) => Promise<any> }) => Promise<unknown> | void} during while her nth request is out
+ * @param {number} [delayMs] how long Koe takes to say a note
+ */
+async function byHand(replies, during, delayMs = 0) {
+  let calls = 0;
+  /** @type {any} */
+  let k = null;
+  const w = {
+    heard: (/** @type {string} */ id, /** @type {string} */ text) => k.agent.koe.log({ type: 'heard', actor: 'user', data: { id, ms: 900, source: 'live', text } }),
+    typed: (/** @type {string} */ text) => k.agent.koe.log({ type: 'msg.user', actor: 'user', data: { wake: 'l1', split: true }, texts: [['text', text]] }),
+    asks: (/** @type {string} */ text) => k.agent.channel.send('koe', text, 'append', 'tool'),
+  };
+  k = await liveKit([], {
+    kokoro: [replies],
+    server: { onText: { match: /from_kokoro/, turn: { said: 'Here it is.', audio: tone(0.3), delayMs } } },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await during(++calls, w); },
+  });
+  assert.equal(k.agent.koeState, 'live');
+  /** What she has told Koe, and her requests, once all is quiet. */
+  const all = async () => { await k.agent.idle(); return [(await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.text), calls]; };
+  /** The same after another conversation was opened and this one again. */
+  const back = async () => { await k.agent.open(await createTrip(k.ws, { title: 'Elsewhere' })); await k.agent.idle(); await k.agent.open(k.trip); return all(); };
+  return { k, w, all, back };
+}
+const TELLS = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'tell_koe', input: { text, for_user: text } }, { name: 'sleep', input: {} }] });
+const LOOKS = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+
+// Koe · Live as in chat: what Koe heard and passes on is written as she does it (0 of 527 notes of a real live Koe came before the line).
+test("Koe live: a second question said while Kokoro works, passed on while her last request, which has the line, is out: she answers the first alone, then the second; asked about again, nothing more", async () => {
+  const { k, w, all } = await byHand([LOOKS, TELLS('Check-in is at 3.'), TELLS('Parking is free.'), TELLS('Again.')],
+    (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : n === 2 ? w.asks('Is there parking?') : undefined));
+  try {
+    await w.heard('h-1', 'when is check-in');
+    await w.asks('When is check-in?');
+    await soon(async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').length >= 2, 10_000);
+    const after = [['Check-in is at 3.', 'Parking is free.'], 3];
+    assert.deepEqual(await all(), after);
+    assert.ok(JSON.stringify(k.sent['model-0'][1].messages).includes('and is there parking') && !JSON.stringify(k.sent['model-0'][1].messages).includes('Is there parking?'), 'her second request has the line, not the question');
+    await w.asks('Is there parking?');
+    assert.deepEqual(await all(), after);
+  } finally {
+    await k.done();
+  }
+});
+
+// What Koe says of her own meanwhile wakes Kokoro ("Koe answered the user"); that is no asking, whether she then answers the line or leaves it.
+for (const third of ['leaves it out', 'answers it']) test(`Koe live: Koe says the first answer before it passes on a second line, and Kokoro, woken for that, ${third}: the note takes one turn of hers, and coming back takes nothing up`, async () => {
+  const parking = TELLS('Parking is free.');
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Check-in is at 3.'), ...(third === 'answers it' ? [parking, sleep] : [sleep, parking]), TELLS('Again.')], (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : undefined));
+  try {
+    await w.heard('h-1', 'when is check-in');
+    await w.asks('When is check-in?');
+    await soon(async () => (await k.events(['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ x) => x.text === 'Koe answered the user')), 20_000);
+    assert.equal((await all())[1], 3, 'woken for what Koe said');
+    await w.asks('Is there parking?');
+    const after = [['Check-in is at 3.', 'Parking is free.'], 4];
+    assert.deepEqual(await all(), after, 'told once, in the turn the note took or before it');
+    assert.deepEqual(await back(), after, 'nothing taken up');
+  } finally {
+    await k.done();
+  }
+});
+
+// The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so. Word for word, annai knows it for the typed line: no word of theirs since.
+for (const own of [false, true]) for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on ${own ? "in Koe's words" : 'word for word'} ${late}, after they took it back aloud and Koe said so: ${own ? 'one turn' : 'no turn'} of hers, and coming back takes nothing up`, async () => {
+  const stale = own ? 'They want dinner tonight at eight.' : 'Please move our dinner tonight to eight.';
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Dinner stays at seven.'), sleep, sleep, TELLS('Dinner is moved to eight.')],
+    (n, w) => (n === 1 ? w.heard('h-1', 'No, keep it at seven.') : n === 3 && late === 'while her request is out' ? w.asks(stale) : undefined));
+  try {
+    await w.typed('Please move our dinner tonight to eight.');
+    await soon(async () => (await k.events(['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ x) => x.text === 'Koe answered the user')), 20_000);
+    if (late === 'once her turn is over') {
+      await all();
+      await w.asks(stale);
+    }
+    const after = [['Dinner stays at seven.'], own ? 4 : 3];
+    assert.deepEqual(await all(), after);
+    assert.deepEqual(await back(), after, 'nothing taken up');
+  } finally {
+    await k.done();
+  }
+});
+
+test("Koe live: a typed question Kokoro has left to Koe, passed on word for word once she has told Koe what they said since: the note itself wakes nobody, Koe's next word does, and she answers it", async () => {
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Parking is free.'), TELLS('Your trip is nine days.'), sleep], (n, w) => (n === 1 ? w.heard('h-1', 'and is there parking') : undefined), 700);
+  try {
+    await w.typed('How many days is this trip?');
+    await soon(async () => (await k.events(['note'])).length > 0 && !k.agent.kokoro.busy, 10_000);
+    await w.asks('How many days is this trip?');
+    await soon(async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').length > 1, 10_000);
+    const after = [['Parking is free.', 'Your trip is nine days.'], 3];
+    assert.deepEqual(await all(), after);
+    assert.deepEqual((await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => e.data.reasons.map((/** @type {any} */ x) => x.kind)), [['user'], ['cue']]);
+    assert.deepEqual(await back(), after, 'nothing taken up');
+  } finally {
+    await k.done();
+  }
+});
+
 test("Classic chosen: Koe talks through the loop, voice on or off, though Realtime holds a model that could answer; Classic resting, Koe is down, never a muted session", async () => {
   const k = await liveKit([], { live: { first: false }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   try {
@@ -789,6 +890,43 @@ test("a reminder for another conversation while a live session's voice plays: sh
     assert.ok(k.notices.some((/** @type {any} */ n) => n.body === 'Check-out at 11:00 in the other trip'), 'shown');
     assert.ok(!k.said.includes('Check-out at 11:00 in the other trip'), 'never said by annai over her');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
+  } finally {
+    await k.done();
+  }
+});
+
+test("a reminder from another conversation is inside its quotes in what the session is told, a quote mark of its own written \\\"", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: 'The mill opens at ten.', audio: tone(0.2) }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await k.agent.remind([{ watch: 'w', text: 'The "mill" opens' }], 'elsewhere');
+    await soon(async () => texts(k).some((x) => x.includes('from another of their conversations')));
+    const told = String(texts(k).find((x) => x.includes('from another of their conversations')));
+    assert.ok(JSON.parse(told.slice('[annai] '.length)).includes('conversations: "The \\"mill\\" opens"'), told);
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+  } finally {
+    await k.done();
+  }
+});
+
+test("a live session's text turns, a wake and a line annai has given, write every kind of line break as an escape", async () => {
+  const [LS, PS, NEL] = [0x2028, 0x2029, 0x85].map((c) => String.fromCharCode(c));
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: 'Lunch soon.', audio: tone(0.2) }, { said: 'Noted.', audio: tone(0.2) }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.wake({ kind: 'trigger', text: `Plan: lunch${LS}at the mill`, fallbacks: [] });
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await idleAtOnce(k);
+    await k.agent.remind([{ watch: 'plan:gull:near', text: `Gull Point:${PS}seals${NEL}below.`, prepared: { path: '/trip/plan/gull.json', title: 'Gull Point' } }], k.trip, { aloud: true });
+    await soon(async () => texts(k).some((x) => x.includes('word for word, written ahead')));
+    const told = texts(k).filter((x) => x.includes('at the mill') || x.includes('below.'));
+    assert.equal(told.length, 2, told.join(' | '));
+    for (const x of told) assert.ok(![LS, PS, NEL].some((b) => x.includes(b)), JSON.stringify(x));
   } finally {
     await k.done();
   }

@@ -4,7 +4,7 @@
 // checked as annai checks one, and every provider's requirements and abilities are checked against the
 // catalog: each requirement is there in range, and each ability's type comes from a plugin it requires.
 // It also writes src/core/official-names.js: the names of the kinds handed keys that official plugins provide, so
-// none is ever a third party's, even before annai's own is installed (K4 review); and, for each language in l10n/languages.json,
+// none is ever a third party's, even before annai's own is installed (K4 review), and every official plugin's id; and, for each language in l10n/languages.json,
 // catalog/l10n/<tag>.json: each plugin's name, description, featured sentence and keywords in it, which the Add screen fetches
 // with plugins.json when the screens aren't English (localization design, section 8), and the SHA-256 of each plugin's words in it
 // (translations), catalog/l10n/<tag>/<id>.json, which strings.mjs writes and a phone fetches for its screens' language. An
@@ -107,9 +107,11 @@ const namesOut = join(root, 'src', 'core', 'official-names.js');
 // A kind of backup place's English name, by its type: a place shows it while its plugin isn't running (backup.js).
 const storage = Object.fromEntries(plugins.flatMap((p) => (p.provides?.['storage-type'] ?? []).map((n) => [n, p.name])).sort());
 const names = `// Written by scripts/catalog.mjs: the names of the kinds handed keys that annai's official plugins provide (spec §5.6),
-// so none is a third party's, even before annai's own is installed; and its kinds of backup place's English names.
+// so none is a third party's, even before annai's own is installed; its kinds of backup place's English names; and every official
+// plugin's id, annai's own offline too.
 export const OFFICIAL_NAMES = Object.freeze(${JSON.stringify(keyed)});
 export const STORAGE_NAMES = Object.freeze(${JSON.stringify(storage)});
+export const OFFICIAL_IDS = Object.freeze(${JSON.stringify(plugins.map((p) => p.id))});
 `;
 const wordsOut = Object.entries(words).map(([tag, w]) => [join(wordsDir, `${tag}.json`), `${JSON.stringify({ format: 1, ...w }, null, 2)}\n`]);
 if (process.argv.includes('--check')) {

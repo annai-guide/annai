@@ -35,6 +35,9 @@ export class LiveInput {
   /** @type {{ close(): void } | null} */
   #mic = null;
   #closed = false;
+  /** Settled by stop(): start() waits for no microphone past it. @type {(x?: unknown) => void} */
+  #settle = () => {};
+  #stopped = new Promise((r) => { this.#settle = r; });
   /** The sound before speech starts, kept for the pre-roll. @type {Int16Array[]} */
   #before = [];
   #chunk;
@@ -114,19 +117,23 @@ export class LiveInput {
     this.#chunk = new Int16Array(Math.round((chunkMs * rate) / 1000));
   }
 
-  /** Opens the microphone. */
+  /** Opens the microphone. Over at stop() too: the phone's question may never be answered. One that opens after it is closed at once. */
   async start() {
-    this.#mic = await this.mic.open({
-      onFrames: (pcm, sampleRate) => this.#frames(pcm, sampleRate),
-      onError: (e) => { if (!this.#closed) this.onError?.(e); },
-    });
-    if (this.#closed) this.#mic.close();
+    const open = async () => {
+      this.#mic = await this.mic.open({
+        onFrames: (pcm, sampleRate) => this.#frames(pcm, sampleRate),
+        onError: (e) => { if (!this.#closed) this.onError?.(e); },
+      });
+      if (this.#closed) this.#mic.close();
+    };
+    await Promise.race([open(), this.#stopped]);
   }
 
   /** Closes the microphone; speech going on is ended, if it was enough to be speech. */
   stop() {
     if (this.#closed) return;
     this.#closed = true;
+    this.#settle();
     this.#events(this.#detector?.end() ?? []);
     if ((this.#detector?.keptFrames ?? 0) > this.#keptMark) this.#told('kept', null);
     this.#mic?.close();

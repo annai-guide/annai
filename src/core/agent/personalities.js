@@ -4,6 +4,8 @@ import { sha256Hex } from '../hash.js';
 import { utf8 } from '../bytes.js';
 import { t } from '../l10n.js';
 import { thrownWords } from '../errors.js';
+import { AllFailedError, whyOf, whyWords } from '../llm/fallback.js';
+import { withoutSecrets } from './net.js';
 
 /**
  * Personalities (spec §14.1): full Markdown files in /me/personalities/ that Shiori can rewrite
@@ -122,13 +124,17 @@ export async function tunePersonality({ agent, name, text, reason, callId, wake 
     if (!call) /* en */ return 'Not changed: the review gave no clear answer. Try again later.';
     verdict = { approve: call.input?.approve === true, why: String(call.input?.why ?? '') };
   } catch (e) {
-    /* en */ return `Not changed: the review couldn't run (${thrownWords(e)}). Try again later.`;
+    // She is told why: that error's own words are "can't reach her model", though one that declined was reached. A model's or a provider's words may
+    // quote a key, and this is a result returned, not an error thrown, which would be blanked for her (§9.9): blanked here.
+    const why = e instanceof AllFailedError ? whyWords(whyOf(e, { role: 'utility', online: agent.online() }), true) : thrownWords(e);
+    /* en */ return `Not changed: the review couldn't run (${await withoutSecrets(agent.store, why)}). Try again later.`;
   }
   if (!verdict.approve) /* en */ return `Not changed: ${verdict.why || 'the review turned it down.'}`;
   if ((await agent.settings()).askBeforeTuning) {
-    // A system card in the screens' words; reason is hers, as she wrote it.
+    // A system card in the screens' words; the reason and the text are hers, as she wrote them. Her reason comes first: a long card shows only its first lines
+    // until More, and the text's own first lines are its heading. Then the text, whole, which Agree writes.
     agent.notify({
-      tone: 'info', title: t`Shiori wants to adjust her personality`, body: reason,
+      tone: 'info', title: t`Shiori wants to adjust her personality`, body: [reason, `${t`The new text:`}\n${text.trimEnd()}`].filter(Boolean).join('\n\n'),
       actions: [{ label: t`Agree`, primary: true, run: () => applyTuning({ agent, name, text, reason }) }, { label: t`No thanks`, run: () => {} }],
     });
     /* en */ return 'The user is asked first. If they agree, it applies at your next wake.';

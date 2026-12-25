@@ -71,6 +71,8 @@ export function startShell(root, core) {
     go: (/** @type {string} */ hash) => { if (location.hash === hash) render(); else location.hash = hash; },
     render: () => render(),
     replace: (/** @type {string} */ hash) => replaceHash(hash),
+    /** A message in the app's place, with one action, settled once it is tapped: annai has stopped (Erase). @param {{ title: string, body: string, action: string }} msg */
+    block: (msg) => showBlocking(root, msg),
     /** Trip id was removed: leaves its screens the way Back does (see `render`); at the first entry, Trips there. Not if the user went elsewhere meanwhile. @param {string} id */
     removed: (id) => {
       const at = parseHash(location.hash);
@@ -533,14 +535,14 @@ export function startShell(root, core) {
 /**
  * A full-screen message with one action, used for the single-instance lock.
  * @param {HTMLElement} root
- * @param {{ title: string, body: string, action: string, onAction?: () => void }} msg
+ * @param {{ title: string, body: string, action: string }} msg
  * @returns {Promise<boolean>} resolves true when the action is chosen
  */
-export function showBlocking(root, { title, body, action, onAction }) {
+export function showBlocking(root, { title, body, action }) {
   return new Promise((resolve) => {
     root.replaceChildren(h('div', { class: 'blocking' },
       h('h1', { class: 'title', text: title }),
       h('p', { text: body }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { onAction?.(); resolve(true); } }, action))));
+      h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => resolve(true) }, action))));
   });
 }

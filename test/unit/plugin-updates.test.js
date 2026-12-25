@@ -15,7 +15,7 @@ import { addressUpdates, updateFromAddress } from '../../src/core/package-update
 import { pruneable, addFromCatalog } from '../../src/core/requires.js';
 import { fetchPackage } from '../../src/core/packages.js';
 import { SKILL, hostKit, refuseOnce } from './package-kit.js';
-import { PROTO, site as catalogOf } from './provider-kit.js';
+import { PROTO, PROVIDER, site as catalogOf } from './provider-kit.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { messageOf } from '../../src/ui/dom.js';
@@ -284,7 +284,7 @@ test('an update from an address whose provider sends keys to a new origin asks f
   await applyUpdates({ plugins: host, notices }, offers, { addressFetch: get, reload: () => {} });
   assert.equal((await host.installed()).kit.version, '1.0.0');
   const [ask] = notices.cards;
-  assert.match(ask.body, /sends keys you give it to http:\/\/localhost:9931/);
+  assert.match(ask.body, /now sends what you and Shiori say, your trips' details and any key you give it to http:\/\/localhost:9931/);
   assert.doesNotMatch(ask.body, /full access/);
   // The screen names what it adds (shown); the log's English says that it adds parts.
   await assert.rejects(updateFromAddress(host, 'kit', { fetch: get }), (/** @type {any} */ e) => /haven't agreed to: a provider that sends keys to http:\/\/localhost:9931/.test(e.shown) && /haven't agreed to\. /.test(e.message));
@@ -451,9 +451,90 @@ test("one Update tap with mixed results: one written but not started, one refuse
   ], []]);
 });
 
-// The update of annai's own plugin refuses a version another installed plugin doesn't accept (updateOfficial); an update from an address and an install over the installed plugin
-// do not (plugin-outcome-next, round 1; a known limitation in docs/limitations.md, chief's decision C640): a third party's requirement must already be installed in range, so with that refusal at these doors two plugins of one author,
-// Trail needing Kit ^1 and the author shipping Kit 2.0.0 and Trail 2.0.0 (Kit ^2), could never be updated: Kit was refused for Trail, Trail waited for Kit. On main Kit then Trail goes.
+// No update is refused for an installed plugin that doesn't accept the new version: annai's own since limits-1, an update from an address and an install over the installed plugin
+// since plugin-outcome-next's round 1 (a known limitation in docs/limitations.md, chief's decision C640). A refusal leaves updates that belong together no way in: annai's protocol waited for its providers and
+// they for it; and of two plugins of one author, Trail needing Kit ^1 and the author shipping Kit 2.0.0 and Trail 2.0.0 (Kit ^2), Kit was refused for Trail and Trail waited for Kit.
+/**
+ * annai's own protocol and the two providers that need it, installed; then the protocol's next major and both providers for it, in one release.
+ * @param {string} proto the protocol's id: the catalog, and so the offers, are in the order of the ids
+ */
+async function nextMajor(proto) {
+  const { removalWords } = await import('../../src/ui/screens/plugins.js');
+  const { host } = await hostKit();
+  const release = (/** @type {string} */ major, /** @type {string} */ version) => catalogOf(Object.fromEntries(Object.entries({
+    [proto]: PROTO(proto, 'type-a', `${major}.3.0`),
+    'p-one': PROVIDER('p-one', [{ id: proto, version: `^${major}` }], ['type-a'], version),
+    'p-two': PROVIDER('p-two', [{ id: proto, version: `^${major}` }], ['type-a'], version),
+  }).sort(([a], [b]) => (a < b ? -1 : 1))));
+  const now = await release('0', '1.0.0');
+  for (const id of ['p-one', 'p-two']) await addFromCatalog(host, id, { fetch: now.fetch });
+  const next = await release('1', '2.0.0');
+  /** One tap on Update, for all that is offered: what it said, what is offered after it, and what Settings → Plugins says p-two needs. */
+  const tap = async () => {
+    const notices = fakeNotices();
+    const n = await applyUpdates({ plugins: host, notices }, /** @type {any} */ (await officialUpdates(host, { fetch: next.fetch })), { fetch: next.fetch, reload: () => {} });
+    const told = (await removalWords({ plugins: host }, await host.describe())).get('p-two')?.lines ?? [];
+    return { n, cards: notices.cards.map((c) => c.title), left: (await officialUpdates(host, { fetch: next.fetch })).map((u) => u.id), needs: told.filter((l) => l.startsWith('It needs')) };
+  };
+  return { host, next, tap, versions: async () => Object.fromEntries(Object.entries(await host.installed()).map(([id, x]) => [id, x.version])) };
+}
+
+for (const [where, proto] of [['first', 'a-proto'], ['last', 'z-proto']]) {
+  test(`annai's own updates that belong together, a protocol's next major and the two providers that need it, go in with one tap, the protocol ${where} in the list (limits-1)`, async () => {
+    const { tap, versions } = await nextMajor(proto);
+    assert.deepEqual(await tap(), { n: 3, cards: ['Restart annai to use the new versions'], left: [], needs: [] });
+    assert.deepEqual(await versions(), { [proto]: '1.3.0', 'p-one': '2.0.0', 'p-two': '2.0.0' });
+  });
+}
+
+test("the connection drops at the last of annai's updates that belong together: that provider stays, Settings → Plugins says what it needs, and its update, offered again, ends it (limits-1)", async () => {
+  const { next, tap, versions } = await nextMajor('a-proto');
+  next.failNext('/plugins-official/p-two/annai-plugin.json');
+  assert.deepEqual(await tap(), { n: 2, cards: ["Some plugins weren't updated", 'Restart annai to use the new versions'], left: ['p-two'],
+    needs: ['It needs Proto type-a ^0, and version 1.3.0 is installed, so it may not work until one of them is updated.'] });
+  assert.deepEqual(await tap(), { n: 1, cards: ['Restart annai to use the new versions'], left: [], needs: [] });
+  assert.deepEqual(await versions(), { 'a-proto': '1.3.0', 'p-one': '2.0.0', 'p-two': '2.0.0' });
+});
+
+// The card lists annai's updates as they were installed, so the protocol, installed as a requirement, comes first: written alone, with the
+// connection lost after it, it would leave every provider needing the old major.
+test("the connection is lost for good right after the protocol's files came, in the order the card makes: one provider has its new version to go with the new protocol, and the protocol, already in, isn't said to have failed (limits-1)", async () => {
+  const { host, next, versions } = await nextMajor('a-proto');
+  let lost = false;
+  const fetch = async (/** @type {any} */ url) => {
+    if (lost) throw new TypeError('Failed to fetch');
+    const res = await next.fetch(url);
+    if (new URL(String(url), 'http://annai.test').pathname === '/plugins-official/a-proto/index.js') lost = true;
+    return res;
+  };
+  const { found } = await checkPlugins(host, { fetch }, { address: false });
+  assert.deepEqual(found.map((u) => u.id), ['a-proto', 'p-one', 'p-two']);
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: host, notices }, found, { fetch, reload: () => {} }), 2);
+  assert.deepEqual(await versions(), { 'a-proto': '1.3.0', 'p-one': '2.0.0', 'p-two': '1.0.0' });
+  assert.deepEqual(notices.cards.map((c) => c.title), ["Some plugins weren't updated", 'Restart annai to use the new versions']);
+  assert.equal(notices.cards[0].body, "Provider p-two: The plugin couldn't be downloaded. Check the connection and try again.");
+});
+
+// A provider has no code of its own: written under the protocol that still runs, it counts as started, and the restart card left it out.
+test("a minor update of a protocol and of the two providers that need it: the protocol goes first, and the restart card names all three as not usable until then (limits-1)", async () => {
+  const { host } = await hostKit();
+  const release = (/** @type {string} */ minor, /** @type {string} */ version) => catalogOf({
+    'a-proto': PROTO('a-proto', 'type-a', `0.${minor}.0`),
+    'p-one': PROVIDER('p-one', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+    'p-two': PROVIDER('p-two', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+  });
+  const now = await release('3', '1.0.0');
+  for (const id of ['p-one', 'p-two']) await addFromCatalog(host, id, { fetch: now.fetch });
+  const next = await release('4', '1.1.0');
+  const { found } = await checkPlugins(host, { fetch: next.fetch }, { address: false });
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: host, notices }, found, { fetch: next.fetch, reload: () => {} }), 3);
+  assert.deepEqual(notices.cards.map((c) => [c.title, c.body]), [
+    ['Restart annai to use the new versions', "The update is installed and runs the next time annai starts. Until then, Proto type-a, Provider p-one, and Provider p-two can't be used."],
+  ]);
+});
+
 test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {
   const p = await kitAndTrail();
   p.serve({ version: '2.0.0' }, { version: '2.0.0', requires: [{ id: 'kit', version: '^2' }] });

@@ -1,6 +1,7 @@
 import { typeError, sameOrigin, noRedirect, ProviderError } from './contract.js';
 import { post, asProviderError, sendCut, watched, typeWorked } from './call.js';
 import { sendMs } from './uploads.js';
+import { learnSecrets } from './connection.js';
 import { speechCost } from './cost.js';
 import { pickOut, formatOf } from '../voice/formats.js';
 import { anySignal } from '../signals.js';
@@ -36,11 +37,7 @@ export async function speechCall(c) {
   const { type, endpoint, model, key, now = Date.now, timeoutMs = 15_000 } = c;
   const hearing = Boolean(c.audio);
   const text = c.text ?? '';
-  if (key) c.trace?.secret(key);
-  // Credentials can also sit in an endpoint's extra headers.
-  for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
-    if (/auth|key|token|secret|cookie|session|password/i.test(name)) c.trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
-  }
+  learnSecrets(c.trace, endpoint, key);
   const spec = { endpoint, model, key, tunables: { ...endpoint.tunables, ...model.tunables } };
   if (c.unstyled) spec.tunables.styled = false; // the server refused the style (voice.js): none this time
   if (!hearing && spec.tunables.format === 'auto') spec.tunables.format = pickOut([].concat(spec.tunables.audioOut ?? []), c.plays ?? ['mp3', 'wav']) ?? 'mp3';
@@ -54,6 +51,7 @@ export async function speechCall(c) {
   const started = now();
   let status = 0;
   const streams = !hearing && c.stream === true && typeof type.readSpeechStream === 'function' && spec.tunables.stream !== false;
+  if (!hearing && !streams) spec.tunables.stream = false; // a whole clip (one made ahead, one before a tap has unlocked sound) starts no sooner as raw audio: asked for as with the Stream switch off
   /** @type {number | null} */
   let firstMs = null;
   const timer = new AbortController();

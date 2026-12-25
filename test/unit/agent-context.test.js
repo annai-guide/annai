@@ -10,6 +10,7 @@ import { takeSnapshot, nextSnapshot, systemText, nowBlock, nextPlanItems, buildR
 import { Warmth, ttlFor } from '../../src/core/agent/warmth.js';
 import { activate as anthropic } from '../../plugins-official/anthropic-messages/index.js';
 import { sse } from '../../src/core/llm/sse.js';
+import { record } from '../../src/core/agent/log.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 
 async function setup() {
@@ -843,6 +844,21 @@ test("an undated conversation with one trip happening says \"today\", \"tomorrow
   assert.doesNotMatch(systemText(await take()), /mean that trip/, 'two happening: which one is hers to ask');
 });
 
+test("a sent trip nobody used gives way under \"Happening now\" to one of the user's own that is on; alone it is named there", async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: BEFORE_BIG_SUR });
+  const { store, ws, registry } = await setup();
+  const { dayIn, deviceZone } = await import('../../src/core/time.js');
+  const today = /** @type {string} */ (dayIn(Date.now(), deviceZone()));
+  const sent = await createTrip(ws, { title: 'Ferry week', start: today, end: today });
+  await record(store, sent, { type: 'import', actor: 'user', data: { kind: 'trip', mine: false } });
+  await store.tx(['scopes'], 'readwrite', async (x) => x.putScope({ .../** @type {any} */ (await x.getScope(sent)), imported: true }));
+  const chat = await createTrip(ws, { title: "What's on tomorrow?" });
+  const take = async () => systemText(await takeSnapshot({ ws, registry, trip: chat, personalityName: 'shiori' }));
+  assert.ok((await take()).includes(`Happening now: "Ferry week" (${sent}).`), 'the only one on');
+  const own = await createTrip(ws, { title: 'Testville', start: today, end: today });
+  assert.ok((await take()).includes(`Happening now: "Testville" (${own}). Here "today", "tomorrow" and "the plan" mean that trip`));
+});
+
 test("a dated conversation's text says a trip or place they name may be another of theirs, found with list_trips, and it is the same on every turn: it names no trip, so nothing elsewhere moves it (real models, stage 5 finding 2)", async () => {
   const { ws, trip, registry } = await setup();
   const take = () => takeSnapshot({ ws, registry, trip, personalityName: 'shiori' });
@@ -917,10 +933,10 @@ test("her instructions' line on a plan item's kind is pinned, and each kind it n
   for (const w of words) assert.equal(KINDS.get(w), w, w); // the table's own word for each, not an alias of another
 });
 
-test("her instructions' line on unsure is pinned and names no old shape: when they say a detail is right, take it out of unsure, and no word of a booking without unsure (booking-say's round 4: a parenthetical \"write unsure: []\" was followed to the letter by an edit that cleared every mark for one checked detail)", () => {
+test("her instructions' line on unsure is pinned and names no old shape: when they give a detail, or say one is right or not needed, take it out of unsure, and no word of a booking without unsure (booking-say's round 4: a parenthetical \"write unsure: []\" was followed to the letter by an edit that cleared every mark for one checked detail)", () => {
   const lines = CORE.split('\n');
   const line = lines.find((l) => l.startsWith('- Write each booking with unsure naming just the fields you are not sure of'));
-  assert.equal(line, '- Write each booking with unsure naming just the fields you are not sure of, and ask the user about only those. When they say one is right, take it out of unsure.');
+  assert.equal(line, '- Write each booking with unsure naming just the fields you are not sure of, and ask the user about only those. When they give you one, or say one is right or not needed, take it out of unsure.');
   assert.doesNotMatch(CORE, /without unsure|no unsure key|write unsure: \[\]/i, 'her instructions tell her nothing of a booking without unsure: annai reads it, and the note names the parts');
 });
 

@@ -16,8 +16,9 @@
  *   backup: the last saved Backup that held this trip: when, and the last history entry it holds (spec §4.9).
  *   start, end: the trip's dates mirrored from trip.json; talked: when the user last spoke in it, null when nobody has, no key: not filled yet (scopes.js).
  *   draft: the standing draft + opens, not a conversation until its first use (chats.js); exports and the lists leave it out.
- *   imported: a trip that came from a trip's file (archive.js), someone else's as far as annai knows: Always (readMyTrips) doesn't cover it, so read_trip
- *   asks, with no Always, unless the user allowed it in that conversation. One imported before the mark is known by its log's import entry (read_trip).
+ *   imported: a trip that came in a file the user didn't say is their own backup (archive.js, mine): someone else's, as far as annai knows. Always (readMyTrips)
+ *   covers neither reading it nor reading another from it, so read_trip asks, with no Always, unless the user allowed it in that conversation. One imported
+ *   before the mark is known by its log's import entry (cameFromFile).
  *   madeBy: who made a trip shared with that box ticked ("From Mia"): a Share carries it (exportArchive), the importer keeps it here; outside text, read by madeByOf.
  * @typedef {{ after?: number, before?: number, limit?: number, reverse?: boolean, types?: string[], notTypes?: string[] }} EventQuery
  *

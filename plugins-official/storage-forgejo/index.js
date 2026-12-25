@@ -227,7 +227,7 @@ async function request(g, method, path, { body, signal } = {}) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
+    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect') throw e;
     throw unreachable(g);
   }
 }
@@ -494,6 +494,10 @@ function refuseForeign(g, name, files) {
 async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, signal, maxFile = MAX_FILE, part = PART } = {}) {
   const { both, format } = g.l10n;
   const repo = await repoInfo(g);
+  // Under its name as it is now: a renamed one's old name is answered with a redirect, which an upload doesn't follow. A read does, in Chromium;
+  // Linux WebKit leaves the token behind within one address too (test/e2e/redirect.spec.js), so such a read of a private one is refused there and
+  // the name has to be corrected. Not measured on an iPhone.
+  if (/^[\w.-]+\/[\w.-]+$/.test(repo.full_name)) [g.owner, g.repo] = repo.full_name.split('/');
   const branch = branchOf(g, repo);
   const head = repo.empty ? null : await headOf(g, branch);
   if (!repo.empty && !head) throw noBranch(g, repo, branch);

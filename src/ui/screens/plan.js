@@ -7,13 +7,14 @@ import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
 import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { tripZoneOf } from '../../core/trip-files.js';
-import { tripMirror } from '../../core/scopes.js';
+import { tripMirror, fileEnd } from '../../core/scopes.js';
 import { platform } from '../platform.js';
 import { saveFile } from '../save.js';
 import { todayOf, todayTop, drivingTrip, nowOf } from '../today.js';
 import { ask } from '../ask.js';
 import { openTrip, openOrTell, toTalk } from '../open-trip.js';
 import { canAsk } from '../composer.js';
+import { quote } from '../../core/agent/blocks.js';
 import { detailsHref, brief, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref, wording, speaksScreens } from '../format.js';
 
 /** The tab picked on each history entry, per trip: a redraw or coming back keeps it, a new entry opens today's. @type {Map<string, string>} */
@@ -57,7 +58,8 @@ export async function renderPlan(ctx, route) {
   const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
   const readPieces = async () => {
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
-    pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] })));
+    // Heard here: what a file's maker heard is theirs (fileEnd).
+    pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'], after: await fileEnd(t, id) })));
     pieces.passed = ctx.live?.passed?.(id);
     pieces.now = nowOf(ctx.live);
   };
@@ -193,7 +195,8 @@ function prepareButton(ctx, id, tab, gapOf) {
  */
 async function prepareDay(ctx, id, { label, rows }, gapOf) {
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
-  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf));
+  // The names in it are the plan's (a calendar's, a file's), not the traveller's words: each is quoted, whole, as the button's line has it.
+  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf, (r) => quote(rowName(r))));
   if (ctx.agent.target !== id) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;
@@ -205,13 +208,13 @@ async function prepareDay(ctx, id, { label, rows }, gapOf) {
 /**
  * On a prepared day, what its rows still ahead lack, by name (U312: "Still missing: …"): the traveller's words after their line, and the button's line
  * before the tap; '' for none. @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows the day's, as drawn
- * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf
+ * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf @param {(r: import('../../core/plan.js').PlanRow) => string} [nameOf] a row's name in the line
  */
-function stillMissing(ctx, id, rows, speaks, gapOf) {
+function stillMissing(ctx, id, rows, speaks, gapOf, nameOf = rowName) {
   if (!gapsShown(rows)) return '';
   const [now, passed] = [nowOf(ctx.live), ctx.live?.passed?.(id)];
   const ahead = rows.filter((r) => !isOver(r, now, { passed }));
-  const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
+  const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(nameOf));
   const [noWords, noOthers] = [named('piece'), named('others')];
   if (noWords && noOthers) return asUser(speaks)`Still missing: what Shiori says at ${noWords}; other places for ${noOthers}.`;
   if (noOthers) return asUser(speaks)`Still missing: other places for ${noOthers}.`;

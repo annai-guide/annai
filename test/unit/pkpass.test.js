@@ -64,6 +64,20 @@ test('passStrings: quoted pairs with escapes', () => {
   assert.deepEqual([...passStrings('"a" = "x \\"quoted\\"";\n"b"="line\\none";')], [['a', 'x "quoted"'], ['b', 'line\none']]);
 });
 
+test('passStrings: a broken pair is left out and the next one read; a comment with an odd quote costs no pair', () => {
+  assert.deepEqual([...passStrings('"a" "b" = "c";\n"d" = ;\n"e" = "f"\n"g" = "h";\n/* a 5" sign */\n"i"\n =\n "j" ;\n\\" "k" = "l";\n"m" = "n')], [['b', 'c'], ['g', 'h'], ['i', 'j'], ['k', 'l']]);
+});
+
+test('passStrings: the time it takes grows with the file, whatever is in it', () => {
+  const N = 128 * 1024; // an eighth of the largest annai reads, so that a slow reader fails here in seconds
+  for (const text of [`"${'\\"'.repeat(N / 2)}`, '\\"'.repeat(N / 2), `"${'\\"'.repeat(N / 4)}"${' '.repeat(N / 2)}`, `"a"="${'\\"'.repeat(N / 2)}"`, '"a"="'.repeat(N / 5)]) {
+    const from = performance.now();
+    assert.equal(passStrings(text).size, 0);
+    const ms = performance.now() - from;
+    assert.ok(ms < 1000, `${text.slice(0, 12)}…: ${Math.round(ms)} ms`); // about 10 ms on the machine it was written on
+  }
+});
+
 test('readPass: many fields are cut to 80, and long values to 500 characters', async () => {
   const generic = { generic: { backFields: Array.from({ length: 200 }, (_, i) => ({ key: `k${i}`, value: 'v'.repeat(900) })) } };
   const got = /** @type {any} */ (await readPass(await zip({ 'pass.json': JSON.stringify(generic) })));

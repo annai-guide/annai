@@ -429,4 +429,8 @@ test('Try this model calls that model alone: no fallback when it fails, a model 
   assert.equal(llm.bench.until('m-two'), 0);
   const turns = await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['model.turn'] }));
   assert.deepEqual(turns.map((e) => [e.data.role, e.data.answeredBy, e.data.attempts.length]), [['try', null, 1], ['try', 'Two', 1]]);
+  // Declining is an answer here too: a person reads the words. A side job would fail this model for it.
+  await saveProvider(ws, { ...ep, id: 'pv-two', user: { ...ep.user, name: 'Two', abilities: { chat: { tunables: { script: [{ text: "I can't help with that.", stop: 'refusal' }] } } } } });
+  const no = await llm.callModel({ modelId: 'm-two', request });
+  assert.deepEqual([no.reply.text, no.reply.stop], ["I can't help with that.", 'refusal']);
 });

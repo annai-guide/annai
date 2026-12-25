@@ -115,6 +115,28 @@ test("Erase names what Google keeps before the tap, and asks Google to delete it
   }
 });
 
+test('Erase that could not delete what Google keeps says so, and its button starts annai as on a new device', async ({ page }) => {
+  const s = await startGeminiServer({ key: KEY, replies: [SAY] });
+  try {
+    await geminiTrip(page, s.url);
+    await page.getByRole('button', { name: 'Type' }).click();
+    await say(page, 'Hello!', 1);
+    expect(s.stored().length).toBe(1);
+    await s.close(); // no road to Google: what it keeps stays there
+    await page.goto('/#/settings');
+    const erase = page.getByRole('region', { name: 'Erase' });
+    await erase.getByLabel('Type ERASE to confirm').fill('ERASE');
+    await erase.getByRole('button', { name: 'Erase now' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Erased' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Google keeps 1 turn until it expires, up to 55 days.')).toBeVisible();
+    await page.getByRole('button', { name: 'Restart annai' }).click();
+    await pastWelcome(page);
+    await expect(page.getByText('Tap + to talk to Shiori.')).toBeVisible();
+  } finally {
+    await s.close();
+  }
+});
+
 test('turning the switch off deletes what Google keeps, and later turns are sent whole, kept nowhere', async ({ page }) => {
   const s = await startGeminiServer({ key: KEY, replies: [SAY] });
   try {

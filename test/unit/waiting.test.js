@@ -209,7 +209,7 @@ test("an old backup's waiting files go into a new chat once it is imported", asy
   await a.ws.write(SYS_WAITING, '/names.json', { '/files/flight.pdf': 'ANNAI AIR flight · Nov 20' }, { author: 'shiori' });
   const all = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
   const b = await kit();
-  await importArchive(b.store, await peekArchive(new Uint8Array(await all.blob.arrayBuffer())));
+  await importArchive(b.store, await peekArchive(new Uint8Array(await all.blob.arrayBuffer())), { mine: true });
   assert.deepEqual((await waitingFiles(b.ws)).map((f) => f.path), ['/files/flight.pdf']);
   const id = /** @type {string} */ (await moveWaitingToChat(b.ws, wakeInto(b.store)));
   assert.deepEqual(await waitingFiles(b.ws), []);

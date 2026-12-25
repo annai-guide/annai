@@ -6,6 +6,7 @@
 import { FILES_ONLY } from '../handover.js';
 import { storedTexts } from './log.js';
 import { dueWords } from '../time.js';
+import { BREAKS } from '../tsv.js';
 
 /** The longest text Koe reads from one place (a guard). */
 export const MAX_TEXT = 100_000;
@@ -19,8 +20,8 @@ export function escapeTags(text) {
 /** Words not annai's, as Koe reads them: no tag, and no line that starts like one of annai's labels. @param {string} text */
 export const theirs = (text) => escapeTags(text).replace(/^(\s*)\[/gm, '$1\\[');
 
-/** Words inside a label, quoted, so a label or a new line in them can't pass for annai's (JSON leaves U+2028 and U+2029 raw, which read as line breaks). @param {unknown} text */
-export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+/** Words inside a label, quoted, so a label or a new line in them can't pass for annai's (JSON leaves U+0085, U+2028 and U+2029 raw, which read as line breaks). Read back it is the same words, a path too. @param {unknown} text */
+export const quote = (text) => JSON.stringify(String(text ?? '')).replace(BREAKS, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 /**
  * A note's text with Kokoro's words for the user (tell_koe's for_user) when it only points

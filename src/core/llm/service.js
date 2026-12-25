@@ -1,5 +1,7 @@
-import { SYS } from '../scopes.js';
-import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe } from './config.js';
+import { SYS, SYS_PLUGINS, COMING } from '../scopes.js';
+import { forget } from '../forget.js';
+import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe, keepConnections } from './config.js';
+import { learnSecrets } from './connection.js';
 import { ROLE_KINDS, OLD_KOE } from './provider-desc.js';
 import { decide as decideWith } from './decide.js';
 import { logEvent } from '../events.js';
@@ -8,7 +10,7 @@ import { endpointTypes, ProviderError, typeError, sameOrigin, noRedirect, explai
 import { ensureType } from './official.js';
 import { addProvider as addProviderRecords, syncProviders, useSuggestion, addListedModel, addModelById } from './providers.js';
 import { addFromCatalog, prune, pruneable } from '../requires.js';
-import { officialPlugins, makesProvider, pluginName } from './official.js';
+import { officialPlugins, makesProvider, pluginName, officialName, download } from './official.js';
 import { PluginError, NOT_OWN, TURN_ON, isPluginBug, notOwnShown, turnOnShown, restartNeeded } from '../registry.js';
 import { t } from '../l10n.js';
 import { sentences, list, asSentence } from '../intl.js';
@@ -22,6 +24,7 @@ import { speechCall } from './speech.js';
 import { withoutSecrets, withoutSecretsIn } from '../agent/net.js';
 import { openLive, testLive, restOnRefusal } from '../realtime/open.js';
 import { thrownWords } from '../errors.js';
+import { OFFICIAL_IDS } from '../official-names.js';
 
 /**
  * Everything the UI needs to talk to models (spec §9): providers and their settings, the protocol
@@ -63,8 +66,9 @@ export function createLlm({
   };
   /** An endpoint id as calls see it now, with its key's print; null: not reachable. @param {string} endpointId */
   const reachEndpoint = async (endpointId) => {
-    const pRec = (await readConfig(ws)).providers[endpointId.split('/')[0]];
-    const to = pRec ? await reach(pRec, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
+    const keys = new Map();
+    const pRec = (await readConfig(ws, keys)).providers[endpointId.split('/')[0]];
+    const to = pRec ? await reach(pRec, keys, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
     return to?.secret ? { ...to, print: await keyPrint(to.secret, to.endpoint.baseUrl, to.endpoint.headers) } : null;
   };
   /** Kept turns (G2): kept only while the provider is there and not going, with the same key and address, the switch on and the trip there. */
@@ -100,10 +104,11 @@ export function createLlm({
     await ready;
     /** @type {(NonNullable<Awaited<ReturnType<typeof reach>>> & { all: boolean })[]} */
     const out = [];
-    for (const pRec of Object.values((await readConfig(ws)).providers)) {
+    const keys = new Map();
+    for (const pRec of Object.values((await readConfig(ws, keys)).providers)) {
       if (provider && pRec.id !== provider) continue;
       for (const abilityId of Object.keys(providerOf(pRec).abilities)) {
-        const to = await reach(pRec, abilityId).catch(() => null);
+        const to = await reach(pRec, keys, abilityId).catch(() => null);
         if (!to?.secret || !to.type.deleteUploadRequest || !to.type.listUploadsRequest || !to.type.readUploads) continue;
         const on = to.endpoint.tunables?.uploads !== false;
         const byDefault = providerBase(pRec, () => to.type.tunables ?? {}).abilities[abilityId]?.tunables?.uploads !== false;
@@ -187,7 +192,8 @@ export function createLlm({
    * @param {string} modelId @param {{ install?: boolean }} [o]
    */
   const resolve = async (modelId, { install = false } = {}) => {
-    const cfg = await readConfig(ws);
+    const keys = new Map();
+    const cfg = await readConfig(ws, keys);
     const rec = cfg.models[modelId];
     const pRec = rec ? cfg.providers[rec.provider] : undefined;
     const provider = pRec ? providerOf(pRec) : null;
@@ -201,17 +207,17 @@ export function createLlm({
     if (!type && held) throw new ProviderError('type-missing', held, { said: { code: 'held' } });
     /* en */
     if (!type) throw new ProviderError('type-missing', `${provider.name}'s ${ability.name} needs its plugin, which isn't running. Open ${provider.name} in Settings → Models to install it.`, { said: { code: 'no-plugin', name: provider.name, ...saidAbility(ability) } });
-    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, rec.ability, type)), model: modelOf(rec) };
+    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, keys, rec.ability, type)), model: modelOf(rec) };
   };
   /**
    * A provider's ability as calls see it: its type, endpoint and key (secret; key: the protocol's). null: no type running.
-   * @param {import('./config.js').ProviderRecord} pRec @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
+   * @param {import('./config.js').ProviderRecord} pRec @param {Map<string, string>} keys read with it (readConfig) @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
    */
-  const reach = async (pRec, abilityId, was) => {
+  const reach = async (pRec, keys, abilityId, was) => {
     const provider = providerOf(pRec);
     const type = was ?? types().get(provider.abilities[abilityId]?.type ?? '');
     if (!type) return null;
-    const secret = await getKey(store, pRec.id);
+    const secret = keys.get(pRec.id) ?? null;
     const set = adjusted(plugins.registry, pRec.plugin, type, endpointOf(pRec, abilityId, type.tunables), provider.keyHeader);
     return { type: set.type, ...sendKey(set.endpoint, secret, provider.keyHeader), secret };
   };
@@ -278,6 +284,7 @@ export function createLlm({
       /** @type {any} */ (syncing)?.unref?.();
     });
   });
+  /* en */ ready.then(() => service.finishRestore()).catch((e) => console.warn("a restore's plugins couldn't be brought", e));
   const service = {
     bench,
     ready,
@@ -354,7 +361,7 @@ export function createLlm({
      * takingNames (config.js) orders their names with a sync's: both take the first free name, and both are refused when the ability has that id (refuseHeld).
      * @param {string} providerId @param {string} abilityId @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
      */
-    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale }, providerId, abilityId, listed),
+    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale, sources: providers() }, providerId, abilityId, listed),
     /**
      * A voice needs one its server knows, which only its list says (the probe of 2026-11-20: HeyGen, Google, xAI, Mistral and Kokoro answered
      * 400 to a request with no voice; Fish Audio and ByteDance take none): the list's entry for this id (case ignored), read for up to
@@ -370,7 +377,7 @@ export function createLlm({
       if (rec && providerOf(rec).abilities[abilityId]?.kind === 'voice') await within(service.listModels(providerId, abilityId).then((all) => { listed = all; }), REQUEST_MS);
       const wanted = providerModelId.toLowerCase();
       const found = listed.find((m) => m.providerId.toLowerCase() === wanted);
-      if (!found || !(await sameConnection())) return addModelById({ ws }, providerId, abilityId, providerModelId);
+      if (!found || !(await sameConnection())) return addModelById({ ws, sources: providers() }, providerId, abilityId, providerModelId);
       const { name: _, loaded: __, ...start } = found; // named by its id; loaded is said on a list, never kept
       return addListedModel({ ws, locale }, providerId, abilityId, start);
     },
@@ -401,14 +408,18 @@ export function createLlm({
     /**
      * After a restore brought providers back with the settings: the plugins they use, as spec §12.3 says. A record may name any
      * plugin (an archive can be crafted), so only a model provider's is installed, checked before any download, and one this
-     * installed that then brings no provider goes again, with what only it required. imported: the same import brought the
-     * plugins, all switched off: those stay as they came, with no line.
-     * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], failed: string[] }>}
-     *   installed: the plugins' names; failed: a line for each reason, naming its providers, each ended as a sentence (the last may be a card's last)
+     * installed that then brings no provider goes again, with what only it required. Then annai's own the file listed (COMING), on or
+     * off as it says: a provider's plugin listed there comes by the list, not by the provider. What couldn't be had stays to come, until it is
+     * here or annai's catalog hasn't it: finishRestore. imported: the same import brought a third party's plugins, switched off: those
+     * stay as they came, with no line.
+     * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>}
+     *   installed: the names of the plugins that came for the providers; listed: of those the file listed besides; failed: a line for each reason, naming
+     *   what it holds back, each ended as a sentence (the last may be a card's last); later: the connection failed, so annai tries again by itself once there is one
      */
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
       await splitOldKoe(ws).catch(() => {}); // an old backup's one Koe list, written split as at start-up (spec §9.6)
+      await keepConnections(ws).catch(() => {}); // its providers' extra headers, moved as at start-up (spec §9.9)
       await pluginsCanLoad();
       const had = await plugins.installed();
       /** @type {import('./official.js').CatalogPlugin[] | Error} */
@@ -418,30 +429,73 @@ export function createLlm({
         const entry = Array.isArray(catalog) ? catalog.find((x) => x.id === id) : undefined;
         if (entry) return makesProvider(entry);
         if (had[id]) return Boolean((await plugins.manifestOf(id).catch(() => null))?.provider);
-        if (!Array.isArray(catalog)) throw catalog;
+        // With no list, the names tell them apart: a third party's isn't brought by a later try.
+        if (!Array.isArray(catalog) && OFFICIAL_IDS.includes(id)) throw catalog;
         throw new PluginError(id, /* en */ "its plugin isn't annai's own. Install it again from where it came from.", { shown: t`Its plugin isn't annai's own. Install it again from where it came from.` });
       };
       /** @type {Map<string, string[]>} each reason, and the providers it holds back */
       const failed = new Map();
+      let again = false;
+      const fail = (/** @type {any} */ e, /** @type {string} */ name) => {
+        // The screens' words where the error has them: these lines are for the import screen alone.
+        const why = typeof e?.shown === 'string' ? e.shown : thrownWords(e).replace(/^[\w.-]+: /, '');
+        failed.set(why, [...(failed.get(why) ?? []), name]);
+        again ||= e?.again === true;
+      };
+      /** @type {Record<string, { name?: string, on?: boolean }> | null} */
+      const named = await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null) ?? null;
       for (const rec of Object.values((await readConfig(ws)).providers)) {
+        if (named?.[rec.plugin]) continue;
         const p = providerOf(rec);
-        if (imported && had[rec.plugin]?.enabled === false) continue;
+        if (imported && had[rec.plugin]?.enabled === false && had[rec.plugin].source !== 'official') continue;
         try {
           /* en */
           if (!(await isProvider(rec.plugin))) throw new PluginError(rec.plugin, "the plugin it names doesn't provide models, so it wasn't installed.", { shown: t`The plugin it names doesn't provide models, so it wasn't installed.` });
           await service.installProvider(rec.plugin);
           for (const a of Object.values(p.abilities)) if (a.on) await ensure(a.type);
         } catch (e) {
-          // The screens' words where the error has them: these lines are for the import screen alone.
-          const shown = /** @type {any} */ (e)?.shown;
-          const why = typeof shown === 'string' ? shown : thrownWords(e).replace(/^[\w.-]+: /, '');
-          failed.set(why, [...(failed.get(why) ?? []), p.name]);
+          fail(e, p.name);
         }
         if (!had[rec.plugin] && (await plugins.installed())[rec.plugin] && !providers().some((x) => x.plugin === rec.plugin)) await drop(rec.plugin, 'system').catch(() => {});
       }
+      const left = { ...named };
+      /** @type {Set<string>} */
+      const listed = new Set();
+      for (const [id, { name, on }] of Object.entries(left)) {
+        try {
+          if (!(await plugins.installed())[id]) {
+            if (!Array.isArray(catalog)) throw catalog;
+            const entry = catalog.find((x) => x.id === id);
+            if (!entry) {
+              delete left[id];
+              /* en */
+              throw new PluginError(id, "isn't in annai's catalog.", { shown: t`It isn't in annai's catalog.` });
+            }
+            if (on) await addFromCatalog(plugins, id, { fetch: get, base, catalog });
+            else {
+              await plugins.install(await download(entry, { fetch: get, base }), { source: 'official' });
+              await plugins.setEnabled(id, false);
+            }
+            listed.add(id);
+          }
+          delete left[id];
+        } catch (e) {
+          fail(e, officialName(id, String(name ?? id)));
+        }
+      }
+      // By the list as it is now: another restore may have written its own while this one downloaded.
+      const still = Object.fromEntries(Object.entries(await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null) ?? {}).filter(([id]) => !named?.[id] || left[id]));
+      if (named && (again || Object.keys(still).length)) await ws.write(SYS_PLUGINS, COMING, still, { author: 'system' });
+      else if (named) await forget(store, SYS_PLUGINS, { files: (p) => p === COMING, history: (p) => p === COMING });
       const now = await plugins.installed();
-      return { installed: Object.keys(now).filter((id) => !had[id]).map((id) => String(now[id].name ?? id)), failed: [...failed].map(([why, names]) => asSentence(t`${list(names, 'plain')}: ${why}`)) };
+      const names = (/** @type {(id: string) => boolean} */ which) => Object.keys(now).filter((id) => !had[id] && which(id)).map((id) => String(now[id].name ?? id));
+      return { installed: names((id) => !listed.has(id)), listed: names((id) => listed.has(id)), failed: [...failed].map(([why, names]) => asSentence(t`${list(names, 'plain')}: ${why}`)), later: Boolean(named && again) };
     }),
+    /** Finishes a restore whose plugins couldn't all be had (offline, or annai closed meanwhile): at a start and on coming online. Nothing to do costs one read. */
+    async finishRestore() {
+      await ready;
+      if (await store.tx(['files'], 'readonly', (t) => t.getFile(SYS_PLUGINS, COMING))) await service.restorePlugins();
+    },
     /**
      * The featured start's plugin, installed in the background while no provider exists (spec §9.8); not a
      * tap, so one switched off stays off. @param {string} plugin @returns {Promise<import('./providers.js').ProviderSource | null>} null: a provider exists
@@ -484,6 +538,15 @@ export function createLlm({
     async removeProviderPlugin(plugin) {
       for (const p of Object.values((await readConfig(ws)).providers)) if (p.plugin === plugin) await service.removeProvider(p.id);
       await drop(plugin);
+    },
+    /**
+     * Install fresh over a provider plugin: what its providers keep at the provider is deleted first, while their keys are here, as at Remove;
+     * work is the install, whose one write takes their records (PluginHost.install's fresh).
+     * @template T @param {string} plugin @param {() => Promise<T>} work @returns {Promise<T>}
+     */
+    async startingFresh(plugin, work) {
+      const made = Object.values((await readConfig(ws)).providers).filter((p) => p.plugin === plugin);
+      return made.reduce((next, p) => () => releasing(p.id, next, true), work)();
     },
     /**
      * Switches an ability on or off, saved at once. Turning one on installs its official protocol
@@ -557,8 +620,9 @@ export function createLlm({
      */
     async call({ role = 'main', request, level, onEvent, signal, scope = SYS, record, prefer, borrow, repairImages, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared }) {
       await ready;
+      const keys = new Map();
       const run = callRole({
-        role, request, level, config: await readConfig(ws), types: types(), keyFor: (id) => getKey(store, id), bench, missing: whyNoPlugins(),
+        role, request, level, config: await readConfig(ws, keys), types: types(), keyFor: async (id) => keys.get(id) ?? null, bench, missing: whyNoPlugins(),
         fetch: get, signal, onEvent, trace: modelTrace(store, scope), registry: plugins.registry, record, prefer, borrow, repairImages, uploads, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared, kept, scope, tally: ws,
       });
       if (!record?.keepParts && !borrow) return run;
@@ -631,10 +695,12 @@ export function createLlm({
      */
     async callModel({ modelId, request, onEvent, signal }) {
       await resolve(modelId, { install: true }); // a setup action: its protocol may be installed; a model gone throws
-      const config = await readConfig(ws);
+      const keys = new Map();
+      const config = await readConfig(ws, keys);
       const r = await callRole({
-        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: (id) => getKey(store, id), bench: new Bench(),
+        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: async (id) => keys.get(id) ?? null, bench: new Bench(),
         fetch: get, signal, onEvent, trace: modelTrace(store, SYS), registry: plugins.registry, uploads, tally: ws,
+        record: { keepParts: true }, // declining is its answer here: a person reads the words
       });
       bench.clear(modelId);
       return r;
@@ -668,7 +734,7 @@ export function createLlm({
       const { type, endpoint, ability, model, key, secret } = await resolve(modelId);
       if (!type.realtime || !type.audio) throw new ProviderError('bad-request', /* en */ `${model.name} isn't a live voice model.`, { said: { code: 'not-live', name: model.name } });
       const trace = modelTrace(store, scope);
-      if (secret) trace.secret(secret);
+      learnSecrets(trace, endpoint, secret);
       const tunables = { ...endpoint.tunables, ...model.tunables, ...liveTunables.get(modelId) };
       const session = openLive({
         type, endpoint, ability, model, key, tunables, setup, trace,
@@ -761,12 +827,13 @@ export function createLlm({
      * @param {string} providerId @param {string} abilityId @returns {Promise<import('./contract.js').ListedModel[]>}
      */
     async listModels(providerId, abilityId) {
-      const rec = (await readConfig(ws)).providers[providerId];
+      const keys = new Map();
+      const rec = (await readConfig(ws, keys)).providers[providerId];
       const provider = rec ? providerOf(rec) : null;
       const ability = provider?.abilities[abilityId];
       if (!rec || !provider || !ability) throw new ProviderError('not-found', /* en */ 'That provider or ability no longer exists.', { said: { code: 'provider-gone' } });
       await ensure(ability.type);
-      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, abilityId));
+      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, keys, abilityId));
       if (!type.run) sameOrigin(endpoint, endpoint.baseUrl, ability); // the typed address first, as callOnce: no list's code is called with one that doesn't parse, a run type's left out (it may need no address)
       /**
        * A list request: to the ability's address only, never following a redirect. Failing, it says in

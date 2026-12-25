@@ -4,8 +4,9 @@ import { cut as cutAt } from '../../core/web-search.js';
 import { isTextType } from '../../core/paths.js';
 import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
-import { photoLine, healRegion } from '../../core/request-photos.js';
+import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
+import { fileText } from '../../core/mail.js';
 import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
@@ -225,7 +226,7 @@ export function activate(annai) {
     },
     {
       name: 'read', group: 'Files',
-      description: 'Read a file: text and JSON as text, a photo as an image you can see, a PDF as a document (in words or as pictures of its pages, if your model reads no PDFs), a Wallet pass (.pkpass) as what it says. Long text comes in pieces; read again with from. With a region, a photo is cropped to that part and sent with more detail.',
+      description: 'Read a file: text and JSON as text, a photo as an image you can see, a PDF as a document (in words or as pictures of its pages, if your model reads no PDFs), a Wallet pass (.pkpass) as what it says, a mail (.eml) as its text with what is attached named. Long text comes in pieces; read again with from. With a region, a photo is cropped to that part and sent with more detail.',
       input: {
         type: 'object', required: ['path'],
         properties: {
@@ -242,7 +243,7 @@ export function activate(annai) {
         if (entry.type.startsWith('image/')) {
           // For a model that can't see photos, the loop has one that can describe it.
           const m = entry.meta ?? {};
-          const source = { hash: entry.hash, type: entry.type, width: m.width ?? null, height: m.height ?? null, size: entry.size };
+          const source = sourceOf(entry);
           if (i.region) {
             // A closer look (spec §7.2): a crop, always a copy kept in the conversation, never among the trip's files.
             if (!m.width || !m.height) return `${i.path}'s size isn't known, so it can't be cropped. read it whole instead.`;
@@ -271,7 +272,7 @@ export function activate(annai) {
           return `The Wallet pass ${i.path}:\n${JSON.stringify(await readPass(new Blob([/** @type {BlobPart} */ (bytes)])), null, 1)}`;
         }
         if (!isTextType(entry.type)) return `${i.path} is a ${entry.type} file, which can't be read as text.`;
-        const all = new TextDecoder().decode(bytes);
+        const all = fileText(entry.type, bytes);
         const from = Math.max(0, i.from ?? 0);
         // A booking's file ends with the screens' check, apart from its JSON (checkNote); the piece leaves it room.
         const note = checkNote(scope, path, all);
@@ -383,7 +384,8 @@ export function activate(annai) {
         const hits = [];
         for (const f of await filesUnder(i.path ?? '/', call)) {
           if (!isTextType(f.type) || hits.length >= 50) continue;
-          const text = (await ws.readText(f.scope, f.path)) ?? '';
+          const got = await ws.read(f.scope, f.path);
+          const text = got ? fileText(f.type, got.bytes) : '';
           text.split('\n').forEach((line, n) => {
             if (hits.length < 50 && line.toLowerCase().includes(q)) hits.push([f.shown, n + 1, line.trim().slice(0, 200)]);
           });

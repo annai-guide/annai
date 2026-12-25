@@ -8,6 +8,7 @@ import { relTime, size, num, list, sentences, dateRange, fileHref, bookingHref, 
 import { fileRows, readTripFiles, deletedFiles, deletesOf } from '../../core/trip-files.js';
 import { versionText } from './file.js';
 import { exportPanel } from '../export-panel.js';
+import { linkOf } from '../../core/share-link.js';
 import { bringIn, addedWords } from '../bring-in.js';
 import { updateAppSettings } from '../../core/settings.js';
 import { packPanel } from '../offline-pack.js';
@@ -35,6 +36,10 @@ export async function renderTrip(ctx, route) {
   const stamps = await tripStamps(ctx, id);
   const extra = h('div', {}); // the export panel opens here
   const { total } = await costs(ctx.store, id);
+  // A trip that came in a file can hold anything, and Remove is only here: a part that can't be made of its files says so under its own heading, and the
+  // page opens.
+  const part = (/** @type {string} */ name, /** @type {string} */ kind, /** @type {Promise<HTMLElement>} */ made) => made.catch((e) =>
+    h('section', { class: kind, 'aria-label': name }, h('h2', { class: 'section', text: name }), h('p', { class: 'error', text: messageOf(e) })));
   // Details, the trip's page: back to its conversation; its name and dates; what opens from it; Share, Archive and Remove; its cost and files.
   // Its buttons and questions use words that fit a trip and a chat alike (Export, Archive, Remove: no "trip" on small chats); only what it
   // costs says which, by its dates as the timeline does.
@@ -44,7 +49,7 @@ export async function renderTrip(ctx, route) {
     madeByLine(scope),
     h('p', { class: 'sub' }, ...factsWords([start ? dateRange(start, end) : null, archived ? t`Archived` : null, plural(files.length, '# file', '# files'), stamps.length ? { stamps: stampCount(stamps.length) } : null])),
     stampMarks(stamps, { max: 24, big: true }),
-    editForm(ctx, id, String(trip?.title ?? scope.title), trip),
+    editForm(ctx, id, typeof trip?.title === 'string' ? trip.title : scope.title, trip),
     h('div', { class: 'acts' },
       h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}/plan` }, t`Itinerary`),
       // A recap and a replay are of days: an undated trip has none yet, but one that has its recap still shows it.
@@ -60,8 +65,8 @@ export async function renderTrip(ctx, route) {
       h('button', { class: 'btn danger', type: 'button', onclick: (/** @type {Event} */ e) => removeFlow(ctx, id, scope, /** @type {HTMLButtonElement} */ (e.currentTarget)) }, t`Remove`)),
     extra,
     h('p', { class: 'sub trip-cost', text: start ? t`This trip so far: ${formatCost(total)}` : t`This conversation so far: ${formatCost(total)}` }),
-    await filesSection(ctx, id),
-    await packPanel(ctx, id),
+    await part(t`Files`, 'trip-files', filesSection(ctx, id)),
+    await part(t`Offline pack`, 'pack', packPanel(ctx, id)),
     // Every file by folder, and the box that adds one by path: the full list, folded below the everyday one.
     allFiles(id, fileList(id, files), newFile(ctx, id)));
 }
@@ -234,9 +239,11 @@ async function askAndRemove(ctx, id, scope) {
       : plural(n, '# turn of this conversation is kept by {0}: annai asks for it to be deleted.', '# turns of this conversation are kept by {0}: annai asks for them to be deleted.', who);
   // Read before the question opens, so one question carries it. A read that fails counts as changed: a warning that isn't needed costs a line, and a missing one could hide a loss.
   const unbacked = await backupState(ctx.store, id).then((b) => b.changed, () => true);
+  const link = await linkOf(ctx.store, id).catch(() => null);
   const sure = await ask({
     title: scopeTitle(scope),
-    body: sentences(t`This removes everything in it from this device: its files, photos, notes and history.`, unbacked ? t`It hasn't been backed up since it last changed.` : '', kept, t`Remove it?`),
+    body: sentences(t`This removes everything in it from this device: its files, photos, notes and history.`, unbacked ? t`It hasn't been backed up since it last changed.` : '', kept,
+      link?.at ? t`Its link goes on working: to end it, take it back first, under Export → Link.` : '', t`Remove it?`),
     yes: t`Remove`,
   });
   if (!sure) return;

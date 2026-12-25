@@ -14,11 +14,13 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { shownFor, thrownWords } from '../errors.js';
 import { limitMedia } from '../agent/refusals.js';
 import { quote } from '../agent/blocks.js';
+import { oneLine } from '../tsv.js';
 
 /**
  * Roles and fallback (spec §9.6). A role's models are tried front to back; an empty chat role uses
  * the main list. Models that can't take the request are skipped, a model that fails rests (it is
- * "benched") for a while, and a model that answers, even to decline, is the answer.
+ * "benched") for a while, and a model that answers is the answer. One that declines answers a turn of
+ * Shiori's (and "Try this model"); in a side job it has failed, and the next is asked (callRole).
  * @typedef {import('./config.js').ModelConfig} ModelConfig
  * @typedef {import('./config.js').Model} Model
  * @typedef {import('./contract.js').Request} Request
@@ -359,11 +361,14 @@ function newestDocument(request) {
  * @typedef {(hash: string, sees: boolean) => { text: string, images: { mediaType: string, data: string, hash?: string, page?: number }[] } | null} Readings
  */
 
-/** A photo or PDF in words: its quoted path, else a PDF's quoted name (a name can be its sender's). @param {Extract<import('./contract.js').Part, { type: 'image' | 'document' }>} p */
+/**
+ * A photo or PDF in words: its quoted path, else a PDF's quoted name (a name can be its sender's), and what was read of it, on one line (a sign's or a page's lines are not the user's).
+ * @param {Extract<import('./contract.js').Part, { type: 'image' | 'document' }>} p @param {string} [read]
+ */
 /* en */
-export const fileWords = (p) => {
+export const fileWords = (p, read = '') => {
   const who = p.path || (p.type === 'document' ? p.name : '');
-  return `[a ${p.type === 'document' ? 'PDF' : 'photo'}${who ? `: ${quote(who)}` : ''}]`;
+  return `[a ${p.type === 'document' ? 'PDF' : 'photo'}${who ? `: ${quote(who)}` : ''}]${read && ` ${oneLine(read)}`}`;
 };
 
 /**
@@ -380,12 +385,11 @@ export function photosAsWords(request, { photos = true, documents = true, sees =
     if (!((photos && p.type === 'image') || (documents && p.type === 'document'))) return [p];
     const r = p.hash && readings ? readings(p.hash, sees) : null;
     if (kept && !r) return [p];
-    const stub = fileWords(p);
-    if (!r) return [{ type: 'text', text: stub }];
+    if (!r) return [{ type: 'text', text: fileWords(p) }];
     // A picture already in the request goes once: callRole sends every request through limitMedia (the photo limit, each picture once).
     const pages = sees ? r.images : [];
     // With their hashes, so a provider's files API can take them by upload rather than as bytes in every request.
-    return [{ type: 'text', text: `${stub} ${r.text}` }, ...pages.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(i.hash ? { hash: i.hash } : {}), ...(i.page ? { page: i.page } : {}) }))];
+    return [{ type: 'text', text: fileWords(p, r.text) }, ...pages.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(i.hash ? { hash: i.hash } : {}), ...(i.page ? { page: i.page } : {}) }))];
   };
   return { ...request, messages: request.messages.map((m) => ({ ...m, parts: m.parts.flatMap(word) })) };
 }
@@ -443,7 +447,7 @@ export function gap(model, request, provider) {
 
 /** The request again, telling the next model what the cut-off reply had said. @param {Request} request @param {string} said @returns {Request} */
 export function continueAfter(request, said) {
-  const note = /* en */ `[annai: your reply was cut off by a connection problem. You had already said: "${said}✂". Continue exactly where it stops, without repeating any of it.]`;
+  const note = /* en */ `[annai: your reply was cut off by a connection problem. You had already said: "${oneLine(said)}✂". Continue exactly where it stops, without repeating any of it.]`;
   return { ...request, messages: [...request.messages, { role: 'user', parts: [{ type: 'text', text: note }] }] };
 }
 
@@ -507,7 +511,7 @@ function prefixed(reply, said) {
 export const levelOf = (config, role) => config.roles?.[role]?.level ?? /** @type {Record<string, string>} */ (ROLE_LEVELS)[role] ?? 'off';
 
 /** The browser's word on the connection: false is reliable, true can be wrong (a network with no internet). */
-const deviceOnline = () => globalThis.navigator?.onLine !== false;
+export const deviceOnline = () => globalThis.navigator?.onLine !== false;
 
 /** Parts made from heard speech keep its id (G2): as sound or words, the same to a kept turn; not words nothing wrote down. @param {Request} was @param {Request} now @returns {Request} */
 const heardIds = (was, now) => (was === now ? now : {
@@ -534,7 +538,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   askResting?: boolean, standIn?: boolean, keepNative?: boolean, shared?: boolean }} c
  *   models: the models to try in place of the role's list ("Try this model" passes one: no fallback); missing: why a
  *   model's protocol plugin can't be running, when annai knows (no service worker took the page, spec §5.3)
- *   record: what the model.turn notes besides the call; keepParts keeps the reply's parts so the conversation can be rebuilt
+ *   record: what the model.turn notes besides the call; keepParts keeps the reply's parts so the conversation can be rebuilt, and takes a refusal as the reply
  *   repairImages: asked for a repaired request when a model refuses a photo; the same model is then tried again, at most twice (spec §9.9)
  *   uploads: photos uploaded to providers; an upload a provider no longer knows is forgotten, and the same model tried once more
  *   speech: resolves heard speech for the model about to be called (spec §10.3); a throw means nothing in the speech-in list can reach it, and the model is skipped;
@@ -723,6 +727,13 @@ export async function callRole(c) {
           type: set.type, endpoint, ability, model, key, request: sendable, level, fetch: c.fetch, signal: c.signal, onEvent: c.onEvent,
           trace, registry: c.registry, now, firstOutputMs, uploads: c.uploads, tally: c.tally, keepNative: Boolean(c.keepNative), shared: Boolean(c.shared), ...(keeps ? { keep: { kept: keeps, scope: c.scope ?? SYS, chain: !whole, secret: own, ...(c.borrow ? { borrow: true } : {}), ...(again ? { again: true } : {}) } } : {}),
         });
+        // Declined: that is an answer in a turn of hers, and in "Try this model", where a person reads it. A side job would keep the words as what it
+        // asked for (a heard line's words, a photo's, the summary), so there it is this model's failure, and the next is asked.
+        if (reply.stop === 'refusal' && !keepParts) {
+          // The words are the reason, up to the 500 characters a provider's error words are shown at; a longer reply is one a filter cut part-way, no reason.
+          const why = reply.text.length <= 500 ? reply.text : '';
+          throw Object.assign(new ProviderError('bad-request', why || /* en */ 'It declined to answer.', why ? {} : { said: { code: 'declined' } }), { usage: reply.usage, cost: reply.cost });
+        }
         usage = addUsage(usage, reply.usage);
         cost = addCost(cost, reply.cost);
         // The resting models it never reached are in the Trace too, as passed over.

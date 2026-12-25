@@ -1,24 +1,22 @@
+import { quote } from '../agent/blocks.js';
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planOf, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
-import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
+import { readWatches, saveWatch, removeWatch, newWatchId, repeats, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, asks, tripMirror, fileEnd, staysStill } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
 import { validate } from '../schema.js';
 import { tsv } from '../tsv.js';
-import { isPluginBug } from '../plugins.js';
-import { withoutSecrets } from '../agent/net.js';
 import { isArrival } from '../after/stamps.js';
 import { SIMULATION } from './simulate.js';
 import { t } from '../l10n.js';
-import { asSentence } from '../intl.js';
 import { thrownWords } from '../errors.js';
 
 /**
@@ -28,7 +26,7 @@ import { thrownWords } from '../errors.js';
  * (§13, §18) are interchangeable.
  * @typedef {import('./geo.js').Fix} Fix
  * @typedef {import('./activity.js').Change} Change
- * @typedef {import('./triggers.js').TriggerType & { pluginId?: string }} TriggerType
+ * @typedef {import('./triggers.js').TriggerType} TriggerType
  * @typedef {import('./triggers.js').Moment} Moment
  * @typedef {import('./triggers.js').Firing} Firing
  * @typedef {import('./watches.js').Watch} Watch
@@ -77,6 +75,8 @@ export const STAMP_PLAN_M = 300;
 export const STAMP_POI_M = 500;
 const NEAR_M = 2000;
 const MIN = 60_000;
+/** annai's trigger types, by name. */
+const TYPES = new Map(TRIGGERS.map((x) => [x.type, x]));
 /** @param {number} x */
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
 const round3 = (/** @type {number} */ x) => Math.round(x * 1e3) / 1e3;
@@ -170,8 +170,6 @@ export class Live {
   #mem = new Map();
   /** @type {Map<string, { at: number, place: any, for?: number, km?: number }>} each watch's last firing, from the log; for: the plan item's time it was for; km: the odometer then */
   #fired = new Map();
-  /** @type {Set<string>} watches' trigger errors noted in a log, by scope, id and step, so each step's is noted once */
-  #noted = new Set();
   /** @type {Set<string>} live mode's own failures already told, so each is told once */
   #told = new Set();
   /** @type {any} */
@@ -225,6 +223,8 @@ export class Live {
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
   #still = new Set();
+  /** @type {Set<string>} trips from someone else's file not used here yet: nothing of theirs reminds, speaks or is in play till one is (staysStill) */
+  #sent = new Set();
 
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, registry: import('../registry.js').Registry,
@@ -276,9 +276,10 @@ export class Live {
         },
       }),
       this.ws.onChange((c) => this.#changed(c)),
-      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once.
+      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once, and GPS turned on
+      // or files handed to her end a sent trip's stillness.
       this.agent.on('open', () => this.#rowsMoved()),
-      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (talks(e)) this.#rowsMoved(); }),
+      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (asks(e)) this.#rowsMoved(); }),
       this.registry.onChange(() => this.#sensors()),
     );
     await this.#run(async () => {
@@ -480,35 +481,16 @@ export class Live {
     return () => { this.#changes.delete(fn); };
   }
 
-  /** The trigger types: the built-in ones, then plugins' (spec §11.3: "Plugins can add types"). @returns {Map<string, TriggerType>} */
-  types() {
-    /** @type {Map<string, TriggerType>} */
-    const out = new Map(TRIGGERS.map((t) => [t.type, t]));
-    for (const e of this.registry.entries('trigger')) {
-      const t = e.item;
-      if (!t || typeof t.type !== 'string' || typeof t.check !== 'function' || out.has(t.type) || t.type === 'plan') continue;
-      out.set(t.type, { gps: false, summary: t.type, validate: () => null, describe: () => t.type, ...t, pluginId: e.pluginId });
-    }
-    return out;
-  }
-
   /**
    * Sets a watch (spec §7.2 watch.set), or throws an Error that says, in plain words, what is wrong.
    * @param {string} scope the conversation's: a trip, or "me" @param {any} i { when, fallback, repeat?, expires? } @param {string} [owner]
    * @returns {Promise<Watch>}
    */
   async setWatch(scope, i, owner = 'shiori') {
-    const types = this.types();
     const when = i?.when;
-    const type = typeof when?.type === 'string' ? types.get(when.type) : undefined;
-    if (!type) throw new Error(/* en */ `when.type must be one of: ${[...types.keys()].join(', ')}.`);
-    /** @type {string | null} */
-    let wrong;
-    try {
-      wrong = type.validate(when);
-    } catch (e) {
-      throw new Error(/* en */ `The ${type.type} trigger couldn't check this watch (${thrownWords(e).replace(/\.$/, '')}). Try another kind of watch.`);
-    }
+    const type = TYPES.get(when?.type);
+    if (!type) throw new Error(/* en */ `when.type must be one of: ${[...TYPES.keys()].join(', ')}.`);
+    const wrong = type.validate(when);
     if (wrong) throw new Error(/* en */ `A ${type.type} watch: ${wrong}.`);
     const fallback = typeof i.fallback === 'string' ? i.fallback.trim() : '';
     if (!fallback) throw new Error(/* en */ "Every watch needs a fallback: the words annai shows, and says with voice on, by itself when it fires and you can't be reached.");
@@ -519,15 +501,14 @@ export class Live {
     if (type.type === 'time' && Date.parse(when.at) <= now) throw new Error(/* en */ `${when.at} has already passed. Give a time ahead.`);
     /** @type {Watch} */
     const w = {
-      id: newWatchId(), owner, when: { ...when }, repeat: type.type === 'every' || (type.type !== 'time' && i.repeat === true), ...(i.urgent === true ? { urgent: true } : {}),
+      id: newWatchId(), owner, when: { ...when }, repeat: repeats(type.type, i.repeat === true), ...(i.urgent === true ? { urgent: true } : {}),
       fallback: fallback.slice(0, 500), ...(i.expires ? { expires: i.expires } : {}), created: new Date(now).toISOString(),
       ...(type.type === 'moved' ? { setAt: { ...(here ? { lat: round6(here.lat), lng: round6(here.lng) } : {}), km: round3(this.odometer) } } : {}),
     };
     return this.#run(async () => {
       const stored = { ...w, path: watchPath(w.id) };
       const m = this.#moment();
-      const { setAt } = this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
-      if (setAt) w.setAt = stored.setAt = setAt; // arrived's, saved with it
+      this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
       await saveWatch(this.ws, scope, w, owner);
       this.#watches.set(scope, [...(this.#watches.get(scope) ?? []).filter((x) => x.id !== w.id), stored]);
       this.#schedule(m);
@@ -538,8 +519,8 @@ export class Live {
 
   /** watch_set's result: what was set, and how things stand. @param {Watch} w */
   watchText(w) {
-    const type = this.types().get(w.when.type);
-    const parts = [/* en */ `Set ${w.id}: ${this.#describe(type, w)}${w.urgent ? /* en */ ', urgent' : ''}${w.repeat ? /* en */ ', every time' : ''}${w.expires ? `, until ${w.expires}` : ''}.`];
+    const type = TYPES.get(w.when.type);
+    const parts = [/* en */ `Set ${w.id}: ${describe(type, w)}${w.urgent ? /* en */ ', urgent' : ''}${w.repeat ? /* en */ ', every time' : ''}${w.expires ? `, until ${w.expires}` : ''}.`];
     if (type?.gps && !this.on) parts.push(/* en */ 'GPS is off, so it waits until the user turns it on.');
     const here = this.nowInfo();
     parts.push(/* en */ `Now: ${here.activity}; ${here.place}.`);
@@ -549,10 +530,9 @@ export class Live {
   /** The watches of a conversation, hers and (for the trip in play) the plan's, as TSV (spec §7.2 watch.list). @param {string} scope */
   async listWatches(scope) {
     await this.settled();
-    const types = this.types();
     const rows = [];
     for (const w of this.#watches.get(scope) ?? []) {
-      rows.push([w.id, w.owner, `${this.#describe(types.get(w.when?.type), w)}${w.urgent === true ? /* en */ ', urgent' : ''}`, w.repeat ? 'yes' : 'no', w.fallback, w.expires ?? '', this.#lastFired(scope, w.id)]);
+      rows.push([w.id, w.owner, `${describe(TYPES.get(w.when.type), w)}${w.urgent === true ? /* en */ ', urgent' : ''}`, w.repeat ? 'yes' : 'no', w.fallback, w.expires ?? '', this.#lastFired(scope, w.id)]);
     }
     if (scope === (this.#trip ?? ME)) for (const w of this.#plan) rows.push([w.id, 'system', PLAN.describe(w.when), w.repeat ? 'yes' : 'no', w.fallback, '', this.#lastFired(scope, w.id)]);
     return rows.length ? tsv(['id', 'owner', 'when', 'repeat', 'reminder', 'expires', 'last_fired'], rows) : /* en */ 'No watches.';
@@ -604,7 +584,6 @@ export class Live {
         o.held(says);
       }
       const m = this.#moment();
-      const time = this.types().get('time');
       // What a catch-up found due while it waits for a fix is annai's to say, made or not yet: the relay's copy of it is called off now, not when the wait
       // ends (its copy would be sent in the wait, with sound). A page killed in the wait fires it again at the next start (#fire).
       const found = new Set((this.#catch?.fired ?? []).map((x) => this.#keyOf(x.scope, x.watch)));
@@ -613,7 +592,7 @@ export class Live {
       for (const [scope, list] of this.#watches) {
         if (!this.#inPlay(scope)) continue; // a simulation's own trip, outside its run
         for (const w of list) {
-          if (w.when?.type !== 'time' || !time || this.#broken(time, w) || found.has(this.#keyOf(scope, w))) continue;
+          if (w.when.type !== 'time' || TYPES.get('time')?.validate(w.when) || found.has(this.#keyOf(scope, w))) continue;
           const due = Date.parse(w.when.at);
           if (Number.isFinite(due) && !expired(w, due)) out.push({ key: this.#keyOf(scope, w), scope, watch: w.id, due, when: dueWords(w.when.at), text: w.fallback, shown: plainReminder({ watch: w.id, text: w.fallback }), here: true });
         }
@@ -622,13 +601,7 @@ export class Live {
         for (const w of list) {
           const event = /** @type {any} */ (w.when).event;
           if ((event !== 'coming-up' && event !== 'leave') || this.spent(scope, w) || found.has(this.#keyOf(scope, w))) continue;
-          /** @type {number | null} */
-          let due = null;
-          try {
-            due = PLAN.next?.(w.when, m, this.#mem.get(this.#key(scope, w.id)) ?? {}) ?? null;
-          } catch {
-            due = null;
-          }
+          const due = PLAN.next?.(w.when, m, this.#mem.get(this.#key(scope, w.id)) ?? {});
           const say = /** @type {import('./plan-watches.js').PlanSay} */ (w.say);
           // In the item's zone, as the Plan says its time. A coming-up with a place is a ride's, due a drive ahead: no minutes in its words.
           const shown = event === 'coming-up' && /** @type {any} */ (w.when).place ? planItemWords(say) : plainReminder({ watch: w.id, text: w.fallback, plan: say });
@@ -759,7 +732,7 @@ export class Live {
   #nextTrips() {
     const now = this.clock.now();
     const zone = this.timeZone();
-    const rows = [...this.#rows].filter(([id]) => !this.#still.has(id));
+    const rows = [...this.#rows].filter(([id]) => !this.#stillIs(id));
     const ahead = rows.filter(([, r]) => phaseOf(r, now, zone) === 'future');
     const first = ahead.reduce((m, [, r]) => (m === null || String(r.start) < m ? String(r.start) : m), /** @type {string | null} */ (null));
     if (first === null || rows.some(([, r]) => phaseOf(r, now, zone) === 'happening' && String(r.end ?? r.start) >= first)) return [];
@@ -768,7 +741,7 @@ export class Live {
 
   /** Whether a trip's dates hold today; a simulation's never do. @param {string} id */
   #happening(id) {
-    return !this.#still.has(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
+    return !this.#stillIs(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
   }
 
   /**
@@ -917,7 +890,7 @@ export class Live {
         // watch's id), while it is still planned there. Anyone else's is quoted as the phone showed it. With no words, none are quoted: an id tells her nothing.
         const plan = planned({ watch: n.watch });
         const words = (plan ? (await watchesOf(n.scope)).find((w) => w.id === n.watch)?.fallback ?? '' : String(n.body ?? '')).trim().slice(0, 300);
-        this.#openedNews.push({ scope: n.scope, text: /* en */ `The user opened ${words ? `the reminder "${words}"` : 'a reminder'} from its notification at ${timeIn(t, zone())}.` });
+        this.#openedNews.push({ scope: n.scope, text: /* en */ `The user opened ${words ? `the reminder ${quote(words)}` : 'a reminder'} from its notification at ${timeIn(t, zone())}.` });
       }
       await logEvent(this.store, n.scope, { type: n.kind === 'shown' ? 'push.shown' : 'push.opened', actor: 'system', data: { key: n.key, watch: String(n.watch ?? ''), at: t } }, now);
     }
@@ -982,7 +955,12 @@ export class Live {
    * @param {string} scope
    */
   #inPlay(scope) {
-    return this.#sim ? scope === this.#sim.trip : !this.#still.has(scope);
+    return this.#sim ? scope === this.#sim.trip : !this.#stillIs(scope);
+  }
+
+  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before it is used here. @param {string} id */
+  #stillIs(id) {
+    return this.#still.has(id) || this.#sent.has(id);
   }
 
   /** A simulation runs, and the open trip isn't its own: nothing of it may go there (choice 10). */
@@ -1140,7 +1118,8 @@ export class Live {
     const trip = this.#trip;
     const last = (/** @type {string} */ scope, types = {}) => this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { ...types, reverse: true, limit: 1 }));
     const seen = [...await last(this.#scope()), ...await last(trip ?? ME)].map((e) => e.ts);
-    const [point] = trip ? await last(trip, { types: ['location'] }) : [];
+    // Where they were, never where a file's maker was.
+    const [point] = trip ? await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(trip, { types: ['location'], reverse: true, limit: 1, after: await fileEnd(t, trip) })) : [];
     const from = point ? fixOf({ ...point.data, at: point.ts }, point.ts) : null;
     if (from) this.#kept = from;
     return { since: seen.length ? Math.max(...seen) : null, from };
@@ -1209,6 +1188,7 @@ export class Live {
 
   /** A watch, the plan or a trip's dates changed on disk. @param {{ scope: string, path: string }} c */
   #changed(c) {
+    if (this.#sent.has(c.scope)) this.#rowsMoved(); // a file of theirs in it ends its stillness
     if (WATCH_FILE.test(c.path)) {
       this.#reread(async () => {
         await this.#loadScope(c.scope);
@@ -1267,6 +1247,10 @@ export class Live {
   async #loadRows() {
     const { active, draft } = await listTrips(this.store);
     this.#rows = new Map(active.map((s) => [s.id, { ...tripMirror(s), talked: s.talked ?? null }]));
+    const sent = new Set();
+    for (const s of active) if (await staysStill(this.store, s)) sent.add(s.id);
+    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // its first use here: its plan is read now
+    this.#sent = sent;
     this.#draft = draft;
     return active;
   }
@@ -1298,9 +1282,9 @@ export class Live {
 
   /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
   async #recall(scope, ids) {
-    for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['trigger.fired'] }))) {
-      const id = String(e.data?.watch);
-      if (!ids || ids.has(id)) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
+    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired'], after: await fileEnd(t, scope) }))) {
+      const id = e.data?.watch;
+      if (typeof id === 'string' && (!ids || ids.has(id))) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }
   }
 
@@ -1329,18 +1313,14 @@ export class Live {
     if (trip) this.#setStill(trip, await this.ws.readJSON(trip, '/trip.json').catch(notJSON));
     // A simulation's plan reminds only during its run. An archived trip reminds of nothing: its watches aren't loaded (#loadAll).
     const reminds = trip && this.#inPlay(trip) && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)))?.status !== 'archived';
-    const { items, watches } = reminds ? await this.#planOf(trip) : { items: [], watches: [] };
+    const { places, watches } = reminds ? await this.#planOf(trip) : { places: [], watches: [] };
     if (reminds) await this.#recallPlan(trip, watches);
     // The plan before this one, when it is the same trip's: its watches' places, read below.
     const was = new Map(trip === this.#trip ? this.#plan.map((w) => [w.id, w.when.place]) : []);
     if (trip !== this.#trip) this.#kept = this.stop = null;
     this.#trip = trip;
     this.#plan = watches;
-    this.#places = [];
-    for (const { item } of items) {
-      const p = item.place;
-      if (p && typeof p.lat === 'number' && typeof p.lng === 'number') this.#places.push({ name: String(p.name ?? item.title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng });
-    }
+    this.#places = places;
     // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
     // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
     // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation, or the trip's dates ending and
@@ -1355,7 +1335,9 @@ export class Live {
 
   /** A trip's plan as it stands (planOf), in the device's zone as Live has it; a read that fails rejects. @param {string} trip */
   async #planOf(trip) {
-    return planOf(this.ws, trip, this.timeZone());
+    const plan = await planOf(this.ws, trip, this.timeZone());
+    if (plan.odd) this.#fail(plan.odd); // said, and no other trip's reminders wait for it
+    return plan;
   }
 
   /** Forgets the memories and firings of watches that are gone: hers that fired or were cancelled, plan items no longer planned, other trips' plans. */
@@ -1387,76 +1369,21 @@ export class Live {
     let mem = this.#mem.get(key);
     // A place watch (enter, leave, dwell) counts in its circle, its point and radius as read (200 m when none is written), which its id outlives:
     // rewritten with another (an edit, an Undo), it counts again from where the user is then. Its words, name and minutes keep the count. The plan's
-    // watches, plugin types and the built-ins with no circle keep theirs by id.
+    // watches and the types with no circle keep theirs by id.
     const circle = TRIGGERS.includes(type) ? circleOf(w.when) : '';
     if (mem && (!circle || mem.circle === circle)) return mem;
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    // A repeat dwell told in this stay isn't told again in it for a new circle: the circle it was told in goes on until a fix finds them outside it (triggers.js crossing).
-    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, told: mem?.told };
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt };
     this.#mem.set(key, mem);
-    try {
-      type.start?.(w.when, m, mem);
-    } catch (e) {
-      this.#cant(scope, type, w, e, 'start'); // checked all the same, with the memory annai made
-    }
+    type.start?.(w.when, m, mem);
     return mem;
   }
 
-  /**
-   * One check of one watch. A bug in a plugin trigger's check counts against its plugin (spec §5.5); a
-   * plain error is the trigger saying it can't tell yet, noted once in the conversation's log.
-   * @param {TriggerType} type @param {Watch} w @param {string} scope @param {Moment} m
-   */
-  #try(type, w, scope, m) {
-    const mem = this.#memFor(type, w, scope, m);
-    try {
-      const fire = type.check(w.when, m, mem) ?? null;
-      if (type.pluginId) this.registry.succeeded(type.pluginId); // a check that returned: its plugin's run of failures is over
-      // arrived's place, once known, goes in its file (a patch keeps her edits).
-      if (w.when.type === 'arrived' && mem.setAt && (mem.setAt.lat !== w.setAt?.lat || mem.setAt.lng !== w.setAt?.lng)) {
-        w.setAt = mem.setAt;
-        this.#bg(() => this.ws.patch(scope, w.path ?? watchPath(w.id), { setAt: w.setAt }, { author: 'system' }).catch((e) => { if (e.name !== 'NotFoundError') throw e; }));
-      }
-      return fire;
-    } catch (e) {
-      if (type.pluginId && isPluginBug(e)) this.registry.fail(type.pluginId, `trigger ${type.type}`, e);
-      else this.#cant(scope, type, w, e, 'check');
-      return null;
-    }
-  }
-
-  /**
-   * A watch whose trigger hit an error (a plain error of check, any throw of validate, start or next): noted, never counted:
-   * validate and next are asked at every look, so a count would switch a whole plugin off for one watch. @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e @param {string} step
-   */
-  #cant(scope, type, w, e, step) {
-    this.#noteOnce(scope, step, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: thrownWords(e) });
-  }
-
-  /**
-   * Notes a watch whose trigger hit an error in its conversation's log, once in a run of annai for each watch and step whatever its words:
-   * as data, from which the Conversation makes its line, with annai's English for the Trace.
-   * @param {string} scope @param {string} step @param {{ type: string, watch: string, title?: string, reminder?: string, why: string }} d
-   *   title: a plan watch's item (its fallback is annai's English); reminder: another watch's own words; why: the trigger's own words
-   */
-  #noteOnce(scope, step, d) {
-    // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-    const line = (/** @type {string} */ why) => asSentence(/* en */ `The ${d.type} watch ${d.watch} hit an error in its trigger: ${why}`, true);
-    const key = `${scope}\n${d.watch}\n${step}`;
-    if (this.#noted.has(key)) return;
-    this.#noted.add(key);
-    this.#bg(async () => {
-      // A plugin's words (a fetch's error may hold its address, key and all): blanked, the note when the keys can't be read (§9.9).
-      const why = await withoutSecrets(this.store, d.why);
-      if (await this.#exists(scope)) await logEvent(this.store, scope, { type: 'error', actor: 'system', data: { kind: 'trigger', ...d, why, message: line(why) } });
-    });
-  }
-
-  /** Whether a watch is looked at now: the play's or an open conversation's that isn't happening, live mode for GPS, time watches anywhere (choices 2 and 3). @param {TriggerType | undefined} type @param {string} scope */
+  /** Whether a watch is looked at now: the play's or an open conversation's that isn't happening, live mode for GPS, time watches anywhere (choices 2 and 3). @param {TriggerType} type @param {string} scope */
   #looked(type, scope) {
-    return Boolean(type) && this.#inPlay(scope) && !(type?.gps && !this.on) && (scope === this.#trip || type?.type === 'time' || (scope === this.#scope() && !this.#happening(scope)));
+    return this.#inPlay(scope) && !(type.gps && !this.on) && (scope === this.#trip || type.type === 'time' || (scope === this.#scope() && !this.#happening(scope)));
   }
 
   /** Looks at every watch now (spec §11.3), fires what is due as one wake, and sets the clock for the next. @param {{ newFix?: boolean, change?: Moment['change'], past?: boolean, lost?: boolean }} [o] */
@@ -1640,7 +1567,6 @@ export class Live {
 
   /** The watches and the plan looked at (#check), and what fired fired. @param {Moment} m @param {string} play @param {Fired[]} fired */
   async #look(m, play, fired) {
-    const types = this.types();
     for (const [scope, list] of [...this.#watches]) {
       if (!this.#inPlay(scope)) continue; // the user's own watches aren't due, or expired, on a simulation's clock
       for (const w of [...list]) {
@@ -1648,14 +1574,15 @@ export class Live {
           await this.#drop(scope, w).catch((e) => this.#fail(e)); // gone from live mode, if not from its file
           continue;
         }
-        const type = types.get(w.when?.type);
-        if (!type) continue;
-        const looked = this.#looked(type, scope);
-        const broken = this.#broken(type, w, looked ? scope : undefined);
+        const type = TYPES.get(w.when.type);
+        if (!type) {
+          await this.#retire(scope, w).catch((e) => this.#fail(e));
+          continue;
+        }
         // A broken watch, or one with GPS off, is one not looked at: it keeps what it remembered (a dwell is told only at a look whose fix finds
         // them inside, triggers.js; an enter or a leave found on the other side is told then, true if late).
-        if (broken || !looked) continue; // a broken watch never fires; watch_list says why
-        const f = this.#try(type, w, scope, m);
+        if (!this.#looked(type, scope) || type.validate(w.when)) continue; // a broken watch never fires; watch_list says why
+        const f = type.check(w.when, m, this.#memFor(type, w, scope, m));
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));
       }
     }
@@ -1663,7 +1590,7 @@ export class Live {
       if (!w.repeat && this.spent(play, w)) continue;
       // A piece, or an item's end, is made only with the page in view: a hidden look (a plan file read again) would spend it where nobody heard it.
       if (onScreen(w) && !this.shown) continue;
-      const f = this.#try(PLAN, w, play, m);
+      const f = PLAN.check(w.when, m, this.#memFor(PLAN, w, play, m));
       if (f) fired.push(this.#firedOf(play, w, PLAN, f, m.now));
     }
     if (fired.length) await this.#fire(fired, m.now);
@@ -1727,7 +1654,7 @@ export class Live {
       }
       done.push(x);
       // A one-time watch goes; a watch file that can't be removed is told, and the reminder still comes.
-      if (x.watch.owner !== 'system' && (x.watch.when.type === 'time' || (!x.watch.repeat && x.watch.when.type !== 'every'))) await this.#drop(x.scope, x.watch).catch((e) => this.#fail(e));
+      if (x.watch.owner !== 'system' && !x.watch.repeat) await this.#drop(x.scope, x.watch).catch((e) => this.#fail(e));
       // Said on screen (made with the page in view, the one write point; a card given out of view was seen by no one): a notification for it from now on is a double (one shown while away was read first).
       if (this.shown) {
         this.#said.set(this.#keyOf(x.scope, x.watch), this.clock.now());
@@ -1820,7 +1747,7 @@ export class Live {
     const late = notes.length ? ` (${notes.join('; ')})` : '';
     if (x.watch.owner === 'system') return `${x.firing.text}${late}.`;
     const whose = x.watch.owner === 'shiori' ? /* en */ 'Your watch' : /* en */ `The watch of ${x.watch.owner}`;
-    return /* en */ `${whose} ${x.watch.id} (${this.#describe(x.type, x.watch)}) fired: ${x.firing.text}${late}. Its reminder: "${x.watch.fallback}"`;
+    return /* en */ `${whose} ${x.watch.id} (${describe(x.type, x.watch)}) fired: ${x.firing.text}${late}. Its reminder: ${quote(x.watch.fallback)}`;
   }
 
   /**
@@ -1871,30 +1798,12 @@ export class Live {
   }
 
   /**
-   * What is wrong with a watch, in plain words, or null (a file can say anything; spec §4.4). @param {TriggerType} type @param {Watch} w
-   * @param {string} [scope] where a throw is noted: given where the watch is looked at (#look, #schedule), not by #describe's words
+   * A stored watch of a type annai doesn't have (one it no longer has: an older annai's file, a backup) can never fire: it goes, with one line in its
+   * conversation, once its file is gone. The Conversation makes the line from the data (errorWords); message is the Trace's. @param {string} scope @param {Watch} w
    */
-  #broken(type, w, scope) {
-    try {
-      const wrong = type.validate(w.when);
-      return typeof wrong === 'string' && wrong ? wrong : null;
-    } catch (e) {
-      if (scope !== undefined) this.#cant(scope, type, w, e, 'validate');
-      return /* en */ `its ${type.type} trigger can't read it`;
-    }
-  }
-
-  /** A watch's when, in words, whatever is in it; never throws. @param {TriggerType | undefined} type @param {Watch} w */
-  #describe(type, w) {
-    if (!type) return /* en */ `${String(w.when?.type)} (its trigger type isn't installed)`;
-    const a = `${/^[aeiou]/i.test(type.type) ? 'an' : 'a'} ${type.type} watch`;
-    const wrong = this.#broken(type, w);
-    if (wrong) return /* en */ `${a}, broken: ${wrong}, so it won't fire`;
-    try {
-      return String(type.describe(w.when));
-    } catch {
-      return a;
-    }
+  async #retire(scope, w) {
+    await this.#drop(scope, w);
+    if (await this.#exists(scope)) await logEvent(this.store, scope, { type: 'error', actor: 'system', data: { kind: 'trigger', gone: true, watch: w.id, reminder: w.fallback, message: /* en */ `The watch ${w.id} was removed: annai has no trigger type ${w.when.type}.` } }, this.clock.now());
   }
 
   /** Removes a watch: fired once, cancelled, or expired. @param {string} scope @param {Watch} w */
@@ -1918,21 +1827,14 @@ export class Live {
     if (this.on && this.#late) consider(this.#dueBy); // a late end's wait for a fix
     if (this.on && !this.#sim && this.#stateAt !== null) consider(this.#stateAt + HEARTBEAT_MS);
     consider(nextDay(m.now, this.timeZone()));
-    const types = this.types();
     const play = this.#trip ?? ME;
     for (const [scope, list] of this.#watches) {
       if (!this.#inPlay(scope)) continue;
       for (const w of list) {
         if (w.expires) consider(Date.parse(w.expires));
-        const type = types.get(w.when?.type);
+        const type = TYPES.get(w.when.type);
         const mem = this.#mem.get(this.#key(scope, w.id));
-        if (!type?.next || !mem || !this.#looked(type, scope) || this.#broken(type, w, scope)) continue;
-        try {
-          consider(type.next(w.when, m, mem));
-        } catch (e) {
-          this.#cant(scope, type, w, e, 'next');
-          consider(m.now + RECHECK_MS); // looked at each minute, GPS off as on
-        }
+        if (type?.next && mem && this.#looked(type, scope) && !type.validate(w.when)) consider(type.next(w.when, m, mem));
       }
     }
     for (const w of this.#plan) {
@@ -1950,6 +1852,13 @@ export class Live {
     if (this.#timer !== null) this.clock.clear(this.#timer);
     this.#timer = null;
   }
+}
+
+/** A watch's when, in words, whatever its file holds (spec §4.4). @param {TriggerType | undefined} type @param {Watch} w */
+function describe(type, w) {
+  if (!type) return /* en */ `${w.when.type} (annai has no such trigger type)`;
+  const wrong = type.validate(w.when);
+  return wrong ? /* en */ `${/^[aeiou]/i.test(type.type) ? 'an' : 'a'} ${type.type} watch, broken: ${wrong}, so it won't fire` : type.describe(w.when);
 }
 
 /**

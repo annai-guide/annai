@@ -1,6 +1,6 @@
 import { VERSION } from '../../app/version.js';
 import { McpClient, McpError, mcpToolName, toolOutput } from './client.js';
-import { addressParts, fullAddress } from '../../core/address.js';
+import { addressParts, fullAddress, KEY_BLANK } from '../../core/address.js';
 import { SYS_SETTINGS, ME } from '../../core/scopes.js';
 import { forget } from '../../core/forget.js';
 import { withoutSecrets } from '../../core/agent/net.js';
@@ -113,11 +113,18 @@ const plain = (v, names = false) => {
   }
   return out;
 };
-/** A tool's input schema as the providers take it: an object schema. @param {any} s */
+/**
+ * The largest input schema a tool gives Shiori, in characters: it goes with every request. Twice the largest measured: 9,687 (Google Calendar's create_event) of 240 tools on 29
+ * public servers that answer with no key, none over 10,000 (2026-12-25). No limit on a server's schemas together: Gmail's 30 tools alone are 76,117 characters with their
+ * descriptions.
+ */
+export const SCHEMA_MAX = 20_000;
+/** A tool's input schema as the providers take it: an object schema, one with nothing in it for a schema too large. @param {any} s */
 const inputOf = (s) => {
   if (!s || typeof s !== 'object' || Array.isArray(s) || (s.type !== 'object' && s.type !== undefined)) return { type: 'object' };
   try {
-    return { ...plain(s), type: 'object' };
+    const input = { ...plain(s), type: 'object' };
+    return JSON.stringify(input).length > SCHEMA_MAX ? { type: 'object' } : input;
   } catch {
     return { type: 'object' }; // nested too deep to walk
   }
@@ -131,6 +138,14 @@ const describe = (said, server) => {
   const room = DESCRIPTION_MAX - from.length;
   return `${said.length > room ? `${said.slice(0, room - 1).trimEnd()}…` : said}${from}`;
 };
+
+/**
+ * A server's words for a failed call, with what to do when it no longer has the tool ("Unknown tool: x"; "Tool x not found", as the JavaScript SDK says it; "tool not found",
+ * as the Rust SDK does), a full stop between the two where the server's words have none. annai takes a changed list only when the user asks for it: they added the server for the
+ * tools it had. @param {string} said
+ */
+const failed = (said) => (/unknown tool|tool (\S+ )?not found/i.test(said)
+  ? /* en */ `${said.replace(/(?<![.!?。！？])$/u, '.')} If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers.` : said);
 
 /** @param {any} annai */
 export async function activate(annai) {
@@ -203,12 +218,11 @@ export async function activate(annai) {
       const name = /** @type {any} */ (e)?.name;
       /* en */
       if (name === 'TimeoutError' || name === 'AbortError') throw new Error(`The MCP server ${server} didn't answer within ${CALL_MS / 60_000} minutes. Try again later.`);
-      if (e instanceof McpError && e.kind === 'server' && /unknown tool/i.test(e.message)) refresh(server).catch(() => {});
-      throw new Error(await words(e));
+      throw new Error(failed(await words(e)));
     }
     const out = toolOutput(result);
     let content = await withoutSecrets(store, out.content);
-    if (out.isError) throw new Error(content);
+    if (out.isError) throw new Error(failed(content));
     if (!out.images) return content;
     // Each image is kept as a file in the trip, named (spec §4.9), and the model is told its path, so show can show it;
     // a model that can't see photos gets the path alone, as read gives it. One that can't be kept leaves the words.
@@ -303,10 +317,11 @@ export async function activate(annai) {
 
   const service = Object.freeze({
     /** The servers, as the screen shows them: the address as the trace keeps it, never a key. */
-    list: async () => [...servers.values()].map(({ config, names }) => ({
-      name: config.name, url: config.shown, auth: config.auth, refreshed: config.refreshed, more: config.more ?? 0,
+    list: async () => Promise.all([...servers.values()].map(async ({ config, names }) => ({
+      // 'gone': the key it was added with isn't on this device (a restore brought the server without it, or let it go), and there is no field to type it into.
+      name: config.name, url: config.shown, auth: (config.auth !== 'none' || config.shown.includes(KEY_BLANK)) && !(await annai.secrets.get(config.name)) ? 'gone' : config.auth, refreshed: config.refreshed, more: config.more ?? 0,
       tools: config.tools.slice(0, MAX_TOOLS).map((t, i) => ({ name: names[i], mcp: String(t.name) })),
-    })),
+    }))),
     /**
      * Adds a server, after it answered: nothing is kept when it doesn't.
      * @param {{ name: string, url: string, token?: string, headers?: string }} o

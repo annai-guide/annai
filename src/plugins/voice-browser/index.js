@@ -721,8 +721,8 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
     },
     dictation: {
       available: () => Boolean(/** @type {any} */ (globalThis).SpeechRecognition || /** @type {any} */ (globalThis).webkitSpeechRecognition),
-      // No local(): on-device recognition (Web Speech's processLocally) is asked for with SpeechRecognition.available(), and in
-      // Chrome 153 that call crashed the page (seen in Playwright's Chromium). Until it is safe, dictation is the browser's service.
+      // On-device recognition (Web Speech's processLocally) isn't asked for: Safari has no such request (an iPhone does it by itself where it can) and
+      // Chrome for Android answers "unavailable" to every page (2026-12-24). SpeechRecognition.available() also kills Playwright's headless shell.
       open({ lang, onSegment, onSpeech, onQuiet, onError }) {
         const Recognition = /** @type {any} */ (globalThis).SpeechRecognition ?? /** @type {any} */ (globalThis).webkitSpeechRecognition;
         const r = new Recognition();
@@ -763,7 +763,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
         r.onerror = (/** @type {any} */ e) => {
           if (e.error === 'no-speech' || e.error === 'aborted') return;
           closed = true;
-          onError(Object.assign(new Error(t`Phone dictation stopped (${e.error}).`), { code: String(e.error) }));
+          onError(Object.assign(new Error(/* en */ `Phone dictation stopped (${e.error}).`), { code: String(e.error) })); // its card: mic.js, by the code
         };
         // Dictation ends by itself after a silence; while listening goes on, it starts again.
         r.onend = () => {
