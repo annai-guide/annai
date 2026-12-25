@@ -992,7 +992,7 @@ test("a chat Koe's line for what gets no reply says what to do; a live Koe is to
   }
   assert.match(KOE_CORE, /single stray words and a language the user doesn't speak get no reply: no words, no sound; call sleep\./);
   // Told of a reply that is none, real Gemini said it aloud: "No response needed." (2026-12-22).
-  // Others' talk cuts her where speaking does: she goes on by herself (2026-12-24). A stray word alone never makes her: "Stop." is one.
+  // Others' talk cuts her where speaking does: she goes on by herself (2026-12-24). "Stop." by itself never made her go on (16 of 16 test talks).
   assert.match(KOE_LIVE, /single stray words and a language the user doesn't speak are none of yours, nor is what people ask or tell each other; when talk like that cuts you off, go on with your answer from where you were\./);
   assert.doesNotMatch(KOE_LIVE, /no reply|no words|no sound|no answer|needs an answer|staying quiet/i);
   assert.equal(KOE_LIVE.split('\n').filter((l) => /Every word you produce is spoken aloud to the user, so never describe what you are doing\./.test(l)).length, 1);
