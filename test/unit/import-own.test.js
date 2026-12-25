@@ -50,13 +50,14 @@ const TICK = /^My own backup: Shiori carries on, and my reminders come back$/;
 const GOING = /^I'm going on (this trip: remind me of it|these trips: remind me of them)$/;
 
 /** A trip's file, or a backup's. @param {any} o */
-async function fileOf({ dates = {}, watch = false, second = false, booked = false, ...o }) {
+async function fileOf({ dates = {}, watch = false, second = false, booked = false, planned = false, ...o }) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   const id = await createTrip(ws, { title: 'Ferry week', ...dates });
   if (watch) await ws.write(id, '/watches/w-1.json', { id: 'w-1', owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
   if (booked) await ws.write(id, '/bookings/ferry.json', { id: 'ferry', kind: 'ferry' }, { author: 'shiori' });
+  if (planned) await ws.write(id, '/plan/ferry.json', { id: 'ferry', title: 'Ferry out', kind: 'activity' }, { author: 'shiori' });
   const other = second ? [await createTrip(ws, { title: 'Kyoto days', ...dates })] : [];
   const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id, ...other] } : {}), app: 'test', ...o });
   return new File([blob], 'ferry.annai.zip');
@@ -370,6 +371,7 @@ test("someone else's trip ahead asks once whether the user is going on it, on at
     ['two ahead in one file', all, null, "I'm going on these trips: remind me of them"],
     ['a chat', await fileOf(PLAIN), null, null],
     ['a chat that holds a booking', await fileOf({ ...PLAIN, booked: true }), null, "I'm going on this trip: remind me of it"],
+    ['a chat that holds a plan item', await fileOf({ ...PLAIN, planned: true }), null, "I'm going on this trip: remind me of it"],
     ['a finished trip', await fileOf({ ...PLAIN, dates: OVER }), null, null],
     ['from their backup place', all, from, null],
     ["from there, not encrypted as this device's are", all, { ...from, encrypts: true }, "I'm going on these trips: remind me of them"],
