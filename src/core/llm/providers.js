@@ -1,4 +1,4 @@
-import { CHAT_ROLES, readConfig, newProvider, newModel, saveProvider, saveModel, saveRoles, setKey, modelOf, modelBase, providerOf, takingNames, SPEECH_ROLES, SPEECH_DEFAULTS, STAND_INS, KOE_ROLES, KOE_REALTIME, KOE_CLASSIC } from './config.js';
+import { CHAT_ROLES, readConfig, newProvider, newModel, saveProvider, saveModel, saveRoles, modelOf, modelBase, providerOf, takingNames, SPEECH_ROLES, SPEECH_DEFAULTS, STAND_INS, KOE_ROLES, KOE_REALTIME, KOE_CLASSIC } from './config.js';
 import { ROLE_KINDS } from './provider-desc.js';
 import { pricesAt } from './cost.js';
 import { t } from '../l10n.js';
@@ -165,7 +165,7 @@ function picker(cfg, providerId) {
  * suggestion's when the chosen one has none, so "free" still brings a voice. It and its models take free names, in takingNames (config.js).
  * @param {{ ws: Workspace, store: Store }} c @param {ProviderSource} src @param {AddOptions} [o] @returns {Promise<string>} the provider's id
  */
-export async function addProvider({ ws, store }, src, { key = null, roles = 'free', name, baseUrl, abilities = {}, filled, costs, free: onFree } = {}) {
+export async function addProvider({ ws }, src, { key = null, roles = 'free', name, baseUrl, abilities = {}, filled, costs, free: onFree } = {}) {
   return takingNames(ws, async () => {
     const cfg = await readConfig(ws);
     const taken = names(cfg);
@@ -185,8 +185,7 @@ export async function addProvider({ ws, store }, src, { key = null, roles = 'fre
     const listed = descModels(src);
     const rec = newProvider(src.plugin, { template: { version: src.version, values, models: listed.map((m) => m.key) }, user });
     const models = listed.map((m) => named(newModel(rec.id, m.ability, { template: { id: `${src.plugin}/${m.key}`, version: src.version, values: m.values } }), taken));
-    await saveProvider(ws, rec, models);
-    if (key) await setKey(store, rec.id, key);
+    await saveProvider(ws, rec, models, null, { key });
     const all = src.provider.roles ?? {};
     if (roles) {
       const after = { ...cfg, providers: { ...cfg.providers, [rec.id]: rec }, models: { ...cfg.models, ...Object.fromEntries(models.map((m) => [m.id, m])) } };

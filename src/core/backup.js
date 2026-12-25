@@ -5,7 +5,7 @@ import { logEvent } from './events.js';
 import { withoutSecrets, withoutSecretsIn, shownWithoutSecrets } from './agent/net.js';
 import { isPluginBug } from './plugins.js';
 import { storageTypes, TargetError, NEEDS_YOU, backupFileName } from './storage-types.js';
-import { listTargets, getTarget, addTarget, setTarget, removeTarget, deviceId, targetSecret, setTargetSecret } from './backup-targets.js';
+import { listTargets, getTarget, getTargetAndSecret, addTarget, setTarget, removeTarget, deviceId, targetSecret } from './backup-targets.js';
 import { t, lang } from './l10n.js';
 import { OFFICIAL_NAMES, STORAGE_NAMES } from './official-names.js';
 import { officialName, pluginName } from './llm/official.js';
@@ -19,6 +19,7 @@ import { thrownWords } from './errors.js';
  * @typedef {import('./workspace.js').Workspace} Workspace
  * @typedef {import('./registry.js').Registry} Registry
  * @typedef {import('./backup-targets.js').Target} Target
+ * @typedef {Target & { secret: Record<string, string> }} Place a place with what it signs in with
  * @typedef {import('./backup-targets.js').RemoteBackup} RemoteBackup
  * @typedef {import('./backup-targets.js').Hold} Hold
  * @typedef {import('./backup-targets.js').Auto} Auto
@@ -178,9 +179,9 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     return Object.assign(own(kind, en(english), kept, extra), { shown: backupWords(kept, shown) ?? en(english) });
   };
 
-  /** The place as stored. @param {string} id */
+  /** The place as stored, with what it signs in with, as one moment has them: what a backup or a look starts with, it ends with. @param {string} id */
   async function target(id) {
-    const rec = await getTarget(ws, id);
+    const rec = await getTargetAndSecret(ws, id);
     if (!rec) throw Object.assign(new TargetError('missing', /* en */ "That backup place was removed."), { shown: t`That backup place was removed.` });
     return rec;
   }
@@ -234,7 +235,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Calls a place's type. A bug in its code counts against its plugin (spec §5.5); every other
    * error comes back clean.
-   * @template T @param {Target} rec @param {string} what @param {(t: StorageType, c: TargetContext) => Promise<T>} fn @returns {Promise<T>}
+   * @template T @param {Place} rec @param {string} what @param {(t: StorageType, c: TargetContext) => Promise<T>} fn @returns {Promise<T>}
    */
   async function call(rec, what, fn) {
     const type = typeOf(rec.type);
@@ -244,7 +245,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     if (!online()) throw offline();
     const by = registry.owner('storage-type', type.type)?.pluginId; // the plugin that registered it, never a field it carries
     try {
-      const got = await fn(type, { config: { ...rec.config }, secret: await targetSecret(store, rec.id), device: { id: await deviceId(ws), label }, app });
+      const got = await fn(type, { config: { ...rec.config }, secret: { ...rec.secret }, device: { id: await deviceId(ws), label }, app });
       if (by) registry.succeeded(by); // the place's call returned: its plugin's run of failures is over
       return got;
     } catch (e) {
@@ -284,7 +285,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     return e;
   }
 
-  /** What a place lists, as annai keeps it. @param {Target} rec */
+  /** What a place lists, as annai keeps it. @param {Place} rec */
   async function listed(rec) {
     const got = await call(rec, 'list', (t, c) => t.list(c));
     return Promise.all((Array.isArray(got) ? got : []).map(keptRemote));
@@ -293,7 +294,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Before a whole file is sent: its size against what may go without asking, and every backup the place lists (single writer). A newer
    * one is held with what was listed with it. A git place checks both in its own put.
-   * @param {Target} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me
+   * @param {Place} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me
    */
   async function beforeFile(rec, bytes, over, maxUpload, me) {
     if (bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
@@ -306,7 +307,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
    * another device's are never touched. A failure here is logged, and the backup still counts.
-   * @param {Target} rec @param {string} me
+   * @param {Place} rec @param {string} me
    */
   async function keepLast(rec, me) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
@@ -334,7 +335,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const file = whole(rec);
       const me = await deviceId(ws);
       // A whole-file place may keep its backups encrypted, with the API keys when the user chose (spec §12.2).
-      const passphrase = file && rec.encrypt ? (await targetSecret(store, id)).passphrase : undefined;
+      const passphrase = file && rec.encrypt ? rec.secret.passphrase : undefined;
       if (file && rec.encrypt && !passphrase) throw await about(rec, 'setup', (name) => /* en */ `The passphrase for the encrypted backups at ${name} isn't saved.`, { code: 'passphrase' });
       const built = await exportArchive(store, {
         kind: 'everything', include: { ...PRESETS.backup }, app, now: Date.now(), ...(passphrase ? { passphrase, secrets: Boolean(rec.keys) } : {}),
@@ -424,12 +425,10 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const withKeys = encrypt === false ? false : keys ?? rec.keys ?? false;
       // Checked before anything is kept: a change that fails keeps no new sign-in or passphrase.
       if (encrypt !== undefined || keys !== undefined || passphrase !== undefined) {
-        const hasPassphrase = passphrase !== undefined ? Boolean(passphrase) : Boolean((await targetSecret(store, id)).passphrase);
+        const hasPassphrase = passphrase !== undefined ? Boolean(passphrase) : Boolean(rec.secret.passphrase);
         if (encrypting && !hasPassphrase) throw Object.assign(new TargetError('setup', /* en */ "Type a passphrase for the encrypted backups, then save."), { shown: t`Type a passphrase for the encrypted backups, then save.` });
         if (withKeys && !encrypting) throw Object.assign(new TargetError('setup', /* en */ 'API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.'), { shown: t`API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.` });
       }
-      if (signIn) await setTargetSecret(store, id, /** @type {Record<string, string>} */ (secret));
-      if (passphrase !== undefined) await setTargetSecret(store, id, { passphrase });
       await setTarget(ws, id, {
         ...(config ? { config: { ...rec.config, ...config } } : {}),
         ...(auto ? { auto } : {}),
@@ -438,7 +437,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         ...(encrypt === undefined && keys === undefined ? {} : { encrypt: encrypting, keys: withKeys }),
         ...(keep === undefined ? {} : { keep: Math.min(30, Math.max(1, Math.round(Number(keep) || 3))) }),
         ...(config || signIn ? { checked: null } : {}),
-      });
+      }, { secret: { ...secret, ...(passphrase === undefined ? {} : { passphrase }) } });
       emit();
     },
 
@@ -473,7 +472,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const note = await shownWithoutSecrets(store, String(said?.note ?? t`Works.`));
       // What the place filled in for fields left empty is the place's own from now on: later backups don't look again.
       const filled = settingsOf(rec, said?.config);
-      if (Object.keys(filled).length) rec = await setTarget(ws, id, { config: { ...rec.config, ...filled } });
+      if (Object.keys(filled).length) rec = { ...await setTarget(ws, id, { config: { ...rec.config, ...filled } }), secret: rec.secret };
       const there = await listed(rec);
       const me = await deviceId(ws);
       const newer = newerOf(there, rec.last, me);
