@@ -201,9 +201,9 @@ export class Halves {
   #kokoroCut = false;
   /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
-  /** The user typed or spoke since Kokoro's last model call: her turn's end doesn't make Koe's questions about it answered. */
+  /** The user typed or spoke, or Koe passed on what they said, since Kokoro's last model call: her turn's end doesn't make Koe's questions about it answered. */
   #newWords = false;
-  /** Koe's notes set aside (#setAside), not yet written as settled. @type {{ scope: string, stopped: boolean } | null} */
+  /** Koe's notes set aside (#setAside), not yet written as settled; to: the newest one's place in the log. @type {{ scope: string, stopped: boolean, to: number | undefined } | null} */
   #aside = null;
   /** Heard words Kokoro hasn't woken for: Koe answering them wakes it. */
   #cue = false;
@@ -306,7 +306,9 @@ export class Halves {
           else this.koe.enqueue(w);
         },
         kokoro: (w) => {
-          if (w.from === 'koe' && (this.#answered || this.#stopped.on)) return this.#setAside(this.#stopped.on);
+          // A note that passes on what they said, as the log is read (transcript.js, passedAt): no answer of hers from before settles it, though her request had the line.
+          if (this.koe.transcript.passedAt === w.seq) [this.#answered, this.#newWords] = [false, true];
+          if (w.from === 'koe' && (this.#answered || this.#stopped.on)) return this.#setAside(this.#stopped.on, w.seq);
           this.#asked ||= w.from === 'koe';
           this.#wakeKokoro(w);
         },
@@ -1841,16 +1843,17 @@ export class Halves {
     if (this.#newWords) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
     this.#answered = true;
     this.#asked = false;
-    if (this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').length) this.#setAside(false); // came while she answered
+    const came = this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').at(-1); // while she answered
+    if (came) this.#setAside(false, came.seq);
   }
 
   /**
    * Koe's notes Kokoro doesn't take up on purpose (she answered since the user's last words, or their Stop holds): a quiet error with a wake
    * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there:
-   * it settles what her last request read (a Stop's, everything before it), a turn the open cut among it. @param {boolean} stopped
+   * it settles all up to the newest of them (a Stop's, everything before it), a turn the open cut among it. @param {boolean} stopped @param {number} [to] that note's place in the log
    */
-  #setAside(stopped) {
-    this.#aside = { scope: this.kokoro.scope, stopped };
+  #setAside(stopped, to) {
+    this.#aside = { scope: this.kokoro.scope, stopped, to };
     this.#settleAside();
   }
 
@@ -1861,7 +1864,7 @@ export class Halves {
     this.#aside = null;
     // Another conversation opened meanwhile: the one left is its own (a turn cut there is taken up, and reads the note).
     if (a.scope !== this.kokoro.scope || this.kokoro.switching || !this.kokoro.transcript.unanswered) return;
-    const p = this.kokoro.log({ type: 'error', actor: 'system', data: { kind: a.stopped ? 'stopped' : 'answered', wake: newId('w'), message: a.stopped ? STOPPED : TOLD_ALREADY, quiet: true } }).catch(this.#gone);
+    const p = this.kokoro.log({ type: 'error', actor: 'system', data: { kind: a.stopped ? 'stopped' : 'answered', to: a.to, wake: newId('w'), message: a.stopped ? STOPPED : TOLD_ALREADY, quiet: true } }).catch(this.#gone);
     this.#sending.add(p);
     p.finally(() => this.#sending.delete(p));
   }

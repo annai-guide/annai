@@ -15,6 +15,7 @@ test("Settings' Updates line says what waits", () => {
   assert.equal(waitingWords(true, []), 'A new version of annai is ready.');
   assert.equal(waitingWords(false, [{ id: 'Remote trace', name: 'Remote trace' }, { id: 'tide-pools', name: 'tide-pools' }]), 'Plugin updates are ready: Remote trace, tide-pools.');
   assert.equal(waitingWords(true, [{ id: 'Remote trace', name: 'Remote trace' }]), 'A new version of annai is ready. Plugin updates are ready: Remote trace.');
+  assert.equal(waitingWords(false, [{ id: 'tides', name: 'Tides', url: 'https://tides.example/kit.zip' }]), 'Plugin updates are ready: Tides (tides.example/kit.zip).', 'one from an address by its name and that address');
 });
 
 test("Settings' Backups line names each kind of place backed up to automatically once", () => {

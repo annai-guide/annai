@@ -151,7 +151,7 @@ test('Shiori tapped the moment the voice chip reads "Voice on", or as the Live c
 
 test('Settings → Voice says where what you say goes while a live session listens (spec §11.7)', async ({ page }) => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [] });
-  const kokoro = await startModelServer({});
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep])] });
   try {
     await liveSetUp(page, kokoro.origin, s.origin);
     await page.goto('/#/voice');

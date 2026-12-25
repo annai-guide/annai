@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, listTrips, SYS_WAITING } from '../../src/core/scopes.js';
+import { record } from '../../src/core/agent/log.js';
+import { FOLD_OVER } from '../../src/core/timeline.js';
 import { exportArchive, PRESETS } from '../../src/core/archive.js';
 import { setPendingImport } from '../../src/ui/import-state.js';
 
@@ -58,33 +60,41 @@ async function fileOf({ dates = {}, watch = false, second = false, ...o }) {
   return new File([blob], 'ferry.annai.zip');
 }
 
-/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean }} [o] */
-async function imported(file, { from = null, tick = false } = {}) {
+/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean, passphrase?: string, used?: boolean }} [o] */
+async function imported(file, { from = null, tick = false, passphrase, used = true } = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
-  await createTrip(ws, { title: 'Lake week' }); // a phone in use: its profile and memory aren't replaced unless asked
+  if (used) await createTrip(ws, { title: 'Lake week' }); // a phone in use: its profile and memory aren't replaced unless asked
   setPendingImport([file], { archive: true, from });
   const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
   const until = async (/** @type {() => any} */ ready) => {
     for (let i = 0; i < 300 && !ready(); i++) await new Promise((done) => setTimeout(done, 10));
     return ready();
   };
+  if (passphrase) {
+    const form = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'form'));
+    form.all.find((/** @type {any} */ e) => e.tag === 'input').value = passphrase;
+    form.on.submit({ preventDefault() {} });
+  }
   const go = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'button' && e.textContent === 'Import'));
   assert.ok(go, screen.textContent);
   const label = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && TICK.test(e.textContent));
   const box = label?.all.find((/** @type {any} */ e) => e.tag === 'input');
   if (box) assert.equal(box.checked, false, 'off until they say so');
   if (tick) box.checked = true;
+  const words = screen.textContent;
+  const settings = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && e.textContent === 'Replace my settings')?.all.find((/** @type {any} */ e) => e.tag === 'input')?.checked;
   await go.on.click();
+  assert.match(screen.textContent, /Imported\./);
   const trip = (await listTrips(store)).active.find((s) => s.title === 'Ferry week');
   assert.ok(trip, screen.textContent);
-  return { asked: Boolean(label), imported: trip.imported, said: /** @type {string} */ (screen.textContent) };
+  return { asked: Boolean(label), imported: trip.imported, words, settings, said: /** @type {string} */ (screen.textContent) };
 }
 /** Whether it asked, and whose it took the trip for. @param {File} file @param {Parameters<typeof imported>[1]} [o] */
 const whose = async (file, o) => {
-  const { said: _, ...r } = await imported(file, o);
-  return r;
+  const { asked, imported: mark } = await imported(file, o);
+  return { asked, imported: mark };
 };
 
 test("someone else's dated trip is said to remind once they talk with her there; their own isn't", async () => {
@@ -180,7 +190,7 @@ test("a Backup with History and Memory unticked is asked about when it holds rem
 });
 
 test('after an import with the box left unticked, the screen says what stayed in the file and how to bring it back; not when ticked, nor for a plain Share', async () => {
-  const stayed = /Shiori starts fresh in it, and any reminders set in it stayed in the file\. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine\./;
+  const stayed = /Shiori starts fresh in it, and any reminders set in it stayed in the file\. If this is your own backup, open the same file again and tick My own backup\./;
   const file = await fileOf({ kind: 'trip', include: PRESETS.backup, watch: true });
   assert.match((await imported(file)).said, stayed);
   assert.doesNotMatch((await imported(file, { tick: true })).said, /starts fresh/);
@@ -209,4 +219,105 @@ test("a plain Share isn't asked about: it is someone else's", async () => {
 test("a backup opened from the user's backup place is their own, with nothing asked", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' } };
   assert.deepEqual(await whose(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from }), { asked: false, imported: undefined });
+});
+
+test("from a place this device encrypts its backups at, one that isn't encrypted is said to be so, and whose it is is asked; an encrypted one is their own", async () => {
+  const from = { target: 'bt-1', remote: { id: 'r-1' }, encrypts: true };
+  const o = { kind: 'everything', include: PRESETS.backup };
+  const NOTE = /This backup isn't encrypted, though this device encrypts its backups there\./;
+  const plain = await imported(await fileOf(o), { from, used: false });
+  assert.deepEqual([plain.asked, plain.imported, plain.settings, NOTE.test(plain.words)], [true, true, false, true]);
+  const sealed = await imported(await fileOf({ ...o, passphrase: 'p', iterations: 100_000 }), { from, passphrase: 'p', used: false });
+  assert.deepEqual([sealed.asked, sealed.imported, sealed.settings, NOTE.test(sealed.words)], [false, undefined, true, false]);
+  assert.match(sealed.words, /, encrypted\./);
+});
+
+test("the box for \"me\" names Shiori's instructions when the file holds the user's own", async () => {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  await createTrip(ws, { title: 'Ferry week' });
+  const file = async () => new File([(await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' })).blob], 'all.annai.zip');
+  assert.match((await imported(await file())).words, /Replace my profile and memory with the ones in this file/);
+  await ws.write('me', '/instructions/shiori.md', 'Answer in rhyme.', { author: 'user' });
+  assert.match((await imported(await file())).words, /Replace my profile, memory and Shiori's instructions with the ones in this file/);
+});
+
+/** A phone that keeps what it holds from one import to the next. */
+async function keptPhone() {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  return {
+    store,
+    /** Opens a file and imports it, My own backup ticked or not; says the two boxes the tick brings, as they stood at Import. @param {File} file @param {boolean} tick */
+    async take(file, tick) {
+      setPendingImport([file], { archive: true });
+      const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
+      const find = (/** @type {(e: any) => boolean} */ is) => screen.all.find(is);
+      for (let i = 0; i < 300 && !find((e) => e.tag === 'button' && e.textContent === 'Import'); i++) await new Promise((done) => setTimeout(done, 10));
+      const box = (/** @type {RegExp} */ words) => find((e) => e.tag === 'label' && words.test(e.textContent))?.all.find((/** @type {any} */ e) => e.tag === 'input');
+      if (tick) {
+        box(TICK).checked = true;
+        box(TICK).on.change();
+      }
+      const boxes = [box(MINE_TOO)?.checked, box(SETTINGS)?.checked];
+      await find((e) => e.tag === 'button' && e.textContent === 'Import').on.click();
+      assert.match(screen.textContent, /Imported\./);
+      return boxes;
+    },
+    /** The trips and chats here by title: active as marked imported or not, and how many went to Archived. */
+    async held() {
+      const { active, archived } = await listTrips(store);
+      return { active: active.map((s) => `${s.title}${s.imported ? ' (sent)' : ''}`).sort(), archived: archived.map((s) => s.title).sort() };
+    },
+  };
+}
+
+/** A whole backup of trips and chats with these titles; the dated ones are trips. @param {string[]} trips @param {string[]} [chats] */
+async function wholeBackup(trips, chats = []) {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  for (const title of trips) await createTrip(ws, { title, start: '2027-04-02', end: '2027-04-04' });
+  for (const title of chats) await createTrip(ws, { title });
+  const { blob } = await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
+  return new File([blob], 'all.annai.zip');
+}
+
+test('the way back after a forgotten tick, on a new phone: one tick brings the trips back as their own, and only copies nobody used go to Archived', async () => {
+  const file = await wholeBackup(['Ferry week', 'Hill week']);
+  const phone = await keptPhone();
+  await phone.take(file, false);
+  assert.deepEqual((await phone.held()).active, ['Ferry week (sent)', 'Hill week (sent)']);
+  assert.deepEqual(await phone.take(file, true), [true, true], 'still a phone with no trips of its own');
+  assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week'], archived: ['Ferry week', 'Hill week'] });
+});
+
+test('one of the copies used meanwhile: it stays, the file\'s comes beside it, and the phone is one in use', async () => {
+  const file = await wholeBackup(['Ferry week', 'Hill week']);
+  const phone = await keptPhone();
+  await phone.take(file, false);
+  const hill = /** @type {any} */ ((await listTrips(phone.store)).active.find((s) => s.title === 'Hill week'));
+  await record(phone.store, hill.id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'hello']] });
+  assert.deepEqual(await phone.take(file, true), [false, false]);
+  assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week', 'Hill week (sent)'], archived: ['Ferry week'] });
+  const kept = (await listTrips(phone.store)).active.find((s) => s.id === hill.id);
+  assert.ok(kept, 'the used one is still active');
+});
+
+test('many chats are one choice: Replace mine when nobody used any of them, else Add as new ones', async () => {
+  const titles = Array.from({ length: FOLD_OVER + 1 }, (_, i) => `Chat ${i}`);
+  const file = await wholeBackup([], titles);
+  for (const used of [false, true]) {
+    const phone = await keptPhone();
+    await phone.take(file, false);
+    if (used) {
+      const [one] = (await listTrips(phone.store)).active;
+      await record(phone.store, one.id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'hello']] });
+    }
+    await phone.take(file, true);
+    const { active, archived } = await phone.held();
+    assert.deepEqual([active.length, archived.length], used ? [titles.length * 2, 0] : [titles.length, titles.length], `used: ${used}`);
+  }
 });

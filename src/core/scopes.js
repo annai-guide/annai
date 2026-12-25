@@ -14,6 +14,11 @@ export const SYS = 'sys';
 export const SYS_SETTINGS = 'sys:settings';
 export const SYS_PLUGINS = 'sys:plugins';
 /**
+ * A restore whose plugins aren't all here yet (sys:plugins): annai's own that the file listed, by id, each with its name and whether it was on. The import
+ * writes it with what it brings (archive.js); LlmService.restorePlugins gets them from annai's catalog, now or once there is a connection, and then it goes.
+ */
+export const COMING = '/coming.json';
+/**
  * Once where what the user handed Shiori while no trip was open waited, outside every trip and outside /me/. Nothing handed goes here now (the open conversation takes
  * it, the draft when nothing else is open): only an Undo whose files have no trip to go back to, and an old backup's import, fill it, and an older annai's files are
  * in it at the first start. waiting.js moves what is here into a chat of its own.
@@ -21,8 +26,10 @@ export const SYS_PLUGINS = 'sys:plugins';
 export const SYS_WAITING = 'sys:waiting';
 /** This device's own scope: never exported, never imported (see ensureDeviceScope). */
 export const SYS_DEVICE = 'sys:device';
-/** Secrets that belong to this device alone: backup places' sign-ins and the push relay's cancel tokens. No archive holds them. @param {string} id */
-export const isDeviceSecret = (id) => id.startsWith('backup:') || id.startsWith('push:');
+/** Secrets that belong to this device alone: backup places' sign-ins, the push relay's cancel tokens, and the links to trips with their token. No archive holds them. @param {string} id */
+export const isDeviceSecret = (id) => id.startsWith('backup:') || id.startsWith('push:') || id.startsWith('share:');
+/** The secret that holds a trip's link (share-link.js): it goes with the trip. @param {string} scope */
+export const linkSecret = (scope) => `share:${scope}`;
 
 /** @param {string} scope @returns {'me'|'trip'|'sys'|'other'} */
 export function kindOf(scope) {
@@ -36,21 +43,31 @@ export function kindOf(scope) {
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
 /**
- * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
- * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
- * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last import's entry whose file wasn't the user's own (archive.js
+ * commitImport; the mark it writes after that file's history stands just behind it). Whoever acts on the log, or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
  * neither (cameFromFile knows it).
  * @param {Tx} t @param {string} scope @returns {Promise<number>}
  */
-export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
-  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import'], reverse: true }))
+  .find((e) => e.data?.mine === false)?.seq ?? 0;
 
 /**
- * Whether a trip is someone else's from a file and nobody has talked in it here: till they do, it stays still, as a simulation's is outside its run
+ * Whether a trip was used here after an entry of its log: a place walked in it, something asked of her there (asks: a line, GPS turned on, files handed
+ * to her), or a file of it written or deleted by anyone but annai itself. @param {Tx} t @param {string} scope @param {number} after
+ */
+export const usedSince = async (t, scope, after) => (await t.listEvents(scope, { after, types: ['location'], limit: 1 })).length > 0 // its own read: a walk is thousands of points
+  || (await t.listEvents(scope, { after, types: ['msg.user', 'heard', 'wake', 'file.write', 'file.delete'] }))
+    .some((e) => asks(e) || (e.type.startsWith('file.') && e.actor !== 'system'));
+
+/**
+ * Whether a trip is someone else's from a file and hasn't been used here (usedSince): till it is, it stays still, as a simulation's is outside its run
  * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
  * @param {Store} store @param {ScopeRecord} rec
  */
-export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked && (await store.tx(['events'], 'readonly', (t) => fileEnd(t, rec.id))));
+export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked) && store.tx(['events'], 'readonly', async (t) => {
+  const end = await fileEnd(t, rec.id);
+  return end > 0 && !(await usedSince(t, rec.id, end));
+});
 
 /**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
@@ -262,17 +279,18 @@ export async function setTripStatus(store, id, status, now = Date.now()) {
 }
 
 /**
- * Removes a trip from this device for good: its record, files and history, and every stored
+ * Removes a trip from this device for good: its record, files, history and link, and every stored
  * content nothing else uses, so its space comes back at once (spec §4.9). One transaction:
  * all of it goes, or none of it.
  * @param {Store} store @param {string} id @param {number} [now]
  * @returns {Promise<{ title: string, bytes: number }>} bytes: the size of the content removed
  */
 export async function removeTrip(store, id, now = Date.now()) {
-  return store.tx(['scopes', 'files', 'events', 'blobs'], 'readwrite', async (t) => {
+  return store.tx(['scopes', 'files', 'events', 'blobs', 'secrets'], 'readwrite', async (t) => {
     const rec = await t.getScope(id);
     if (!rec || rec.kind !== 'trip') throw new NotFoundError(`trip ${id}`);
     await t.deleteScope(id);
+    await t.deleteSecret(linkSecret(id));
     const bytes = await freeUnused(t);
     await t.appendEvent(SYS, { ts: now, type: 'trip.remove', actor: 'user', data: { title: rec.title, bytes } });
     return { title: rec.title, bytes };

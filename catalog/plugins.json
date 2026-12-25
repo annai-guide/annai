@@ -4,7 +4,7 @@
     {
       "id": "anthropic-messages",
       "name": "Anthropic Messages",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "description": "Talks to Anthropic's Messages API and to endpoints that speak it.",
       "category": "developer",
       "keywords": [],
@@ -12,7 +12,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 24326,
+      "size": 24402,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -20,14 +20,14 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "5bb04745cf76c7239b467cf14a053d7e2043b0f45e35bbd828bca8e32febd18d",
-        "index.js": "c072750987ea89db1984377cc48ad5ba165e4de854fd4985bd60254d3c88d8e8"
+        "annai-plugin.json": "4774a656b3d4a3a2a5c18d38b88dc314aad39c2a609ac03ccd17454d46001344",
+        "index.js": "a88f52f30539faa167f6c6c74f722ecc84b67079c354db737db177924e73bf30"
       }
     },
     {
       "id": "chat-completions",
       "name": "Chat Completions",
-      "version": "0.12.1",
+      "version": "0.12.2",
       "description": "Talks to OpenAI-style chat completion endpoints: OpenAI, OpenRouter, Gemini, Groq, DeepSeek, Mistral and local servers.",
       "category": "developer",
       "keywords": [],
@@ -35,7 +35,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 30342,
+      "size": 30426,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -43,8 +43,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "b26d7a676dc739904c166d21f6163a299f20c3e2589d167dd619d6a5ba7829af",
-        "index.js": "b7f2cf3cac6b7ef2955c1610755b331cb9a8e13aadc3beeb6e4024e8c29e66f3"
+        "annai-plugin.json": "c50b975ef9ba67e83a3821a0796261c3b5a179748115cbfa3072727afc760b5c",
+        "index.js": "b23257982bf5d897d4a31bed2b8a395cc12c682a45a2dee06062c149eead6686"
       }
     },
     {
@@ -58,7 +58,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 62583,
+      "size": 62737,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -69,18 +69,18 @@
       },
       "files": {
         "annai-plugin.json": "bdc341c2f1e0b2ce4f3a356fe2315b5f2a0afefdb824f75793e2ad1158a1908f",
-        "chat.js": "3cbe46a36e9f8b5d9a8cbf63fe9a83ee7558fc2b7b483f6cffa11957a0a0dd2b",
+        "chat.js": "68b9da1c0d0a57e943835d714ebd1c9e3aca5631b5ce839d093c60c4641b76a9",
         "index.js": "d182e8cb345feeb9a50d1249ce0f406e2c612c8338c625a23533c737d782931c",
         "levels.js": "5f7c947cc48559e8a858916a7e206f4d3db9a59b803b4dc57c69ea8d435a38d4",
         "schema.js": "1565a0cb2a53fa22b7061c454c7421be6a5e971e297e651f958f213685f473d6",
-        "speech.js": "96f3a7d52297ee45755c99bf36b1d4292703d59cbb1653e76d2f0332a052e42c",
+        "speech.js": "ad8a1b596b1d8b038ace6561a03f9e684a3d3700ff959ad646520d229304a20d",
         "steps.js": "b319cf4cad0945a91e65f57b35601684fdf3351c5e6f89aa2e6a6084276380b9"
       }
     },
     {
       "id": "gemini-live",
       "name": "Gemini Live",
-      "version": "0.5.5",
+      "version": "0.5.6",
       "description": "Talks to Gemini's Live API: a voice conversation in one stream, both ways, for Koe.",
       "category": "developer",
       "keywords": [],
@@ -88,7 +88,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 12944,
+      "size": 13077,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -96,8 +96,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "d718a520b2eb1099b27122097d211635e4bfce700c1c662f4e1df05e86f512c6",
-        "index.js": "c478266808aea7f3540f18c137082ba62675fc10ffef83533370532c0ec74ee8"
+        "annai-plugin.json": "46c092ca779550ccbcd3d6a9efeb9a40c89739322622c9e27287e3c535f175d7",
+        "index.js": "d178e4c28116523458a1f9b11bd608106dfa9b03c4089656d51a0bda43a76e6d"
       }
     },
     {
@@ -126,7 +126,7 @@
     {
       "id": "openai-responses",
       "name": "OpenAI Responses",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "description": "Talks to OpenAI's Responses API and to servers that speak it, OpenAI keeping the conversation between turns, so each sends only what is new, and the stored responses deleted when annai is told to.",
       "category": "developer",
       "keywords": [],
@@ -134,7 +134,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25753,
+      "size": 25829,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -142,8 +142,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "af689f565baeafd5a105b3fe70ff7704e69082d2098b681f29e6a6e334f9b630",
-        "index.js": "37edd795e572e441c8bcaa952ccf80db3e2a6c4782ed46f05d399dcce8cbfb01"
+        "annai-plugin.json": "026ab2a9e3b9745fc00d1a23b368cfea16505015f4752a8f42da88f41dab39f7",
+        "index.js": "31de2ab72474553a5963c179067364fb0f482d12eb0688349a6daf23f7860405"
       }
     },
     {
@@ -758,7 +758,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.6",
+      "version": "0.4.7",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -766,7 +766,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 48641,
+      "size": 48864,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -774,15 +774,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "8259ad31e0b553befb44e8bc7b025404ee4e42e37f0885f492d82abe212d3719",
+        "annai-plugin.json": "f7d2fea07659a27c6fef04e1940019ad15b8fa1d9f0ea21e21507650aa98d8a3",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "c34dbcd18de2c42c0378b307e07a429abd583c20f891116440d0a9dac9ff7a13"
+        "index.js": "ebb4e0c597575e661744542772bba931cfe082b3430937547538112ff2acebb6"
       }
     },
     {
       "id": "storage-github",
       "name": "GitHub",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "description": "Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -790,7 +790,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 31461,
+      "size": 31684,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -798,9 +798,9 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "e224c7dd81673fe56f04e7529aeb96637ab0f009d6f3837b3b5d123aab1bb6d7",
+        "annai-plugin.json": "db4dfff966310220a0f93e967910188383c86b510ef2d88dcbddb659b00b9d73",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "79f4eb6f7d69a8988bcce099d324ee677bba9d328e3324a97e8a57f5bb82abba"
+        "index.js": "cf497d4c30cce8859117227fa45d822eec69ae5650517e93df447a2932258224"
       }
     },
     {

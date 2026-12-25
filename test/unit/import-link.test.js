@@ -490,11 +490,11 @@ test('a link opened again takes the place of the trip it gave, when nothing was 
   await again.wait(/You already have "Shared Big Sur"/);
   assert.equal(again.chosen(), 'replace');
   assert.doesNotMatch(again.words(), CHANGED);
-  // The same file picked on the device starts as it always did.
+  // The same file picked on the device starts on Replace mine too: nothing of the user's is in the copy here.
   setPendingImport([new File([await them.share()], 'big-sur.annai.zip')], { archive: true });
   const picked = /** @type {any} */ (await renderImport(me.ctx, { params: {} }));
   await until(() => /You already have/.test(picked.textContent));
-  assert.equal(picked.all.find((/** @type {any} */ e) => e.attrs.type === 'radio' && e.checked).attrs.value, 'new');
+  assert.equal(picked.all.find((/** @type {any} */ e) => e.attrs.type === 'radio' && e.checked).attrs.value, 'replace');
   again.tap('Import');
   await again.wait(/1 older copy moved to Archived\./);
   leave();
@@ -517,6 +517,7 @@ test('a trip of theirs with changes, talks or a walk of its own is not put away 
     ["Shiori's work", (me, id) => me.ws.write(id, '/notes/hers.md', 'hers', { author: 'shiori' })],
     ["a sender's file deleted", (me, id) => me.ws.delete(id, '/notes/theirs.md', { author: 'user' })],
     ['a walk with GPS on', (me, id) => logEvent(me.store, id, { type: 'location', actor: 'system', data: { lat: 1, lng: 2 } })],
+    ['GPS turned on there', (me, id) => logEvent(me.store, id, { type: 'wake', actor: 'system', data: { reasons: [{ kind: 'live', text: 'GPS on' }] } })],
   ];
   for (const [what, change] of done) {
     const me = await device();

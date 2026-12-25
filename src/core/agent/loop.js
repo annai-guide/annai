@@ -569,8 +569,6 @@ export class Agent {
   #lastTurn = 0;
   /** The log's last entry as its turn last took lines from the queue (join): an error that ends the turn says it (#marked). 0: no turn since the open. */
   #taken = 0;
-  /** The log's last entry its last request held: the record that she had answered Koe already says it (#marked). 0: no request since the open. */
-  #requested = 0;
   /** @type {AbortController | null} cuts the model call running now, not the turn */
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: the sign says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
@@ -983,7 +981,7 @@ export class Agent {
     this.transcript = transcript;
     this.#seen = transcript.through;
     this.#inbox = [];
-    this.#lastTurn = this.#taken = this.#requested = 0; // seqs are each conversation's own
+    this.#lastTurn = this.#taken = 0; // seqs are each conversation's own
     for (const l of this.#late.splice(0)) this.#joinLate(l.e, l.r);
     this.#snapshot = null;
     // The last conversation's housekeeping stays with it: it is checked again at its next turn, from this one's own log.
@@ -2538,14 +2536,13 @@ export class Agent {
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. The record
-   * that she had answered Koe already (Halves' #settleAside) ends no turn and says what her last request held instead: all she read is settled. A Stop's record
+   * that she had answered Koe already (Halves' #settleAside) ends no turn and names the note it is about: all up to it is settled. A Stop's record
    * settles everything before it, whatever it says.
    * @param {Parameters<typeof record>[2]} ev
    */
   #marked(ev) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const read = ev.data?.kind === 'answered' ? this.#requested : this.#taken;
-    const to = read && ev.type === 'error' && ev.data?.wake ? { to: read } : {};
+    const to = this.#taken && ev.type === 'error' && ev.data?.wake && !('to' in ev.data) ? { to: this.#taken } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2991,7 +2988,6 @@ export class Agent {
       await this.#loadKept(this.scope);
       const messages = turn.send(this.#visible(trial));
       const context = { from: this.transcript.from, to: this.transcript.to };
-      this.#requested = context.to;
       const request = {
         ...buildRequest({ snapshot, system: turn.system, tools: turn.defs, transcript: { messages }, tail, cacheTtl: settings.cacheTtl }),
         ...(turn.cacheAt >= 0 ? { cacheAt: turn.cacheAt } : {}),
@@ -4494,7 +4490,9 @@ export class Agent {
     } catch (e) {
       if (this.#ear === ear) this.#ear = null;
       const problem = voice.problem(e); // denied: steps for this phone (spec §17 rule 3)
-      await this.#notice(/** @type {any} */ (e)?.stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+      const stuck = Boolean(/** @type {any} */ (e)?.stuck);
+      if (owner === 'tap' || stuck || !this.#toldDeaf) await this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+      this.#toldDeaf = true;
       return `${problem.plain}.`;
     }
   }

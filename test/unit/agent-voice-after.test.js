@@ -201,6 +201,21 @@ test('a microphone that is refused: a card with this phone’s steps (spec §17 
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
+test("a microphone that can't open says so once for her own listening, however many replies, and again at a tap", async (t) => {
+  useClock(t);
+  const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
+  const k = await agentKit([[...turn('One?'), ...turn('Two?'), ...turn('Three?')]], { voice: { speechIn: ['m-hear'], hears: [], micFails: 'NotReadableError' } });
+  const cards = () => k.notices.map((/** @type {any} */ n) => n.title);
+  for (const line of ['a', 'b', 'c']) {
+    k.agent.send(line);
+    await idleAtOnce(k);
+  }
+  assert.deepEqual(cards(), ['The microphone is busy']);
+  k.agent.tap();
+  await until(() => k.notices.length === 2);
+  assert.deepEqual(cards(), ['The microphone is busy', 'The microphone is busy']);
+});
+
 test('phone dictation in the loop: its words need no transcription; when it fails, recording takes over (spec §10.3)', async (t) => {
   useClock(t);
   const k = await agentKit([[say('A gas station is 2 miles on.'), say('And a café.')]], { voice: { dictation: true, speechIn: ['dictation', 'm-hear'], hears: ['and a coffee'] } });

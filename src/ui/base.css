@@ -170,6 +170,8 @@ body.home .notices.scrolls { overscroll-behavior-y: contain; }
 .notice-risk { border-color: var(--risk); }
 .notice-ok { border-color: var(--ok); }
 .notice p { white-space: pre-line; }
+/* A package's address in a card's title or words has no place to break in a long name. */
+.notice > strong, .notice > p { overflow-wrap: anywhere; }
 /* Cards of one kind folded into one: opened, each is a card of its own inside. */
 .notice-stack .stack-list { display: flex; flex-direction: column; gap: 8px; }
 .notice-stack .stack-list[hidden] { display: none; }

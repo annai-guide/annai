@@ -171,7 +171,7 @@ export function readMail(bytes, { addresses = true } = {}) {
     // A picture written into the text as a data: address is no words, and by its length would win over the other form: html-text.js reads a tag over 4000 characters as text.
     // A page's ends with its quote or tag, however its base64 is broken over lines; a plain text's at white space, so the words after it stay.
     let s = decode(sent(p.raw, p.head['content-transfer-encoding']), p.params.charset)
-      .replace(page ? /\bdata:image\/[^"'<>]*/g : /\bdata:image\/[^"'<>\s]*/g, '').slice(0, HTML_MAX); // as much of a text as of a page
+      .replace(page ? /\bdata:(?:image\/|[^"'<>\s,]*;base64,)[^"'<>]*/g : /\bdata:(?:image\/|[^"'<>\s,]*;base64,)[^"'<>\s]*/g, '').slice(0, HTML_MAX); // as much of a text as of a page
     if (page) for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(unhex(id, PERCENT)); // a cid: address writes some of its Content-ID's marks in hex (RFC 2392)
     // format=flowed (RFC 3676): a line that ends in a space runs on into the next, with delsp without that space; not a quoted line, nor the signature's "-- ".
     else if (/^flowed$/i.test(p.params.format ?? '')) s = s.replace(/^(?!>|-- \r?$)(.*) \r?\n(?!>|-- \r?$)/gm, /^yes$/i.test(p.params.delsp ?? '') ? '$1' : '$1 ');

@@ -252,6 +252,7 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
     } catch {
       continue;
     }
+    if (!chunk || typeof chunk !== 'object') continue; // no event: a server's null
     if (chunk.error) throw errorIn(chunk.error, { ProviderError, errorFromResponse });
     const choice = chunk.choices?.[0];
     const d = choice?.delta ?? {};

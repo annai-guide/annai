@@ -264,6 +264,21 @@ test('a hash in the record that is not the manifest\'s, or none, is fetched', as
   assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js', '/src/core/time.js', '/src/core/tsv.js']));
 });
 
+test("a kept file is copied by its own bytes: one whose bytes are no longer what its record names is fetched, in an update and in the running build's own cache, and the site's is what every later version has", async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.stores.get(C('aaaaaaaaaaaa'))?.set('/src/core/hash.js', 'other bytes');
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.ship('bbbbbbbbbbbb');
+  assert.deepEqual((await p.install('bbbbbbbbbbbb')).sort(), only(['/src/core/hash.js', '/src/core/sun.js']).sort());
+  whole(p, 'bbbbbbbbbbbb');
+  // The same build's worker installed again puts its own cache right too.
+  p.stores.get(C('bbbbbbbbbbbb'))?.set('/src/core/hash.js', 'other bytes');
+  assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/hash.js']));
+  whole(p, 'bbbbbbbbbbbb');
+});
+
 test('with two older caches, the newest is copied from, and the older one fills what it lacks', async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');

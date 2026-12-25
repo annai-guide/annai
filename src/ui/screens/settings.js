@@ -10,10 +10,11 @@ import { SYS } from '../../core/scopes.js';
 import { relTime, size, num, numField, list, sentences } from '../format.js';
 import { storageStatus, requestPersist, platform, isStandalone } from '../platform.js';
 import { exportPanel } from '../export-panel.js';
+import { hasLink } from '../../core/share-link.js';
 import { openFileButton } from '../open-file.js';
 import { slotEntries } from '../slots.js';
 import { warnKept, keptWords } from './provider.js';
-import { nameOf as updateName } from '../plugin-updates.js';
+import { offeredName } from '../plugin-updates.js';
 import { LANGUAGE_WORDS as W } from '../../core/languages.js';
 
 /** @param {string} title @param {...any} children */
@@ -31,7 +32,7 @@ export function sectionOrder({ waiting }) {
 
 /** What waits, in a line: a new version of annai, plugin updates (named as Updates names them); null when nothing does. @param {boolean} app @param {{ id: string, name: string, url?: string }[]} plugins */
 export function waitingWords(app, plugins) {
-  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(updateName), 'plain')}.` : '') || null;
+  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(offeredName), 'plain')}.` : '') || null;
 }
 
 /**
@@ -240,8 +241,8 @@ export function leftWords({ reminders, kept }) {
   return stays.some(Boolean) ? sentences(t`Your trips, files, settings and keys are gone from this device.`, ...stays) : '';
 }
 
-/** @param {any} ctx */
-function eraseControls(ctx) {
+/** @param {{ block: (msg: Parameters<typeof import('../shell.js').showBlocking>[1]) => Promise<boolean>, [k: string]: any }} ctx */
+export function eraseControls(ctx) {
   const input = h('input', { id: 'erase-confirm', autocomplete: 'off', autocapitalize: 'characters' });
   const keptWarn = h('p', { class: 'sub' });
   const status = h('p', { class: 'sub', role: 'status' });
@@ -255,21 +256,22 @@ function eraseControls(ctx) {
       // No hashchange: nothing may render against the closed store before the reload. annai starts again at
       // its plain start, as on a new device, so the welcome shows again.
       history.replaceState(null, '', location.pathname);
-      const again = async () => {
-        // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
-        await ctx.voice?.settled();
-        location.reload();
-      };
-      if (left) ctx.block({ title: t`Erased`, body: left, action: t`Restart annai`, onAction: again });
-      else await again();
+      if (left) await ctx.block({ title: t`Erased`, body: left, action: t`Restart annai` });
+      // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
+      await ctx.voice?.settled();
+      location.reload();
     },
   }, t`Erase now`);
   input.addEventListener('input', () => {
     go.disabled = input.value.trim() !== ERASE;
     warnKept(ctx, keptWarn); // what providers keep, counted as Erase is typed (G2)
   });
+  // Erase takes annai's note of a link with it, not the link: said first, where there is one.
+  const linked = h('p', { class: 'sub', hidden: true, text: t`Links you made go on working: take them back first, under each trip's Export → Link.` });
+  hasLink(ctx.store).then((has) => { linked.hidden = !has; }, () => {});
   return h('div', { class: 'screen' },
     h('p', { class: 'sub', text: t`Deletes every trip, file, setting and key on this device. Export a backup first.` }),
+    linked,
     keptWarn,
     field(t`Type ${ERASE} to confirm`, input),
     h('div', { class: 'acts' }, go),

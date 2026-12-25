@@ -108,12 +108,17 @@ export class Transcript {
 
   #owes = false;
   /**
-   * The log's place of the user's newest line that she owes an answer: a reply, or an error that ended her turn, that had read less than that leaves it owed. A
-   * typed line's or a tap's own; a spoken one's is hers to answer from Koe's note about it, and counts as the newest line heard before the note (#heardAt), not as
-   * the note: one about the line she is answering, come after her request, would have that line answered twice.
+   * The rule: what is handed to a half is owed from where the log hands it over, until a reply of that half that had read that far (`context.to`; an error that ended her turn, `to`),
+   * or words Kokoro says herself. This is that place for the user's newest line: a typed line's or a tap's own; for Kokoro a spoken one's is Koe's note that passes it on, though she had
+   * heard the line, as she may leave it out till she is asked.
    */
   #typedAt = 0;
+  /** The newest line Koe heard (one said to a card of Kokoro's own is not Koe's to pass on). */
   #heardAt = 0;
+  /** Their newest typed line, word for word: a live Koe can pass it on only after what they have said since, and that note is not about what they said. */
+  #typed = '';
+  /** Koe's newest note that passed on a line they said: the first after it, with nothing typed since. Any other note hands over nothing new. Halves asks Koe's own reading of it (deliver). */
+  passedAt = 0;
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -225,9 +230,15 @@ export class Transcript {
     if ((e.type === 'msg.user' && d.line) || e.type === 'heard') this.heldLines.set(d.line ?? d.id, null);
     this.#at = e.seq;
     this.#owing(e, d, texts);
-    if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
-    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
+    if (e.type === 'msg.user') {
+      this.newestPhoto = r.images.length > 0;
+      this.#typed = String(texts.text ?? '').trim();
+    }
+    if (e.type === 'heard' && d.half === 'koe' && !d.dismissed) this.#heardAt = e.seq;
+    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > Math.max(this.#typedAt, this.passedAt)) {
+      this.passedAt = e.seq;
+      if (!koe) this.#typedAt = e.seq;
+    }
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
@@ -385,7 +396,7 @@ export class Transcript {
       const line = this.half === 'kokoro' ? (d.half === 'koe' ? blockFor(e, texts) : null) : koe ? saidWithout(e, texts) : null;
       if (!line) return;
       this.#line([{ type: 'text', text: line }]);
-      if (koe) this.unanswered = false;
+      if (koe && (d.half === 'koe' || e.type !== 'out.show')) this.unanswered = false; // a card of Kokoro's settles nothing (#typedAt's rule)
     } else if (e.type === 'photo.replace') {
       // A refused photo's new copy (spec §4.8): every place it was sent now sends it. A copy itself replaced later (its bytes gone)
       // is still swapped in, so the next one finds it. One an import didn't carry is kept as data.was (spec §12.3).
@@ -440,7 +451,7 @@ export class Transcript {
       }
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
       // Another error read nothing: it settles only what she owed, and of the typed lines only those its `to` reaches (what her turn had taken; on the record that
-      // she had answered Koe, what her last request held), so one written since stays owed.
+      // she had answered Koe, the note it is about), so one written since stays owed.
       // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
       else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply

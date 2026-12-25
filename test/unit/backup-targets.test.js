@@ -6,6 +6,7 @@ import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, ensureBaseScopes, createTrip, SYS_DEVICE, FORMAT } from '../../src/core/scopes.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, peekArchive, importArchive, PRESETS, MANIFEST_NAME } from '../../src/core/archive.js';
+import { encrypt } from '../../src/core/archive-crypto.js';
 import { ZipWriter, readZip } from '../../src/core/zip.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { utf8, text } from '../../src/core/bytes.js';
@@ -78,12 +79,16 @@ test('a place keeps its settings and its last backup apart, changed one at a tim
   assert.deepEqual(await targetSecret(a.store, id), { token: 'abc12345678' });
   assert.equal(secretId(id), `backup:${id}`);
   await assert.rejects(setTarget(a.ws, 'bt-nope', { auto: 'off' }), NotFoundError);
-  // Forgotten in one write: one that fails keeps the place and its sign-in.
+  // Forgotten in one write: one that fails keeps the place and its sign-in, whichever of the two the phone refuses.
   const tx = a.store.tx.bind(a.store);
-  a.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, deleteSecret: async () => { throw new Error('the phone is busy'); } })));
-  await assert.rejects(removeTarget(a.ws, id), /the phone is busy/);
-  a.store.tx = tx;
-  assert.ok(await getTarget(a.ws, id));
+  const kept = await targetSecret(a.store, id);
+  for (const refused of ['deleteSecret', 'putFile']) {
+    a.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [refused]: async () => { throw new Error('the phone is busy'); } })));
+    await assert.rejects(removeTarget(a.ws, id), /the phone is busy/);
+    a.store.tx = tx;
+    assert.ok(await getTarget(a.ws, id), refused);
+    assert.deepEqual(await targetSecret(a.store, id), kept, refused);
+  }
   await removeTarget(a.ws, id);
   assert.equal(await getTarget(a.ws, id), undefined);
   assert.deepEqual(await targetSecret(a.store, id), {});
@@ -103,7 +108,7 @@ test("an archive's API keys never bring in a backup place's sign-in, even one an
   await zip.add('system/secrets.json', body);
   await zip.add(MANIFEST_NAME, utf8(JSON.stringify(manifest)));
   const b = await device();
-  const result = await importArchive(b.store, await peekArchive(zip.finish()), { secrets: true });
+  const result = await importArchive(b.store, await peekArchive(await encrypt(zip.finish(), 'p', 100_000), 'p'), { secrets: true });
   assert.equal(result.secrets, 1);
   assert.deepEqual(await b.store.tx(['secrets'], 'readonly', (t) => t.listSecretIds()), ['endpoint:y']);
   assert.equal(BACKUP_SECRET_PREFIX, 'backup:');

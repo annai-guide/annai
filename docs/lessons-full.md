@@ -1664,3 +1664,298 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: annai told the service of a cut only where sound was playing, and took "nothing to hear" for "nothing going on".
 - Lesson: tell the other side to stop wherever its work goes on, not only where its output shows; and when it says it has stopped, let go of what waited for that work and send in what waited behind it.
 - API changes: for a realtime plugin, `cut` can come with `playedMs` 0, before any audio of the turn was played (docs/plugins.md).
+
+## 2026-12-24 What makes a reminder fire is annai's own list
+- Changed: a plugin can't add a kind of reminder any more. What makes one fire is a fixed list in annai (`TRIGGERS`, src/core/live/triggers.js). A stored reminder of a kind annai doesn't have is removed when annai reads it, with one line in its conversation, written once its file is gone.
+- Why we had to change: the user, 2026-12-24 (U640): "Take all three out". No plugin ever added a kind. The way in for one cost guards at every call, two known limitations and a line in four languages.
+- Original design was wrong because: it was built before anybody had a use for it. A stored reminder of an unknown kind hung there and said nothing.
+- Lesson: add a way in for others when something uses it. When a list that stored records name loses a kind, one rule covers every kind it lacks: the record goes, and one line says so where the person looks. That rule is right only once nothing can add a kind after it has run.
+- API changes: for a plugin, a `trigger` it registers does nothing; `annai.wake(reason)` reaches Shiori.
+
+## 2026-12-24 The "arrived somewhere new" reminder goes
+- Changed: Shiori can no longer set a reminder for "wherever we stop next" (`arrived`). For "tell me when we stop" she has the end of a drive. annai's own word at a stop off the plan, after 20 minutes, is as it was.
+- Why we had to change: the user, 2026-12-24 (U640): "Take all three out". The reminder had four known limitations of its own, and each mend had moved its wrong case somewhere else.
+- Original design was wrong because: it measured from where they were when they asked, and annai may have no position for that moment, or only an old one.
+- Lesson: when mends trade one wrong answer for another, ask whether anybody uses the part, and whether the wish can be met without the fact you don't have: "we stopped" needs no place to measure from.
+- API changes: `watch_set` takes no `arrived`. Arrivals already in a log still count for the stamps.
+
+## 2026-12-24 A drive goes on at a lower speed than it takes to start one
+- Changed: any speed of 7 mph (3 m/s) or more in the minute that ends a drive keeps the drive going (`feed`, src/core/live/activity.js). To start one still takes 11 mph (5 m/s).
+- Why we had to change: stop-and-go that peaked between the two speeds ended the drive after about a minute, and voice went off two minutes later. Of 300 made-up jams of 20 minutes, with annai on screen and the GPS's own speeds, all lost voice; now none does. With a reading every 5 s, or the phone locked through part of the jam, some still do.
+- Original design was wrong because: between the two speeds "nothing changed", so a car that was plainly moving didn't count as moving.
+- Lesson: ask less to keep a state than to start it: that it began needs proof, that it goes on needs only a sign. Then count what the easier rule keeps too long. Here one stray speed after parking ends the drive at 95 s in place of 60.
+- API changes: none.
+
+## 2026-12-24 A page another tab took over loads itself again
+- Changed: a page whose annai another tab took over loads itself again at once, and then asks as any second tab does (`reloadSettled`, src/app/main.js). Only a tap takes annai over.
+- Why we had to change: the page was covered by a card, and behind it its timers, its listeners and sometimes the GPS ran on.
+- Original design was wrong because: it stopped what the person sees, not what the page does. A page keeps no list of all that runs in it.
+- Lesson: to end everything a page runs, load it again; stopping the parts one by one misses the next part. See to it that the fresh page can't take the thing back by itself, or two tabs take it from each other in turn.
+- API changes: none.
+
+## 2026-12-24 A live voice is judged by its sound
+- Changed: Koe · Live has one line more in her instructions: a confirmation code is said one character at a time (`CODES`, src/core/koe/instructions.js).
+- Why we had to change: in test talks a code came out as another one in 16 of 92 answers ("SL-20931" as "S L twenty nine thirty one"). With the line it is 3 of 93 (Gemini 3.8 Live).
+- Original design was wrong because: her words on the screen were taken for what was heard. In 7 of the 16 the screen had the code right.
+- Lesson: a live model's transcript is not its sound. Test what it says by its sound: let recognisers that aren't told the answer write it down. And give the instruction no example: a model says the words it is shown.
+- API changes: none.
+
+## 2026-12-24 A line's card asks what is still unanswered
+- Changed: when a live session ends for good, "If no answer comes, send your message again." comes only for a line Koe hasn't answered whole. annai asks the list of what goes in again after a drop (`#notes`, src/core/koe/live.js), and the mark it asked before (`#typed`) is gone. A line she had passed on to Kokoro, whose request then fails too, ends in a card that says her model can't be reached.
+- Why we had to change: the card also came for lines she had answered.
+- Original design was wrong because: the mark was set as a line went in and cleared only as the session closed. It said "something was sent" and was read as "something is unanswered".
+- Lesson: where one list already says what is owed, everybody who needs to know asks that list. A mark beside it answers another question. And what leaves the list because somebody else took it on needs an end of its own there.
+- API changes: none.
+
+## 2026-12-24 Out of view nothing listens, whichever voice
+- Changed: as annai goes out of view (another app in front, the phone locked, another tab) the microphone of one Shiori and of Koe · Chat closes too. What they were saying as they left is still answered (phone dictation loses it), and nothing opens a microphone until annai is back in view: not her own listening, not a headset's key (`away`, src/core/agent/loop.js).
+- Why we had to change: the user's pick for the voice was "only with annai in front" (U166). Koe · Live kept to it, the other voice didn't.
+- Original design was wrong because: the promise was kept in one voice's own code.
+- Lesson: keep a promise about a thing where that thing opens and closes, not in each path that uses it. Then the next path keeps it too.
+- API changes: none.
+
+## 2026-12-24 `unsure` also names what is missing
+- Changed: a part of a booking that Shiori names in `unsure` and has no value for shows as "Missing" where it would stand, with its check, and is counted. She is told that nothing is written for it (`missingOf`, src/core/bookings.js). A name leaves `unsure` only when she or the traveller takes it out, not because a value came. An end can be missing only for a stay and a hired car, never for a ride.
+- Why we had to change: a boarding pass with glare over its departure had no Departs line and nothing to check.
+- Original design was wrong because: a mark needed a value to stand beside, so what she couldn't read showed less than what she only doubted.
+- What was measured: 368 test talks gave 48 such names, and about half of those parts were never on the paper. On passes that print no arrival she named it all the same in 14 of 16 runs.
+- Lesson: what couldn't be read must show at least as much as what is doubted. Say for which kinds a part can be missing, as many papers never had it. A guess must not take the doubt away: only a person's word does. And tell a model a missing part as a fact ("nothing is written for the departure time"), not as a task ("still missing"), or it asks for it again and again.
+- API changes: `unsure` can name parts that have no value; the stored format is unchanged. A few other words for a part (`time`, `departure time`, `booking_ref`) are read as that part.
+
+## 2026-12-24 An item with no kind before its booked ride is not that ride
+- Changed: a plan item with no kind annai knows, on a flight's, train's or ride's booking, takes that ride's rules only from the booked departure on. One that starts earlier is an ordinary item (`kindOf`, src/core/plan.js). The drive to a flight is counted from the last stop before the airport.
+- Why we had to change: a bag drop an hour before a flight was read as the flight. Its "Leave soon" came two hours too early, and the flight's own never came.
+- Original design was wrong because: being linked to a booking was taken for being the ride.
+- Lesson: when a record takes something over from the one it is linked to, let what is already stored rule out what it can't be. Count the kept data on both sides of the line: of 28 such items in 415 test plans, 21 started with the ride and were the ride, 3 started before it and were bag drops, 4 started after it and were taxis or a shuttle. Leave the side that would err dangerously as it is: an item after the departure may be a second flight, which must keep its two hours.
+- API changes: none.
+
+## 2026-12-24 A first push is tried for ten minutes, not an hour
+- Changed: the relay tries a phone's first push for 10 minutes when the push service doesn't take it. A phone that has had a push keeps its hour (`UNCONFIRMED` and `RETRY_FOR`, relay/src/relay.js).
+- Why we had to change: the first push only says that notifications are on, and annai sends it again itself. Tries for longer than it is worth keep work waiting for nobody.
+- Original design was wrong because: one number served every message, whatever it said and whoever it was for.
+- Lesson: try again for as long as the message is worth something to the one it is for. A reminder an hour late still is; "notifications are on" isn't. Who has been reached before gets more tries than who never was.
+- API changes: none.
+
+## 2026-12-24 A place for backups is tested the whole way
+- Changed: GitLab is a place for backups (plugins-official/storage-gitlab; not yet tried on a real GitLab). Its Save and test sends a few bytes, reads them back, compares them and deletes them.
+- Why we had to change: sending, reading and deleting each need a right of their own, and a server can take a file that a browser can't get back from it.
+- Original design was wrong because: a check that only looks (the project is there, the token reads it) would have said yes to both.
+- Lesson: test a place by doing once, with a few bytes, all it will be asked to do, the way back above all. And when the cleaning up fails too, say the first failure, not the last.
+- API changes: none.
+
+## 2026-12-25 A stay reminder is told once
+- Changed: "After 20 minutes at the café" is told once and goes, asked to repeat or not. Whether a reminder repeats is one function of its kind and of what was asked (`repeats`, src/core/live/watches.js). It is asked when the reminder is set and when its file is read.
+- Why we had to change: the user, 2026-12-24 (U640): "Take all three out". "Not again in this stay" needed a memory of the stay, and every gap in the GPS, every rewrite and every page start was a case of its own.
+- Original design was wrong because: when annai doesn't see them leave, a second stay can't be told from the first.
+- Lesson: don't offer to repeat what has no end you can see. And when a rule about stored records changes, ask one function where they are written and where they are read: an old value then changes its meaning by itself, and no file is rewritten.
+- API changes: `watch_set`'s `repeat` does nothing for `dwell`, as for `time`; a stored one reads as not repeating.
+
+## 2026-12-25 A refused message is known by its place in the log
+- Changed: a message that Google's filter blocked stays out of what Gemini is sent later. The log holds the refusal as a reply; annai marks that reply's text, and the Gemini plugin leaves out the message before it (plugins-official/gemini-api/steps.js). annai's own summary, where such a message begins with one, still goes.
+- Why we had to change: the plugin knew the message by a print of its content. Two turns later a photo is a note and a spoken line is words, so the print no longer matched and the lines after it were refused. A plain "yes" matched everywhere, and was left out for good.
+- Original design was wrong because: content is no identity: it changes, and it repeats.
+- The route not taken: a print for each form the content takes. A first mend did that for photos, and the reviews found the next forms.
+- Lesson: know an entry of a record by its place in the record. The log had held the place since its first version, so a conversation that was stuck came right with the plugin's update, and the change took out more code than it put in.
+- API changes: for a protocol plugin, text parts that `build` is given can carry `refused: true` and `summary: true` (docs/plugins.md). An older annai gives neither, and nothing is left out there.
+
+## 2026-12-25 A model that declines has failed a side job
+- Changed: a refusal is an answer in a turn of Shiori's, where the traveller reads it. In any other job (a summary, a spoken line written down, a recap, a quick decision) that model has failed, and the next one is asked (src/core/llm/fallback.js).
+- Why we had to change: "Google blocked this reply for safety…" became the traveller's own written-down line, or the summary of the conversation.
+- Original design was wrong because: every caller got a refusal back as an ordinary reply, and only the turn looked at how the reply had ended.
+- Lesson: a model's words are an answer only where a person reads them. A job that keeps the words must know why the model stopped, and the one function that all jobs call is the place to ask.
+- API changes: `annai.llm` and `annai.llm.decide` throw when every model declines. Before, the first gave the refusal back as a reply, and the second took its first option for certain.
+
+## 2026-12-25 A mail's files name it by its content
+- Changed: a booking mail saved as a file (`.eml`) is read as what it says, and its PDFs, calendars, passes and photos become files of the trip. Each gives the hash of the mail's content as its `source`, not the mail's path (a first form, never released).
+- Why we had to change: a mail moved beside a deleted mail's files of the same name took them over, and dragged them along at its next move. After Undo and another mail of the name, the old files named the new one. Each mend broke another order of moves.
+- Original design was wrong because: a path is a name, and moving, deleting and adding again change what it names. The content stays the same.
+- Lesson: a record that points at the file it was made from names it by that file's content hash, from the first version. The path needed a rewrite at each move, a name held back at each add and a rule for each order of moves. What the hash gives up is easy to see and loses nothing: two copies of one mail share their files, and a mail that is edited lets them go.
+- API changes: `source` on such a file is a hash. `move_file` on a mail takes what was attached to it along.
+
+## 2026-12-25 A mark quoted to a live voice is one more thing it says
+- Changed: Koe · Live's instructions no longer quote "[heard, not meant for you]". They say that what people ask or tell each other is none of hers, and that she goes on with her answer when such talk cuts her off (src/core/koe/instructions.js).
+- Why we had to change: she read the mark out over other people's talk in 14 of 72 test talks, though it never reaches a live session.
+- Original design was wrong because: words written for a Koe who reads were given to one who only speaks.
+- What was measured (Gemini 3.8 Live): with the mark gone and nothing else changed, she said other words in its place (on 16 of 120 lines that weren't hers, against 14). A few words in the sentence that was there already brought it to 3 of 120; a longer sentence of its own left 8 of 24. After talk that cut her she began again in 30 of 56 talks, against 6, and told her answer to its end in 11, against 5. A short sentence of theirs she still mostly takes for the traveller's (28 of 40).
+- Lesson: quote a voice model nothing that it shouldn't say. Tell it whose the talk is and what to do next, in a few words. An order to go on also reaches an answer the person stopped, once others talk after it (2 of 16 talks, none without the order): test a stop with talk after it, not only a stop.
+- API changes: none.
+
+## 2026-12-25 A fresh live session is told what annai itself said
+- Changed: a new Koe · Live session is given the last five things annai itself said or showed (a prepared piece, a reminder, an answer on a card) beside the conversation's last 40 lines, each marked as said or shown (src/core/agent/halves.js). `recall` finds them too.
+- Why we had to change: asked "What was that place?" right after a prepared piece, she named another place of the plan first in 5 of 6 test talks. With the lines she was right at once in 6 of 6 (Gemini 3.8 Live).
+- Original design was wrong because: a session's setup held what the traveller and Shiori had said, and left out annai's own voice, which the traveller hears all the same.
+- Lesson: what a person heard is part of the talk, whoever said it. Give a second source a small share of its own beside the first: in one list, a drive with thirty prepared pieces left ten of the talk's 40 lines.
+- API changes: none for a plugin; `recall` gives such lines as "annai said" and "annai showed".
+
+## 2026-12-25 The Stop lets go of the line being said, and only that one
+- Changed: at the Stop, what they are in the middle of saying goes nowhere, with every voice. A line said whole before it is still answered, also while annai is judging whether it was meant for her (src/core/agent/loop.js).
+- Why we had to change: with one Shiori and Koe · Chat the half sentence was sent and answered aloud after the Stop.
+- Original design was wrong because: one button had once meant both "I'm done talking" and "stop". When it was split in two (2026-12-17), the Stop kept the first job unasked, and four tests that had only been given the new word went on holding it to that.
+- Lesson: when a control is split, decide again everything the old one did by the way, and read what its tests hold, not only their names. Then mark the one thing that is let go, not what holds it: the first mend let go of the microphone, and a whole sentence said just before went with it.
+- API changes: none.
+
+## 2026-12-25 Phone dictation that failed rests, and comes back
+- Changed: phone dictation that fails, whatever the browser's error, rests for 3 minutes where something else can hear, as a model does. Where nothing else can, the next tap asks it again, and nothing is recorded that nobody could write down. Each failure has a card that says what to do.
+- Why we had to change: one failure switched dictation off until annai was started again. With nothing else to hear, the next line was recorded for nobody, and later taps opened nothing.
+- Original design was wrong because: it kept "failed" as a fact about the phone. It was one about a moment: a dead spot, or another app that had the microphone.
+- The route not taken: a rule for each error, with no rest after the connection's own. In a dead spot every tap then asked dictation first, and what was said until it failed was lost.
+- Lesson: a failure is about a moment. Let the part rest and come back, by the rule its neighbours already have. How long it rests goes by what the next try costs the person, not by the kind of error; and where nothing else can do the job, ask it again.
+- API changes: none for a plugin.
+
+## 2026-12-25 An iPhone with no signal asks its own dictation first
+- Changed: with no connection, an iPhone's own dictation is asked before a recording, wherever it stands in the list, if the traveller has listed one language. It rests from the moment it opens until it gives words (`howToListen`, src/core/voice/voice.js).
+- Why we had to change: a recording waits for a signal to be written down. An iPhone knows many languages by itself, so the words are in the chat at once.
+- Original design was wrong because: the list's order was made for a phone with a signal.
+- Lesson: an order that somebody set holds for the case it was set for. Where its reason is gone, what still works goes first, but only where it does the whole job: dictation hears one language, so with several listed the order stands. And a part that can fail without a word is taken for failed until it has shown that it works: waiting for an error that never comes loses every line after the first.
+- API changes: none.
+
+## 2026-12-25 A place's own Wikipedia is one more listed language, there alone
+- Changed: after the traveller's languages, `nearby` and the offline pack read the Wikipedias of the place's main languages, picked by hand (`editionsAt`, src/core/wiki.js). There is no setting, nothing is stored, and no request asks which they are.
+- Why we had to change: the user, 2026-11-19: "can we pull the english and their edition?" Around Pitigliano an English reader had 17 articles. Now there are 18, and the nearest 32 that only Italian has.
+- Original design was wrong because: an edition was read only when the traveller could read its language, and a small place is often written up in its own alone.
+- Lesson: a source added beside those a person chose comes last. Theirs fill the room first and the new one gets what they leave, with a cut, a reach and a share of the time of its own, so a slow one takes nothing from theirs. Then count what it costs where it costs most: near borders an offline pack asks Wikipedia far more (a trip of six stops in Tuscany 88 times, before 22).
+- API changes: a place or an article in `nearby` can carry its titles in the local editions too.
+
+## 2026-12-25 A place two sides claim holds every side's language, or none
+- Changed: which languages a place has is a table of judgements, one line each with its reason (scripts/place-editions.tsv), laid on the map in cells of one degree (src/core/place-editions.js). Any land in a cell counts. Where more than one side claims a place, its cells hold every side's language, or none where nobody lives; this holds for the places Natural Earth lists.
+- Why we had to change: the user, 2026-11-19: "want to avoid potential conflicts caused by language based biases orz".
+- Original design was wrong because: map data says who holds the land today, so by it alone a claimed place reads as one side's.
+- Lesson: write the rule down first and follow it line by line, and let each line that departs from the source say why. Go by area, not by point, as a border runs through a cell. Check the result on all the data (here 7,316 towns and 99 disputed areas), not on the places you thought of.
+- API changes: none. The grid holds languages and names no country.
+
+## 2026-12-25 A plain line is the user's, kept at the door
+- Changed: in what Shiori reads, a plain line is what the user typed. Any other text (a title, a reminder, a photo's words, heard words) goes in as one line, a line break in it written `\n` (`oneLine`, src/core/tsv.js), at the one place that puts lines in (src/core/agent/transcript.js). A title or a reminder inside annai's own line stands in quotes.
+- Why we had to change: a calendar writes a place as "Clockwork Cafe" and, on a second line, its street. The second line read as something the user had said.
+- Original design was wrong because: each source was to see to its own text, and the next source didn't know that.
+- Lesson: when a format gives a meaning to a line with no mark, the one place that adds lines makes everything a single line and lets the exception through by name. Change only what is written out: a search still goes over the words as they are.
+- API changes: none.
+
+## 2026-12-25 An MCP server's list of tools changes at the traveller's tap
+- Changed: annai asks a server for its tools when the server is added and when Refresh tools is tapped, never by itself. When a call meets a tool the server no longer has, Shiori reads that the user can tap Refresh tools. A tool whose input schema is over 20,000 characters is kept with its description alone.
+- Why we had to change: a call that failed fetched the list again and took it. The traveller had added the server for the tools it had then.
+- Original design was wrong because: it mended an error by changing what somebody had chosen.
+- Lesson: what a person added changes when they ask for it. An error that a tap of theirs would mend names the tap.
+- API changes: for an MCP server, as above (docs/plugins.md).
+
+## 2026-12-25 A request with a key or data goes only to the address it was given
+- Changed: a request that carries a body, or a key in a header of its own, follows no redirect. It fails in words that name the address to check (`tracedFetch`, src/core/agent/net.js). A plain read follows one as before.
+- Why we had to change: one question had two answers, one for a model's requests and one for all others. A browser doesn't say where a redirect leads, so annai can't look first, and one rule serves them all.
+- Original design was wrong because: each kind of request had its own word on redirects.
+- Lesson: put such a rule where every request passes, and go by what the request carries, not by who sends it. Then see to the everyday cases it would stop: an MCP server that redirects only for the "/" at its address's end is asked once more with it the other way, and a renamed repository is found by the plain read, whose answer has its new name.
+- API changes: for a plugin, `annai.net.fetch` and a tool's `call.fetch` fail with an `Error` whose `kind` is `redirect`. One that names `redirect` itself has it as it says.
+
+## 2026-12-25 An address and its key are read and written as one
+- Changed: a provider's record and its key are read in one transaction, and a call keeps the two to its end. A new key is written in the record's own write (`readConfig` and `saveProvider`, src/core/llm/config.js). Backup places do the same.
+- Why we had to change: a call that waited had its address from before the wait and its key from after it. A change in between gave it one of each.
+- Original design was wrong because: two values that are right only together were read at two moments.
+- Lesson: read values that must agree in one transaction, write them in one, and hand them on as one. A pair that can't be read is left out alone, and is never taken for one that is gone.
+- API changes: none.
+
+## 2026-12-25 A link says where it leads
+- Changed: a link whose name Shiori, a booking or a plugin gave shows its site after the name, small: "Harbor Table (harbor-table.example)". A name that is the address itself, and annai's own maps links, stand alone. One rule says it (`leadsTo`, src/core/markdown.js) and one function draws it (`webLink`, src/ui/markdown.js).
+- Why we had to change: a name says what a link is called, not where it goes, and the traveller saw the second only after the tap.
+- Original design was wrong because: it showed only what somebody had written about the link, and not the fact it had.
+- Lesson: show the fact beside the claim, always, by one function. A list of known sites that need no such word has to be kept up, and can be wrong. What is read aloud keeps to the names.
+- API changes: for a plugin, the links it names (`keyUrl`, a backup place's `helpUrl`) show their site. An address with a user name before its site is no link.
+
+## 2026-12-25 What one trip's files hold fails in that trip alone
+- Changed: home, the reminders and a trip's Details open whatever one trip's files hold. A trip whose card can't be drawn is a plain line with its dates. A plan that can't be read makes no reminders, and a card says so. A part of Details that fails says why under its own heading.
+- Why we had to change: one odd value in one trip, such as a year typed only halfway, could keep home or every trip's reminders from coming up.
+- Original design was wrong because: whoever went through all the trips had one catch around the whole of it, or none.
+- Lesson: whoever reads many records of the same sort catches at each record's edge, and says which one failed. The page where a bad record can be removed needs nothing of what the record holds.
+- API changes: none.
+
+## 2026-12-25 Erase ends what was handed to others
+- Changed: Erase also ends the phone's push subscription, closes the notifications on screen, and takes annai's caches and offline worker. It stops at a screen of its own only where something of the traveller's stays, and says what (`eraseAll`, src/ui/screens/settings.js; `erase`, src/core/push/mirror.js).
+- Why we had to change: reminders set before an Erase still came after it, as the relay held them.
+- Original design was wrong because: Erase emptied the phone's own store. What annai had handed to the relay and to the browser lay outside of it.
+- Lesson: wiping a store doesn't end what was handed on. End the address they reach you by: that is one step, where calling off each thing takes a connection and a request. Then shut the door that would make a new one, and tell what is left by looking, not by what should have worked.
+- API changes: none.
+
+## 2026-12-25 A provider's extra headers are kept as its key is
+- Changed: the value of an extra header typed for a provider is kept with its key, in a secret of its own (`llm:<id>:headers`). The provider's record keeps the header's name with an empty value. The two are parted where the record is written and joined where it is read (src/core/llm/connection.js). Headers that only say who asks, such as `OpenAI-Organization`, stay whole in the record.
+- Why we had to change: such a header is often a key under another name, and annai kept the two in two ways.
+- Original design was wrong because: how a value was kept went by the field it was typed in, not by what it can be.
+- The route not taken: the same for parts of an address that look like a key. No rule tells one from the name of a project or a model, and in the first build two abilities whose addresses differed only there came to call the same one. Without it the change was half as long.
+- Lesson: when a part of a record has to live elsewhere, split it at the one writer and join it at the one reader, leave a blank that can be seen in its place, and give the new part an id of its own, so an older version still reads the rest. Take a whole field or leave it: don't guess which words in it are the secret.
+- API changes: the provider's record and its new secret, as above, and the app setting `connectionsKept`. A backup without keys has the headers' names, and their values are typed again. An older annai sends such a header empty until it is typed there.
+
+## 2026-12-25 Whose trip a file holds, only the traveller can say
+- Changed: the import asks "My own backup" where a file could be one. Without that, Shiori starts fresh in the trip, the talk in the file can be read, and the reminders set in it stay in the file. The log's `import` entry says `mine`, and one function says where this phone's own part of the log begins (`fileEnd`, src/core/scopes.js). Whoever acts on the log reads after it.
+- Why we had to change: a friend's trip came in as if it were one's own: its talk, its costs and its reminders counted as the traveller's.
+- Original design was wrong because: annai went by the kind of file, and nothing in a file says whose it is.
+- What the first build lacked: it wrote the mark, and ten readers of the log didn't stop at it. One function that they all ask ended that.
+- Lesson: what can't be read from a thing is asked of the person, once, where the thing comes in. Write the answer into the record, and give the question it answers one function. The answer nobody gave is the one that does nothing.
+- API changes: the `import` entry's `mine`; a `compaction` entry with `mode: 'fresh'` and `file: true`; `importArchive` takes `mine`. A Share holds no reminders. A trip imported earlier has neither mark and stays as it was.
+
+## 2026-12-25 A trip that came in a file stays still until somebody talks in it
+- Changed: a trip that came in somebody else's file reminds of nothing, says nothing and has no voice made for it until the traveller has said something in it (`staysStill`, src/core/scopes.js). The screen after the import says so.
+- Why we had to change: a trip is in play by its dates, and a trip that a friend sends has dates too.
+- Original design was wrong because: having a trip was taken for being on it.
+- Lesson: what comes from elsewhere does nothing by itself until the person does something with it. Their first act there is the sign, so it needs no setting. Look for the rule in what you have: a simulation's trip was already kept still. What it costs: somebody who never says a word in a shared trip gets no reminders from it.
+- API changes: none.
+
+## 2026-12-25 The relay keeps each phone in a file of its own
+- Changed: the relay run in Node with `--data FILE` keeps each phone's reminders in a file of its own in `FILE.d` (relay/memory.js). A phone's file that can't be read is set aside, and the others go on. As the relay starts it looks at every phone once.
+- Why we had to change: one file held everybody's reminders, so each change wrote everybody's again.
+- Original design was wrong because: the file's unit was the program, and what changes is one phone's.
+- Lesson: a store's unit is what one party can change. A change then costs that party's size, and a damaged file is that party's alone. After a stop, look at everything once: a stop can fall between a reminder's write and its alarm's.
+- API changes: what lies under `--data`, as above; the old file is taken over at the first start. The relay takes a phone's push address only as its browser writes it, so one phone has one file, and answers any other spelling with 400 `endpoint`.
+
+## 2026-12-25 A store's new layout comes with its way back
+- Changed: with a file for each phone came a script that joins them again into the one file an older release reads (`relay/way-back.mjs`; relay/README.md, "Going back to an older release").
+- Why we had to change: an older relay reads only the one file. On the new layout it starts with none of the reminders and says nothing, while the phones believe that they wait there.
+- Original design was wrong because: the first form of the way back was a script outside the repo, and whoever went back had to know of it.
+- Lesson: when a store's layout changes, write the way back in the same change, keep it beside the code, and rehearse both ways with the real programs: old, new, back, old, new, counting what is left each time. An older reader finds nothing, and that looks just like having nothing.
+- API changes: none.
+
+## 2026-12-25 A third party's code ends when annai starts again
+- Changed: after Turn off or Remove of a third party's plugin whose code has run, annai restarts by itself once Shiori's turn is done. The plugin's row says so before the tap. annai's own plugins stop without one.
+- Why we had to change: no browser unloads a module, so timers and listeners of a plugin that was shown as off could run on.
+- Original design was wrong because: "off" said what annai had asked for, a call of the plugin's cleanup, and not what was so.
+- Lesson: say that a thing has stopped only when it has. Where nothing but a fresh start ends it, the act that stops it brings the start, and says so beforehand.
+- API changes: docs/plugins.md says it. A plugin's cleanup is still what ends its code at every other stop, an update's among them.
+
+## 2026-12-25 Every way out takes the same things along
+- Changed: Install fresh removes what Remove removes: the providers made from the old package go too, each with its key, its models and their places in the roles, in the install's one write. The screen names them first (`providersGone`, src/core/llm/config.js).
+- Why we had to change: Install fresh had a list of its own of what goes, and those providers stayed.
+- Original design was wrong because: two ways out had two lists.
+- Lesson: what goes along with a thing is one function, called by every way out of it. Share what is removed, not the words about it: each way says for itself what it is about to do.
+- API changes: for a provider plugin, Install fresh takes the providers made from it.
+
+## 2026-12-25 A new rule for packages is asked as they come in
+- Changed: a package's description may name no credential, in a header or in an address: a credential is the user's alone. That is asked at an install and at an update (`credentialIn`, src/core/llm/provider-desc.js). A package installed before starts as it did, without that header.
+- Why we had to change: the rule's first form was asked at every start, and somebody with such a package would have had a card written for its developer each time.
+- Original design was wrong because: it asked where the package is used, by people who can't mend it.
+- Lesson: ask a new rule at the door by which things come in. What is in already goes on, less the part the rule is about.
+- API changes: for a provider plugin, a header or a query value whose name says it is a credential (docs/plugins.md has the names) is refused at the install and at each update.
+
+## 2026-12-25 An update is named as the traveller knows it
+- Changed: the offer of an update names the plugin by the name it is installed under and the address it came from. A name that the new version changes shows once it is in (`offeredName`, src/ui/plugin-updates.js). The question before an update that brings something new comes open, and says first what a yes allows.
+- Why we had to change: with the new version's name on the card, nothing said which of their plugins it was about, and on a phone the question's words stood behind More.
+- Original design was wrong because: it spoke of the newcomer in the newcomer's words, and of what a yes allows last.
+- Lesson: say which of their things a question is about by what is stored here. Put what a yes gives away before everything else, and don't fold it.
+- API changes: none.
+
+## 2026-12-25 A key stays with the address it was given for
+- Changed: after an import that replaces the settings, a key goes on only where its owner (a provider, an MCP server, a plugin) still names an address it named before (save a provider's key with no provider here before). Where it doesn't, the key is let go, and the result says whose it was and to type it again if the address is right. A backup of everything lists whose keys the device had, by their ids alone, so a new phone says which to type (src/core/key-addresses.js).
+- Why we had to change: a key is kept by its owner's name, and the address stands in the owner's record. An import puts another record there, so the two no longer belonged together, and nothing said so.
+- Original design was wrong because: it took a name for the whole of what the key had been given for.
+- The route not taken: the address inside each stored key. Every key would have changed its form, an older annai would have lost them, and each writer would have had to remember it.
+- What the first build lacked: an older backup restored first, and then the newest, lost a provider's key whose address had never changed, since its provider was gone in between. A provider's id is random, so no other file names it: a provider's key with no provider here stays.
+- Lesson: when one record holds a thing by name and another says where it goes, whatever replaces the second whole compares it before and after, in the same transaction.
+- API changes: the manifest's `keys` (ids, never values). For a plugin: keep the whole address (`https://…`) in the setting that names where a secret goes (docs/plugins.md).
+
+## 2026-12-25 annai's own plugins come back by name, from annai's catalog
+- Changed: "Replace my plugins" replaces the third parties' plugins. Of annai's own, a file gives the names alone, and annai's catalog brings them, each file checked. Those on the device stay as they are. The names still to come are written in the import's one transaction (`/coming.json`) and fetched at the next start, or as the connection comes back.
+- Why we had to change: a restore with no connection brought the settings back without the plugins they need, and nothing finished it later.
+- Original design was wrong because: it carried a copy of what annai can fetch again and check, and took the fetching for part of the tap.
+- Lesson: carry by name what can be fetched again and checked. Write down what is still to come in the same step that needs it, so that work cut short is finished by the next start. A name leaves that list only when the thing is here, or surely never will be: a failure of any other kind keeps it.
+- API changes: `/coming.json` in `sys:plugins`, gone with its last name. A backup made meanwhile names what is still to come. An older annai ignores the file.
+
+## 2026-12-25 "Encrypted" is what annai found
+- Changed: before an import, annai says of a backup that it is encrypted only when it found it so as it opened the file. The list of a place's backups, which opens none, marks only those whose name says that they aren't.
+- Why we had to change: the preview repeated the manifest's word, which is only what was true, or meant, when it was written.
+- Original design was wrong because: it showed a claim as if it were a finding.
+- Lesson: what a program can see for itself, it looks at. Where it can't look, a file's word about itself is shown only when it speaks against the file.
+- API changes: `peekArchive`'s `encrypted` is annai's own finding. The manifest's field is as it was.
