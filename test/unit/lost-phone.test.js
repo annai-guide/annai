@@ -88,8 +88,8 @@ function backupsAt(p, place) {
 }
 /**
  * Reads the import screen's preview (its passphrase given when asked) and presses Import, with the screen's own ticks or every box ticked.
- * @param {any} app @param {string} [passphrase] @param {{ all?: boolean, installing?: boolean }} [o] all: every box offered ticked first; installing: give
- *   the result as it is while the plugins install
+ * @param {any} app @param {string} [passphrase] @param {{ all?: boolean, only?: RegExp, installing?: boolean }} [o] all: every box offered ticked first; only:
+ *   the boxes with these words ticked, the rest not; installing: give the result as it is while the plugins install
  */
 async function open(app, passphrase, o = {}) {
   const screen = /** @type {any} */ (await renderImport(app, { params: {} }));
@@ -104,6 +104,7 @@ async function open(app, passphrase, o = {}) {
   const boxes = screen.all.filter((/** @type {any} */ e) => e.tag === 'label' && e.all[0]?.tag === 'input').map((/** @type {any} */ e) => ({ words: e.textContent, input: e.all[0] }));
   const ticked = boxes.filter((/** @type {any} */ b) => b.input.checked).map((/** @type {any} */ b) => b.words);
   if (o.all) for (const b of boxes) b.input.checked = true;
+  if (o.only) for (const b of boxes) b.input.checked = o.only.test(b.words);
   await go.on.click();
   if (!o.installing) await until(() => !screen.lines.includes('Installing plugins…'));
   return { screen, preview, boxes: boxes.map((/** @type {any} */ b) => b.words), ticked, said: screen.lines };
@@ -279,6 +280,22 @@ test("a file opened by hand, with the screen's own ticks: nothing is taken for t
   assert.deepEqual(active.map((t) => [t.title, t.imported ?? false]).sort(), [['Ferry week', true], ['What to pack', true]]);
   assert.deepEqual([await b.ws.readText(ME, '/memory.md'), (await readConfig(b.ws)).providers, await app.plugins.installed()], ['# Memory\n', {}, {}]);
   assert.equal(got.said.some((/** @type {string} */ l) => /Type (it|them|each) again|Restart annai/.test(l)), false, got.said.join('\n'));
+});
+
+test('on the phone that was never lost, a key whose address the restore changes is named as let go, and Replace my plugins alone fetches what the file lists at once', async () => {
+  const a = await lost();
+  const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
+  const app = await a.start();
+  const changed = await altered(blob, { [`system/settings/llm/providers/${a.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://other.example/v1' } }) });
+  setPendingImport([new File([changed], 'backup.annai.zip')], { archive: true });
+  const got = await open(app, undefined, { only: /^Replace my settings$/ });
+  assert.ok(got.said.includes("Your key for DeepSeek was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right."), got.said.join('\n'));
+  const b = await phone();
+  const next = await b.start();
+  setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
+  const only = await open(next, undefined, { only: /^Replace my plugins$/ });
+  assert.ok(only.said.some((/** @type {string} */ l) => l.startsWith("Installed from annai's catalog: ")), only.said.join('\n'));
+  assert.ok((await next.plugins.installed())['search-tavily']);
 });
 
 test("a git place's backup whose provider's address or annai's own plugin changed there: the result names the address before a key is typed for it, and annai's own code is what runs", async () => {
