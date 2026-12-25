@@ -157,13 +157,13 @@ test("a reminder annai no longer has a kind for: its line in the Conversation, i
   const line = () => errorWords({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here. Mia wants ramen.', message: 'x' });
   assert.equal(line(), 'The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.');
   screens('ja');
-  assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。annaiには、この種類のリマインダーはありません。');
+  assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。annaiはこの種類のリマインダーに対応していません。');
   assert.equal(asSentence('boom', true), 'boom.');
   assert.equal(asSentence('boom'), 'boom。');
   screens('zh-Hans');
-  assert.equal(line(), '提醒“Look for lunch here”已移除：annai 没有这类提醒。');
+  assert.equal(line(), '已移除提醒“Look for lunch here”，因为 annai 不支持这类提醒。');
   screens('zh-Hant');
-  assert.equal(line(), '提醒「Look for lunch here」已移除：annai 沒有這類提醒。');
+  assert.equal(line(), '已移除提醒「Look for lunch here」，因為 annai 不支援這類提醒。');
 });
 
 test("a frame made with blank words reads as a sentence of its own, in every language, with no row for it: the toast, the voice test, the photo that wasn't sent", () => {

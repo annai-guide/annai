@@ -122,7 +122,7 @@ test('Erase that could not delete what Google keeps says so, and its button star
     await page.getByRole('button', { name: 'Type' }).click();
     await say(page, 'Hello!', 1);
     expect(s.stored().length).toBe(1);
-    await page.route(`${s.url}/**`, (r) => (r.request().method() === 'DELETE' ? r.abort() : r.continue()));
+    await s.close(); // no road to Google: what it keeps stays there
     await page.goto('/#/settings');
     const erase = page.getByRole('region', { name: 'Erase' });
     await erase.getByLabel('Type ERASE to confirm').fill('ERASE');

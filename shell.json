@@ -1,5 +1,5 @@
 {
-  "build": "ffc096704f0d",
+  "build": "8e01f8b3fb59",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "5fb847aaeef6",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "91c66a2cce6d",
+    "/src/core/agent/loop.js": "c4a3125b70f0",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "f2d3a9eb82c7",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -65,7 +65,7 @@
     "/src/core/backup.js": "e6f8d666bc3f",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "a306aec986c7",
-    "/src/core/bookings.js": "e41db6b2eb0b",
+    "/src/core/bookings.js": "0d29bb5dab80",
     "/src/core/bytes.js": "dc68d0182727",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
@@ -115,7 +115,7 @@
     "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "58d043ec9c6f",
     "/src/core/koe/instructions.js": "85c079af5a96",
-    "/src/core/koe/live.js": "4c6c48d5a1eb",
+    "/src/core/koe/live.js": "1fb20f000f4a",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "9b1d9fe5ed73",
-    "/l10n/zh-Hans.json": "cc04a66e9241",
-    "/l10n/zh-Hant.json": "9bc8e48a734c"
+    "/l10n/ja.json": "f1edea8289f3",
+    "/l10n/zh-Hans.json": "995cb8f2113e",
+    "/l10n/zh-Hant.json": "55d0413512a3"
   }
 }
