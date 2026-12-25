@@ -7,8 +7,8 @@
 // first leg that gives no departure is said whatever else the write gives, and a leg's time given to anything else is said too (the touch
 // before merge). booking-rest-next, one of the two Deferred entries after it: unsure's names for a time (departure and arrival, a stay's
 // check-in and check-out, a car's pick-up and return) mark the part they stand for, read by the record where the marks are read (checkOf),
-// however the time was written and whoever stored the booking. The other, a lone `flights` value, stays as on main (it gives no times; its
-// fix needs the stored leg in the writer), pinned as it is, but for a blank `flights+` value, which is none (a stored end stays). Each shape goes through the
+// however the time was written and whoever stored the booking. The other, a lone `flights` value: in a whole write it is a list of one leg (limits-5-next); in a
+// patch it moves no time (that needs the stored leg in the writer), and a leg with a time says so; a blank one is none (a stored end stays). Each shape goes through the
 // files plugin's write and patch tools, then what the details draw
 // (bookingFacts), what the Plan draws (planRows), what the check marks (checkOf, checkCount) and what Shiori is told (checkWords, the tool's result).
 import { test } from 'node:test';
@@ -709,24 +709,30 @@ test("unsure's departure and arrival are read by what the record has: no such ti
   }
 });
 
-test("a lone flights value is no leg, as on main (the Deferred entry): a whole write of an object or of text gives no start and no end and says nothing, a bare object is taken, a top-level tz beside it is refused, and any other kind is told nothing; a patch's lone value is merged into what is stored and moves no time (so a new lone leg keeps the old Departs, Arrives and Plan day), and a lone object patched onto a list of legs replaces them all; a list of legs, and a lone flights+ value in a patch, give the times, and a blank one is none (the stored end stays)", async () => {
+test("a lone flights value in a whole write is a list of one leg: its times, its day, her unsure's names, the tz beside it, and every word of the result are the list's; a patch's is merged into what is stored and moves no time (a new lone leg keeps the old Departs, Arrives and Plan day), which the result says when the leg has a time, and a lone object patched onto a list of legs replaces them all; a lone flights+ value in a patch gives the times, and a blank one is none (the stored end stays)", async () => {
   const { write, store, patch, read, ws, trip } = await setup();
   const told = (/** @type {string} */ result) => result.replace(/ \(\d+ bytes\)(?=\.)/, '');
-  // A whole write: the object and the text are kept as written and give no times, and the result says only "Wrote" (the details draw the
-  // Flights line, and the Plan lists the booking on no day). A one-leg list gives them.
-  assert.equal(told(await write('o.json', { ...base, kind: 'flight', title: 'AS 1', flights: AS1 })), 'Wrote /trip/bookings/o.json.');
+  // A whole write: the times of the leg are the booking's, so it is on its day of the Plan; what was written is kept as written.
+  assert.equal(told(await write('o.json', { ...base, kind: 'flight', title: 'AS 1', unsure: ['departure', 'arrival'], flights: AS1 })), 'Wrote /trip/bookings/o.json.');
   const o = await read('o.json');
-  assert.deepEqual([o.start, o.end, o.fields.flights, lines(o), rows(o)], [undefined, undefined, AS1, ['Flights: AS 1 · Nov 25 06:00–⁠08:00'], ['booking@null  -']]);
+  assert.deepEqual([o.start, o.end, o.fields.flights, checkOf(o).fields, rows(o)], [AS1_START, AS1_END, AS1, ['start', 'end'], ['booking@2026-11-25 06:00 -', 'end@2026-11-25 08:00 -']]);
   agrees(o);
-  assert.equal(told(await write('t.json', { ...base, kind: 'flight', flights: 'AS 1 SEA-ANC 2026-11-25 06:00' })), 'Wrote /trip/bookings/t.json.');
-  assert.deepEqual([(await read('t.json')).start, (await read('t.json')).end], [undefined, undefined]);
-  await write('l.json', { ...base, kind: 'flight', title: 'AS 1', flights: [AS1] });
-  assert.deepEqual([(await read('l.json')).start, (await read('l.json')).end], [AS1_START, AS1_END]);
-  // A bare object (no departure) is taken as it was, not refused; a top-level tz beside it is no booking field; another kind is told nothing.
-  assert.equal(told(await write('b.json', { ...base, kind: 'flight', flights: { flight: 'AS 1' } })), 'Wrote /trip/bookings/b.json.');
-  await assert.rejects(write('z.json', { ...base, kind: 'flight', tz: LA, flights: AS1 }), /^Error: "tz" isn't a booking field, so nothing was written\./);
-  assert.equal(told(await write('x.json', { ...base, kind: 'other', title: 'Tour', flights: AS1 })), 'Wrote /trip/bookings/x.json.');
-  assert.equal(await ws.read(trip, '/bookings/z.json'), undefined);
+  // Every shape as the list of one says it: the same result or the same refusal, the same times.
+  const noZone = { ...AS1, departure: { at: '2026-11-25T06:00' } };
+  for (const [flights, more] of /** @type {[any, any][]} */ ([
+    [AS1, {}], [AS1, { kind: 'other', title: 'Tour' }], [noZone, { tz: LA }], ['AS 1 SEA-ANC 2026-11-25 06:00', {}], ['AS 1', { start: AS1_START, end: AS1_END }],
+    [{ flight: 'AS 1' }, { start: AS1_START, end: AS1_END }], [{ flight: 'AS 1', departure: AS1.departure }, {}], [{ flight: 'AS 1' }, {}],
+  ])) {
+    const both = [];
+    for (const value of [flights, [flights]]) {
+      await ws.delete(trip, '/bookings/w.json', { author: 'user' }).catch(() => {});
+      const result = await write('w.json', { ...base, kind: 'flight', ...more, flights: value }).then(told, String);
+      const w = (await ws.read(trip, '/bookings/w.json')) ? await read('w.json') : null;
+      both.push([result, w?.start, w?.end]);
+    }
+    assert.deepEqual(both[0], both[1], JSON.stringify([flights, more]));
+  }
+  assert.match(told(await write('t.json', { ...base, kind: 'flight', flights: 'AS 1 SEA-ANC 2026-11-25 06:00' })), /The first leg's departure isn't written as a date with a time/);
   // A patch's lone value is merged into what is stored (an object key by key) and moves no time, whatever it holds: part of a leg, a whole
   // leg with its own times (the old Departs, Arrives and Plan day stay beside the new Flights line), or text.
   const was = { ...base, kind: 'flight', title: 'AS 1', start: AS1_START, end: AS1_END, fields: { flights: AS1 } };
@@ -739,14 +745,22 @@ test("a lone flights value is no leg, as on main (the Deferred entry): a whole w
     [next, next],
     ['AS 9 to HND', 'AS 9 to HND'],
   ];
+  const moved = /^Patched \/trip\/bookings\/s\.json\. The leg's times are kept in flights and moved no start or end of the booking \(in a patch, only a list of legs does\): if they changed, write start and end as /;
   for (const [flights, leg] of parts) {
     await store('s.json', was);
-    assert.equal(await patch('s.json', { flights }), 'Patched /trip/bookings/s.json.', JSON.stringify(flights));
+    const said = await patch('s.json', { flights });
+    if (flights.departure || flights.arrival) assert.match(said, moved, JSON.stringify(flights));
+    else assert.equal(said, 'Patched /trip/bookings/s.json.', JSON.stringify(flights));
     const s = await read('s.json');
     assert.deepEqual([s.start, s.end, s.fields.flights], [AS1_START, AS1_END, leg], JSON.stringify(flights));
     agrees(s);
   }
   assert.deepEqual(rows(await read('s.json')), ['booking@2026-11-25 06:00 -', 'end@2026-11-25 08:00 -'], 'the Plan stays on the old day');
+  // Nothing to say where the patch gives both times itself, or the booking takes none from its legs.
+  assert.equal(await patch('s.json', { flights: next, start: AS1_START, end: AS1_END }), 'Patched /trip/bookings/s.json.');
+  assert.match(await patch('s.json', { flights: next, start: AS1_START }), moved, 'its end is the old one');
+  await store('s.json', { ...was, kind: 'other' });
+  assert.equal(await patch('s.json', { flights: next }), 'Patched /trip/bookings/s.json.');
   // A lone object onto a list of legs replaces every leg (a merge patch replaces a list), silently.
   await store('s.json', { ...was, fields: { flights: [AS1, next] } });
   assert.equal(await patch('s.json', { flights: { flight: 'AS 3' } }), 'Patched /trip/bookings/s.json.');
