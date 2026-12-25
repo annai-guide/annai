@@ -441,19 +441,19 @@ fki4un	ok	Notifications	通知	src/app/main.js:289
 1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 現在改以供應商來設定：一個供應商只需一個網址和一個金鑰，即可使用它提供的所有功能。你原本的端點（{0}）及其金鑰已移除，請在設定 → 模型中再新增一次。	src/app/main.js:293	{0} = list(moved.names, 'plain')
 whpd9d	ok	Open Models	前往模型設定	src/app/main.js:294	
 10renyj	ok	Plugins	外掛程式	src/app/main.js:305	
-1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:411	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:412	
-1n8cxuc	ok	Compare	比較	src/app/main.js:414	
-rzp4o3	ok	Keep mine	保留我的	src/app/main.js:415	
-1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:416	
-x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:472	
-1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:473	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:473	
-11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:474	
-gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:488	
-1vecqk6	draft	There's no room left	儲存空間不足	src/app/main.js:489	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:490	
-982hh6	ok	Try again	重試	src/app/main.js:491	
+1sp21de	ok	A new version of the {0} personality	性格「{0}」有新版本	src/app/main.js:412	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本裡有你自己的修改，所以已保留原樣。	src/app/main.js:413	
+1n8cxuc	ok	Compare	比較	src/app/main.js:415	
+rzp4o3	ok	Keep mine	保留我的	src/app/main.js:416	
+1j662as	ok	Let Shiori merge	讓 Shiori 合併	src/app/main.js:417	
+x0ig66	ok	Something went wrong	出了點問題	src/app/main.js:473	
+1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在執行，詳情見「記錄」。	src/app/main.js:474	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在執行，但沒能記下發生了什麼，所以「記錄」裡也沒有。如果反覆出現，請關閉 annai 再重新開啟。	src/app/main.js:474	
+11n1kcg	ok	Open Trace	開啟記錄	src/app/main.js:475	
+gt9ssw	ok	annai couldn't start	annai 無法啟動	src/app/main.js:489	
+1vecqk6	draft	There's no room left	儲存空間不足	src/app/main.js:490	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 儲存空間 as the glossary's Storage.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反覆出現，可能是瀏覽器阻止了儲存（例如在無痕視窗中）。	src/app/main.js:491	
+982hh6	ok	Try again	重試	src/app/main.js:492	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	這個網址的 @ 前面含有使用者名稱或密碼，請將它刪除。	src/core/address.js:68	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留過的地點和停留時間，以地名表示；沒有地名的地點以座標表示，只精確到約 100 公尺。絕不傳送 GPS 軌跡本身。	src/core/after/recap.js:66	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地點之間開車或步行的距離、紀念章和行程。	src/core/after/recap.js:67	
@@ -593,27 +593,27 @@ n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:492
 1bw0b6k	ok	This file is not encrypted.	這個檔案沒有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	這個檔案已損壞。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	密碼片語錯誤，或檔案已損壞。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	無法產生可以重新開啟的檔案：{0}	src/core/archive.js:67	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	儲存空間中找不到 {0} 的內容，因此無法匯出。	src/core/archive.js:68	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	匯出期間，本裝置上的內容發生了變化，因此沒有匯出任何內容。請重試。	src/core/archive.js:69	
-13a6l3r	ok	There is nothing to export.	沒有可匯出的內容。	src/core/archive.js:70	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整備份才能包含 API 金鑰。	src/core/archive.js:70	
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此檔案已加密。請輸入密碼片語來開啟。	src/core/archive.js:90	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此檔案是用較新版本的 annai 建立的。請先更新 annai，再重新開啟。	src/core/archive.js:480	
-q7ee2s	ok	This file is damaged: {0}	此檔案已損壞：{0}	src/core/archive.js:484	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此檔案包含不安全的檔案路徑（{0}），因此 annai 不會開啟它。	src/core/archive.js:487	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此檔案不是 annai 檔案，或者已損壞（{0}）。	src/core/archive.js:510	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 檔案，裡面沒有 annai-archive.json。	src/core/archive.js:512	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此檔案已損壞，無法讀取其中的清單。	src/core/archive.js:519	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺少 {0}。	src/core/archive.js:525	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此檔案已損壞，無法讀取其中的金鑰。	src/core/archive.js:541	
-1aqa7w5	ok	This file is damaged ({0}).	此檔案已損壞（{0}）。	src/core/archive.js:553	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此檔案已損壞，{0} 被改動過。	src/core/archive.js:558	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此檔案已損壞，無法讀取 {1} 的第 {0} 行。	src/core/archive.js:584	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此檔案已損壞，{1} 第 {0} 行：{2}	src/core/archive.js:588	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:708	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:810	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:811	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	無法產生可以重新開啟的檔案：{0}	src/core/archive.js:74	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	儲存空間中找不到 {0} 的內容，因此無法匯出。	src/core/archive.js:75	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	匯出期間，本裝置上的內容發生了變化，因此沒有匯出任何內容。請重試。	src/core/archive.js:76	
+13a6l3r	ok	There is nothing to export.	沒有可匯出的內容。	src/core/archive.js:77	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整備份才能包含 API 金鑰。	src/core/archive.js:77	
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此檔案已加密。請輸入密碼片語來開啟。	src/core/archive.js:97	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此檔案是用較新版本的 annai 建立的。請先更新 annai，再重新開啟。	src/core/archive.js:489	
+q7ee2s	ok	This file is damaged: {0}	此檔案已損壞：{0}	src/core/archive.js:493	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此檔案包含不安全的檔案路徑（{0}），因此 annai 不會開啟它。	src/core/archive.js:496	{0} = path
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此檔案不是 annai 檔案，或者已損壞（{0}）。	src/core/archive.js:520	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 檔案，裡面沒有 annai-archive.json。	src/core/archive.js:522	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此檔案已損壞，無法讀取其中的清單。	src/core/archive.js:529	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺少 {0}。	src/core/archive.js:535	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此檔案已損壞，無法讀取其中的金鑰。	src/core/archive.js:551	
+1aqa7w5	ok	This file is damaged ({0}).	此檔案已損壞（{0}）。	src/core/archive.js:563	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此檔案已損壞，{0} 被改動過。	src/core/archive.js:568	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此檔案已損壞，無法讀取 {1} 的第 {0} 行。	src/core/archive.js:594	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此檔案已損壞，{1} 第 {0} 行：{2}	src/core/archive.js:598	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:866	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:909	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:910	
 e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:46	{0} = name
@@ -625,14 +625,14 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請�
 bbv043	ok	This device is offline, so annai couldn't reach this place.	這台裝置已離線，無法連線到這個備份位置。	src/core/backup.js:53	
 1oqcoyx	ok	annai tries again once it's back online.	恢復連網後會自動重試。	src/core/backup.js:83	
 16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:184	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:392	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:409	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:420	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:428	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:429	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	測試通過。	src/core/backup.js:473	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:523	
-173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:524	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:401	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:418	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:429	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:437	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:438	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	測試通過。	src/core/backup.js:482	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:532	
+173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:533	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	語音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新對話	src/core/chats.js:134	
@@ -797,27 +797,28 @@ s8uown	ok	The speech couldn't be sent to it.	無法把語音傳給它。	src/cor
 1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	還沒有為「輔助」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:254	Note: the role by its screen name (補助 / 輔助).
 35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	還沒有為 Koe · 聊天設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:255	
 1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	還沒有為「主要」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:256	Note: the role by its screen name (メイン / 主要).
-g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	無法載入 annai 的外掛程式清單。請檢查網路連線，然後重試。	src/core/llm/official.js:48	
-2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	無法載入 annai 的外掛程式清單（HTTP {0}）。請稍後再試。	src/core/llm/official.js:50	{0} = res.status
-1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	無法下載外掛程式。請檢查網路連線，然後重試。	src/core/llm/official.js:170	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	無法下載外掛程式（{0}：HTTP {1}）。請稍後再試。	src/core/llm/official.js:173	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 與 annai 的目錄不符，所以沒有安裝該外掛程式。	src/core/llm/official.js:174	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已關閉，此操作不會將其開啟。	src/core/llm/official.js:278	{0} = name
-sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支援這種備份位置類型。請安裝提供此類型的外掛程式；如果已經安裝，請到設定 → 外掛程式查看。	src/core/llm/official.js:296	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
-1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支援這種端點類型。請安裝提供此類型的外掛程式；如果已經安裝，請到設定 → 外掛程式查看。	src/core/llm/official.js:298	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
-1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	該外掛程式沒有提供備份位置類型 {0}。	src/core/llm/official.js:311	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有提供端點類型 {0}。	src/core/llm/official.js:313	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	無法載入 annai 的外掛程式清單。請檢查網路連線，然後重試。	src/core/llm/official.js:51	
+2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	無法載入 annai 的外掛程式清單（HTTP {0}）。請稍後再試。	src/core/llm/official.js:53	{0} = res.status
+1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	無法下載外掛程式。請檢查網路連線，然後重試。	src/core/llm/official.js:173	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	無法下載外掛程式（{0}：HTTP {1}）。請稍後再試。	src/core/llm/official.js:176	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 與 annai 的目錄不符，所以沒有安裝該外掛程式。	src/core/llm/official.js:177	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已關閉，此操作不會將其開啟。	src/core/llm/official.js:281	{0} = name
+sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支援這種備份位置類型。請安裝提供此類型的外掛程式；如果已經安裝，請到設定 → 外掛程式查看。	src/core/llm/official.js:299	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
+1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支援這種端點類型。請安裝提供此類型的外掛程式；如果已經安裝，請到設定 → 外掛程式查看。	src/core/llm/official.js:301	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
+1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	該外掛程式沒有提供備份位置類型 {0}。	src/core/llm/official.js:314	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有提供端點類型 {0}。	src/core/llm/official.js:316	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手機上，localhost 指的是手機本身。另一台電腦上的伺服器需要 https 網址。瀏覽器會封鎖 https 頁面發出的一般 http 請求，所以 annai 存取區域網路內的伺服器時只使用 https。其中一種方法是使用 Tailscale Serve，並讓手機加入你的 tailnet：在伺服器所在的電腦上執行 {0}，然後在 annai 中填入 {1}。伺服器還必須允許來自 annai.guide 的 CORS 請求。Chrome 142 以上版本可能會要求你允許存取區域網路。	src/core/llm/provider-desc.js:123	{0} = serve(port); {1} = address
 to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有效的網址，請在前面加上 https://。	src/core/llm/provider-desc.js:167	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
 xx043p	ok	"{0}" is already added here.	「{0}」已經新增過了。	src/core/llm/providers.js:325	{0} = providerModelId
-1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:307	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:324	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:326	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:422	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:431	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:311	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:326	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:328	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:426	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:442	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/llm/service.js:461	
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:95	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周邊的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 與 {1} 之間的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; {1} = b
@@ -923,14 +924,13 @@ dhg5k6	ok	Starting failed: {0}	啟動失敗：{0}	src/core/registry.js:331	{0} =
 zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安裝的 {2} 來自其他來源，不是 annai 官方的。請在設定 → 外掛程式中移除它，然後再試一次。	src/core/requires.js:90	{0} = shown; {1} = r.id; {2} = r.id; Note: Remove → 移除, as annai's Remove buttons say.
 t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}（已安裝 {3}）。請等 annai 提供合適的版本後再試。	src/core/requires.js:93	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}。請等 annai 提供合適的版本後再試。	src/core/requires.js:95	{0} = shown; {1} = r.version; {2} = e.version
-ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:224	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:227	Note: Remove → 移除, as annai's Remove buttons say.
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:229	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:130	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系統日誌	src/core/scopes.js:131	
-ktdb8o	ok	Settings	設定	src/core/scopes.js:132	
-13w3r95	ok	This device	這台裝置	src/core/scopes.js:134	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:135	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
+stkvyf	ok	Me	我	src/core/scopes.js:135	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系統日誌	src/core/scopes.js:136	
+ktdb8o	ok	Settings	設定	src/core/scopes.js:137	
+13w3r95	ok	This device	這台裝置	src/core/scopes.js:139	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:140	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
 ulzb3n	ok	Midnight sun	極晝	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1294,11 +1294,11 @@ osg3je	ok	The last try failed: {0}	上次嘗試失敗：{0}	src/ui/format.js:417
 1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那裡的自動備份已暫停，以免兩台裝置互相覆蓋。	src/ui/format.js:432	
 hmr3pn	ok	The other backup stays in its history.	另一個備份仍會保留在歷史中。	src/ui/format.js:432	
 8091b1	ok	no limit	不限	src/ui/format.js:457	
-lpx0cl#other	ok	# trips and conversations	# 個旅行和對話	src/ui/import-state.js:47	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
-12lprg	ok	Imported {0} from {1}.	已從 {1} 匯入 {0}。	src/ui/import-state.js:48	{0} = what; {1} = place
-1hzaym7	ok	Imported {0}.	已匯入 {0}。	src/ui/import-state.js:48	{0} = what
-kotjbl	ok	Imported.	已匯入。	src/ui/import-state.js:48	
-oefcrt	ok	Imported from {0}.	已從 {0} 匯入。	src/ui/import-state.js:48	{0} = place
+lpx0cl#other	ok	# trips and conversations	# 個旅行和對話	src/ui/import-state.js:48	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
+12lprg	ok	Imported {0} from {1}.	已從 {1} 匯入 {0}。	src/ui/import-state.js:49	{0} = what; {1} = place
+1hzaym7	ok	Imported {0}.	已匯入 {0}。	src/ui/import-state.js:49	{0} = what
+kotjbl	ok	Imported.	已匯入。	src/ui/import-state.js:49	
+oefcrt	ok	Imported from {0}.	已從 {0} 匯入。	src/ui/import-state.js:49	{0} = place
 12gy0yc	ok	Open annai from your Home Screen.	從主畫面開啟 annai。	src/ui/install.js:17	
 82ba67	ok	Tap the Share button in Safari.	點一下 Safari 中的「分享」按鈕。	src/ui/install.js:17	Note: Apple's zh-TW guide says 點一下 for tap, and 分享 for the Share button.
 ejxnor	ok	Choose "Add to Home Screen".	選擇「加入主畫面」。	src/ui/install.js:17	
@@ -1657,7 +1657,7 @@ tp830y	ok	After changes, at most every 6 hours	有變更後，最多每 6 小時
 uhtk71	ok	No limit	不限	src/ui/screens/backups.js:200	
 b69cje	ok	Looking…	正在尋找…	src/ui/screens/backups.js:212	
 fdmwqv	ok	There are no backups here yet.	這裡還沒有備份。	src/ui/screens/backups.js:215	
-hcu7jn	ok	encrypted	已加密	src/ui/screens/backups.js:218	
+1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:218	Note: beside a backup in a place's list, whose file name says it is a plain one.
 17hpvne	ok	Show the backups here	查看這裡的備份	src/ui/screens/backups.js:225	
 lqkwe8	ok	How to set it up	如何設定	src/ui/screens/backups.js:228	
 14gwhko	ok	Where	位置	src/ui/screens/backups.js:232	
@@ -1790,46 +1790,53 @@ vpnx22	ok	annai couldn't download that file. The site may not allow other web ap
 1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得備份期間，伺服器上的這個備份有了變動。請從備份清單中重新開啟。	src/ui/screens/import.js:151	
 t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:163	{0} = source.name
 17ezgqd	ok	Unlock	解鎖	src/ui/screens/import.js:166	
-1llep7y	ok	My own backup: Shiori carries on, and reminders come back	我自己的備份：Shiori 接著聊，提醒也恢復	src/ui/screens/import.js:179	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-bqwneo#other	ok	# conversations	# 個對話	src/ui/screens/import.js:187	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	新增為新對話	src/ui/screens/import.js:190	
-voh4dn	ok	You already have some of them	其中有一些已經存在	src/ui/screens/import.js:190	
-w63stp	ok	Replace mine (yours move to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:190	
-1nbel3a#other	ok	# reminders	# 則提醒	src/ui/screens/import.js:195	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	含歷史	src/ui/screens/import.js:195	
-1z02pm0	ok	You already have "{0}"	「{0}」已存在	src/ui/screens/import.js:197	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:197	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:197	Note: "yours" is the trip already here: it is archived, not lost.
-1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:207	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此檔案中的內容替換我的個人資料和記憶	src/ui/screens/import.js:212	Note: profile → 個人資料, as elsewhere.
-rfnd00	ok	Replace my settings	替換我的設定	src/ui/screens/import.js:213	
-1ai6503	ok	Replace my plugins	替換我的外掛程式	src/ui/screens/import.js:214	
-z9765v	ok	Restore API keys (keys already on this device are kept)	還原 API 金鑰（此裝置上已有的金鑰會保留）	src/ui/screens/import.js:215	
-tlkozp	ok	Reading…	正在讀取…	src/ui/screens/import.js:224	
-jbong3	ok	Reading {0} of {1}…	正在讀取（{0}/{1}）…	src/ui/screens/import.js:237	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	正在安裝供應商所需的外掛程式…	src/ui/screens/import.js:252	
-3wbwnq	ok	Open it	開啟	src/ui/screens/import.js:263	
-1xgy3zf#other	ok	# older copies moved to Archived.	已將 # 個較早的副本移到「已封存」。	src/ui/screens/import.js:264	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	匯入的外掛程式預設為關閉。請在「外掛程式」中開啟你信任的外掛程式。	src/ui/screens/import.js:267	
-3qem9k	ok	annai's next backup to that place builds on this one.	下次備份到那裡時會以此為基礎。	src/ui/screens/import.js:269	
-o7fto4	ok	Import	匯入	src/ui/screens/import.js:277	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}從 annai {1} 匯出的完整備份。	src/ui/screens/import.js:280	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出的完整備份，已加密。	src/ui/screens/import.js:280	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出，已加密。	src/ui/screens/import.js:281	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}從 annai {1} 匯出。	src/ui/screens/import.js:281	{0} = ago; {1} = app
-7itrym	ok	There are no trips or conversations in this file.	此檔案中沒有旅行或對話。	src/ui/screens/import.js:284	
-1y35b48	ok	Restarting…	正在重新啟動…	src/ui/screens/import.js:300	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重新啟動 annai 後即可使用匯入的設定和外掛程式。	src/ui/screens/import.js:305	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安裝供應商所需的外掛程式：{0}。	src/ui/screens/import.js:315	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:324	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:325	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	新增到「{0}」	src/ui/screens/import.js:373	{0} = trip.title
-f30m7u#other	ok	and # more photos	還有 # 張照片	src/ui/screens/import.js:390	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在新增（{0}/{1}）…	src/ui/screens/import.js:403	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已新增 {0}，行事曆中的 # 個項目已加入行程	src/ui/screens/import.js:414	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 個檔案", "3 個檔案", "2 張照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能新增 {0}	src/ui/screens/import.js:433	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只新增你自己剛剛分享的內容。	src/ui/screens/import.js:453	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	這裡還有 {0}，是 annai 的備份或匯出檔案。它不會和其他內容一起新增，請單獨開啟。	src/ui/screens/import.js:457	{0} = a.file.name
+1llep7y	ok	My own backup: Shiori carries on, and reminders come back	我自己的備份：Shiori 接著聊，提醒也恢復	src/ui/screens/import.js:181	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+bqwneo#other	ok	# conversations	# 個對話	src/ui/screens/import.js:189	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	新增為新對話	src/ui/screens/import.js:192	
+voh4dn	ok	You already have some of them	其中有一些已經存在	src/ui/screens/import.js:192	
+w63stp	ok	Replace mine (yours move to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:192	
+1nbel3a#other	ok	# reminders	# 則提醒	src/ui/screens/import.js:197	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	含歷史	src/ui/screens/import.js:197	
+1z02pm0	ok	You already have "{0}"	「{0}」已存在	src/ui/screens/import.js:199	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:199	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:199	Note: "yours" is the trip already here: it is archived, not lost.
+1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:209	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此檔案中的內容替換我的個人資料、記憶和給 Shiori 的指示	src/ui/screens/import.js:214	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此檔案中的內容替換我的個人資料和記憶	src/ui/screens/import.js:215	Note: profile → 個人資料, as elsewhere.
+rfnd00	ok	Replace my settings	替換我的設定	src/ui/screens/import.js:216	
+1ai6503	ok	Replace my plugins	替換我的外掛程式	src/ui/screens/import.js:217	
+z9765v	ok	Restore API keys (keys already on this device are kept)	還原 API 金鑰（此裝置上已有的金鑰會保留）	src/ui/screens/import.js:218	
+tlkozp	ok	Reading…	正在讀取…	src/ui/screens/import.js:227	
+jbong3	ok	Reading {0} of {1}…	正在讀取（{0}/{1}）…	src/ui/screens/import.js:240	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+1j826dg	ok	Installing plugins…	正在安裝外掛程式…	src/ui/screens/import.js:255	
+3wbwnq	ok	Open it	開啟	src/ui/screens/import.js:269	
+1xgy3zf#other	ok	# older copies moved to Archived.	已將 # 個較早的副本移到「已封存」。	src/ui/screens/import.js:270	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	匯入的外掛程式預設為關閉。請在「外掛程式」中開啟你信任的外掛程式。	src/ui/screens/import.js:273	
+3qem9k	ok	annai's next backup to that place builds on this one.	下次備份到那裡時會以此為基礎。	src/ui/screens/import.js:277	
+o7fto4	ok	Import	匯入	src/ui/screens/import.js:285	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}從 annai {1} 匯出的完整備份。	src/ui/screens/import.js:288	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出的完整備份，已加密。	src/ui/screens/import.js:288	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出，已加密。	src/ui/screens/import.js:289	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}從 annai {1} 匯出。	src/ui/screens/import.js:289	{0} = ago; {1} = app
+1gmpkr2	ok	This backup isn't encrypted, though yours there are. Import it only if you know who made it.	此備份未加密，而你在同一位置的備份都是加密的。請只在知道由誰製作時匯入。	src/ui/screens/import.js:292	Note: "there" is the backup place it was opened from.
+7itrym	ok	There are no trips or conversations in this file.	此檔案中沒有旅行或對話。	src/ui/screens/import.js:293	
+1y35b48	ok	Restarting…	正在重新啟動…	src/ui/screens/import.js:310	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重新啟動 annai 後即可使用匯入的設定和外掛程式。	src/ui/screens/import.js:315	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安裝供應商所需的外掛程式：{0}。	src/ui/screens/import.js:325	{0} = list(g.installed, 'plain')
+feaq9y	ok	Installed from annai's catalog, as in this file: {0}.	已依此檔案從 annai 的目錄安裝：{0}。	src/ui/screens/import.js:326	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
+1ok7v11	ok	What is missing comes by itself once annai has a connection.	缺少的外掛程式會在恢復連網後自動安裝。	src/ui/screens/import.js:327	Note: plugins that couldn't be had at a restore.
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:335	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:336	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+1btsndx	ok	The models in these settings run at {0}.	這些設定中的模型連線到 {0}。	src/ui/screens/import.js:340	{0} = list(at); Note: {0} is one or more web addresses.
+10et1ll#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right.	{0} 的金鑰是為其他網址填寫的，與此檔案中的網址不同，因此未保留。如果現在的網址正確，請重新輸入。	src/ui/screens/import.js:345	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right." (other)
+1x9sk8f#other	ok	Your keys for {0} didn't come with this file. Type them again.	{0} 的金鑰沒有隨此檔案還原。請重新輸入。	src/ui/screens/import.js:347	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} didn't come with this file. Type it again." (one), "Your keys for {0} didn't come with this file. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
+ci7mt7	ok	Add to {0}	新增到「{0}」	src/ui/screens/import.js:396	{0} = trip.title
+f30m7u#other	ok	and # more photos	還有 # 張照片	src/ui/screens/import.js:413	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在新增（{0}/{1}）…	src/ui/screens/import.js:426	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已新增 {0}，行事曆中的 # 個項目已加入行程	src/ui/screens/import.js:437	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 個檔案", "3 個檔案", "2 張照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能新增 {0}	src/ui/screens/import.js:456	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只新增你自己剛剛分享的內容。	src/ui/screens/import.js:476	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	這裡還有 {0}，是 annai 的備份或匯出檔案。它不會和其他內容一起新增，請單獨開啟。	src/ui/screens/import.js:480	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	這不在行程中	src/ui/screens/item.js:35	Note: Taiwan wording; Plan is 行程.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: Taiwan wording; Plan is 行程.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: Taiwan wording; {0} is the day.
@@ -2163,10 +2170,10 @@ e1enek#other	ok	Removing it removes {0}, with their keys and models.	移除它�
 fj8j97	ok	Needed by {0}.	{0} 需要它。	src/ui/screens/plugins.js:68	{0} = list(needs)
 dbgp9n	ok	Model provider	模型供應商	src/ui/screens/plugins.js:79	
 v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:79	
-miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:98	
-97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:102	{0} = update.available
-jgr98x	ok	{0} didn't start	{0} 沒有啟動	src/ui/screens/plugins.js:119	{0} = r.name
-s74tk7	ok	Turn on	開啟	src/ui/screens/plugins.js:123	
+miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:100	
+97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:104	{0} = update.available
+jgr98x	ok	{0} didn't start	{0} 沒有啟動	src/ui/screens/plugins.js:124	{0} = r.name
+s74tk7	ok	Turn on	開啟	src/ui/screens/plugins.js:128	
 ura2r7	ok	{0} a minute of speech	每分鐘語音 {0}	src/ui/screens/provider.js:31	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	每百萬字元 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMillionChars)
 1xducp7	ok	{0} in, {1} out	輸入 {0}，輸出 {1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
