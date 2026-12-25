@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '7a07be5efece';
+const BUILD = 'd98df1340624';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -123,6 +123,7 @@ const SHELL = [
   '/src/core/imports.js',
   '/src/core/inflate.js',
   '/src/core/intl.js',
+  '/src/core/key-addresses.js',
   '/src/core/koe/context.js',
   '/src/core/koe/instructions.js',
   '/src/core/koe/live.js',
@@ -170,6 +171,7 @@ const SHELL = [
   '/src/core/scopes.js',
   '/src/core/chats.js',
   '/src/core/settings.js',
+  '/src/core/share-link.js',
   '/src/core/shown.js',
   '/src/core/signals.js',
   '/src/core/skills.js',
@@ -302,6 +304,7 @@ const SHELL = [
   '/src/ui/screens/voice.js',
   '/src/ui/screens/welcome.js',
   '/src/ui/search-panel.js',
+  '/src/ui/share-link.js',
   '/src/ui/shell.js',
   '/src/ui/slots.js',
   '/src/ui/stamps.js',
@@ -375,7 +378,7 @@ async function hashOf(res) {
 }
 
 /**
- * The shell files the shell caches hold under this build's hash, as their records say, and the catalogs (words) they hold unchanged
+ * The shell files the shell caches hold under this build's hash, as their records and their bytes say, and the catalogs (words) they hold unchanged
  * (res: null when the cache is this build's own). The newest cache first; older ones fill what it lacks, as after an install a full
  * phone cut short. One that can't be read is passed over: its files are fetched. Never a page: its headers carry the site's policy
  * (CSP, Permissions-Policy), and a release may change that alone.
@@ -393,9 +396,10 @@ async function unchanged(want, words) {
       for (const path of SHELL.filter((p) => !PAGE.test(p) && !copies.has(p))) {
         const hash = want[path];
         const kept = hash && had[path] === hash ? await old.match(path) : null;
-        if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
+        // Its own bytes say it is this build's file: the record says only what was put there then.
+        if (kept && (await hashOf(kept.clone())) === hash) copies.set(path, { res: name === CACHE ? null : kept, hash });
       }
-      // A catalog by its own bytes' hash: cache-words may have put other words there since.
+      // A catalog too: cache-words may have put other words there since.
       for (const path of words.filter((p) => !copies.has(p))) {
         const hash = want[path];
         const kept = await old.match(path);

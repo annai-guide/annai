@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { SYS_SETTINGS } from '../../src/core/scopes.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { addProvider } from '../../src/core/llm/providers.js';
-import { hostKit } from './package-kit.js';
+import { hostKit, files } from './package-kit.js';
 import { ROUTER_SRC } from './provider-kit.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { dead, watch, turns } from './dead-kit.js';
@@ -45,7 +45,7 @@ test('a restore that brought providers installs, in one step, the plugins they a
   assert.deepEqual(got.installed.slice().sort(), Object.values(await b.host.installed()).map((s) => s.name).sort());
   assert.deepEqual(llm.providers().map((p) => p.plugin).sort(), ['provider-gemini', 'provider-openrouter']);
   // Again, nothing more to do.
-  assert.deepEqual(await llm.restorePlugins(), { installed: [], failed: [] });
+  assert.deepEqual(await llm.restorePlugins(), { installed: [], listed: [], failed: [], later: false });
 });
 
 test("a restored provider whose plugin isn't annai's own is named, with what to do, and the rest still come", async () => {
@@ -133,20 +133,21 @@ test('a plugin the restore installed that then provides no provider is removed a
   assert.ok(before.size === 0 && now.includes('provider-openrouter'));
 });
 
-// Review R3: with "Replace my plugins" ticked, the import itself switched every plugin off, and says so.
-test("plugins the import brought switched off are left as they came, with no line saying the user turned them off", async () => {
+// Review R3: with "Replace my plugins" ticked, the import itself switches a third party's plugins off, and says so. annai's own never come from it.
+test("a third party's plugin the import brought switched off is left as it came, with no line saying the user turned it off; annai's own that they turned off here is named", async () => {
   const { a, b, llm } = await restored();
-  const llmB = llm;
-  for (const id of Object.keys(await a.host.installed())) {
-    const files = new Map();
-    for (const f of await a.ws.list('sys:plugins', `/${id}/`)) files.set(f.path.slice(id.length + 2), /** @type {any} */ (await a.ws.read('sys:plugins', f.path)).bytes);
-    await b.host.install(files, { source: 'official' });
-    await b.host.setEnabled(id, false);
-  }
-  const got = await llmB.restorePlugins({ imported: true });
-  assert.deepEqual(got, { installed: [], failed: [] });
-  assert.ok(Object.values(await b.host.installed()).every((x) => x.enabled === false), 'none switched on');
-  // Not from this import, a plugin the user turned off is named, as before.
-  const mine = await llmB.restorePlugins();
-  assert.match(mine.failed.join(' '), /which is turned off/);
+  await addProvider({ ws: b.ws, store: b.store }, structuredClone(ROUTER_SRC), { key: 'sk-r', roles: null });
+  await b.host.install(files({ 'annai-plugin.json': JSON.stringify({ id: ROUTER_SRC.plugin, name: ROUTER_SRC.name, version: ROUTER_SRC.version, api: 1, provider: ROUTER_SRC.provider }) }), { source: 'file' });
+  await b.host.setEnabled(ROUTER_SRC.plugin, false);
+  const own = new Map();
+  for (const f of await a.ws.list('sys:plugins', '/provider-gemini/')) own.set(f.path.slice('/provider-gemini/'.length), /** @type {any} */ (await a.ws.read('sys:plugins', f.path)).bytes);
+  await b.host.install(own, { source: 'official' });
+  await b.host.setEnabled('provider-gemini', false);
+  const got = await llm.restorePlugins({ imported: true });
+  assert.equal(got.failed.length, 1, got.failed.join(' '));
+  assert.match(got.failed[0], /^Google Gemini: .*which is turned off/);
+  const now = await b.host.installed();
+  assert.deepEqual([now[ROUTER_SRC.plugin].enabled, now['provider-gemini'].enabled], [false, false], 'neither switched on');
+  // Not from this import, a third party's that the user turned off is named, as before.
+  assert.match((await llm.restorePlugins()).failed.join(' '), /Router: It is turned off/);
 });

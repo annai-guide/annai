@@ -118,7 +118,7 @@ function backUpFromCard(ctx, id, o) {
  * @param {Ctx} ctx @param {Target} target @param {RemoteBackup} remote @param {(status: string, progress?: boolean) => void} say @param {{ signal?: AbortSignal }} [o]
  */
 export async function restoreFrom(ctx, target, remote, say, { signal } = {}) {
-  const from = { target: target.id, remote };
+  const from = { target: target.id, remote, encrypts: Boolean(target.encrypt) };
   const type = ctx.backups.typeOf?.(target.type);
   if (type?.stores === 'tree' && typeof type.peek === 'function') {
     try {

@@ -241,6 +241,7 @@ async function* read(res, sse, ProviderError, errorFromResponse, keep, chained) 
     } catch {
       continue;
     }
+    if (!e || typeof e !== 'object') continue; // no event: a server's null
     const type = e.type ?? event;
     // Whichever event first carries the response names it (created, normally; a proxy may drop that one).
     yield* name(e.response);

@@ -1,4 +1,5 @@
-import { SYS } from '../scopes.js';
+import { SYS, SYS_PLUGINS, COMING } from '../scopes.js';
+import { forget } from '../forget.js';
 import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe, keepConnections } from './config.js';
 import { learnSecrets } from './connection.js';
 import { ROLE_KINDS, OLD_KOE } from './provider-desc.js';
@@ -9,7 +10,7 @@ import { endpointTypes, ProviderError, typeError, sameOrigin, noRedirect, explai
 import { ensureType } from './official.js';
 import { addProvider as addProviderRecords, syncProviders, useSuggestion, addListedModel, addModelById } from './providers.js';
 import { addFromCatalog, prune, pruneable } from '../requires.js';
-import { officialPlugins, makesProvider, pluginName } from './official.js';
+import { officialPlugins, makesProvider, pluginName, officialName, download } from './official.js';
 import { PluginError, NOT_OWN, TURN_ON, isPluginBug, notOwnShown, turnOnShown, restartNeeded } from '../registry.js';
 import { t } from '../l10n.js';
 import { sentences, list, asSentence } from '../intl.js';
@@ -282,6 +283,7 @@ export function createLlm({
       /** @type {any} */ (syncing)?.unref?.();
     });
   });
+  /* en */ ready.then(() => service.finishRestore()).catch((e) => console.warn("a restore's plugins couldn't be brought", e));
   const service = {
     bench,
     ready,
@@ -405,10 +407,13 @@ export function createLlm({
     /**
      * After a restore brought providers back with the settings: the plugins they use, as spec §12.3 says. A record may name any
      * plugin (an archive can be crafted), so only a model provider's is installed, checked before any download, and one this
-     * installed that then brings no provider goes again, with what only it required. imported: the same import brought the
-     * plugins, all switched off: those stay as they came, with no line.
-     * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], failed: string[] }>}
-     *   installed: the plugins' names; failed: a line for each reason, naming its providers, each ended as a sentence (the last may be a card's last)
+     * installed that then brings no provider goes again, with what only it required. Then annai's own the file listed (COMING), on or
+     * off as it says: a provider's plugin listed there comes by the list, not by the provider. What couldn't be had stays to come, until it is
+     * here or annai's catalog hasn't it: finishRestore. imported: the same import brought a third party's plugins, switched off: those
+     * stay as they came, with no line.
+     * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>}
+     *   installed: the names of the plugins that came for the providers; listed: of those the file listed besides; failed: a line for each reason, naming
+     *   what it holds back, each ended as a sentence (the last may be a card's last); later: the connection failed, so annai tries again by itself once there is one
      */
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
@@ -428,25 +433,65 @@ export function createLlm({
       };
       /** @type {Map<string, string[]>} each reason, and the providers it holds back */
       const failed = new Map();
+      let again = false;
+      const fail = (/** @type {any} */ e, /** @type {string} */ name) => {
+        // The screens' words where the error has them: these lines are for the import screen alone.
+        const why = typeof e?.shown === 'string' ? e.shown : thrownWords(e).replace(/^[\w.-]+: /, '');
+        failed.set(why, [...(failed.get(why) ?? []), name]);
+        again ||= e?.again === true;
+      };
+      /** @type {Record<string, { name?: string, on?: boolean }> | null} */
+      const named = await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null) ?? null;
       for (const rec of Object.values((await readConfig(ws)).providers)) {
+        if (named?.[rec.plugin]) continue;
         const p = providerOf(rec);
-        if (imported && had[rec.plugin]?.enabled === false) continue;
+        if (imported && had[rec.plugin]?.enabled === false && had[rec.plugin].source !== 'official') continue;
         try {
           /* en */
           if (!(await isProvider(rec.plugin))) throw new PluginError(rec.plugin, "the plugin it names doesn't provide models, so it wasn't installed.", { shown: t`The plugin it names doesn't provide models, so it wasn't installed.` });
           await service.installProvider(rec.plugin);
           for (const a of Object.values(p.abilities)) if (a.on) await ensure(a.type);
         } catch (e) {
-          // The screens' words where the error has them: these lines are for the import screen alone.
-          const shown = /** @type {any} */ (e)?.shown;
-          const why = typeof shown === 'string' ? shown : thrownWords(e).replace(/^[\w.-]+: /, '');
-          failed.set(why, [...(failed.get(why) ?? []), p.name]);
+          fail(e, p.name);
         }
         if (!had[rec.plugin] && (await plugins.installed())[rec.plugin] && !providers().some((x) => x.plugin === rec.plugin)) await drop(rec.plugin, 'system').catch(() => {});
       }
+      const left = { ...named };
+      /** @type {Set<string>} */
+      const listed = new Set();
+      for (const [id, { name, on }] of Object.entries(left)) {
+        try {
+          if (!(await plugins.installed())[id]) {
+            if (!Array.isArray(catalog)) throw catalog;
+            const entry = catalog.find((x) => x.id === id);
+            if (!entry) {
+              delete left[id];
+              /* en */
+              throw new PluginError(id, "isn't in annai's catalog.", { shown: t`It isn't in annai's catalog.` });
+            }
+            if (on) await addFromCatalog(plugins, id, { fetch: get, base, catalog });
+            else {
+              await plugins.install(await download(entry, { fetch: get, base }), { source: 'official' });
+              await plugins.setEnabled(id, false);
+            }
+            listed.add(id);
+          }
+          delete left[id];
+        } catch (e) {
+          fail(e, officialName(id, String(name ?? id)));
+        }
+      }
+      if (named && (again || Object.keys(left).length)) await ws.write(SYS_PLUGINS, COMING, left, { author: 'system' });
+      else if (named) await forget(store, SYS_PLUGINS, { files: (p) => p === COMING, history: (p) => p === COMING });
       const now = await plugins.installed();
-      return { installed: Object.keys(now).filter((id) => !had[id]).map((id) => String(now[id].name ?? id)), failed: [...failed].map(([why, names]) => asSentence(t`${list(names, 'plain')}: ${why}`)) };
+      const names = (/** @type {(id: string) => boolean} */ which) => Object.keys(now).filter((id) => !had[id] && which(id)).map((id) => String(now[id].name ?? id));
+      return { installed: names((id) => !listed.has(id)), listed: names((id) => listed.has(id)), failed: [...failed].map(([why, names]) => asSentence(t`${list(names, 'plain')}: ${why}`)), later: Boolean(named && again) };
     }),
+    /** Finishes a restore whose plugins couldn't all be had (offline, or annai closed meanwhile): at a start and on coming online. Nothing to do costs one read. */
+    async finishRestore() {
+      await ready;
+      if (await store.tx(['files'], 'readonly', (t) => t.getFile(SYS_PLUGINS, COMING))) await service.restorePlugins();
+    },
     /**
      * The featured start's plugin, installed in the background while no provider exists (spec §9.8); not a
      * tap, so one switched off stays off. @param {string} plugin @returns {Promise<import('./providers.js').ProviderSource | null>} null: a provider exists
@@ -489,6 +534,15 @@ export function createLlm({
     async removeProviderPlugin(plugin) {
       for (const p of Object.values((await readConfig(ws)).providers)) if (p.plugin === plugin) await service.removeProvider(p.id);
       await drop(plugin);
+    },
+    /**
+     * Install fresh over a provider plugin: what its providers keep at the provider is deleted first, while their keys are here, as at Remove;
+     * work is the install, whose one write takes their records (PluginHost.install's fresh).
+     * @template T @param {string} plugin @param {() => Promise<T>} work @returns {Promise<T>}
+     */
+    async startingFresh(plugin, work) {
+      const made = Object.values((await readConfig(ws)).providers).filter((p) => p.plugin === plugin);
+      return made.reduce((next, p) => () => releasing(p.id, next, true), work)();
     },
     /**
      * Switches an ability on or off, saved at once. Turning one on installs its official protocol

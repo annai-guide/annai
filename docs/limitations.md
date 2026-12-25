@@ -2630,8 +2630,20 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
 
+### With no connection, a restore says annai tries again for a third party's provider too
+- **Kind:** deferred.
+- **What the traveller sees:** they restore their settings with no connection, and a model provider of theirs comes from a third party's plugin that isn't on the phone. It is named in the same line as annai's own plugins still to come, which ends "annai tries again by itself once it has a connection." For annai's own that is so. The third party's one isn't installed by that try: it is installed again from where it came from, and Try again says so once there is a connection.
+- **Why:** telling them apart takes annai's catalog, which can't be read with no connection.
+- **Revisit when:** the next version: with annai's own plugin ids known on the device, a plugin that isn't one of them is named, with no connection too, as one to install again from where it came from.
+
 ### Say it while Shiori is talking in Koe · Live says two voices at once
 - **Kind:** deferred.
 - **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends. And when Say it is the first tap after annai starts and a Koe · Live session is already open (a reminder opened it), a reminder that wakes her or a line they type while the piece is said stops it mid-sentence, its card already gone.
 - **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
 - **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.
+
+### A line typed and not yet sent goes when annai restarts
+- **Kind:** deferred.
+- **What the traveller sees:** they type a line and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
+- **Why:** the type box keeps its words in memory only, and on Plugins it is out of sight.
+- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start.

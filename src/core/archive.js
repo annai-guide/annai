@@ -1,11 +1,11 @@
 import { ZipWriter, ZipReader } from './zip.js';
-import { encrypt, decrypt, isEncrypted } from './archive-crypto.js';
+import { encrypt, decrypt, isEncrypted, fromText } from './archive-crypto.js';
 import { sha256Hex } from './hash.js';
 import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, talks } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, talks } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -14,6 +14,12 @@ import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
 import { AHEAD_DIR } from './voice/ahead.js';
+import { keyAddresses, keyOwner, noteAddresses, originsIn } from './key-addresses.js';
+import { OFFICIAL_IDS } from './official-names.js';
+import { forgetWith } from './forget.js';
+import { providerOf } from './llm/config.js';
+import { descOrigins } from './llm/provider-desc.js';
+import { fileRows, readTripFiles } from './trip-files.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -30,8 +36,11 @@ import { AHEAD_DIR } from './voice/ahead.js';
  * @typedef {{ format: number, app: string, kind: 'trip'|'everything', created: number, include: Include,
  *   encrypted: boolean, scopes: ManifestScope[], files: ManifestFile[],
  *   blobs: { name: string, hash: string, type: string, size: number }[],
- *   extras: { name: string, hash: string }[], secrets?: string }} Manifest
- * @typedef {{ manifest: Manifest, zip: ZipReader, events: Map<string, EventRecord[]> }} OpenedArchive
+ *   extras: { name: string, hash: string }[], secrets?: string, keys?: string[] }} Manifest
+ *   secrets: the entry the API keys are in; keys: of everything, whose keys the device had, by their ids alone (none before 2026-12-25), so an import
+ *   can say which to type again
+ * @typedef {{ manifest: Manifest, encrypted: boolean, zip: ZipReader, events: Map<string, EventRecord[]> }} OpenedArchive
+ *   encrypted: the file was, and its passphrase opened it (peekArchive), never what its manifest says of itself;
  *   zip: the archive's entries, read on demand; events: each scope's history log, parsed and checked, by entry name
  *   (empty after peekArchive: importArchive reads the logs it needs)
  */
@@ -43,6 +52,7 @@ export const MANIFEST_NAME = 'annai-archive.json';
 export const PRESETS = Object.freeze({
   backup: Object.freeze({ history: true, memory: true, photos: true }),
   share: Object.freeze({ history: false, memory: false, photos: true }),
+  link: Object.freeze({ history: false, memory: false, photos: false }),
 });
 
 /**
@@ -128,6 +138,7 @@ const MANIFEST_SCHEMA = {
     include: { type: 'object', properties: { history: { type: 'boolean' }, memory: { type: 'boolean' }, photos: { type: 'boolean' } } },
     encrypted: { type: 'boolean' },
     secrets: TEXT,
+    keys: { type: 'array', items: TEXT },
     scopes: {
       type: 'array',
       items: {
@@ -171,10 +182,11 @@ const EVENT_SCHEMA = {
  * Builds an archive of one trip or of everything (spec §12.1–12.2).
  * @param {Store} store
  * @param {{ kind: 'trip'|'everything', scopes?: string[], include: Include, secrets?: boolean,
- *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string } }} opts
- *   share: this is a Share (§12.2): no reminders, travel party or voice recordings go (older versions in History, when asked for, hold the
- *   first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
- *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone.
+ *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string, link?: boolean } }} opts
+ *   share: this is a Share (§12.2): no offline pack, reminders, travel party or voice recordings go (older versions in History, when asked for, hold
+ *   the middle two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
+ *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
+ *   where Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed;
  *   seqs: scope id → the last history entry the archive holds (empty without history)
@@ -204,8 +216,9 @@ async function buildArchive(store, opts) {
     : s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history))).map(async (scope) => ({
     scope,
     // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
-    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
-    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)),
+    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter. A Share leaves out the whole offline pack (§11.5),
+    // which the friend's annai makes again in their language: sent, it would be downloaded again by itself, and in a link it takes a third of the room.
+    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share ? '/offline/' : AHEAD_DIR)),
     last: include.history ? await t.lastSeq(scope.id) : 0,
   }))));
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });
@@ -225,7 +238,8 @@ async function buildArchive(store, opts) {
     const dir = dirFor(scope.id);
     // Entries appended since have later numbers. No record: the trip was removed since, and its log with it.
     const events = last ? await store.tx(['scopes', 'events'], 'readonly', async (t) => (await t.getScope(scope.id))
-      && (await t.listEvents(scope.id, { before: last + 1 })).map((e) => withoutPhotoMeta(e, include))) : [];
+      // The pack's log entries name its content, which History would otherwise bring back (the Share above).
+      && (await t.listEvents(scope.id, { before: last + 1 })).filter((e) => !(opts.share && String(e.data?.path).startsWith('/offline/'))).map((e) => withoutPhotoMeta(e, include))) : [];
     if (!events) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
     const { backup: _, start: _s, end: _e, talked: _t, ...record } = scope;
@@ -236,6 +250,8 @@ async function buildArchive(store, opts) {
     }
     /** @type {ManifestScope} */
     const ms = { dir, record };
+    // The images Files lists, which a link keeps: asked only for a link, as it reads the trip's bookings and plan.
+    const listed = new Set(opts.share?.link ? fileRows(await readTripFiles(new Workspace(store), store, scope.id)).map((r) => r.path) : []);
     for (const f of files) {
       if (!include.memory && KEEPS.includes(f.path) && scope.kind !== 'sys') continue;
       // Reminders are set for the one who shares: a Backup keeps them, a Share never has them.
@@ -249,7 +265,7 @@ async function buildArchive(store, opts) {
       const hash = bytes === stored ? f.hash : await sha256Hex(bytes);
       // An image is known by its bytes, not by the type it was saved under.
       const sniffed = sniffImageType(bytes);
-      if (!include.photos && f.path.startsWith('/files/') && (sniffed !== null || f.type.startsWith('image/'))) continue;
+      if (!include.photos && f.path.startsWith('/files/') && !listed.has(f.path) && (sniffed !== null || f.type.startsWith('image/'))) continue;
       /** @type {{ bytes: Uint8Array, type: string, hash: string, meta?: PhotoMeta }} */
       let out = { bytes, type: f.type, hash, meta: f.meta };
       const image = opts.share ? photoTypeOf(sniffed, f.type) : null;
@@ -302,11 +318,12 @@ async function buildArchive(store, opts) {
     manifest.blobs.push({ name, hash, type: rec.type, size: rec.size });
   }
 
+  // This device's own sign-ins and tokens stay on it (spec §12.4, §11.6): their screens promise so.
+  if (opts.kind === 'everything') manifest.keys = (await store.tx(['secrets'], 'readonly', (t) => t.listSecretIds())).filter((id) => !isDeviceSecret(id));
   if (opts.secrets) {
     const secrets = await store.tx(['secrets'], 'readonly', async (t) => {
       const out = [];
-      // This device's own sign-ins and tokens stay on it (spec §12.4, §11.6): their screens promise so.
-      for (const id of await t.listSecretIds()) if (!isDeviceSecret(id)) out.push({ id, value: await t.getSecret(id) });
+      for (const id of manifest.keys ?? []) out.push({ id, value: await t.getSecret(id) });
       return out;
     });
     const name = 'system/secrets.json';
@@ -508,8 +525,9 @@ export function checkManifest(manifest) {
  * @returns {Promise<OpenedArchive>}
  */
 export async function peekArchive(file, passphrase, { sealed = false } = {}) {
-  let blob = file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]);
-  if (isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()))) {
+  let blob = await fromText(file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]));
+  const encrypted = isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
+  if (encrypted) {
     if (!passphrase) throw new NeedsPassphraseError();
     blob = await decrypt(blob, passphrase);
   } else if (sealed) {
@@ -537,7 +555,7 @@ export async function peekArchive(file, passphrase, { sealed = false } = {}) {
   const missing = [];
   for (const f of [...manifest.files, ...manifest.blobs, ...manifest.extras]) if (!zip.has(f.name)) missing.push(f.name);
   if (missing.length) throw new ArchiveError(/* en */ `This file is damaged: ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing.`, { shown: plural(missing.length, 'This file is damaged: {0} is missing.', 'This file is damaged: {0} are missing.', list(missing)) });
-  return { manifest, zip, events: new Map() };
+  return { manifest, encrypted, zip, events: new Map() };
 }
 
 /** A scope's history log: parsed and checked once, then kept. @param {OpenedArchive} opened @param {string} name */
@@ -607,14 +625,36 @@ function readLog(name, bytes) {
 }
 
 /**
+ * Where the servers in a file's settings are: the origins of the model abilities that are on there, of its MCP servers and of the whole addresses in its
+ * plugins' settings (a search server's), for the screen to name before they are this device's, and a key is given to one. null when only its manifest is
+ * here. @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened @returns {Promise<string[] | null>}
+ */
+export async function serversAt({ manifest, zip }) {
+  if (!zip) return null;
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const f of manifest.files.filter((x) => x.scope === SYS_SETTINGS && /^\/(llm\/providers|mcp|plugin-settings)\//.test(x.path))) {
+    try {
+      const v = JSON.parse(text(await zip.read(f.name)));
+      const at = f.path.startsWith('/llm/') ? descOrigins(/** @type {any} */ ({ abilities: Object.values(providerOf(v).abilities).filter((a) => a.on) }))
+        : originsIn(f.path.startsWith('/mcp/') ? v?.shown : v);
+      for (const a of at) out.add(a);
+    } catch {
+      // not a record as any annai reads one, so nothing is sent by it; a damaged file is refused as it is imported
+    }
+  }
+  return [...out].sort();
+}
+
+/**
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
  * archive is open, null when only its manifest is (or the file can't be read). bytes: as the archive's entries unpack, or, with its manifest alone, as that
  * says; reminders and waiting: how many reminders each trip has, and how many files wait with Shiori, both of which come only with the user's own backup.
  * @param {Store} store
- * @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
+ * @param {Pick<OpenedArchive, 'manifest'> & { encrypted?: boolean, zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
  * @param {{ changes?: boolean }} [o] changes: say of each trip already here whether it changed here (`changed`), a read of each one's log
  */
-export async function describeArchive(store, { manifest, zip }, { changes = false } = {}) {
+export async function describeArchive(store, { manifest, encrypted = false, zip }, { changes = false } = {}) {
   const local = await store.tx(['scopes'], 'readonly', (t) => t.listScopes());
   /** @param {string} id @returns {Promise<boolean | null>} */
   const dated = async (id) => {
@@ -627,25 +667,27 @@ export async function describeArchive(store, { manifest, zip }, { changes = fals
       return null;
     }
   };
-  const trips = await Promise.all(manifest.scopes
-    .filter((s) => s.record.kind === 'trip')
-    .map(async (s) => {
-      const all = manifest.files.filter((f) => f.scope === s.record.id);
-      const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
-      const mine = local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
-      return {
-        scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
-        bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
-        existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: await dated(s.record.id),
-        // Any of them: "Replace mine" archives every one.
-        changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
-      };
-    }));
+  const trips = [];
+  // One after the other: the file is read a window at a time, and a thousand trips asked for at once would each read one of their own.
+  for (const s of manifest.scopes.filter((x) => x.record.kind === 'trip')) {
+    const all = manifest.files.filter((f) => f.scope === s.record.id);
+    const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
+    const mine = local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
+    trips.push({
+      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
+      bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
+      existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: await dated(s.record.id),
+      // Any of them: "Replace mine" archives every one.
+      changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
+    });
+  }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
   return {
     kind: manifest.kind, created: manifest.created, app: manifest.app, include: manifest.include,
-    encrypted: manifest.encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
-    hasSecrets: Boolean(manifest.secrets),
+    encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
+    // The texts of hers the user changed, which are in "me" (her-instructions.js).
+    hasInstructions: manifest.files.some((f) => f.scope === ME && f.path.startsWith('/instructions/')),
+    hasSecrets: encrypted && Boolean(manifest.secrets), serversAt: await serversAt({ manifest, zip }),
     waiting: manifest.files.filter((f) => f.scope === SYS_WAITING && isGivenFile(f.path)).length,
   };
 }
@@ -687,17 +729,17 @@ function theirKeeps(path, words) {
  *   signal: the user cancelled or left: the content stored so far goes again and nothing is imported (an AbortError)
  */
 export async function importArchive(store, opened, choices = {}) {
-  const { manifest, zip } = opened;
+  const { manifest, encrypted, zip } = opened;
   const now = choices.now ?? Date.now();
   const mine = choices.mine === true || choices.me === 'replace';
-  /** @type {{ rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[]} */
+  /** @type {Part[]} */
   const plan = [];
   /** @type {Map<string, { bytes: Uint8Array, hash: string }>} */
   const overrides = new Map();
   for (const s of manifest.scopes) {
     const rec = s.record;
     /** @type {string} */ let target;
-    /** @type {'new'|'replace'|'system'|'add'} */ let mode;
+    /** @type {Mode} */ let mode;
     if (rec.kind === 'trip') {
       const choice = choices.trips?.[rec.id] ?? 'new';
       if (choice === 'skip') continue;
@@ -712,7 +754,7 @@ export async function importArchive(store, opened, choices = {}) {
     } else if (rec.id === SYS_SETTINGS && choices.settings === 'replace') {
       target = SYS_SETTINGS; mode = 'system';
     } else if (rec.id === SYS_PLUGINS && choices.plugins === 'replace') {
-      target = SYS_PLUGINS; mode = 'system';
+      target = SYS_PLUGINS; mode = 'plugins';
     } else {
       continue; // kept, or the system log or this device's own scope, which belong to the device they came from
     }
@@ -725,32 +767,37 @@ export async function importArchive(store, opened, choices = {}) {
         if (quoted) overrides.set(f.name, { bytes: utf8(quoted), hash: await sha256Hex(utf8(quoted)) });
       }
     }
+    if (mode === 'plugins') {
+      const read = async (/** @type {string} */ path) => {
+        const f = files.find((x) => x.path === path);
+        return f ? text(await readChecked(zip, f.name, f.hash)) : '{}';
+      };
+      plan.push({ rec, target, mode, events: [], ...(await pluginsIn(store, files, { list: await read(INSTALLED), coming: await read(COMING) }, { mine, now, overrides })) });
+      continue;
+    }
     const events = s.events && mode !== 'add' ? await logOf(opened, s.events) : [];
     plan.push({ rec, target, mode, files, events });
-    // Imported plugins arrive switched off: running their code must be an explicit choice
-    // on the plugins screen, with its "full access" warning (spec §5.1).
-    if (target === SYS_PLUGINS) {
-      for (const f of files) {
-        if (f.path !== '/installed.json') continue;
-        /** @type {Record<string, any>} */
-        let state = {};
-        const body = text(await readChecked(zip, f.name, f.hash));
-        try { state = JSON.parse(body); } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
-        const off = Object.fromEntries(Object.entries(state ?? {}).map(([id, s]) => [id, { ...s, enabled: false }]));
-        const bytes = utf8(JSON.stringify(off, null, 2) + '\n');
-        overrides.set(f.name, { bytes, hash: await sha256Hex(bytes) });
-      }
-    }
   }
-  /** @type {{ id: string, value: any }[]} */
-  const secrets = (choices.secrets && manifest.secrets ? keysOf(text(await readChecked(zip, manifest.secrets, hashOf(manifest, manifest.secrets)))) : [])
+  // Settings alone bring providers, whose plugins come from annai's catalog too: marked in the same step, so a restore cut short or made offline is finished.
+  const settings = plan.find((p) => p.target === SYS_SETTINGS);
+  if (settings && !plan.some((p) => p.target === SYS_PLUGINS)) {
+    plan.push({ rec: settings.rec, target: SYS_PLUGINS, mode: 'coming', files: [await made(COMING, {}, { now, overrides })], events: [] });
+  }
+  /** Keys are only ever in an encrypted backup (exportArchive), so a file that wasn't encrypted brings none. @type {{ id: string, value: any }[]} */
+  const secrets = (choices.secrets && encrypted && manifest.secrets ? keysOf(text(await readChecked(zip, manifest.secrets, hashOf(manifest, manifest.secrets)))) : [])
     // Never this device's own secrets, even from an archive made before annai left them out.
     .filter((/** @type {any} */ s) => typeof s?.id === 'string' && !isDeviceSecret(s.id));
 
   const result = {
     trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
+    /** the plugins that arrive switched off, by name: a third party's the file brought, and, from someone else's file, annai's own it lists */
+    pluginsOff: plan.flatMap((p) => p.off ?? []),
     /** ids of API keys in the file that were not imported because this device already has a key with that id */
     keptSecrets: /** @type {string[]} */ ([]),
+    /** ids of this device's keys let go of, as what the import put in their owner's place sends them to an address they weren't given for */
+    droppedSecrets: /** @type {string[]} */ ([]),
+    /** ids of the keys the device the file was made on had, and this one hasn't now that its settings are in: the user types them again */
+    missingSecrets: /** @type {string[]} */ ([]),
   };
 
   // Content first, one entry at a time, each in its own transaction (spec §12.1: an archive needn't fit in memory). Nothing points
@@ -821,7 +868,9 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes });
+    // A record of a key's owner can only go or move when the settings are replaced.
+    const noted = settings ? await noteAddresses(new Workspace(store)) : new Map();
+    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes, noted });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -829,6 +878,77 @@ export async function importArchive(store, opened, choices = {}) {
   // What came is in; its mirror is read from its files and log, and a failure here fills at the next start.
   await backfillTrips(new Workspace(store)).catch((e) => console.warn(/* en */ "the imported trips' dates couldn't be mirrored", e));
   return result;
+}
+
+/**
+ * @typedef {'new' | 'replace' | 'system' | 'add' | 'plugins' | 'coming'} Mode
+ * @typedef {{ rec: ScopeRecord, target: string, mode: Mode, files: ManifestFile[], events: EventRecord[], own?: string[], was?: string, off?: string[] }} Part
+ *   one part of an import. The plugins' (pluginsIn): own, the ids of annai's own on this device, which stay; was, the hash of the device's list as read;
+ *   off, the names of those that arrive switched off
+ */
+
+const INSTALLED = '/installed.json';
+
+/** A JSON file of the import's own for sys:plugins, as a file of the archive is listed. @param {string} path @param {any} value @param {{ now: number, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o @returns {Promise<ManifestFile>} */
+async function made(path, value, { now, overrides }) {
+  const bytes = utf8(JSON.stringify(value, null, 2) + '\n');
+  const hash = await sha256Hex(bytes);
+  const name = `made here:${path}`;
+  overrides.set(name, { bytes, hash });
+  return { name, scope: SYS_PLUGINS, path, hash, size: bytes.byteLength, type: 'application/json', author: 'system', created: now, modified: now };
+}
+
+/**
+ * What "Replace my plugins" brings (spec §12.3). A third party's come with their files, switched off: running their code must be an explicit choice on the
+ * plugins screen, with its "full access" warning (§5.1). annai's own come only from annai's catalog (§5.3): this device's stay as they are, and the others
+ * the file lists, or was still waiting for when it was made, are named in COMING, on when they were on in the user's own backup.
+ * @param {Store} store @param {ManifestFile[]} files @param {{ list: string, coming: string }} held the file's installed.json and coming.json
+ * @param {{ mine: boolean, now: number, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o
+ * @returns {Promise<Pick<Part, 'files' | 'own' | 'was' | 'off'>>}
+ */
+async function pluginsIn(store, files, held, { mine, now, overrides }) {
+  /** @type {Record<string, any>} */
+  let state;
+  try { state = JSON.parse(held.list) ?? {}; } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
+  /** @type {Record<string, { name?: string, on?: boolean }>} */
+  let waiting = {};
+  try { waiting = JSON.parse(held.coming) ?? {}; } catch { /* not readable: nothing to wait for by it */ }
+  const here = await store.tx(['files', 'blobs'], 'readonly', async (t) => {
+    const f = await t.getFile(SYS_PLUGINS, INSTALLED);
+    return { hash: f?.hash, data: f && (await t.getBlob(f.hash))?.data };
+  });
+  /** @type {Record<string, any>} */
+  let had = {};
+  try { had = JSON.parse(text(new Uint8Array(/** @type {ArrayBuffer} */ (here.data)))) ?? {}; } catch { /* none yet, or not readable: nothing here to keep */ }
+  // annai's own by their ids too, whatever the file's list says they came from; here, by the list alone, which annai wrote.
+  const official = (/** @type {Record<string, any>} */ all) => Object.entries(all).filter(([id, s]) => s && (s.source === 'official' || OFFICIAL_IDS.includes(id)));
+  const own = Object.fromEntries(Object.entries(had).filter(([, s]) => s?.source === 'official'));
+  const theirs = Object.fromEntries(Object.entries(state).filter(([id, s]) => s && s.source !== 'official' && !OFFICIAL_IDS.includes(id) && !Object.hasOwn(own, id)).map(([id, s]) => [id, { ...s, enabled: false }]));
+  const named = [...Object.entries(waiting).map(([id, s]) => /** @type {const} */ ([id, s?.name, s?.on])), ...official(state).map(([id, s]) => /** @type {const} */ ([id, s.name, s.enabled]))];
+  const coming = Object.fromEntries(named.filter(([id]) => !Object.hasOwn(own, id)).map(([id, name, on]) => [id, { name: String(name ?? id), on: mine && on !== false }]));
+  const o = { now, overrides };
+  return {
+    files: [...files.filter((f) => Object.hasOwn(theirs, f.path.split('/')[1])), await made(INSTALLED, { ...own, ...theirs }, o), await made(COMING, coming, o)],
+    own: Object.keys(own), was: here.hash, off: [...Object.entries(theirs).map(([id, s]) => String(s.name ?? id)), ...(mine ? [] : Object.values(coming).map((c) => c.name))],
+  };
+}
+
+/**
+ * The plugins' part in the import's transaction, after every other part has named its content: what it brings is written, then a third party's plugin it
+ * doesn't bring is forgotten with its history. mode 'coming': only the mark, and one already there keeps its names.
+ * @param {import('./types.js').Tx} t @param {Part} p @param {{ sizes: Map<string, number>, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o
+ */
+async function putPlugins(t, p, { sizes, overrides }) {
+  if (p.mode === 'coming' && (await t.getFile(SYS_PLUGINS, COMING))) return;
+  if (p.mode === 'plugins' && (await t.getFile(SYS_PLUGINS, INSTALLED))?.hash !== p.was) throw changedMeanwhile();
+  for (const f of p.files) {
+    const hash = overrides.get(f.name)?.hash ?? f.hash;
+    await t.putFile({ scope: SYS_PLUGINS, path: f.path, hash, size: /** @type {number} */ (sizes.get(hash)), type: f.type, author: f.author, created: f.created, modified: f.modified });
+  }
+  if (p.mode === 'coming') return;
+  const stay = new Set(p.files.map((f) => f.path));
+  const gone = (/** @type {string} */ path) => !stay.has(path) && !p.own?.includes(path.split('/')[1]);
+  await forgetWith(t, SYS_PLUGINS, { files: gone, history: gone });
 }
 
 /**
@@ -843,15 +963,16 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
 /**
  * The last step of an import, in one transaction: scopes, files, history and keys appear together or not at all.
  * @param {Store} store
- * @param {{ manifest: Manifest, mine: boolean, link?: boolean, plan: { rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[],
+ * @param {{ manifest: Manifest, mine: boolean, link?: boolean, plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
- *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
- *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[] } }} job
- *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
+ *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>, noted: import('./key-addresses.js').KeyAddresses,
+ *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
+ *     droppedSecrets: string[], missingSecrets: string[] } }} job
+ *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size; noted: noteAddresses
  */
-async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes }) {
+async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes, noted }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
-    Object.assign(result, { trips: [], archived: [], keptSecrets: [], secrets: 0 }); // a store that tries again starts over
+    Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
     for (const h of content.keys()) {
       if (!(await t.hasBlob(h))) throw goneMeanwhile();
@@ -864,7 +985,8 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       if (!(await vouched(t, h, /** @type {Content} */ (content.get(h)).uses, replacing))) throw changedMeanwhile();
     }
     const carried = new Set(content.keys());
-    for (const p of plan) {
+    const before = new Map([...noted, ...await keyAddresses(t)]); // an owner that is here now counts as it is now
+    for (const p of plan.filter((x) => x.target !== SYS_PLUGINS)) {
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
       if (p.mode === 'replace') {
@@ -873,6 +995,13 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
           result.archived.push(old.id);
+          // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
+          // copies replaced, one moves and the other stays with its copy: none is forgotten.
+          const made = await t.getSecret(linkSecret(id));
+          if (made && !(await t.getSecret(linkSecret(p.target)))) {
+            await t.putSecret(linkSecret(p.target), made);
+            await t.deleteSecret(linkSecret(id));
+          }
         }
       }
       if (p.mode === 'add') {
@@ -903,7 +1032,20 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       if (p.rec.kind === 'trip') result.trips.push(p.target);
       else if (p.target === ME) result.me = true;
       else if (p.target === SYS_SETTINGS) result.settings = true;
-      else if (p.target === SYS_PLUGINS) result.plugins = true;
+    }
+    for (const p of plan.filter((x) => x.target === SYS_PLUGINS)) {
+      await putPlugins(t, p, { sizes, overrides });
+      if (p.mode !== 'plugins') continue;
+      await t.appendEvent(SYS_PLUGINS, { ts: now, type: 'import', actor: 'user', data: { created: manifest.created, app: manifest.app, kind: manifest.kind, mine } });
+      result.plugins = true;
+    }
+    // A key stays with the address it was given for: one whose owner's record now names another goes, and the file's own, if it has one, takes its place.
+    const after = await keyAddresses(t);
+    for (const id of await t.listSecretIds()) {
+      const had = before.get(keyOwner(id));
+      if ([...(after.get(keyOwner(id)) ?? [])].every((at) => had?.has(at))) continue; // a device secret has no owner, so none of these goes
+      await t.deleteSecret(id);
+      if (!secrets.some((s) => s.id === id)) result.droppedSecrets.push(id);
     }
     // Keys already on this device always win: an archive must never swap in someone else's key.
     for (const s of secrets) {
@@ -913,6 +1055,9 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       }
       await t.putSecret(s.id, s.value);
       result.secrets++;
+    }
+    for (const id of result.settings ? manifest.keys ?? [] : []) {
+      if (!isDeviceSecret(id) && !result.droppedSecrets.includes(id) && (await t.getSecret(id)) === undefined) result.missingSecrets.push(id);
     }
   });
 }
@@ -945,10 +1090,10 @@ async function addWaiting(t, p, { now, sizes, overrides }) {
 
 /**
  * The scopes an import's part replaces: "me", the settings or the plugins in place, or a trip's active copies ("Replace mine").
- * @param {import('./types.js').Tx} t @param {{ rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add' }} p @returns {Promise<string[]>}
+ * @param {import('./types.js').Tx} t @param {Pick<Part, 'rec' | 'target' | 'mode'>} p @returns {Promise<string[]>}
  */
 async function replacedBy(t, p) {
-  if (p.mode === 'system') return [p.target];
+  if (p.mode === 'system' || p.mode === 'plugins') return [p.target];
   if (p.mode !== 'replace') return [];
   return (await t.listScopes()).filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === p.rec.tripId).map((l) => l.id);
 }

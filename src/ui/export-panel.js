@@ -7,8 +7,12 @@ import { photoSettings, MAX_CANVAS_PIXELS } from '../core/photos.js';
 import { codec } from './photo-codec.js';
 import { size, list, sentences } from './format.js';
 import { saveFile } from './save.js';
+import { linkPart } from './share-link.js';
+import { linkOf } from '../core/share-link.js';
 
 let n = 0;
+/** The panel whose trip is on its way to its link: opened again meanwhile, it is this same one, so nothing is sent twice. @type {{ scope: string, panel: HTMLElement } | null} */
+let sending = null;
 /**
  * Export choices (spec §12.2). Building and saving are two taps, because the
  * share sheet needs a fresh tap and encrypting can take a few seconds.
@@ -18,6 +22,8 @@ let n = 0;
 export function exportPanel(ctx, what) {
   const k = n++;
   const isTrip = what.kind === 'trip';
+  const scope = what.scopes?.[0] ?? '';
+  if (isTrip && sending?.scope === scope) return sending.panel;
   const history = checkbox(t`History (every version and the log)`, true);
   const memory = checkbox(t`Memory`, true);
   const photos = checkbox(t`Photos`, true);
@@ -27,40 +33,60 @@ export function exportPanel(ctx, what) {
   const madeBy = checkbox(t`Show who made it`, false);
   places.el.hidden = madeBy.el.hidden = true;
   let mode = 'backup';
-  // A Share without places carries no History (archive.js), so the box is greyed out.
+  /** A box this choice can't have is unticked and greyed out, with why. @param {{ input: HTMLInputElement }} box @param {HTMLElement} why @param {boolean} off */
+  const grey = ({ input }, why, off) => {
+    if (off) input.checked = false;
+    input.disabled = off;
+    why.hidden = !off;
+    if (off) input.setAttribute('aria-describedby', why.id);
+    else input.removeAttribute('aria-describedby');
+  };
+  // A Share without places carries no History (archive.js).
   const whyNoHistory = h('p', { id: 'export-no-history', class: 'sub', hidden: true, text: t`History holds where you were, so it needs places.` });
   // History never goes without Memory (archive.js), so with it that box is ticked and greyed out; without it, it is as the traveller left it.
   const whyMemory = h('p', { id: 'export-history-memory', class: 'sub' });
   let memoryWanted = true;
   const syncHistory = () => {
-    const off = mode === 'share' && !places.input.checked;
-    if (off) history.input.checked = false;
-    history.input.disabled = off;
-    whyNoHistory.hidden = !off;
-    if (off) history.input.setAttribute('aria-describedby', whyNoHistory.id);
-    else history.input.removeAttribute('aria-describedby');
+    grey(history, whyNoHistory, mode !== 'backup' && !places.input.checked);
     const all = history.input.checked;
     memory.input.checked = all || memoryWanted;
     memory.input.disabled = all;
     whyMemory.hidden = !all;
-    // A Share goes to someone else, who is told all History holds; a backup or an export of one's own only why Memory goes with it.
-    whyMemory.textContent = mode === 'share' ? t`History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.`
+    // A Share or a link goes to someone else, who is told all History holds; a backup or an export of one's own only why Memory goes with it.
+    whyMemory.textContent = mode !== 'backup' ? t`History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.`
       : t`History holds every version of her memory, so Memory goes with it.`;
     if (all) memory.input.setAttribute('aria-describedby', whyMemory.id);
     else memory.input.removeAttribute('aria-describedby');
   };
+  const whyNoPhotos = h('p', { id: 'export-no-photos', class: 'sub', hidden: true, text: t`Photos don't go with a link: choose Share, then Build file, to send them.` });
   for (const box of [places, history]) box.input.addEventListener('change', syncHistory);
   memory.input.addEventListener('change', () => { memoryWanted = memory.input.checked; });
   syncHistory();
+  /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
+  const asSent = () => linkOf(ctx.store, scope).then((l) => {
+    const was = mode === 'link' ? l?.choices : null;
+    if (!was) return;
+    // Places last: its change greys History when it must.
+    for (const [{ input }, on] of /** @type {const} */ ([[memory, was.memory], [history, was.history], [madeBy, was.madeBy], [places, was.places]])) {
+      input.checked = on;
+      input.dispatchEvent(new Event('change'));
+    }
+  }).catch(() => {});
   const preset = isTrip
-    ? radios(t`What to include`, [['backup', t`Backup: everything`], ['share', t`Share: itinerary, bookings, files and notes`]], 'backup', (v) => {
+    ? radios(t`What to include`, [['backup', t`Backup: everything`], ['share', t`Share: itinerary, bookings, files and notes`], ['link', t`Link: the same as Share, without photos`]], 'backup', (v) => {
       mode = v;
-      const p = PRESETS[/** @type {'backup'|'share'} */ (v)];
+      const p = PRESETS[/** @type {'backup'|'share'|'link'} */ (v)];
       history.input.checked = p.history;
       memoryWanted = p.memory;
       photos.input.checked = p.photos;
-      places.el.hidden = madeBy.el.hidden = v !== 'share';
+      places.el.hidden = madeBy.el.hidden = v === 'backup';
       syncHistory();
+      grey(photos, whyNoPhotos, v === 'link');
+      for (const el of file) el.hidden = v === 'link';
+      if (v === 'link') {
+        panel.append(link ??= linkPart(ctx, toLink));
+        asSent();
+      } else link?.remove();
     })
     : null;
   const pass1 = h('input', { id: `export-pass-${k}`, type: 'password', autocomplete: 'new-password' });
@@ -91,6 +117,18 @@ export function exportPanel(ctx, what) {
     saveBtn.hidden = true;
     status.textContent = '';
   };
+  /** The archive the boxes ask for, and what to say of it. @param {string} [passphrase] */
+  const make = async (passphrase) => {
+    // Settings → Shiori's name as it is now; with none, the file goes without and says so.
+    const name = mode !== 'backup' && madeBy.input.checked ? callMeOf((await ctx.ws.readText(ME, '/profile.md')) ?? '') : '';
+    const share = mode !== 'backup' ? { places: places.input.checked, convert: await photoConverter(ctx), madeBy: name, link: mode === 'link' } : undefined;
+    const include = { history: history.input.checked, memory: memory.input.checked, photos: photos.input.checked };
+    const result = await exportArchive(ctx.store, { kind: what.kind, scopes: what.scopes, include, secrets: keys?.input.checked ?? false, passphrase, app: ctx.version, share });
+    const left = result.skipped.length ? t`Left out, because this browser can't remove where they were taken: ${list(result.skipped, 'plain')}.` : '';
+    // The name the file carries, or that it carries none, before it goes.
+    const who = share && madeBy.input.checked ? (name ? t`It says it's from ${name}.` : t`It doesn't say who made it: Settings → Shiori has no name for you.`) : '';
+    return { ...result, full: isFullBackup(include, Boolean(share)), notes: sentences(left, who) };
+  };
   const build = h('button', {
     class: 'btn pri', type: 'button',
     onclick: async () => {
@@ -101,20 +139,10 @@ export function exportPanel(ctx, what) {
       saveBtn.hidden = true;
       status.textContent = pass1.value ? t`Building and encrypting. This takes a few seconds…` : t`Building…`;
       try {
-        // Settings → Shiori's name as it is now; with none, the file goes without and says so.
-        const name = mode === 'share' && madeBy.input.checked ? callMeOf((await ctx.ws.readText(ME, '/profile.md')) ?? '') : '';
-        const share = mode === 'share' ? { places: places.input.checked, convert: await photoConverter(ctx), madeBy: name } : undefined;
-        const include = { history: history.input.checked, memory: memory.input.checked, photos: photos.input.checked };
-        const result = await exportArchive(ctx.store, {
-          kind: what.kind, scopes: what.scopes, include,
-          secrets: keys?.input.checked ?? false, passphrase: pass1.value || undefined, app: ctx.version, share,
-        });
+        const result = await make(pass1.value || undefined);
         if (at !== edits) return;
-        built = { ...result, full: isFullBackup(include, Boolean(share)) };
-        const left = result.skipped.length ? t`Left out, because this browser can't remove where they were taken: ${list(result.skipped, 'plain')}.` : '';
-        // The name the file carries, or that it carries none, before it goes.
-        const who = share && madeBy.input.checked ? (name ? t`It says it's from ${name}.` : t`It doesn't say who made it: Settings → Shiori has no name for you.`) : '';
-        status.textContent = sentences(t`Ready: ${result.filename} (${size(result.blob.size)}). Tap Save file.`, left, who);
+        built = result;
+        status.textContent = sentences(t`Ready: ${result.filename} (${size(result.blob.size)}). Tap Save file.`, result.notes);
         saveBtn.hidden = false;
         saveBtn.focus();
       } catch (e) {
@@ -124,14 +152,33 @@ export function exportPanel(ctx, what) {
       }
     },
   }, t`Build file`);
-  return h('section', { class: 'panel', 'aria-label': t`Export`, oninput: changed },
-    h('h2', { class: 'section', text: isTrip ? t`Export ${what.title}` : t`Export everything` }),
-    preset,
-    h('div', { class: 'checks' }, history.el, whyNoHistory, whyMemory, memory.el, photos.el, places.el, madeBy.el, keys?.el ?? null),
+  const checks = h('div', { class: 'checks' }, history.el, whyNoHistory, whyMemory, memory.el, photos.el, whyNoPhotos, places.el, madeBy.el, keys?.el ?? null);
+  // What a file has and a link hasn't: a passphrase of the traveller's own, and a file to save.
+  const file = [
     h('div', { class: 'row' }, field(t`Passphrase (optional)`, pass1), field(t`Repeat passphrase`, pass2)),
     h('p', { class: 'sub', text: t`With a passphrase, the file is encrypted. Without it, anyone with the file can read it.` }),
     h('div', { class: 'acts' }, build, saveBtn),
-    status);
+    status];
+  /** @type {HTMLElement | null} */
+  let link = null;
+  /** @type {Parameters<typeof linkPart>[1]} */
+  const toLink = {
+    scope, title: what.title ?? '',
+    make: async () => ({
+      ...(await make()),
+      less: history.input.checked ? t`Untick History, or choose Share, then Build file.` : t`Choose Share, then Build file, to send it.`,
+      // A box that is ticked and greyed out (Memory, for History's sake) is not the sender's choice.
+      choices: { history: history.input.checked, memory: memory.input.checked && !memory.input.disabled, places: places.input.checked, madeBy: madeBy.input.checked },
+    }),
+    hold: (on) => {
+      sending = on ? { scope, panel } : null;
+      for (const el of [preset, checks]) el.inert = on;
+    },
+  };
+  const panel = h('section', { class: 'panel', 'aria-label': t`Export`, oninput: changed },
+    h('h2', { class: 'section', text: isTrip ? t`Export ${what.title}` : t`Export everything` }),
+    preset, checks, ...file);
+  return panel;
 }
 
 /** Encodes a photo for a Share with the ingest settings (§12.2). @param {any} ctx */

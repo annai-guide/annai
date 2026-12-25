@@ -3,7 +3,7 @@ import { list, sentences } from '../format.js';
 import { explainStorageFull } from '../storage-full.js';
 import { providerOf } from '../../core/llm/config.js';
 import { applyUpdates, knownUpdates } from '../plugin-updates.js';
-import { sourceLine } from './plugin-install.js';
+import { sourceLine, ending, FULL_ACCESS } from './plugin-install.js';
 import { tracedFetch } from '../../core/agent/net.js';
 import { SYS } from '../../core/scopes.js';
 import { satisfies } from '../../core/requires.js';
@@ -71,6 +71,8 @@ export async function removalWords(ctx, rows) {
       const has = rows.find((o) => o.id === q.id);
       if (has && !satisfies(has.version, q.version)) lines.push(t`It needs ${has.name} ${q.version}, and version ${has.version} is installed, so it may not work until one of them is updated.`);
     }
+    // Off already (by the user with the restart called off, or after crashes), only Remove is left to bring it.
+    if (ctx.plugins.outlives(r.id)) lines.push(r.enabled && !r.failing ? t`Once it is turned off or removed, annai restarts: only that ends its code.` : t`annai restarts once it is removed: only that ends its code.`);
     out.set(r.id, { providers, named, lines });
   }
   return out;
@@ -84,6 +86,9 @@ function row(ctx, r, update, told) {
     r.builtin ? null : h('span', { class: 'sub', text: [r.kind === 'skill' ? t`Skill` : r.provider ? t`Model provider` : null, sourceLine(r)].filter(Boolean).join(' · ') }),
     r.description ? h('p', { class: 'sub', text: r.description, lang: otherLang(r.lang) }) : null,
     ...[told?.named, ...(told?.lines ?? [])].filter(Boolean).map((line) => h('p', { class: 'sub', text: line })),
+    // Beside Turn on, as beside Install: one from a file may never have been on its install screen (spec §5.1, §12.3).
+    r.code && !r.builtin && r.source !== 'official' && !isOn(r) ? h('p', { class: 'risk-note', text: FULL_ACCESS }) : null,
+    r.provider && r.source !== 'official' && !isOn(r) && r.origins.length ? h('p', { class: 'sub', text: t`What you and Shiori say, your trips' details and any key you give this provider are sent to ${list(r.origins)}.` }) : null,
     r.builtin ? null : pluginActions(ctx, r, update));
 }
 
@@ -107,9 +112,12 @@ export function updateButton(ctx, update) {
   }, t`Update to ${update.available}`);
 }
 
+/** Whether its button is Turn off, not Turn on. @param {any} r */
+const isOn = (r) => r.enabled && !r.failing;
+
 /** Update, Restart, Turn off or on, and Remove, for an installed plugin. @param {any} ctx @param {any} r @param {any} [update] */
 export function pluginActions(ctx, r, update) {
-  const on = r.enabled && !r.failing;
+  const on = isOn(r);
   // What its providers keep, named as Remove is armed (G2).
   const kept = h('p', { class: 'sub' });
   return h('div', { class: 'acts' },
@@ -119,7 +127,7 @@ export function pluginActions(ctx, r, update) {
         class: 'btn', type: 'button',
         onclick: async () => {
           try {
-            await ctx.plugins.setEnabled(r.id, !on);
+            await ending(ctx, r.id, () => ctx.plugins.setEnabled(r.id, !on));
           } catch (e) {
             if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${r.name} didn't start`, body: message(e), errors: [e] });
           }
@@ -128,13 +136,16 @@ export function pluginActions(ctx, r, update) {
       }, on ? t`Turn off` : t`Turn on`),
       twoStep(t`Remove`, t`Tap again to remove`, async () => {
         try {
-          // A provider plugin takes the providers made from it, and the protocols nothing needs any more (spec §4.9).
-          if (r.provider && ctx.llm) await ctx.llm.removeProviderPlugin(r.id);
-          else await ctx.plugins.uninstall(r.id);
+          await ending(ctx, r.id, async () => {
+            // A provider plugin takes the providers made from it, and the protocols nothing needs any more (spec §4.9).
+            if (r.provider && ctx.llm) await ctx.llm.removeProviderPlugin(r.id);
+            else await ctx.plugins.uninstall(r.id);
+            ctx.go('#/plugins');
+          });
         } catch (e) {
           if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${r.name} wasn't removed`, body: sentences(message(e), t`Try again.`), errors: [e] });
+          ctx.go('#/plugins');
         }
-        ctx.go('#/plugins');
       }, { onArm: () => { if (r.provider) warnKept(ctx, kept, { plugin: r.id }); } }),
       kept);
 }

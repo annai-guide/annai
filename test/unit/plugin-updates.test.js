@@ -284,7 +284,7 @@ test('an update from an address whose provider sends keys to a new origin asks f
   await applyUpdates({ plugins: host, notices }, offers, { addressFetch: get, reload: () => {} });
   assert.equal((await host.installed()).kit.version, '1.0.0');
   const [ask] = notices.cards;
-  assert.match(ask.body, /sends keys you give it to http:\/\/localhost:9931/);
+  assert.match(ask.body, /now sends what you and Shiori say, your trips' details and any key you give it to http:\/\/localhost:9931/);
   assert.doesNotMatch(ask.body, /full access/);
   // The screen names what it adds (shown); the log's English says that it adds parts.
   await assert.rejects(updateFromAddress(host, 'kit', { fetch: get }), (/** @type {any} */ e) => /haven't agreed to: a provider that sends keys to http:\/\/localhost:9931/.test(e.shown) && /haven't agreed to\. /.test(e.message));
@@ -473,7 +473,7 @@ async function nextMajor(proto) {
   const tap = async () => {
     const notices = fakeNotices();
     const n = await applyUpdates({ plugins: host, notices }, /** @type {any} */ (await officialUpdates(host, { fetch: next.fetch })), { fetch: next.fetch, reload: () => {} });
-    const told = (await removalWords({}, await host.describe())).get('p-two')?.lines ?? [];
+    const told = (await removalWords({ plugins: host }, await host.describe())).get('p-two')?.lines ?? [];
     return { n, cards: notices.cards.map((c) => c.title), left: (await officialUpdates(host, { fetch: next.fetch })).map((u) => u.id), needs: told.filter((l) => l.startsWith('It needs')) };
   };
   return { host, next, tap, versions: async () => Object.fromEntries(Object.entries(await host.installed()).map(([id, x]) => [id, x.version])) };

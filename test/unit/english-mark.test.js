@@ -149,6 +149,13 @@ test('the notice card marks an error\'s English where the body holds it, and a b
   assert.deepEqual(parts(second.children[1]), [['The server said no', null]]);
 });
 
+test('a card asked to come whole is open from the start, so none of its words go behind More; others are fitted', () => {
+  const notices = createNotices();
+  notices.card({ title: 'Update?', body: 'New words.', whole: true, actions: [{ label: 'Update', run() {} }] });
+  notices.card({ title: 'Other', body: 'More words.' });
+  assert.deepEqual(notices.el.children.map((/** @type {any} */ n) => String(n.className).split(' ').includes('open')), [true, false]);
+});
+
 test('englishIn: the same English twice is each marked where it stands, never added after; one inside another\'s is left out, not doubled', () => {
   const x = new EnglishError('its entry file x.js is missing');
   assert.deepEqual(parts({ children: englishIn('P1: its entry file x.js is missing. P2: its entry file x.js is missing.', x, x) }),
