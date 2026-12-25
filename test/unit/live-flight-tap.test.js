@@ -226,6 +226,34 @@ for (const [what, put, card] of /** @type {[string, (k: any) => any, string][]} 
   }
 });
 
+// A line all made whose call still runs is not ended: written and marked done at the tap, it took in what she said after the answer.
+test('a tap while a second look-up of hers runs, its own line all made and waiting, and the provider never ends that turn: her answer after it is written, and what waits goes in then', async () => {
+  const FIRST = { said: 'Checking your notes.', audio: tone(6), tool: { name: 'watch_list', args: {} }, endAt: 300, andThen: true };
+  const SECOND = { said: 'Let me look once more.', audio: tone(4), delayMs: 300, tool: { name: 'list', args: { path: '/trip/' } }, noEnd: true };
+  const { k, t0, w } = await start({ note: false, turns: [FIRST, SECOND, { said: PASS, audio: tone(0.6) }, { said: 'Okay.', audio: tone(0.3) }] });
+  try {
+    const call = k.agent.koe.liveCall.bind(k.agent.koe);
+    k.agent.koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      if (a[0].name !== 'list') return call(...a);
+      await wait(4000); // a slow look-up: it still runs as they tap
+      const r = await call(...a);
+      setTimeout(() => k.server.goOn({ said: 'The station is open until ten.', audio: tone(2), delayMs: 500 }), 300); // what she says after it, by herself
+      return r;
+    };
+    await wait(2500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    assert.ok((await words(k)).includes('The station is open until ten.'), `her answer is lost: ${JSON.stringify(await lines(k))}`);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went < 6000, `the note went in ${went} ms after the tap`);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
 // Review F4: sound stuck after the tap; the turn the tap cut is written, never read aloud by the speech voice.
 test('sound goes stuck after a tap in the wait: her continuation is written, and the speech voice does not read it aloud', async () => {
   const { k, w } = await start({ turns: [LOOKS, CONT, YES] });
