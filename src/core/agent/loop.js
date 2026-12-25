@@ -3265,7 +3265,7 @@ export class Agent {
     }
     // The turn's end, written once, where it is known: the log's reader takes it from this record, never from her reply's words.
     if (ended && !cutOwing && !(silent && unanswered())) await this.#log({ type: 'turn.end', actor: 'system', data: { wake: wakeId, handover: this.#handover } });
-    if (silent && unanswered()) {
+    if (silent && unanswered() && !this.#queue.some((w) => owesAnswer(w) && w.scope === this.scope)) { // a line of theirs that waits is the next turn's, at once, and it answers both
       // Asked once more, she still said nothing: the user isn't left waiting in silence.
       const body = t`Her model finished without saying anything to you.`;
       const scope = this.scope;
