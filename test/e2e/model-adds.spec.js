@@ -311,6 +311,24 @@ test("a provider whose modelDefaults name every model: the first by-id add takes
   }
 });
 
+test("a model annai lists, removed and added again by its id, is annai's own again, with its window and prices, and no toast says its id is another model's (limits-1)", async ({ page }) => {
+  await openApp(page, '#/models');
+  await waitForServiceWorker(page);
+  await pickProvider(page, 'Anthropic');
+  const chat = page.getByRole('region', { name: 'Chat', exact: true });
+  const card = chat.getByRole('link', { name: /^Claude Opus 5\.5.*1000K context · \$/ });
+  const was = String(await card.textContent());
+  await card.click();
+  await page.getByRole('button', { name: 'Remove model' }).click();
+  await page.getByRole('button', { name: 'Tap again to remove it' }).click();
+  await expect(chat.getByRole('link', { name: /^Claude Sonnet 5\.5/ })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await chat.getByLabel('Add a model by id').fill('claude-opus-5-5');
+  await chat.getByRole('button', { name: 'Add model' }).click();
+  await expect(card).toHaveText(was);
+  expect(await page.locator('.toasts .toast').count(), 'no name clashed: no toast (read as it is: a waiting count would pass once a toast expired)').toBe(0);
+});
+
 /**
  * A llama.cpp provider with a 40-model list shown, then its records removed under the open list, so every Add is refused ("That provider
  * no longer exists."). The list shows up to 50 rows in a box of its own, 50vh tall, so a row can sit anywhere on the screen, behind the dock too.
