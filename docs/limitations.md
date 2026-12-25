@@ -524,7 +524,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
   lock) or an update restarted it, and after iOS stopped its sound. Unlocking the phone or tapping annai's icon is not a tap in the page.
   Until that tap, a piece shows on its own "Prepared by Shiori" card, silent. With voice on, the card has Say it: one tap says the piece
-  there (the Itinerary still marks it "Not heard", as after any Say it). Without that tap annai doesn't say it later. Any tap in annai
+  there (several fold into one card: Show, then Say it); the Itinerary still marks it "Not heard", as after any Say it. Without that tap annai doesn't say it later. Any tap in annai
   after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary to read
   and to hear from its details. annai's own line at an item's end shows on a silent card too, with no Say it.
 - **Why:** the browser's rule, which no page can lift; saying a missed piece by itself at the next tap would need annai to keep it in
@@ -2632,6 +2632,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Say it while Shiori is talking in Koe · Live says two voices at once
 - **Kind:** deferred.
-- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends.
-- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`).
-- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does.
+- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends. And when Say it is the first tap after annai starts and a Koe · Live session is already open (a reminder opened it), a reminder that wakes her or a line they type while the piece is said stops it mid-sentence, its card already gone.
+- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
+- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.

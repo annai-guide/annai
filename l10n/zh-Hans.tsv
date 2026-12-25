@@ -384,29 +384,29 @@ storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not 
 storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:410	{0} = g.repo
 storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:412	
 storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:433	{0} = shown(name)
-storage-gitlab:@name	new	GitLab		plugins-official/storage-gitlab/annai-plugin.json:3	
-storage-gitlab:@description	new	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.		plugins-official/storage-gitlab/annai-plugin.json:7	
-storage-gitlab:10zu182	new	Project address		plugins-official/storage-gitlab/index.js:43	
-storage-gitlab:z1mfie	new	Access token		plugins-official/storage-gitlab/index.js:44	
-storage-gitlab:yhil4i	new	First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.		plugins-official/storage-gitlab/index.js:45	
-storage-gitlab:gc2q3i	new	Make a token on gitlab.com		plugins-official/storage-gitlab/index.js:47	
-storage-gitlab:en3lsw	new	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).		plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
-storage-gitlab:jhjnhq	new	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.		plugins-official/storage-gitlab/index.js:75	
-storage-gitlab:ojdgi8	new	Paste the access token, then save.		plugins-official/storage-gitlab/index.js:76	
-storage-gitlab:pxfi4s	new	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.		plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
-storage-gitlab:1kq74nl	new	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.		plugins-official/storage-gitlab/index.js:105	{0} = g.host
-storage-gitlab:1gc7g85	new	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.		plugins-official/storage-gitlab/index.js:110	{0} = g.host
-storage-gitlab:1010b33	new	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.		plugins-official/storage-gitlab/index.js:111	{0} = g.host
-storage-gitlab:14e2cbv	new	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.		plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
-storage-gitlab:1fff607	new	{0} is busy or has a problem (HTTP {1}). annai tries again later.		plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
-storage-gitlab:1r4gtq4	new	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.		plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
-storage-gitlab:ttwlp7	new	{0} refused this ({1}). annai tries again later.		plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
-storage-gitlab:10t651r	new	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.		plugins-official/storage-gitlab/index.js:129	{0} = g.path
-storage-gitlab:9oq2hm	new	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).		plugins-official/storage-gitlab/index.js:131	{0} = g.path
-storage-gitlab:1heyq70	new	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.		plugins-official/storage-gitlab/index.js:132	{0} = g.path
-storage-gitlab:13vihea	new	Works: annai can keep its backups in {0}, a private project.		plugins-official/storage-gitlab/index.js:161	{0} = g.path
-storage-gitlab:m2sjsg	new	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.		plugins-official/storage-gitlab/index.js:195	{0} = g.host
-storage-gitlab:1eilvh7	new	That backup is no longer in {0}.		plugins-official/storage-gitlab/index.js:196	{0} = g.path
+storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
+storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。	plugins-official/storage-gitlab/annai-plugin.json:7	
+storage-gitlab:10zu182	ok	Project address	项目地址	plugins-official/storage-gitlab/index.js:43	
+storage-gitlab:z1mfie	ok	Access token	访问令牌	plugins-official/storage-gitlab/index.js:44	
+storage-gitlab:yhil4i	ok	First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.	先在 GitLab 上为 annai 的备份新建一个私有项目。然后创建一个仅限该项目的 fine-grained 访问令牌（在 Edit profile → Access → Personal access tokens → Generate token → Fine-grained token 中），权限选 Project: Read 和 Package: Create、Read、Delete，并粘贴到这里。如果服务器没有 fine-grained 令牌，请在项目的 Settings → Access tokens 中创建范围为 api、角色为 Maintainer 的项目访问令牌来使用；带 api 范围的个人令牌可以访问你的整个账户。令牌只保存在这台设备上，不会出现在任何备份里。备份保存在该项目的 Deploy → Package registry 中。	plugins-official/storage-gitlab/index.js:45	
+storage-gitlab:gc2q3i	ok	Make a token on gitlab.com	在 gitlab.com 上创建令牌	plugins-official/storage-gitlab/index.js:47	
+storage-gitlab:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	上传到 {0} 的备份（{1}）没有完成。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
+storage-gitlab:jhjnhq	ok	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.	请粘贴浏览器中显示的项目地址，以 https:// 开头，例如 https://gitlab.com/you/annai-backup。	plugins-official/storage-gitlab/index.js:75	
+storage-gitlab:ojdgi8	ok	Paste the access token, then save.	请粘贴访问令牌，然后保存。	plugins-official/storage-gitlab/index.js:76	
+storage-gitlab:pxfi4s	ok	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.	无法连接 {0}。稍后会自动重试。如果这台设备已联网，请用浏览器打开 {1}：打开时不能有警告，也不能先出现 GitLab 以外的登录页面。	plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
+storage-gitlab:1kq74nl	ok	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.	{0} 的响应不像是 GitLab 的。请检查项目地址。如果该服务器前面另有登录页面，annai 无法通过。	plugins-official/storage-gitlab/index.js:105	{0} = g.host
+storage-gitlab:1gc7g85	ok	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.	{0} 要把 annai 转到另一个地址，但 annai 不会把访问令牌发送到那里。如果项目改过名或移动过，请粘贴新的地址。	plugins-official/storage-gitlab/index.js:110	{0} = g.host
+storage-gitlab:1010b33	ok	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.	{0} 不接受这个访问令牌，可能是已经过期。请新建一个，粘贴到这里后保存。	plugins-official/storage-gitlab/index.js:111	{0} = g.host
+storage-gitlab:14e2cbv	ok	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.	在 {1} 上找不到项目 {0}。请检查地址是否正确、访问令牌是否用于这个项目，以及服务器是否开启了软件包功能。	plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
+storage-gitlab:1fff607	ok	{0} is busy or has a problem (HTTP {1}). annai tries again later.	{0} 正忙或出了问题（HTTP {1}）。稍后会自动重试。	plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
+storage-gitlab:1r4gtq4	ok	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.	{0} 不允许在 {1} 中执行此操作（{2}）。访问令牌必须用于这个项目，并具有 Project: Read 和 Package: Create、Read、Delete 权限。项目访问令牌需要 Maintainer 角色。	plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
+storage-gitlab:ttwlp7	ok	{0} refused this ({1}). annai tries again later.	{0} 拒绝了这次请求（{1}）。稍后会自动重试。	plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
+storage-gitlab:10t651r	ok	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.	{0} 不是私有项目，其他人可能读到存在那里的旅行。请在 GitLab 上把它设为私有（项目的 Settings → General → Visibility, project features, permissions），或改用私有项目。	plugins-official/storage-gitlab/index.js:129	{0} = g.path
+storage-gitlab:9oq2hm	ok	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).	{0} 虽然是私有项目，但任何人都能下载其中的软件包，也就能读到存在那里的旅行。请在 GitLab 上关闭“Allow anyone to pull from package registry”（项目的 Settings → General → Visibility, project features, permissions）。	plugins-official/storage-gitlab/index.js:131	{0} = g.path
+storage-gitlab:1heyq70	ok	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.	备份要保存在 {0} 的软件包库中，但它已关闭。请在 GitLab 上打开它：项目的 Settings → General → Visibility, project features, permissions。	plugins-official/storage-gitlab/index.js:132	{0} = g.path
+storage-gitlab:13vihea	ok	Works: annai can keep its backups in {0}, a private project.	测试通过：可以把备份保存在私有项目 {0} 中。	plugins-official/storage-gitlab/index.js:161	{0} = g.path
+storage-gitlab:m2sjsg	ok	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.	{0} 把文件存放在另一处存储中，而 annai 不会把访问令牌发送到那里，所以无法取回备份。该服务器的管理员可以为软件包开启 proxy_download。已经存在那里的备份，可以在 GitLab 上从项目的 Deploy → Package registry 下载，再作为文件导入 annai。	plugins-official/storage-gitlab/index.js:195	{0} = g.host
+storage-gitlab:1eilvh7	ok	That backup is no longer in {0}.	这个备份已不在 {0} 中。	plugins-official/storage-gitlab/index.js:196	{0} = g.path
 storage-s3:@name	ok	S3-compatible storage	S3 兼容存储	plugins-official/storage-s3/annai-plugin.json:3	
 storage-s3:@description	ok	Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.	将所有内容备份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 兼容存储的存储桶中，每次备份生成一个归档文件。	plugins-official/storage-s3/annai-plugin.json:7	
 storage-s3:1viru9x	ok	S3-compatible storage	S3 兼容存储	plugins-official/storage-s3/index.js:55	
@@ -591,7 +591,7 @@ pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她�
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:132	
-1x8rgbx	new	The new text:		src/core/agent/personalities.js:132	
+1x8rgbx	draft	The new text:	新的内容：	src/core/agent/personalities.js:132	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:133	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:133	
 1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:369	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
@@ -793,7 +793,7 @@ il3b75	ok	That provider no longer exists, or its plugin isn't running.	这个提
 o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 生成的请求指向了无效地址，而不是它的地址 {2}。请检查它的可调参数。	src/core/llm/contract.js:195	{0} = name; {1} = ability; {2} = s.want
 xs9g3f	draft	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 没有可用的地址。请在设置 → 模型中填写它的地址。	src/core/llm/contract.js:196	{0} = name; {1} = ability
 16rym9p	ok	Nothing in the speech-in list worked for {0}.	语音识别列表中没有一项能用于 {0}。	src/core/llm/contract.js:197	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
-1r603lz	new	It declined to answer.		src/core/llm/contract.js:198	
+1r603lz	draft	It declined to answer.	已拒绝回答。	src/core/llm/contract.js:198	
 g63xkc	ok	Prices are an object, like {"input": 1, "output": 4}.	价格应为对象，例如 {"input": 1, "output": 4}。	src/core/llm/cost.js:96	
 m0hi3r	ok	In a tier, {0} is not a price: it is a number, not below 0.	在 "tiers" 中，{0} 的值不是有效价格，必须是不小于 0 的数字。	src/core/llm/cost.js:97	{0} = f.key; Note: a tier is a price step for long prompts; "tiers" is the JSON key the user types.
 z6957a	ok	In the schedule, {0} is not a price: it is a number, not below 0.	在 "schedule" 中，{0} 的值不是有效价格，必须是不小于 0 的数字。	src/core/llm/cost.js:97	{0} = f.key; Note: the schedule is the JSON key "schedule" (prices that start on a date), named as typed: 计划 read as a plan.
@@ -891,7 +891,7 @@ d57q3n	ok	Flight	航班	src/core/plan.js:82
 jj8u9s	ok	Stay	住宿	src/core/plan.js:82	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租车	src/core/plan.js:82	Note: A kind of booking: a car, nearly always a rental.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:471	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	new	Its date or time is missing.		src/core/plan.js:636	
+vveb0v	ok	Its date or time is missing.	时间未知。	src/core/plan.js:636	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -974,13 +974,13 @@ h8lp19	ok	On Android: tap the icon left of the address (in the installed app: ho
 1av5abe	ok	No microphone found	找不到麦克风	src/core/voice/mic.js:20	
 10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	其他应用正在使用麦克风，例如通话或录音机。请关闭后再试一次。	src/core/voice/mic.js:21	Note: "voice recorder" is a recording app (录音机), not a voice she speaks with.
 1kv2ch5	ok	The microphone is busy	麦克风正被占用	src/core/voice/mic.js:21	
-1gjw167	new	It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models.		src/core/voice/mic.js:25	
-f3p8i2	new	Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models.		src/core/voice/mic.js:26	
-99az1p	new	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.		src/core/voice/mic.js:28	
-epjr94	new	Phone dictation isn't available		src/core/voice/mic.js:29	
-acfumf	new	It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models.		src/core/voice/mic.js:31	
-13mgf4l	new	Another app may be using the microphone. Tap Shiori to try again.		src/core/voice/mic.js:32	
-u3adgj	new	Phone dictation stopped		src/core/voice/mic.js:33	
+1gjw167	ok	It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models.	可能没有开启或未获许可。请在 iPhone 的设置 → 通用 → 键盘中开启“启用听写”，并在设置 → 隐私与安全 → 语音识别中允许使用。也可能是这里无法识别第一种语言：请在 annai 的设置 → 语言中把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:25	
+f3p8i2	ok	Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models.	这里的语音输入已关闭或未获许可。请在浏览器或设备的设置中开启，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:26	
+99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	不支持设置 → 语言中的第一种语言。请把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:28	
+epjr94	ok	Phone dictation isn't available	无法使用手机语音输入	src/core/voice/mic.js:29	
+acfumf	ok	It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models.	无法连接到语音识别服务。可以打字发给 Shiori，或等联网后再轻点她。如果已经联网，请在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:31	
+13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	可能有其他应用正在使用麦克风。请轻点 Shiori 再试一次。	src/core/voice/mic.js:32	
+u3adgj	ok	Phone dictation stopped	手机语音输入已停止	src/core/voice/mic.js:33	
 1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:37	
 8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:37	
 46l9so	ok	Voice off	语音关闭	src/core/voice/mode.js:54	
@@ -1005,12 +1005,12 @@ ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在�
 jyk16a	ok	As sound, to the model that hears it: {0}.	以音频形式发给负责听的模型：{0}。	src/core/voice/where.js:61	{0} = list(places, 'or')
 l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	只会发给支持音频的模型，但目前听你说话的模型都不支持音频，所以不会发送任何内容。	src/core/voice/where.js:61	
 ppm2mg	ok	This browser has no dictation: it is skipped.	这个浏览器不支持语音输入，已跳过。	src/core/voice/where.js:64	
-y7awy1	new	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.		src/core/voice/where.js:64	
+y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	由浏览器自带的语音输入识别。iPhone 会直接在手机上识别多种语言，其他语言则发送给 Apple；Chrome 使用 Google 的语音服务。annai 无法得知用的是哪一种，“记录”中也看不到。	src/core/voice/where.js:64	
 1ed9jam	ok	This model is gone: it is skipped.	这个模型已不存在，已跳过。	src/core/voice/where.js:66	
 1y3s50o	ok	As sound, to {0}, to be written down.	以音频形式发给 {0}，转成文字。	src/core/voice/where.js:66	{0} = placeOf(cfg, id)
-vu3geq	draft	In {0}, spoken on this phone ({1}): her words stay on it.	在这部手机上朗读（{0}），她的话不会离开手机。	src/core/voice/where.js:87	{0} = names; {1} = voices; English was: Spoken on this phone ({0}): her words stay on it.
-1ee2b69	new	In {0}, her words go to the online service behind {1}.		src/core/voice/where.js:88	{0} = names; {1} = voices
-exzct3	draft	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	声音由浏览器选择：无法判断是在这部手机上朗读，还是把她的话发给某个服务。	src/core/voice/where.js:89	{0} = names; English was: The browser's choice of voice: annai can't tell whether it speaks on this phone or sends her words to a service.
+vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}：在这部手机上朗读（{1}），她的话不会离开手机。	src/core/voice/where.js:87	{0} = names; {1} = voices
+1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}：她的话会发给 {1} 背后的在线服务。	src/core/voice/where.js:88	{0} = names; {1} = voices
+exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}：声音由浏览器选择，annai 无法判断是在这部手机上朗读，还是通过在线服务朗读。	src/core/voice/where.js:89	{0} = names
 2o1a5s	ok	This browser has no voice of its own: it is skipped.	这个浏览器没有自带的声音，已跳过。	src/core/voice/where.js:104	
 i7rrx1	ok	This voice is gone: it is skipped.	这个声音已不存在，已跳过。	src/core/voice/where.js:107	
 mf44l1	ok	Her words go to {0}, which sends back the sound.	她的话会发给 {0}，由它把声音传回。	src/core/voice/where.js:107	{0} = placeOf(cfg, id)
@@ -1141,8 +1141,8 @@ fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码
 lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:31	
-ttya97	new	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.		src/ui/export-panel.js:47	
-1pjx6wn	new	History holds every version of her memory, so Memory goes with it.		src/ui/export-panel.js:48	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者名单的所有版本。	src/ui/export-panel.js:47	
+1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	历史里有她记忆的所有版本，所以记忆也会一并包含。	src/ui/export-panel.js:48	
 1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:56	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
 40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:56	
 e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:56	
@@ -1277,7 +1277,7 @@ hvyiod	draft	Checked bags	托运行李	src/ui/format.js:189	Note: a booking's de
 u69e20	draft	Meal	餐食	src/ui/format.js:189	context: booking; Note: a booking's detail, or a flight leg's: its meal (特殊餐食 on a flight, breakfast at a stay).
 8xrrng	ok	Car	车型	src/ui/format.js:193	context: rental; Note: a rental's detail: the car's model (the make and model, or the class), not the kind of booking (its own Car row) and not a train's coach.
 b2la2e	ok	Car	车厢	src/ui/format.js:193	context: train; Note: a train's car (coach), not a rental car.
-6kvzq9	new	Missing		src/ui/format.js:212	context: booking
+6kvzq9	ok	Missing	未知	src/ui/format.js:212	context: booking; Note: a booking's detail Shiori named and left out, where its value would be (Departs · Missing), beside the check mark: she couldn't read it, or it isn't on the paper, so it says neither; 未知 as 费用未知, not 暂缺 (it promises the thing will come, and some never will).
 1jtckn3	ok	Route	航线	src/ui/format.js:299	context: flight; Note: a flight's from → to, as one line.
 13ne04w	ok	Departs	出发	src/ui/format.js:300	Note: a flight's, a train's or a ride's (ferry, bus, coach) departure, its time in that place's zone.
 j6u2ti	ok	Starts	开始	src/ui/format.js:300	context: booking; Note: A booking's start, its day and time shown beside it.
@@ -1491,7 +1491,7 @@ cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	无法�
 9zccf0	draft	Copy link	复制链接	src/ui/open-link.js:95	
 llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	这个文件太大，不可能是 annai 文件，已停止下载。	src/ui/open-link.js:107	
 1ctlk0n	draft	The download from {0} broke off after {1}.	从 {0} 下载时中断了（已下载 {1}）。	src/ui/open-link.js:152	{0} = host; {1} = size(came)
-sy6nh1	draft	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files.	无法从 {0} 下载：网站连接不上，或网站不允许其他网页应用下载它的文件。	src/ui/open-link.js:154	{0} = host
+197p09b	ok	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.	无法从 {0} 下载：网站连接不上，或网站不允许其他网页应用下载它的文件。请检查网络连接后重试，或者让对方把文件发过来。	src/ui/open-link.js:154	{0} = host
 18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	这个链接中的旅行已不存在。请让对方重新发一个链接。	src/ui/open-link.js:162	
 zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0} 收到的请求过多。请过几分钟再试。	src/ui/open-link.js:163	{0} = host
 ow6fak	ok	This browser could not draw the photo.	此浏览器无法处理这张照片。	src/ui/photo-codec.js:85	
@@ -1509,40 +1509,40 @@ alpox6	ok	The last error: {0}	最后一次错误：{0}	src/ui/plugin-cards.js:15
 fzpt3w	ok	Reload now	立即重新加载	src/ui/plugin-cards.js:32	
 11arkb9	ok	You can turn it off in Settings → Plugins.	可以在设置 → 插件中关闭它。	src/ui/plugin-cards.js:47	
 1jz4o49	ok	The plugin "{0}" didn't start	插件“{0}”没有启动	src/ui/plugin-cards.js:47	{0} = it
-44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（有新内容，更新前会先询问你）	src/ui/plugin-updates.js:88	{0} = u.name; {1} = u.installed; {2} = u.available
-trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（已更改，有新内容，更新前会先询问你）	src/ui/plugin-updates.js:88	{0} = u.name
-1kyfel6	ok	{0} (changed)	{0}（已更改）	src/ui/plugin-updates.js:89	{0} = u.name
-i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
-6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:95	
-1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:96	
-1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:96	{0} = list(updates.map(offerWords), 'plain')
-uk4kus	ok	Update	更新	src/ui/plugin-updates.js:97	
-d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:133	{0} = nameOf(u)
-1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:138	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:142	
-1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:146	
-1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:147	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:147	
-nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:148	
-1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:151	
-eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:168	{0} = u.name; {1} = u.available
-127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:169	{0} = semicolons(whatItBrings(added))
-zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:169	
-1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:170	
-15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:172	
+44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（有新内容，更新前会先询问你）	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
+trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（已更改，有新内容，更新前会先询问你）	src/ui/plugin-updates.js:89	{0} = u.name
+1kyfel6	ok	{0} (changed)	{0}（已更改）	src/ui/plugin-updates.js:90	{0} = u.name
+i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:90	{0} = u.name; {1} = u.installed; {2} = u.available
+6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:96	
+1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:97	
+1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:97	{0} = list(updates.map(offerWords), 'plain')
+uk4kus	ok	Update	更新	src/ui/plugin-updates.js:98	
+d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:135	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:140	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:144	
+1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:148	
+1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:149	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:149	
+nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:150	
+1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:153	
+eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:170	{0} = u.name; {1} = u.available
+127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:171	{0} = semicolons(whatItBrings(added))
+zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:171	
+1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:172	
+15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:174	
 vq7cdg#other	ok	# pages	# 页	src/ui/preview.js:138	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
-e33doy	new	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.		src/ui/privacy.js:14	
+e33doy	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.	有些提供商（例如 Google 和 OpenAI）会在多轮之间保留对话，包括照片和发给它们的语音。保留多久、如何关闭，请看设置 → 模型中该提供商的页面。	src/ui/privacy.js:14	
 1cjjnaq	ok	Kept on this device.	保存在此设备上。	src/ui/privacy.js:23	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、文件、设置和密钥都保存在这台设备上的这个浏览器里。annai 没有账户系统，annai 的任何服务器也都不会保存你的旅行或密钥。	src/ui/privacy.js:23	
 14xwlem	ok	Sent only where it's needed.	只发送到需要的地方。	src/ui/privacy.js:24	
-1q9lmw8	draft	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你问 Shiori 的内容，连同她需要的旅行信息，会发送给你连接的模型提供商；你说的话发送到哪里，可在设置 → 语音中查看。她查询的地点会发送给设置 → 关于中注明的数据来源。“记录”中会列出 annai 为 Shiori 发出的每个请求：模型调用、工具和离线包。	src/ui/privacy.js:24	English was: What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.; Note: "her" kept where it reads natural; the Trace is 記録/记录 per the glossary.
+1q9lmw8	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你问 Shiori 的内容，连同她需要的旅行信息（开启 GPS 时还有你所在的位置），会发送给你连接的模型提供商；你说的话发送到哪里，可在设置 → 语音中查看。她查询的地点会发送给设置 → 关于中注明的数据来源。“记录”中会列出 annai 为 Shiori 发出的每个请求：模型调用、工具和离线包。	src/ui/privacy.js:24	Note: "her" kept where it reads natural; the Trace is 記録/记录 per the glossary.
 mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai 本身托管在 Cloudflare 上，从 annai.guide 加载。和任何网站的托管方一样，Cloudflare 会看到你的 IP 地址、所用的浏览器、访问时间，以及加载了 annai 的哪些文件，但加载时不会发送你的旅行、对话或密钥。	src/ui/privacy.js:25	
 1g2tvlf	ok	Your keys stay yours.	密钥始终归你所有。	src/ui/privacy.js:26	
 1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每个模型密钥都保存在本机存储空间中，只会发送给对应的提供商。Shiori 的模型读取的内容里从不包含密钥；“记录”中的密钥会被遮盖；导出时也不含密钥，除非你选择把它们放进加密备份。	src/ui/privacy.js:26	
 12t6czb	ok	No tracking.	不追踪。	src/ui/privacy.js:27	
 5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annai 不做统计分析，也没有广告。它不加载其他网站的脚本，内容安全策略只允许运行来自 annai 自身地址的脚本；你安装的代码插件除外，这些插件也由 annai 自己存储和提供。	src/ui/privacy.js:27	
 1e9jheb	ok	Reminders stay sealed.	提醒始终保持加密。	src/ui/privacy.js:28	
-amru32	draft	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）始终不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:28	English was: With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.
+amru32	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:28	
 13wlc44	ok	Open code.	代码开源。	src/ui/privacy.js:29	
 1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annai 的代码以 AGPL-3.0 协议开源，任何人都可以在 {0} 查看。	src/ui/privacy.js:29	{0} = REPO.replace('https://', '')
 1q2zxy5	ok	Where this stops	注意事项	src/ui/privacy.js:30	Note: "Where this stops" as one noun heading.
@@ -1710,10 +1710,10 @@ lqkwe8	ok	How to set it up	如何设置	src/ui/screens/backups.js:229
 15pm71a	ok	More	高级设置	src/ui/screens/backups.js:236	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展开.
 6yqmdh	ok	Passphrase	密码短语	src/ui/screens/backups.js:240	
 bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	请妥善保管密码短语，没有它就无法打开这些备份。annai 会把它保存在此设备上，以便自动备份。	src/ui/screens/backups.js:241	
-b3bgi9	new	This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.		src/ui/screens/backups.js:242	
+b3bgi9	draft	This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.	此设备在这里已有的未加密备份会一直保留，直到被较新的备份取代；其他备份会一直保留，直到你删除。	src/ui/screens/backups.js:242	
 1l5dtm7	ok	Keep this many of this device's backups here	此设备在这里保留的备份数	src/ui/screens/backups.js:244	
 552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次备份后，会删除此设备在这里的较早备份。其他设备的备份绝不会被删除。	src/ui/screens/backups.js:245	
-1s1rj6y	new	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.		src/ui/screens/backups.js:246	
+1s1rj6y	draft	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	这里的备份没有加密，能打开此仓库的人都可以读取。API 密钥不会包含在内。	src/ui/screens/backups.js:246	
 l5nax	ok	When	时间	src/ui/screens/backups.js:250	
 xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB）	src/ui/screens/backups.js:252	
 4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:258	
@@ -1837,14 +1837,14 @@ sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask 
 1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:197	
 t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:209	{0} = source.name
 17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:212	
-cuxb68	new	My own backup: Shiori carries on, and my reminders come back		src/ui/screens/import.js:227	
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
 1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:228	Note: profile → 个人资料, as elsewhere.
 rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:229	
 bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:248	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
 19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:251	
 voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:251	
 w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:251	
-1nbel3a#other	new	# reminders		src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other)
+1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
 mp7avp	ok	with history	含历史	src/ui/screens/import.js:261	
 1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:268	{0} = trip.existingTitle
 9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:268	
@@ -1856,8 +1856,8 @@ z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密
 tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:293	
 jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:307	{0} = num(Math.min(done + 1, total)); {1} = num(total)
 i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:322	
-1yrwr43#other	new	Shiori reminds you of each once you've talked with her there.		src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-d464pl#other	new	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.		src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
 3wbwnq	ok	Open it	打开	src/ui/screens/import.js:340	
 1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:341	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
 j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:344	
@@ -1984,7 +1984,7 @@ qx3inn	ok	Koe uses it while voice is on and the Live chip is on. When none here 
 1sawk0u	draft	Today	今天	src/ui/screens/models.js:34	
 xy0wl5	draft	30 days	近 30 天	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight.
 1w4m41d	ok	the browser's own; some voices go online	浏览器自带；有些声音需要联网	src/ui/screens/models.js:36	
-1xda1xi	draft	the browser's own; your voice may stay on the phone, or go to Google or Apple	浏览器自带；语音通常会发送到 Google 或 Apple	src/ui/screens/models.js:36	English was: the browser's own; your voice usually goes to Google or Apple; Note: your voice here is what you say, so 语音 (the Voice screen's word), not 声音, which is hers.
+1xda1xi	ok	the browser's own; your voice may stay on the phone, or go to Google or Apple	浏览器自带；语音可能留在手机上，也可能发送到 Google 或 Apple	src/ui/screens/models.js:36	Note: your voice here is what you say, so 语音 (the Voice screen's word), not 声音, which is hers.
 ce8br5	ok	when the model takes audio	当模型接受音频时	src/ui/screens/models.js:36	
 jrbfa0	ok	Where Shiori thinks: the providers annai calls, their models, which models each role tries, in order, and what her requests may cost.	Shiori 的模型：annai 调用的提供商及其模型、每个角色依次尝试的模型，以及她的请求可能产生的费用。	src/ui/screens/models.js:53	Note: "may cost" is an estimate (可能), not what she is allowed to spend.
 o0a9z9	draft	Spending	花费	src/ui/screens/models.js:75	Note: the section of Settings → Models with what was spent and Spend per day; 花费 as in the glossary's 每日花费.
@@ -2055,7 +2055,7 @@ rdqlke	ok	Relay address	中继地址	src/ui/screens/notifications.js:160
 mkq4y8	ok	What the relay learns	中继会知道什么	src/ui/screens/notifications.js:162	
 u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	annai 会在这部手机上加密每条提醒，并把它们补成相同大小，所以中继既无法读取内容，也分不出长短。	src/ui/screens/notifications.js:163	
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	它会知道这部手机的推送地址（由负责送达的 Apple、Google 或 Mozilla 提供）、每条提醒的发送时间，以及有多少条在等待。和其他服务器一样，它也能看到手机连接时的 IP 地址。	src/ui/screens/notifications.js:164	
-3lfrho	draft	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:165	English was: Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:165	
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	每条提醒发送后，或在你取消提醒、关闭通知、移除所属旅行时，都会从中继删除。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annai 在屏幕上打开时会直接说出提醒，并取消中继发送的那一条，所以不会重复收到。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	发往中继的每个请求都可以在“记录”的“系统 · 这台设备”下查看。	src/ui/screens/notifications.js:168	Note: The Trace's own list name, "System · {0}" with the scope "This device" (这台设备).
@@ -2241,7 +2241,7 @@ evz7q4	ok	Provider	提供商	src/ui/screens/provider.js:187
 2r1h4p	ok	Connection	连接	src/ui/screens/provider.js:189	
 1swq770	ok	API key	API 密钥	src/ui/screens/provider.js:192	
 1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	开启后，它的调用在“记录”中显示为免费，也不计入每日花费。	src/ui/screens/provider.js:201	
-1iyb8a2	new	Their values are kept like your API key: type them again after restoring a backup without keys.		src/ui/screens/provider.js:203	
+1iyb8a2	draft	Their values are kept like your API key: type them again after restoring a backup without keys.	它们的值会像 API 密钥一样保存。用不含密钥的备份恢复后，需要重新输入。	src/ui/screens/provider.js:203	
 12td532	ok	Remove key	移除密钥	src/ui/screens/provider.js:205	
 1qapi39	ok	Tap again to remove the key	再点一次以移除密钥	src/ui/screens/provider.js:205	
 5bt3jk	ok	Key removed	已移除密钥	src/ui/screens/provider.js:208	
@@ -2415,10 +2415,10 @@ awxg9v	ok	The copies she is sent, made once and kept with the conversation. A cl
 1kotxez	ok	Quality sent ({0} to {1})	发送质量（{0} 到 {1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
 8ruaox	ok	Diagnostics copied.	诊断信息已复制。	src/ui/screens/settings.js:172	
 jdwnfb	ok	Copying didn't work here. Select and copy this report:	无法自动复制。请手动选中并复制以下报告：	src/ui/screens/settings.js:174	
-pt0efs	new	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.		src/ui/screens/settings.js:237	{0} = days
-10yzalc	new	Your trips, files, settings and keys are gone from this device.		src/ui/screens/settings.js:240	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前设定的提醒可能仍会出现在此设备上，最长 {0}。如不想再收到，请在设备的设置中关闭 annai 的通知。	src/ui/screens/settings.js:237	{0} = days
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此设备上的旅行、文件、设置和密钥已全部清除。	src/ui/screens/settings.js:240	
 ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:252	
-xv28jn	new	Erased		src/ui/screens/settings.js:263	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:263	
 u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:266	
 tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	将删除此设备上的所有旅行、文件、设置和密钥。请先导出备份。	src/ui/screens/settings.js:272	
 1x8t4tk	ok	Type {0} to confirm	输入 {0} 以确认	src/ui/screens/settings.js:274	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
@@ -2565,7 +2565,7 @@ zq1mpt	ok	Prepared by Shiori for {0}: {1}	Shiori 为“{0}”预先准备的讲�
 7ew4gb	ok	Shiori's answer: {0}	Shiori 的回答：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is her answer, shown by annai.
 n22tq9	ok	Reminder: {0}	提醒：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is the reminder's words.
 y16fvl	ok	Shiori's answer, said aloud: {0}	Shiori 的回答（已朗读）：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is her answer, shown by annai.
-exq02v	new	The reminder "{0}" was removed: annai doesn't have this kind of reminder.		src/ui/screens/talk.js:261	{0} = brief(plainReminder({ text: String(d.reminder) }))
+exq02v	draft	The reminder "{0}" was removed: annai doesn't have this kind of reminder.	提醒“{0}”已移除：annai 没有这类提醒。	src/ui/screens/talk.js:261	{0} = brief(plainReminder({ text: String(d.reminder) })); Note: {0} is the reminder's first words, as Shiori wrote them.
 1m8lxbu	ok	Google Search	Google 搜索	src/ui/screens/talk.js:269	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it, the glossary's Google row; the same as Settings → Tools.
 6xevdr	ok	Search suggestions from Google	来自 Google 的搜索建议	src/ui/screens/talk.js:279	
 v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:352	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
@@ -2582,7 +2582,7 @@ n8s7gz	ok	Tap to answer	轻点按钮回答	src/ui/screens/talk.js:551	Note: a sm
 fv3xhc	ok	Kokoro to Koe:	Kokoro 对 Koe 说：	src/ui/screens/talk.js:562	Note: a note from Kokoro to Koe; its words follow.
 upsxi0	ok	Koe to Kokoro:	Koe 对 Kokoro 说：	src/ui/screens/talk.js:562	Note: a note from Koe to Kokoro; its words follow.
 16ol023	ok	Shiori read {0}	Shiori 查看了“{0}”	src/ui/screens/talk.js:591	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
-1rr2lio	new	This came in a file. Shiori starts fresh here.		src/ui/screens/talk.js:595	
+1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上来自导入的文件，Shiori 从这里重新开始	src/ui/screens/talk.js:595	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
 e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:595	Note: the divider where a fresh start began.
 3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	之前的对话已总结。完整内容可在“记录”中查看。	src/ui/screens/talk.js:596	
 1o41up	ok	A budget ended her turn	达到上限，她的这一轮结束了	src/ui/screens/talk.js:606	
@@ -2860,7 +2860,7 @@ t9jotl	ok	This browser has no voice of its own.	此浏览器没有自带声音�
 rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	你一停顿，annai 就认为这句话说完了。停顿时间设长一点，说到一半可以停下来想想；设短一点，回应更快。	src/ui/screens/voice.js:167	
 11q2yij	ok	Pause that ends a sentence (ms)	断句停顿（毫秒）	src/ui/screens/voice.js:168	
 mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	停顿范围为 300 到 3000 毫秒，一般为 700。	src/ui/screens/voice.js:168	
-1iyf0tu	draft	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	关闭：麦克风录到的声音发去转成文字后即丢弃。开启：每段语音都随对话保存，也会包含在备份中。	src/ui/screens/voice.js:171	English was: Off: what the microphone hears is sent to be written down, then let go. On: each clip is kept with the conversation, and in backups.
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	关闭：这部手机只保留文字，不保留录音。开启：每段语音都随对话保存，也会包含在备份中。	src/ui/screens/voice.js:171	
 1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	实时开启：Shiori 用实时模型在同一条音频流中听你说话并回答。实时关闭：先把你说的话转成文字，再回答。底栏的“实时”按钮可以切换。	src/ui/screens/voice.js:174	
 byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给 {0}（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:176	{0} = list(live, 'or'); Note: "on voice off" is the glossary's Voice off mode (关闭语音).
 8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给它的提供商（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:177	Note: "on voice off" is the glossary's Voice off mode (关闭语音).
@@ -2873,7 +2873,7 @@ rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on us
 ph6h35	ok	Where your voice goes	语音的去向	src/ui/screens/voice.js:186	
 rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你说的话会交给下面第一个能识别的；她说的话，由第一个能用的声音朗读。要调整顺序，请前往{0}。	src/ui/screens/voice.js:187	{0} = models
 283rev	ok	What you say	你说的话	src/ui/screens/voice.js:188	
-qkibzn	new	While a live session listens, what you say goes to {0} instead, as sound.		src/ui/screens/voice.js:189	{0} = list(live, 'or')
+qkibzn	ok	While a live session listens, what you say goes to {0} instead, as sound.	实时会话收听时，你说的话不按上面的列表走，而是以音频形式发送给 {0}。	src/ui/screens/voice.js:189	{0} = list(live, 'or')
 127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	如果不想让语音离开手机，请用键盘上的麦克风键输入。iPhone 和大多数 Android 键盘都能在本机完成语音输入。	src/ui/screens/voice.js:191	Note: "microphone key" is a keyboard key (麦克风键), not an API key (密钥); "your voice" is your own speech.
 bewa4v	ok	What she says	她说的话	src/ui/screens/voice.js:192	
 12fg67m	ok	Searching the web	网络搜索	src/ui/screens/welcome.js:20	
@@ -2901,7 +2901,7 @@ sb3fh1	ok	Voice.	语音。	src/ui/screens/welcome.js:67
 zzwxlp	ok	OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.	行程沿途的 OpenStreetMap 地点、Wikipedia 摘要和 Wikivoyage 指南，没有信号时也能查看。	src/ui/screens/welcome.js:68	
 1nibb44	ok	Show Shiori what you see, and ask about it.	把你看到的拍给 Shiori，问问她。	src/ui/screens/welcome.js:69	
 8buk0q	ok	Photos.	照片。	src/ui/screens/welcome.js:69	
-hglfxg	draft	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	English was: Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.
+hglfxg	ok	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、GitLab、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	
 oet5z2	ok	Backups.	备份。	src/ui/screens/welcome.js:70	
 1gocoxs	ok	Plugins and MCP servers.	插件和 MCP 服务器。	src/ui/screens/welcome.js:71	
 rokix6	ok	Skills, tools and screens that others make.	别人制作的技能、工具和界面。	src/ui/screens/welcome.js:71	
@@ -2924,7 +2924,7 @@ s3y93q	ok	Then	然后	src/ui/screens/welcome.js:124
 1hpqu3m	ok	Skip	跳过	src/ui/screens/welcome.js:140	
 186hb75	ok	Look around first	先随便看看	src/ui/screens/welcome.js:145	
 zzldle	ok	Set up a model	设置模型	src/ui/screens/welcome.js:146	
-dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7.
+dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7, or how much of a download has come, 1.2 MB of 3.4 MB.
 1iyh2ad	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it, and so does your model's own search, when the model has one.	免费搜索会把搜索的关键词发送给 Exa、Parallel 或 Firecrawl，不会发送你的文件或位置。遇到其他方式读取不了的网页时，会交给 Exa 读取，这样 Exa 也会收到该网页的地址。Parallel 还会收到每段对话的随机 ID，用来统计免费搜索的次数。这些都是免费额度，随时可能变动或停止；而且 Exa 和 Parallel 可能用搜索内容训练自己的模型，所以搜索时请不要包含姓名和地址。在它们之后，还有一个不受勾选影响的最后备选：其他都没有结果时，会用同样的关键词查询 Wikimedia（Wikivoyage 和 Wikipedia）和 OpenStreetMap（Nominatim）。把“搜索方式”设为“关闭”，或者改用模型自带的搜索（如果模型有的话），都会停用这个最后备选。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen; the last sentence names the last resort, with no 它 that could be the model's search.
 4ri1lf	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that, and so does your model's own search, when the model has one. You can change all this there.	勾选保留的服务会收到她搜索的关键词，不会收到你的文件和位置。Exa 替她读取网页时，还会收到这些网页的地址；Parallel 还会收到每段对话的随机 ID。这些都是免费额度，随时可能变动或停止；而且 Exa 和 Parallel 可能用搜索内容训练自己的模型，所以搜索时请不要包含姓名和地址。在它们之后，Wikimedia（Wikivoyage 和 Wikipedia）和 OpenStreetMap（Nominatim）会作为最后备选，在其他都没有结果时被查询，不受勾选影响；在设置 → 工具中把“搜索方式”设为“关闭”，或在模型有自带搜索时使用它，就能停止。这些都可以在那里更改。	src/ui/search-panel.js:15	
 1fn0bdg	ok	Use	使用	src/ui/search-panel.js:31	

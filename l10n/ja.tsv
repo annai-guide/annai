@@ -384,29 +384,29 @@ storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not 
 storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	そのバックアップはGitHubの{0}にありません。	plugins-official/storage-github/index.js:410	{0} = g.repo
 storage-github:9mtyxq	ok	That commit isn't an annai backup.	そのコミットはannaiのバックアップではありません。	plugins-official/storage-github/index.js:412	
 storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	このバックアップは壊れています。GitHubに{0}がありません。	plugins-official/storage-github/index.js:433	{0} = shown(name)
-storage-gitlab:@name	new	GitLab		plugins-official/storage-gitlab/annai-plugin.json:3	
-storage-gitlab:@description	new	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.		plugins-official/storage-gitlab/annai-plugin.json:7	
-storage-gitlab:10zu182	new	Project address		plugins-official/storage-gitlab/index.js:43	
-storage-gitlab:z1mfie	new	Access token		plugins-official/storage-gitlab/index.js:44	
-storage-gitlab:yhil4i	new	First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.		plugins-official/storage-gitlab/index.js:45	
-storage-gitlab:gc2q3i	new	Make a token on gitlab.com		plugins-official/storage-gitlab/index.js:47	
-storage-gitlab:en3lsw	new	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).		plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
-storage-gitlab:jhjnhq	new	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.		plugins-official/storage-gitlab/index.js:75	
-storage-gitlab:ojdgi8	new	Paste the access token, then save.		plugins-official/storage-gitlab/index.js:76	
-storage-gitlab:pxfi4s	new	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.		plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
-storage-gitlab:1kq74nl	new	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.		plugins-official/storage-gitlab/index.js:105	{0} = g.host
-storage-gitlab:1gc7g85	new	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.		plugins-official/storage-gitlab/index.js:110	{0} = g.host
-storage-gitlab:1010b33	new	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.		plugins-official/storage-gitlab/index.js:111	{0} = g.host
-storage-gitlab:14e2cbv	new	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.		plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
-storage-gitlab:1fff607	new	{0} is busy or has a problem (HTTP {1}). annai tries again later.		plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
-storage-gitlab:1r4gtq4	new	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.		plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
-storage-gitlab:ttwlp7	new	{0} refused this ({1}). annai tries again later.		plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
-storage-gitlab:10t651r	new	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.		plugins-official/storage-gitlab/index.js:129	{0} = g.path
-storage-gitlab:9oq2hm	new	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).		plugins-official/storage-gitlab/index.js:131	{0} = g.path
-storage-gitlab:1heyq70	new	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.		plugins-official/storage-gitlab/index.js:132	{0} = g.path
-storage-gitlab:13vihea	new	Works: annai can keep its backups in {0}, a private project.		plugins-official/storage-gitlab/index.js:161	{0} = g.path
-storage-gitlab:m2sjsg	new	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.		plugins-official/storage-gitlab/index.js:195	{0} = g.host
-storage-gitlab:1eilvh7	new	That backup is no longer in {0}.		plugins-official/storage-gitlab/index.js:196	{0} = g.path
+storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
+storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	gitlab.comまたは自分のGitLabサーバーにある非公開プロジェクトに、すべてをバックアップします。バックアップは1回につき1つのアーカイブファイルとして、プロジェクトのパッケージレジストリに保存されます。	plugins-official/storage-gitlab/annai-plugin.json:7	
+storage-gitlab:10zu182	ok	Project address	プロジェクトのアドレス	plugins-official/storage-gitlab/index.js:43	
+storage-gitlab:z1mfie	ok	Access token	アクセストークン	plugins-official/storage-gitlab/index.js:44	
+storage-gitlab:yhil4i	ok	First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.	まず、annaiのバックアップ用に、GitLabで新しい非公開プロジェクトを作成してください。次に、そのプロジェクトだけに使えるfine-grainedアクセストークンを「Project: Read」と「Package: Create、Read、Delete」の権限で作成し（「Edit profile → Access → Personal access tokens → Generate token → Fine-grained token」）、ここに貼り付けてください。サーバーにfine-grainedトークンがない場合は、プロジェクトの「Settings → Access tokens」で、スコープがapi、ロールがMaintainerのプロジェクトアクセストークンを作成して使ってください。個人用のトークンにapiスコープを付けると、アカウント全体にアクセスできてしまいます。トークンはこの端末にだけ保存され、バックアップには含まれません。バックアップは、プロジェクトの「Deploy → Package registry」にあります。	plugins-official/storage-gitlab/index.js:45	
+storage-gitlab:gc2q3i	ok	Make a token on gitlab.com	gitlab.comでトークンを作成	plugins-official/storage-gitlab/index.js:47	
+storage-gitlab:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	{0}へのアップロード（{1}）が完了しませんでした。あとで自動的に再試行します。電波や回線に問題がないのに失敗が続く場合は、サーバーまたはその前段のプロキシが、このサイズのアップロードを受け付けていません。上限を上げる必要があります（nginxの場合は client_max_body_size）。	plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
+storage-gitlab:jhjnhq	ok	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.	ブラウザに表示されているプロジェクトのアドレスを、そのまま貼り付けてください。https:// で始まります（例： https://gitlab.com/you/annai-backup ）。	plugins-official/storage-gitlab/index.js:75	
+storage-gitlab:ojdgi8	ok	Paste the access token, then save.	アクセストークンを貼り付けて、保存してください。	plugins-official/storage-gitlab/index.js:76	
+storage-gitlab:pxfi4s	ok	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.	{0}に接続できませんでした。あとで自動的に再試行します。この端末がオンラインの場合は、ブラウザで{1}を開いてみてください。警告も、GitLab以外のログイン画面も出ずに開ける必要があります。	plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
+storage-gitlab:1kq74nl	ok	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.	{0}からGitLabのものではない応答が返ってきました。プロジェクトのアドレスを確認してください。サーバーの手前に別のログイン画面がある場合、annaiはその先に進めません。	plugins-official/storage-gitlab/index.js:105	{0} = g.host
+storage-gitlab:1gc7g85	ok	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.	{0}が別のアドレスに転送しようとしましたが、annaiはアクセストークンを転送先には送りません。プロジェクトの名前や場所を変更した場合は、新しいアドレスを貼り付けてください。	plugins-official/storage-gitlab/index.js:110	{0} = g.host
+storage-gitlab:1010b33	ok	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.	{0}がアクセストークンを受け付けませんでした。有効期限が切れている可能性があります。新しいトークンを作成し、ここに貼り付けて保存してください。	plugins-official/storage-gitlab/index.js:111	{0} = g.host
+storage-gitlab:14e2cbv	ok	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.	{1}にプロジェクト「{0}」が見つかりません。アドレスは正しいか、アクセストークンはこのプロジェクト用か、サーバーでパッケージ機能がオンになっているかを確認してください。	plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
+storage-gitlab:1fff607	ok	{0} is busy or has a problem (HTTP {1}). annai tries again later.	{0}が混み合っているか、問題が発生しています（HTTP {1}）。あとで自動的に再試行します。	plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
+storage-gitlab:1r4gtq4	ok	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.	{0}で、{1}に対するこの操作が許可されませんでした（{2}）。アクセストークンは、このプロジェクト用で、「Project: Read」と「Package: Create、Read、Delete」の権限があるものにしてください。プロジェクトアクセストークンの場合は、ロールをMaintainerにする必要があります。	plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
+storage-gitlab:ttwlp7	ok	{0} refused this ({1}). annai tries again later.	{0}に拒否されました（{1}）。あとで自動的に再試行します。	plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
+storage-gitlab:10t651r	ok	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.	{0}は非公開ではないため、そこにある旅をほかの人に読まれるおそれがあります。GitLabでプロジェクトを非公開（Private）にするか（プロジェクトの「Settings → General → Visibility, project features, permissions」）、非公開のプロジェクトを使ってください。	plugins-official/storage-gitlab/index.js:129	{0} = g.path
+storage-gitlab:9oq2hm	ok	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).	{0}は非公開プロジェクトですが、パッケージは誰でもダウンロードできる設定のため、そこにある旅を誰でも読めてしまいます。GitLabで「Allow anyone to pull from package registry」をオフにしてください（プロジェクトの「Settings → General → Visibility, project features, permissions」）。	plugins-official/storage-gitlab/index.js:131	{0} = g.path
+storage-gitlab:1heyq70	ok	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.	バックアップの保存先になる、{0}のパッケージレジストリがオフになっています。GitLabでオンにしてください（プロジェクトの「Settings → General → Visibility, project features, permissions」）。	plugins-official/storage-gitlab/index.js:132	{0} = g.path
+storage-gitlab:13vihea	ok	Works: annai can keep its backups in {0}, a private project.	正常に動作しています。非公開プロジェクト「{0}」にバックアップを保存できます。	plugins-official/storage-gitlab/index.js:161	{0} = g.path
+storage-gitlab:m2sjsg	ok	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.	{0}はファイルを別のストレージに保管していますが、annaiはアクセストークンをそこには送らないため、バックアップを取り出せません。サーバーの管理者は、パッケージの proxy_download をオンにすることで対応できます。すでに保存されているバックアップは、GitLabのプロジェクトの「Deploy → Package registry」からダウンロードし、ファイルとしてここに読み込めます。	plugins-official/storage-gitlab/index.js:195	{0} = g.host
+storage-gitlab:1eilvh7	ok	That backup is no longer in {0}.	そのバックアップは、もう{0}にありません。	plugins-official/storage-gitlab/index.js:196	{0} = g.path
 storage-s3:@name	ok	S3-compatible storage	S3互換ストレージ	plugins-official/storage-s3/annai-plugin.json:3	
 storage-s3:@description	ok	Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.	AWS S3、Cloudflare R2、Backblaze B2などのS3互換ストレージのバケットに、すべてをバックアップします。バックアップ1回につき、アーカイブファイルを1つ作成します。	plugins-official/storage-s3/annai-plugin.json:7	
 storage-s3:1viru9x	ok	S3-compatible storage	S3互換ストレージ	plugins-official/storage-s3/index.js:55	
@@ -591,7 +591,7 @@ pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何�
 1ptx7ob	ok	The message held a key, so it is not shown.	メッセージにキーが含まれていたため、表示しません。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	メッセージにキーが含まれていないか確認できなかったため、表示しません。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shioriが性格の調整を提案しています	src/core/agent/personalities.js:132	
-1x8rgbx	new	The new text:		src/core/agent/personalities.js:132	
+1x8rgbx	draft	The new text:	新しい内容：	src/core/agent/personalities.js:132	
 13g1wjf	ok	No thanks	やめておく	src/core/agent/personalities.js:133	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意する	src/core/agent/personalities.js:133	
 1llchoj	ok	Read {0}, {1}?	Shioriが{1}の「{0}」を読んでもいいですか？	src/core/agent/trip-tools.js:369	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
@@ -793,7 +793,7 @@ il3b75	ok	That provider no longer exists, or its plugin isn't running.	そのプ
 o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0}の{1}が、本来のアドレス{2}ではなく、無効なアドレス宛てのリクエストを作りました。調整項目を確認してください。	src/core/llm/contract.js:195	{0} = name; {1} = ability; {2} = s.want
 xs9g3f	draft	{0}'s {1} has no working address. Give its address in Settings → Models.	{0}の{1}に使えるアドレスが設定されていません。「設定 → モデル」でアドレスを入力してください。	src/core/llm/contract.js:196	{0} = name; {1} = ability
 16rym9p	ok	Nothing in the speech-in list worked for {0}.	「聞き取り」のリストに、{0}に使えるものがありませんでした。	src/core/llm/contract.js:197	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
-1r603lz	new	It declined to answer.		src/core/llm/contract.js:198	
+1r603lz	draft	It declined to answer.	回答を拒否しました。	src/core/llm/contract.js:198	
 g63xkc	ok	Prices are an object, like {"input": 1, "output": 4}.	料金は {"input": 1, "output": 4} のようなオブジェクトで書いてください。	src/core/llm/cost.js:96	
 m0hi3r	ok	In a tier, {0} is not a price: it is a number, not below 0.	"tiers" の {0} が料金として正しくありません。0以上の数値にしてください。	src/core/llm/cost.js:97	{0} = f.key; Note: a tier is a price step for long prompts; "tiers" is the JSON key the user types.
 z6957a	ok	In the schedule, {0} is not a price: it is a number, not below 0.	"schedule" の {0} が料金として正しくありません。0以上の数値にしてください。	src/core/llm/cost.js:97	{0} = f.key; Note: the schedule is the JSON key "schedule" (prices that start on a date), named as typed: 予定 is the Plan screen's word.
@@ -891,7 +891,7 @@ d57q3n	ok	Flight	フライト	src/core/plan.js:82
 jj8u9s	ok	Stay	宿泊	src/core/plan.js:82	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	レンタカー	src/core/plan.js:82	Note: A kind of booking: a car, nearly always a rental.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:471	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	new	Its date or time is missing.		src/core/plan.js:636	
+vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:636	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -974,13 +974,13 @@ h8lp19	ok	On Android: tap the icon left of the address (in the installed app: ho
 1av5abe	ok	No microphone found	マイクが見つかりません	src/core/voice/mic.js:20	
 10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	通話やボイスレコーダーなど、別のアプリがマイクを使用中です。そのアプリを閉じてから、もう一度お試しください。	src/core/voice/mic.js:21	Note: a voice recorder is ボイスレコーダー, the device's name; the glossary's voice (声) is one Shiori speaks with.
 1kv2ch5	ok	The microphone is busy	マイクが使用中です	src/core/voice/mic.js:21	
-1gjw167	new	It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models.		src/core/voice/mic.js:25	
-f3p8i2	new	Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models.		src/core/voice/mic.js:26	
-99az1p	new	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.		src/core/voice/mic.js:28	
-epjr94	new	Phone dictation isn't available		src/core/voice/mic.js:29	
-acfumf	new	It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models.		src/core/voice/mic.js:31	
-13mgf4l	new	Another app may be using the microphone. Tap Shiori to try again.		src/core/voice/mic.js:32	
-u3adgj	new	Phone dictation stopped		src/core/voice/mic.js:33	
+1gjw167	ok	It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models.	オフか、許可されていない可能性があります。iPhoneの「設定 → 一般 → キーボード」で「音声入力を有効にする」をオンにし、「設定 → プライバシーとセキュリティ → 音声認識」で許可してください。または、ここでは最初の言語に対応していないのかもしれません。annaiの「設定 → 言語」で別の言語を最初にするか、「設定 → モデル」で文字起こしモデルを追加してください。	src/core/voice/mic.js:25	
+f3p8i2	ok	Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models.	このブラウザや端末の音声入力は、オフか、許可されていません。ブラウザか端末の設定でオンにするか、「設定 → モデル」で文字起こしモデルを追加してください。	src/core/voice/mic.js:26	
+99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	「設定 → 言語」の最初の言語に対応していません。別の言語を最初にするか、「設定 → モデル」で文字起こしモデルを追加してください。	src/core/voice/mic.js:28	
+epjr94	ok	Phone dictation isn't available	端末の音声入力を使えません	src/core/voice/mic.js:29	
+acfumf	ok	It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models.	音声認識サービスに接続できませんでした。Shioriに文字で送るか、オンラインになってからもう一度Shioriをタップしてください。オンラインのときは、「設定 → モデル」で文字起こしモデルを追加してください。	src/core/voice/mic.js:31	
+13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	別のアプリがマイクを使用している可能性があります。Shioriをタップして、もう一度お試しください。	src/core/voice/mic.js:32	
+u3adgj	ok	Phone dictation stopped	端末の音声入力が停止しました	src/core/voice/mic.js:33	
 1mv2ac5	ok	Try again; if it keeps happening, restart annai.	もう一度お試しください。繰り返し起きる場合は、annaiを再起動してください。	src/core/voice/mic.js:37	
 8ycwt2	ok	The microphone didn't start	マイクをオンにできませんでした	src/core/voice/mic.js:37	
 46l9so	ok	Voice off	音声オフ	src/core/voice/mode.js:54	
@@ -1003,14 +1003,14 @@ ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは�
 742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:16	
 2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:35	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
 jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:61	{0} = list(places, 'or')
-l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いまメインとクイック判定のモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:61	
+l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いま声を聞くモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:61	
 ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:64	
-y7awy1	new	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.		src/core/voice/where.js:64	
+y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	ブラウザの音声入力が聞き取ります。iPhoneでは多くの言語が端末上で認識され、それ以外の言語はAppleに送られます。ChromeはGoogleの音声サービスを使います。どちらで処理されたかはannaiにはわからず、「記録」にも表示されません。	src/core/voice/where.js:64	
 1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:66	
 1y3s50o	ok	As sound, to {0}, to be written down.	音声のまま{0}に送られ、文字に起こされます。	src/core/voice/where.js:66	{0} = placeOf(cfg, id)
-vu3geq	draft	In {0}, spoken on this phone ({1}): her words stay on it.	この端末上で読み上げます（{0}）。言葉は端末の外に出ません。	src/core/voice/where.js:87	{0} = names; {1} = voices; English was: Spoken on this phone ({0}): her words stay on it.
-1ee2b69	new	In {0}, her words go to the online service behind {1}.		src/core/voice/where.js:88	{0} = names; {1} = voices
-exzct3	draft	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	ブラウザが選んだ声です。この端末上で読み上げるのか、言葉をサービスに送るのかは、annaiからはわかりません。	src/core/voice/where.js:89	{0} = names; English was: The browser's choice of voice: annai can't tell whether it speaks on this phone or sends her words to a service.
+vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}の言葉は、この端末上で読み上げます（{1}）。端末の外には出ません。	src/core/voice/where.js:87	{0} = names; {1} = voices
+1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}の言葉は、{1}を提供するオンラインサービスに送られます。	src/core/voice/where.js:88	{0} = names; {1} = voices
+exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}の声は、ブラウザが選びます。この端末上で読み上げるのか、オンラインのサービスを使うのかは、annaiからはわかりません。	src/core/voice/where.js:89	{0} = names
 2o1a5s	ok	This browser has no voice of its own: it is skipped.	このブラウザには独自の声がないため、スキップされます。	src/core/voice/where.js:104	
 i7rrx1	ok	This voice is gone: it is skipped.	この声はもうないため、スキップされます。	src/core/voice/where.js:107	
 mf44l1	ok	Her words go to {0}, which sends back the sound.	言葉は{0}に送られ、音声になって返ってきます。	src/core/voice/where.js:107	{0} = placeOf(cfg, id)
@@ -1141,8 +1141,8 @@ fz72ei	ok	Include API keys (needs a passphrase)	APIキーを含める（パス�
 lq7cxe	ok	Include where photos were taken and where you went	写真の撮影場所と訪れた場所を含める	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	作成者を表示	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	履歴には訪れた場所が含まれるため、場所も含める必要があります。	src/ui/export-panel.js:31	
-ttya97	new	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.		src/ui/export-panel.js:47	
-1pjx6wn	new	History holds every version of her memory, so Memory goes with it.		src/ui/export-panel.js:48	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	履歴には、会話のすべてと、Shioriがほかの旅から調べた内容、それにShioriの記憶、リマインダー、同行者の一覧のすべてのバージョンが含まれます。	src/ui/export-panel.js:47	
+1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	履歴にはShioriの記憶のすべてのバージョンが含まれるため、記憶も一緒に含まれます。	src/ui/export-panel.js:48	
 1lm4oja	ok	Share: itinerary, bookings, files and notes	共有：旅程、予約、ファイル、メモ	src/ui/export-panel.js:56	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
 40d3tk	ok	What to include	含めるもの	src/ui/export-panel.js:56	
 e1v954	ok	Backup: everything	バックアップ：すべて	src/ui/export-panel.js:56	
@@ -1277,7 +1277,7 @@ hvyiod	draft	Checked bags	預け入れ手荷物	src/ui/format.js:189	Note: a boo
 u69e20	draft	Meal	食事	src/ui/format.js:189	context: booking; Note: a booking's detail, or a flight leg's: its meal (a vegetarian meal on a flight, breakfast at a stay); 食事 fits both.
 8xrrng	ok	Car	車種	src/ui/format.js:193	context: rental; Note: a rental's detail: the car's model (the make and model, or the class), not the kind of booking (its own Car row) and not a train's coach.
 b2la2e	ok	Car	号車	src/ui/format.js:193	context: train; Note: a train's car (coach) number, not a rental car.
-6kvzq9	new	Missing		src/ui/format.js:212	context: booking
+6kvzq9	ok	Missing	不明	src/ui/format.js:212	context: booking; Note: a booking's detail Shiori named and left out, where its value would be (Departs · Missing), beside the check mark: she couldn't read it, or it isn't on the paper, so it says neither; 不明 as 費用不明.
 1jtckn3	ok	Route	区間	src/ui/format.js:299	context: flight; Note: a flight's from → to, as one line.
 13ne04w	ok	Departs	出発	src/ui/format.js:300	Note: a flight's, a train's or a ride's (ferry, bus, coach) departure, its day and time in that place's zone beside it.
 j6u2ti	ok	Starts	開始	src/ui/format.js:300	context: booking; Note: A booking's start, its day and time shown beside it.
@@ -1491,7 +1491,7 @@ cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピ�
 9zccf0	draft	Copy link	リンクをコピー	src/ui/open-link.js:95	
 llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	annaiのファイルとしては大きすぎるため、ダウンロードを中止しました。	src/ui/open-link.js:107	
 1ctlk0n	draft	The download from {0} broke off after {1}.	{0}からのダウンロードが途中で切れました（{1}まで受信）。	src/ui/open-link.js:152	{0} = host; {1} = size(came)
-sy6nh1	draft	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files.	{0}からダウンロードできませんでした。サイトに接続できないか、サイトがほかのWebアプリからのダウンロードを許可していません。	src/ui/open-link.js:154	{0} = host
+197p09b	ok	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.	{0}からダウンロードできませんでした。サイトに接続できないか、サイトがほかのWebアプリからのダウンロードを許可していません。ネットワーク接続を確認してもう一度試すか、送った人にファイルをもらってください。	src/ui/open-link.js:154	{0} = host
 18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	このリンクの旅はもうありません。送った人に新しいリンクをもらってください。	src/ui/open-link.js:162	
 zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0}へのアクセスが集中しています。数分後にもう一度お試しください。	src/ui/open-link.js:163	{0} = host
 ow6fak	ok	This browser could not draw the photo.	このブラウザでは写真を描画できませんでした。	src/ui/photo-codec.js:85	
@@ -1509,40 +1509,40 @@ alpox6	ok	The last error: {0}	最後のエラー：{0}	src/ui/plugin-cards.js:15
 fzpt3w	ok	Reload now	今すぐ再読み込み	src/ui/plugin-cards.js:32	
 11arkb9	ok	You can turn it off in Settings → Plugins.	「設定 → プラグイン」でオフにできます。	src/ui/plugin-cards.js:47	
 1jz4o49	ok	The plugin "{0}" didn't start	プラグイン「{0}」が起動しませんでした	src/ui/plugin-cards.js:47	{0} = it
-44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:88	{0} = u.name; {1} = u.installed; {2} = u.available
-trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（変更あり、追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:88	{0} = u.name
-1kyfel6	ok	{0} (changed)	{0}（変更あり）	src/ui/plugin-updates.js:89	{0} = u.name
-i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
-6qynmx	ok	Plugin updates are ready	プラグインのアップデートがあります	src/ui/plugin-updates.js:95	
-1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	アップデートするまで何も変わりません。実行中のプラグインは、アップデート後、annaiを再起動するまでオフになります。	src/ui/plugin-updates.js:96	
-1x9jer0	ok	New versions: {0}.	新しいバージョン：{0}。	src/ui/plugin-updates.js:96	{0} = list(updates.map(offerWords), 'plain')
-uk4kus	ok	Update	アップデート	src/ui/plugin-updates.js:97	
-d5zcir	draft	{0} was updated, but it didn't start	{0}をアップデートしましたが、起動しませんでした	src/ui/plugin-updates.js:133	{0} = nameOf(u)
-1hwvled	ok	{0} failed with an unknown error.	{0}は原因不明のエラーでアップデートできませんでした。	src/ui/plugin-updates.js:138	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	アップデートできなかったプラグインがあります	src/ui/plugin-updates.js:142	
-1vsv4vh	ok	Restart annai to use the new versions	新しいバージョンを使うには、annaiを再起動してください	src/ui/plugin-updates.js:146	
-1k0lt4v	ok	Until then, {0} can't be used.	それまでは{0}を使えません。	src/ui/plugin-updates.js:147	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	アップデートはインストール済みです。次にannaiを起動したときに有効になります。	src/ui/plugin-updates.js:147	
-nb21do	ok	Restart now	今すぐ再起動	src/ui/plugin-updates.js:148	
-1do1igm	ok	Plugins updated.	プラグインをアップデートしました。	src/ui/plugin-updates.js:151	
-eaf3fx	ok	{0} {1} brings something new	{0} {1}には追加内容があります	src/ui/plugin-updates.js:168	{0} = u.name; {1} = u.available
-127j3cm	ok	New in this version: {0}.	このバージョンで追加されるもの：{0}。	src/ui/plugin-updates.js:169	{0} = semicolons(whatItBrings(added))
-zymqne	ok	Only update if you trust where it came from.	入手元を信頼できる場合だけアップデートしてください。	src/ui/plugin-updates.js:169	
-1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:170	
-15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:172	
+44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
+trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（変更あり、追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:89	{0} = u.name
+1kyfel6	ok	{0} (changed)	{0}（変更あり）	src/ui/plugin-updates.js:90	{0} = u.name
+i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:90	{0} = u.name; {1} = u.installed; {2} = u.available
+6qynmx	ok	Plugin updates are ready	プラグインのアップデートがあります	src/ui/plugin-updates.js:96	
+1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	アップデートするまで何も変わりません。実行中のプラグインは、アップデート後、annaiを再起動するまでオフになります。	src/ui/plugin-updates.js:97	
+1x9jer0	ok	New versions: {0}.	新しいバージョン：{0}。	src/ui/plugin-updates.js:97	{0} = list(updates.map(offerWords), 'plain')
+uk4kus	ok	Update	アップデート	src/ui/plugin-updates.js:98	
+d5zcir	draft	{0} was updated, but it didn't start	{0}をアップデートしましたが、起動しませんでした	src/ui/plugin-updates.js:135	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0}は原因不明のエラーでアップデートできませんでした。	src/ui/plugin-updates.js:140	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	アップデートできなかったプラグインがあります	src/ui/plugin-updates.js:144	
+1vsv4vh	ok	Restart annai to use the new versions	新しいバージョンを使うには、annaiを再起動してください	src/ui/plugin-updates.js:148	
+1k0lt4v	ok	Until then, {0} can't be used.	それまでは{0}を使えません。	src/ui/plugin-updates.js:149	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	アップデートはインストール済みです。次にannaiを起動したときに有効になります。	src/ui/plugin-updates.js:149	
+nb21do	ok	Restart now	今すぐ再起動	src/ui/plugin-updates.js:150	
+1do1igm	ok	Plugins updated.	プラグインをアップデートしました。	src/ui/plugin-updates.js:153	
+eaf3fx	ok	{0} {1} brings something new	{0} {1}には追加内容があります	src/ui/plugin-updates.js:170	{0} = u.name; {1} = u.available
+127j3cm	ok	New in this version: {0}.	このバージョンで追加されるもの：{0}。	src/ui/plugin-updates.js:171	{0} = semicolons(whatItBrings(added))
+zymqne	ok	Only update if you trust where it came from.	入手元を信頼できる場合だけアップデートしてください。	src/ui/plugin-updates.js:171	
+1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:172	
+15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:174	
 vq7cdg#other	ok	# pages	#ページ	src/ui/preview.js:138	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
-e33doy	new	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.		src/ui/privacy.js:14	
+e33doy	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.	GoogleやOpenAIなど一部のプロバイダーは、次のやり取りのために会話を保持します（写真や、送った音声も含みます）。保持期間とオン/オフの切り替えは、「設定 → モデル」のそのプロバイダーのページにあります。	src/ui/privacy.js:14	
 1cjjnaq	ok	Kept on this device.	この端末に保存。	src/ui/privacy.js:23	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅、ファイル、設定、キーは、この端末のこのブラウザに保存されます。annaiにはアカウントがなく、旅やキーを保存するannaiのサーバーもありません。	src/ui/privacy.js:23	
 14xwlem	ok	Sent only where it's needed.	必要な所にだけ送信。	src/ui/privacy.js:24	
-1q9lmw8	draft	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	Shioriへの質問は、回答に必要な旅の情報と一緒に、接続したモデルのプロバイダーに送られます。話した内容は、「設定 → 音声」に表示されている送信先に送られます。Shioriが場所を調べるときは、調べる場所が「設定 → 情報」に記載されている提供元に送られます。annaiがShioriのために送るリクエスト（モデルの呼び出し、ツール、オフラインパック）は、すべて「記録」で確認できます。	src/ui/privacy.js:24	English was: What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.; Note: "she" and "her" are written as Shiori, as elsewhere: 彼女 reads distant in Japanese; the Trace is 記録 per the glossary.
+1q9lmw8	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	Shioriへの質問は、回答に必要な旅の情報（GPSがオンのときは現在地も）と一緒に、接続したモデルのプロバイダーに送られます。話した内容は、「設定 → 音声」に表示されている送信先に送られます。Shioriが場所を調べるときは、調べる場所が「設定 → 情報」に記載されている提供元に送られます。annaiがShioriのために送るリクエスト（モデルの呼び出し、ツール、オフラインパック）は、すべて「記録」で確認できます。	src/ui/privacy.js:24	Note: "she" and "her" are written as Shiori, as elsewhere: 彼女 reads distant in Japanese; the Trace is 記録 per the glossary.
 mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai本体は、annai.guideからCloudflareを通じて配信されます。ほかのWebサイトを開くときと同じように、配信元のCloudflareにはIPアドレス、使用中のブラウザ、アクセス日時、annaiのどのファイルが読み込まれたかが伝わりますが、このとき旅や会話、キーが送られることはありません。	src/ui/privacy.js:25	
 1g2tvlf	ok	Your keys stay yours.	キーは自分のもの。	src/ui/privacy.js:26	
 1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	モデルのキーはこの端末のストレージに保存され、対応するプロバイダーにだけ送られます。キーはShioriのモデルに渡す内容には含まれず、「記録」では伏せられ、エクスポートにも含まれません。ただし、暗号化したバックアップには、選んだ場合に限り含めることができます。	src/ui/privacy.js:26	
 12t6czb	ok	No tracking.	トラッキングなし。	src/ui/privacy.js:27	
 5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annaiには分析も広告もありません。ほかのサイトからスクリプトを読み込まず、コンテンツセキュリティポリシーで、annai自身のアドレスにあるスクリプトだけを実行します。例外はインストールしたコード付きプラグインで、annaiが自分で保存して配信します。	src/ui/privacy.js:27	
 1e9jheb	ok	Reminders stay sealed.	リマインダーは暗号化したまま。	src/ui/privacy.js:28	
-amru32	draft	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	通知をオンにすると、プッシュ中継は時刻指定のリマインダーを、この端末で暗号化したまま預かります。中継が保持するのは、端末のプッシュアドレス、それぞれの予定時刻、待っている件数と、そのほかわずかな情報（それぞれの取り消しコードと、この端末のプッシュサービスが通知を受け付けたという記録）だけです。場所のリマインダー（到着、出発、近く）は端末から外に出ません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。	src/ui/privacy.js:28	English was: With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.
+amru32	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	通知をオンにすると、プッシュ中継は時刻指定のリマインダーを、この端末で暗号化したまま預かります。中継が保持するのは、端末のプッシュアドレス、それぞれの予定時刻、待っている件数と、そのほかわずかな情報（それぞれの取り消しコードと、この端末のプッシュサービスが通知を受け付けたという記録）だけです。場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。	src/ui/privacy.js:28	
 13wlc44	ok	Open code.	オープンソース。	src/ui/privacy.js:29	
 1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annaiのコードはAGPL-3.0で公開されていて、誰でも{0}で読めます。	src/ui/privacy.js:29	{0} = REPO.replace('https://', '')
 1q2zxy5	ok	Where this stops	注意点	src/ui/privacy.js:30	Note: "Where this stops" as one noun heading.
@@ -1710,10 +1710,10 @@ lqkwe8	ok	How to set it up	設定方法	src/ui/screens/backups.js:229
 15pm71a	ok	More	詳細設定	src/ui/screens/backups.js:236	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 続きを表示.
 6yqmdh	ok	Passphrase	パスフレーズ	src/ui/screens/backups.js:240	
 bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	パスフレーズは安全な場所に控えておいてください。パスフレーズがないと、これらのバックアップは開けません。annaiが自動でバックアップできるよう、パスフレーズはこの端末に保存されます。	src/ui/screens/backups.js:241	
-b3bgi9	new	This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.		src/ui/screens/backups.js:242	
+b3bgi9	draft	This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.	この端末の暗号化していないバックアップがすでにここにある場合は、新しいものと入れ替わるまで残ります。それ以外は、削除するまで残ります。	src/ui/screens/backups.js:242	
 1l5dtm7	ok	Keep this many of this device's backups here	この端末のバックアップをここに残す数	src/ui/screens/backups.js:244	
 552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	バックアップのたびに、この端末がここに作った古いバックアップから削除されます。ほかの端末のバックアップが削除されることはありません。	src/ui/screens/backups.js:245	
-1s1rj6y	new	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.		src/ui/screens/backups.js:246	
+1s1rj6y	draft	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	ここのバックアップは暗号化されないため、このリポジトリを開ける人は誰でも読めます。APIキーが含まれることはありません。	src/ui/screens/backups.js:246	
 l5nax	ok	When	タイミング	src/ui/screens/backups.js:250	
 xxa9v2	ok	Upload without asking up to, MB	確認なしでアップロードする上限（MB）	src/ui/screens/backups.js:252	
 4fiyr5	ok	Restore	復元	src/ui/screens/backups.js:258	
@@ -1837,14 +1837,14 @@ sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask 
 1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得中に、このバックアップがサーバー上で変更されました。「バックアップ」からもう一度開いてください。	src/ui/screens/import.js:197	
 t5o4f	ok	{0} is encrypted.	{0}は暗号化されています。	src/ui/screens/import.js:209	{0} = source.name
 17ezgqd	ok	Unlock	ロックを解除	src/ui/screens/import.js:212	
-cuxb68	new	My own backup: Shiori carries on, and my reminders come back		src/ui/screens/import.js:227	
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	自分のバックアップ（会話の続きと自分のリマインダーも戻す）	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
 1og8gcf	ok	Replace my profile and memory with the ones in this file	プロフィールと記憶を、このファイルのものに置き換える	src/ui/screens/import.js:228	Note: Shiori's memory is 記憶, as on the export list.
 rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:229	
 bqwneo#other	ok	# conversations	会話#件	src/ui/screens/import.js:248	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
 19fmt2v	ok	Add as new ones	新しく追加	src/ui/screens/import.js:251	
 voh4dn	ok	You already have some of them	このうちいくつかはすでにあります	src/ui/screens/import.js:251	
 w63stp	ok	Replace mine (yours move to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:251	
-1nbel3a#other	new	# reminders		src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other)
+1nbel3a#other	ok	# reminders	リマインダー#件	src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
 mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:261	
 1z02pm0	ok	You already have "{0}"	「{0}」はすでにあります	src/ui/screens/import.js:268	{0} = trip.existingTitle
 9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:268	
@@ -1856,8 +1856,8 @@ z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを�
 tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:293	
 jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:307	{0} = num(Math.min(done + 1, total)); {1} = num(total)
 i4v1g5	ok	Installing the plugins your providers use…	プロバイダーが使うプラグインをインストール中…	src/ui/screens/import.js:322	
-1yrwr43#other	new	Shiori reminds you of each once you've talked with her there.		src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-d464pl#other	new	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.		src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	そこでShioriと話すと、リマインダーが届くようになります。	src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shioriはここから新しく始めます。そこで設定されたリマインダーは読み込んでいません。自分のバックアップなら、同じファイルをもう一度開き、「自分のバックアップ」にチェックを入れて「読み込むもので置き換える」を選んでください。	src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
 3wbwnq	ok	Open it	開く	src/ui/screens/import.js:340	
 1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:341	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
 j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:344	
@@ -1984,7 +1984,7 @@ qx3inn	ok	Koe uses it while voice is on and the Live chip is on. When none here 
 1sawk0u	draft	Today	今日	src/ui/screens/models.js:34	
 xy0wl5	draft	30 days	過去30日間	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight.
 1w4m41d	ok	the browser's own; some voices go online	ブラウザの機能。オンラインで動く声もあります	src/ui/screens/models.js:36	Note: オンラインで動く: some voices run online (not "come online").
-1xda1xi	draft	the browser's own; your voice may stay on the phone, or go to Google or Apple	ブラウザの機能。音声は通常、GoogleかAppleに送られます	src/ui/screens/models.js:36	English was: the browser's own; your voice usually goes to Google or Apple
+1xda1xi	ok	the browser's own; your voice may stay on the phone, or go to Google or Apple	ブラウザの機能。音声は端末上で処理されるか、GoogleかAppleに送られます	src/ui/screens/models.js:36	
 ce8br5	ok	when the model takes audio	モデルが音声を受け付けるとき	src/ui/screens/models.js:36	
 jrbfa0	ok	Where Shiori thinks: the providers annai calls, their models, which models each role tries, in order, and what her requests may cost.	Shioriが考えるためのしくみ：annaiが呼び出すプロバイダーとそのモデル、各役割が順に試すモデル、リクエストにかけられる費用。	src/ui/screens/models.js:53	
 o0a9z9	draft	Spending	利用額	src/ui/screens/models.js:75	Note: the section of Settings → Models with what was spent and Spend per day; 利用額 as in the glossary's 1日の利用額.
@@ -2055,7 +2055,7 @@ rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:16
 mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:162	
 u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:163	
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:164	
-3lfrho	draft	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は端末の外に出ません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:165	English was: Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:165	
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。二重に届くことはありません。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:168	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
@@ -2241,7 +2241,7 @@ evz7q4	ok	Provider	プロバイダー	src/ui/screens/provider.js:187
 2r1h4p	ok	Connection	接続	src/ui/screens/provider.js:189	
 1swq770	ok	API key	APIキー	src/ui/screens/provider.js:192	
 1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	オンにすると、このプロバイダーの呼び出しは「記録」で無料と表示され、1日の利用額にも含まれません。	src/ui/screens/provider.js:201	
-1iyb8a2	new	Their values are kept like your API key: type them again after restoring a backup without keys.		src/ui/screens/provider.js:203	
+1iyb8a2	draft	Their values are kept like your API key: type them again after restoring a backup without keys.	値はAPIキーと同じ方法で保存されます。キーを含まないバックアップから復元したあとは、もう一度入力してください。	src/ui/screens/provider.js:203	
 12td532	ok	Remove key	キーを削除	src/ui/screens/provider.js:205	
 1qapi39	ok	Tap again to remove the key	もう一度タップでキーを削除	src/ui/screens/provider.js:205	
 5bt3jk	ok	Key removed	キーを削除しました	src/ui/screens/provider.js:208	
@@ -2415,10 +2415,10 @@ awxg9v	ok	The copies she is sent, made once and kept with the conversation. A cl
 1kotxez	ok	Quality sent ({0} to {1})	送る画質（{0}〜{1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
 8ruaox	ok	Diagnostics copied.	診断情報をコピーしました。	src/ui/screens/settings.js:172	
 jdwnfb	ok	Copying didn't work here. Select and copy this report:	ここではコピーできませんでした。このレポートを選択してコピーしてください：	src/ui/screens/settings.js:174	
-pt0efs	new	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.		src/ui/screens/settings.js:237	{0} = days
-10yzalc	new	Your trips, files, settings and keys are gone from this device.		src/ui/screens/settings.js:240	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	これまでに設定したリマインダーが、この端末にまだ届くことがあります（最長{0}）。届かないようにするには、端末の設定でannaiの通知をオフにしてください。	src/ui/screens/settings.js:237	{0} = days
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	旅、ファイル、設定、キーをこの端末から消去しました。	src/ui/screens/settings.js:240	
 ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:252	
-xv28jn	new	Erased		src/ui/screens/settings.js:263	
+xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:263	
 u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:266	
 tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:272	
 1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:274	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
@@ -2565,7 +2565,7 @@ zq1mpt	ok	Prepared by Shiori for {0}: {1}	Shioriが用意した{0}の案内：{1
 7ew4gb	ok	Shiori's answer: {0}	Shioriの答え：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is her answer, shown by annai.
 n22tq9	ok	Reminder: {0}	リマインダー：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is the reminder's words.
 y16fvl	ok	Shiori's answer, said aloud: {0}	Shioriの答え（読み上げ）：{0}	src/ui/screens/talk.js:228	{0} = WORDS; Note: {0} is her answer, shown by annai.
-exq02v	new	The reminder "{0}" was removed: annai doesn't have this kind of reminder.		src/ui/screens/talk.js:261	{0} = brief(plainReminder({ text: String(d.reminder) }))
+exq02v	draft	The reminder "{0}" was removed: annai doesn't have this kind of reminder.	リマインダー「{0}」は削除されました。annaiには、この種類のリマインダーはありません。	src/ui/screens/talk.js:261	{0} = brief(plainReminder({ text: String(d.reminder) })); Note: {0} is the reminder's first words, as Shiori wrote them.
 1m8lxbu	ok	Google Search	Google 検索	src/ui/screens/talk.js:269	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it, the glossary's Google row; the same as Settings → Tools.
 6xevdr	ok	Search suggestions from Google	Googleの検索候補	src/ui/screens/talk.js:279	
 v84pjn	ok	Shiori, no trip	Shiori（旅なし）	src/ui/screens/talk.js:352	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
@@ -2582,7 +2582,7 @@ n8s7gz	ok	Tap to answer	タップして答える	src/ui/screens/talk.js:551	Note
 fv3xhc	ok	Kokoro to Koe:	KokoroからKoeへ：	src/ui/screens/talk.js:562	Note: a note from Kokoro to Koe; its words follow.
 upsxi0	ok	Koe to Kokoro:	KoeからKokoroへ：	src/ui/screens/talk.js:562	Note: a note from Koe to Kokoro; its words follow.
 16ol023	ok	Shiori read {0}	Shioriが「{0}」を読みました	src/ui/screens/talk.js:591	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
-1rr2lio	new	This came in a file. Shiori starts fresh here.		src/ui/screens/talk.js:595	
+1rr2lio	ok	This came in a file. Shiori starts fresh here.	ファイルから読み込んだ会話です。Shioriはここから新しく始めます。	src/ui/screens/talk.js:595	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
 e34nbi	ok	Started fresh	新しく始めました	src/ui/screens/talk.js:595	Note: the divider where a fresh start began.
 3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	これまでの会話を要約しました。会話の全文は「記録」にあります。	src/ui/screens/talk.js:596	
 1o41up	ok	A budget ended her turn	上限に達したため、Shioriが応答を終えました	src/ui/screens/talk.js:606	
@@ -2860,7 +2860,7 @@ t9jotl	ok	This browser has no voice of its own.	このブラウザには内蔵�
 rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	少し間を置くと、annaiは文が終わったと判断します。長めにすると文の途中で考える余裕ができ、短めにすると早く答えが返ってきます。	src/ui/screens/voice.js:167	
 11q2yij	ok	Pause that ends a sentence (ms)	文の終わりとみなす間（ミリ秒）	src/ui/screens/voice.js:168	
 mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	間は300〜3000ミリ秒です。標準は700です。	src/ui/screens/voice.js:168	
-1iyf0tu	draft	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	オフ：マイクが拾った音は文字起こしのために送られ、その後は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:171	English was: Off: what the microphone hears is sent to be written down, then let go. On: each clip is kept with the conversation, and in backups.
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	オフ：この端末には話した言葉だけが残り、音声は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:171	
 1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	ライブオン：Shioriがライブモデルを使い、1つのストリームで聞きながら答えます。ライブオフ：話した言葉を文字にしてから答えます。ドックのライブボタンで切り替えられます。	src/ui/screens/voice.js:174	
 byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のまま{0}に直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:176	{0} = list(live, 'or')
 8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のままそのプロバイダーに直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:177	
@@ -2873,7 +2873,7 @@ rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on us
 ph6h35	ok	Where your voice goes	声の送り先	src/ui/screens/voice.js:186	
 rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	話した言葉は、この中で聞き取れる最初のものに送られます。Shioriの言葉は、使える最初の声で読み上げられます。順番は「{0}」で変更できます。	src/ui/screens/voice.js:187	{0} = models
 283rev	ok	What you say	話した言葉	src/ui/screens/voice.js:188	
-qkibzn	new	While a live session listens, what you say goes to {0} instead, as sound.		src/ui/screens/voice.js:189	{0} = list(live, 'or')
+qkibzn	ok	While a live session listens, what you say goes to {0} instead, as sound.	ライブセッションが聞いている間は、上の一覧ではなく、話した言葉が音声のまま{0}に送られます。	src/ui/screens/voice.js:189	{0} = list(live, 'or')
 127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	声を端末の外に出したくないときは、キーボードのマイクキーで音声入力してください。iPhoneと多くのAndroidのキーボードは、端末上で音声入力できます。	src/ui/screens/voice.js:191	
 bewa4v	ok	What she says	Shioriの言葉	src/ui/screens/voice.js:192	
 12fg67m	ok	Searching the web	Web検索	src/ui/screens/welcome.js:20	
@@ -2901,7 +2901,7 @@ sb3fh1	ok	Voice.	音声。	src/ui/screens/welcome.js:67
 zzwxlp	ok	OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.	電波が届かないときに備えて、旅程に沿ったOpenStreetMapの場所、Wikipediaの要約、Wikivoyageのガイドを用意しておけます。	src/ui/screens/welcome.js:68	
 1nibb44	ok	Show Shiori what you see, and ask about it.	見ているものをShioriに見せて、質問できます。	src/ui/screens/welcome.js:69	
 8buk0q	ok	Photos.	写真。	src/ui/screens/welcome.js:69	
-hglfxg	draft	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	ファイルをエクスポートするか、GitHub、ForgejoやGiteaのサーバー、S3バケット、WebDAVフォルダーに自動でバックアップできます。	src/ui/screens/welcome.js:70	English was: Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.
+hglfxg	ok	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	ファイルをエクスポートするか、GitHub、GitLab、ForgejoやGiteaのサーバー、S3バケット、WebDAVフォルダーに自動でバックアップできます。	src/ui/screens/welcome.js:70	
 oet5z2	ok	Backups.	バックアップ。	src/ui/screens/welcome.js:70	
 1gocoxs	ok	Plugins and MCP servers.	プラグインとMCPサーバー。	src/ui/screens/welcome.js:71	
 rokix6	ok	Skills, tools and screens that others make.	ほかの人が作ったスキル、ツール、画面。	src/ui/screens/welcome.js:71	
@@ -2924,7 +2924,7 @@ s3y93q	ok	Then	次に	src/ui/screens/welcome.js:124
 1hpqu3m	ok	Skip	スキップ	src/ui/screens/welcome.js:140	
 186hb75	ok	Look around first	まず見てみる	src/ui/screens/welcome.js:145	
 zzldle	ok	Set up a model	モデルを設定	src/ui/screens/welcome.js:146	
-dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7.
+dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7, or how much of a download has come, 1.2 MB of 3.4 MB.
 1iyh2ad	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it, and so does your model's own search, when the model has one.	無料検索では、検索キーワードがExa、Parallel、Firecrawlのいずれかに送られます。ファイルや現在地は送られません。ほかの方法では読めないページはExaが読み込むため、そのページのアドレスがExaに送られます。Parallelには、会話ごとのランダムなIDも送られます（無料枠の利用回数を数えるためです）。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず働く最後の手段として、同じキーワードでWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen.
 4ri1lf	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that, and so does your model's own search, when the model has one. You can change all this there.	チェックが入っているサービスには、Shioriの検索キーワードが送られます。ファイルや現在地は送られません。Exaには、Shioriのために読むページのアドレスも、Parallelには、会話ごとのランダムなIDも送られます。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず、最後の手段としてWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「設定 → ツール」で「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。これらの設定はすべてそこで変更できます。	src/ui/search-panel.js:15	Note: "she" is written as Shiori: 彼女 reads distant in Japanese.
 1fn0bdg	ok	Use	使う	src/ui/search-panel.js:31	
