@@ -2598,22 +2598,33 @@ test("a line she never read in the conversation left holds nothing in the one op
   assert.equal(k.requests.length, 1);
 });
 
-test("she answered both lines at once and says nothing at Koe's late note: a later check of hers that fails isn't told as one they asked for", async (t) => {
+// Two questions of Koe's for one thing said: her turn on the first ends well telling nobody, and the second still waits for her.
+test("Koe passes a second question while Kokoro's turn on the first runs, which says nothing: her turn on the second failing is told to Koe as couldn't check, once, and no card", async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
-  p = await byHand(t, [tells('Check-in is at 3, and parking is free.'), sleep, { error: 'unreachable' }], {
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) await p.note('Is there parking?'); },
+  p = await byHand(t, [sleep, { error: 'unreachable' }], {
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) await p.note('And what does parking cost?'); },
   });
-  const says = (/** @type {string} */ id, /** @type {string} */ text) => p.k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id, wake: 'l1', live: true, voice: true }, texts: [['text', text]] });
-  await p.heard('h-1', 'and is there parking');
-  await p.typed('When is check-in?');
-  await idleAtOnce(p.k, 1e6);
-  assert.deepEqual([await p.told(), out], [['Check-in is at 3, and parking is free.'], 2], 'the note took a turn, which had nothing to add');
-  await says('s-1', 'Check-in is at 3, and parking is free.');
-  await p.heard('h-2', 'thanks');
-  await says('s-2', "You're welcome.");
+  /** @type {string[]} */
+  const cards = [];
+  p.k.agent.on('notice', (/** @type {any} */ n) => cards.push(n.title));
+  await p.heard('h-1', 'is there parking and what does it cost');
+  await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
   const notes = await p.k.events(['note']);
-  assert.deepEqual([out > 2, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length], [true, 0]);
+  assert.deepEqual([out, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], [2, 1, []]);
+});
+
+// What she says on her way to an answer ("I am looking it up.") settles nothing: the question stays hers until the turn is over.
+test("Kokoro tells Koe she is looking it up and her next call fails: Koe is told she couldn't check, once, and no card", async (t) => {
+  const p = await byHand(t, [{ toolCalls: [{ name: 'tell_koe', input: { text: 'Tell them you are looking it up.', for_user: 'I am looking it up.' } }] }, { error: 'unreachable' }]);
+  /** @type {string[]} */
+  const cards = [];
+  p.k.agent.on('notice', (/** @type {any} */ n) => cards.push(n.title));
+  await p.heard('h-1', 'is the ferry running today');
+  await p.note('Is the ferry running today?');
+  await idleAtOnce(p.k, 1e6);
+  const notes = await p.k.events(['note']);
+  assert.deepEqual([(await p.told())[0], notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], ['Tell them you are looking it up.', 1, []]);
 });

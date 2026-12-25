@@ -3,10 +3,10 @@
 // text goes in, a close) is written as her answer and never spoken. The Stop in that quiet closes. Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tone, soon, liveKit, say } from './koe-live-kit.js';
+import { tone, soon, liveKit, say, ARRIVING } from './koe-live-kit.js';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
-import { RATE, PASS, FOR_USER, LOOKS, CONT, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
+import { RATE, PASS, FOR_USER, LOOKS, CONT, tell, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
 
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
 
@@ -115,7 +115,7 @@ test('a tap in the quiet tail of her own lookup for the user: her answer is writ
 
 // What a tap does not cut cleanly (review of 2026-11-12, F5): a turn of hers that has begun, and isn't heard yet. A tap cuts her while a turn of
 // hers is open and not cut (the dock says Thinking or Speaking): the card, nothing of what she makes before the next input is heard, and the
-// rest of a half-made continuation is written whole when it ends, not cut off at the tap.
+// rest of a half-made continuation is written whole when it is all made, not cut off at the tap; one all made by then is written at the tap.
 const LOOKS_LONG = { ...LOOKS, audio: tone(3) };
 
 test('a tap while "Checking your notes." still plays and her continuation has sound but no word yet: the card, and the continuation written, not heard', async () => {
@@ -153,17 +153,101 @@ test('a tap while nothing plays and her continuation has sound but no word yet: 
   }
 });
 
-test('a tap while her own lookup\'s continuation is half made and waits behind the line still playing: it is written whole when it ends, not cut off at the tap', async () => {
+for (const half of [true, false]) test(`a tap while her own lookup's continuation is ${half ? 'half made' : 'all made'} and waits behind the line still playing: it is written whole ${half ? 'when it is all made' : 'at the tap'}, not cut off`, async () => {
   const ALL = 'The pass is open until nine tonight.';
-  const { k, t0, w } = await start({ note: false, turns: [LOOKS_LONG, { said: ALL, audio: tone(2.5), delayMs: 300, endAt: 3500 }, OKAY] });
+  // Half made: its rest and its generationComplete come 4 s after its first burst. All made: only its turnComplete is still to come.
+  const { k, t0, w } = await start({ note: false, turns: [LOOKS_LONG, { said: ALL, audio: tone(2.5), delayMs: 300, ...(half ? ARRIVING : { endAt: 3500 }) }, OKAY] });
   try {
-    await wait(2200); // the continuation's words are in and queued behind "Checking your notes.", its end is not
+    await wait(2200); // the continuation's words are in and queued behind "Checking your notes."
     assert.equal(k.agent.tap(), 'cut');
     const tapped = Date.now() - t0;
     await soon(async () => (await words(k)).some((x) => x.startsWith('The pass')), 10_000);
     const [line] = (await lines(k)).filter((l) => l.text.startsWith('The pass'));
     assert.deepEqual([line.text, line.voice, line.cut], [ALL, false, false], 'whole, not heard, no ✂');
-    assert.ok(line.ts - t0 > tapped + 1500, `written at ${line.ts - t0} ms, the tap was at ${tapped} ms: at its end, not at the tap`);
+    const after = line.ts - t0 - tapped;
+    assert.ok(half ? after > 1500 : after < 500, `written ${after} ms after the tap`);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// What waits goes in once the 2 s a tap gives the user are up. With her line not written at the tap, it waited for the provider's end of the reply: some 10 s here, 22 to 33 s real.
+test('a tap before her voice starts on a look-up\'s answer that is all made: her line is written at the tap, and Kokoro\'s note goes in 2 s after it, after annai\'s line', async () => {
+  const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
+  const CHECK = { said: 'Checking your notes.', audio: tone(6), tool: { name: 'watch_list', args: {} }, endAt: 300, andThen: true };
+  const { k, t0, w } = await start({ turns: [CHECK, { said: LONG, audio: tone(12), delayMs: 300 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(2500); // her answer is made and queued behind "Checking your notes.", which plays for 6 s
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 25_000);
+    const [line] = (await lines(k)).filter((l) => l.text === LONG);
+    assert.deepEqual([line.voice, line.cut, line.ts - t0 - tapped < 500], [false, false, true], `whole, not heard, written ${line.ts - t0 - tapped} ms after the tap`);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went < 3500, `the note went in ${went} ms after the tap`);
+    assert.ok(textsIn(k).some((x) => OVER.test(x)), 'the provider still has the reply to end, so annai\'s line goes ahead of the note');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// The reply is written after the cards: written first, with nothing sounding, it passed its note on, and nobody had heard it.
+const REMIND = 'The ferry leaves in 20 minutes.';
+for (const [what, put, card] of /** @type {[string, (k: any) => any, string][]} */ ([
+  ["Kokoro's note", (k) => tell(k), FOR_USER],
+  ['a reminder', (k) => k.agent.wake({ kind: 'trigger', text: 'Leave soon', fallbacks: [{ watch: 'ferry', text: REMIND }] }), REMIND],
+])) test(`a tap while annai's own voice speaks and her line for ${what}, all made, waits for it: nobody heard it, so it shows on a silent card and isn't told`, async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'One thing for you.', audio: tone(6) }, { said: 'Okay.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs: 20_000 } });
+  try {
+    await k.voice.unlock();
+    k.voice.route = async () => 'car';
+    k.platform.streamSpeed = 1;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => (await words(k)).length === 1, 6000);
+    await idleAtOnce({ agent: k.agent.live });
+    k.platform.mic.feed(quiet(0.5), RATE);
+    k.voice.say('A piece annai says by itself.').catch(() => {});
+    await wait(100);
+    await put(k);
+    await wait(1000); // her reply is all made, and her voice waits for annai's
+    assert.equal(k.platform.streams.length, 1, 'nothing of it sounded');
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => (await words(k)).includes('One thing for you.'), 8000);
+    await wait(300);
+    assert.deepEqual(await shown(k), [[card, false]]);
+    assert.equal((await k.events(['reminder.told'])).length, 0);
+  } finally {
+    await k.done();
+  }
+});
+
+// A line all made whose call still runs is not ended: written and marked done at the tap, it took in what she said after the answer.
+test('a tap while a second look-up of hers runs, its own line all made and waiting, and the provider never ends that turn: her answer after it is written, and what waits goes in then', async () => {
+  const FIRST = { said: 'Checking your notes.', audio: tone(6), tool: { name: 'watch_list', args: {} }, endAt: 300, andThen: true };
+  const SECOND = { said: 'Let me look once more.', audio: tone(4), delayMs: 300, tool: { name: 'list', args: { path: '/trip/' } }, noEnd: true };
+  const { k, t0, w } = await start({ note: false, turns: [FIRST, SECOND, { said: PASS, audio: tone(0.6) }, { said: 'Okay.', audio: tone(0.3) }] });
+  try {
+    const call = k.agent.koe.liveCall.bind(k.agent.koe);
+    k.agent.koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      if (a[0].name !== 'list') return call(...a);
+      await wait(4000); // a slow look-up: it still runs as they tap
+      const r = await call(...a);
+      setTimeout(() => k.server.goOn({ said: 'The station is open until ten.', audio: tone(2), delayMs: 500 }), 300); // what she says after it, by herself
+      return r;
+    };
+    await wait(2500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    assert.ok((await words(k)).includes('The station is open until ten.'), `her answer is lost: ${JSON.stringify(await lines(k))}`);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went < 6000, `the note went in ${went} ms after the tap`);
   } finally {
     w.stop();
     await k.done();

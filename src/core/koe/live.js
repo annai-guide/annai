@@ -1005,7 +1005,7 @@ export class LiveKoe {
    * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there, and stops making the reply, one with nothing of it heard or come yet too; Gemini has none, and makes it to its end); the session stays. The user stopped her
    * knowing, so what she was saying isn't said again, nor what waits behind it, nor what she makes before the next input (#stopped): written as
    * her answer, after her line, shown, not spoken; of a note for them, what they didn't hear is shown, silently, never lost. A turn of hers still being
-   * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete),
+   * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete or all made),
    * never cut off here. The user gets the floor first: what waits goes in once their first turn ends, or after 2 s (#holdForUser).
    */
   interrupt() {
@@ -1016,15 +1016,16 @@ export class LiveKoe {
     if (making) making.cut = true; // after #stop, which reads whether she was heard whole
     const behind = this.#unwait();
     for (const w of behind) w.cut = true;
-    const write = () => { for (const w of behind) if (w.done) this.#said(w, null); };
-    if (t?.stream) void t.stream.done.then(write, write); // after hers, as the lines read in order
-    else write();
+    const write = () => { for (const w of behind) if (w.done || (w.made && !w.calls)) { w.done = true; this.#said(w, null); } }; // all made: nothing more of it comes, as if ended
     if (!this.#passes(t, Boolean(t?.whole)) && this.#owed.sent.length) this.c.left?.(this.#owed.sent.splice(0), true);
     this.#passed();
     this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
+    // After the cards: a reply written first passes its note on, and with nothing sounding nobody heard it.
+    if (t?.stream) void t.stream.done.then(write, write); // after hers, as the lines read in order
+    else write();
     this.#input?.tapped();
     this.#s?.cut?.([making, ...behind].some((x) => x?.bytes && !x.stream) ? 0 : playedMs); // 0: a reply of hers has sound that never started, behind the one playing too: a provider takes playedMs for its newest
   }
@@ -1143,8 +1144,8 @@ export class LiveKoe {
   }
 
   /**
-   * #hers' `cut`, where what waits goes on (#idle, owesAnswer): a reply the tap cut, its line written, holds nothing, as the provider ends it only when all of it would
-   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is.
+   * #hers' `cut` for #idle, where what waits goes on: a reply the tap cut, its line written, holds nothing there, as the provider ends it only when all of it would
+   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is. owesAnswer counts it until the provider ends it.
    */
   get #cutCounts() { return !(this.#stopped && this.#t?.logged); }
 
@@ -1152,7 +1153,7 @@ export class LiveKoe {
    * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
    * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
    */
-  get owesAnswer() { return this.#coming.size > 0 || this.#hers(this.#cutCounts, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
+  get owesAnswer() { return this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -1661,7 +1662,7 @@ export class LiveKoe {
     else if (e.type === 'made' && this.#t && this.#makes) { // all made: never a turn of its own, as it comes after what it ends
       this.#t.made = true;
       if (this.#t.endBy && !this.#t.calls) this.#endNow(this.#t); // its calls answered: nothing more of it can come
-      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so it holds nothing (#cutCounts).
+      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so what waits goes in (#cutCounts).
       else if (this.#stopped && this.#t.cut && !this.#t.calls && !this.#t.stream && this.#t.spoken) { this.#t.done = true; this.#said(this.#t, null); }
     }
     else if (e.type === 'tool') this.#tool(s, (this.#t ??= this.#begin(due)), e, due);
