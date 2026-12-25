@@ -12,7 +12,7 @@ import { storageStatus, requestPersist, platform, isStandalone } from '../platfo
 import { exportPanel } from '../export-panel.js';
 import { openFileButton } from '../open-file.js';
 import { slotEntries } from '../slots.js';
-import { warnKept } from './provider.js';
+import { warnKept, keptWords } from './provider.js';
 import { nameOf as updateName } from '../plugin-updates.js';
 import { LANGUAGE_WORDS as W } from '../../core/languages.js';
 
@@ -191,9 +191,9 @@ async function inTime(p) {
 
 /**
  * Erases what annai keeps on this device, and says what of the traveller's may be left. reminders: this phone's push subscription couldn't be ended,
- * so those waiting at the relay may still show. annai's own program files, with the worker that opens annai offline, stay where its site didn't
- * answer to give them again: they hold nothing of the traveller's, so nothing is said of them.
- * @param {any} ctx @returns {Promise<{ reminders: boolean }>}
+ * so those waiting at the relay may still show; kept: the turns providers still keep. annai's own program files, with the worker that opens annai
+ * offline, stay where its site didn't answer to give them again: they hold nothing of the traveller's, so nothing is said of them.
+ * @param {any} ctx @returns {Promise<{ reminders: boolean, kept: Parameters<typeof keptWords>[0] | null }>}
  */
 export async function eraseAll(ctx) {
   // A live session closes and is forgotten first: its microphone with it.
@@ -212,6 +212,8 @@ export async function eraseAll(ctx) {
   ]);
   // The ones showing are closed once the subscription has ended, or has been given up on, so that none comes after.
   await inTime(closeNotifications());
+  // Counted while the store can still be read.
+  const kept = await ctx.llm?.keptCount?.().catch(() => null) ?? null;
   ctx.store.close();
   await eraseDatabase();
   try {
@@ -225,15 +227,17 @@ export async function eraseAll(ctx) {
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith('annai.')) localStorage.removeItem(k);
   } catch { /* storage blocked */ }
-  return { reminders: Boolean(notified) && !silent };
+  return { reminders: Boolean(notified) && !silent, kept };
 }
 
-/** What Erase couldn't end of the traveller's, in words; '' when nothing is left. @param {{ reminders: boolean }} left */
-export function leftWords({ reminders }) {
-  if (!reminders) return '';
+/** What Erase couldn't end of the traveller's, in words; '' when nothing is left. @param {Awaited<ReturnType<typeof eraseAll>>} left */
+export function leftWords({ reminders, kept }) {
   const days = num(AHEAD_MS / 86_400_000, { style: 'unit', unit: 'day', unitDisplay: 'long' });
-  return sentences(t`Your trips, files, settings and keys are gone from this device.`,
-    t`Reminders set before may still show here for up to ${days}: to stop them, turn off annai's notifications in this device's settings.`);
+  const stays = [
+    reminders ? t`Reminders set before may still show here for up to ${days}: to stop them, turn off annai's notifications in this device's settings.` : '',
+    kept ? keptWords(kept, false) : '',
+  ];
+  return stays.some(Boolean) ? sentences(t`Your trips, files, settings and keys are gone from this device.`, ...stays) : '';
 }
 
 /** @param {any} ctx */

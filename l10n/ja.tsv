@@ -2366,14 +2366,14 @@ awxg9v	ok	The copies she is sent, made once and kept with the conversation. A cl
 1kotxez	ok	Quality sent ({0} to {1})	送る画質（{0}〜{1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
 8ruaox	ok	Diagnostics copied.	診断情報をコピーしました。	src/ui/screens/settings.js:172	
 jdwnfb	ok	Copying didn't work here. Select and copy this report:	ここではコピーできませんでした。このレポートを選択してコピーしてください：	src/ui/screens/settings.js:174	
-10yzalc	draft	Your trips, files, settings and keys are gone from this device.	旅、ファイル、設定、キーをこの端末から消去しました。	src/ui/screens/settings.js:235	
-pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	これまでに設定したリマインダーが、この端末にまだ届くことがあります（最長{0}）。届かないようにするには、端末の設定でannaiの通知をオフにしてください。	src/ui/screens/settings.js:236	{0} = days
-ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:248	
-xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:259	
-u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:262	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:268	
-1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:270	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
-199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:280	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	これまでに設定したリマインダーが、この端末にまだ届くことがあります（最長{0}）。届かないようにするには、端末の設定でannaiの通知をオフにしてください。	src/ui/screens/settings.js:237	{0} = days
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	旅、ファイル、設定、キーをこの端末から消去しました。	src/ui/screens/settings.js:240	
+ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:252	
+xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:263	
+u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:266	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:272	
+1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:274	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
+199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:284	
 1bu98qy	ok	Shiori, hearing you	Shiori、聞き取り中	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori、聞き取りの準備中	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori、聞いています	src/ui/screens/shiori.js:19	

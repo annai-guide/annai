@@ -2366,14 +2366,14 @@ awxg9v	ok	The copies she is sent, made once and kept with the conversation. A cl
 1kotxez	ok	Quality sent ({0} to {1})	发送质量（{0} 到 {1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
 8ruaox	ok	Diagnostics copied.	诊断信息已复制。	src/ui/screens/settings.js:172	
 jdwnfb	ok	Copying didn't work here. Select and copy this report:	无法自动复制。请手动选中并复制以下报告：	src/ui/screens/settings.js:174	
-10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此设备上的旅行、文件、设置和密钥已全部清除。	src/ui/screens/settings.js:235	
-pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前设定的提醒可能仍会出现在此设备上，最长 {0}。如不想再收到，请在设备的设置中关闭 annai 的通知。	src/ui/screens/settings.js:236	{0} = days
-ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:248	
-xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:259	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:262	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	将删除此设备上的所有旅行、文件、设置和密钥。请先导出备份。	src/ui/screens/settings.js:268	
-1x8t4tk	ok	Type {0} to confirm	输入 {0} 以确认	src/ui/screens/settings.js:270	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	来自插件	src/ui/screens/settings.js:280	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前设定的提醒可能仍会出现在此设备上，最长 {0}。如不想再收到，请在设备的设置中关闭 annai 的通知。	src/ui/screens/settings.js:237	{0} = days
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此设备上的旅行、文件、设置和密钥已全部清除。	src/ui/screens/settings.js:240	
+ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:252	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:263	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:266	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	将删除此设备上的所有旅行、文件、设置和密钥。请先导出备份。	src/ui/screens/settings.js:272	
+1x8t4tk	ok	Type {0} to confirm	输入 {0} 以确认	src/ui/screens/settings.js:274	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	来自插件	src/ui/screens/settings.js:284	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在听你说	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在准备聆听	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆听	src/ui/screens/shiori.js:19	
