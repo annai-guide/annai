@@ -1151,7 +1151,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
 
 - **Ways in:**
   - the file picker, or drag-and-drop
-  - Android share target (installed web apps can receive shares on Android; iOS doesn't support it)
+  - Android share target (installed web apps can receive shares on Android; iOS doesn't support it). A message shared by itself that holds an annai link opens that link, and is offered to no trip.
   - `annai.guide/#import=<address>`, for archives the sender hosts somewhere that allows browser access, such as GitHub raw files or Dropbox; or the same link, or a file's own address, pasted under **Open a link** on Trips, with the message around it
 - **A link's file:**
   - **Its form:** the file's address, percent-encoded, which may end in `#` and the file's passphrase, its key: 32 hex characters, lower case. No request carries what follows a `#`, and Remote trace sends a link's route as `#import` alone (the screen's words may still name the file's site and name). What a chat adds after a whole key is ignored; a key that ends early, or an address that ends inside an escape, says "This link was cut: copy all of it." and asks for it again. A word or a path after the `#` (`#section`, `#/trips`) is no key.

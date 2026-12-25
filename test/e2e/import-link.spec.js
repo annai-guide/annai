@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import { once } from 'node:events';
-import { FIRST_DRAW, openApp } from './helpers.js';
+import { FIRST_DRAW, openApp, waitForServiceWorker } from './helpers.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
@@ -146,6 +146,26 @@ test('Open a link on Trips takes a pasted message; a link that was cut says so, 
     await field.fill(`Our trip!\n${link}\nSee you on Friday`);
     await open.click();
     await expect(page.getByText('Shared Big Sur')).toBeVisible();
+  } finally {
+    s.close();
+  }
+});
+
+test("a chat's message shared into annai opens the link in it", async ({ page }) => {
+  const s = await site(gives(await share(KEY)));
+  try {
+    await openApp(page);
+    await waitForServiceWorker(page);
+    await page.evaluate(async (words) => {
+      const form = new FormData();
+      form.append('text', words);
+      await fetch('/share-target', { method: 'POST', body: form, redirect: 'manual' });
+    }, `Our trip!\nhttps://annai.guide/${linkTo(`${s.url}/a.annai#${KEY}`)}`);
+    await page.goto('/#/import?inbox=1');
+    await expect(page.getByText('Shared Big Sur')).toBeVisible();
+    await expect(page).toHaveURL(/#import=/);
+    await expect(page.getByRole('button', { name: 'Import' })).toBeVisible();
+    expect(await page.evaluate(async () => (await (await caches.open('annai-inbox')).keys()).length)).toBe(0);
   } finally {
     s.close();
   }

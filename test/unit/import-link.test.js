@@ -377,6 +377,36 @@ test('a link that was cut says so and asks no server; the whole one can be paste
   assert.deepEqual(asked, []);
 });
 
+test("a chat's message shared into annai that holds an annai link opens the link, and is offered to no trip", async (t) => {
+  /** @type {Map<string, Response>} */
+  const inbox = new Map();
+  Object.defineProperty(env, 'caches', { configurable: true, value: { open: async () => ({ keys: async () => [...inbox.keys()], match: async (/** @type {string} */ k) => inbox.get(k)?.clone(), delete: async (/** @type {string} */ k) => inbox.delete(k) }) } });
+  t.after(() => { delete env.caches; });
+  const { ctx } = await device();
+  /** @type {string[]} */
+  const replaced = [];
+  Object.assign(ctx, { replace: (/** @type {string} */ to) => replaced.push(to) });
+  const kept = (/** @type {string} */ words, /** @type {string} */ name) => new Response(words, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Annai-Name': encodeURIComponent(name) } });
+  // As sw.js keeps a share's words, and any files that came with them, listed in any order.
+  const shared = async (/** @type {string} */ words, /** @type {string[]} */ files = [], name = 'shared text.txt') => {
+    inbox.clear();
+    inbox.set('/inbox/1-text', kept(words, name));
+    for (const file of files) inbox.set(`/inbox/1-${file}`, kept('x', file));
+    return /** @type {any} */ (await renderImport(ctx, { params: { inbox: '1' } }));
+  };
+  const link = `#import=${encodeURIComponent(`https://files.example.test/a.annai#${KEY}`)}`;
+  await shared(`Our trip!\n\nhttps://annai.guide/${link}\nSee you`);
+  assert.deepEqual([replaced, inbox.size], [[link], 0]);
+  // Any other message is offered to a trip as before, one with an address of another kind too.
+  const screen = await shared('The menu: https://files.example.test/menu.pdf');
+  assert.match(screen.textContent, /shared text\.txt/);
+  assert.deepEqual([replaced.length, inbox.size], [1, 1]);
+  // So are a text file of theirs with such a link in it, and a message that came with files.
+  assert.match((await shared(`https://annai.guide/${link}`, [], 'notes.txt')).textContent, /notes\.txt/);
+  assert.match((await shared(`https://annai.guide/${link}`, ['a.pdf'])).textContent, /a\.pdf/);
+  assert.equal(replaced.length, 1);
+});
+
 test('Trips has Open a link beside Open an annai file; it leads to the import screen, where one is pasted', async () => {
   const { ctx } = await device();
   const home = /** @type {any} */ (await renderTrips(ctx));

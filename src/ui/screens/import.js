@@ -3,7 +3,7 @@ import { peekArchive, describeArchive, importArchive, NeedsPassphraseError } fro
 import { PassphraseError } from '../../core/archive-crypto.js';
 import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIfLeft } from '../import-state.js';
 import { openFileButton } from '../open-file.js';
-import { linkedFile, linkForm, homeScreenLine, download } from '../open-link.js';
+import { linkedFile, linkForm, homeScreenLine, download, pastedLink } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
 import { updateAppSettings } from '../../core/settings.js';
 import { listTrips } from '../../core/scopes.js';
@@ -40,6 +40,10 @@ export async function renderImport(ctx, route) {
   const pending = route.params.inbox ? null : takePendingImport();
   /** @type {InboxFile[]} */
   const came = route.params.inbox ? await inboxFiles() : (pending?.files ?? []).map((file) => ({ key: null, file }));
+  // A chat's message shared into annai with an annai link in it opens the link, as a tap would: added to a trip, its key would go to Shiori's model.
+  const note = route.params.inbox && came.length === 1 && came[0].file.name === 'shared text.txt' ? await came[0].file.text() : '';
+  const link = pastedLink(note);
+  if (link && note.includes(link)) return caches.open('annai-inbox').then((c) => c.delete(/** @type {Request} */ (came[0].key))).then(() => ctx.replace(link));
   // A file picked with "Open an annai file" is an archive whatever its name; anything else is one by its name.
   const archive = (/** @type {InboxFile} */ i) => Boolean(pending?.archive) || isArchiveName(i.file.name);
   const forTrip = came.filter((i) => !archive(i));
