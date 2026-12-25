@@ -746,7 +746,7 @@ export async function importArchive(store, opened, choices = {}) {
 
   const result = {
     trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
-    /** a third party's plugins the file brought, by name: they arrive switched off */
+    /** the plugins that arrive switched off, by name: a third party's the file brought, and, from someone else's file, annai's own it lists */
     pluginsOff: plan.flatMap((p) => p.off ?? []),
     /** ids of API keys in the file that were not imported because this device already has a key with that id */
     keptSecrets: /** @type {string[]} */ ([]),
@@ -878,7 +878,7 @@ async function pluginsIn(store, files, list, { mine, now, overrides }) {
   const o = { now, overrides };
   return {
     files: [...files.filter((f) => Object.hasOwn(theirs, f.path.split('/')[1])), await made(INSTALLED, { ...own, ...theirs }, o), await made(COMING, coming, o)],
-    own: Object.keys(own), was: here.hash, off: Object.entries(theirs).map(([id, s]) => String(s.name ?? id)),
+    own: Object.keys(own), was: here.hash, off: [...Object.entries(theirs).map(([id, s]) => String(s.name ?? id)), ...(mine ? [] : Object.values(coming).map((c) => c.name))],
   };
 }
 

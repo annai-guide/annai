@@ -323,7 +323,7 @@ function pluginsBrought(ctx, got, imported) {
   const el = h('div', {});
   const draw = (/** @type {typeof got} */ g) => el.replaceChildren(
     ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
-    ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog, as in this file: ${list(g.listed, 'plain')}.` })] : []),
+    ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog: ${list(g.listed, 'plain')}.` })] : []),
     ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed, ...(g.later ? [t`What is missing comes by itself once annai has a connection.`] : [])) }),
       h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: async () => draw(await restorePlugins(ctx, imported)) }, t`Try again`))] : []));
   draw(got);

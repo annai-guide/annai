@@ -63,7 +63,7 @@ test("a restore on a new phone: annai's own plugins come from its catalog, whate
 test("from someone else's file, annai's own plugins it lists arrive off", async () => {
   const at = await site(CATALOG);
   const b = await phone(at);
-  await restore(b, await (await old(at)).backup(), { mine: false });
+  assert.deepEqual((await restore(b, await (await old(at)).backup(), { mine: false })).pluginsOff, ['Tides', 'Own pages', 'Own quiet'], 'said with the rest that arrive off');
   await b.llm.restorePlugins({ imported: true });
   assert.deepEqual(await b.state(), { pages: false, quiet: false, tides: false });
 });
