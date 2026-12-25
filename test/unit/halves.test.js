@@ -1046,8 +1046,9 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
   }
 });
 
-// slow: Koe's reply to the second question is, so its question to her comes once she has answered both. annai can't tell that she has: it takes one turn, in which she reads her own answer.
-for (const slow of [false, true]) test(slow ? "a spoken second line she had heard and answered before Koe's question about it came: it takes one turn of hers, which says nothing again, and coming back or a reload takes nothing up"
+// late: Koe's reply to the second question is slow, so its question to her comes once she has answered both. annai can't tell that she has: it takes one turn, in which she reads her own answer.
+// late, after a word: the same, and Koe's word about it came in a reply of its own first, which woke Kokoro ("Koe answered the user").
+for (const [slow, word] of [[false, false], [true, false], [true, true]]) test(slow ? `a spoken second line she had heard and answered before Koe's question about it came${word ? ", which Koe asked after a word of its own" : ''}: it takes one turn of hers, and coming back or a reload takes nothing up`
   : 'a spoken second line she has answered, asked about once more with nothing said since: the question is set aside, the record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)', async (t) => {
   useClock(t);
   const { Transcript } = await import('../../src/core/agent/transcript.js');
@@ -1056,14 +1057,15 @@ for (const slow of [false, true]) test(slow ? "a spoken second line she had hear
   let k = null;
   const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from);
   k = await agentKit([{ rules: [
-    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
     ...(slow ? [{ match: 'Is there parking', times: 1, reply: calls() }] : []),
+    ...(word ? [{ match: 'Koe answered the user', times: 1, reply: calls() }] : []),
+    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
     { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3, and parking is free.' }]) },
   ] }], {
     koe: { talk: { rules: [
       { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
-      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
-      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ...(slow ? [] : [/** @type {[string, any]} */ (['tell_kokoro', { text: 'Anything more about parking?' }])])) },
+      { match: 'the user spoke', times: 1, reply: word ? { toolCalls: [{ name: 'speak', input: { text: 'Checking that too.' } }] } : calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ...(slow && !word ? [] : [/** @type {[string, any]} */ (['tell_kokoro', { text: word ? 'Is there parking?' : 'Anything more about parking?' }])])) },
       { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Again: check-in is at 3, and parking is free.' }]) },
       { match: '.', reply: calls() },
     ] } },
@@ -1090,7 +1092,7 @@ for (const slow of [false, true]) test(slow ? "a spoken second line she had hear
   else assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
   for (const half of /** @type {const} */ (['kokoro', 'one'])) assert.equal((await Transcript.load(k.store, k.trip, { half })).unanswered, false, `nothing owed after a reload, read as ${half}`);
   const requests = k.sent['model-0'].length;
-  assert.equal(requests, slow ? 3 : 2);
+  assert.equal(requests, word ? 4 : slow ? 3 : 2);
   const said = (await shown(k)).length;
   const other = await createTrip(k.ws, { title: 'Elsewhere' });
   for (const _ of [1, 2]) {

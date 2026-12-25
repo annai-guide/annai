@@ -578,25 +578,29 @@ test('how far a turn had read is each conversation\'s own: an error written in o
   k.agent.send('Q1 a?');
   await idleAtOnce(k);
   await k.agent.open(kyoto);
-  // A limit's record, and Halves' record of a question of Koe's set aside.
-  for (const kind of ['budget', 'answered']) {
-    const e = await k.agent.kokoro.log({ type: 'error', actor: 'system', data: { kind, wake: 'w-9', message: 'x', quiet: true } });
-    assert.equal('to' in e.data, false, kind);
-  }
+  const e = await k.agent.kokoro.log({ type: 'error', actor: 'system', data: { kind: 'budget', wake: 'w-9', message: 'x', quiet: true } });
+  assert.equal('to' in e.data, false);
 });
 
-test('the record that she had answered Koe says what her last request held: a line typed to Koe since stays owed (typed-now review, Z4)', async (t) => {
+test('the record that she had answered Koe names the note it is about: a line typed to Koe before it is written stays owed (typed-now review, Z4)', async (t) => {
   useClock(t);
-  // Her turn takes two requests, so what the last one held is past what the turn had taken.
-  const k = await kit(TWO, { reply: (half, has) => (half !== 'kokoro' || has.calls ? null : { calls: [{ name: 'list', input: { path: '/trip/' } }] }) });
+  const k = await kit(TWO);
   k.agent.send('Q1 a?');
   await idleAtOnce(k);
-  const last = (await eventsIn(k, ['model.turn'])).filter((e) => e.data.half === 'kokoro').at(-1);
-  // Koe's own write of a line typed to it since, which Kokoro owes too.
-  await k.agent.koe.log({ type: 'msg.user', actor: 'user', data: { wake: 'w-8', split: true }, texts: [['text', 'Q2 And the museum?']] });
-  const e = await k.agent.kokoro.log({ type: 'error', actor: 'system', data: { kind: 'answered', wake: 'w-9', message: 'x', quiet: true } });
-  assert.equal(e.data.to, last.data.context.to);
-  assert.equal((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).unanswered, true);
+  const had = (await eventsIn(k, ['note'])).length;
+  // Koe asks about it once more, and a line typed to Koe is in the log before the record is.
+  await Promise.all([
+    k.agent.channel.send('koe', 'ask Q1', 'append', 'tool'),
+    k.agent.koe.log({ type: 'msg.user', actor: 'user', data: { wake: 'w-8', split: true }, texts: [['text', 'Q2 And the museum?']] }),
+  ]);
+  await idleAtOnce(k, 1e6);
+  const note = (await eventsIn(k, ['note']))[had];
+  const line = (await eventsIn(k, ['msg.user'])).at(-1);
+  const [e] = (await eventsIn(k, ['error'])).filter((/** @type {any} */ x) => x.data.kind === 'answered');
+  assert.ok(note.seq < line.seq && line.seq < e.seq, 'the note, the line, the record');
+  assert.equal(e.data.to, note.seq);
+  const read = async (/** @type {number} */ before) => (await Transcript.load(k.store, k.trip, { half: 'kokoro', before })).unanswered;
+  assert.deepEqual([await read(line.seq), await read(e.seq + 1)], [true, true], 'the note alone; then the line, the record written');
 });
 
 test('a limit settles the line its turn had taken: the card is its end, and no later open takes the line up or shows the card again', async (t) => {

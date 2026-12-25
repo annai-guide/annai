@@ -73,12 +73,14 @@ function kokoro(req, o) {
   return [two ? { name: 'tell_koe', input: { text: words, for_user: words } } : { name: 'speak', input: { text: words } }, o.goesOn ? LOOK : SLEEP];
 }
 
-/** Koe: passes a question on, once, with a word; says a note, once. @param {any} req @param {any} o sleeps: she waits for no note; own: she answers the first herself */
+/** Koe: passes a question on, once, with a word; says a note, once. @param {any} req @param {any} o sleeps: she waits for no note; own: she answers the first herself; alone: her word comes in a reply of its own, the question in the next */
 function koe(req, o) {
   const asked = new Set();
   const notes = new Set();
   const done = new Set();
+  let words = 0;
   for (const [call, x] of lines(req)) {
+    if (call?.name === 'speak' && /One moment/.test(JSON.stringify(call.input))) words++;
     if (call && ['speak', 'tell_kokoro'].includes(call.name) && !x.startsWith('interrupted')) for (const n of [...nums(JSON.stringify(call.input), 'A'), ...nums(JSON.stringify(call.input), 'Q')]) done.add(n);
     if (/by annai itself|\[said to the user\]/.test(x)) for (const n of nums(x, 'A')) notes.delete(n);
     else if (x.startsWith('<from_kokoro')) for (const n of nums(x, 'A')) { notes.add(n); done.delete(n); }
@@ -87,8 +89,10 @@ function koe(req, o) {
   }
   const ask = [...asked].filter((n) => !done.has(n) && !notes.has(n));
   if (o.own && ask.join() === '1') return [{ name: 'speak', input: { text: 'A1' } }, SLEEP];
+  const word = { name: 'speak', input: { text: 'One moment.' } };
+  if (o.alone && ask.length && words < asked.size) return [word];
   return [...(notes.size ? [{ name: 'speak', input: { text: [...notes].map((n) => `A${n}`).join(' ') } }] : []),
-    ...(ask.length ? [{ name: 'speak', input: { text: 'One moment.' } }, { name: 'tell_kokoro', input: { text: `they ask ${ask.map((n) => `Q${n}`).join(' ')}` } }] : []),
+    ...(ask.length ? [...(o.alone ? [] : [word]), { name: 'tell_kokoro', input: { text: `they ask ${ask.map((n) => `Q${n}`).join(' ')}` } }] : []),
     ask.length && !o.sleeps ? { name: 'wait', input: { seconds: 30 } } : SLEEP];
 }
 
@@ -219,6 +223,7 @@ const TALKS = {
   'Koe · Chat, a second line spoken just before her last request, passed on while it is out': { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true },
   'Koe · Chat, the same, passed on once her turn is over': { says: [[0], [60, true]], k: [80, 50, 60], koe: [15, 200, 30], look: true },
   'Koe · Chat, the same, Koe having answered the first herself': { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true, own: true },
+  "Koe · Chat, the same, Koe's word about it in a reply of its own, which wakes her before it is passed on": { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 15, 70, 250, 30], look: true, alone: true },
   "Koe · Chat, a second line spoken, Kokoro's card for the first up before Koe has replied to it": { says: [[0], [180, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true, card: true, sleeps: true },
   'Koe · Chat, a second line spoken, the first answer come while she says "One moment" for it': { says: [[0], [4000, true]], k: [4500, 60], koe: [15, 20, 30], playMs: 1000 },
   'Koe · Chat, a line spoken into her wait, the first answer come while they speak': { says: [[0], [100, true, 500]], k: [300, 60], koe: [15, 20, 30] },
@@ -517,6 +522,7 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     ["Koe's own note, then her call for what they said into her wait fails: that turn is over", () => [heard(), reply(1, 'tell_kokoro', 'wait'), ev('note', { from: 'koe', half: 'koe', why: 'tool' }, { text: 'Q?' }), ev('heard', { half: 'koe', id: 'h9', answer: 'c1.1', text: 'And parking?' }), ev('tool.result', { half: 'koe', id: 'c1.1', name: 'wait', ok: true, heard: ['h9'] }, { content: 'The user said:' }), ev('error', { half: 'koe', wake: 'w1', kind: 'model', to: 1 }, {}, 'system')], '', false],
     ["Kokoro's card after a line of theirs", () => [heard(), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })], '', true],
     ["Kokoro's own words after a line of theirs", () => [heard(), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
+    ["Kokoro's question after a line of theirs", () => [heard(), ev('out.ask', { half: 'kokoro', question: 'Which?', options: ['A'] })], '', false],
     ["a live Koe's card after a line of theirs", () => [heard(), live({}, 'out.show')], '', false],
     ["Kokoro's search card", () => [typed(), reply(1, 'wait'), note(1), ev('grounded', { half: 'kokoro', wake: 'w2', links: [] }, { text: 'x' })], 'A1', false],
     ["Kokoro's own words", () => [typed(), reply(1, 'wait'), note(1), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
@@ -575,6 +581,34 @@ test('Koe · Chat, voice on: they speak into her wait as the first answer comes 
   await k.agent.open(left);
   await idleAtOnce(k, 1e6);
   assert.ok((await shown(k, left)).some((x) => /A2/.test(x)), JSON.stringify(await shown(k, left)));
+});
+
+test('Koe · Chat, voice on: they say a line, open another conversation before Koe has passed it on, and are answered there: coming back, the line is answered', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ text: '' }]], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] } });
+  let id = 0;
+  let asked = 0;
+  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request, signal }) {
+    const who = model.providerId === 'model-koe' ? 'koe' : 'kokoro';
+    const ms = who === 'koe' && !asked++ ? 60_000 : 20; // her first reply never comes: the switch cuts it
+    await new Promise((ok, no) => { const h = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(h); no(signal.reason); }, { once: true }); });
+    for (const c of who === 'kokoro' ? kokoro(request, {}) : koe(request, {})) yield { type: 'tool_call', id: `c${id++}`, ...c };
+    yield { type: 'stop', reason: 'tool' };
+  };
+  await k.agent.voice?.unlock?.();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('Q1 line');
+  await until(() => asked === 1);
+  const left = k.trip;
+  const other = await createTrip(k.ws, { title: 'Carmel' });
+  await k.agent.open(other);
+  k.agent.send('Q2 line');
+  await idleAtOnce(k, 1e6);
+  assert.ok((await shown(k, other)).some((x) => /A2/.test(x)), 'answered there');
+  await k.agent.open(left);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual((await shown(k, left)).filter((x) => /A1/.test(x)).length, 1, JSON.stringify(await shown(k, left)));
 });
 
 const VOICE = { mode: /** @type {const} */ ('on'), dictation: true, speechIn: ['dictation'] };

@@ -482,6 +482,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
     ['a spoken line passed on, both read', ['heard', 'note', '|'], false],
     ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
+    ["a yes said to a card of Kokoro's since, then a late note about the typed line", ['typed', '|', 'yes', 'note'], false],
     ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
     ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true],
     ['a note of Kokoro\'s own after something Koe heard and handled itself', ['typed', '|', 'heard', 'own'], false],
@@ -493,7 +494,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
         if (x === '|') continue;
         const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
           : x === 'note' || x === 'own' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
-            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: 'koe', text: 'And the museum?', ...(x === 'aside' ? { dismissed: true } : {}) } });
+            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: x === 'yes' ? 'kokoro' : 'koe', text: 'And the museum?', ...(x === 'yes' ? { answer: 'c1' } : x === 'aside' ? { dismissed: true } : {}) } });
         if (i < log.indexOf('|')) to = e.seq;
       }
       if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
