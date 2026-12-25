@@ -108,6 +108,14 @@ test('how to listen is judged against the main model expected to hear it (spec �
   assert.equal((await koe.voice.howToListen('koe')).kind, 'record', 'k1 hears it, not Gemini 3.8 Live');
 });
 
+/** The phone says it has no connection, until the test ends or what this gives is called. @param {import('node:test').TestContext} t */
+function offline(t) {
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+  const online = () => { delete (/** @type {any} */ (globalThis.navigator)).onLine; };
+  t.after(online);
+  return online;
+}
+
 /** Opens dictation as the loop does, and has it fail with the browser's code. @param {Awaited<ReturnType<typeof voiceKit>>} k @param {string} code */
 async function failDictation(k, code) {
   const how = /** @type {any} */ (await k.voice.howToListen());
@@ -120,15 +128,15 @@ async function failDictation(k, code) {
 
 test('dictation that failed rests 3 minutes where something else hears; a failure of the connection rests nothing (spec §10.3)', async (t) => {
   const k = await voiceKit({ speechIn: ['dictation', 't1'] }, { dictation: true });
+  k.voice.where = 'android';
   let now = Date.now();
   k.voice.now = () => now;
   await failDictation(k, 'network');
   assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the connection: asked again at once');
-  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
-  t.after(() => { delete (/** @type {any} */ (globalThis.navigator)).onLine; });
+  const online = offline(t);
   await failDictation(k, 'service-not-allowed');
   assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the phone says it is offline: whatever the code');
-  delete (/** @type {any} */ (globalThis.navigator)).onLine;
+  online();
   await failDictation(k, 'audio-capture');
   assert.equal((await k.voice.howToListen()).kind, 'record', 'the transcription model hears meanwhile');
   now += 3 * 60_000;
@@ -140,6 +148,42 @@ test('dictation that failed is asked again at once where nothing else hears (spe
   for (const code of ['network', 'audio-capture', 'service-not-allowed']) await failDictation(k, code);
   assert.deepEqual(await k.voice.howToListen(), { kind: 'dictation', records: false });
   assert.ok(!k.platform.log.includes('mic open'));
+});
+
+test('with no connection an iPhone\'s dictation is asked first wherever it is listed; elsewhere, online or unlisted the order stands (spec §10.3)', async (t) => {
+  const main = [{ id: 'm1', input: ['text', 'audio'] }];
+  const k = await voiceKit({ main, speechIn: ['send-audio', 't1', 'dictation'] }, { dictation: true });
+  const unlisted = await voiceKit({ main, speechIn: ['send-audio', 't1'] }, { dictation: true });
+  assert.equal((await k.voice.howToListen()).kind, 'record', 'online: the list\'s order');
+  offline(t);
+  assert.deepEqual(await k.voice.howToListen(), { kind: 'dictation', records: true });
+  assert.equal((await unlisted.voice.howToListen()).kind, 'record', 'not in the list: never asked');
+  for (const where of /** @type {const} */ (['android', 'desktop'])) {
+    k.voice.where = where;
+    assert.equal((await k.voice.howToListen()).kind, 'record', where);
+  }
+});
+
+test("with no connection an iPhone's dictation that fails or hears nothing leaves the next lines to a recording, until 3 minutes pass; one that gives words stays first (spec §10.3)", async (t) => {
+  const k = await voiceKit({ main: [{ id: 'm1', input: ['text', 'audio'] }], speechIn: ['send-audio', 'dictation'] }, { dictation: true });
+  let now = Date.now();
+  k.voice.now = () => now;
+  offline(t);
+  const listenOnce = async (/** @type {() => void} */ then) => {
+    const how = /** @type {any} */ (await k.voice.howToListen());
+    const s = await k.voice.open({ ...how, onSegment: () => {}, onError: (e) => assert.fail(e) });
+    then();
+    await tick();
+    s.stop();
+    return how.kind;
+  };
+  assert.equal(await listenOnce(() => k.platform.dictation.say('where should we stop')), 'dictation');
+  assert.equal(await listenOnce(() => {}), 'dictation', 'it gave words last time');
+  assert.equal(await listenOnce(() => {}), 'record', 'it heard nothing, and said so to nobody');
+  now += 3 * 60_000;
+  assert.equal(await listenOnce(() => k.platform.dictation.fail('service-not-allowed')), 'dictation');
+  assert.equal(k.platform.log.at(-2), 'mic open', 'a failure records');
+  assert.equal(await listenOnce(() => {}), 'record');
 });
 
 test("a card for each way phone dictation fails, by the browser's code (spec §17 rule 3)", async () => {

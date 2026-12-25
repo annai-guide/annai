@@ -971,7 +971,7 @@ l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Gr
 m5s9f4	ok	This browser can't play a voice as it arrives.	這個瀏覽器無法邊接收邊播放聲音。	src/core/voice/speaker.js:135	
 jo5o9d	ok	This browser can't play sound here.	這個瀏覽器無法在這裡播放聲音。	src/core/voice/voice.js:499	
 ocv5zw	ok	This browser can't use the microphone here.	這個瀏覽器無法在這裡使用麥克風。	src/core/voice/voice.js:543	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	聲音卡住了，annai 聽不到你說話。點一下螢幕即可恢復。	src/core/voice/voice.js:889	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	聲音卡住了，annai 聽不到你說話。點一下螢幕即可恢復。	src/core/voice/voice.js:896	
 1m5zm0a	ok	Phone dictation	手機語音輸入	src/core/voice/where.js:16	
 1vi25zs	ok	Send audio to the model	把音訊傳給模型	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	瀏覽器聲音	src/core/voice/where.js:16	

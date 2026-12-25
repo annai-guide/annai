@@ -242,6 +242,19 @@ for (const code of ['network', 'audio-capture']) {
   });
 }
 
+test("said on an iPhone with no connection, a line is in the chat at once as words, though a model that takes sound comes first in Speech in (spec §10.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Two stops ahead.')]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio', 'dictation'], dictation: true } });
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+  t.after(() => { delete (/** @type {any} */ (globalThis.navigator)).onLine; });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('where should we stop for lunch');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.source, e.data.text]), [['dictation', 'where should we stop for lunch']]);
+  assert.ok(!k.platform.log.includes('mic open'));
+});
+
 test("phone dictation that fails in her own listening, with nothing else to hear: speak's result says why (spec §7.1)", async (t) => {
   useClock(t);
   const k = await agentKit([[speakOnly('Anything else?'), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { dictation: true, speechIn: ['dictation'] } });

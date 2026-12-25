@@ -850,6 +850,11 @@ export class Voice {
     this.registry.onChange(() => follow(true));
   }
 
+  /** An iPhone with no connection: its dictation, which knows many languages by itself, is asked first wherever it is listed, so the words are in the chat at once. */
+  #phoneAlone() {
+    return this.where === 'ios' && !deviceOnline();
+  }
+
   /**
    * How to listen now (spec §10.3), against the first model of the role that hears (Koe's, or main) that isn't resting; with dictation, records: whether
    * something else could hear a recording, should it fail. @param {string} [role]
@@ -861,8 +866,9 @@ export class Voice {
     const now = this.now();
     const free = (/** @type {string} */ id) => this.llm.bench.until(id) <= now;
     const mainId = chatCandidates(cfg, role).find((/** @type {string} */ id) => cfg.models[id] && free(id));
+    const listed = cfg.roles['speech-in']?.models ?? [];
     const kind = (/** @type {boolean} */ dictation) => listenKind({
-      list: cfg.roles['speech-in']?.models ?? [],
+      list: this.#phoneAlone() && listed.includes('dictation') ? ['dictation', ...listed] : listed,
       model: mainId ? modelOf(cfg.models[mainId]) : null,
       asr: (id) => speechKind(cfg, types, id) === 'in' && free(id),
       dictation,
@@ -891,6 +897,8 @@ export class Voice {
     const { pauseMs } = await this.settings();
     const recording = kind === 'record' ? await this.#recordWith() : undefined;
     platform.encoder?.makes().catch(() => {}); // tried while she listens, not when the first segment goes
+    // There it rests until it gives words: an iPhone's can hear nothing and say so to nobody (WebKit 321436), and the next line is then recorded where something hears it.
+    if (kind === 'dictation' && this.#phoneAlone()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now());
     this.session('play-and-record');
     try {
       const session = await listen({
@@ -899,6 +907,7 @@ export class Voice {
         onLevel: (x) => this.#level(x, 'you'),
         onSegment: (h) => {
           this.memory.keep(h, scope);
+          if (h.source === 'dictation') this.llm.bench.clear('dictation');
           if (this.tapped) void this.tell(h);
           onSegment(h);
         },
