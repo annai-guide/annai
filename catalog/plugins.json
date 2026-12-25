@@ -815,7 +815,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 13879,
+      "size": 14682,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -824,7 +824,7 @@
       },
       "files": {
         "annai-plugin.json": "ee82fbbbbf4bf3e9df9da553e207e615be1a199445a79ecf02de1720b7804026",
-        "index.js": "b3d90750a7764f8a9ae4819fc8d0631eccc5d43cf1d4532751ea3af200238cb1"
+        "index.js": "9a9db283a927ada56ced8df9729cca3cf740122656f309cca8bc146e2ed0e52c"
       }
     },
     {
