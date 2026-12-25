@@ -226,7 +226,7 @@ const OWN = /** @type {Record<string, [string, string]>} */ ({
 /** @param {boolean} end whether the end is left out with it @returns {string} */
 const noStart = (end) => /* en */ `The first leg's departure isn't written as a date with a time (YYYY-MM-DDTHH:MM), so the booking has no start${end ? ' or end' : ''} now: when you know when it leaves${end ? ' and arrives' : ''}, write start${end ? ' and end' : ''} as ${WHEN}.`;
 /* en */ const NO_LEGS_TIMES = `The legs' times are kept as written and set no start or end for this booking (only a flight, train, ferry, bus or coach takes them from its legs): when it has no start or end of its own, write them as ${WHEN}.`;
-/* en */ const LONE_LEG = `The leg's times are kept in flights and moved no start or end of the booking (in a patch, only a list of legs does): if they changed, write start and end as ${WHEN}.`;
+/* en */ const LONE_LEG = `The leg's times are kept in flights and moved no start or end of the booking (in a patch, only a list of legs does): if it has none, or they changed, write start and end as ${WHEN}.`;
 const AT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|([+-])(\d{2}):(\d{2}))?$/;
 
 /**

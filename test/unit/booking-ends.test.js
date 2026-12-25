@@ -753,7 +753,7 @@ test("a lone flights value in a whole write is a list of one leg where it has a 
     [next, next],
     ['AS 9 to HND', 'AS 9 to HND'],
   ];
-  const moved = /^Patched \/trip\/bookings\/s\.json\. The leg's times are kept in flights and moved no start or end of the booking \(in a patch, only a list of legs does\): if they changed, write start and end as /;
+  const moved = /^Patched \/trip\/bookings\/s\.json\. The leg's times are kept in flights and moved no start or end of the booking \(in a patch, only a list of legs does\): if it has none, or they changed, write start and end as /;
   for (const [flights, leg] of parts) {
     await store('s.json', was);
     const said = await patch('s.json', { flights });
@@ -764,6 +764,10 @@ test("a lone flights value in a whole write is a list of one leg where it has a 
     agrees(s);
   }
   assert.deepEqual(rows(await read('s.json')), ['booking@2026-11-25 06:00 -', 'end@2026-11-25 08:00 -'], 'the Plan stays on the old day');
+  // A booking with no times yet, on no day: the note asks for them there too.
+  await store('s.json', { ...base, kind: 'flight', title: 'AS 1', fields: { flights: { flight: 'AS 1' } } });
+  assert.match(await patch('s.json', { flights: next }), moved);
+  assert.deepEqual([(await read('s.json')).start, (await read('s.json')).end], [undefined, undefined]);
   // Nothing to say where the patch gives both times itself, or the booking takes none from its legs.
   assert.equal(await patch('s.json', { flights: next, start: AS1_START, end: AS1_END }), 'Patched /trip/bookings/s.json.');
   assert.match(await patch('s.json', { flights: next, start: AS1_START }), moved, 'its end is the old one');
