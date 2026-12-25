@@ -308,6 +308,14 @@ test('one of the copies talked in meanwhile: it stays, the file\'s comes beside 
   assert.ok(kept, 'the one talked in is still active');
 });
 
+test("a trip of the user's own gives way to no file by default, talked in or not", async () => {
+  const file = await wholeBackup(['Ferry week']);
+  const phone = await keptPhone();
+  await phone.take(file, true);
+  await phone.take(file, true);
+  assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Ferry week'], archived: [] });
+});
+
 test('many chats are one choice: Replace mine when nobody has talked in any of them, else Add as new ones', async () => {
   const titles = Array.from({ length: FOLD_OVER + 1 }, (_, i) => `Chat ${i}`);
   const file = await wholeBackup([], titles);
