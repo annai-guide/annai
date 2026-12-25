@@ -135,15 +135,21 @@ export async function runTool(tool, input, call, store) {
   return { output: { ...output, content: cut(output.content) }, ms: Date.now() - started };
 }
 
-/** Stuck-loop detection (spec §6.6): three identical tool calls in a row with identical results. */
+/** Stuck-loop detection (spec §6.6): three identical tool calls in a row with identical results, or three replies in a row that hold a call cut short or broken. */
 export class Stuck {
   /** @type {string[]} */
   #last = [];
+  #cuts = 0;
   /** @param {string} name @param {any} input @param {string} content @returns {boolean} */
   see(name, input, content) {
     this.#last.push(JSON.stringify([name, input, content]));
     if (this.#last.length > 3) this.#last.shift();
     return this.#last.length === 3 && this.#last.every((x) => x === this.#last[0]);
+  }
+  /** @param {{ name: string, input: any }[]} calls a reply's @returns {boolean} */
+  cut(calls) {
+    this.#cuts = calls.some((c) => unreadable(c.name, c.input)) ? this.#cuts + 1 : 0;
+    return this.#cuts === 3;
   }
 }
 

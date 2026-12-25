@@ -1577,7 +1577,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A turn nobody started has no step limit of annai's
 - **Kind:** known limitation.
-- **What the traveller sees:** with Settings → Shiori → How often she acts on her own → "Steps per wake" empty (the default), no turn of Shiori's has a step limit of annai's, whoever started it (a reminder, a watch, a plugin, a file handed over, a plan item's end, Kokoro's 3-minute review, a restart). A turn that a web page or a tool's answer talks into calling tools again and again, or a model stuck in a loop the repeat check doesn't catch (it ends a turn only at three identical calls in a row that each get the same result), keeps calling the model on the traveller's key until "Spend per day" (Settings → Models → Spending, if set; a call whose cost annai can't know, on a model with no prices whose provider doesn't report it, doesn't count toward it) stops it, they tap Stop, or the page ends; a turn the page ended is taken up again when that conversation next opens. With "Keep the screen on while GPS is on or Shiori is working" (Settings → Voice) on (the default) and annai on screen, the screen stays on while she works, so auto-lock doesn't pause such a turn; the side button or another app does. Her idea at a plan item's end is let go instead when annai leaves the screen or the page ends, unless they joined in. "Steps per wake", once set, stops every turn of hers at its number (a Koe · Realtime session's replies only at Spend per day).
+- **What the traveller sees:** with Settings → Shiori → How often she acts on her own → "Steps per wake" empty (the default), no turn of Shiori's has a step limit of annai's, whoever started it (a reminder, a watch, a plugin, a file handed over, a plan item's end, Kokoro's 3-minute review, a restart). A turn that a web page or a tool's answer talks into calling tools again and again, or a model stuck in a loop the repeat check doesn't catch (it ends a turn only at three identical calls in a row that each get the same result, or at three replies in a row that hold a call cut short or broken), keeps calling the model on the traveller's key until "Spend per day" (Settings → Models → Spending, if set; a call whose cost annai can't know, on a model with no prices whose provider doesn't report it, doesn't count toward it) stops it, they tap Stop, or the page ends; a turn the page ended is taken up again when that conversation next opens. With "Keep the screen on while GPS is on or Shiori is working" (Settings → Voice) on (the default) and annai on screen, the screen stays on while she works, so auto-lock doesn't pause such a turn; the side button or another app does. Her idea at a plan item's end is let go instead when annai leaves the screen or the page ends, unless they joined in. "Steps per wake", once set, stops every turn of hers at its number (a Koe · Realtime session's replies only at Spend per day).
 - **Why:** the user's pick, on their question doubting "the necessity of its existence" (2026-12-06): no runaway had been seen, and no limit goes in before a real need (RULES #11).
 - **Revisit when:** a trace shows a turn nobody started running long.
 - **Approved:** 2026-12-06, the user's U282, "Take it out (Recommended)", its text as relayed by chief: "no limit of annai's on any turn; "Steps per wake" and "Spend per day" stay for whoever wants a stop; revisit if a trace shows an unwatched turn running long" (it reverses their pick of 2026-10-21, "Limit only unwatched wakes"); the screen-on clause, chief's decision C547 (2026-12-07, not the user's words), Q-CM option (a); to undo: "leave the entry in U282's words".
@@ -2352,6 +2352,28 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a build's words are part of the build, and the server holds only the newest build's. A version keeps only the language chosen when it installed (the localization design's goal: the English app downloads no catalog), so a language first picked on it can only get the newest file (the service worker's `cacheWords` puts it into every version's cache). Closing it needs the pick to wait for the download with a time limit of its own, or every phone downloading every language, or the server keeping every old build's words. The English shown is that version's own, so nothing reads wrong.
 - **Revisit when:** a traveller meets it and minds, or a release rewords many messages at once.
 - **Approved:** 2026-12-14, chief's decision C742 (Q-EK option (a)), not the user's words. Undo: "make a language pick wait for the newer release".
+
+### A conversation a traveller's own server began can be refused by another provider
+- **Kind:** known limitation.
+- **What the traveller sees:** when Claude takes over a conversation their own server began, chosen or as the fallback, it refuses every request until a summary or Start fresh drops the calls whose id was used twice. OpenAI's Chat Completions is reported to refuse ids of more than 40 characters (vLLM's have 46), and Gemini may read an earlier result under a later call's name. From users' reports and by reading, not run.
+- **Who:** Kimi on SGLang or vLLM after a summary; a server that gives every call one id; conversations begun before Chat Completions 0.12.1 on a server that gives no ids.
+- **Why:** annai sends a call's id back as the server gave it; new ones would need a map in every protocol and in the stored conversations.
+- **Revisit when:** a traveller reports it.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+
+### With vLLM 0.12 to 0.16 and gpt-oss on OpenAI Responses, she stays at "Speaking"
+- **Kind:** known limitation.
+- **What the traveller sees:** voice on, that server added through Custom provider: she says her line and goes on only after a tap.
+- **Why:** that vLLM gives one call two ids. Matching a call by its place in the reply was built and taken out: llama.cpp gives no place in its builds of 2026-01-21 to 2026-10-20, and lost results with it. A newer vLLM cures it.
+- **Revisit when:** a traveller reports it.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+
+### Three replies in a row that each end inside a call stop her turn, though other calls in them worked
+- **Kind:** known limitation.
+- **What the traveller sees:** a model that hits its limit for one reply three times running, while it writes many files say, stops at the third with a card: "Shiori stopped: she got stuck. Ask her to go on, or ask again in other words." What she wrote is kept.
+- **Why:** without the stop, a server that cut every reply was asked again without end, on the traveller's key. Not counting a reply that also wrote something would leave a model that writes one thing and breaks another every time without an end.
+- **Revisit when:** a traveller meets the card on a turn that was getting on.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
 
 ### With a server that sends nothing until its answer is ready, a request with a photo, a PDF or a recording says Sending… for the model's whole wait
 - **Kind:** known limitation.

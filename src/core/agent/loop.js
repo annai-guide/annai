@@ -1316,7 +1316,7 @@ export class Agent {
    */
   async confirm(call, { question, options, no = () => null }) {
     if (call.signal?.aborted) return { stopped: true };
-    // A tap answers annai's own id, never the call's: a provider with no ids says call_0 every turn.
+    // A tap answers annai's own id, never the call's: a server may use one again.
     const tap = newId('tap');
     await this.#log({ type: 'out.ask', actor: 'system', data: { id: call.id, tap, wake: call.wake, question, options, own: true, by: null } });
     // Typed or said before it (classic voice: heard while she thought) ends it too: a heard line as its answer; a typed message stays queued, and follows whole.
@@ -3151,6 +3151,7 @@ export class Agent {
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
       if (!calls.length) {
         if (result.reply.stop === 'pause') continue;
+        stuck.cut(calls); // a reply with no call: none in a row any more
         this.#facts.finalText = String(result.reply.text ?? '').trim();
         if (await nudge()) continue;
         ended = true;
@@ -3199,6 +3200,7 @@ export class Agent {
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
       }
+      if (stuck.cut(calls)) stop = true;
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;
@@ -3218,8 +3220,8 @@ export class Agent {
         wrote = true;
       }
       if (stop) {
-        await this.#notice({ tone: 'warn', title: t`Shiori stopped repeating herself`, body: t`She called the same tool three times with the same result, so this turn ended. Ask again in other words.` });
-        await this.#log({ type: 'error', actor: 'system', data: { kind: 'stuck', wake: wakeId, message: /* en */ 'Three identical tool calls in a row with identical results.' } });
+        await this.#notice({ tone: 'warn', title: t`Shiori stopped: she got stuck`, body: t`Ask her to go on, or ask again in other words.` });
+        await this.#log({ type: 'error', actor: 'system', data: { kind: 'stuck', wake: wakeId, message: /* en */ 'Shiori stopped: she got stuck' } });
         break;
       }
       // A step that began owing the user and went on without reaching them: the cue comes now, not only when Koe ends, and two
