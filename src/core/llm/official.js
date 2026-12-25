@@ -223,6 +223,8 @@ export async function officialUpdates(host, opts = {}) {
  * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateOfficial(host, entry, opts = {}) {
+  // One that is the catalog's already, as what an earlier update in the same tap required is, needs no download that a lost connection could fail.
+  if (await host.verifyOfficial(entry.id, entry)) return startUpdated(host, entry.id, entry.requires);
   const files = await download(entry, opts);
   // Update is the user's tap: a requirement annai switched off after errors may start again (spec §5.5).
   if (entry.requires?.length) await installRequirements(host, entry.requires, { ...opts, tap: true }, { who: entry.name, id: entry.id });

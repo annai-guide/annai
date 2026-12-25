@@ -476,7 +476,7 @@ async function nextMajor(proto) {
     const told = (await removalWords({}, await host.describe())).get('p-two')?.lines ?? [];
     return { n, cards: notices.cards.map((c) => c.title), left: (await officialUpdates(host, { fetch: next.fetch })).map((u) => u.id), needs: told.filter((l) => l.startsWith('It needs')) };
   };
-  return { next, tap, versions: async () => Object.fromEntries(Object.entries(await host.installed()).map(([id, x]) => [id, x.version])) };
+  return { host, next, tap, versions: async () => Object.fromEntries(Object.entries(await host.installed()).map(([id, x]) => [id, x.version])) };
 }
 
 for (const [where, proto] of [['first', 'a-proto'], ['last', 'z-proto']]) {
@@ -494,6 +494,26 @@ test("the connection drops at the last of annai's updates that belong together: 
     needs: ['It needs Proto type-a ^0, and version 1.3.0 is installed, so it may not work until one of them is updated.'] });
   assert.deepEqual(await tap(), { n: 1, cards: ['Restart annai to use the new versions'], left: [], needs: [] });
   assert.deepEqual(await versions(), { 'a-proto': '1.3.0', 'p-one': '2.0.0', 'p-two': '2.0.0' });
+});
+
+// The card lists annai's updates as they were installed, so the protocol, installed as a requirement, comes first: written alone, with the
+// connection lost after it, it would leave every provider needing the old major.
+test("the connection is lost for good right after the protocol's files came, in the order the card makes: one provider has its new version to go with the new protocol, and the protocol, already in, isn't said to have failed (limits-1)", async () => {
+  const { host, next, versions } = await nextMajor('a-proto');
+  let lost = false;
+  const fetch = async (/** @type {any} */ url) => {
+    if (lost) throw new TypeError('Failed to fetch');
+    const res = await next.fetch(url);
+    if (new URL(String(url), 'http://annai.test').pathname === '/plugins-official/a-proto/index.js') lost = true;
+    return res;
+  };
+  const { found } = await checkPlugins(host, { fetch }, { address: false });
+  assert.deepEqual(found.map((u) => u.id), ['a-proto', 'p-one', 'p-two']);
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: host, notices }, found, { fetch, reload: () => {} }), 2);
+  assert.deepEqual(await versions(), { 'a-proto': '1.3.0', 'p-one': '2.0.0', 'p-two': '1.0.0' });
+  assert.deepEqual(notices.cards.map((c) => c.title), ["Some plugins weren't updated", 'Restart annai to use the new versions']);
+  assert.equal(notices.cards[0].body, "Provider p-two: The plugin couldn't be downloaded. Check the connection and try again.");
 });
 
 test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {

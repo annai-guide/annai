@@ -5,7 +5,9 @@ export const DB_NAME = 'annai';
 /**
  * Raised with a step of upgrade() that only adds stores and indexes, none of them unique: an annai rolled back to an earlier release opens the newer database
  * as it is (openDatabase) and goes on writing the stores it knows. So the release that adds a store counts on it holding only what that release wrote there:
- * the older annai's Backups don't hold it, and a trip removed there leaves what the store kept of it (Erase takes it). A number once released is never another step's.
+ * the older annai's Backups don't hold it, and a trip removed there leaves what the store kept of it (Erase takes it). Removing a trip there also deletes every content
+ * that no file and no log entry's refs, data.old or data.new names, so content a new store or field names needs one of those to name it too. A number once released is
+ * never another step's.
  */
 export const DB_VERSION = 4;
 

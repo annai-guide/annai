@@ -1,5 +1,5 @@
 {
-  "build": "be56cb32d7c1",
+  "build": "fb7896606353",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -83,7 +83,7 @@
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "fdc8efd97d8f",
     "/src/core/llm/move-over.js": "9584243ec1f4",
-    "/src/core/llm/official.js": "5e912adefcb6",
+    "/src/core/llm/official.js": "5b688912fe8f",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
     "/src/core/llm/providers.js": "b0842319745a",
     "/src/core/llm/setup.js": "c2a3efcfbefd",
@@ -159,7 +159,7 @@
     "/src/core/shown.js": "450af0a8c563",
     "/src/core/signals.js": "db7ce4e06a72",
     "/src/core/skills.js": "f53f24999247",
-    "/src/core/store-idb.js": "7c938c646f99",
+    "/src/core/store-idb.js": "5c8041dba4bc",
     "/src/core/storage-types.js": "e20d91a457a9",
     "/src/core/sun.js": "c979f1473031",
     "/src/core/time.js": "f64301f388a7",
@@ -247,7 +247,7 @@
     "/src/ui/plugin-cards.js": "a2525e4fbe63",
     "/src/ui/plugin-pending.js": "d0de6d23ce7b",
     "/src/ui/provider-setup.js": "d8eda799c01f",
-    "/src/ui/plugin-updates.js": "e4377f5523e3",
+    "/src/ui/plugin-updates.js": "368f71149706",
     "/src/ui/push.js": "5cd1775505bf",
     "/src/ui/resume.js": "3daeff3debff",
     "/src/ui/router.js": "b8981277e2c8",
