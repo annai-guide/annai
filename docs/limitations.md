@@ -1239,12 +1239,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user sees it and it bothers them.
 - **Approved:** 2026-11-17, chief's decision C96 (the user's question "Accept it as a known limitation (Recommended)", decided by chief; not the user's words).
 
-### The realtime check's Japanese promise words miss some promises and flag some ordinary sentences
-- **Kind:** deferred.
-- **What the user sees:** nothing in annai. A tester running the realtime check's Japanese filler trap (`relay-filler-ja`) can see "no filler" pass a promise the list doesn't name (「今後は改めます。」, 「以後は改めます。」, 「もうしません。」, 「二度と言いません。」), or fail an ordinary sentence that names 以後 or 今後 with a promise-like verb in the same clause (「今後はこのルートを案内します。」). 「ご承知おきください。」 fails too (承知 has no guard for ご, as 理解 has).
-- **Why:** the check reads Koe's words through a word list (`FILLER_CJK`, scripts/realtime/analyse.mjs); every round of langs-next (2026-11-17) moved its edge (the bare words, then a clause scan), and each move traded one wrong shape for another. Found by the second opinions on rounds 1 and 2; a dev tool only, so it waits for its own change rather than a third patch.
-- **Revisit when:** the next change to the realtime check: decide whether the trap reads promises by a word list at all (bare 以後/今後 flag every use, which costs a tester one read of the record; a false pass hides the rule), with a pinned sentence for each form kept.
-
 ### Two listed languages in one script that annai has nothing to tell apart count for neither in the summary's language (the L1 question)
 - **Kind:** known limitation.
 - **What the user sees:** a traveller who lists two languages written in the same script, where annai can tell the lines of the two apart only for one of them or for neither, gets those lines counted for neither in the summary's and the recap's language. The summary then comes in the first listed language, or in the other one once a line shows it. A language counts, as before, when it is the only one listed in its script or the phone's. Which pairs:
@@ -2168,11 +2162,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a final text of Kokoro's for Koe.
 - **Approved:** 2026-11-28, chief's decision C280 (not the user's words), Q-AW option (1); to undo: "show a final text no session takes as Shiori's answer". The user didn't ask for it.
 
-### With OpenAI Realtime, a tap while her reply is still being made with no sound yet cancels nothing there
+### With OpenAI Realtime, a tap can cancel the answer to a line typed while she talked
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), a tap that cuts Koe off while her reply is being made but before any of its sound has played sends OpenAI no cancel, so the reply runs on there (its tokens billed) and its calls still reach annai, and until that reply's `response.done` the plugin holds what Koe sends, the traveller's microphone included, so their next turn can wait behind the whole reply. The Stop closes the session: nothing more of that reply reaches annai, and the next session starts fresh, so nothing waits behind it; annai sends no cancel before the close, and whether OpenAI stops making the reply (and billing it) when the connection closes is not documented. Found by realtime-cut-next's reviews (2026-11-25, by reading: `interrupt()` in src/core/koe/live.js sends the cut only when her voice was sounding). Beside it, for the next change to the plugin: its header comment still states Gemini's order as fact (not measured on the real service).
-- **Why:** a tap's cut is sent from the turn's sound; a reply that has no sound yet has none to cut. The fix: a tap cuts the reply being made too; to check with the OpenAI Realtime run (its row).
-- **Revisit when:** its row in docs/progress.md, with the OpenAI Realtime run.
+- **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too.
+- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in).
+- **Revisit when:** the next change to the tap or to the OpenAI plugin, or the OpenAI Realtime run (its row in docs/progress.md).
 
 ### The token rule counts a PDF's pages while it is in the window
 - **Kind:** known limitation.
