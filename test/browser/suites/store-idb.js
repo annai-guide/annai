@@ -593,7 +593,7 @@ export default function (test, assert) {
     await eraseDatabase(name);
   });
 
-  test('idb: an upgrade from any earlier version never rewrites or deletes a record (spec §4.6)', async () => {
+  test('idb: an upgrade from any earlier version never rewrites or deletes a record, keeps every store and index and adds no unique one (spec §4.6)', async () => {
     // A record in each store, with what the indexes added since read (refs, data.old and data.new, size, type).
     const put = {
       blobs: [{ hash: 'h1', type: 'image/webp', size: 3, data: new Uint8Array([1, 2, 3]).buffer }],
@@ -602,11 +602,20 @@ export default function (test, assert) {
       secrets: [{ id: 'key-1', value: 'abc' }],
       scopes: [{ id: 'trip-1', kind: 'trip', name: 'Tokyo' }],
     };
+    // What an annai rolled back to reads and writes by (DB_VERSION): each store and index with its keys.
+    const shape = (/** @type {IDBDatabase} */ db) => {
+      const tx = db.transaction([...db.objectStoreNames]);
+      return [...db.objectStoreNames].flatMap((name) => {
+        const s = tx.objectStore(name);
+        return [`${name} ${s.keyPath}`, ...[...s.indexNames].map((i) => `${name}.${i} ${s.index(i).keyPath} ${s.index(i).multiEntry}${s.index(i).unique ? ' unique' : ''}`)];
+      });
+    };
     for (let from = 1; from < DB_VERSION; from++) {
       const name = `annai-test-keep-v${from}-${Date.now()}`;
       await eraseDatabase(name);
       const old = await openDatabase(name, from);
       assert.equal(old.version, from);
+      const had = shape(old);
       await new Promise((resolve, reject) => {
         const tx = old.transaction(Object.keys(put), 'readwrite');
         for (const [store, records] of Object.entries(put)) for (const r of records) tx.objectStore(store).put(r);
@@ -617,6 +626,8 @@ export default function (test, assert) {
       (await createIdbStore(name)).close();
       const db = await openDatabase(name);
       assert.equal(db.version, DB_VERSION, `version ${from} was upgraded`);
+      const has = shape(db);
+      assert.deepEqual([had.filter((x) => !has.includes(x)), has.filter((x) => x.endsWith(' unique'))], [[], []], `version ${from}: every store and index is still there, and none is unique`);
       const tx = db.transaction(Object.keys(put), 'readonly');
       const got = await Promise.all(Object.keys(put).map((store) => new Promise((resolve, reject) => {
         const r = tx.objectStore(store).getAll();
@@ -627,6 +638,61 @@ export default function (test, assert) {
       db.close();
       await eraseDatabase(name);
     }
+  });
+
+  test('idb: an annai rolled back past a release that raised the version opens the newer database as it is, reads and writes it, and that release finds all of it again (limits-1)', async () => {
+    const name = `annai-test-rollback-${Date.now()}`;
+    await eraseDatabase(name);
+    const first = await createIdbStore(name);
+    await first.tx(['files'], 'readwrite', (t) => t.putFile(rec));
+    first.close();
+    // The newer release: one version up, with a store and an index of its own.
+    const newer = () => /** @type {Promise<IDBDatabase>} */ (new Promise((resolve, reject) => {
+      const r = indexedDB.open(name, DB_VERSION + 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore('later', { keyPath: 'id' }).put({ id: 1 });
+        /** @type {IDBTransaction} */ (r.transaction).objectStore('files').createIndex('later', 'path');
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    }));
+    (await newer()).close();
+    // This one, rolled back to.
+    const s = await createIdbStore(name);
+    assert.deepEqual(await s.tx(['files'], 'readonly', (t) => t.getFile('trip-1', '/a.md')), rec);
+    await s.tx(['files'], 'readwrite', (t) => t.putFile({ ...rec, path: '/b.md' }));
+    s.close();
+    const db = await newer();
+    assert.equal(db.version, DB_VERSION + 1);
+    const tx = db.transaction(['files', 'later']);
+    const count = (/** @type {IDBObjectStore | IDBIndex} */ from) => new Promise((resolve, reject) => {
+      const r = from.count();
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    assert.deepEqual(await Promise.all([count(tx.objectStore('later')), count(tx.objectStore('files').index('later'))]), [1, 2], 'its store is as it left it, and its index has what the older annai wrote');
+    db.close();
+    await eraseDatabase(name);
+  });
+
+  test('idb: a newer database erased just before it is opened as it is leaves one the next open upgrades (limits-1)', async () => {
+    const name = `annai-test-rollback-gone-${Date.now()}`;
+    await eraseDatabase(name);
+    const open = IDBFactory.prototype.open;
+    let refused = 0;
+    IDBFactory.prototype.open = /** @type {any} */ (function (/** @type {any} */ ...a) {
+      if (refused++) return open.apply(this, /** @type {any} */ (a));
+      /** @type {any} */
+      const r = { error: new DOMException('The requested version is less than the existing version.', 'VersionError'), result: undefined };
+      setTimeout(() => r.onerror?.(new Event('error')));
+      return r;
+    });
+    const db = await openDatabase(name).finally(() => { IDBFactory.prototype.open = open; });
+    db.close();
+    const s = await createIdbStore(name);
+    assert.deepEqual(await s.tx(['blobs'], 'readonly', (t) => t.listBlobs()), [], 'the size index is there');
+    s.close();
+    await eraseDatabase(name);
   });
 
   test('idb: a closed store never opens the database again (a tab that stopped must not write)', async () => {
@@ -689,7 +755,7 @@ export default function (test, assert) {
 
   // A reopen that fails after the stop is the stop's own error (types.js, close): the open's (a full phone's, a version's) is nothing for a tab that has stopped to show.
   for (const name of /** @type {const} */ (['UnknownError', 'AbortError', 'VersionError', 'SecurityError'])) {
-    test(`idb: a write whose reopen fails with ${name} after the store has stopped rejects with StoppedError, tried once`, async () => {
+    test(`idb: a write whose reopen fails with ${name} after the store has stopped rejects with StoppedError, tried once (a version's once more, as it is)`, async () => {
       const dbName = `annai-test-stop-fail-${Date.now()}-${n++}`;
       await eraseDatabase(dbName);
       const s = await createIdbStore(dbName);
@@ -706,7 +772,7 @@ export default function (test, assert) {
       });
       const got = await s.tx(['files'], 'readwrite', (t) => t.putFile(rec)).then(() => null, (e) => e).finally(() => { IDBFactory.prototype.open = open; });
       assert.ok(got instanceof StoppedError, String(got));
-      assert.equal(opens, 1);
+      assert.equal(opens, name === 'VersionError' ? 2 : 1);
       await eraseDatabase(dbName);
     });
   }
