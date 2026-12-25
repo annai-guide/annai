@@ -44,7 +44,9 @@ export async function listen(c) {
         if (began) c.onQuiet?.();
         c.onSwitch?.(e);
         if (c.records === false) return c.onError(e);
-        recording().catch((err) => c.onError(err));
+        recording().catch((err) => {
+          if (!stopped) c.onError(err); // a failed open after a Stop is nobody's: its owner's next microphone is not this one to close
+        });
       },
     });
   } else {

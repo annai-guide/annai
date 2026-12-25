@@ -62,6 +62,20 @@ test('dictation that fails where nothing would hear a recording ends with its er
   assert.deepEqual(p.log, ['dictation open', 'dictation close']);
 });
 
+test("a recording that takes over from dictation and can't open is told, unless the session was stopped meanwhile (spec §10.3)", async () => {
+  for (const stops of [false, true]) {
+    const p = fakePlatform({ dictation: true, micFails: 'NotReadableError' });
+    /** @type {string[]} */
+    const told = [];
+    const s = await listen({ platform: /** @type {any} */ (p), kind: 'dictation', pauseMs: 700, onSegment: () => {}, onError: (e) => told.push(e.name) });
+    p.dictation.fail('network');
+    if (stops) s.stop(); // as the microphone opens
+    await tick();
+    assert.deepEqual(told, stops ? [] : ['NotReadableError'], `stopped: ${stops}`);
+    s.stop();
+  }
+});
+
 /** A Voice over fakes. @param {Parameters<typeof fakeLlm>[0]} [o] @param {{ dictation?: boolean }} [p] */
 async function voiceKit(o, { dictation = false } = {}) {
   const registry = new Registry();
