@@ -122,6 +122,7 @@ const SHELL = [
   '/src/core/imports.js',
   '/src/core/inflate.js',
   '/src/core/intl.js',
+  '/src/core/key-addresses.js',
   '/src/core/koe/context.js',
   '/src/core/koe/instructions.js',
   '/src/core/koe/live.js',
