@@ -9,6 +9,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { AHEAD_DIR, aheadKey, wantedAhead } from '../../src/core/voice/ahead.js';
 import { planWatches } from '../../src/core/live/plan-watches.js';
 import { setWords, key } from '../../src/core/l10n.js';
+import { record } from '../../src/core/agent/log.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const PIECE = 'Coming up is Kestrel Bridge, the long white arch over the gorge. Look left as you cross.';
@@ -661,6 +662,26 @@ test('with Live chosen and no session open, a piece is said by annai, nothing is
     await idleAtOnce(k);
     assert.ok(!texts(k).some((x) => /Reminders for the user/.test(x)));
     assert.equal(texts(k).filter((x) => /Gull Point: the seals/.test(x)).length, 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test("a live session that opens after annai said a piece, showed a reminder and put an answer of Kokoro's on a card has all three in its setup, as said or as shown, so what they ask of one is answered at once", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }]);
+  try {
+    await k.agent.remind([piece('The mill on your left ground flour until 1950.')], k.trip, { aloud: true }); // sound not unlocked: shown, not said
+    await k.voice.unlock();
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await until(() => voiced(k).includes(PIECE));
+    // Kokoro's answer, shown long after he wrote it: its time is no line of theirs sent late.
+    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-12-24T14:00:00-08:00' } });
+    await idleAtOnce(k);
+    k.agent.send('What was that bridge?');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    const context = got(k, 'setup')[0].setup.systemInstruction.parts[0].text;
+    assert.deepEqual((/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(context)?.[1] ?? '').trim().split('\n'),
+      ['[shown to the user] "The mill on your left ground flour until 1950."', `[said to the user] "${PIECE}"`, '[shown to the user] "The ferry runs until ten."']);
   } finally {
     await k.done();
   }

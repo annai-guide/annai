@@ -1,5 +1,5 @@
 {
-  "build": "41c285ee6d09",
+  "build": "0b271da42ebb",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "dac268611f1c",
     "/src/core/agent/context.js": "640eb34302f6",
-    "/src/core/agent/halves.js": "fc4238ab78e4",
+    "/src/core/agent/halves.js": "9fc54dd50e88",
     "/src/core/agent/instructions.js": "5fb847aaeef6",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -50,7 +50,7 @@
     "/src/core/agent/personalities.js": "89625d82b1f3",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
-    "/src/core/agent/self-tools.js": "57f3c60cd3bf",
+    "/src/core/agent/self-tools.js": "babbb160ce83",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "e95ca1c828e3",
     "/src/core/agent/tools.js": "fa2cc838cfc2",
@@ -113,7 +113,7 @@
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "58d043ec9c6f",
     "/src/core/koe/instructions.js": "85c079af5a96",
-    "/src/core/koe/live.js": "10ece48c4333",
+    "/src/core/koe/live.js": "4c6c48d5a1eb",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "00c0343af15b",
     "/src/core/l10n-list.js": "98de5dc21171",
