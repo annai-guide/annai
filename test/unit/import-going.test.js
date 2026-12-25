@@ -33,8 +33,8 @@ async function share(plan, { start = '2026-11-27', end = '2026-11-28' } = {}) {
 
 /** Brings the Share in as the import screen does: with the tick left on, or off. @param {any} k @param {any} opened @param {{ going: boolean, now: number }} o */
 async function bring(k, opened, { going, now }) {
-  const { trips: [id] } = await importArchive(k.store, opened, { now });
-  if (!going) await setTripStatus(k.store, id, 'archived');
+  const looking = going ? [] : opened.manifest.scopes.filter((/** @type {any} */ s) => s.record.kind === 'trip').map((/** @type {any} */ s) => s.record.id);
+  const { trips: [id] } = await importArchive(k.store, opened, { now, looking });
   await k.live.tripsChanged();
   await k.settle();
   return id;

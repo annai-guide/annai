@@ -5,7 +5,7 @@ import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, listTrips, setTripStatus, SYS_WAITING } from '../../src/core/scopes.js';
 import { record } from '../../src/core/agent/log.js';
 import { FOLD_OVER } from '../../src/core/timeline.js';
-import { exportArchive, PRESETS } from '../../src/core/archive.js';
+import { exportArchive, importArchive, peekArchive, PRESETS } from '../../src/core/archive.js';
 import { setPendingImport } from '../../src/ui/import-state.js';
 
 // Whose a file is (spec §12.3): the import screen asks it of a file that could be the user's own backup, says nothing of one from their backup place, which
@@ -322,6 +322,11 @@ test("a trip of the user's own gives way to no file by default, talked in or not
   await phone.take(file, true);
   await phone.take(file, true);
   assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Ferry week'], archived: [] });
+  // One opened from a link with My own backup ticked is as much their own.
+  const linked = await keptPhone();
+  await importArchive(linked.store, await peekArchive(file), { link: true, mine: true });
+  await linked.take(file, true);
+  assert.deepEqual(await linked.held(), { active: ['Ferry week', 'Ferry week'], archived: [] });
 });
 
 test('many chats are one choice: Replace mine when nobody has talked in any of them, else Add as new ones', async () => {
@@ -492,6 +497,8 @@ test('beside a copy that is here, the choice says which of two would remind: not
   const rows = (await preview(all, { store: phone.store })).rows();
   assert.deepEqual(rows.map((row) => /If you keep both, talk with Shiori in the one you.ll use: annai reminds you by the one you last talked in\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
   assert.equal(rows.filter((row) => /You already have/.test(row)).length, 3, rows.join('\n'));
+  // A phone that has none of them yet has no two copies to choose between.
+  assert.doesNotMatch((await preview(all)).rows().join('\n'), /If you keep both/);
 });
 
 test('two copies of a trip in one file replace the copy here, never each other', async () => {
@@ -500,4 +507,39 @@ test('two copies of a trip in one file replace the copy here, never each other',
   await phone.take(file, false);
   await phone.take(file, true);
   assert.deepEqual((await phone.held()).active, ['Ferry week', 'Ferry week']);
+});
+
+test("a third file of a friend's trip takes the second's place: the first, in Archived, doesn't turn the box off", async () => {
+  const { one } = await backupOf({ 'Ferry week': AHEAD });
+  const phone = await keptPhone();
+  for (let i = 0; i < 3; i++) await phone.take(await one('Ferry week'), false);
+  assert.deepEqual(await phone.held(), { active: ['Ferry week (sent)'], archived: ['Ferry week', 'Ferry week'] });
+});
+
+test('two copies here, one of them used: a newer file comes beside both', async () => {
+  const { one } = await backupOf({ 'Ferry week': AHEAD });
+  const phone = await keptPhone();
+  await phone.take(await one('Ferry week'), false);
+  const [first] = (await listTrips(phone.store)).active;
+  await new Workspace(phone.store).write(first.id, '/notes/mine.md', 'Bring the tickets.', { author: 'user' });
+  await phone.take(await one('Ferry week'), false);
+  await phone.take(await one('Ferry week'), false);
+  assert.deepEqual(await phone.held(), { active: ['Ferry week (sent)', 'Ferry week (sent)', 'Ferry week (sent)'], archived: [] });
+});
+
+test("one trip's file is asked about as any, though its maker has the trip in Archived", async () => {
+  const { one } = await backupOf({ 'Ferry week': AHEAD }, ['Ferry week']);
+  const phone = await keptPhone();
+  await phone.take(await one('Ferry week'), false);
+  const p = await preview(await one('Ferry week'), { store: phone.store });
+  assert.equal(p.box(GOING)?.checked, true);
+  assert.match(p.rows().join('\n'), /You already have "Ferry week"/);
+});
+
+test('a phone whose only trip of its own is in Archived is one in use', async () => {
+  const file = await wholeBackup(['Ferry week']);
+  const phone = await keptPhone();
+  const own = await createTrip(new Workspace(phone.store), { title: 'Lake week' });
+  await setTripStatus(phone.store, own, 'archived');
+  assert.deepEqual(await phone.take(file, true), [false, false]);
 });
