@@ -110,11 +110,13 @@ export async function packPanel(ctx, id) {
       h('p', { class: 'sub' }, ...credits()),
     ].filter((n) => n !== null));
   };
-  let drawing = Promise.resolve();
+  let drawing = draw();
+  // The screen is built before it is on the page: a step that comes meanwhile is drawn after the first, and is no sign that the screen is gone.
+  let building = true;
   /** @type {(() => void)[]} */
   const offs = [];
   const again = () => {
-    if (!box.isConnected) {
+    if (!building && !box.isConnected) {
       for (const off of offs) off();
       return;
     }
@@ -122,7 +124,11 @@ export async function packPanel(ctx, id) {
   };
   offs.push(keeper.onChange(again));
   if (ctx.ahead) offs.push(ctx.ahead.onChange(again));
-  await draw();
+  try {
+    await drawing;
+  } finally {
+    building = false;
+  }
   return box;
 }
 
@@ -143,6 +149,7 @@ export async function packLine(ctx, id) {
   const when = s.manifest ? downloadedWhen(s.manifest.at) : '';
   const text = !s.manifest ? t`No offline pack yet.`
     : s.why === 'plan' ? t`The offline pack is from before the itinerary changed.`
-      : when ? t`Offline pack: downloaded ${when}.` : t`Offline pack: downloaded.`;
+      : s.why === 'missing' ? t`The offline pack isn't complete.` // a part failed or never came, or its run was stopped or cut off: its panel says which
+        : when ? t`Offline pack: downloaded ${when}.` : t`Offline pack: downloaded.`;
   return h('p', { class: 'sub pack-line' }, text, sentenceGap(), h('a', { href: `#/trip/${encodeURIComponent(id)}` }, t`Offline pack`));
 }
