@@ -593,7 +593,7 @@ export default function (test, assert) {
     await eraseDatabase(name);
   });
 
-  test('idb: an upgrade from any earlier version never rewrites or deletes a record (spec §4.6)', async () => {
+  test('idb: an upgrade from any earlier version never rewrites or deletes a record, keeps every store and index and adds no unique one (spec §4.6)', async () => {
     // A record in each store, with what the indexes added since read (refs, data.old and data.new, size, type).
     const put = {
       blobs: [{ hash: 'h1', type: 'image/webp', size: 3, data: new Uint8Array([1, 2, 3]).buffer }],
@@ -602,11 +602,20 @@ export default function (test, assert) {
       secrets: [{ id: 'key-1', value: 'abc' }],
       scopes: [{ id: 'trip-1', kind: 'trip', name: 'Tokyo' }],
     };
+    // What an annai rolled back to reads and writes by (DB_VERSION): each store and index with its keys.
+    const shape = (/** @type {IDBDatabase} */ db) => {
+      const tx = db.transaction([...db.objectStoreNames]);
+      return [...db.objectStoreNames].flatMap((name) => {
+        const s = tx.objectStore(name);
+        return [`${name} ${s.keyPath}`, ...[...s.indexNames].map((i) => `${name}.${i} ${s.index(i).keyPath} ${s.index(i).multiEntry}${s.index(i).unique ? ' unique' : ''}`)];
+      });
+    };
     for (let from = 1; from < DB_VERSION; from++) {
       const name = `annai-test-keep-v${from}-${Date.now()}`;
       await eraseDatabase(name);
       const old = await openDatabase(name, from);
       assert.equal(old.version, from);
+      const had = shape(old);
       await new Promise((resolve, reject) => {
         const tx = old.transaction(Object.keys(put), 'readwrite');
         for (const [store, records] of Object.entries(put)) for (const r of records) tx.objectStore(store).put(r);
@@ -617,6 +626,8 @@ export default function (test, assert) {
       (await createIdbStore(name)).close();
       const db = await openDatabase(name);
       assert.equal(db.version, DB_VERSION, `version ${from} was upgraded`);
+      const has = shape(db);
+      assert.deepEqual([had.filter((x) => !has.includes(x)), has.filter((x) => x.endsWith(' unique'))], [[], []], `version ${from}: every store and index is still there, and none is unique`);
       const tx = db.transaction(Object.keys(put), 'readonly');
       const got = await Promise.all(Object.keys(put).map((store) => new Promise((resolve, reject) => {
         const r = tx.objectStore(store).getAll();

@@ -326,7 +326,8 @@ test("a model annai lists, removed and added again by its id, is annai's own aga
   await chat.getByLabel('Add a model by id').fill('claude-opus-5-5');
   await chat.getByRole('button', { name: 'Add model' }).click();
   await expect(card).toHaveText(was);
-  expect(await page.locator('.toasts .toast').count(), 'no name clashed: no toast (read as it is: a waiting count would pass once a toast expired)').toBe(0);
+  // Only that one by its words: the toast of the tap that added Anthropic can still be up.
+  expect(await page.locator('.toasts .toast', { hasText: 'is already used by another model' }).count(), 'no name clashed: no toast of it (read as it is: a waiting count would pass once a toast expired)').toBe(0);
 });
 
 /**
