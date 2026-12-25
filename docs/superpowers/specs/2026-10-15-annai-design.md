@@ -288,7 +288,7 @@ A module exports `activate(annai)`, which returns a cleanup function.
   - `storage` (backup targets)
 - **What plugins can use:**
   - `files`, `events` (an entry lists the stored content it keeps in `refs`)
-  - `net.fetch` (traced)
+  - `net.fetch` (traced; a request that carries a body or a key goes only to the address given, and a redirect is an error in words)
   - `llm(role, request)`
   - their own `settings` and `secrets`
   - `wake(reason)`

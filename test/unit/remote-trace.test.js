@@ -287,6 +287,14 @@ test('offline, it keeps the newest 2,000 entries and says how many it dropped, t
   k.stop();
 });
 
+test('a server that answers with a redirect is said to: its address is to check, and the entries wait', async () => {
+  const k = await kit({ answer: () => Object.assign(new Error("sink.example answered with a redirect, which annai doesn't follow with your keys or data. Check its address."), { kind: 'redirect' }) });
+  k.give(entry(1));
+  await k.clock.advance(BATCH_MS);
+  assert.equal(k.drawChip().attrs.get('aria-label'), "Sending trace: 1 waiting. The server answered with a redirect, which annai doesn't follow. Check its address.");
+  k.stop();
+});
+
 test('a failed try waits 3 s, then twice as long each time up to 60 s; one that works starts again at 3 s', async () => {
   let fail = true;
   const k = await kit({ answer: () => (fail ? new Error('Load failed') : new Response('{}')) });

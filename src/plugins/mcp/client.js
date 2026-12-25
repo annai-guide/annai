@@ -243,6 +243,10 @@ export class McpClient {
       res = await fetch(await this.#address(), { method: 'POST', headers, body: JSON.stringify(body), ...(signal ? { signal } : {}) });
     } catch (e) {
       if (stopOf(e, signal)) throw stopOf(e, signal);
+      if (/** @type {any} */ (e)?.kind === 'redirect') {
+        throw new McpError('server', /* en */ `The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.`,
+          t`The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.`);
+      }
       // A browser says no more than that a request failed; offline, it is no use to suggest CORS.
       if (globalThis.navigator?.onLine === false) {
         throw new McpError('network', /* en */ `annai couldn't reach the MCP server ${this.server}: this device is offline. Try again once it is online.`,

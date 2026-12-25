@@ -12,6 +12,7 @@ import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { utf8, text } from '../../src/core/bytes.js';
 import { startGitHub } from '../fakes/github.js';
+import { tracedFetch } from '../../src/core/agent/net.js';
 import { pluginWords } from './l10n-kit.js';
 
 const REPO = 'me/annai-backup';
@@ -407,6 +408,38 @@ test("peek stops when told to, and refuses what isn't a backup in plain words", 
     gh.garbleNext({ method: 'GET', part: '/contents/', body: '<html>Unicorn!</html>' });
     await assert.rejects(type.peek(ctx(gh), put.id, {}), refused('other', /damaged/));
     assert.deepEqual(await type.peek(ctx(gh), put.id, {}), made.manifest);
+  } finally {
+    await gh.stop();
+  }
+});
+
+/**
+ * annai's traced fetch to a stand-in where the repository me/old-name was renamed: its old name answers with a redirect to the new one, as the server
+ * itself does. @param {(url: string, init?: RequestInit) => Promise<Response>} ask @param {{ url: string, method: string }[]} sent
+ */
+function afterRename(ask, sent) {
+  return tracedFetch(createMemoryStore(), 'sys', { tool: 'plugin:x' }, async (/** @type {string} */ url, /** @type {RequestInit} */ init = {}) => {
+    sent.push({ url: new URL(url).pathname, method: init.method ?? 'GET' });
+    if (!new URL(url).pathname.includes('/repos/me/old-name')) return ask(url, init);
+    if (init.redirect === 'manual') return new Response(null, { status: 307, headers: { location: url.replace('/repos/me/old-name', '/repos/me/annai-backup') } });
+    return ask(url.replace('/repos/me/old-name', '/repos/me/annai-backup'), init);
+  });
+}
+
+test("a renamed repository goes on as before: reads follow GitHub to its new name, and a backup is sent there", async () => {
+  const gh = await startGitHub({ repos: { [REPO]: {} } });
+  try {
+    /** @type {{ url: string, method: string }[]} */
+    const sent = [];
+    const { type } = github({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: afterRename((url, init) => fetch(url, init), sent) } }) });
+    const c = ctx(gh, { repo: 'me/old-name' });
+    assert.match((await type.check(c)).note, /me\/annai-backup, a private repository/);
+    const d = await device();
+    const put = await type.put(c, await archive(d), opts());
+    assert.deepEqual((await type.list(c)).map((/** @type {any} */ b) => b.id), [put.id]);
+    assert.ok((await type.get(c, put.id, opts())).size > 0);
+    const writes = sent.filter((x) => x.method !== 'GET');
+    assert.ok(writes.length > 2 && writes.every((x) => x.url.startsWith('/repos/me/annai-backup/')), JSON.stringify(writes));
   } finally {
     await gh.stop();
   }

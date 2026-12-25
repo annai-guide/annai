@@ -119,7 +119,7 @@ provider-gemini:@provider.abilities.chat.models.2.providerTools.0.note	ok	Google
 provider-gemini:@provider.abilities.transcription.note	ok	Turns what you say into text, for a model that doesn't take audio. Gemini 3.5 Transcribe is Google's own; Flash Lite writes it down when asked, for less. Their prices are estimates from Google's rates for audio, about 25 tokens a second.	把語音轉成文字，供不支援音訊輸入的模型使用。Gemini 3.5 Transcribe 是 Google 官方的語音轉文字模型；Flash Lite 也能依指示轉成文字，費用更低。價格是依 Google 的音訊費率（約每秒 25 個 token）估算的。	plugins-official/provider-gemini/annai-plugin.json:223	
 provider-gemini:@provider.abilities.voice.note	ok	Shiori's voice, a sentence at a time, each sentence one request. It streams: she starts about half a second after a sentence is written, and on a weak connection she waits until it won't stutter. Switch streaming off to have each sentence arrive whole, as other voices do. On the free tier Google allows each of these voices only 10 requests a day and 3 a minute: far fewer than a day of replies, so after the first few sentences the next voice in the list speaks. Prices are estimates per character from Google's rate for audio, 25 tokens a second. Her voice is Sulafat unless the Tunables here name another (it is the warm one of Google's 30; Achird is friendly, Vindemiatrix gentle, Kore firm), and the Style goes as Google's own speech_metadata style.	Shiori 的聲音，逐句合成，每句一次請求。採用串流播放：一句寫好後約半秒她就開口；網路不穩時，她會等到能順暢播放再開口。關閉串流播放後，每句會完整收到再播放，和其他聲音一樣。使用免費額度時，Google 對這些聲音每個每天只允許 10 次請求、每分鐘 3 次，遠遠不夠一天的回覆量，所以說完前幾句後，會換成清單中的下一個聲音。價格是依 Google 的音訊費率（每秒 25 個 token）按字元估算的。除非這裡的可調參數指定了其他聲音，她用的是 Sulafat（Google 30 種聲音中偏溫暖的一種；Achird 親切，Vindemiatrix 溫柔，Kore 堅定）；「風格」會作為 Google 的 speech_metadata 中的 style 傳送。	plugins-official/provider-gemini/annai-plugin.json:244	Note: free tier → 免費額度, as the zh review settled ("This key is on the free tier" → 此金鑰為免費額度).
 provider-gemini:@provider.abilities.live.name	ok	Live voice	即時語音	plugins-official/provider-gemini/annai-plugin.json:269	
-provider-gemini:@provider.abilities.live.note	ok	A conversation in one stream, voice both ways, for Koe (Gemini Live). While a session is open, what you say goes to Google as audio. Free on AI Studio's free tier. Koe speaks with Sulafat here by default (from the Gemini Live protocol 0.2: Settings → Updates brings it).	供 Koe 使用的即時語音對話（Gemini Live），聽和說都在同一個串流中。連線開啟期間，你說的話會以音訊形式傳送給 Google。使用 AI Studio 免費額度時不收費。Koe 預設使用 Sulafat 的聲音（需要 Gemini Live 協定 0.2 以上版本，可在設定 → 更新中取得）。	plugins-official/provider-gemini/annai-plugin.json:272	Note: free tier → 免費額度.
+provider-gemini:@provider.abilities.live.note	ok	A conversation in one stream, voice both ways, for Koe (Gemini Live). While a session is open, what you say goes to Google as audio. Free on AI Studio's free tier. Koe speaks with Sulafat here by default (from the Gemini Live protocol 0.2: Settings → Updates brings it).	供 Koe 使用的即時語音對話（Gemini Live），聽和說都在同一個串流中。連線開啟期間，你說的話會以音訊形式傳送給 Google。使用 AI Studio 免費額度時不收費。Koe 預設使用 Sulafat 的聲音（需要 Gemini Live 協定 0.2 以上版本，可在設定 → 更新中取得）。	plugins-official/provider-gemini/annai-plugin.json:271	Note: free tier → 免費額度.
 provider-groq:@name	ok	Groq	Groq	plugins-official/provider-groq/annai-plugin.json:3	
 provider-groq:@description	ok	Fast open models, and fast Whisper transcription.	開源模型和 Whisper 語音轉文字，速度都很快。	plugins-official/provider-groq/annai-plugin.json:6	
 provider-groq:@provider.abilities.chat.note	ok	Add models with Fetch model list.	用「取得模型清單」新增模型。	plugins-official/provider-groq/annai-plugin.json:26	
@@ -234,6 +234,7 @@ remote-trace:1kwbgo3	ok	The phone is offline.	手機目前離線。	plugins-offi
 remote-trace:q62pwu	ok	Its token can't be sent.	權杖無法傳送。	plugins-official/remote-trace/index.js:235	
 remote-trace:zr5o1w	ok	It has no token.	尚未設定權杖。	plugins-official/remote-trace/index.js:235	
 remote-trace:14w66x9	ok	The server can't be reached.	無法連線到伺服器。	plugins-official/remote-trace/index.js:236	
+remote-trace:1e56ndy	ok	The server answered with a redirect, which annai doesn't follow. Check its address.	伺服器傳回了重新導向，annai 不會跟隨。請檢查伺服器網址。	plugins-official/remote-trace/index.js:236	
 remote-trace:46d80m	ok	The server answered {0}.	伺服器傳回了 {0}。	plugins-official/remote-trace/index.js:236	{0} = p.status
 remote-trace:rt350m	ok	annai couldn't get the batch ready.	無法準備這批資料。	plugins-official/remote-trace/index.js:236	
 remote-trace:1t53c9s	ok	Sending trace	正在傳送記錄	plugins-official/remote-trace/index.js:279	
@@ -334,56 +335,56 @@ storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自動填入擁有�
 storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	這是該權杖唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:367	
 storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的檔案數量超出了 annai 能讀取的上限，無法使用。請選擇一個新的私人儲存庫。	plugins-official/storage-forgejo/index.js:390	{0} = named(g)
 storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-forgejo/index.js:483	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:507	{0} = repo.full_name
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:519	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:548	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:556	{0} = format.size(bytes)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:599	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:607	{0} = repo.full_name
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:608	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:612	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:641	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:646	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:655	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:672	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:694	{0} = shown(name); {1} = named(g)
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:509	{0} = repo.full_name
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:521	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:550	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:558	{0} = format.size(bytes)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:601	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:609	{0} = repo.full_name
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:610	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:614	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:643	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:648	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:657	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:674	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:696	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有內容備份到 GitHub 私人儲存庫。每次備份就是一次提交，只上傳有變更的檔案。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	「{0}」無法存入 git，因為路徑中有空的部分，或有名為「.」或「..」的部分。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:28	{0} = e.path
 storage-github:19v5czl	ok	git can't hold "{0}": nothing in it may be called .git. Rename it in annai, then back up again.	「{0}」無法存入 git，因為路徑中的任何部分都不能命名為 .git。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:29	{0} = e.path
 storage-github:1nsr5as	ok	git can't hold both a file and a folder called "{0}". Rename it in annai, then back up again.	git 中不能同時有名為「{0}」的檔案和資料夾。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:30	{0} = e.path
 storage-github:s5vfq7	ok	"{0}" is in the backup twice. Rename it in annai, then back up again.	「{0}」在備份中出現了兩次。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:31	{0} = e.path
-storage-github:1s7ad9x	ok	Repository	儲存庫	plugins-official/storage-github/index.js:59	
-storage-github:1rjv5la	ok	GitHub API address	GitHub API 網址	plugins-official/storage-github/index.js:60	
-storage-github:z1mfie	ok	Access token	存取權杖	plugins-official/storage-github/index.js:62	
-storage-github:1arxyaq	ok	Make a new private repository on GitHub for annai's backups. Then make a fine-grained access token for that repository only, with Contents: Read and write, and paste it here. The token stays on this device; it is never in a backup.	請在 GitHub 上為 annai 的備份建立一個私人儲存庫，再建立一個僅限該儲存庫、權限為 Contents: Read and write 的 fine-grained 存取權杖，貼到這裡。權杖只會儲存在此裝置上，絕不會包含在備份中。	plugins-official/storage-github/index.js:63	
-storage-github:1jsrg21	ok	Make a token on GitHub	在 GitHub 上建立權杖	plugins-official/storage-github/index.js:65	
-storage-github:1vrp0o9	ok	GitHub answered something annai can't read. annai tries again later.	GitHub 傳回了無法讀取的內容。稍後會自動重試。	plugins-official/storage-github/index.js:91	
-storage-github:1afchmy#other	ok	GitHub asked annai to slow down. The backup carries on by itself in about # minutes.	GitHub 表示請求過於頻繁。備份會在約 # 分鐘後自動繼續。	plugins-official/storage-github/index.js:145	plural; # = m; English: "GitHub asked annai to slow down. The backup carries on by itself in about # minute." (one), "GitHub asked annai to slow down. The backup carries on by itself in about # minutes." (other)
-storage-github:dcbxnt	ok	GitHub didn't accept the access token. Make a new one, paste it here, and save.	GitHub 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-github/index.js:171	
-storage-github:ns1rz6	ok	The access token isn't allowed to do this in {0}. Give it Contents: Read and write for this repository.	這個存取權杖無權在 {0} 中執行此操作。請為它授予此儲存庫的 Contents: Read and write 權限。	plugins-official/storage-github/index.js:172	{0} = g.repo
-storage-github:1duy7cy	ok	annai can't find {0} on GitHub. Check the name, and that the token has access to it.	在 GitHub 上找不到 {0}。請檢查名稱是否正確，以及權杖是否有權存取該儲存庫。	plugins-official/storage-github/index.js:173	{0} = g.repo
-storage-github:1vg2u06	ok	GitHub had a problem (HTTP {0}). annai tries again later.	GitHub 出了問題（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:174	{0} = res.status
-storage-github:1f6pfhd	ok	GitHub refused this (HTTP {0}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:176	{0} = res.status
-storage-github:5ydf76	ok	GitHub refused this (HTTP {0}: {1}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-github/index.js:176	{0} = res.status; {1} = said
-storage-github:iahjh1	ok	Check GitHub's API address: it must be a web address that starts with https://.	請檢查 GitHub API 網址，必須以 https:// 開頭。	plugins-official/storage-github/index.js:199	
-storage-github:1ffp47z	ok	Write the repository as owner/name, for example you/annai-backup.	請依「擁有者/儲存庫名稱」的格式填寫儲存庫，例如 you/annai-backup。	plugins-official/storage-github/index.js:200	
-storage-github:nb61qg	ok	Paste an access token for the repository, then save.	請貼上該儲存庫的存取權杖，然後儲存。	plugins-official/storage-github/index.js:201	
-storage-github:1j97ilg	ok	{0} is public, so anyone could read your trips there. Make it private on GitHub (the repository's Settings, then Change visibility), or choose a private repository.	{0} 是公開儲存庫，任何人都能看到裡面的旅行。請在 GitHub 上把它設為私人（儲存庫的 Settings → Change visibility），或改用私人儲存庫。	plugins-official/storage-github/index.js:211	{0} = r.full_name; Note: Settings and Change visibility are GitHub's own English menu names, kept as GitHub shows them.
-storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give it Contents: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請為它授予 Contents: Read and write 權限。	plugins-official/storage-github/index.js:213	{0} = r.full_name
-storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	測試通過：可以存取私人儲存庫 {0}。	plugins-official/storage-github/index.js:222	{0} = r.full_name
-storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-github/index.js:238	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 裡的檔案數量超過 GitHub 一次能列出的上限，無法使用。請改用新的私人儲存庫。	plugins-official/storage-github/index.js:247	{0} = g.repo
-storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:295	{0} = g.repo
-storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:306	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:325	{0} = format.size(bytes)
-storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:347	
-storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:356	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:369	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:392	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:406	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:408	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:429	{0} = shown(name)
+storage-github:1s7ad9x	ok	Repository	儲存庫	plugins-official/storage-github/index.js:61	
+storage-github:1rjv5la	ok	GitHub API address	GitHub API 網址	plugins-official/storage-github/index.js:62	
+storage-github:z1mfie	ok	Access token	存取權杖	plugins-official/storage-github/index.js:64	
+storage-github:1arxyaq	ok	Make a new private repository on GitHub for annai's backups. Then make a fine-grained access token for that repository only, with Contents: Read and write, and paste it here. The token stays on this device; it is never in a backup.	請在 GitHub 上為 annai 的備份建立一個私人儲存庫，再建立一個僅限該儲存庫、權限為 Contents: Read and write 的 fine-grained 存取權杖，貼到這裡。權杖只會儲存在此裝置上，絕不會包含在備份中。	plugins-official/storage-github/index.js:65	
+storage-github:1jsrg21	ok	Make a token on GitHub	在 GitHub 上建立權杖	plugins-official/storage-github/index.js:67	
+storage-github:1vrp0o9	ok	GitHub answered something annai can't read. annai tries again later.	GitHub 傳回了無法讀取的內容。稍後會自動重試。	plugins-official/storage-github/index.js:93	
+storage-github:1afchmy#other	ok	GitHub asked annai to slow down. The backup carries on by itself in about # minutes.	GitHub 表示請求過於頻繁。備份會在約 # 分鐘後自動繼續。	plugins-official/storage-github/index.js:147	plural; # = m; English: "GitHub asked annai to slow down. The backup carries on by itself in about # minute." (one), "GitHub asked annai to slow down. The backup carries on by itself in about # minutes." (other)
+storage-github:dcbxnt	ok	GitHub didn't accept the access token. Make a new one, paste it here, and save.	GitHub 不接受這個存取權杖。請建立新的，貼到這裡並儲存。	plugins-official/storage-github/index.js:173	
+storage-github:ns1rz6	ok	The access token isn't allowed to do this in {0}. Give it Contents: Read and write for this repository.	這個存取權杖無權在 {0} 中執行此操作。請為它授予此儲存庫的 Contents: Read and write 權限。	plugins-official/storage-github/index.js:174	{0} = g.repo
+storage-github:1duy7cy	ok	annai can't find {0} on GitHub. Check the name, and that the token has access to it.	在 GitHub 上找不到 {0}。請檢查名稱是否正確，以及權杖是否有權存取該儲存庫。	plugins-official/storage-github/index.js:175	{0} = g.repo
+storage-github:1vg2u06	ok	GitHub had a problem (HTTP {0}). annai tries again later.	GitHub 出了問題（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:176	{0} = res.status
+storage-github:1f6pfhd	ok	GitHub refused this (HTTP {0}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}）。稍後會自動重試。	plugins-official/storage-github/index.js:178	{0} = res.status
+storage-github:5ydf76	ok	GitHub refused this (HTTP {0}: {1}). annai tries again later.	GitHub 拒絕了這次請求（HTTP {0}：{1}）。稍後會自動重試。	plugins-official/storage-github/index.js:178	{0} = res.status; {1} = said
+storage-github:iahjh1	ok	Check GitHub's API address: it must be a web address that starts with https://.	請檢查 GitHub API 網址，必須以 https:// 開頭。	plugins-official/storage-github/index.js:201	
+storage-github:1ffp47z	ok	Write the repository as owner/name, for example you/annai-backup.	請依「擁有者/儲存庫名稱」的格式填寫儲存庫，例如 you/annai-backup。	plugins-official/storage-github/index.js:202	
+storage-github:nb61qg	ok	Paste an access token for the repository, then save.	請貼上該儲存庫的存取權杖，然後儲存。	plugins-official/storage-github/index.js:203	
+storage-github:1j97ilg	ok	{0} is public, so anyone could read your trips there. Make it private on GitHub (the repository's Settings, then Change visibility), or choose a private repository.	{0} 是公開儲存庫，任何人都能看到裡面的旅行。請在 GitHub 上把它設為私人（儲存庫的 Settings → Change visibility），或改用私人儲存庫。	plugins-official/storage-github/index.js:213	{0} = r.full_name; Note: Settings and Change visibility are GitHub's own English menu names, kept as GitHub shows them.
+storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give it Contents: Read and write.	這個存取權杖只能讀取 {0}，無法修改。請為它授予 Contents: Read and write 權限。	plugins-official/storage-github/index.js:215	{0} = r.full_name
+storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	測試通過：可以存取私人儲存庫 {0}。	plugins-official/storage-github/index.js:224	{0} = r.full_name
+storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-github/index.js:240	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
+storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 裡的檔案數量超過 GitHub 一次能列出的上限，無法使用。請改用新的私人儲存庫。	plugins-official/storage-github/index.js:249	{0} = g.repo
+storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:299	{0} = g.repo
+storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:310	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:329	{0} = format.size(bytes)
+storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:351	
+storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:360	{0} = g.repo
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:373	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:396	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:410	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:412	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:433	{0} = shown(name)
 storage-s3:@name	ok	S3-compatible storage	S3 相容儲存	plugins-official/storage-s3/annai-plugin.json:3	
 storage-s3:@description	ok	Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.	將所有內容備份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 相容儲存服務的儲存貯體，每次備份產生一個封存檔。	plugins-official/storage-s3/annai-plugin.json:7	
 storage-s3:1viru9x	ok	S3-compatible storage	S3 相容儲存	plugins-official/storage-s3/index.js:55	
@@ -582,13 +583,14 @@ mowdsi	ok	Read {0}, last talked {1}?	允許 Shiori 讀取「{0}」（上次對�
 c9wfke	ok	Not now	現在不要	src/core/agent/trip-tools.js:385	Note: 現在不要, as Taiwan's iPhone says Not Now.
 nfb55e	ok	Allow	允許	src/core/agent/trip-tools.js:385	
 n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:491	
-18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	無法連線到 {0}。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:19	{0} = where
-1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	無法連線到 {0}（{1}）。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:19	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
-15czcef	ok	{0} answered {1}.	{0} 傳回了 {1}。	src/core/answer.js:20	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
-1nhf5ew	ok	{0} sent an answer annai can't read.	{0} 傳回了 annai 無法讀取的內容。	src/core/answer.js:21	{0} = where
-17yvnnz	ok	{0} sent more than annai reads ({1}).	{0} 傳回的內容超過了讀取上限（{1}）。	src/core/answer.js:22	{0} = where; {1} = size(s.mb * 1_048_576)
-1q02dxp	draft	{0} stopped answering. Check the connection and try again.	{0} 沒有回應。請檢查網路連線，然後重試。	src/core/answer.js:23	{0} = where; Note: {0} is a site's host name (trails.example), whose server took annai's request and then sent nothing for 20 seconds, so annai stopped waiting; shown under Get it, on a failed update's card and in a check's list.
-9rf9qv	ok	{0}'s answer was cut off.	{0} 的回覆被截斷了。	src/core/answer.js:24	{0} = where
+18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	無法連線到 {0}。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:20	{0} = where
+1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	無法連線到 {0}（{1}）。是裝置離線了，還是伺服器出了問題？	src/core/answer.js:20	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
+15czcef	ok	{0} answered {1}.	{0} 傳回了 {1}。	src/core/answer.js:21	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
+1nhf5ew	ok	{0} sent an answer annai can't read.	{0} 傳回了 annai 無法讀取的內容。	src/core/answer.js:22	{0} = where
+17yvnnz	ok	{0} sent more than annai reads ({1}).	{0} 傳回的內容超過了讀取上限（{1}）。	src/core/answer.js:23	{0} = where; {1} = size(s.mb * 1_048_576)
+15p0pru	ok	{0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址。	src/core/answer.js:24	{0} = where
+1q02dxp	draft	{0} stopped answering. Check the connection and try again.	{0} 沒有回應。請檢查網路連線，然後重試。	src/core/answer.js:25	{0} = where; Note: {0} is a site's host name (trails.example), whose server took annai's request and then sent nothing for 20 seconds, so annai stopped waiting; shown under Get it, on a failed update's card and in a check's list.
+9rf9qv	ok	{0}'s answer was cut off.	{0} 的回覆被截斷了。	src/core/answer.js:26	{0} = where
 1im1t3t	ok	Enter a passphrase to encrypt the file.	請輸入密碼片語來加密檔案。	src/core/archive-crypto.js:66	
 1bw0b6k	ok	This file is not encrypted.	這個檔案沒有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	這個檔案已損壞。	src/core/archive-crypto.js:91	
@@ -614,25 +616,25 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺�
 syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:681	
 qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:783	
 cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:784	
-e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:43	
-pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
-al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:46	{0} = name
-1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	src/core/backup.js:47	{0} = size(s.bytes ?? 0)
-3t4mx2	ok	There is a newer backup at {0}.	{0} 上有較新的備份。	src/core/backup.js:48	{0} = name
-1r146xn	ok	This phone is offline, so annai couldn't reach this place.	這支手機已離線，無法連線到這個備份位置。	src/core/backup.js:50	
-1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	這台 iPad 已離線，無法連線到這個備份位置。	src/core/backup.js:51	
-1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	這台電腦已離線，無法連線到這個備份位置。	src/core/backup.js:52	
-bbv043	ok	This device is offline, so annai couldn't reach this place.	這台裝置已離線，無法連線到這個備份位置。	src/core/backup.js:53	
-1oqcoyx	ok	annai tries again once it's back online.	恢復連網後會自動重試。	src/core/backup.js:83	
-16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:184	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:392	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:409	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:420	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:428	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:429	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	測試通過。	src/core/backup.js:473	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:523	
-173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:524	
+e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:44	
+pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
+al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:47	{0} = name
+1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	src/core/backup.js:48	{0} = size(s.bytes ?? 0)
+3t4mx2	ok	There is a newer backup at {0}.	{0} 上有較新的備份。	src/core/backup.js:49	{0} = name
+1r146xn	ok	This phone is offline, so annai couldn't reach this place.	這支手機已離線，無法連線到這個備份位置。	src/core/backup.js:51	
+1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	這台 iPad 已離線，無法連線到這個備份位置。	src/core/backup.js:52	
+1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	這台電腦已離線，無法連線到這個備份位置。	src/core/backup.js:53	
+bbv043	ok	This device is offline, so annai couldn't reach this place.	這台裝置已離線，無法連線到這個備份位置。	src/core/backup.js:54	
+1oqcoyx	ok	annai tries again once it's back online.	恢復連網後會自動重試。	src/core/backup.js:84	
+16b3dai	ok	That backup place was removed.	該備份位置已被移除。	src/core/backup.js:185	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	無法啟動這類備份位置的外掛程式。請重試。	src/core/backup.js:393	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	請輸入以 MB 為單位的數字，留空則不限。	src/core/backup.js:410	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	請把使用者名稱和密碼填在各自的欄位中，不要寫進網址裡。	src/core/backup.js:421	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	請輸入加密備份的密碼片語，然後儲存。	src/core/backup.js:429	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 金鑰只能放在加密備份中。請先勾選「用密碼片語加密備份」。	src/core/backup.js:430	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	測試通過。	src/core/backup.js:472	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	這個備份是用較新版本的 annai 建立的，請先更新 annai。	src/core/backup.js:522	
+173rmiu	ok	This backup is damaged.	此備份已損壞。	src/core/backup.js:523	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	語音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新對話	src/core/chats.js:134	
@@ -719,10 +721,10 @@ mlh3jc	ok	Main	主要	src/core/llm/check.js:187
 1bbu08l	ok	At {0}'s level ({1}), this model refused: {2}	在「{0}」的推理等級（{1}）下，此模型拒絕了請求：{2}	src/core/llm/check.js:191	{0} = roleName(role); {1} = role.level; {2} = said; Note: {0} is a role's name as the screens give it.
 1f0dxr7	ok	Lower {0}'s level in Settings → Models, or change this model's Reasoning levels on its page.	請在設定 → 模型中調低「{0}」的推理等級，或在此模型的頁面上修改其「推理等級」。	src/core/llm/check.js:193	{0} = roleName(role); Note: {0} is a role's name as the screens give it.
 1f43jmt	ok	{0} / {1}	{0} / {1}	src/core/llm/config.js:107	context: a model, after its provider; {0} = provider; {1} = model; Note: a provider's name, then its model's, both Latin names: a spaced slash, not the middle dot that tells a label's parts apart, as in「Koe · 即時 · Anthropic / Claude Opus 5.5」, so the pair reads as one name.
-1nuav0n	ok	That provider no longer exists.	這個供應商已不存在。	src/core/llm/config.js:440	
-1qjc2dh	ok	That provider has no ability called {0}.	這個供應商沒有名為 {0} 的功能。	src/core/llm/config.js:442	{0} = rec.ability
-4iiule	ok	Give the provider's model id.	請填寫供應商的模型 ID。	src/core/llm/config.js:445	
-3i9i3z	ok	"{0}" is already used by another model	「{0}」已被另一個模型使用	src/core/llm/config.js:449	{0} = name
+1nuav0n	ok	That provider no longer exists.	這個供應商已不存在。	src/core/llm/config.js:450	
+1qjc2dh	ok	That provider has no ability called {0}.	這個供應商沒有名為 {0} 的功能。	src/core/llm/config.js:452	{0} = rec.ability
+4iiule	ok	Give the provider's model id.	請填寫供應商的模型 ID。	src/core/llm/config.js:455	
+3i9i3z	ok	"{0}" is already used by another model	「{0}」已被另一個模型使用	src/core/llm/config.js:459	{0} = name
 1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	金鑰被拒絕了。請在設定 → 模型中檢查。	src/core/llm/contract.js:120	
 1do8abu	ok	This account is out of credit.	這個帳號的餘額已用完。	src/core/llm/contract.js:121	Note: Credit is a prepaid balance (餘額), not a quota (額度).
 99g6ol	ok	The provider says too many requests for now.	供應商表示目前請求過於頻繁。	src/core/llm/contract.js:122	
@@ -811,13 +813,13 @@ cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有�
 to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有效的網址，請在前面加上 https://。	src/core/llm/provider-desc.js:167	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
-xx043p	ok	"{0}" is already added here.	「{0}」已經新增過了。	src/core/llm/providers.js:325	{0} = providerModelId
-1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:307	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:324	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:326	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:422	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:431	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+xx043p	ok	"{0}" is already added here.	「{0}」已經新增過了。	src/core/llm/providers.js:324	{0} = providerModelId
+1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:310	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:312	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:327	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:329	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:425	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:434	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:95	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周邊的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 與 {1} 之間的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; {1} = b
@@ -885,24 +887,24 @@ xjrph	ok	Now: {0}.	現在：{0}。	src/core/push/mirror.js:85	{0} = '{1}'; Note:
 j6onej	ok	annai tries again by itself.	稍後會自動重試。	src/core/push/mirror.js:91	
 bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能開啟。問題解決後，請再點一下「開啟通知」。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能開啟。請檢查網路連線，然後再點一下「開啟通知」。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	請先開啟通知。	src/core/push/mirror.js:341	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	測試：提醒會透過中繼送達這支手機。	src/core/push/mirror.js:345	
-1gmsel8	ok	Notifications are off	通知已關閉	src/core/push/mirror.js:496	
-4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中繼網址必須以 https:// 開頭（http:// 僅限測試用的 localhost）。	src/core/push/relay-client.js:18	
-1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手機目前沒有網路連線。恢復連線後，annai 會把提醒傳送到中繼。	src/core/push/relay-client.js:26	
-z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的離線服務尚未啟動，請稍後再試。	src/core/push/relay-client.js:27	
-bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	無法連線到中繼 {0}。手機是否已離線？	src/core/push/relay-client.js:28	{0} = host
-1dl1svy	ok	The relay is waiting for this phone's first notification.	中繼正在等待這支手機的第一則通知。	src/core/push/relay-client.js:30	
-f5w28p	ok	The relay at {0} is busy.	中繼 {0} 正忙。	src/core/push/relay-client.js:31	{0} = host
-1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中繼 {0} 暫時存不下這支手機的更多提醒，等部分提醒送出後才能繼續存放。	src/core/push/relay-client.js:32	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
-1di80c2	ok	The relay's key changed.	中繼的金鑰已更改。	src/core/push/relay-client.js:33	
-ido0tg	ok	The phone's push service says this subscription no longer exists.	手機的推播服務表示此訂閱已不存在。	src/core/push/relay-client.js:34	
-1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	舊中繼 {0} 上還有 # 則提醒未能取消。annai 會持續重試，直到提醒時間過去；在此期間，新中繼照常運作。	src/core/push/relay-client.js:36	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
-3d2k3u	ok	The relay at {0} answered {1}.	中繼 {0} 傳回了 {1}。	src/core/push/relay-client.js:39	{0} = host; {1} = status
-4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手機已關閉 annai 的通知（或是在手機設定中關閉了通知），因此 annai 關閉時收不到提醒。請在 annai 的設定 → 通知中點一下「開啟通知」。	src/core/push/relay-client.js:40	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
-1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:41	{0} = host
-12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:42	{0} = host
-n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
+1sqfmh1	ok	Turn notifications on first.	請先開啟通知。	src/core/push/mirror.js:343	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	測試：提醒會透過中繼送達這支手機。	src/core/push/mirror.js:347	
+1gmsel8	ok	Notifications are off	通知已關閉	src/core/push/mirror.js:498	
+4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中繼網址必須以 https:// 開頭（http:// 僅限測試用的 localhost）。	src/core/push/relay-client.js:20	
+1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手機目前沒有網路連線。恢復連線後，annai 會把提醒傳送到中繼。	src/core/push/relay-client.js:28	
+z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的離線服務尚未啟動，請稍後再試。	src/core/push/relay-client.js:29	
+bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	無法連線到中繼 {0}。手機是否已離線？	src/core/push/relay-client.js:30	{0} = host
+1dl1svy	ok	The relay is waiting for this phone's first notification.	中繼正在等待這支手機的第一則通知。	src/core/push/relay-client.js:32	
+f5w28p	ok	The relay at {0} is busy.	中繼 {0} 正忙。	src/core/push/relay-client.js:33	{0} = host
+1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中繼 {0} 暫時存不下這支手機的更多提醒，等部分提醒送出後才能繼續存放。	src/core/push/relay-client.js:34	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
+1di80c2	ok	The relay's key changed.	中繼的金鑰已更改。	src/core/push/relay-client.js:35	
+ido0tg	ok	The phone's push service says this subscription no longer exists.	手機的推播服務表示此訂閱已不存在。	src/core/push/relay-client.js:36	
+1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	舊中繼 {0} 上還有 # 則提醒未能取消。annai 會持續重試，直到提醒時間過去；在此期間，新中繼照常運作。	src/core/push/relay-client.js:38	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
+3d2k3u	ok	The relay at {0} answered {1}.	中繼 {0} 傳回了 {1}。	src/core/push/relay-client.js:42	{0} = host; {1} = status
+4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手機已關閉 annai 的通知（或是在手機設定中關閉了通知），因此 annai 關閉時收不到提醒。請在 annai 的設定 → 通知中點一下「開啟通知」。	src/core/push/relay-client.js:43	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
+1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:44	{0} = host
+12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:45	{0} = host
+n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:46	{0} = host; {1} = status
 3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:460	
 r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:460	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
 4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:491	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
@@ -998,15 +1000,16 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 伺服器「{0}」傳回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 伺服器「{0}」已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 伺服器「{0}」回覆：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 伺服器「{0}」傳回了錯誤。	src/plugins/mcp/client.js:226	{0} = this.server
-3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	這台裝置已離線，無法連線到 MCP 伺服器「{0}」。請連網後再試一次。	src/plugins/mcp/client.js:249	{0} = this.server
-5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	無法連線到 MCP 伺服器「{0}」。請檢查網址是否正確、伺服器是否在執行，以及是否允許網頁應用程式呼叫（CORS）。	src/plugins/mcp/client.js:252	{0} = this.server
-w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受 {1} 上的 annai 發出的請求。請把 {2} 加入它允許的來源清單。	src/plugins/mcp/client.js:259	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
-1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受來自 annai 網址的請求。請把 annai 的網址加入它允許的來源清單。	src/plugins/mcp/client.js:260	{0} = this.server
-igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCP 伺服器「{0}」拒絕了 annai 的金鑰。請在設定 → 工具 → MCP 伺服器中檢查它的權杖或請求標頭。	src/plugins/mcp/client.js:264	{0} = this.server
-1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 伺服器「{0}」結束了 annai 的工作階段。	src/plugins/mcp/client.js:268	{0} = this.server; Note: an MCP session is a 工作階段, Taiwan's word for a protocol session.
-25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 伺服器「{0}」開啟了工作階段，但 annai 讀取不到工作階段 ID。它必須在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:275	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
-lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 伺服器「{0}」傳來了 annai 無法讀取的回覆。	src/plugins/mcp/client.js:289	{0} = this.server
-1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 伺服器「{0}」傳來的內容超過了 annai 能讀取的上限（{1} MB）。	src/plugins/mcp/client.js:294	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
+8m6et	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.	MCP 伺服器「{0}」傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址，有時只需在結尾加上「/」。	src/plugins/mcp/client.js:248	{0} = this.server
+3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	這台裝置已離線，無法連線到 MCP 伺服器「{0}」。請連網後再試一次。	src/plugins/mcp/client.js:253	{0} = this.server
+5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	無法連線到 MCP 伺服器「{0}」。請檢查網址是否正確、伺服器是否在執行，以及是否允許網頁應用程式呼叫（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
+w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受 {1} 上的 annai 發出的請求。請把 {2} 加入它允許的來源清單。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
+1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受來自 annai 網址的請求。請把 annai 的網址加入它允許的來源清單。	src/plugins/mcp/client.js:264	{0} = this.server
+igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCP 伺服器「{0}」拒絕了 annai 的金鑰。請在設定 → 工具 → MCP 伺服器中檢查它的權杖或請求標頭。	src/plugins/mcp/client.js:268	{0} = this.server
+1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 伺服器「{0}」結束了 annai 的工作階段。	src/plugins/mcp/client.js:272	{0} = this.server; Note: an MCP session is a 工作階段, Taiwan's word for a protocol session.
+25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 伺服器「{0}」開啟了工作階段，但 annai 讀取不到工作階段 ID。它必須在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:279	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
+lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 伺服器「{0}」傳來了 annai 無法讀取的回覆。	src/plugins/mcp/client.js:293	{0} = this.server
+1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 伺服器「{0}」傳來的內容超過了 annai 能讀取的上限（{1} MB）。	src/plugins/mcp/client.js:298	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
 195b0jb	ok	MCP servers	MCP 伺服器	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
 pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	你在設定 → 工具中新增的 MCP 伺服器所提供的工具。	src/plugins/mcp/index.js:29	
 hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	權杖的第 {1} 個字元（U+{0}）無法放進網頁請求。請重新複製，不要帶上這個字元。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
@@ -1032,9 +1035,9 @@ elkw42	ok	The voice's audio couldn't be played.	無法播放這個聲音的音�
 1mrk9hl	ok	The microphone stopped.	麥克風已停止。	src/plugins/voice-browser/index.js:654	
 1l4zitw	ok	Phone dictation stopped ({0}).	手機語音輸入已停止（{0}）。	src/plugins/voice-browser/index.js:766	{0} = e.error; Note: Phone dictation as its row in Settings → Voice says (端末の音聲入力 / 手機語音輸入); {0} is the browser's error code, such as network.
 1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia 和 Nominatim	src/plugins/web/free.js:146	
-scnz2y	ok	Web tools	網頁工具	src/plugins/web/index.js:15	Note: Web as its tool group is named in Settings → Tools (Web / 網頁).
-eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可讀取任何網頁，遇到不允許網頁應用程式讀取的網站時，改用 Jina Reader 或 Exa；web_search 依設定 → 工具中的順序使用各搜尋供應商，先用免費的。	src/plugins/web/index.js:18	
-b4g7z9	ok	needs a key (Settings → Tools)	需要金鑰（設定 → 工具）	src/plugins/web/index.js:200	
+scnz2y	ok	Web tools	網頁工具	src/plugins/web/index.js:16	Note: Web as its tool group is named in Settings → Tools (Web / 網頁).
+eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可讀取任何網頁，遇到不允許網頁應用程式讀取的網站時，改用 Jina Reader 或 Exa；web_search 依設定 → 工具中的順序使用各搜尋供應商，先用免費的。	src/plugins/web/index.js:19	
+b4g7z9	ok	needs a key (Settings → Tools)	需要金鑰（設定 → 工具）	src/plugins/web/index.js:211	
 ew9em3	ok	Cancel	取消	src/ui/ask.js:16	
 7fxcga	ok	Back up this phone over it	用這支手機的備份覆蓋它	src/ui/auto-backup.js:65	Note: "it" is the newer backup at the place: this phone's backup replaces it.
 qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wait for your OK.	無法判斷這支手機是否連著 Wi-Fi，所以較大的備份要等你同意後才上傳。	src/ui/auto-backup.js:65	
@@ -1485,7 +1488,7 @@ eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新內容	src/ui/plugin-upd
 zymqne	ok	Only update if you trust where it came from.	請只在信任其來源時更新。	src/ui/plugin-updates.js:166	
 1dfe53s	ok	Nothing changes until you tap Update.	點一下「更新」之前，不會有任何變動。	src/ui/plugin-updates.js:167	
 15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:169	
-vq7cdg#other	ok	# pages	# 頁	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: Taiwan wording; a PDF's page count on its file card.
+vq7cdg#other	ok	# pages	# 頁	src/ui/preview.js:138	plural; # = pages; English: "# page" (one), "# pages" (other); Note: Taiwan wording; a PDF's page count on its file card.
 1cjjnaq	ok	Kept on this device.	儲存在此裝置上。	src/ui/privacy.js:21	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、檔案、設定和金鑰都儲存在這台裝置上的這個瀏覽器裡。annai 沒有帳號系統，annai 的任何伺服器也都不會保存你的旅行或金鑰。	src/ui/privacy.js:21	
 14xwlem	ok	Sent only where it's needed.	只傳送到需要的地方。	src/ui/privacy.js:22	
@@ -2177,82 +2180,82 @@ lcyovi#other	ok	Offline, a new key or address, or Remove key, leaves {0} the # t
 ifc222#other	ok	{0} keeps # turns until they expire, up to {1}.	{0} 會保留 # 輪對話，直到過期，最長 {1}。	src/ui/screens/provider.js:71	plural; # = n; {0} = name; {1} = upTo; English: "{0} keeps # turn until it expires, up to {1}." (one), "{0} keeps # turns until they expire, up to {1}." (other)
 1fr4kgu	ok	This provider no longer exists	該供應商已不存在	src/ui/screens/provider.js:89	
 17c1dhc	ok	Extra headers (JSON)	額外請求標頭（JSON）	src/ui/screens/provider.js:115	
-1r2b41m	ok	Removes its key, its models and their places in roles, and the {0} plugin, with {1}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式，以及不再被其他地方使用的 {1}。	src/ui/screens/provider.js:153	{0} = plugin; {1} = list(protocols)
-5f7g8f	ok	Removes its key, its models and their places in roles, and the {0} plugin.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式。	src/ui/screens/provider.js:154	{0} = plugin
-mcx63c	ok	Removes its key, its models and their places in roles, with {0}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置），以及不再被其他地方使用的 {0}。	src/ui/screens/provider.js:155	{0} = list(protocols)
-1ue57qi	ok	Removes its key, its models and their places in roles.	將移除它的金鑰和模型（及其在各角色中的位置）。	src/ui/screens/provider.js:156	
-1rtug95	ok	To add it back, you'll need its address again: {0}.	日後要再加回來，需要再次提供它的網址：{0}。	src/ui/screens/provider.js:158	{0} = host
-nfdm8v	ok	To add it back, you'll need its file again.	日後要再加回來，需要再次提供它的檔案。	src/ui/screens/provider.js:159	
-u40nrw	ok	To add it back, you'll need its file again ({0}).	日後要再加回來，需要再次提供它的檔案（{0}）。	src/ui/screens/provider.js:159	{0} = installed.file
-1tqi1rr	ok	Asking {0} to delete what it keeps…	正在請 {0} 刪除它保留的內容…	src/ui/screens/provider.js:170	{0} = list(k.who)
-evz7q4	ok	Provider	供應商	src/ui/screens/provider.js:187	
-2r1h4p	ok	Connection	連線	src/ui/screens/provider.js:189	
-1swq770	ok	API key	API 金鑰	src/ui/screens/provider.js:192	
-1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	開啟後，它的呼叫在「記錄」中顯示為免費，也不計入每日花費。	src/ui/screens/provider.js:201	
-12td532	ok	Remove key	移除金鑰	src/ui/screens/provider.js:204	
-1qapi39	ok	Tap again to remove the key	再點一次以移除金鑰	src/ui/screens/provider.js:204	
-5bt3jk	ok	Key removed	已移除金鑰	src/ui/screens/provider.js:207	
-1r04n6e	ok	Remove provider	移除供應商	src/ui/screens/provider.js:216	
-11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 沒有專屬的新增流程，請手動新增，然後在它的頁面上設定。	src/ui/screens/provider.js:239	{0} = src.name
-ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	該供應商的外掛程式沒有在執行。請在「新增」頁面新增，或在設定 → 外掛程式中檢視。	src/ui/screens/provider.js:239	Note: "from Add" is the Add screen, quoted.
-u91wwi	ok	Add by hand	手動新增	src/ui/screens/provider.js:257	
-1nqeyot	ok	By hand	手動	src/ui/screens/provider.js:262	
-cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接新增 {0}，再到它的頁面設定金鑰和功能。	src/ui/screens/provider.js:263	{0} = src.name
-1lckuuy	ok	Look at it in Settings → Plugins	在設定 → 外掛程式中檢視	src/ui/screens/provider.js:281	
-10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的外掛程式「{0}」沒有在執行，所以無法顯示它提供哪些功能。{1}。	src/ui/screens/provider.js:283	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
-8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	建立它的外掛程式不在此裝置上，也不是 annai 官方的供應商，所以無法自動取得。請在設定 → 外掛程式 → 新增中，從原本的來源重新安裝，或移除此供應商。	src/ui/screens/provider.js:287	
-6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的外掛程式不在此裝置上，也無法載入 annai 的目錄來取得。請連上網路後重新開啟此頁面。	src/ui/screens/provider.js:288	
-1e1obo4	ok	Installing…	正在安裝…	src/ui/screens/provider.js:295	
-9djdxp	ok	Install it	安裝	src/ui/screens/provider.js:306	
-17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的外掛程式「{0}」未安裝，所以無法顯示它提供哪些功能。	src/ui/screens/provider.js:307	{0} = officialName(entry.id, entry.name)
-mf1onk	ok	This provider no longer exists.	該供應商已不存在。	src/ui/screens/provider.js:323	
-r4y7q	ok	Use {0}	啟用 {0}	src/ui/screens/provider.js:349	{0} = shownName
-1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:356	
-1k5huc5	ok	the provider's: {0}	供應商網址：{0}	src/ui/screens/provider.js:376	{0} = providerOf(rec).baseUrl
-1ppqeqd	ok	the provider's: none yet	供應商網址：尚無	src/ui/screens/provider.js:376	
-11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上傳到此供應商（超過 48 小時的照片，會在 annai 下次啟動或恢復連線時刪除）	src/ui/screens/provider.js:388	Note: a switch; the brackets say when annai deletes, no more than it does.
-12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上傳到此供應商（每張 48 小時後過期）	src/ui/screens/provider.js:389	
-1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	讓 {0} 在多輪之間保留對話，每次傳送的內容更少。	src/ui/screens/provider.js:396	{0} = who
-l91m05	ok	Its own address	專用網址	src/ui/screens/provider.js:419	
-9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空則使用供應商的網址。這裡的設定變更後會自動儲存。	src/ui/screens/provider.js:425	
-1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置，保留多久由那台伺服器決定。	src/ui/screens/provider.js:429	{0} = who; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
-1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:430	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音); {1} is the plugin's own words for how long.
-1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：免費金鑰保留一天，付費金鑰最長 # 天。	src/ui/screens/provider.js:431	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
-1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除對應的旅行、此供應商或全部內容（清除），更換或移除金鑰，或關閉此項時，annai 都會刪除這些內容。	src/ui/screens/provider.js:433	
-1iorloe	ok	Off, each turn sends the whole conversation.	關閉後，每一輪都會傳送整個對話。	src/ui/screens/provider.js:433	
-1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要供應商的金鑰；沒有金鑰時，每一輪都會傳送整個對話。	src/ui/screens/provider.js:434	
-72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 項刪除請求待傳送：沒有此供應商的金鑰，無法傳送。	src/ui/screens/provider.js:435	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
-f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 項刪除請求待傳送：連上 {0} 後會自動傳送。	src/ui/screens/provider.js:436	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
-147eqzv	ok	Test {0}	測試 {0}	src/ui/screens/provider.js:447	{0} = first.name
-1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免費額度不包含搜尋。	src/ui/screens/provider.js:474	{0} = who
-1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免費額度不包含網頁抓取。	src/ui/screens/provider.js:475	{0} = who
-1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免費額度不包含 {1}。	src/ui/screens/provider.js:475	{0} = who; {1} = tool.name
-11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 外掛程式，但它沒有在執行。	src/ui/screens/provider.js:481	{0} = name
-4nyk49	ok	This needs a plugin that isn't running.	需要的外掛程式沒有在執行。	src/ui/screens/provider.js:481	
-1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:523	
-15hdhx3	ok	the provider's model id	供應商的模型 ID	src/ui/screens/provider.js:531	
-uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已新增為「{0}」，因為「{1}」已被另一個模型使用。	src/ui/screens/provider.js:549	{0} = name; {1} = wanted
-1oz4euh	ok	Add model	新增模型	src/ui/screens/provider.js:556	
-tbmsa5	ok	Asking for its models…	正在取得模型清單…	src/ui/screens/provider.js:561	
-uxqo7a	ok	Fetch model list	取得模型清單	src/ui/screens/provider.js:576	
-1yko1my#other	ok	# models.	共 # 個模型。	src/ui/screens/provider.js:588	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
-19ai2z0	ok	Filter the list	篩選清單	src/ui/screens/provider.js:590	
-1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:595	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
-1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:597	Note: "Its models" as a heading under the ability: モデル alone reads right there.
-bzs1ys	ok	No models yet.	還沒有模型。	src/ui/screens/provider.js:598	
-pnxisg	ok	Add a model by id	依 ID 新增模型	src/ui/screens/provider.js:599	
-uizt0x	ok	{0} · loaded	{0} · 已載入	src/ui/screens/provider.js:621	{0} = named
-4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	這份清單是在網址或金鑰變更前取得的。請重新取得模型清單。	src/ui/screens/provider.js:631	
-1w6mxym	ok	Already added, on {0}	已新增到 {0}	src/ui/screens/provider.js:636	{0} = here
-11pl9jr	ok	Use the free models	使用免費模型	src/ui/screens/provider.js:661	
-vam64u	ok	Use the recommended models	使用推薦模型	src/ui/screens/provider.js:661	
-1b2yx8m	ok	Suggested models	推薦模型	src/ui/screens/provider.js:662	
-12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 為每個角色推薦了一個模型。使用推薦後，它推薦的語音模型（可能需要付費）會排在各自清單中免費的那一項（手機語音輸入或瀏覽器聲音）之前。	src/ui/screens/provider.js:663	{0} = src.name; Note: 手機語音輸入 and 瀏覽器聲音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付費 as in 付費金鑰; "which may cost money" as 可能需要付費 (a may, not a fact); 清單, as the app's zh-Hant says a list (模型清單).
-1x5hwmk	ok	{0} suggests a model for each role.	{0} 為每個角色推薦了一個模型。	src/ui/screens/provider.js:664	{0} = src.name
-1iffu2j	ok	{0} switched on.	已開啟 {0}。	src/ui/screens/provider.js:671	{0} = n
-1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:671	
-1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 無法開啟：{1}	src/ui/screens/provider.js:672	{0} = f.name; {1} = messageOf(f.error)
-wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:678	{0} = which
+1r2b41m	ok	Removes its key, its models and their places in roles, and the {0} plugin, with {1}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式，以及不再被其他地方使用的 {1}。	src/ui/screens/provider.js:152	{0} = plugin; {1} = list(protocols)
+5f7g8f	ok	Removes its key, its models and their places in roles, and the {0} plugin.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式。	src/ui/screens/provider.js:153	{0} = plugin
+mcx63c	ok	Removes its key, its models and their places in roles, with {0}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置），以及不再被其他地方使用的 {0}。	src/ui/screens/provider.js:154	{0} = list(protocols)
+1ue57qi	ok	Removes its key, its models and their places in roles.	將移除它的金鑰和模型（及其在各角色中的位置）。	src/ui/screens/provider.js:155	
+1rtug95	ok	To add it back, you'll need its address again: {0}.	日後要再加回來，需要再次提供它的網址：{0}。	src/ui/screens/provider.js:157	{0} = host
+nfdm8v	ok	To add it back, you'll need its file again.	日後要再加回來，需要再次提供它的檔案。	src/ui/screens/provider.js:158	
+u40nrw	ok	To add it back, you'll need its file again ({0}).	日後要再加回來，需要再次提供它的檔案（{0}）。	src/ui/screens/provider.js:158	{0} = installed.file
+1tqi1rr	ok	Asking {0} to delete what it keeps…	正在請 {0} 刪除它保留的內容…	src/ui/screens/provider.js:169	{0} = list(k.who)
+evz7q4	ok	Provider	供應商	src/ui/screens/provider.js:186	
+2r1h4p	ok	Connection	連線	src/ui/screens/provider.js:188	
+1swq770	ok	API key	API 金鑰	src/ui/screens/provider.js:191	
+1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	開啟後，它的呼叫在「記錄」中顯示為免費，也不計入每日花費。	src/ui/screens/provider.js:200	
+12td532	ok	Remove key	移除金鑰	src/ui/screens/provider.js:203	
+1qapi39	ok	Tap again to remove the key	再點一次以移除金鑰	src/ui/screens/provider.js:203	
+5bt3jk	ok	Key removed	已移除金鑰	src/ui/screens/provider.js:206	
+1r04n6e	ok	Remove provider	移除供應商	src/ui/screens/provider.js:215	
+11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 沒有專屬的新增流程，請手動新增，然後在它的頁面上設定。	src/ui/screens/provider.js:238	{0} = src.name
+ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	該供應商的外掛程式沒有在執行。請在「新增」頁面新增，或在設定 → 外掛程式中檢視。	src/ui/screens/provider.js:238	Note: "from Add" is the Add screen, quoted.
+u91wwi	ok	Add by hand	手動新增	src/ui/screens/provider.js:256	
+1nqeyot	ok	By hand	手動	src/ui/screens/provider.js:261	
+cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接新增 {0}，再到它的頁面設定金鑰和功能。	src/ui/screens/provider.js:262	{0} = src.name
+1lckuuy	ok	Look at it in Settings → Plugins	在設定 → 外掛程式中檢視	src/ui/screens/provider.js:280	
+10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的外掛程式「{0}」沒有在執行，所以無法顯示它提供哪些功能。{1}。	src/ui/screens/provider.js:282	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
+8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	建立它的外掛程式不在此裝置上，也不是 annai 官方的供應商，所以無法自動取得。請在設定 → 外掛程式 → 新增中，從原本的來源重新安裝，或移除此供應商。	src/ui/screens/provider.js:286	
+6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的外掛程式不在此裝置上，也無法載入 annai 的目錄來取得。請連上網路後重新開啟此頁面。	src/ui/screens/provider.js:287	
+1e1obo4	ok	Installing…	正在安裝…	src/ui/screens/provider.js:294	
+9djdxp	ok	Install it	安裝	src/ui/screens/provider.js:305	
+17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的外掛程式「{0}」未安裝，所以無法顯示它提供哪些功能。	src/ui/screens/provider.js:306	{0} = officialName(entry.id, entry.name)
+mf1onk	ok	This provider no longer exists.	該供應商已不存在。	src/ui/screens/provider.js:322	
+r4y7q	ok	Use {0}	啟用 {0}	src/ui/screens/provider.js:348	{0} = shownName
+1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:355	
+1k5huc5	ok	the provider's: {0}	供應商網址：{0}	src/ui/screens/provider.js:375	{0} = providerOf(rec).baseUrl
+1ppqeqd	ok	the provider's: none yet	供應商網址：尚無	src/ui/screens/provider.js:375	
+11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上傳到此供應商（超過 48 小時的照片，會在 annai 下次啟動或恢復連線時刪除）	src/ui/screens/provider.js:387	Note: a switch; the brackets say when annai deletes, no more than it does.
+12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上傳到此供應商（每張 48 小時後過期）	src/ui/screens/provider.js:388	
+1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	讓 {0} 在多輪之間保留對話，每次傳送的內容更少。	src/ui/screens/provider.js:395	{0} = who
+l91m05	ok	Its own address	專用網址	src/ui/screens/provider.js:418	
+9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空則使用供應商的網址。這裡的設定變更後會自動儲存。	src/ui/screens/provider.js:424	
+1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置，保留多久由那台伺服器決定。	src/ui/screens/provider.js:428	{0} = who; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
+1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:429	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音); {1} is the plugin's own words for how long.
+1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：免費金鑰保留一天，付費金鑰最長 # 天。	src/ui/screens/provider.js:430	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
+1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除對應的旅行、此供應商或全部內容（清除），更換或移除金鑰，或關閉此項時，annai 都會刪除這些內容。	src/ui/screens/provider.js:432	
+1iorloe	ok	Off, each turn sends the whole conversation.	關閉後，每一輪都會傳送整個對話。	src/ui/screens/provider.js:432	
+1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要供應商的金鑰；沒有金鑰時，每一輪都會傳送整個對話。	src/ui/screens/provider.js:433	
+72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 項刪除請求待傳送：沒有此供應商的金鑰，無法傳送。	src/ui/screens/provider.js:434	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
+f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 項刪除請求待傳送：連上 {0} 後會自動傳送。	src/ui/screens/provider.js:435	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
+147eqzv	ok	Test {0}	測試 {0}	src/ui/screens/provider.js:446	{0} = first.name
+1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免費額度不包含搜尋。	src/ui/screens/provider.js:473	{0} = who
+1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免費額度不包含網頁抓取。	src/ui/screens/provider.js:474	{0} = who
+1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免費額度不包含 {1}。	src/ui/screens/provider.js:474	{0} = who; {1} = tool.name
+11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 外掛程式，但它沒有在執行。	src/ui/screens/provider.js:480	{0} = name
+4nyk49	ok	This needs a plugin that isn't running.	需要的外掛程式沒有在執行。	src/ui/screens/provider.js:480	
+1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:522	
+15hdhx3	ok	the provider's model id	供應商的模型 ID	src/ui/screens/provider.js:530	
+uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已新增為「{0}」，因為「{1}」已被另一個模型使用。	src/ui/screens/provider.js:548	{0} = name; {1} = wanted
+1oz4euh	ok	Add model	新增模型	src/ui/screens/provider.js:555	
+tbmsa5	ok	Asking for its models…	正在取得模型清單…	src/ui/screens/provider.js:560	
+uxqo7a	ok	Fetch model list	取得模型清單	src/ui/screens/provider.js:575	
+1yko1my#other	ok	# models.	共 # 個模型。	src/ui/screens/provider.js:587	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
+19ai2z0	ok	Filter the list	篩選清單	src/ui/screens/provider.js:589	
+1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:594	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
+1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:596	Note: "Its models" as a heading under the ability: モデル alone reads right there.
+bzs1ys	ok	No models yet.	還沒有模型。	src/ui/screens/provider.js:597	
+pnxisg	ok	Add a model by id	依 ID 新增模型	src/ui/screens/provider.js:598	
+uizt0x	ok	{0} · loaded	{0} · 已載入	src/ui/screens/provider.js:620	{0} = named
+4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	這份清單是在網址或金鑰變更前取得的。請重新取得模型清單。	src/ui/screens/provider.js:630	
+1w6mxym	ok	Already added, on {0}	已新增到 {0}	src/ui/screens/provider.js:635	{0} = here
+11pl9jr	ok	Use the free models	使用免費模型	src/ui/screens/provider.js:660	
+vam64u	ok	Use the recommended models	使用推薦模型	src/ui/screens/provider.js:660	
+1b2yx8m	ok	Suggested models	推薦模型	src/ui/screens/provider.js:661	
+12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 為每個角色推薦了一個模型。使用推薦後，它推薦的語音模型（可能需要付費）會排在各自清單中免費的那一項（手機語音輸入或瀏覽器聲音）之前。	src/ui/screens/provider.js:662	{0} = src.name; Note: 手機語音輸入 and 瀏覽器聲音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付費 as in 付費金鑰; "which may cost money" as 可能需要付費 (a may, not a fact); 清單, as the app's zh-Hant says a list (模型清單).
+1x5hwmk	ok	{0} suggests a model for each role.	{0} 為每個角色推薦了一個模型。	src/ui/screens/provider.js:663	{0} = src.name
+1iffu2j	ok	{0} switched on.	已開啟 {0}。	src/ui/screens/provider.js:670	{0} = n
+1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:670	
+1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 無法開啟：{1}	src/ui/screens/provider.js:671	{0} = f.name; {1} = messageOf(f.error)
+wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:677	{0} = which
 1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰寫中：{0} 正在讀取對話，可能需要一分鐘。	src/ui/screens/recap.js:33	{0} = names(m.name)
 1lrfe9k	ok	Write the recap	撰寫回顧	src/ui/screens/recap.js:35	
 h6huep	ok	Write it again	重新撰寫	src/ui/screens/recap.js:35	

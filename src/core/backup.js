@@ -198,7 +198,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       ? await withoutSecretsIn(store, te.choices.slice(0, 20).map((c) => ({ label: String(c?.label ?? '').slice(0, 200), config: settingsOf(rec, c?.config) })), { strict: true })
         .catch(() => undefined)
       : undefined;
-    const cleaned = new TargetError(te?.kind ?? 'other', message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, ...(choices ? { choices } : {}) });
+    const cleaned = new TargetError(te?.kind ?? (/** @type {any} */ (e)?.kind === 'redirect' ? 'setup' : 'other'), message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, ...(choices ? { choices } : {}) });
     // The screens' words and what it was go with it (annai's own errors, an archive's): message stays the English the log keeps.
     const { said } = /** @type {any} */ (e) ?? {};
     const shown = /** @type {any} */ (e)?.shown ?? (said ? backupWords(said) ?? undefined : undefined);

@@ -14,6 +14,7 @@ import { peekArchive, importArchive } from '../../src/core/archive.js';
 import { TargetError } from '../../src/core/storage-types.js';
 import { addTarget } from '../../src/core/backup-targets.js';
 import { createBackups, retryDelay, holdWords } from '../../src/core/backup.js';
+import { tracedFetch } from '../../src/core/agent/net.js';
 import { startGitHub } from '../fakes/github.js';
 import { TOKEN, memoryPlace, device, placeOn, everything, until } from './backup-kit.js';
 
@@ -573,4 +574,17 @@ test("a place's address and its token are saved in one write: one that fails kee
   phone.store.tx = tx;
   assert.equal((await phone.backups.get(id))?.config.where, 'here');
   assert.deepEqual(await phone.store.tx(['secrets'], 'readonly', (t) => t.getSecret(`backup:${id}`)), { token: TOKEN });
+});
+
+test('a place that answers a backup with a redirect needs the traveller: held with its words, which name the address to check', async () => {
+  const place = memoryPlace();
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  await phone.backups.backUp(id);
+  const moved = tracedFetch(phone.store, SYS, { tool: 'plugin:x' }, async () => new Response(null, { status: 308 }));
+  place.failNext(await moved('https://dav.example/annai/', { method: 'PUT', body: 'a backup' }).catch((e) => e));
+  await assert.rejects(phone.backups.backUp(id), (/** @type {any} */ e) => e.kind === 'setup' && /^dav\.example answered with a redirect/.test(e.message));
+  const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
+  assert.deepEqual([hold.needsYou, hold.said], [true, { code: 'redirect', where: 'dav.example' }]);
+  assert.equal(holdWords(hold), "dav.example answered with a redirect, which annai doesn't follow with your keys or data. Check its address. annai tries again later.");
 });

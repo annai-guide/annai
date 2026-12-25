@@ -1,5 +1,5 @@
 {
-  "build": "301b34cd6ebd",
+  "build": "e2b71584cb7e",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -52,7 +52,7 @@
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "77615c3b1a04",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
-    "/src/core/agent/net.js": "dee5f7e4ba00",
+    "/src/core/agent/net.js": "7492c114414c",
     "/src/core/agent/tools.js": "fa2cc838cfc2",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "963701eaab75",
@@ -60,9 +60,9 @@
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
-    "/src/core/answer.js": "595c153d483d",
+    "/src/core/answer.js": "0b3255d57707",
     "/src/core/archive.js": "3fe1c2ac2d56",
-    "/src/core/backup.js": "fcc67ffb9723",
+    "/src/core/backup.js": "83e71e34c038",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "1f31453a3d6c",
     "/src/core/bookings.js": "81652d2204b4",
@@ -144,7 +144,7 @@
     "/src/core/plan.js": "87a8167a0e01",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "ed8ac9743594",
-    "/src/core/push/relay-client.js": "a2f4fe58a177",
+    "/src/core/push/relay-client.js": "d42c42999646",
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
     "/src/core/realtime/input.js": "ea638e60cd6b",
@@ -197,7 +197,7 @@
     "/src/plugins/core-schemas/schemas.js": "370384d50b15",
     "/src/plugins/files/index.js": "fdf2b1f8589d",
     "/src/plugins/go/index.js": "39ee52f39fc1",
-    "/src/plugins/mcp/client.js": "8f2bab66c578",
+    "/src/plugins/mcp/client.js": "d99301cddcd9",
     "/src/plugins/mcp/index.js": "37f890a092ce",
     "/src/plugins/places/index.js": "12aa86db4faa",
     "/src/plugins/sensors/index.js": "816a2602dd98",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "c4cdfcd8dfe9",
-    "/l10n/zh-Hans.json": "c0b832b500f5",
-    "/l10n/zh-Hant.json": "187b5baf1246"
+    "/l10n/ja.json": "3854477cfa0e",
+    "/l10n/zh-Hans.json": "3dd02a632c3e",
+    "/l10n/zh-Hant.json": "d469d4228792"
   }
 }
