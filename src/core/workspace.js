@@ -160,13 +160,13 @@ export class Workspace {
 
   /**
    * Writes and deletes several files of a scope in one transaction: all of them or none (writeAcross).
-   * Content null deletes the file. Like write(), unchanged content is left alone. more: what else goes in with them (writeAcross's inTx, stores).
+   * Content null deletes the file. Like write(), unchanged content is left alone.
    * @param {string} scope
    * @param {{ path: string, content: string | Uint8Array | ArrayBuffer | object | null, type?: string }[]} changes
-   * @param {WriteOptions} opts @param {{ inTx?: (t: Tx) => Promise<unknown>, stores?: import('./types.js').StoreName[] }} [more]
+   * @param {WriteOptions} opts
    */
-  async writeMany(scope, changes, opts, more) {
-    await this.writeAcross(changes.map((c) => ({ scope, path: c.path, content: c.content, opts: c.type ? { ...opts, type: c.type } : opts })), more);
+  async writeMany(scope, changes, opts) {
+    await this.writeAcross(changes.map((c) => ({ scope, path: c.path, content: c.content, opts: c.type ? { ...opts, type: c.type } : opts })));
   }
 
   /**

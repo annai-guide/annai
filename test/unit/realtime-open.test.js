@@ -386,6 +386,28 @@ for (const [code, reason, kind] of /** @type {const} */ ([[1011, 'Internal error
   });
 }
 
+test("live(): a server's closing words that quote a header of the provider's are blanked in the Trace", async () => {
+  const registry = new Registry();
+  const store = createMemoryStore();
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  registry.add('echo', 'endpoint-type', ECHO);
+  const gate = 'made-up-gate-word-77';
+  const p = newProvider('provider-test', { user: { name: 'Gemini', baseUrl: 'https://live.test', headers: { 'X-Gate': gate }, abilities: { live: { kind: 'realtime', type: 'echo-live' } } } });
+  const m = newModel(p.id, 'live', { user: { providerId: 'live-1' } });
+  await saveProvider(ws, p, [m]);
+  await setKey(store, p.id, KEY);
+  FakeSocket.made = [];
+  const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: async () => { throw new Error('no request'); }, openSocket: socket });
+  const session = await llm.live(m.id, { instructions: 'You are Koe.', context: '', tools: [] }, { scope: SYS, wake: 'w-said' });
+  await tick();
+  FakeSocket.made[0].drop(1011, `refused ${gate}`);
+  await assert.rejects(session.ready);
+  await tick();
+  const said = (await events(store)).filter((e) => e.type === 'live.session' && e.data.why);
+  assert.deepEqual(said.map((e) => e.data.why), ['refused «key»']);
+});
+
 // The guard beside it: a 1008 before the session is ready, in the words a real session gets there, is a model gone (Gemini's "is not found for API version"), which rests its model.
 test('live(): a session closed with 1008 before it is ready rests the model', async () => {
   const registry = new Registry();

@@ -33,7 +33,7 @@ export async function keyNames(plugins, only) {
   const names = new Set();
   for (const id of ids) {
     const [kind, of, ...rest] = id.split(':');
-    const rec = kind === 'llm' ? providers[id.slice(4)] : null;
+    const rec = kind === 'llm' ? providers[of] : null; // its key's, or its extra headers'
     const name = rec ? providerOf(rec).name
       : kind === 'backup' ? places.find((/** @type {any} */ p) => p.id === id.slice(7))?.name
         : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name;
