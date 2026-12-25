@@ -81,6 +81,7 @@ async function imported(file, { from = null, tick = false, passphrase } = {}) {
   const words = screen.textContent;
   const settings = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && e.textContent === 'Replace my settings')?.all.find((/** @type {any} */ e) => e.tag === 'input')?.checked;
   await go.on.click();
+  assert.match(screen.textContent, /Imported\./);
   const [trip] = (await listTrips(store)).active;
   assert.ok(trip, screen.textContent);
   return { asked: Boolean(label), imported: trip.imported, words, settings };

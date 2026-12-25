@@ -255,6 +255,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         if (result.settings) await keepUiFrom(ctx.ws);
         const plugged = result.settings && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
+        const whose = async (/** @type {string[]} */ ids) => (ids.length ? keyNames(ctx.plugins, ids) : []);
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
         toldIfLeft(ctx, quit.signal, titles, from ? (await ctx.backups?.get(from.target).catch(() => null))?.name : null);
@@ -266,7 +267,8 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
           plugged,
           result.settings || result.plugins ? restartPanel(ctx) : null,
           result.plugins ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
-          result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await keyNames(ctx.plugins, result.keptSecrets)) }) : null,
+          result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
+          ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
           from ? h('p', { class: 'sub', text: t`annai's next backup to that place builds on this one.` }) : null));
       } catch (e) {
         if (quit.signal.aborted) return; // the user is gone: nothing was imported, and there is no one to tell
@@ -325,6 +327,15 @@ function pluginsBrought(ctx, got, imported) {
 function keptKeys(n, names) {
   return names.length ? plural(n, "Kept your own API key for {0}; the one in the file wasn't used.", "Kept your own API keys for {0}; the ones in the file weren't used.", list(names, 'plain'))
     : plural(n, "Kept your own API key; the one in the file wasn't used.", "Kept your own API keys; the ones in the file weren't used.");
+}
+
+/** Whose keys the user types again, by name: this device's that were for another address, and those that didn't come. @param {string[]} dropped @param {string[]} missing */
+export function keysToType(dropped, missing) {
+  return [
+    dropped.length ? plural(dropped.length, "Your key for {0} was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right.",
+      "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right.", list(dropped)) : null,
+    missing.length ? plural(missing.length, "Your key for {0} didn't come with this file. Type it again.", "Your keys for {0} didn't come with this file. Type them again.", list(missing)) : null,
+  ].filter((x) => x !== null);
 }
 
 /** Everything waiting in the share inbox. It stays there until it is added to a trip or opened. @returns {Promise<InboxFile[]>} */

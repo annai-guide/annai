@@ -14,6 +14,7 @@ import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
 import { AHEAD_DIR } from './voice/ahead.js';
+import { keyAddresses, keyOwner } from './key-addresses.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -30,7 +31,9 @@ import { AHEAD_DIR } from './voice/ahead.js';
  * @typedef {{ format: number, app: string, kind: 'trip'|'everything', created: number, include: Include,
  *   encrypted: boolean, scopes: ManifestScope[], files: ManifestFile[],
  *   blobs: { name: string, hash: string, type: string, size: number }[],
- *   extras: { name: string, hash: string }[], secrets?: string }} Manifest
+ *   extras: { name: string, hash: string }[], secrets?: string, keys?: string[] }} Manifest
+ *   secrets: the entry the API keys are in; keys: of everything, whose keys the device had, by their ids alone (none before 2026-12-25), so an import
+ *   can say which to type again
  * @typedef {{ manifest: Manifest, encrypted: boolean, zip: ZipReader, events: Map<string, EventRecord[]> }} OpenedArchive
  *   encrypted: the file was, and its passphrase opened it (peekArchive), never what its manifest says of itself;
  *   zip: the archive's entries, read on demand; events: each scope's history log, parsed and checked, by entry name
@@ -129,6 +132,7 @@ const MANIFEST_SCHEMA = {
     include: { type: 'object', properties: { history: { type: 'boolean' }, memory: { type: 'boolean' }, photos: { type: 'boolean' } } },
     encrypted: { type: 'boolean' },
     secrets: TEXT,
+    keys: { type: 'array', items: TEXT },
     scopes: {
       type: 'array',
       items: {
@@ -303,11 +307,12 @@ async function buildArchive(store, opts) {
     manifest.blobs.push({ name, hash, type: rec.type, size: rec.size });
   }
 
+  // This device's own sign-ins and tokens stay on it (spec §12.4, §11.6): their screens promise so.
+  if (opts.kind === 'everything') manifest.keys = (await store.tx(['secrets'], 'readonly', (t) => t.listSecretIds())).filter((id) => !isDeviceSecret(id));
   if (opts.secrets) {
     const secrets = await store.tx(['secrets'], 'readonly', async (t) => {
       const out = [];
-      // This device's own sign-ins and tokens stay on it (spec §12.4, §11.6): their screens promise so.
-      for (const id of await t.listSecretIds()) if (!isDeviceSecret(id)) out.push({ id, value: await t.getSecret(id) });
+      for (const id of manifest.keys ?? []) out.push({ id, value: await t.getSecret(id) });
       return out;
     });
     const name = 'system/secrets.json';
@@ -722,6 +727,10 @@ export async function importArchive(store, opened, choices = {}) {
     trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
     /** ids of API keys in the file that were not imported because this device already has a key with that id */
     keptSecrets: /** @type {string[]} */ ([]),
+    /** ids of this device's keys let go of, as what the import put in their owner's place sends them to an address they weren't given for */
+    droppedSecrets: /** @type {string[]} */ ([]),
+    /** ids of the keys the device the file was made on had, and this one hasn't now that its settings are in: the user types them again */
+    missingSecrets: /** @type {string[]} */ ([]),
   };
 
   // Content first, one entry at a time, each in its own transaction (spec §12.1: an archive needn't fit in memory). Nothing points
@@ -817,12 +826,13 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
  * @param {{ manifest: Manifest, mine: boolean, plan: { rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
- *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[] } }} job
+ *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
+ *     droppedSecrets: string[], missingSecrets: string[] } }} job
  *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
 async function commitImport(store, { manifest, mine, plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
-    Object.assign(result, { trips: [], archived: [], keptSecrets: [], secrets: 0 }); // a store that tries again starts over
+    Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
     for (const h of content.keys()) {
       if (!(await t.hasBlob(h))) throw goneMeanwhile();
@@ -835,6 +845,7 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       if (!(await vouched(t, h, /** @type {Content} */ (content.get(h)).uses, replacing))) throw changedMeanwhile();
     }
     const carried = new Set(content.keys());
+    const before = await keyAddresses(t);
     for (const p of plan) {
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
@@ -876,6 +887,14 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       else if (p.target === SYS_SETTINGS) result.settings = true;
       else if (p.target === SYS_PLUGINS) result.plugins = true;
     }
+    // A key stays with the address it was given for: one whose owner's record now names another goes, and the file's own, if it has one, takes its place.
+    const after = await keyAddresses(t);
+    for (const id of await t.listSecretIds()) {
+      const had = before.get(keyOwner(id));
+      if (isDeviceSecret(id) || [...(after.get(keyOwner(id)) ?? [])].every((at) => had?.has(at))) continue;
+      await t.deleteSecret(id);
+      if (!secrets.some((s) => s.id === id)) result.droppedSecrets.push(id);
+    }
     // Keys already on this device always win: an archive must never swap in someone else's key.
     for (const s of secrets) {
       if ((await t.getSecret(s.id)) !== undefined) {
@@ -884,6 +903,9 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       }
       await t.putSecret(s.id, s.value);
       result.secrets++;
+    }
+    for (const id of result.settings ? manifest.keys ?? [] : []) {
+      if (!isDeviceSecret(id) && !result.droppedSecrets.includes(id) && (await t.getSecret(id)) === undefined) result.missingSecrets.push(id);
     }
   });
 }
