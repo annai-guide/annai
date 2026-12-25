@@ -112,14 +112,14 @@ test('a subscription asked for just before Erase is let go as it comes, with not
 
 /**
  * A browser's side of Erase: its caches, annai's worker with a notification showing, its database and local storage, and annai's site.
- * @param {{ site?: () => Promise<Response>, erase?: () => Promise<unknown>, on?: boolean, forgetAll?: () => Promise<unknown> }} [o]
+ * @param {{ site?: () => Promise<Response>, erase?: () => Promise<unknown>, on?: boolean, forgetAll?: () => Promise<unknown>, list?: () => Promise<unknown> }} [o]
  */
-function phone({ site = async () => Response.json({ build: 'abc', files: {} }), erase = async () => {}, on = true, forgetAll = async () => ({ left: 0 }) } = {}) {
+function phone({ site = async () => Response.json({ build: 'abc', files: {} }), erase = async () => {}, on = true, forgetAll = async () => ({ left: 0 }), list } = {}) {
   const held = new Set(['annai-shell-0.1.0-aaa', 'annai-shell-0.1.0-bbb', 'annai-inbox', 'annai-push', 'a-plugin-of-theirs']);
   const did = { closed: 0, unregistered: 0, store: false, database: '', /** @type {string[]} */ asked: [] };
   const local = new Map([['annai.drive', '{}'], ['elsewhere', 'kept']]);
   const registration = {
-    getNotifications: async () => [{ tag: 'trip-a|w-1', close: () => { did.closed++; } }, { tag: 'annai-reminder', close: () => { did.closed++; } }],
+    getNotifications: list ?? (async () => [{ tag: 'trip-a|w-1', close: () => { did.closed++; } }, { tag: 'annai-reminder', close: () => { did.closed++; } }]),
     unregister: async () => { did.unregistered++; return true; },
   };
   const g = /** @type {any} */ (globalThis);
@@ -202,7 +202,7 @@ test("a push subscription that couldn't be ended is said, with how long reminder
   }
 });
 
-test('Erase waits 10 seconds at most for what never answers, all of it side by side', async () => {
+test('Erase waits 10 seconds at most for what never answers, all of it side by side, and closes what shows all the same', async () => {
   const never = () => new Promise(() => {});
   mock.timers.enable({ apis: ['setTimeout'] });
   const p = phone({ site: /** @type {any} */ (never), erase: never });
@@ -218,7 +218,24 @@ test('Erase waits 10 seconds at most for what never answers, all of it side by s
     mock.timers.tick(1);
     for (let i = 0; i < 5; i++) await turn();
     assert.deepEqual(left, { reminders: true, files: true });
-    assert.equal(p.did.database, 'annai');
+    assert.deepEqual([p.did.closed, p.did.database], [2, 'annai']);
+  } finally {
+    p.done();
+    mock.timers.reset();
+  }
+});
+
+test("notifications that can't be listed don't hold Erase", async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const p = phone({ list: () => new Promise(() => {}) });
+  try {
+    let done = false;
+    eraseAll(p.ctx).then(() => { done = true; });
+    const turn = () => new Promise((r) => setImmediate(r));
+    for (let i = 0; i < 5; i++) await turn();
+    mock.timers.tick(10_000);
+    for (let i = 0; i < 5; i++) await turn();
+    assert.deepEqual([done, p.did.database], [true, 'annai']);
   } finally {
     p.done();
     mock.timers.reset();

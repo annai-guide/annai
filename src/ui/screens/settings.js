@@ -204,18 +204,13 @@ export async function eraseAll(ctx) {
   ctx.agent?.stop?.();
   ctx.agent?.stopKokoro?.();
   const notified = await ctx.push?.status().then((/** @type {any} */ s) => s.on, () => true);
-  const silence = async () => {
-    try {
-      await ctx.push?.erase();
-    } finally {
-      await closeNotifications();
-    }
-  };
   const [silent, online] = await Promise.all([
-    inTime(silence()),
+    inTime(Promise.resolve(ctx.push?.erase())),
     inTime(fetch('/shell.json', { cache: 'no-store' }).then((r) => r.json())), // past the worker (sw.js); a page in its place is no JSON
     ctx.llm?.forgetAll?.({ timeoutMs: ERASE_WAIT_MS }).catch(() => {}),
   ]);
+  // The ones showing are closed once the subscription has ended, or has been given up on, so that none comes after.
+  await inTime(closeNotifications());
   ctx.store.close();
   await eraseDatabase();
   let files = false;
