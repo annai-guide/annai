@@ -32,14 +32,15 @@ export async function speechProblem(store, e, speaking = false) {
 
 /**
  * A test's one line (Voice.listenOnce), listened for only while its screen is on show: its microphone closes when the screen is left or annai goes out of
- * view, and what was being said goes nowhere (null). @param {import('../core/voice/voice.js').Voice} voice @param {{ seconds: number, onSpeech: () => void }} o
+ * view, and what was being said goes nowhere. null: nothing was heard in its seconds; undefined: it was cut so, and says nothing of a wait.
+ * @param {import('../core/voice/voice.js').Voice} voice @param {{ seconds: number, onSpeech: () => void }} o
  */
 export async function listenHere(voice, o) {
   const left = leaveSignal();
   const look = () => { if (!inView()) left.abort(); };
   document.addEventListener('visibilitychange', look);
   try {
-    return await voice.listenOnce({ ...o, signal: left.signal });
+    return (await voice.listenOnce({ ...o, signal: left.signal })) ?? (left.signal.aborted ? undefined : null);
   } finally {
     left.done();
     document.removeEventListener('visibilitychange', look);
@@ -74,7 +75,7 @@ export function speechTestPanel(ctx, model, kind, verified, title = t`Test`) {
         try {
           const seg = await listenHere(ctx.voice, { seconds: 12, onSpeech: () => { status.textContent = t`Hearing you…`; } });
           if (!seg) {
-            status.textContent = t`Nothing was heard in 12 seconds. Check that the microphone is on, then try again.`;
+            status.textContent = seg === null ? t`Nothing was heard in 12 seconds. Check that the microphone is on, then try again.` : '';
             return;
           }
           status.textContent = t`Writing it down…`;

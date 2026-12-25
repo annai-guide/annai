@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, micOpens, inTime } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
-import { listenHere } from '../../src/ui/speech-check.js';
+import { listenHere, speechTestPanel } from '../../src/ui/speech-check.js';
 
 for (const how of ['its screen is left', 'its screen is left before the microphone opens', 'annai goes out of view']) {
   test(`a test's microphone: ${how}, and it closes at once, with nothing heard`, async (t) => {
@@ -28,7 +28,34 @@ for (const how of ['its screen is left', 'its screen is left before the micropho
       }
     }
     await inTime(heard, 'at once, not after its 15 s');
-    assert.equal(await heard, null);
+    assert.equal(await heard, undefined, 'cut, not a wait that passed');
     assert.deepEqual([k.platform.mic.isOpen(), micOpens(k)], [false, early ? 0 : 1]);
   });
 }
+
+/** An element, as far as dom.js's h() makes one: what the panel holds and what its button does. */
+class El {
+  /** @type {any[]} */ children = [];
+  /** @type {Record<string, any>} */ on = {};
+  textContent = '';
+  setAttribute() {}
+  append(/** @type {any[]} */ ...c) { this.children.push(...c); }
+  addEventListener(/** @type {string} */ type, /** @type {any} */ fn) { this.on[type] = fn; }
+}
+
+test("a transcription model's Test cut as annai goes out of view claims no wait that never passed", async (t) => {
+  const k = await agentKit([[]], { voice: {} });
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible', createElement: () => new El(), createTextNode: (/** @type {string} */ x) => x });
+  const win = new EventTarget();
+  const g = /** @type {any} */ (globalThis);
+  Object.assign(g, { document: doc, Node: El, addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win) });
+  t.after(() => { for (const x of ['document', 'Node', 'addEventListener', 'removeEventListener']) delete g[x]; });
+  const panel = /** @type {any} */ (speechTestPanel({ voice: k.voice, ws: k.ws, store: k.store }, /** @type {any} */ ({ id: 'm-hear' }), 'in', undefined));
+  const [, acts, , status] = panel.children;
+  const run = acts.children[0].on.click();
+  await until(() => k.platform.mic.isOpen());
+  doc.visibilityState = 'hidden';
+  doc.dispatchEvent(new Event('visibilitychange'));
+  await inTime(run, 'at once, not after its 12 s');
+  assert.deepEqual([status.textContent, k.platform.mic.isOpen()], ['', false]);
+});

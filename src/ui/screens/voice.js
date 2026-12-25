@@ -114,7 +114,7 @@ export async function renderVoice(ctx) {
       try {
         const seg = await listenHere(voice, { seconds: 15, onSpeech: () => { micStatus.textContent = t`Hearing you…`; } });
         if (!seg) {
-          micStatus.textContent = t`Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.`;
+          micStatus.textContent = seg === null ? t`Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.` : '';
           return;
         }
         const lines = [t`Heard ${seconds(seg.ms, 'long')} of speech.`];
