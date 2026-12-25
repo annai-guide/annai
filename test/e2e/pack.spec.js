@@ -127,6 +127,36 @@ test('with Japanese listed, a guide only Japanese Wikivoyage has comes into the 
   for (const a of asked.filter((x) => x.host.endsWith('wikivoyage.org'))) expect(a.url).not.toMatch(/coord|33\.\d|131\.\d/); // names, never a position (§11.7)
 });
 
+test("with English alone, a stop in Italy brings Italian Wikipedia's articles too, after English's, and no Italian guide; the panel said before the tap what is sent", async ({ page }) => {
+  /** @type {{ host: string, url: string, agent: string }[]} */
+  const asked = [];
+  const json = (/** @type {any} */ v) => ({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(v) });
+  const near = (/** @type {string} */ title, /** @type {string} */ id) => ({ title, coordinates: [{ lat: 42.6351, lon: 11.6689 }], pageprops: { wikibase_item: id }, extract: `${title}.` });
+  const lists = /** @type {Record<string, any[]>} */ ({ 'en.wikipedia.org': [near('Pitigliano', 'Q214929')], 'it.wikipedia.org': [near('Pitigliano', 'Q214929'), near('Acquedotto mediceo', 'Q1')] });
+  await page.route(/^https:\/\/(overpass-api\.de|maps\.mail\.ru|[a-z-]+\.wikipedia\.org|[a-z-]+\.wikivoyage\.org|www\.wikidata\.org)\//, (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    asked.push({ host: url.hostname, url: req.url(), agent: req.headers()['api-user-agent'] ?? '' });
+    if (url.pathname.endsWith('/api/interpreter')) return route.fulfill(json({ elements: [] }));
+    if (url.hostname === 'www.wikidata.org') return route.fulfill(json({ entities: { Q214929: { id: 'Q214929', sitelinks: { enwiki: { title: 'Pitigliano' }, itwiki: { title: 'Pitigliano' } } }, Q1: { id: 'Q1', sitelinks: { itwiki: { title: 'Acquedotto mediceo' } } } }, success: 1 }));
+    if (url.hostname.endsWith('.wikipedia.org')) return route.fulfill(json({ query: { pages: lists[url.hostname] ?? [] } }));
+    return route.fulfill(json({ query: { pages: (url.searchParams.get('titles') ?? '').split('|').map((title) => ({ title, missing: true })) } }));
+  });
+  await openApp(page);
+  const trip = await startTrip(page, 'Tuscany');
+  await writeRecords(page, trip, { write: { '/plan/town.json': { id: 'town', title: 'Pitigliano', fixed: false, start: { at: '2026-11-27T09:00:00Z', tz: 'Europe/Rome' }, place: { name: 'Pitigliano', lat: 42.635, lng: 11.669 } } } });
+  await page.reload();
+  const panel = page.getByRole('region', { name: 'Offline pack' });
+  await expect(panel).toContainText('where Wikipedia is read in more than English, it also sends Wikidata item ids to Wikidata');
+  await panel.getByRole('button', { name: /^Download \(about / }).click();
+  await expect(panel).toContainText(/Downloaded just now · .+2 Wikipedia summaries/, { timeout: 30_000 });
+  const hosts = asked.map((a) => a.host).filter((h, i, all) => h !== all[i - 1]);
+  expect(hosts).toEqual(['en.wikipedia.org', 'en.wikivoyage.org', 'it.wikipedia.org', 'www.wikidata.org', 'overpass-api.de']);
+  for (const a of asked.filter((x) => x.host !== 'overpass-api.de' && !x.host.endsWith('wikivoyage.org'))) expect(a.agent).toMatch(/^annai\//);
+  for (const a of asked.filter((x) => x.host === 'www.wikidata.org')) expect(a.url).not.toMatch(/coord|42\.\d|11\.\d/); // item ids, never a position (§11.7)
+});
+
 test('a trip with no places in its plan says how the pack works, and offers no download', async ({ page }) => {
   await openApp(page);
   await startTrip(page, 'Somewhere');
