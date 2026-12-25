@@ -11,6 +11,7 @@ class PageNode {
     this.parentNode = null;
   }
   get isConnected() { return true; }
+  get parentElement() { return this.parentNode; }
   /** @param {...any} cs */
   append(...cs) {
     for (const c of cs) {
@@ -73,7 +74,6 @@ export class PageElement extends PageNode {
   /** @returns {PageElement[]} */
   get children() { return this.childNodes.filter((c) => c instanceof PageElement); }
   get childElementCount() { return this.children.length; }
-  get parentElement() { return this.parentNode; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get firstElementChild() { return this.children[0] ?? null; }
   /** @param {string} k @param {unknown} v */
@@ -90,17 +90,26 @@ export class PageElement extends PageNode {
   remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter((/** @type {any} */ x) => x !== this); }
   getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 }; }
   focus() {}
-  closest() { return null; }
+  /** @param {string} selector as querySelectorAll's @returns {PageElement | null} this element or the nearest around it that matches */
+  closest(selector) {
+    for (let x = /** @type {any} */ (this); x instanceof PageElement; x = x.parentNode) if (x.matches(selector)) return x;
+    return null;
+  }
+  /** @param {string} selector */
+  matches(selector) {
+    return selector.split(',').map((s) => s.trim()).some((s) => (s.startsWith('.') ? this.classList.contains(s.slice(1)) : this.tagName === s.toUpperCase()));
+  }
   /** @param {string} selector @returns {PageElement[]} */
   querySelectorAll(selector) {
-    const wanted = selector.split(',').map((s) => s.trim());
-    const is = (/** @type {PageElement} */ el) => wanted.some((s) => (s.startsWith('.') ? el.classList.contains(s.slice(1)) : el.tagName === s.toUpperCase()));
-    return this.children.flatMap((c) => [...(is(c) ? [c] : []), ...c.querySelectorAll(selector)]);
+    return this.children.flatMap((c) => [...(c.matches(selector) ? [c] : []), ...c.querySelectorAll(selector)]);
   }
   /** @param {string} selector */
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
   async tap() { for (const fn of this.listeners.click ?? []) await fn({ currentTarget: this, target: this, preventDefault() {}, stopPropagation() {} }); }
 }
+
+/** A node's pieces of text, in reading order. @param {PageNode} node @returns {PageNode[]} */
+const textsOf = (node) => node.childNodes.flatMap((c) => (c instanceof PageText ? [c] : textsOf(c)));
 
 /** Puts the stand-in page in node's globals, once per test file (each runs in a process of its own). @param {string} [hash] */
 export function standInPage(hash = '#/trips') {
@@ -113,7 +122,7 @@ export function standInPage(hash = '#/trips') {
     document: {
       ...quiet, visibilityState: 'visible', body: new PageElement('body'), documentElement: new PageElement('html'), activeElement: null,
       createElement: (/** @type {string} */ tag) => new PageElement(tag), createElementNS: (/** @type {string} */ _ns, /** @type {string} */ tag) => new PageElement(tag),
-      createTextNode: (/** @type {string} */ s) => new PageText(s), createTreeWalker: () => ({ nextNode: () => null }), querySelector: () => null, querySelectorAll: () => [],
+      createTextNode: (/** @type {string} */ s) => new PageText(s), createTreeWalker: (/** @type {PageNode} */ root) => { const texts = textsOf(root); return { nextNode: () => texts.shift() ?? null }; }, querySelector: () => null, querySelectorAll: () => [],
     },
     ...quiet, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, ...quiet }),
     scrollTo() {}, scrollBy() {}, scrollY: 0, innerHeight: 800,

@@ -97,6 +97,12 @@ const textOf = (root, skip) => {
   return out.join(' ');
 };
 
+/**
+ * A node's words but where its links lead (webLink's `.leads`): each link says that in its own name, and read out in a sentence a host passes for English.
+ * @param {any} node
+ */
+const unled = (node) => [...(node?.querySelectorAll('.leads') ?? [])].reduce((words, x) => words.replace(` ${x.textContent}`, ''), node?.textContent ?? '');
+
 /** A line's words as plain text, its blocks apart. @param {HTMLElement} node */
 const plain = (node) => (node.innerText ?? node.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -666,12 +672,12 @@ export async function renderTalk(ctx, route) {
           const pick = Array.isArray(choices) ? choices.slice(0, 6).map(String) : [];
           let words = plain(node);
           // A reminder reads as it says itself, not its words run into its label: its links by their names, as they are drawn.
-          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : p.textContent)).join('');
-          else if (e.type === 'out.speak') words = node.querySelector('p')?.textContent ?? '';
+          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : unled(p))).join('');
+          else if (e.type === 'out.speak') words = unled(node.querySelector('p'));
           else if (e.type === 'out.ask') words = String(e.data?.question ?? '');
           else if (e.type === 'out.show') {
             // The card's own words, its blocks apart, without the label and the buttons that answer it (they are read as its choices).
-            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .card .acts button' : '.who, .line-label');
+            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .leads, .card .acts button' : '.who, .line-label, .leads');
           }
           // Her words carry their language; annai's labels, errors and notes around and beside them do not.
           const grounded = e.type === 'grounded' ? { from: sourceOf(e.data), title: node.querySelector('strong')?.textContent ?? '', text: node.querySelector('p')?.textContent ?? '' } : null;

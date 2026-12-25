@@ -42,3 +42,25 @@ test("a search's sources are links to web addresses only", async () => {
   const { list } = await drawn([{ type: 'grounded', data: { source: 'Google Search', text: 'Open till 10.', links: [{ url: 'https://nepenthe.example/hours', title: 'nepenthe.example' }, { url: 'tel:+15550100', title: 'nepenthe.example' }, { url: 'javascript:alert(1)' }, null, { title: 'x' }] } }]);
   assert.deepEqual(list.querySelectorAll('a').map((/** @type {any} */ a) => [a.textContent, a.getAttribute('href')]), [['nepenthe.example', 'https://nepenthe.example/hours']]);
 });
+
+test('a line read out says its links by their names, without where they lead', async () => {
+  const k = await liveKit();
+  /** @type {((e: any) => void) | undefined} */
+  let hear;
+  const agent = { trip: k.trip, target: k.trip, scope: k.trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') hear = fn; return () => {}; }, answer() {}, send() {} };
+  const screen = await renderTalk({ ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {} });
+  k.live.dispose();
+  const announce = screen.querySelector('.visually-hidden');
+  const link = '[今夜の店](https://reservations.harbor-table.example/r/1)';
+  for (const [type, data, want] of /** @type {[string, any, RegExp][]} */ ([
+    ['out.show', { id: 'c1', card: { title: 'Dinner', text: `${link} です。` } }, /Dinner 今夜の店 です。$/],
+    ['reminder', { watch: 'w1', text: `${link} へ。` }, /今夜の店 へ。$/],
+    ['out.speak', { text: 'Menu: https://\u65e5\u672c.example/' }, /Menu: https:\/\/\u65e5\u672c\.example\/$/],
+  ])) {
+    hear?.(await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(k.trip, { ts: Date.now(), actor: 'shiori', type, data })));
+    for (let i = 0; i < 50 && !want.test(announce.textContent); i++) await new Promise((r) => setImmediate(r));
+    assert.match(announce.textContent, want, type);
+    // The link on the screen still says where it leads.
+    assert.match(screen.querySelector('.convo').textContent, /\(reservations\.harbor-table\.example\)/);
+  }
+});
