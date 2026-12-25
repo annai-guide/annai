@@ -997,9 +997,9 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
           result.archived.push(old.id);
           // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
           // copies replaced, one moves and the other stays with its copy: none is forgotten.
-          const link = await t.getSecret(linkSecret(id));
-          if (link && !(await t.getSecret(linkSecret(p.target)))) {
-            await t.putSecret(linkSecret(p.target), link);
+          const made = await t.getSecret(linkSecret(id));
+          if (made && !(await t.getSecret(linkSecret(p.target)))) {
+            await t.putSecret(linkSecret(p.target), made);
             await t.deleteSecret(linkSecret(id));
           }
         }
