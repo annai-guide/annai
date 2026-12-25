@@ -2582,3 +2582,23 @@ for (const late of [false, true]) test(`Koe's note lands after Kokoro's request 
   await idleAtOnce(k, 1e6); // her second turn gathers after their last line first (GATHER)
   assert.deepEqual([gap, await p.told()], [true, ['Check-in is at 3.', 'Parking is free.']]);
 });
+
+test("she answered both lines at once and says nothing at Koe's late note: a later check of hers that fails isn't told as one they asked for", async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  p = await byHand(t, [tells('Check-in is at 3, and parking is free.'), sleep, { error: 'unreachable' }], {
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) await p.note('Is there parking?'); },
+  });
+  const says = (/** @type {string} */ id, /** @type {string} */ text) => p.k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id, wake: 'l1', live: true, voice: true }, texts: [['text', text]] });
+  await p.heard('h-1', 'and is there parking');
+  await p.typed('When is check-in?');
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), out], [['Check-in is at 3, and parking is free.'], 2], 'the note took a turn, which had nothing to add');
+  await says('s-1', 'Check-in is at 3, and parking is free.');
+  await p.heard('h-2', 'thanks');
+  await says('s-2', "You're welcome.");
+  await idleAtOnce(p.k, 1e6);
+  const notes = await p.k.events(['note']);
+  assert.deepEqual([out > 2, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length], [true, 0]);
+});

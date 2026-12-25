@@ -1837,6 +1837,7 @@ export class Halves {
       this.#nothingToAdd(stopped ? /* en */ 'Kokoro was stopped.' : undefined, stopped ? 'stopped' : undefined, t.wakeId);
     }
     if (told) this.#lineTold();
+    else if (t.ok && !this.#newWords) this.#asked = false; // she read the question and let it be
   }
 
   /** Kokoro has told Koe, or the user, what their last words asked: Koe's question about them takes no turn, and ends no question of hers. */
