@@ -472,6 +472,21 @@ test("a refusal that names no event still frees a response.create OpenAI hadn't 
   driver.close();
 });
 
+test('two calls answered while their response is still made get one response between them, asked for after both outputs', async () => {
+  const { driver, sent, say } = await bare();
+  driver.text('What reminders do I have, and what is open?');
+  say({ type: 'response.created', response: { id: 'r1' } });
+  driver.answer('call_1', 'watch_list', 'none');
+  driver.answer('call_2', 'read', 'open');
+  assert.equal(sent.length, 3, 'held while OpenAI makes the response');
+  for (const id of ['r1', 'r2']) {
+    if (id === 'r2') say({ type: 'response.created', response: { id } });
+    say({ type: 'response.done', response: { id, status: 'completed', output: [] } });
+  }
+  assert.deepEqual(sent.slice(3).map((m) => m.item?.call_id ?? m.type), ['call_1', 'call_2', 'response.create']);
+  driver.close();
+});
+
 test("a cancel that crosses an answer's natural end is no error: nothing noted, and the turn ends once, as cut (the reviewer's probe)", async () => {
   const { driver, sent, events, notes, say } = await bare();
   driver.text('Tell me a story');

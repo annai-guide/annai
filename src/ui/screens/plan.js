@@ -7,7 +7,7 @@ import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
 import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { tripZoneOf } from '../../core/trip-files.js';
-import { tripMirror } from '../../core/scopes.js';
+import { tripMirror, fileEnd } from '../../core/scopes.js';
 import { platform } from '../platform.js';
 import { saveFile } from '../save.js';
 import { todayOf, todayTop, drivingTrip, nowOf } from '../today.js';
@@ -58,7 +58,8 @@ export async function renderPlan(ctx, route) {
   const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
   const readPieces = async () => {
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
-    pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] })));
+    // Heard here: what a file's maker heard is theirs (fileEnd).
+    pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'], after: await fileEnd(t, id) })));
     pieces.passed = ctx.live?.passed?.(id);
     pieces.now = nowOf(ctx.live);
   };

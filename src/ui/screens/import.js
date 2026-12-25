@@ -344,7 +344,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         const still = ownBackup ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
-          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
+          still ? h('p', { class: 'sub', text: plural(still, "This trip won't remind you of anything until you talk to Shiori in it.", "These trips won't remind you of anything until you talk to Shiori in each.") }) : null,
           // The box was there and left unticked: what was left out, and the way back.
           own && !ownBackup && result.trips.length ? h('p', { class: 'sub', text: plural(result.trips.length,
             "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again and tick My own backup.",
