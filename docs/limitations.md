@@ -2353,6 +2353,28 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller meets it and minds, or a release rewords many messages at once.
 - **Approved:** 2026-12-14, chief's decision C742 (Q-EK option (a)), not the user's words. Undo: "make a language pick wait for the newer release".
 
+### A conversation a traveller's own server began can be refused by another provider
+- **Kind:** known limitation.
+- **What the traveller sees:** when Claude takes over a conversation their own server began, chosen or as the fallback, it refuses every request until a summary or Start fresh drops the calls whose id was used twice. OpenAI's Chat Completions is reported to refuse ids of more than 40 characters (vLLM's have 46), and Gemini may read an earlier result under a later call's name. From users' reports and by reading, not run.
+- **Who:** Kimi on SGLang or vLLM after a summary; a server that gives every call one id; conversations begun before Chat Completions 0.12.1 on a server that gives no ids.
+- **Why:** annai sends a call's id back as the server gave it; new ones would need a map in every protocol and in the stored conversations.
+- **Revisit when:** a traveller reports it.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+
+### With vLLM 0.12 to 0.16 and gpt-oss on OpenAI Responses, she stays at "Speaking"
+- **Kind:** known limitation.
+- **What the traveller sees:** voice on, that server added through Custom provider: she says her line and goes on only after a tap.
+- **Why:** that vLLM gives one call two ids. Matching a call by its place in the reply was built and taken out: llama.cpp gives no place in its builds of 2026-01-21 to 2026-10-20, and lost results with it. A newer vLLM cures it.
+- **Revisit when:** a traveller reports it.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+
+### Three replies in a row that each end inside a call stop her turn, though other calls in them worked
+- **Kind:** known limitation.
+- **What the traveller sees:** a model that hits its limit for one reply three times running, while it writes many files say, stops at the third with a card: "Shiori stopped: she got stuck. Ask her to go on, or ask again in other words." What she wrote is kept.
+- **Why:** without the stop, a server that cut every reply was asked again without end, on the traveller's key. Not counting a reply that also wrote something would leave a model that writes one thing and breaks another every time without an end.
+- **Revisit when:** a traveller meets the card on a turn that was getting on.
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+
 ### With a server that sends nothing until its answer is ready, a request with a photo, a PDF or a recording says Sending… for the model's whole wait
 - **Kind:** known limitation.
 - **What the traveller sees:** the dock's sign says "Sending…", beside its Stop, from the moment a request that carries a photo's, a PDF's or a recording's bytes starts going up until its answer's headers come, then "Thinking…" (U113's build). A server that sends its headers only with its first words (a router that never streams; maybe some local servers and proxies, not verified) then shows Sending… while the model thinks, on any link, and never Thinking; before U113's build it said Thinking. Claude on Anthropic's API streams. One model in the user's own list went through such a server: the trace (counts only) has 13 model requests through the maiGo router's Gemini between 2026-11-21 and 11-23, all failed (unreachable, cancelled, timed out), and the project's notes say that router doesn't stream (not measured again here); the user accepted it (U153, below). A transcription is such a send in the user's own setup: its server answers (its headers) only once the words are ready (sending2-next's final review, by reading, not measured), so with voice on every spoken line shows "Sending…" in the sign for the upload and the transcribing together (about a second on a good link, at most the transcription's 15 s plus the send's time), then "Thinking…" while Shiori answers. The card for such a send already says the connection may be too slow to send photos or files, so the dock and the card agree.
