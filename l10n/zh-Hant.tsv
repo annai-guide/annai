@@ -873,10 +873,10 @@ wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts.
 masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝了相同 ID 的技能，請先移除。	src/core/plugins.js:221	
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:272	{0} = name
 7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:274	{0} = name
-1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有存在這支手機上。請重新從該網址安裝。	src/core/plugins.js:376	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:475	Note: Remove → 移除, as annai's Remove buttons say.
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:644	Note: Remove → 移除, as annai's Remove buttons say.
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:867	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有存在這支手機上。請重新從該網址安裝。	src/core/plugins.js:378	
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:477	Note: Remove → 移除, as annai's Remove buttons say.
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:646	Note: Remove → 移除, as annai's Remove buttons say.
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:869	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:76	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:77	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.

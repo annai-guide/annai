@@ -353,7 +353,8 @@ export class PluginHost {
   }
 
   /**
-   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost). One an older annai kept raw in
+   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost): the one kept in its secret only where
+   * it is the one the screens show, its keys aside, as a restored file's secrets can hold another. One an older annai kept raw in
    * installed.json moves into its secret now, and the old versions of installed.json, which held it, are forgotten.
    * @param {string} id @returns {Promise<string | null>}
    */
@@ -362,11 +363,12 @@ export class PluginHost {
     if (s?.source !== 'url' || typeof s.url !== 'string') return null;
     const shownUrl = s.url;
     const kept = await this.ws.store.tx(['secrets'], 'readwrite', async (/** @type {any} */ t) => {
+      const isShown = (/** @type {any} */ x) => typeof x?.address === 'string' && addressOf(x.address).shown === shownUrl;
       const now = await t.getSecret(ADDRESS(id));
-      if (typeof now?.address === 'string') return now.address;
+      if (isShown(now)) return now.address;
       // Kept among the plugin's own by an older annai (or a backup from then): moved when it is surely annai's.
       /* en */ const old = await t.getSecret(`plugin:${id}:address`);
-      if (!shownUrl.includes(KEY_BLANK) || typeof old?.address !== 'string' || !Array.isArray(old.keys) || !old.keys.every((k) => typeof k === 'string')) return null;
+      if (!shownUrl.includes(KEY_BLANK) || !isShown(old) || !Array.isArray(old.keys) || !old.keys.every((k) => typeof k === 'string')) return null;
       await t.putSecret(ADDRESS(id), { address: old.address, keys: old.keys });
       /* en */ await t.deleteSecret(`plugin:${id}:address`);
       return old.address;

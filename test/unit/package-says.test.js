@@ -52,6 +52,21 @@ test('Install fresh over a provider plugin takes the providers made from it, wit
   assert.deepEqual([providerOf((await kept.llm.config()).providers[kept.made[0]]).baseUrl, await getKey(kept.store, kept.made[0])], ['https://api.else.example/v1', 'made-up-key-one']);
 });
 
+test("a package's updates are looked for at the address its screens show: a kept address that is another is not used, whichever secret holds it, and one whose key isn't kept says so", async () => {
+  const keyed = 'https://tides.example/s/made1up2key3made4up5/annai-plugin.json';
+  for (const [url, shown] of [['https://tides.example/notes/annai-plugin.json', 'https://tides.example/notes/annai-plugin.json'], [keyed, 'https://tides.example/s/«key»/annai-plugin.json']]) {
+    const k = await hostKit();
+    await k.host.install(files(notes('1.0.0')), { source: 'url', url });
+    assert.deepEqual([(await k.host.installed())['tide-notes'].url, await k.host.address('tide-notes')], [shown, url]);
+    const other = { address: 'https://else.example/s/other1made2up3key4x/annai-plugin.json', keys: ['other1made2up3key4x'] };
+    for (const at of ['package:tide-notes:address', 'plugin:tide-notes:address']) {
+      await k.store.tx(['secrets'], 'readwrite', async (t) => { await t.deleteSecret('package:tide-notes:address'); await t.putSecret(at, other); });
+      if (url === shown) assert.equal(await k.host.address('tide-notes'), url, at);
+      else await assert.rejects(k.host.address('tide-notes'), (/** @type {any} */ e) => /The key in its address isn't kept on this phone\. Install it again from its address\./.test(e.shown), at);
+    }
+  }
+});
+
 /** A site at tides.example/notes/ holding files by name; set changes them. @param {Record<string, string>} now */
 function notesSite(now) {
   return { set: (/** @type {Record<string, string>} */ next) => { now = next; }, fetch: async (/** @type {string} */ u) => {
