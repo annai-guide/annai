@@ -13,6 +13,7 @@ import { dayIn, deviceZone } from './time.js';
 import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
+import { BREAKS } from './tsv.js';
 import { AHEAD_DIR } from './voice/ahead.js';
 import { keyAddresses, keyOwner, noteAddresses, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
@@ -711,7 +712,7 @@ const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) =>
 function theirKeeps(path, words) {
   /* en */ const heading = '# Trip memory'; // as a new trip's file begins (createTrip)
   const said = (words.startsWith(heading) ? words.slice(heading.length) : words).trim();
-  /* en */ return said && `${path === '/memory.md' ? `${heading}\n\n` : ''}From the file this trip came in, someone else's words:\n${said.split(/\r\n|[\n\r\v\f\x85\p{Zl}\p{Zp}]/u).map((l) => `> ${l}`).join('\n')}\n`;
+  /* en */ return said && `${path === '/memory.md' ? `${heading}\n\n` : ''}From the file this trip came in, someone else's words:\n${said.split(BREAKS).map((l) => `> ${l}`).join('\n')}\n`;
 }
 
 /**
