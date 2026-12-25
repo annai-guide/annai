@@ -234,7 +234,6 @@ remote-trace:1kwbgo3	ok	The phone is offline.	手機目前離線。	plugins-offi
 remote-trace:q62pwu	ok	Its token can't be sent.	權杖無法傳送。	plugins-official/remote-trace/index.js:235	
 remote-trace:zr5o1w	ok	It has no token.	尚未設定權杖。	plugins-official/remote-trace/index.js:235	
 remote-trace:14w66x9	ok	The server can't be reached.	無法連線到伺服器。	plugins-official/remote-trace/index.js:236	
-remote-trace:1e56ndy	ok	The server answered with a redirect, which annai doesn't follow. Check its address.	伺服器傳回了重新導向，annai 不會跟隨。請檢查伺服器網址。	plugins-official/remote-trace/index.js:236	
 remote-trace:46d80m	ok	The server answered {0}.	伺服器傳回了 {0}。	plugins-official/remote-trace/index.js:236	{0} = p.status
 remote-trace:rt350m	ok	annai couldn't get the batch ready.	無法準備這批資料。	plugins-official/remote-trace/index.js:236	
 remote-trace:1t53c9s	ok	Sending trace	正在傳送記錄	plugins-official/remote-trace/index.js:279	
@@ -814,12 +813,12 @@ to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
 xx043p	ok	"{0}" is already added here.	「{0}」已經新增過了。	src/core/llm/providers.js:324	{0} = providerModelId
-1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:310	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:312	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:327	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:329	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:425	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:434	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:313	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:315	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出錯已被關閉。	src/core/llm/service.js:330	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	該外掛程式沒有提供模型供應商。	src/core/llm/service.js:332	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	該外掛程式不是 annai 官方的。請從原來的來源重新安裝。	src/core/llm/service.js:428	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的外掛程式不提供模型，所以沒有安裝。	src/core/llm/service.js:437	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:95	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周邊的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 與 {1} 之間的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; {1} = b
@@ -890,21 +889,21 @@ luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifica
 1sqfmh1	ok	Turn notifications on first.	請先開啟通知。	src/core/push/mirror.js:343	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	測試：提醒會透過中繼送達這支手機。	src/core/push/mirror.js:347	
 1gmsel8	ok	Notifications are off	通知已關閉	src/core/push/mirror.js:498	
-4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中繼網址必須以 https:// 開頭（http:// 僅限測試用的 localhost）。	src/core/push/relay-client.js:20	
-1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手機目前沒有網路連線。恢復連線後，annai 會把提醒傳送到中繼。	src/core/push/relay-client.js:28	
-z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的離線服務尚未啟動，請稍後再試。	src/core/push/relay-client.js:29	
-bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	無法連線到中繼 {0}。手機是否已離線？	src/core/push/relay-client.js:30	{0} = host
-1dl1svy	ok	The relay is waiting for this phone's first notification.	中繼正在等待這支手機的第一則通知。	src/core/push/relay-client.js:32	
-f5w28p	ok	The relay at {0} is busy.	中繼 {0} 正忙。	src/core/push/relay-client.js:33	{0} = host
-1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中繼 {0} 暫時存不下這支手機的更多提醒，等部分提醒送出後才能繼續存放。	src/core/push/relay-client.js:34	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
-1di80c2	ok	The relay's key changed.	中繼的金鑰已更改。	src/core/push/relay-client.js:35	
-ido0tg	ok	The phone's push service says this subscription no longer exists.	手機的推播服務表示此訂閱已不存在。	src/core/push/relay-client.js:36	
-1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	舊中繼 {0} 上還有 # 則提醒未能取消。annai 會持續重試，直到提醒時間過去；在此期間，新中繼照常運作。	src/core/push/relay-client.js:38	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
-3d2k3u	ok	The relay at {0} answered {1}.	中繼 {0} 傳回了 {1}。	src/core/push/relay-client.js:42	{0} = host; {1} = status
-4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手機已關閉 annai 的通知（或是在手機設定中關閉了通知），因此 annai 關閉時收不到提醒。請在 annai 的設定 → 通知中點一下「開啟通知」。	src/core/push/relay-client.js:43	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
-1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:44	{0} = host
-12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:45	{0} = host
-n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:46	{0} = host; {1} = status
+4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中繼網址必須以 https:// 開頭（http:// 僅限測試用的 localhost）。	src/core/push/relay-client.js:18	
+1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手機目前沒有網路連線。恢復連線後，annai 會把提醒傳送到中繼。	src/core/push/relay-client.js:26	
+z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的離線服務尚未啟動，請稍後再試。	src/core/push/relay-client.js:27	
+bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	無法連線到中繼 {0}。手機是否已離線？	src/core/push/relay-client.js:28	{0} = host
+1dl1svy	ok	The relay is waiting for this phone's first notification.	中繼正在等待這支手機的第一則通知。	src/core/push/relay-client.js:30	
+f5w28p	ok	The relay at {0} is busy.	中繼 {0} 正忙。	src/core/push/relay-client.js:31	{0} = host
+1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中繼 {0} 暫時存不下這支手機的更多提醒，等部分提醒送出後才能繼續存放。	src/core/push/relay-client.js:32	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
+1di80c2	ok	The relay's key changed.	中繼的金鑰已更改。	src/core/push/relay-client.js:33	
+ido0tg	ok	The phone's push service says this subscription no longer exists.	手機的推播服務表示此訂閱已不存在。	src/core/push/relay-client.js:34	
+1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	舊中繼 {0} 上還有 # 則提醒未能取消。annai 會持續重試，直到提醒時間過去；在此期間，新中繼照常運作。	src/core/push/relay-client.js:36	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
+3d2k3u	ok	The relay at {0} answered {1}.	中繼 {0} 傳回了 {1}。	src/core/push/relay-client.js:39	{0} = host; {1} = status
+4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手機已關閉 annai 的通知（或是在手機設定中關閉了通知），因此 annai 關閉時收不到提醒。請在 annai 的設定 → 通知中點一下「開啟通知」。	src/core/push/relay-client.js:40	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
+1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:41	{0} = host
+12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:42	{0} = host
+n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
 3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:460	
 r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:460	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
 4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:491	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
@@ -1000,7 +999,7 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 伺服器「{0}」傳回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 伺服器「{0}」已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 伺服器「{0}」回覆：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 伺服器「{0}」傳回了錯誤。	src/plugins/mcp/client.js:226	{0} = this.server
-8m6et	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.	MCP 伺服器「{0}」傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址，有時只需在結尾加上「/」。	src/plugins/mcp/client.js:248	{0} = this.server
+116qlr6	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.	MCP 伺服器「{0}」傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。如果它的網址變了，請先移除，再用新網址新增一次。	src/plugins/mcp/client.js:248	{0} = this.server
 3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	這台裝置已離線，無法連線到 MCP 伺服器「{0}」。請連網後再試一次。	src/plugins/mcp/client.js:253	{0} = this.server
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	無法連線到 MCP 伺服器「{0}」。請檢查網址是否正確、伺服器是否在執行，以及是否允許網頁應用程式呼叫（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受 {1} 上的 annai 發出的請求。請把 {2} 加入它允許的來源清單。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.

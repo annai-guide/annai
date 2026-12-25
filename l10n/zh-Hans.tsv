@@ -234,7 +234,6 @@ remote-trace:1kwbgo3	ok	The phone is offline.	手机未联网。	plugins-officia
 remote-trace:q62pwu	ok	Its token can't be sent.	令牌无法发送。	plugins-official/remote-trace/index.js:235	
 remote-trace:zr5o1w	ok	It has no token.	尚未设置令牌。	plugins-official/remote-trace/index.js:235	
 remote-trace:14w66x9	ok	The server can't be reached.	无法连接服务器。	plugins-official/remote-trace/index.js:236	
-remote-trace:1e56ndy	ok	The server answered with a redirect, which annai doesn't follow. Check its address.	服务器返回了重定向，annai 不会跟随。请检查服务器地址。	plugins-official/remote-trace/index.js:236	
 remote-trace:46d80m	ok	The server answered {0}.	服务器返回了 {0}。	plugins-official/remote-trace/index.js:236	{0} = p.status
 remote-trace:rt350m	ok	annai couldn't get the batch ready.	无法准备这批数据。	plugins-official/remote-trace/index.js:236	
 remote-trace:1t53c9s	ok	Sending trace	正在发送记录	plugins-official/remote-trace/index.js:279	
@@ -814,12 +813,12 @@ to8c4l	ok	That isn't a web address: give it with https:// in front.	这不是有
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。浏览器会拦截 https 页面发出的普通 http 请求，而 annai 访问局域网内的服务器时只使用 https，所以另一台电脑上的服务器需要 https 地址。可以用 Tailscale Serve 实现：{0}。服务器还必须允许来自 annai.guide 的 CORS 请求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
 xx043p	ok	"{0}" is already added here.	“{0}”已经添加过了。	src/core/llm/providers.js:324	{0} = providerModelId
-1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:310	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:312	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:327	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:329	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:425	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:434	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:313	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:315	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:330	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:332	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:428	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:437	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:95	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周边的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 与 {1} 之间的 OpenStreetMap	src/core/pack/download.js:97	{0} = a; {1} = b
@@ -890,21 +889,21 @@ luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifica
 1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:343	
 1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:347	
 1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:498	
-4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:20	
-1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:28	
-z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:29	
-bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	无法连接中继 {0}。手机是否已离线？	src/core/push/relay-client.js:30	{0} = host
-1dl1svy	ok	The relay is waiting for this phone's first notification.	中继正在等待这部手机的第一条通知。	src/core/push/relay-client.js:32	
-f5w28p	ok	The relay at {0} is busy.	中继 {0} 正忙。	src/core/push/relay-client.js:33	{0} = host
-1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中继 {0} 暂时存不下这部手机的更多提醒，待部分提醒发出后才能继续存放。	src/core/push/relay-client.js:34	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
-1di80c2	ok	The relay's key changed.	中继的密钥已更改。	src/core/push/relay-client.js:35	
-ido0tg	ok	The phone's push service says this subscription no longer exists.	手机的推送服务表示此订阅已不存在。	src/core/push/relay-client.js:36	
-1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	旧中继 {0} 上还有 # 条提醒未能取消。annai 会持续重试，直到提醒时间过去；在此期间，新中继照常工作。	src/core/push/relay-client.js:38	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
-3d2k3u	ok	The relay at {0} answered {1}.	中继 {0} 返回了 {1}。	src/core/push/relay-client.js:42	{0} = host; {1} = status
-4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手机已关闭 annai 的通知（或在手机设置中关闭了通知），因此 annai 关闭时收不到提醒。请在 annai 的设置 → 通知中轻点“开启通知”。	src/core/push/relay-client.js:43	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
-1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:44	{0} = host
-12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:45	{0} = host
-n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:46	{0} = host; {1} = status
+4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
+1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
+z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
+bu0i4z	ok	annai couldn't reach the relay at {0}. Is the phone offline?	无法连接中继 {0}。手机是否已离线？	src/core/push/relay-client.js:28	{0} = host
+1dl1svy	ok	The relay is waiting for this phone's first notification.	中继正在等待这部手机的第一条通知。	src/core/push/relay-client.js:30	
+f5w28p	ok	The relay at {0} is busy.	中继 {0} 正忙。	src/core/push/relay-client.js:31	{0} = host
+1fsoa06	ok	The relay at {0} keeps no more of this phone's reminders for now. More can wait once some are sent.	中继 {0} 暂时存不下这部手机的更多提醒，待部分提醒发出后才能继续存放。	src/core/push/relay-client.js:32	{0} = host; Note: The old draft said "can go on waiting", which hid that the relay is full.
+1di80c2	ok	The relay's key changed.	中继的密钥已更改。	src/core/push/relay-client.js:33	
+ido0tg	ok	The phone's push service says this subscription no longer exists.	手机的推送服务表示此订阅已不存在。	src/core/push/relay-client.js:34	
+1tirqj9#other	ok	# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.	旧中继 {0} 上还有 # 条提醒未能取消。annai 会持续重试，直到提醒时间过去；在此期间，新中继照常工作。	src/core/push/relay-client.js:36	plural; # = count; {0} = host; English: "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile." (one), "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile." (other)
+3d2k3u	ok	The relay at {0} answered {1}.	中继 {0} 返回了 {1}。	src/core/push/relay-client.js:39	{0} = host; {1} = status
+4nwp6a	ok	The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.	手机已关闭 annai 的通知（或在手机设置中关闭了通知），因此 annai 关闭时收不到提醒。请在 annai 的设置 → 通知中轻点“开启通知”。	src/core/push/relay-client.js:40	Note: Settings → Notifications is annai's own screen, and the button's own words, Turn on notifications.
+1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:41	{0} = host
+12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:42	{0} = host
+n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
 3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:460	
 r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:460	
 4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:491	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
@@ -1000,7 +999,7 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 服务器“{0}”返回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 服务器“{0}”已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 服务器“{0}”回复：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 服务器“{0}”返回了错误。	src/plugins/mcp/client.js:226	{0} = this.server
-8m6et	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。请检查它的地址，有时只需在末尾加上“/”。	src/plugins/mcp/client.js:248	{0} = this.server
+116qlr6	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。如果它的地址变了，请先移除，再用新地址重新添加。	src/plugins/mcp/client.js:248	{0} = this.server
 3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	这台设备已离线，无法连接 MCP 服务器“{0}”。请联网后重试。	src/plugins/mcp/client.js:253	{0} = this.server
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	无法连接 MCP 服务器“{0}”。请检查地址是否正确、服务器是否在运行，以及是否允许网页应用调用（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受 {1} 上的 annai 发出的请求。请把 {2} 加入它允许的来源列表。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
