@@ -14,7 +14,7 @@ import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
 import { AHEAD_DIR } from './voice/ahead.js';
-import { keyAddresses, keyOwner } from './key-addresses.js';
+import { keyAddresses, keyOwner, noteAddresses } from './key-addresses.js';
 import { forgetWith } from './forget.js';
 import { providerOf } from './llm/config.js';
 import { descOrigins } from './llm/provider-desc.js';
@@ -827,7 +827,9 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    await commitImport(store, { manifest, mine, plan, overrides, secrets, now, result, content, own, sizes });
+    // A record of a key's owner can only go or move when the settings are replaced.
+    const noted = settings ? await noteAddresses(new Workspace(store)) : new Map();
+    await commitImport(store, { manifest, mine, plan, overrides, secrets, now, result, content, own, sizes, noted });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -921,12 +923,12 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
  * @param {Store} store
  * @param {{ manifest: Manifest, mine: boolean, plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
- *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
+ *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>, noted: import('./key-addresses.js').KeyAddresses,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
  *     droppedSecrets: string[], missingSecrets: string[] } }} job
- *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
+ *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size; noted: noteAddresses
  */
-async function commitImport(store, { manifest, mine, plan, overrides, secrets, now, result, content, own, sizes }) {
+async function commitImport(store, { manifest, mine, plan, overrides, secrets, now, result, content, own, sizes, noted }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
     Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
@@ -941,7 +943,7 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       if (!(await vouched(t, h, /** @type {Content} */ (content.get(h)).uses, replacing))) throw changedMeanwhile();
     }
     const carried = new Set(content.keys());
-    const before = await keyAddresses(t);
+    const before = new Map([...noted, ...await keyAddresses(t)]); // an owner that is here now counts as it is now
     for (const p of plan.filter((x) => x.target !== SYS_PLUGINS)) {
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);

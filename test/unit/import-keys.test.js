@@ -123,6 +123,32 @@ test("a key given for the user's own address over the description's goes when a 
   assert.deepEqual((await restore(q, moved)).droppedSecrets, []);
 });
 
+/** The same backup as it was before any provider, server or plugin's settings were set up. @param {Blob} blob */
+const before = (blob) => altered(blob, { 'annai-archive.json': (m) => {
+  m.files = m.files.filter((/** @type {any} */ f) => !(f.scope === SYS_SETTINGS && /^\/(llm\/providers|mcp|plugin-settings)\//.test(f.path)));
+  delete m.keys;
+} });
+
+test('an older backup, then the newest again: no key whose address never changed is lost, and one whose owner comes back at another address goes', async () => {
+  const p = await phone();
+  const newest = await p.backup();
+  const had = await p.secrets();
+  assert.deepEqual(await restore(p, await before(newest)), NONE);
+  assert.deepEqual(await restore(p, newest), NONE);
+  assert.deepEqual(await p.secrets(), had);
+  assert.deepEqual(await p.ask(), [{ to: 'api.deepseek.com', key: true }]);
+  const q = await phone();
+  const moved = await altered(await q.backup(), {
+    [`system/settings/llm/providers/${q.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://other.example/v1' } }),
+    'system/settings/mcp/trail.json': (v) => ({ ...v, shown: 'https://other.example/mcp' }),
+    'system/settings/plugin-settings/remote-trace.json': (v) => ({ ...v, server: 'https://other.example/in' }),
+  });
+  assert.deepEqual(await restore(q, await before(await q.backup())), NONE);
+  assert.deepEqual((await restore(q, moved)).droppedSecrets, [q.key, 'plugin:mcp:trail', 'plugin:remote-trace:token'].sort());
+  // What is noted stays on the device.
+  assert.equal((await peekArchive(await q.backup())).manifest.files.some((/** @type {any} */ f) => f.path === '/key-addresses.json'), false);
+});
+
 test("a third party's provider package in the file with another address takes the key of the providers made from it with it", async () => {
   const p = await phone();
   const pkg = (/** @type {string} */ baseUrl, version = '1.0.0') => files({ 'annai-plugin.json': JSON.stringify({ id: 'trail-llm', name: 'Trail', version, api: 1, provider: { ...TRAIL_LLM, baseUrl } }) });

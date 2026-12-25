@@ -1,4 +1,4 @@
-import { SYS_SETTINGS, SYS_PLUGINS } from './scopes.js';
+import { SYS_SETTINGS, SYS_PLUGINS, SYS_DEVICE, ensureDeviceScope } from './scopes.js';
 import { MANIFEST_FILE } from './packages.js';
 import { descOrigins } from './llm/provider-desc.js';
 import { providerOf } from './llm/config.js';
@@ -35,6 +35,23 @@ function calledAt(rec, values) {
   } catch {
     return []; // no record of a provider as any annai reads one, so nothing is sent by it
   }
+}
+
+/** Where this device's owners had their keys sent, kept here for those an import takes away: in SYS_DEVICE, so no file carries it. */
+const GIVEN = '/key-addresses.json';
+
+/**
+ * Before an import replaces the settings: notes where each key's owner sends it now. An owner the import takes away keeps its key, and one a later import
+ * brings back is compared with where it was (spec §12.3). @param {import('./workspace.js').Workspace} ws @returns {Promise<KeyAddresses>} these, and
+ * those noted before for owners that aren't here now
+ */
+export async function noteAddresses(ws) {
+  const now = await ws.store.tx(['files', 'blobs'], 'readonly', keyAddresses);
+  const noted = (await ws.readJSON(SYS_DEVICE, GIVEN).catch(() => null)) ?? {};
+  const all = new Map([...Object.entries(noted).map(([owner, at]) => /** @type {const} */ ([owner, new Set(/** @type {string[]} */ (at))])), ...now]);
+  await ensureDeviceScope(ws.store, ws.now());
+  await ws.write(SYS_DEVICE, GIVEN, Object.fromEntries([...all].map(([owner, at]) => [owner, [...at]])), { author: 'system' });
+  return all;
 }
 
 /** Reads them, in a transaction of files and blobs. @param {import('./types.js').Tx} t @returns {Promise<KeyAddresses>} */
