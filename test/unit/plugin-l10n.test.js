@@ -283,7 +283,7 @@ test("an official plugin is named in the screens' words wherever it is named: Up
   await officialPlugins({ fetch });
   assert.equal(officialName('remote-trace', 'Remote trace (for developers)'), 'リモート記録（開発者向け）');
   assert.match(offerWords({ id: 'remote-trace', name: 'Remote trace (for developers)', installed: '0.1.0', available: '0.2.0' }), /^リモート記録（開発者向け） 0\.1\.0 → 0\.2\.0$/);
-  assert.equal(offerWords({ id: 'remote-trace', name: 'Their trace', installed: '1', available: '2', url: 'https://x.example/p' }), 'Their trace 1 → 2', "a third party's from an address: as written");
+  assert.equal(offerWords({ id: 'remote-trace', name: 'Their trace', installed: '1', available: '2', url: 'https://x.example/p' }), 'Their trace (x.example/p) 1 → 2', "a third party's from an address: as written, with that address");
   const { waitingWords } = await import('../../src/ui/screens/settings.js');
   assert.match(String(waitingWords(false, [{ id: 'remote-trace', name: 'Remote trace (for developers)' }])), /リモート記録（開発者向け）/);
   const k = await hostKit();

@@ -165,7 +165,7 @@ async function askFirst(ctx, u, env) {
   ctx.notices.card({
     tone: added.code ? 'risk' : 'warn',
     title: t`${offeredName(u)} ${u.available} brings something new`,
-    body: sentences(added.code ? FULL_ACCESS : '', risk, t`New in this version: ${semicolons(whatItBrings(added))}.`, added.code ? t`Only update if you trust where it came from.` : '',
+    body: sentences(added.code ? FULL_ACCESS : '', risk, t`New in this version: ${semicolons(whatItBrings(added))}`, added.code ? t`Only update if you trust where it came from.` : '',
       t`Nothing changes until you tap Update.`),
     actions: [
       { label: added.code ? t`Update anyway` : t`Update`, primary: true, run: () => applyUpdates(ctx, [{ ...u, agreed: true }], env) },

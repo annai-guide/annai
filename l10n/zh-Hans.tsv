@@ -1482,7 +1482,7 @@ d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能启�
 nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:147	
 1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:150	
 eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:167	{0} = offeredName(u); {1} = u.available
-127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:168	{0} = semicolons(whatItBrings(added))
+4n5d0c	ok	New in this version: {0}	此版本新增：{0}	src/ui/plugin-updates.js:168	{0} = semicolons(whatItBrings(added)); Note: a sentence of the card before an update; annai ends it, unless the last thing named ends in a stop of its own
 zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:168	
 1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:169	
 15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:171	

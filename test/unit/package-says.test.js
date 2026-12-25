@@ -10,6 +10,7 @@ import { officialManifests } from './provider-kit.js';
 import { installPending } from '../../src/ui/screens/plugin-install.js';
 import { setPendingPackage, pendingPackage } from '../../src/ui/plugin-pending.js';
 import { fetchPackage } from '../../src/core/packages.js';
+import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { checkPlugins, offerCard, applyUpdates, offerWords, offeredName } from '../../src/ui/plugin-updates.js';
 
 // What a package from elsewhere is, on every screen that names it: what it is called here, where it came from, what it brings, and what is gone once it is.
@@ -82,13 +83,14 @@ test("annai's ids are its own offline too, each official plugin's; a package tha
   assert.equal((await k.host.inspect(files(notes('1.0.0', { author: 'Annai Tours' })))).author, 'Annai Tours');
 });
 
-test('a package can be removed whatever its manifest says it provides', async () => {
-  for (const provides of [{ search: 1 }, { search: {} }, { search: 'one' }, 'x', { search: ['a', 2] }]) {
+test('a package can be removed whatever its manifest says it provides, and the search providers it names leave the order with it', async () => {
+  for (const [provides, order] of /** @type {[any, string[]][]} */ ([[{ search: 1 }, ['a', 'b']], [{ search: {} }, ['a', 'b']], ['x', ['a', 'b']], [{ search: 'a' }, ['b']], [{ search: ['a', 2] }, ['b']]])) {
     const k = await hostKit();
+    await updateAppSettings(k.ws, { web: { search: ['a', 'b'] } });
     await k.host.install(files(notes('1.0.0', { provides })), { source: 'file' });
     await k.host.start('tide-notes');
     await k.host.uninstall('tide-notes');
-    assert.deepEqual(Object.keys(await k.host.installed()), [], JSON.stringify(provides));
+    assert.deepEqual([Object.keys(await k.host.installed()), (await readAppSettings(k.ws)).web.search], [[], order], JSON.stringify(provides));
   }
 });
 
@@ -147,4 +149,7 @@ test('an update from an address is offered and asked about by the installed name
   const keys = await ask(notes('1.0.2', { skills: ['skills/tides', 'skills/sea'], personalities: ['personalities/ranger.md'], provider: LLM('https://api.tides.example/v1') },
     { 'skills/sea/SKILL.md': `---\nname: sea\ndescription: ${long}\n---\nx`, 'personalities/ranger.md': 'Calm.' }));
   assert.match(keys.ask.body, /^New in this version: Its provider now sends keys you give it to https:\/\/api\.tides\.example; Skill "sea": What to do [^;]+; Personality "ranger"\. /);
+  // A description that ends in a stop ends the sentence: no second one.
+  const skill = await ask(notes('1.0.3', { skills: ['skills/tides', 'skills/sea'] }, { 'skills/sea/SKILL.md': '---\nname: sea\ndescription: By the sea.\n---\nx' }));
+  assert.equal(skill.ask.body, 'New in this version: Skill "sea": By the sea. Nothing changes until you tap Update.');
 });
