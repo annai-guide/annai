@@ -723,52 +723,52 @@ mlh3jc	ok	Main	主要	src/core/llm/check.js:187
 1qjc2dh	ok	That provider has no ability called {0}.	這個供應商沒有名為 {0} 的功能。	src/core/llm/config.js:442	{0} = rec.ability
 4iiule	ok	Give the provider's model id.	請填寫供應商的模型 ID。	src/core/llm/config.js:445	
 3i9i3z	ok	"{0}" is already used by another model	「{0}」已被另一個模型使用	src/core/llm/config.js:449	{0} = name
-1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	金鑰被拒絕了。請在設定 → 模型中檢查。	src/core/llm/contract.js:121	
-1do8abu	ok	This account is out of credit.	這個帳號的餘額已用完。	src/core/llm/contract.js:122	Note: Credit is a prepaid balance (餘額), not a quota (額度).
-99g6ol	ok	The provider says too many requests for now.	供應商表示目前請求過於頻繁。	src/core/llm/contract.js:123	
-1f1gofm	ok	The provider is overloaded right now.	供應商目前負載過高。	src/core/llm/contract.js:124	
-1m90sjx	ok	The conversation is too long for this model.	對話太長，超出了這個模型的上限。	src/core/llm/contract.js:125	
-ofpdqd	ok	This model didn't accept the photo.	這個模型不接受這張照片。	src/core/llm/contract.js:126	
-1acsflt	ok	A photo uploaded earlier has expired.	之前上傳的照片已過期。	src/core/llm/contract.js:127	
-1htll8g	ok	This address doesn't allow web apps like annai to call it.	這個網址不允許 annai 這類網頁應用程式呼叫。	src/core/llm/contract.js:128	
-reueb3	ok	annai couldn't reach this address. It may be down, or it may not allow web apps.	無法連線到這個網址。服務可能已停止，或不允許網頁應用程式存取。	src/core/llm/contract.js:129	
-3bfivn	ok	The provider didn't accept the request. Check the tunables on its provider's page.	供應商不接受這個請求。請到供應商頁面檢查可調參數。	src/core/llm/contract.js:130	
-z0xde1	ok	The provider doesn't know this model or address. Check the model id and the base URL.	供應商找不到這個模型或網址。請檢查模型 ID 和 API 網址。	src/core/llm/contract.js:131	
-11ib30k	ok	The provider had a problem on its side.	供應商那邊出了問題。	src/core/llm/contract.js:132	
-1sdnnoc	ok	The connection dropped.	連線中斷了。	src/core/llm/contract.js:133	
-vfwfwf	ok	The model took too long to start answering.	模型遲遲沒有開始回答。	src/core/llm/contract.js:134	
-5x3mf4	ok	Stopped.	已停止。	src/core/llm/contract.js:135	
-1jk8mhk	ok	The plugin for this model's protocol failed.	這個模型的協定外掛程式出錯了。	src/core/llm/contract.js:136	
-nmw1rr	draft	This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.	這個模型的協定外掛程式沒有在執行。請在設定 → 外掛程式中開啟它，或在設定 → 模型中開啟它的供應商來安裝。	src/core/llm/contract.js:137	
-19gg4yk	ok	The provider no longer has the earlier turns; annai sends the conversation whole.	供應商那邊已經沒有之前幾輪的內容，所以會改為傳送完整對話。	src/core/llm/contract.js:138	
-1kl65kc	ok	The provider refused the reasoning annai sent back.	供應商拒絕了 annai 傳回的推理內容。	src/core/llm/contract.js:139	Note: reasoning is the model's thinking (推理, as the Reasoning levels setting names it); 傳回: annai sent it back to the model that wrote it.
-1bhiyow	ok	{0} answered with a redirect, which annai doesn't follow with your key. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:140	{0} = provider
-sek2pk	ok	The provider answered with a redirect, which annai doesn't follow with your key. Check its address.	供應商傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:141	
-17ifucf	ok	Transcription	語音轉文字	src/core/llm/contract.js:165	
-9kdcjv	ok	Chat	對話	src/core/llm/contract.js:165	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note names them.
-b1qn4p	ok	Voice	聲音	src/core/llm/contract.js:165	Note: an ability, a voice to speak with: the glossary's thing "voice", not the Voice screen.
-su5wo1	ok	Live voice	即時語音	src/core/llm/contract.js:165	
-izfolc	ok	No output started in time.	沒有在限定時間內開始輸出。	src/core/llm/contract.js:175	
-1l28lx6#other	ok	Its output stopped for # seconds.	輸出中斷了 # 秒。	src/core/llm/contract.js:176	plural; # = Number(s.seconds) || 0; English: "Its output stopped for # second." (one), "Its output stopped for # seconds." (other); Note: the model's output had started, then stopped arriving for this long; a card line under the model's name.
-1jcxa5s#other	ok	No answer in # seconds. The connection may be too slow to send photos or files.	等了 # 秒仍沒有回應。可能是網路太慢，照片或檔案沒能傳送完成。	src/core/llm/contract.js:177	plural; # = Number(s.seconds) || 0; English: "No answer in # second. The connection may be too slow to send photos or files." (one), "No answer in # seconds. The connection may be too slow to send photos or files." (other); Note: the provider never answered a request that held photos or a PDF (files), in the role's wait plus the time the request takes to go up on a slow link: the send most likely ran out; a card line under the model's name.
-1ox7mn5	ok	The voice stopped arriving for longer than annai waits.	聲音中斷太久，超出了 annai 的等待時間。	src/core/llm/contract.js:178	
-1rls2oy	ok	annai needs a reload: it opened without its offline service, so its plugins can't start.	需要重新載入 annai。這次開啟時沒有離線服務，所以外掛程式無法啟動。	src/core/llm/contract.js:179	
-b4ie5	ok	The server no longer had a conversation annai stored minutes ago, so it is probably not storing for this account (Zero Data Retention): annai keeps nothing there until it starts again, and sends the whole conversation.	伺服器上已經找不到 annai 幾分鐘前儲存的對話，這個帳號很可能不儲存資料（Zero Data Retention）。在 annai 重新啟動之前，不會再往那裡儲存任何內容，並會改為傳送完整對話。	src/core/llm/contract.js:180	
-1e0qpon	ok	That model no longer exists.	這個模型已不存在。	src/core/llm/contract.js:181	
-6e3b54	ok	{0}'s {1} needs its plugin, which isn't running. Open {2} in Settings → Models to install it.	{0} 的 {1} 需要對應的外掛程式，但該外掛程式沒有在執行。請在設定 → 模型中開啟 {2} 來安裝。	src/core/llm/contract.js:182	{0} = name; {1} = ability; {2} = name
-11neb14	ok	{0} isn't a transcription model.	{0} 不是語音轉文字模型。	src/core/llm/contract.js:183	{0} = name
-akhc81	ok	{0} isn't a voice.	{0} 不是聲音模型。	src/core/llm/contract.js:184	{0} = name; Note: the glossary's thing "voice", a voice to speak with.
-67wwku	ok	{0} isn't a live voice model.	{0} 不是即時語音模型。	src/core/llm/contract.js:185	{0} = name; Note: Live voice is 即時語音 (the glossary's mode), not the thing "voice" (聲音).
-x31pwm	ok	That provider or ability no longer exists.	這個供應商或功能已不存在。	src/core/llm/contract.js:186	
-il3b75	ok	That provider no longer exists, or its plugin isn't running.	這個供應商已不存在，或它的外掛程式沒有在執行。	src/core/llm/contract.js:187	
-1urfnpy	ok	{0} doesn't allow web apps like annai to call it (no CORS headers), so annai can't list or use its models from a browser. If the provider has another address, try it, or ask the provider to allow browser access.	{0} 不允許 annai 這類網頁應用程式呼叫（沒有 CORS 標頭），所以無法在瀏覽器中列出或使用它的模型。如果供應商還有其他網址，可以試試看；也可以請供應商開放瀏覽器存取。	src/core/llm/contract.js:189	{0} = host
-10qbfg	ok	annai couldn't reach {0}. Check the address and your connection.	無法連線到 {0}。請檢查網址和網路連線。	src/core/llm/contract.js:190	{0} = host
-16osh89	ok	{0} can't list its models here. Add them by id.	{0} 無法在這裡列出它的模型。請依 ID 新增。	src/core/llm/contract.js:191	{0} = ability
-1cdx16o	ok	{0} takes no audio format this phone makes ({1}).	{0} 不支援這支手機能錄製的任何音訊格式（{1}）。	src/core/llm/contract.js:192	{0} = name; {1} = list(formats ?? [], 'plain')
-1veszp7	ok	{0}'s {1} built a request to {2}, not its address {3}. Check its tunables.	{0} 的 {1} 產生的請求指向了 {2}，而不是它的網址 {3}。請檢查它的可調參數。	src/core/llm/contract.js:193	{0} = name; {1} = ability; {2} = s.to; {3} = s.want
-o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 產生的請求指向了無效網址，而不是它的網址 {2}。請檢查它的可調參數。	src/core/llm/contract.js:194	{0} = name; {1} = ability; {2} = s.want
-xs9g3f	draft	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 沒有可用的網址。請在設定 → 模型中填寫它的網址。	src/core/llm/contract.js:195	{0} = name; {1} = ability
-16rym9p	ok	Nothing in the speech-in list worked for {0}.	語音辨識清單中沒有一項能用於 {0}。	src/core/llm/contract.js:196	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
+1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	金鑰被拒絕了。請在設定 → 模型中檢查。	src/core/llm/contract.js:122	
+1do8abu	ok	This account is out of credit.	這個帳號的餘額已用完。	src/core/llm/contract.js:123	Note: Credit is a prepaid balance (餘額), not a quota (額度).
+99g6ol	ok	The provider says too many requests for now.	供應商表示目前請求過於頻繁。	src/core/llm/contract.js:124	
+1f1gofm	ok	The provider is overloaded right now.	供應商目前負載過高。	src/core/llm/contract.js:125	
+1m90sjx	ok	The conversation is too long for this model.	對話太長，超出了這個模型的上限。	src/core/llm/contract.js:126	
+ofpdqd	ok	This model didn't accept the photo.	這個模型不接受這張照片。	src/core/llm/contract.js:127	
+1acsflt	ok	A photo uploaded earlier has expired.	之前上傳的照片已過期。	src/core/llm/contract.js:128	
+1htll8g	ok	This address doesn't allow web apps like annai to call it.	這個網址不允許 annai 這類網頁應用程式呼叫。	src/core/llm/contract.js:129	
+reueb3	ok	annai couldn't reach this address. It may be down, or it may not allow web apps.	無法連線到這個網址。服務可能已停止，或不允許網頁應用程式存取。	src/core/llm/contract.js:130	
+3bfivn	ok	The provider didn't accept the request. Check the tunables on its provider's page.	供應商不接受這個請求。請到供應商頁面檢查可調參數。	src/core/llm/contract.js:131	
+z0xde1	ok	The provider doesn't know this model or address. Check the model id and the base URL.	供應商找不到這個模型或網址。請檢查模型 ID 和 API 網址。	src/core/llm/contract.js:132	
+11ib30k	ok	The provider had a problem on its side.	供應商那邊出了問題。	src/core/llm/contract.js:133	
+1sdnnoc	ok	The connection dropped.	連線中斷了。	src/core/llm/contract.js:134	
+vfwfwf	ok	The model took too long to start answering.	模型遲遲沒有開始回答。	src/core/llm/contract.js:135	
+5x3mf4	ok	Stopped.	已停止。	src/core/llm/contract.js:136	
+1jk8mhk	ok	The plugin for this model's protocol failed.	這個模型的協定外掛程式出錯了。	src/core/llm/contract.js:137	
+nmw1rr	draft	This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.	這個模型的協定外掛程式沒有在執行。請在設定 → 外掛程式中開啟它，或在設定 → 模型中開啟它的供應商來安裝。	src/core/llm/contract.js:138	
+19gg4yk	ok	The provider no longer has the earlier turns; annai sends the conversation whole.	供應商那邊已經沒有之前幾輪的內容，所以會改為傳送完整對話。	src/core/llm/contract.js:139	
+1kl65kc	ok	The provider refused the reasoning annai sent back.	供應商拒絕了 annai 傳回的推理內容。	src/core/llm/contract.js:140	Note: reasoning is the model's thinking (推理, as the Reasoning levels setting names it); 傳回: annai sent it back to the model that wrote it.
+1bhiyow	ok	{0} answered with a redirect, which annai doesn't follow with your key. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:141	{0} = provider
+sek2pk	ok	The provider answered with a redirect, which annai doesn't follow with your key. Check its address.	供應商傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:142	
+17ifucf	ok	Transcription	語音轉文字	src/core/llm/contract.js:166	
+9kdcjv	ok	Chat	對話	src/core/llm/contract.js:166	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note names them.
+b1qn4p	ok	Voice	聲音	src/core/llm/contract.js:166	Note: an ability, a voice to speak with: the glossary's thing "voice", not the Voice screen.
+su5wo1	ok	Live voice	即時語音	src/core/llm/contract.js:166	
+izfolc	ok	No output started in time.	沒有在限定時間內開始輸出。	src/core/llm/contract.js:176	
+1l28lx6#other	ok	Its output stopped for # seconds.	輸出中斷了 # 秒。	src/core/llm/contract.js:177	plural; # = Number(s.seconds) || 0; English: "Its output stopped for # second." (one), "Its output stopped for # seconds." (other); Note: the model's output had started, then stopped arriving for this long; a card line under the model's name.
+1jcxa5s#other	ok	No answer in # seconds. The connection may be too slow to send photos or files.	等了 # 秒仍沒有回應。可能是網路太慢，照片或檔案沒能傳送完成。	src/core/llm/contract.js:178	plural; # = Number(s.seconds) || 0; English: "No answer in # second. The connection may be too slow to send photos or files." (one), "No answer in # seconds. The connection may be too slow to send photos or files." (other); Note: the provider never answered a request that held photos or a PDF (files), in the role's wait plus the time the request takes to go up on a slow link: the send most likely ran out; a card line under the model's name.
+1ox7mn5	ok	The voice stopped arriving for longer than annai waits.	聲音中斷太久，超出了 annai 的等待時間。	src/core/llm/contract.js:179	
+1rls2oy	ok	annai needs a reload: it opened without its offline service, so its plugins can't start.	需要重新載入 annai。這次開啟時沒有離線服務，所以外掛程式無法啟動。	src/core/llm/contract.js:180	
+b4ie5	ok	The server no longer had a conversation annai stored minutes ago, so it is probably not storing for this account (Zero Data Retention): annai keeps nothing there until it starts again, and sends the whole conversation.	伺服器上已經找不到 annai 幾分鐘前儲存的對話，這個帳號很可能不儲存資料（Zero Data Retention）。在 annai 重新啟動之前，不會再往那裡儲存任何內容，並會改為傳送完整對話。	src/core/llm/contract.js:181	
+1e0qpon	ok	That model no longer exists.	這個模型已不存在。	src/core/llm/contract.js:182	
+6e3b54	ok	{0}'s {1} needs its plugin, which isn't running. Open {2} in Settings → Models to install it.	{0} 的 {1} 需要對應的外掛程式，但該外掛程式沒有在執行。請在設定 → 模型中開啟 {2} 來安裝。	src/core/llm/contract.js:183	{0} = name; {1} = ability; {2} = name
+11neb14	ok	{0} isn't a transcription model.	{0} 不是語音轉文字模型。	src/core/llm/contract.js:184	{0} = name
+akhc81	ok	{0} isn't a voice.	{0} 不是聲音模型。	src/core/llm/contract.js:185	{0} = name; Note: the glossary's thing "voice", a voice to speak with.
+67wwku	ok	{0} isn't a live voice model.	{0} 不是即時語音模型。	src/core/llm/contract.js:186	{0} = name; Note: Live voice is 即時語音 (the glossary's mode), not the thing "voice" (聲音).
+x31pwm	ok	That provider or ability no longer exists.	這個供應商或功能已不存在。	src/core/llm/contract.js:187	
+il3b75	ok	That provider no longer exists, or its plugin isn't running.	這個供應商已不存在，或它的外掛程式沒有在執行。	src/core/llm/contract.js:188	
+1urfnpy	ok	{0} doesn't allow web apps like annai to call it (no CORS headers), so annai can't list or use its models from a browser. If the provider has another address, try it, or ask the provider to allow browser access.	{0} 不允許 annai 這類網頁應用程式呼叫（沒有 CORS 標頭），所以無法在瀏覽器中列出或使用它的模型。如果供應商還有其他網址，可以試試看；也可以請供應商開放瀏覽器存取。	src/core/llm/contract.js:190	{0} = host
+10qbfg	ok	annai couldn't reach {0}. Check the address and your connection.	無法連線到 {0}。請檢查網址和網路連線。	src/core/llm/contract.js:191	{0} = host
+16osh89	ok	{0} can't list its models here. Add them by id.	{0} 無法在這裡列出它的模型。請依 ID 新增。	src/core/llm/contract.js:192	{0} = ability
+1cdx16o	ok	{0} takes no audio format this phone makes ({1}).	{0} 不支援這支手機能錄製的任何音訊格式（{1}）。	src/core/llm/contract.js:193	{0} = name; {1} = list(formats ?? [], 'plain')
+1veszp7	ok	{0}'s {1} built a request to {2}, not its address {3}. Check its tunables.	{0} 的 {1} 產生的請求指向了 {2}，而不是它的網址 {3}。請檢查它的可調參數。	src/core/llm/contract.js:194	{0} = name; {1} = ability; {2} = s.to; {3} = s.want
+o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 產生的請求指向了無效網址，而不是它的網址 {2}。請檢查它的可調參數。	src/core/llm/contract.js:195	{0} = name; {1} = ability; {2} = s.want
+xs9g3f	draft	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 沒有可用的網址。請在設定 → 模型中填寫它的網址。	src/core/llm/contract.js:196	{0} = name; {1} = ability
+16rym9p	ok	Nothing in the speech-in list worked for {0}.	語音辨識清單中沒有一項能用於 {0}。	src/core/llm/contract.js:197	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
 g63xkc	ok	Prices are an object, like {"input": 1, "output": 4}.	價格應為物件，例如 {"input": 1, "output": 4}。	src/core/llm/cost.js:96	
 m0hi3r	ok	In a tier, {0} is not a price: it is a number, not below 0.	在 "tiers" 中，{0} 的值不是有效價格，必須是不小於 0 的數字。	src/core/llm/cost.js:97	{0} = f.key; Note: a tier is a price step for long prompts; "tiers" is the JSON key the user types.
 z6957a	ok	In the schedule, {0} is not a price: it is a number, not below 0.	在 "schedule" 中，{0} 的值不是有效價格，必須是不小於 0 的數字。	src/core/llm/cost.js:97	{0} = f.key; Note: the schedule is the JSON key "schedule" (prices that start on a date), named as typed: 計劃 read as a plan.
@@ -835,25 +835,25 @@ aaicx8	ok	{0} couldn't be checked: {1}	無法檢查 {0}：{1}	src/core/package-u
 trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	不是從網址安裝的，所以無法檢查更新。	src/core/package-updates.js:68	
 2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	這個網址現在提供的是另一個套件（{0}），因此沒有更新。如果想用那個套件，請移除這個，再安裝那個。	src/core/package-updates.js:72	{0} = pkg.id; Note: Remove → 移除, as annai's Remove buttons say.
 29yhwe	ok	This update adds parts you haven't agreed to: {0}. Check for updates again and look at what it adds.	這次更新會加入你尚未同意的部分：{0}。請重新檢查更新，看看它會加入什麼。	src/core/package-updates.js:76	{0} = addedWords(added)
-1wfc5of	ok	This zip holds several skills. Install each one on its own, or add an annai-plugin.json that lists them.	此 zip 包含多個技能。請逐一安裝，或新增一個列出它們的 annai-plugin.json。	src/core/packages.js:349	
-12el2y8	ok	The {0} is in {1}, nested too deep: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位於 {1}，層級太深。annai 只會在 zip 的最上層或其中唯一的資料夾裡讀取它。請單獨壓縮那個資料夾。	src/core/packages.js:357	{0} = file; {1} = folder
-yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位於 {1}，但這個資料夾旁邊還有其他檔案。annai 只會在 zip 的最上層或其中唯一的資料夾裡讀取它。請單獨壓縮那個資料夾。	src/core/packages.js:358	{0} = file; {1} = folder
-woxuej	ok	There is no {0} or {1} in this package.	此套件中沒有 {0} 或 {1}。	src/core/packages.js:360	{0} = MANIFEST_FILE; {1} = SKILL_FILE
-1r65tkq	ok	It is too large: it unpacks to more than {0}.	體積太大，解壓縮後會超過 {0}。	src/core/packages.js:378	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
-jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	這不是網址。請貼上 zip 檔案、annai-plugin.json 或 SKILL.md 的網址。	src/core/packages.js:458	
-13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:493	
-1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:501	{0} = u.host
-4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:515	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
-hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:531	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
-pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:544	{0} = u.host; {1} = status; {2} = name; {3} = from
-apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:546	{0} = name; {1} = u.host; {2} = from
-1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:616	
-1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:626	{0} = MANIFEST_FILE; {1} = url.host
-1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:666	Note: one of a list of what an update adds.
-1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:667	{0} = s.name
-1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:668	{0} = p.name
-14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
-tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
+1wfc5of	ok	This zip holds several skills. Install each one on its own, or add an annai-plugin.json that lists them.	此 zip 包含多個技能。請逐一安裝，或新增一個列出它們的 annai-plugin.json。	src/core/packages.js:350	
+12el2y8	ok	The {0} is in {1}, nested too deep: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位於 {1}，層級太深。annai 只會在 zip 的最上層或其中唯一的資料夾裡讀取它。請單獨壓縮那個資料夾。	src/core/packages.js:358	{0} = file; {1} = folder
+yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位於 {1}，但這個資料夾旁邊還有其他檔案。annai 只會在 zip 的最上層或其中唯一的資料夾裡讀取它。請單獨壓縮那個資料夾。	src/core/packages.js:359	{0} = file; {1} = folder
+woxuej	ok	There is no {0} or {1} in this package.	此套件中沒有 {0} 或 {1}。	src/core/packages.js:361	{0} = MANIFEST_FILE; {1} = SKILL_FILE
+1r65tkq	ok	It is too large: it unpacks to more than {0}.	體積太大，解壓縮後會超過 {0}。	src/core/packages.js:379	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
+jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	這不是網址。請貼上 zip 檔案、annai-plugin.json 或 SKILL.md 的網址。	src/core/packages.js:459	
+13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:494	
+1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:502	{0} = u.host
+4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:516	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
+hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:532	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
+pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:545	{0} = u.host; {1} = status; {2} = name; {3} = from
+apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:547	{0} = name; {1} = u.host; {2} = from
+1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:617	
+1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:627	{0} = MANIFEST_FILE; {1} = url.host
+1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:667	Note: one of a list of what an update adds.
+1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:668	{0} = s.name
+1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:669	{0} = p.name
+14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
+tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
 1009iza	ok	Restaurant	餐廳	src/core/plan.js:82	
 1cyh7n5	draft	Coach	長途客運	src/core/plan.js:82	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.

@@ -367,17 +367,19 @@ test("an update another plugin can't take names that plugin as the screens do: a
     (e) => /アクメ潮汐/.test(/** @type {any} */ (e).shown) && /Acme Tides/.test(/** @type {any} */ (e).message));
 });
 
-test("annai.l10n and helpers.addressShown are plugin API 2: annai runs API 1 and 2, refuses a newer one by its number, and each official plugin whose code uses them says API 2", async () => {
+test("annai.l10n and helpers.addressShown are plugin API 2, the marks on a refused reply API 3: annai runs API 1 to 3, refuses a newer one by its number, and each official plugin whose code uses them says so", async () => {
   const { readdir, readFile } = await import('node:fs/promises');
   const base = { id: 'acme-tides', name: 'Acme Tides', version: '1.0.0' };
   checkManifest({ ...base, api: 1 });
   checkManifest({ ...base, api: 2 });
-  assert.throws(() => checkManifest({ ...base, api: 3 }), /was made for plugin API 3; this version of annai supports API 2 and older/);
+  checkManifest({ ...base, api: 3 });
+  assert.throws(() => checkManifest({ ...base, api: 4 }), /was made for plugin API 4; this version of annai supports API 3 and older/);
   const root = new URL('../../plugins-official/', import.meta.url);
   for (const id of await readdir(root)) {
     const manifest = JSON.parse(await readFile(new URL(`${id}/annai-plugin.json`, root), 'utf8'));
     const code = (await readdir(new URL(`${id}/`, root), { recursive: true })).filter((f) => f.endsWith('.js'));
-    const reads = (await Promise.all(code.map((f) => readFile(new URL(`${id}/${f}`, root), 'utf8')))).some((s) => /\bl10n\b|\baddressShown\b/.test(s));
-    assert.equal(manifest.api, reads ? 2 : 1, `${id}: an older annai refuses it by its API, in words, rather than run it without annai.l10n`);
+    const all = (await Promise.all(code.map((f) => readFile(new URL(`${id}/${f}`, root), 'utf8')))).join('\n');
+    const needs = /\bp\.refused\b/.test(all) ? 3 : /\bl10n\b|\baddressShown\b/.test(all) ? 2 : 1;
+    assert.equal(manifest.api, needs, `${id}: an older annai refuses it by its API, in words, rather than run it without what it reads`);
   }
 });

@@ -3145,7 +3145,7 @@ export class Agent {
       // reply keeps the now block its request ended with and the reply as it came, until the turn ends or the requests have carried KEPT_SENT_MAX.
       if (result.reply.natives) stopThinking();
       const keep = thinking && result.reply.native ? { now: tail, native: result.reply.native } : null;
-      await this.#applyTurn(result.reply.parts, wakeId, keep);
+      await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
@@ -3556,10 +3556,10 @@ export class Agent {
 
   /**
    * Adds the reply from the model.turn the trace just wrote (this half's, by tag and wake), or from the
-   * reply itself if that write failed; then the other half's events of the call. @param {any[]} parts @param {string} wakeId
+   * reply itself if that write failed; then the other half's events of the call. @param {import('../llm/call.js').Reply} reply @param {string} wakeId
    * @param {{ now: string, native: import('../llm/call.js').Native } | null} [keep] what the reply keeps for the rest of its turn (Transcript.carry)
    */
-  async #applyTurn(parts, wakeId, keep = null) {
+  async #applyTurn(reply, wakeId, keep = null) {
     await this.#serially(async () => {
       this.transcript.carry(keep);
       const recent = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], reverse: true, limit: 8 }));
@@ -3574,7 +3574,7 @@ export class Agent {
       } else {
         // Only when its write failed: the stored turn found is an earlier step's.
         this.#flush();
-        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true } }, { texts: { parts: JSON.stringify(parts) }, images: [] });
+        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true, stop: reply.stop } }, { texts: { parts: JSON.stringify(reply.parts) }, images: [] });
       }
       this.transcript.carry(null); // a reply read from the log already: it keeps nothing
       this.#calling = false;

@@ -105,8 +105,8 @@ export function limitMedia(messages, maxCount, from = 0) {
     parts: m.parts.map((p, pi) => {
       const s = at.get(`${mi}:${pi}`);
       if (!s || kept.has(s)) return p;
-      const note = s.mi < from ? notSent(p, false) : keptKeys.has(s.key) ? same(p) : notSent(p, true);
-      return s.p.hash ? { ...note, hash: s.p.hash } : note; // what it stands for: a message a provider refused is still known by it (gemini-api's blocked.js)
+      if (s.mi < from) return notSent(p, false);
+      return keptKeys.has(s.key) ? same(p) : notSent(p, true);
     }),
   }));
 }

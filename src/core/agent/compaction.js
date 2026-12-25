@@ -206,10 +206,13 @@ export function renderForSummary(messages, max = Infinity) {
 /** A photo in words: where it came from, quoted (a file's name can be its sender's), and which part (spec §6.5 stubs). @param {{ path?: string, region?: number[] }} p */
 export const photoStub = (p) => `[photo${p.path ? ` ${quote(p.path)}` : ''}${p.region ? `, part [${p.region.join(', ')}]` : ''}]`;
 
-/** @param {Message[]} messages */
+/**
+ * A message a model's provider refused (the one before a refused reply) stays out, but for the summary it can begin with: it would have the whole summary refused too.
+ * @param {Message[]} messages
+ */
 function asText(messages) {
   const cut = (/** @type {string} */ s, /** @type {number} */ n) => (s.length > n ? `${s.slice(0, n)}…` : s);
-  return messages.map((m) => m.parts.map((p) => {
+  return messages.map((m, i) => m.parts.filter((p) => (p.type === 'text' && p.summary) || !messages[i + 1]?.parts.some((q) => q.type === 'text' && q.refused)).map((p) => {
     if (p.type === 'text') /* en */ return `${m.role === 'user' ? 'User' : 'Shiori (notes)'}: ${p.text}`;
     if (p.type === 'tool_call') /* en */ return `Shiori → ${p.name}(${cut(JSON.stringify(p.input ?? {}), 300)})`;
     if (p.type === 'tool_result') return `← ${cut(String(p.content), 1500)}`;
