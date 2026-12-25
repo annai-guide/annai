@@ -550,21 +550,21 @@ z09dhs	draft	The models refused a request that held {0}.	{0}を含むリクエ�
 ib7y1w	draft	To show her a page, send it as a photo.	見てほしいページがあれば、そのページを写真で送ってください。	src/core/agent/loop.js:3515	
 qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	ShioriのモデルがPDFを含むリクエストを受け付けませんでした	src/core/agent/loop.js:3516	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
 1uhz9dg	ok	Shiori couldn't send the photo	Shioriは写真を送れませんでした	src/core/agent/loop.js:3523	
-1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4464	
-8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4728	
-43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:4993	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:4994	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:4995	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:4996	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4997	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4998	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:5008	
-16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5016	
-1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5016	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5026	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5027	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5028	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5029	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4463	
+8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4727	
+43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:4992	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:4993	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:4994	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:4995	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4996	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4997	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:5007	
+16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5015	
+1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5015	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5025	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5026	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5027	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5028	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	メッセージにキーが含まれていたため、表示しません。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	メッセージにキーが含まれていないか確認できなかったため、表示しません。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shioriが性格の調整を提案しています	src/core/agent/personalities.js:131	
@@ -671,25 +671,25 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけ�
 1qt7a9v	ok	Shiori answers in	Shioriが答える言語	src/core/languages.js:573	Note: A label for a menu of languages, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:341	
-157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:347	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:347	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:348	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:348	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:352	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:352	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:355	
-yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:355	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:365	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:366	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:367	{0} = what
-3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:367	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:368	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:369	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:370	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:371	
-1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:374	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:375	{0} = clock(say.leave, say.next.tz)
+1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:342	
+157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:348	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:348	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:349	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:349	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:353	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:353	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:356	
+yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:356	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:366	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:367	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:368	{0} = what
+3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:368	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:369	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:370	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:371	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:372	
+1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:375	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:376	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:90	
 ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:277	
@@ -780,22 +780,22 @@ w1fuif	ok	The schedule is a list: [{"from": "2027-01-01", "input": 2}].	"schedul
 zo2if3	ok	A schedule's "from" is missing: each entry starts on a date like 2027-01-01.	"schedule" の項目に "from" がありません。各項目には2027-01-01のような開始日を書いてください。	src/core/llm/cost.js:104	Note: "schedule" is the JSON key, named as typed.
 1k2ht3r	ok	The schedule has {0} twice: put what changes that day in one entry.	"schedule" に{0}が2回あります。その日に変わるものは1つの項目にまとめてください。	src/core/llm/cost.js:105	{0} = f.from; Note: "schedule" is the JSON key, named as typed.
 1dfcj24	ok	The schedule names "{0}", which isn't a price annai knows.	"schedule" にある「{0}」という料金の項目には対応していません。	src/core/llm/cost.js:106	{0} = f.key; Note: "schedule" is the JSON key, named as typed.
-4zknwy	ok	It is resting for a few minutes after an error.	エラーが起きたため、数分間休止しています。	src/core/llm/fallback.js:146	
-9bk0c8	ok	It doesn't take photos.	写真に対応していません。	src/core/llm/fallback.js:147	
-12h1lml	ok	It doesn't read PDFs.	PDFを読み込めません。	src/core/llm/fallback.js:148	
-uxj42v	ok	It doesn't take audio.	音声に対応していません。	src/core/llm/fallback.js:149	
-19lcshx	ok	It can't use tools.	ツールを使えません。	src/core/llm/fallback.js:150	
-1coimht	ok	The conversation is too long for it.	会話が長すぎます。	src/core/llm/fallback.js:151	
-6o9g3j	ok	It doesn't have the provider tool this needs.	この処理に必要なプロバイダーのツールがありません。	src/core/llm/fallback.js:152	
-8xm1wt	ok	It isn't a chat model.	チャットモデルではありません。	src/core/llm/fallback.js:153	
-1i0eq06	ok	It is switched off.	オフになっています。	src/core/llm/fallback.js:154	
-10vxomx	ok	It was removed.	削除されました。	src/core/llm/fallback.js:155	
-s8uown	ok	The speech couldn't be sent to it.	音声をこのモデルに送れませんでした。	src/core/llm/fallback.js:156	
-13y0hea	ok	Its daily limit is used up; it rests until {0}.	1日の上限に達したため、{0}まで休止します。	src/core/llm/fallback.js:175	{0} = at; Note: {0} is a time, or a weekday and a time.
-22cbmy	ok	This device is offline.	この端末はオフラインです。	src/core/llm/fallback.js:204	
-1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	補助の役割にモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:254	Note: the role by its screen name (補助 / 辅助).
-35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	Koe · チャットにモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:255	
-1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	メインの役割にモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:256	Note: the role by its screen name (メイン / 主要).
+4zknwy	ok	It is resting for a few minutes after an error.	エラーが起きたため、数分間休止しています。	src/core/llm/fallback.js:147	
+9bk0c8	ok	It doesn't take photos.	写真に対応していません。	src/core/llm/fallback.js:148	
+12h1lml	ok	It doesn't read PDFs.	PDFを読み込めません。	src/core/llm/fallback.js:149	
+uxj42v	ok	It doesn't take audio.	音声に対応していません。	src/core/llm/fallback.js:150	
+19lcshx	ok	It can't use tools.	ツールを使えません。	src/core/llm/fallback.js:151	
+1coimht	ok	The conversation is too long for it.	会話が長すぎます。	src/core/llm/fallback.js:152	
+6o9g3j	ok	It doesn't have the provider tool this needs.	この処理に必要なプロバイダーのツールがありません。	src/core/llm/fallback.js:153	
+8xm1wt	ok	It isn't a chat model.	チャットモデルではありません。	src/core/llm/fallback.js:154	
+1i0eq06	ok	It is switched off.	オフになっています。	src/core/llm/fallback.js:155	
+10vxomx	ok	It was removed.	削除されました。	src/core/llm/fallback.js:156	
+s8uown	ok	The speech couldn't be sent to it.	音声をこのモデルに送れませんでした。	src/core/llm/fallback.js:157	
+13y0hea	ok	Its daily limit is used up; it rests until {0}.	1日の上限に達したため、{0}まで休止します。	src/core/llm/fallback.js:176	{0} = at; Note: {0} is a time, or a weekday and a time.
+22cbmy	ok	This device is offline.	この端末はオフラインです。	src/core/llm/fallback.js:205	
+1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	補助の役割にモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:255	Note: the role by its screen name (補助 / 辅助).
+35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	Koe · チャットにモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:256	
+1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	メインの役割にモデルが設定されていません。「設定 → モデル」で追加してください。	src/core/llm/fallback.js:257	Note: the role by its screen name (メイン / 主要).
 g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	プラグインの一覧を読み込めませんでした。ネットワーク接続を確認して、もう一度お試しください。	src/core/llm/official.js:48	
 2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	プラグインの一覧を読み込めませんでした（HTTP {0}）。しばらくしてからもう一度お試しください。	src/core/llm/official.js:50	{0} = res.status
 1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	プラグインをダウンロードできませんでした。ネットワーク接続を確認して、もう一度お試しください。	src/core/llm/official.js:170	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
@@ -956,11 +956,11 @@ d3i18u	ok	Voice on · driving	音声オン · 運転中	src/core/voice/mode.js:5
 t042iv	ok	Voice off: you stopped driving	音声オフ：運転が終わりました	src/core/voice/mode.js:60	
 tgf1x2	ok	Voice off: the microphone disconnected	音声オフ：マイクの接続が切れました	src/core/voice/mode.js:61	
 xonbcn	ok	Voice off: {0} disconnected	音声オフ：{0}の接続が切れました	src/core/voice/mode.js:61	{0} = name
-xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Settings → Models → Speech in.	聞き取りのリストが空のため、Shioriは声を聞き取れません。「設定 → モデル → 聞き取り」で追加してください。	src/core/voice/resolve.js:158	
-1da2r7t	ok	Shiori can't hear you yet: {0} doesn't take audio, and the speech-in list has no transcription model that works.	{0}は音声を受け付けず、聞き取りのリストにも使える文字起こしモデルがないため、Shioriはまだ声を聞き取れません。	src/core/voice/resolve.js:164	{0} = names(model.name)
-1j6uoln	ok	Shiori can't hear you yet: no main model is set, and the speech-in list has no transcription model that works.	メインのモデルが設定されておらず、聞き取りのリストにも使える文字起こしモデルがないため、Shioriはまだ声を聞き取れません。	src/core/voice/resolve.js:165	
-1oy92m8	ok	This browser has no phone dictation either.	このブラウザでは端末の音声入力も使えません。	src/core/voice/resolve.js:166	
-l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	「設定 → モデル」で、OpenAIやGroqなどの文字起こしモデルか、音声を受け付けるメインのモデルを追加してください。	src/core/voice/resolve.js:166	
+xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Settings → Models → Speech in.	聞き取りのリストが空のため、Shioriは声を聞き取れません。「設定 → モデル → 聞き取り」で追加してください。	src/core/voice/resolve.js:159	
+1da2r7t	ok	Shiori can't hear you yet: {0} doesn't take audio, and the speech-in list has no transcription model that works.	{0}は音声を受け付けず、聞き取りのリストにも使える文字起こしモデルがないため、Shioriはまだ声を聞き取れません。	src/core/voice/resolve.js:165	{0} = names(model.name)
+1j6uoln	ok	Shiori can't hear you yet: no main model is set, and the speech-in list has no transcription model that works.	メインのモデルが設定されておらず、聞き取りのリストにも使える文字起こしモデルがないため、Shioriはまだ声を聞き取れません。	src/core/voice/resolve.js:166	
+1oy92m8	ok	This browser has no phone dictation either.	このブラウザでは端末の音声入力も使えません。	src/core/voice/resolve.js:167	
+l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	「設定 → モデル」で、OpenAIやGroqなどの文字起こしモデルか、音声を受け付けるメインのモデルを追加してください。	src/core/voice/resolve.js:167	
 m5s9f4	ok	This browser can't play a voice as it arrives.	このブラウザでは、声をストリーミング再生できません。	src/core/voice/speaker.js:135	
 jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:510	
 ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:554	
@@ -1014,10 +1014,10 @@ zgh0se	ok	The address must start with https:// (or http://localhost or http://12
 1xt26lz	ok	This address holds a name or password before an @. Leave it out, and put the key in the Token or Headers field.	このアドレスには、@の前にユーザー名かパスワードが含まれています。その部分を削除し、キーは「トークン」か「ヘッダー」の欄に入れてください。	src/plugins/mcp/index.js:80	Note: Token and Headers as the form names its fields (トークン, ヘッダー / 令牌, 请求头).
 1v5ab85	ok	Each header is one line: Name: value.	ヘッダーは1行に1つずつ、「Name: value」の形で入力してください。	src/plugins/mcp/index.js:91	Note: "Name: value" stays English: it is the form of what is typed.
 z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	{0}はannaiが自動で送るため、ここには指定できません。その行を削除してください。	src/plugins/mcp/index.js:92	{0} = m[1]
-1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCPサーバーから#秒以内に応答がありませんでした。サーバーが動作していることを確認して、もう一度お試しください。	src/plugins/mcp/index.js:261	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
-129gp7y	ok	There is no MCP server called {0}.	「{0}」というMCPサーバーはありません。	src/plugins/mcp/index.js:277	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:316	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:317	{0} = n
+1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCPサーバーから#秒以内に応答がありませんでした。サーバーが動作していることを確認して、もう一度お試しください。	src/plugins/mcp/index.js:275	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
+129gp7y	ok	There is no MCP server called {0}.	「{0}」というMCPサーバーはありません。	src/plugins/mcp/index.js:291	{0} = name
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:330	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:331	{0} = n
 126nbeu	ok	Places tools	場所ツール	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
 1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather、guide。OpenStreetMap、Wikipedia、Nominatim、Open-Meteo、Wikivoyageのデータを使います。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	センサー	src/plugins/sensors/index.js:6	
@@ -1711,39 +1711,39 @@ iy42pb	ok	check	要確認	src/ui/screens/booking.js:154	context: a detail to che
 1a6z1m2	ok	Itinerary	旅程	src/ui/screens/booking.js:167	
 1eszfxl	ok	The original, {0}, can't be found.	元の資料（{0}）が見つかりません。	src/ui/screens/booking.js:189	{0} = name
 98drsx	ok	Open the original	元の資料を開く	src/ui/screens/booking.js:194	
-19jra30	ok	What is around us right now that is worth knowing about?	いま、この辺りで知っておくといいことはありますか？	src/ui/screens/drive.js:49	Note: What the user says to Shiori with a tap, as their own words.
-sqqsfd	ok	What's around here?	この辺りに何がある？	src/ui/screens/drive.js:49	
-1gkqhnt	ok	Food	食事	src/ui/screens/drive.js:50	
-1hv457u	ok	Where can we eat along the way?	途中で食事できるところはありますか？	src/ui/screens/drive.js:50	
-10xv0ul	ok	Fuel or charging	給油・充電	src/ui/screens/drive.js:51	Note: a big button on Driving; it asks for the next fuel station or charger.
-1c79d90	ok	Where is the next fuel station or charger?	次のガソリンスタンドか充電スポットはどこですか？	src/ui/screens/drive.js:51	
-1d8ka8b	ok	Where is the nearest restroom?	いちばん近いトイレはどこですか？	src/ui/screens/drive.js:52	
-iw9ebk	ok	Restroom	トイレ	src/ui/screens/drive.js:52	
-14k2tsa	ok	How long?	あとどのくらい？	src/ui/screens/drive.js:53	
-18wvy25	ok	How long until our next stop?	次の立ち寄り先まで、あとどのくらいですか？	src/ui/screens/drive.js:53	
-1r191hj	ok	How long until we reach {0}?	{0}まで、あとどのくらいですか？	src/ui/screens/drive.js:53	{0} = next.name
-1xb4fg	ok	about {0}	約{0}	src/ui/screens/drive.js:57	{0} = duration(Math.max(1, s.minutes ?? 0) * 60_000)
-12d1x1g	ok	An itinerary place	旅程の場所	src/ui/screens/drive.js:84	
-7quqpk	ok	Go to Trips	「旅」へ	src/ui/screens/drive.js:102	
-ov2ou9	ok	Open a trip to see the road ahead.	旅を開くと、この先の道が表示されます。	src/ui/screens/drive.js:102	
-sxc7mr	ok	The road ahead	この先の道	src/ui/screens/drive.js:108	
-1b4mdx5	ok	You (finding where)	現在地（確認中）	src/ui/screens/drive.js:130	
-591tvw	ok	You (GPS off)	現在地（GPSオフ）	src/ui/screens/drive.js:130	
-lawr3a	ok	You	現在地	src/ui/screens/drive.js:130	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
-ugf9pe	ok	at {0}	{0}予定	src/ui/screens/drive.js:142	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
-102oezx	ok	Nothing more is planned with a place.	場所の決まった予定はもうありません。	src/ui/screens/drive.js:169	
-1mx989x	ok	Nothing more is planned within a day's drive.	車で1日以内に行ける場所の予定は、もうありません。	src/ui/screens/drive.js:169	
-l329ve	ok	Directions to {0}	{0}への経路	src/ui/screens/drive.js:178	{0} = next.name
-kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	地図のリンクがまだダウンロードされていません。一度インターネットに接続すると使えるようになります。	src/ui/screens/drive.js:180	
-1tuqp1	ok	Asked Shiori: {0}	Shioriに聞きました：{0}	src/ui/screens/drive.js:186	{0} = text
-1imrexv	ok	Shiori wasn't asked	Shioriに聞けませんでした	src/ui/screens/drive.js:188	
-bigbss	ok	Try again.	もう一度お試しください。	src/ui/screens/drive.js:188	
-ah9gez	ok	Turn GPS on	GPSをオンにする	src/ui/screens/drive.js:193	
-14ltb7u	ok	The itinerary has no places to choose from yet.	旅程にはまだ選べる場所がありません。	src/ui/screens/drive.js:196	
-1sedy1m	ok	Where are you?	いまどこにいますか？	src/ui/screens/drive.js:196	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
-1w8zbso	ok	annai now knows you're at {0}.	現在地を{0}に設定しました。	src/ui/screens/drive.js:201	{0} = p.name
-16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:300	
-1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:301	
+19jra30	ok	What is around us right now that is worth knowing about?	いま、この辺りで知っておくといいことはありますか？	src/ui/screens/drive.js:50	Note: What the user says to Shiori with a tap, as their own words.
+sqqsfd	ok	What's around here?	この辺りに何がある？	src/ui/screens/drive.js:50	
+1gkqhnt	ok	Food	食事	src/ui/screens/drive.js:51	
+1hv457u	ok	Where can we eat along the way?	途中で食事できるところはありますか？	src/ui/screens/drive.js:51	
+10xv0ul	ok	Fuel or charging	給油・充電	src/ui/screens/drive.js:52	Note: a big button on Driving; it asks for the next fuel station or charger.
+1c79d90	ok	Where is the next fuel station or charger?	次のガソリンスタンドか充電スポットはどこですか？	src/ui/screens/drive.js:52	
+1d8ka8b	ok	Where is the nearest restroom?	いちばん近いトイレはどこですか？	src/ui/screens/drive.js:53	
+iw9ebk	ok	Restroom	トイレ	src/ui/screens/drive.js:53	
+14k2tsa	ok	How long?	あとどのくらい？	src/ui/screens/drive.js:54	
+18wvy25	ok	How long until our next stop?	次の立ち寄り先まで、あとどのくらいですか？	src/ui/screens/drive.js:54	
+1r191hj	ok	How long until we reach {0}?	{0}まで、あとどのくらいですか？	src/ui/screens/drive.js:54	{0} = quote(next.name)
+1xb4fg	ok	about {0}	約{0}	src/ui/screens/drive.js:58	{0} = duration(Math.max(1, s.minutes ?? 0) * 60_000)
+12d1x1g	ok	An itinerary place	旅程の場所	src/ui/screens/drive.js:85	
+7quqpk	ok	Go to Trips	「旅」へ	src/ui/screens/drive.js:103	
+ov2ou9	ok	Open a trip to see the road ahead.	旅を開くと、この先の道が表示されます。	src/ui/screens/drive.js:103	
+sxc7mr	ok	The road ahead	この先の道	src/ui/screens/drive.js:109	
+1b4mdx5	ok	You (finding where)	現在地（確認中）	src/ui/screens/drive.js:131	
+591tvw	ok	You (GPS off)	現在地（GPSオフ）	src/ui/screens/drive.js:131	
+lawr3a	ok	You	現在地	src/ui/screens/drive.js:131	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
+ugf9pe	ok	at {0}	{0}予定	src/ui/screens/drive.js:143	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
+102oezx	ok	Nothing more is planned with a place.	場所の決まった予定はもうありません。	src/ui/screens/drive.js:170	
+1mx989x	ok	Nothing more is planned within a day's drive.	車で1日以内に行ける場所の予定は、もうありません。	src/ui/screens/drive.js:170	
+l329ve	ok	Directions to {0}	{0}への経路	src/ui/screens/drive.js:179	{0} = next.name
+kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	地図のリンクがまだダウンロードされていません。一度インターネットに接続すると使えるようになります。	src/ui/screens/drive.js:181	
+1tuqp1	ok	Asked Shiori: {0}	Shioriに聞きました：{0}	src/ui/screens/drive.js:187	{0} = text
+1imrexv	ok	Shiori wasn't asked	Shioriに聞けませんでした	src/ui/screens/drive.js:189	
+bigbss	ok	Try again.	もう一度お試しください。	src/ui/screens/drive.js:189	
+ah9gez	ok	Turn GPS on	GPSをオンにする	src/ui/screens/drive.js:194	
+14ltb7u	ok	The itinerary has no places to choose from yet.	旅程にはまだ選べる場所がありません。	src/ui/screens/drive.js:197	
+1sedy1m	ok	Where are you?	いまどこにいますか？	src/ui/screens/drive.js:197	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
+1w8zbso	ok	annai now knows you're at {0}.	現在地を{0}に設定しました。	src/ui/screens/drive.js:202	{0} = p.name
+16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:301	
+1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:302	
 1py6vf8	ok	Unfinished translations	未完成の翻訳	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	開発中の機能です。不具合が起きることがあり、その修正もほかの機能より遅れる場合があります。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	その言語がわかる人がまだ確認していない翻訳です。オンにすると、「設定 → 言語」で選べるようになります。表現に誤りが含まれる場合があり、未翻訳の部分は英語で表示されます。	src/ui/screens/experimental.js:25	Note: the place moved from 設定 → Shiori → 言語 to 設定 → 言語 (2026-10-28).
@@ -1758,38 +1758,38 @@ t9ug66	ok	This page belongs to a plugin that isn't on. Turn it on in {0}.	この
 ata72m	ok	Trace	記録	src/ui/screens/ext.js:36	
 1y7aybz	ok	This page couldn't be drawn; the plugin's error is in {0}.	このページを表示できませんでした。プラグインのエラーは{0}で確認できます。	src/ui/screens/ext.js:37	{0} = trace
 xb1ny3	ok	Trips	旅	src/ui/screens/ext.js:44	
-17o4v1i	ok	Conversation	会話	src/ui/screens/file.js:25	
-1r8pi2g	ok	Recap	振り返り	src/ui/screens/file.js:25	
-43f6md	ok	Details	詳細	src/ui/screens/file.js:25	Note: the crumb back to a plan item's details screen, from the file it came from; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
-drvc96	ok	Deleting this file also deletes {0}.	このファイルを削除すると、{0}も削除されます。	src/ui/screens/file.js:66	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
-1jlj988	ok	Delete file	ファイルを削除	src/ui/screens/file.js:67	
-mnzt43	ok	This file was deleted for good.	このファイルは完全に削除されました。	src/ui/screens/file.js:90	Note: a deleted file's raw screen when Delete freed it, so no version is left to bring back.
-krcze5	ok	This file was deleted. You can bring back a version below.	このファイルは削除されました。下の履歴から以前のバージョンに戻せます。	src/ui/screens/file.js:98	
-d9bfze	ok	This file was deleted. Restore brings it back with {0} that Shiori read from it.	このファイルは削除されました。「復元」すると、Shioriが読み取った{0}もいっしょに戻ります。	src/ui/screens/file.js:106	{0} = list(parts)
-rcgidi	ok	This file was deleted. Restore brings it back.	このファイルは削除されました。「復元」すると元に戻ります。	src/ui/screens/file.js:106	
-18neyl2	ok	Tap again to delete for good	もう一度タップで完全に削除	src/ui/screens/file.js:108	Note: the second tap of 完全に削除; the file cannot be restored after it
-uvd0vy	ok	Delete for good	完全に削除	src/ui/screens/file.js:108	Note: the button on a deleted file's screen that frees its space for good; asks once, then 18neyl2
-18t12gi	ok	File name: {0}	ファイル名：{0}	src/ui/screens/file.js:146	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
-1hnv6ua	ok	Content	内容	src/ui/screens/file.js:181	
-lewgh4	ok	Save	保存	src/ui/screens/file.js:181	
-1m183es	ok	Open the photo full size	写真を大きく表示	src/ui/screens/file.js:210	
-wbyn1d	ok	Look at this part of {0}.	{0}のこの部分を見てください。	src/ui/screens/file.js:215	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
-129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	このブラウザではこの写真を表示できません。Safariなら表示できます。「共有」でエクスポートすると、可能な場合は変換されます。	src/ui/screens/file.js:222	
-4g2gbm	ok	Taken {0}	撮影：{0}	src/ui/screens/file.js:241	{0} = takenText(m.taken)
-z4tcw5	ok	Stored as taken	撮影時のまま保存	src/ui/screens/file.js:242	
-1v3hapr	ok	Where it was taken	撮影場所	src/ui/screens/file.js:245	
-1ooqziz	ok	No earlier versions.	以前のバージョンはありません。	src/ui/screens/file.js:255	
-yugfpb	ok	History	履歴	src/ui/screens/file.js:256	
-q1nl48	ok	Not kept in this copy	このコピーには含まれていません	src/ui/screens/file.js:261	
-twulcv	ok	Version restored	バージョンを戻しました	src/ui/screens/file.js:271	
-16qw3bf	ok	Restore this version	このバージョンに戻す	src/ui/screens/file.js:272	
-1dw4k8q	ok	Current	現在	src/ui/screens/file.js:273	
-3g3rkl	ok	changed by you {0}	自分が変更（{0}）	src/ui/screens/file.js:279	{0} = ago; Note: {0} is a relative time ("5 min ago").
-8zkwit	ok	changed by {0} {1}	{0}が変更（{1}）	src/ui/screens/file.js:279	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
-1k32hzi	ok	Deleted by you {0}	自分が削除（{0}）	src/ui/screens/file.js:285	{0} = ago
-w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:285	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
-1cdkli8	ok	Saved by you {0}	自分が保存（{0}）	src/ui/screens/file.js:286	{0} = ago
-1xtgqpw	ok	Saved by {0} {1}	{0}が保存（{1}）	src/ui/screens/file.js:286	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
+17o4v1i	ok	Conversation	会話	src/ui/screens/file.js:26	
+1r8pi2g	ok	Recap	振り返り	src/ui/screens/file.js:26	
+43f6md	ok	Details	詳細	src/ui/screens/file.js:26	Note: the crumb back to a plan item's details screen, from the file it came from; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
+drvc96	ok	Deleting this file also deletes {0}.	このファイルを削除すると、{0}も削除されます。	src/ui/screens/file.js:67	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
+1jlj988	ok	Delete file	ファイルを削除	src/ui/screens/file.js:68	
+mnzt43	ok	This file was deleted for good.	このファイルは完全に削除されました。	src/ui/screens/file.js:91	Note: a deleted file's raw screen when Delete freed it, so no version is left to bring back.
+krcze5	ok	This file was deleted. You can bring back a version below.	このファイルは削除されました。下の履歴から以前のバージョンに戻せます。	src/ui/screens/file.js:99	
+d9bfze	ok	This file was deleted. Restore brings it back with {0} that Shiori read from it.	このファイルは削除されました。「復元」すると、Shioriが読み取った{0}もいっしょに戻ります。	src/ui/screens/file.js:107	{0} = list(parts)
+rcgidi	ok	This file was deleted. Restore brings it back.	このファイルは削除されました。「復元」すると元に戻ります。	src/ui/screens/file.js:107	
+18neyl2	ok	Tap again to delete for good	もう一度タップで完全に削除	src/ui/screens/file.js:109	Note: the second tap of 完全に削除; the file cannot be restored after it
+uvd0vy	ok	Delete for good	完全に削除	src/ui/screens/file.js:109	Note: the button on a deleted file's screen that frees its space for good; asks once, then 18neyl2
+18t12gi	ok	File name: {0}	ファイル名：{0}	src/ui/screens/file.js:147	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
+1hnv6ua	ok	Content	内容	src/ui/screens/file.js:182	
+lewgh4	ok	Save	保存	src/ui/screens/file.js:182	
+1m183es	ok	Open the photo full size	写真を大きく表示	src/ui/screens/file.js:211	
+wbyn1d	ok	Look at this part of {0}.	{0}のこの部分を見てください。	src/ui/screens/file.js:216	{0} = quotedPath(shown); Note: What the user says to Shiori, with the part of the photo on screen.
+129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	このブラウザではこの写真を表示できません。Safariなら表示できます。「共有」でエクスポートすると、可能な場合は変換されます。	src/ui/screens/file.js:223	
+4g2gbm	ok	Taken {0}	撮影：{0}	src/ui/screens/file.js:242	{0} = takenText(m.taken)
+z4tcw5	ok	Stored as taken	撮影時のまま保存	src/ui/screens/file.js:243	
+1v3hapr	ok	Where it was taken	撮影場所	src/ui/screens/file.js:246	
+1ooqziz	ok	No earlier versions.	以前のバージョンはありません。	src/ui/screens/file.js:256	
+yugfpb	ok	History	履歴	src/ui/screens/file.js:257	
+q1nl48	ok	Not kept in this copy	このコピーには含まれていません	src/ui/screens/file.js:262	
+twulcv	ok	Version restored	バージョンを戻しました	src/ui/screens/file.js:272	
+16qw3bf	ok	Restore this version	このバージョンに戻す	src/ui/screens/file.js:273	
+1dw4k8q	ok	Current	現在	src/ui/screens/file.js:274	
+3g3rkl	ok	changed by you {0}	自分が変更（{0}）	src/ui/screens/file.js:280	{0} = ago; Note: {0} is a relative time ("5 min ago").
+8zkwit	ok	changed by {0} {1}	{0}が変更（{1}）	src/ui/screens/file.js:280	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
+1k32hzi	ok	Deleted by you {0}	自分が削除（{0}）	src/ui/screens/file.js:286	{0} = ago
+w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:286	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
+1cdkli8	ok	Saved by you {0}	自分が保存（{0}）	src/ui/screens/file.js:287	{0} = ago
+1xtgqpw	ok	Saved by {0} {1}	{0}が保存（{1}）	src/ui/screens/file.js:287	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
 1azyvjt	ok	Choose a file instead	代わりにファイルを選ぶ	src/ui/screens/import.js:60	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	開くには、annaiのファイル（.annai.zip または .annai）を選んでください。	src/ui/screens/import.js:74	
 s6np2n	ok	Choose a file	ファイルを選ぶ	src/ui/screens/import.js:74	
@@ -2020,39 +2020,39 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。二重に届くことはありません。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:168	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
-tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:38	
-ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:67	{0} = num(untimed.length)
-u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:125	
-g3ei4k	ok	Saved the itinerary.	旅程を保存しました。	src/ui/screens/plan.js:150	
-g48b3l#other	ok	# items have no time yet, so they aren't in it.	時刻が未定の#件は含まれていません。	src/ui/screens/plan.js:150	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
-foy2yl	ok	Add to calendar	カレンダーに追加	src/ui/screens/plan.js:152	
-1ot147o#other	ok	# booking files	予約ファイル#件	src/ui/screens/plan.js:155	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
-3rvc64#other	ok	# itinerary files	旅程ファイル#件	src/ui/screens/plan.js:155	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
-1rs1ez2	ok	Not on a day	日付指定なし	src/ui/screens/plan.js:162	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip); 日付指定なし as tickets say.
-pxfr8q	ok	Days	日付	src/ui/screens/plan.js:165	
-wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	まだ旅程はありません。Shioriと一緒に計画するか、「詳細」でカレンダーファイル（.ics）を追加してください。	src/ui/screens/plan.js:168	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
-15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:169	{0} = unread
-1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:169	{0} = unread
-1qgtqyi	ok	Prepare this day	この日の準備をする	src/ui/screens/plan.js:185	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; a plain verb, as buttons are.
-1nuoyn2	draft	Keep annai on screen until Shiori is done.	準備が終わるまで、annaiを画面に表示したままにしてください。	src/ui/screens/plan.js:186	Note: the line under Prepare this day on a part-prepared day, after what is still missing (the row Still missing: …): the second sentence of the line it stands for (row fg3aku), with 準備が added: after a list of what is missing, 終わるまで alone doesn't say what is finishing, as it did after the sentence naming Shiori as the one preparing.
-fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。	src/ui/screens/plan.js:186	Note: the one line under Prepare this day: Shiori the subject (she prepares; native re-read, 2026-12-06); spots are places passed on the road (道中の見どころ, as a spot's kind Along the way reads); what she says is each stop's piece, 各立ち寄り先での案内, the app's word for a piece (its card's title, Shioriが用意した案内; 内容 was kept over it at first, as 案内 can read as directions, and changed so the app calls a piece one thing), with no verb of its own: 案内 is itself what is said (話す案内 is not how it's put), as the Chinese lines' 每一站的讲解 / 導覽 have none; other places as the glossary's Other places (ほかの候補); 画面に表示したまま as the app says on screen (画面に表示されている), as she pauses with the phone locked or another app in front, which 開いたまま (open) doesn't say (as far as known: not yet checked on a phone).
-1bsiuib	ok	Please prepare {0} for us.	{0}の準備をお願いします。	src/ui/screens/plan.js:196	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月2日(金)).
-qqaltr	draft	Still missing: what Shiori says at {0}; other places for {1}.	Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。	src/ui/screens/plan.js:216	{0} = noWords; {1} = noOthers; Note: the traveller's own words after 「{日付}の準備をお願いします。」 on a part-prepared day (Prepare this day's second tap), and the same words under the button before the tap: which items have no piece yet ({0}) and which no other places ({1}), each a list of item titles joined as the screens join a list (A、B). A note of what is still missing in plain です・ます, the way a traveller would add it, not a heading with a colon; the topic first and the lists after は, two sentences (Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。), since titles joined with 、 and holding で (港まつり、ハーバーグリルで夕食) are hard to parse before a trailing での案内と, and a clause joined with 、 after a list of titles joined with 、 runs into it (the final review's suggestion, 2026-12-08; no native re-read of the rows has been done in place); がまだないのは in both clauses, as the two rows below have it; the piece as the app calls it elsewhere (案内: the piece's card 「Shioriが用意した案内」, row h9wcnp, and the button's own line, fg3aku), with Shiori named (Shioriの案内, 2026-12-12, the re-read of booked-piece-next): 案内 alone, on the Itinerary with 経路 between its stops and 運転中 at its top, can read as route guidance, and naming whose it is reads it as hers (ja-style rule 10: reword around a term rather than swap it; rule 3: name Shiori for what she does); 「Shioriが話すこと」 stacked two が and can read as "nothing to talk about"; on U312's real check (2026-12-12) the second tap, with 案内 alone here, gave the booked dinner other places on 3 of 4 Japanese days and 0 of 4 English (a lead, not proven); other places as the glossary's (ほかの候補).
-zyje6i	draft	Still missing: other places for {0}.	ほかの候補がまだないのは{0}です。	src/ui/screens/plan.js:217	{0} = noOthers; Note: as the row before, with other places alone missing.
-ckre7w	draft	Still missing: what Shiori says at {0}.	Shioriの案内がまだないのは{0}です。	src/ui/screens/plan.js:218	{0} = noWords; Note: as the row before, with the piece alone missing (the topic first, Shioriの案内がまだないのは{0}です, so a list of titles that holds で or 、 stays clear; Shioriの案内 for the reason the row before gives).
-4pe2yc	draft	Nothing to say here yet	ここでのShioriの案内はまだありません	src/ui/screens/plan.js:318	Note: a quiet mark in an Itinerary row of a prepared day, where a piece's first sentence would be: the meal or stop has no piece yet (案内, as a piece's card calls it). ここでのShioriの: 案内 alone can read as directions, on a screen with Directions and Driving; named as hers, as the button's line names it (row qqaltr, 2026-12-12).
-wioqt8#other	ok	Check # details	要確認（#件）	src/ui/screens/plan.js:322	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 要確認 as the glossary's Check this.
-1ropcog	ok	Booking missing	予約が見つかりません	src/ui/screens/plan.js:323	
-1wvtfne	ok	Not heard	聞き逃し	src/ui/screens/plan.js:339	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
-1fxy0gs#other	ok	# other places	ほかの候補#か所	src/ui/screens/plan.js:351	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
-zpxk10	draft	No other places	ほかの候補なし	src/ui/screens/plan.js:352	Note: a quiet mark in an Itinerary row of a prepared day, where "# other places" (ほかの候補#か所) would be: the meal or stop has none yet; なし as the count line's zero, a label like it.
-1u7blsq	ok	Shiori added this to the itinerary. Remove it?	Shioriが旅程に追加した項目です。削除しますか？	src/ui/screens/plan.js:367	
-kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程から外れました。	src/ui/screens/plan.js:369	{0} = title
-19uog97	ok	Added by Shiori · Undo	Shioriが追加 · 元に戻す	src/ui/screens/plan.js:372	
-1dqrqyu	ok	Undone: {0} is back as it was before Shiori's last change.	元に戻しました。{0}は、Shioriが最後に変更する前の状態です。	src/ui/screens/plan.js:382	{0} = name
-1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:386	
-pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:397	{0} = distance(km)
-1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:398	
+tctj7k	ok	Open a trip to see its itinerary.	旅を開くと、旅程が表示されます。	src/ui/screens/plan.js:39	
+ow5t4g	ok	No time yet ({0})	時刻未定（{0}）	src/ui/screens/plan.js:68	{0} = num(untimed.length)
+u71m40	ok	Nothing planned this day.	この日の予定はありません。	src/ui/screens/plan.js:126	
+g3ei4k	ok	Saved the itinerary.	旅程を保存しました。	src/ui/screens/plan.js:151	
+g48b3l#other	ok	# items have no time yet, so they aren't in it.	時刻が未定の#件は含まれていません。	src/ui/screens/plan.js:151	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
+foy2yl	ok	Add to calendar	カレンダーに追加	src/ui/screens/plan.js:153	
+1ot147o#other	ok	# booking files	予約ファイル#件	src/ui/screens/plan.js:156	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
+3rvc64#other	ok	# itinerary files	旅程ファイル#件	src/ui/screens/plan.js:156	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
+1rs1ez2	ok	Not on a day	日付指定なし	src/ui/screens/plan.js:163	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip); 日付指定なし as tickets say.
+pxfr8q	ok	Days	日付	src/ui/screens/plan.js:166	
+wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	まだ旅程はありません。Shioriと一緒に計画するか、「詳細」でカレンダーファイル（.ics）を追加してください。	src/ui/screens/plan.js:169	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
+15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:170	{0} = unread
+1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0}を読み込めませんでした。「詳細」でファイルを開いて修正してください。	src/ui/screens/plan.js:170	{0} = unread
+1qgtqyi	ok	Prepare this day	この日の準備をする	src/ui/screens/plan.js:186	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; a plain verb, as buttons are.
+1nuoyn2	draft	Keep annai on screen until Shiori is done.	準備が終わるまで、annaiを画面に表示したままにしてください。	src/ui/screens/plan.js:187	Note: the line under Prepare this day on a part-prepared day, after what is still missing (the row Still missing: …): the second sentence of the line it stands for (row fg3aku), with 準備が added: after a list of what is missing, 終わるまで alone doesn't say what is finishing, as it did after the sentence naming Shiori as the one preparing.
+fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。	src/ui/screens/plan.js:187	Note: the one line under Prepare this day: Shiori the subject (she prepares; native re-read, 2026-12-06); spots are places passed on the road (道中の見どころ, as a spot's kind Along the way reads); what she says is each stop's piece, 各立ち寄り先での案内, the app's word for a piece (its card's title, Shioriが用意した案内; 内容 was kept over it at first, as 案内 can read as directions, and changed so the app calls a piece one thing), with no verb of its own: 案内 is itself what is said (話す案内 is not how it's put), as the Chinese lines' 每一站的讲解 / 導覽 have none; other places as the glossary's Other places (ほかの候補); 画面に表示したまま as the app says on screen (画面に表示されている), as she pauses with the phone locked or another app in front, which 開いたまま (open) doesn't say (as far as known: not yet checked on a phone).
+1bsiuib	ok	Please prepare {0} for us.	{0}の準備をお願いします。	src/ui/screens/plan.js:198	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月2日(金)).
+qqaltr	draft	Still missing: what Shiori says at {0}; other places for {1}.	Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。	src/ui/screens/plan.js:218	{0} = noWords; {1} = noOthers; Note: the traveller's own words after 「{日付}の準備をお願いします。」 on a part-prepared day (Prepare this day's second tap), and the same words under the button before the tap: which items have no piece yet ({0}) and which no other places ({1}), each a list of item titles joined as the screens join a list (A、B). A note of what is still missing in plain です・ます, the way a traveller would add it, not a heading with a colon; the topic first and the lists after は, two sentences (Shioriの案内がまだないのは{0}です。ほかの候補がまだないのは{1}です。), since titles joined with 、 and holding で (港まつり、ハーバーグリルで夕食) are hard to parse before a trailing での案内と, and a clause joined with 、 after a list of titles joined with 、 runs into it (the final review's suggestion, 2026-12-08; no native re-read of the rows has been done in place); がまだないのは in both clauses, as the two rows below have it; the piece as the app calls it elsewhere (案内: the piece's card 「Shioriが用意した案内」, row h9wcnp, and the button's own line, fg3aku), with Shiori named (Shioriの案内, 2026-12-12, the re-read of booked-piece-next): 案内 alone, on the Itinerary with 経路 between its stops and 運転中 at its top, can read as route guidance, and naming whose it is reads it as hers (ja-style rule 10: reword around a term rather than swap it; rule 3: name Shiori for what she does); 「Shioriが話すこと」 stacked two が and can read as "nothing to talk about"; on U312's real check (2026-12-12) the second tap, with 案内 alone here, gave the booked dinner other places on 3 of 4 Japanese days and 0 of 4 English (a lead, not proven); other places as the glossary's (ほかの候補).
+zyje6i	draft	Still missing: other places for {0}.	ほかの候補がまだないのは{0}です。	src/ui/screens/plan.js:219	{0} = noOthers; Note: as the row before, with other places alone missing.
+ckre7w	draft	Still missing: what Shiori says at {0}.	Shioriの案内がまだないのは{0}です。	src/ui/screens/plan.js:220	{0} = noWords; Note: as the row before, with the piece alone missing (the topic first, Shioriの案内がまだないのは{0}です, so a list of titles that holds で or 、 stays clear; Shioriの案内 for the reason the row before gives).
+4pe2yc	draft	Nothing to say here yet	ここでのShioriの案内はまだありません	src/ui/screens/plan.js:320	Note: a quiet mark in an Itinerary row of a prepared day, where a piece's first sentence would be: the meal or stop has no piece yet (案内, as a piece's card calls it). ここでのShioriの: 案内 alone can read as directions, on a screen with Directions and Driving; named as hers, as the button's line names it (row qqaltr, 2026-12-12).
+wioqt8#other	ok	Check # details	要確認（#件）	src/ui/screens/plan.js:324	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 要確認 as the glossary's Check this.
+1ropcog	ok	Booking missing	予約が見つかりません	src/ui/screens/plan.js:325	
+1wvtfne	ok	Not heard	聞き逃し	src/ui/screens/plan.js:341	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
+1fxy0gs#other	ok	# other places	ほかの候補#か所	src/ui/screens/plan.js:353	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
+zpxk10	draft	No other places	ほかの候補なし	src/ui/screens/plan.js:354	Note: a quiet mark in an Itinerary row of a prepared day, where "# other places" (ほかの候補#か所) would be: the meal or stop has none yet; なし as the count line's zero, a label like it.
+1u7blsq	ok	Shiori added this to the itinerary. Remove it?	Shioriが旅程に追加した項目です。削除しますか？	src/ui/screens/plan.js:369	
+kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程から外れました。	src/ui/screens/plan.js:371	{0} = title
+19uog97	ok	Added by Shiori · Undo	Shioriが追加 · 元に戻す	src/ui/screens/plan.js:374	
+1dqrqyu	ok	Undone: {0} is back as it was before Shiori's last change.	元に戻しました。{0}は、Shioriが最後に変更する前の状態です。	src/ui/screens/plan.js:384	{0} = name
+1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:388	
+pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:399	{0} = distance(km)
+1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:400	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:17	
 h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:44	{0} = list(names)
 7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:45	
