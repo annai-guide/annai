@@ -2562,3 +2562,23 @@ for (const chose of [false, true]) test(`a line they said, then one ${chose ? 't
   await idleAtOnce(p.k);
   assert.deepEqual([await p.told(), p.k.requests.length], [['Check-in is at 3.', 'Parking is free.'], 2]);
 });
+
+// Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a note landing there isn't in it.
+for (const late of [false, true]) test(`Koe's note lands after Kokoro's request was read and before it goes out${late ? ', with the line it passes on' : ''}: her turn's end doesn't count it as answered`, async (t) => {
+  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
+  const { k } = p;
+  const config = k.llm.config;
+  let gap = false;
+  k.llm.config = async () => {
+    if (!gap && k.agent.kokoro.turning && String(new Error().stack).includes('mainImages')) {
+      gap = true;
+      if (late) await p.heard('h-1', 'and is there parking');
+      await p.note('Is there parking?');
+    }
+    return config();
+  };
+  if (!late) await p.heard('h-1', 'and is there parking');
+  await p.typed('When is check-in?');
+  await idleAtOnce(k, 1e6); // her second turn gathers after their last line first (GATHER)
+  assert.deepEqual([gap, await p.told()], [true, ['Check-in is at 3.', 'Parking is free.']]);
+});
