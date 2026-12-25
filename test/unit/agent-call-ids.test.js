@@ -1,5 +1,6 @@
 // A call is one call from its first streamed piece to its result, whatever ids its server gives (spec §10.1): servers that end a reply inside a call and never
-// give it, that give a call another id than its pieces, or that give no id at all, each in the shape of its public source, through annai's own protocols.
+// give it, that give a call another id than its pieces, or that give no id at all, through annai's own protocols. vLLM's and mlx_lm's streams are as their public
+// source writes them; where a shape is not verified, it says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce } from './agent-kit.js';
@@ -27,7 +28,8 @@ const slowly = (text) => {
   return new ReadableStream({ async pull(c) { await new Promise((done) => { setTimeout(done, 20); }); const e = events.shift(); if (e) c.enqueue(new TextEncoder().encode(e)); else c.close(); } });
 };
 
-/** OpenAI Responses, as vLLM's gpt-oss path writes it: a call the reply ends inside gets no output_item.done (up to 0.35.0). ids: a call's id as begun and as done. @param {(n: string) => [string, string]} ids */
+/** OpenAI Responses, as vLLM's gpt-oss path writes it up to 0.24.0: a call the reply ends inside gets no output_item.done, and the reply ends response.completed with status
+ * incomplete (from 0.25.0 it is given, its arguments cut). ids: a call's id as begun and as done. @param {(n: string) => [string, string]} ids */
 const viaResponses = (ids) => (/** @type {Call[]} */ calls, /** @type {number} */ n) => {
   const cut = calls.some((c) => c.cut);
   return eventStream([
@@ -41,20 +43,20 @@ const viaResponses = (ids) => (/** @type {Call[]} */ calls, /** @type {number} *
         ...(c.cut ? [] : [{ type: 'response.output_item.done', output_index: i, item: { ...item, call_id: done, arguments: argsOf(c), status: 'completed' } }]),
       ];
     }),
-    { type: cut ? 'response.incomplete' : 'response.completed', response: { id: `resp_${n}`, status: cut ? 'incomplete' : 'completed', ...(cut ? { incomplete_details: { reason: 'max_output_tokens' } } : {}), usage: { input_tokens: 10, output_tokens: 5 } } },
+    { type: 'response.completed', response: { id: `resp_${n}`, status: cut ? 'incomplete' : 'completed', ...(cut ? { incomplete_details: { reason: 'max_output_tokens' } } : {}), usage: { input_tokens: 10, output_tokens: 5 } } },
   ]);
 };
-/** @param {(id: string) => any} own what a call's place in the reply (its index, its id) is written as @param {boolean} [whole] a reply's calls come whole, in one chunk */
+/** @param {(id: string) => any} own what a call's place in the reply (its index, its id) is written as @param {boolean} [whole] each call comes whole, one a chunk, the reply ending "stop" (mlx_lm.server) */
 const viaChat = (own, whole = false) => (/** @type {Call[]} */ calls, /** @type {number} */ n) => {
   const chunk = (/** @type {any} */ delta, /** @type {string | null} */ finish = null) => `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
   const first = calls.map((c, i) => ({ ...own(`${n}_${i}`), type: 'function', function: { name: c.name, arguments: whole ? argsOf(c) : '' } }));
   return [
-    ...(whole ? [chunk({ role: 'assistant', content: '', tool_calls: first })]
+    ...(whole ? first.map((x) => chunk({ role: 'assistant', content: '', tool_calls: [x] }))
       : calls.flatMap((c, i) => [chunk({ tool_calls: [first[i]] }), ...inPieces(argsOf(c)).map((x) => chunk({ tool_calls: [{ index: i, function: { arguments: x } }] }))])),
-    chunk({}, calls.some((c) => c.cut) ? 'length' : 'tool_calls'), 'data: [DONE]\n\n',
+    chunk({}, calls.some((c) => c.cut) ? 'length' : whole ? 'stop' : 'tool_calls'), 'data: [DONE]\n\n',
   ].join('');
 };
-/** Anthropic Messages: a block the reply ends inside gets no content_block_stop, as its docs say of a strict tool cut at max_tokens. @param {Call[]} calls @param {number} n */
+/** Anthropic Messages: a block the reply ends inside gets no content_block_stop, as its docs say of a strict tool cut at max_tokens (annai sends no strict tool: not verified for its own). @param {Call[]} calls @param {number} n */
 const viaMessages = (calls, n) => eventStream([
   { type: 'message_start', message: { id: `msg_${n}`, usage: { input_tokens: 10, output_tokens: 1 } } },
   ...calls.flatMap((c, i) => [
@@ -65,7 +67,7 @@ const viaMessages = (calls, n) => eventStream([
   { type: 'message_delta', delta: { stop_reason: calls.some((c) => c.cut) ? 'max_tokens' : 'tool_use' }, usage: { output_tokens: 5 } },
   { type: 'message_stop' },
 ]);
-/** Gemini's interactions: a step the reply ends inside gets no step.stop. @param {Call[]} calls @param {number} n */
+/** Gemini's interactions: a step the reply ends inside gets no step.stop (not verified: its server's source isn't public). @param {Call[]} calls @param {number} n */
 const viaGemini = (calls, n) => eventStream([
   ...calls.flatMap((c, i) => [
     { event_type: 'step.start', index: i, step: { type: 'function_call', id: `gem_${n}_${i}`, name: c.name, arguments: {} } },
@@ -157,7 +159,7 @@ for (const [who, o] of WHO) {
     });
   }
 
-  test(`${who}, a reply that ends inside a call it never gives (vLLM's gpt-oss at the output limit): told once each time, she goes on with no tap; the call before it runs`, async (t) => {
+  test(`${who}, a reply that ends inside a call it never gives (vLLM's gpt-oss at the output limit, up to 0.24.0): told once each time, she goes on with no tap; the call before it runs`, async (t) => {
     useClock(t);
     const plan = [[speak(CUT, true)], [CARD, speak(CUT, true)], [speak('It opens at nine.'), SLEEP]];
     const s = server('openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), plan);
