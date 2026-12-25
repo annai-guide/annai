@@ -98,6 +98,7 @@ export function activate(annai) {
           skip(typeof d === 'string' ? d.length : d.byteLength);
           return;
         }
+        if (!m || typeof m !== 'object') return; // no object (a server's null) says nothing: passed over, as the other protocols do
         if (m.setupComplete) isReady();
         // Its answer to the start or the end of the user's words (real gemini-3.8-live, v1alpha and v1beta, 2026-12-23: {"type": "ACTIVITY_START" | "ACTIVITY_END", "audioOffset"}).
         if (m.voiceActivity) emit({ type: 'echo', edge: m.voiceActivity.type === 'ACTIVITY_END' ? 'end' : 'start' });

@@ -81,7 +81,7 @@
     {
       "id": "gemini-live",
       "name": "Gemini Live",
-      "version": "0.5.5",
+      "version": "0.5.6",
       "description": "Talks to Gemini's Live API: a voice conversation in one stream, both ways, for Koe.",
       "category": "developer",
       "keywords": [],
@@ -89,7 +89,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 12944,
+      "size": 13077,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -97,8 +97,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "d718a520b2eb1099b27122097d211635e4bfce700c1c662f4e1df05e86f512c6",
-        "index.js": "c478266808aea7f3540f18c137082ba62675fc10ffef83533370532c0ec74ee8"
+        "annai-plugin.json": "46c092ca779550ccbcd3d6a9efeb9a40c89739322622c9e27287e3c535f175d7",
+        "index.js": "d178e4c28116523458a1f9b11bd608106dfa9b03c4089656d51a0bda43a76e6d"
       }
     },
     {
