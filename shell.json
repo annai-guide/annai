@@ -1,5 +1,5 @@
 {
-  "build": "1f3af357108d",
+  "build": "d1f8d240f3c5",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -124,7 +124,7 @@
     "/src/core/markdown.js": "f38ec8fa407a",
     "/src/core/now.js": "819606ac4c4c",
     "/src/core/names.js": "0d8fc0903f5c",
-    "/src/core/official-names.js": "13fd35baa42b",
+    "/src/core/official-names.js": "0a3a80676dae",
     "/src/core/package-updates.js": "8f89ad67d762",
     "/src/core/packages.js": "08f2978c336f",
     "/src/core/requires.js": "b8d673e216d8",

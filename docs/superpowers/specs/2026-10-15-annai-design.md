@@ -1169,10 +1169,10 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
 
 - **Interface:** archive-level `put / get / list / delete`, and for a place that can, `peek`, via storage plugins.
   - **`peek` tells what a backup holds from its `annai-archive.json` alone**, in a few requests however many files the backup has (Forgejo / Gitea: two; GitHub: one). Git targets (GitHub, Forgejo / Gitea) have it, so opening a backup from "Show the backups here" or from a newer-backup card shows its preview at once (the trips, their sizes and dates), without downloading the files. A manifest that is damaged, unsafe or from a newer annai is refused in a few plain words ("This backup is damaged."), with the details in the Trace.
-  - **The files come when the user imports** (`get`), up to six at a time, with "Getting files: 120 of 650". Every file is still checked against the manifest's hashes as it is imported, and a file changed on the server is refused. The files must come with the manifest that was previewed: Import refuses a backup whose manifest differs ("This backup changed on the server…"), since the user's choices name its trips. A place without `peek` (S3, WebDAV, which may also be encrypted) sends the whole backup first, as before.
+  - **The files come when the user imports** (`get`), up to six at a time, with "Getting files: 120 of 650". Every file is still checked against the manifest's hashes as it is imported, and a file changed on the server is refused. The files must come with the manifest that was previewed: Import refuses a backup whose manifest differs ("This backup changed on the server…"), since the user's choices name its trips. A place without `peek` (GitLab, S3, WebDAV, which may also be encrypted) sends the whole backup first, as before.
   - **Cancel, and leaving the import screen any way** (the crumb, Back, the dock, a swipe), stop the download, wherever it is: under way, or still waiting for a backup in flight. Nothing is imported after that, what the import had stored goes again (§4.9), and the place's next backup does not build on a backup that was not taken in.
 - **Automatic backup:** daily or after changes, while on Wi-Fi with the app open. It runs alongside the install nudge, not instead of it.
-  - **The pace after changes:** git targets (GitHub, Forgejo / Gitea) back up within the hour, since each backup sends only what changed. Targets that keep the whole archive file (S3, WebDAV) back up at most every 6 hours.
+  - **The pace after changes:** git targets (GitHub, Forgejo / Gitea) back up within the hour, since each backup sends only what changed. Targets that keep the whole archive file (GitLab, S3, WebDAV) back up at most every 6 hours.
 - **Git targets store the unpacked tree, not a zip.** One backup is one commit, and only changed files are uploaded. They are unencrypted, so public repositories are refused.
 - **Single writer.** A newer remote backup from another device triggers a warning and an offer to import it as a copy.
 - **First targets:**
@@ -1182,10 +1182,14 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
     - The user makes the private repository; the token needs only Repository: Read and write.
     - Owner and Repository may be left empty. Save and test then looks through the private repositories the token can change: it fills in the only one, or lists them for the user to pick. It never offers a public one, and keeps what it filled in.
     - **Large backups:** one request carries at most 8 MiB and 200 files. A larger backup goes as several commits: the parts first, then the commit with the new `annai-archive.json`, which is the only one listed or restored. A backup cut off half way carries on from its parts. A request the server, or a proxy in front of it, refuses as too large goes again in halves; a single file too large is named, with the limit to raise.
+  - **GitLab** (gitlab.com, or the user's own server): whole archive files, not commits, so a backup may be encrypted and an old one really goes. Each is a generic package of its own in the package registry of a private project; its API takes browser calls on every server.
+    - The user makes the project; the token is a fine-grained one for that project alone, with Project: Read and Package: Create, Read and Delete.
+    - Save and test sends a few bytes, fetches them and deletes them, so a missing right, or a server whose downloads a web page can't get, shows there and not at a restore.
+    - Before every backup annai looks at the project again: one that isn't private, or whose packages anyone may download, is refused.
+    - The token goes only to the address the user gave: no request follows a redirect.
   - **S3-compatible:** the user configures the bucket's browser-access (CORS) rules; we show the exact JSON to paste.
   - **WebDAV:** where the server allows browser access.
 - **Later targets:**
-  - GitLab
   - Google Drive and Dropbox (each needs us to register an OAuth app)
   - the user's own git server without Forgejo or Gitea (needs browser-access headers in Apache, plus a small commit-and-push git client of our own)
 - **iCloud** is manual only, through the share sheet.

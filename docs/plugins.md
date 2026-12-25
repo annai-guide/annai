@@ -601,7 +601,7 @@ export function activate(annai) {
   - `auth`, `refused`, `missing` and `setup` need the user, so annai shows a card once.
   - `rate` (with `retryAt`) and `other` are tried again later.
   - A `TypeError` and the like count as a bug in your plugin, bar the browser's own fetch and address sentences, and a browser `Event` with no words (as under "Tools Shiori uses", "Errors are answers").
-- **Send every request through `annai.net.fetch`,** so the trace shows it.
+- **Send every request through `annai.net.fetch`,** so the trace shows it. If a key goes in a header other than `Authorization`, set `redirect: 'manual'`: a browser takes such a header along to wherever a redirect leads (see `plugins-official/storage-gitlab/`).
 
 ## Search providers
 

@@ -1,0 +1,29 @@
+{
+  "manifest": {
+    "description": "把所有內容備份到 gitlab.com 或自己的 GitLab 伺服器上的私人專案，每次備份是一個封存檔，儲存在該專案的套件儲存庫中。",
+    "name": "GitLab"
+  },
+  "messages": {
+    "1010b33": "{0} 不接受這個存取權杖，可能是已經過期。請建立新的，貼到這裡並儲存。",
+    "10t651r": "{0} 不是私人專案，其他人可能讀到存在那裡的旅行。請在 GitLab 上把它設為私人（專案的 Settings → General → Visibility, project features, permissions），或改用私人專案。",
+    "10zu182": "專案網址",
+    "13vihea": "測試通過：可以把備份儲存在私人專案 {0} 中。",
+    "1eilvh7": "這個備份已不在 {0} 中。",
+    "1fff607": "{0} 忙碌中或出了問題（HTTP {1}）。稍後會自動重試。",
+    "1gc7g85": "{0} 要把 annai 轉到另一個網址，但 annai 不會把存取權杖傳送到那裡。如果專案改過名稱或移動過，請貼上新的網址。",
+    "1heyq70": "備份要儲存在 {0} 的套件儲存庫中，但它已關閉。請在 GitLab 上開啟它：專案的 Settings → General → Visibility, project features, permissions。",
+    "1kq74nl": "{0} 的回應不像是 GitLab 的。請檢查專案網址。如果該伺服器前面另有登入頁面，annai 無法通過。",
+    "1prozka": "在 {1} 上找不到專案 {0}。請檢查網址是否正確，以及存取權杖是否用於這個專案。",
+    "1tiwlh8": "先在 GitLab 上為 annai 的備份建立一個私人專案。接著建立一個僅限該專案的 fine-grained 存取權杖（在 Edit profile → Access → Personal access tokens 中），權限選 Project: Read 和 Package: Create、Read、Delete，然後貼到這裡。如果伺服器沒有 fine-grained 權杖，請使用範圍為 api、角色為 Maintainer 的專案存取權杖；帶有 api 範圍的個人權杖可以存取你的整個帳號。權杖只會儲存在這台裝置上，不會出現在任何備份裡。備份儲存在該專案的 Deploy → Package registry 中。",
+    "9oq2hm": "{0} 雖然是私人專案，但任何人都能下載其中的套件，也就能讀到存在那裡的旅行。請在 GitLab 上關閉「Allow anyone to pull from package registry」（專案的 Settings → General → Visibility, project features, permissions）。",
+    "a17mrl": "{0} 不允許在 {1} 中執行此操作（{2}）。存取權杖必須用於這個專案，並具有 Project: Read 和 Package: Create、Read、Delete 權限。",
+    "en3lsw": "上傳到 {0} 的備份（{1}）沒有完成。稍後會自動重試。如果網路正常卻一直失敗，表示該伺服器或它前面的代理伺服器不接受這麼大的上傳，需要調高上傳上限（nginx 為 client_max_body_size）。",
+    "gc2q3i": "在 gitlab.com 上建立權杖",
+    "jhjnhq": "請貼上瀏覽器中顯示的專案網址，以 https:// 開頭，例如 https://gitlab.com/you/annai-backup。",
+    "m2sjsg": "{0} 把檔案存放在另一處儲存空間中，而 annai 不會把存取權杖傳送到那裡，所以無法取回備份。該伺服器的管理員可以為套件開啟 proxy_download。已經存在那裡的備份，可以在 GitLab 上從專案的 Deploy → Package registry 下載，再以檔案匯入 annai。",
+    "ojdgi8": "請貼上存取權杖，然後儲存。",
+    "pxfi4s": "無法連線到 {0}。稍後會自動重試。如果這台裝置已連網，請用瀏覽器開啟 {1}：開啟時不能有警告，也不能先出現 GitLab 以外的登入頁面。",
+    "ttwlp7": "{0} 拒絕了這次請求（{1}）。稍後會自動重試。",
+    "z1mfie": "存取權杖"
+  }
+}

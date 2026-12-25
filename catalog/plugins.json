@@ -805,6 +805,29 @@
       }
     },
     {
+      "id": "storage-gitlab",
+      "name": "GitLab",
+      "version": "0.1.0",
+      "description": "Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.",
+      "category": "backup",
+      "keywords": [],
+      "abilities": [],
+      "free": false,
+      "local": false,
+      "code": true,
+      "size": 13850,
+      "requires": [],
+      "provides": {
+        "storage-type": [
+          "gitlab"
+        ]
+      },
+      "files": {
+        "annai-plugin.json": "ee82fbbbbf4bf3e9df9da553e207e615be1a199445a79ecf02de1720b7804026",
+        "index.js": "ba20d9f96c99cf82d01deefb6f39cd0dbb4adda391cc873eaa71b728bb5c0fb8"
+      }
+    },
+    {
       "id": "storage-s3",
       "name": "S3-compatible storage",
       "version": "0.2.3",
