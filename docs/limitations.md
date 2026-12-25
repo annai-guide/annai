@@ -1124,8 +1124,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### After a tap, Kokoro starts by the stopped reply's end, not by what they say next
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live, they tap in the middle of her answer. If they then say nothing, what Kokoro adds comes only when Gemini has ended the stopped reply (9 s in a made-up run). And he can start before he has heard why they tapped: on OpenAI's Realtime, near the reply's end, or more than 20 s after a typed line; what he tells may then be the rest of what they stopped. As in every release so far.
-- **Why:** his start waits for her reply to end, and nothing tells him of the tap. Starting him at once, then after the 2 seconds a tap gives them, was built and taken out again before the release of 2026-12-25: each moved the wrong start to another moment.
+- **What the traveller sees:** with Koe · Live, they tap in the middle of her answer. If they then say nothing, what Kokoro adds comes only when Gemini has ended the stopped reply (9 s in a made-up run). And he can start before he has heard why they tapped, and then tell the rest of what they stopped: near the reply's end, or more than 20 s after he was first asked, as in every release so far; since 2026-12-25 also where a note of his or a reminder waited, once the 2 seconds a tap gives them are up (they speak later than that), and on OpenAI's Realtime at once, where the tap cancels a looked-up answer that had not begun.
+- **Why:** his start waits for her reply to end, and nothing tells him of the tap. Starting him at once, then after the 2 seconds a tap gives them, was built and taken out again before the release of 2026-12-25: each moved the wrong start to another moment. What waited for Koe goes in after those 2 seconds, not after the 16 to 33 it took before, and ends the stopped reply for him too.
 - **Revisit when:** the next version, with the design check of what the two halves hand each other; first what a real Kokoro does with a line that a tap cut.
 
 ### After a tap that stopped her, "go on" may skip what was never heard
