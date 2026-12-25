@@ -1666,23 +1666,25 @@ lqkwe8	ok	How to set it up	如何设置	src/ui/screens/backups.js:228
 15pm71a	ok	More	高级设置	src/ui/screens/backups.js:235	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展开.
 6yqmdh	ok	Passphrase	密码短语	src/ui/screens/backups.js:239	
 bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	请妥善保管密码短语，没有它就无法打开这些备份。annai 会把它保存在此设备上，以便自动备份。	src/ui/screens/backups.js:240	
-1l5dtm7	ok	Keep this many of this device's backups here	此设备在这里保留的备份数	src/ui/screens/backups.js:242	
-552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次备份后，会删除此设备在这里的较早备份。其他设备的备份绝不会被删除。	src/ui/screens/backups.js:243	
-l5nax	ok	When	时间	src/ui/screens/backups.js:248	
-xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB）	src/ui/screens/backups.js:250	
-4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:256	
-12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在导入页面打开这里的备份，由你选择导入哪些内容。	src/ui/screens/backups.js:258	
-yzcijn	ok	Browser access	浏览器访问	src/ui/screens/backups.js:280	
-13bzcw5	ok	Copied	已复制	src/ui/screens/backups.js:289	
-cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	无法自动复制。内容已选中，请手动复制。	src/ui/screens/backups.js:292	
-s6g5lw	ok	Copy	复制	src/ui/screens/backups.js:295	
-15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:305	
-9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:306	
-w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:309	{0} = most
-1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:310	{0} = most
-9patw8	ok	annai stops backing up here. The backups already there stay.	将不再备份到这里。这里已有的备份会保留。	src/ui/screens/backups.js:316	
-1hx8faa	ok	Tap again to remove it	再点一次即可移除	src/ui/screens/backups.js:317	
-78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:317	
+cc72ga	draft	Unencrypted backups already here stay until newer ones take their place.	这里已有的未加密备份会一直保留，直到被较新的备份取代。	src/ui/screens/backups.js:241	
+1l5dtm7	ok	Keep this many of this device's backups here	此设备在这里保留的备份数	src/ui/screens/backups.js:243	
+552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次备份后，会删除此设备在这里的较早备份。其他设备的备份绝不会被删除。	src/ui/screens/backups.js:244	
+1s1rj6y	draft	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	这里的备份没有加密，能打开此仓库的人都可以读取。API 密钥不会包含在内。	src/ui/screens/backups.js:245	
+l5nax	ok	When	时间	src/ui/screens/backups.js:249	
+xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB）	src/ui/screens/backups.js:251	
+4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:257	
+12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在导入页面打开这里的备份，由你选择导入哪些内容。	src/ui/screens/backups.js:259	
+yzcijn	ok	Browser access	浏览器访问	src/ui/screens/backups.js:281	
+13bzcw5	ok	Copied	已复制	src/ui/screens/backups.js:290	
+cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	无法自动复制。内容已选中，请手动复制。	src/ui/screens/backups.js:293	
+s6g5lw	ok	Copy	复制	src/ui/screens/backups.js:296	
+15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:306	
+9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:307	
+w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:310	{0} = most
+1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，大于 {0} 的自动备份会等你同意，除非开启了“使用移动数据时也备份”。留空则不限。	src/ui/screens/backups.js:311	{0} = most
+9patw8	ok	annai stops backing up here. The backups already there stay.	将不再备份到这里。这里已有的备份会保留。	src/ui/screens/backups.js:317	
+1hx8faa	ok	Tap again to remove it	再点一次即可移除	src/ui/screens/backups.js:318	
+78xlh8	ok	Remove this place	移除此位置	src/ui/screens/backups.js:318	
 7862xj	ok	It may have been deleted or renamed.	可能已被删除或重命名。	src/ui/screens/booking.js:33	Note: after This isn't on the plan.
 mpbd6l	ok	This file can't be found	找不到此文件	src/ui/screens/booking.js:33	Note: the heading of the details screen for a file that is not there (a link to a deleted file); the sentence "It may have been deleted or renamed." follows.
 14y1329	ok	It may have been deleted or renamed. The itinerary lists the bookings there are.	可能已被删除或重命名。现有的预订都列在行程中。	src/ui/screens/booking.js:34	

@@ -1,5 +1,5 @@
 {
-  "build": "8cadd29a1910",
+  "build": "a834407ce10b",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -256,7 +256,7 @@
     "/src/ui/settings-form.js": "2d1e9f1dbd84",
     "/src/ui/screens/about.js": "1caae7f1d075",
     "/src/ui/screens/add.js": "07eeb328461d",
-    "/src/ui/screens/backups.js": "a024dc2772e2",
+    "/src/ui/screens/backups.js": "7b871e80a681",
     "/src/ui/screens/booking.js": "39b1b3507f7c",
     "/src/ui/screens/drive.js": "d54207f77066",
     "/src/ui/screens/experimental.js": "48f75a37ecf3",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "3e6326586760",
-    "/l10n/zh-Hans.json": "aa32432f0a14",
-    "/l10n/zh-Hant.json": "c5af22497853"
+    "/l10n/ja.json": "d333b3ee6c56",
+    "/l10n/zh-Hans.json": "0e37896389f9",
+    "/l10n/zh-Hant.json": "48f0dfcaab20"
   }
 }

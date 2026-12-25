@@ -1666,23 +1666,25 @@ lqkwe8	ok	How to set it up	設定方法	src/ui/screens/backups.js:228
 15pm71a	ok	More	詳細設定	src/ui/screens/backups.js:235	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 続きを表示.
 6yqmdh	ok	Passphrase	パスフレーズ	src/ui/screens/backups.js:239	
 bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	パスフレーズは安全な場所に控えておいてください。パスフレーズがないと、これらのバックアップは開けません。annaiが自動でバックアップできるよう、パスフレーズはこの端末に保存されます。	src/ui/screens/backups.js:240	
-1l5dtm7	ok	Keep this many of this device's backups here	この端末のバックアップをここに残す数	src/ui/screens/backups.js:242	
-552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	バックアップのたびに、この端末がここに作った古いバックアップから削除されます。ほかの端末のバックアップが削除されることはありません。	src/ui/screens/backups.js:243	
-l5nax	ok	When	タイミング	src/ui/screens/backups.js:248	
-xxa9v2	ok	Upload without asking up to, MB	確認なしでアップロードする上限（MB）	src/ui/screens/backups.js:250	
-4fiyr5	ok	Restore	復元	src/ui/screens/backups.js:256	
-12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	ここにあるバックアップを読み込み画面で開き、取り込む内容を選べます。	src/ui/screens/backups.js:258	
-yzcijn	ok	Browser access	ブラウザからのアクセス	src/ui/screens/backups.js:280	
-13bzcw5	ok	Copied	コピーしました	src/ui/screens/backups.js:289	
-cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピーできませんでした。選択してあるので、手動でコピーしてください。	src/ui/screens/backups.js:292	
-s6g5lw	ok	Copy	コピー	src/ui/screens/backups.js:295	
-15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	このブラウザでは、Wi-Fiに接続中かどうかをannaiが判断できません。自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:305	
-9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	Wi-Fiに接続中かどうかをannaiが判断できないブラウザ（iPhoneのSafari）では、自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:306	
-w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	このブラウザでは、Wi-Fiに接続中かどうかをannaiが判断できません。{0}を超える自動バックアップは、「モバイルデータ通信でも」がオンでない限り、許可するまで待機します。上限なしにするには空欄にしてください。	src/ui/screens/backups.js:309	{0} = most
-1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	Wi-Fiに接続中かどうかをannaiが判断できないブラウザ（iPhoneのSafari）では、{0}を超える自動バックアップは、「モバイルデータ通信でも」がオンでない限り、許可するまで待機します。上限なしにするには空欄にしてください。	src/ui/screens/backups.js:310	{0} = most
-9patw8	ok	annai stops backing up here. The backups already there stay.	削除すると、ここへのバックアップは停止します。すでにあるバックアップはそのまま残ります。	src/ui/screens/backups.js:316	
-1hx8faa	ok	Tap again to remove it	もう一度タップで削除	src/ui/screens/backups.js:317	
-78xlh8	ok	Remove this place	このバックアップ先を削除	src/ui/screens/backups.js:317	
+cc72ga	draft	Unencrypted backups already here stay until newer ones take their place.	暗号化していないバックアップがすでにここにある場合は、新しいものと入れ替わるまで残ります。	src/ui/screens/backups.js:241	
+1l5dtm7	ok	Keep this many of this device's backups here	この端末のバックアップをここに残す数	src/ui/screens/backups.js:243	
+552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	バックアップのたびに、この端末がここに作った古いバックアップから削除されます。ほかの端末のバックアップが削除されることはありません。	src/ui/screens/backups.js:244	
+1s1rj6y	draft	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	ここのバックアップは暗号化されないため、このリポジトリを開ける人は誰でも読めます。APIキーが含まれることはありません。	src/ui/screens/backups.js:245	
+l5nax	ok	When	タイミング	src/ui/screens/backups.js:249	
+xxa9v2	ok	Upload without asking up to, MB	確認なしでアップロードする上限（MB）	src/ui/screens/backups.js:251	
+4fiyr5	ok	Restore	復元	src/ui/screens/backups.js:257	
+12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	ここにあるバックアップを読み込み画面で開き、取り込む内容を選べます。	src/ui/screens/backups.js:259	
+yzcijn	ok	Browser access	ブラウザからのアクセス	src/ui/screens/backups.js:281	
+13bzcw5	ok	Copied	コピーしました	src/ui/screens/backups.js:290	
+cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピーできませんでした。選択してあるので、手動でコピーしてください。	src/ui/screens/backups.js:293	
+s6g5lw	ok	Copy	コピー	src/ui/screens/backups.js:296	
+15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	このブラウザでは、Wi-Fiに接続中かどうかをannaiが判断できません。自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:306	
+9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	Wi-Fiに接続中かどうかをannaiが判断できないブラウザ（iPhoneのSafari）では、自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:307	
+w51f7d	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	このブラウザでは、Wi-Fiに接続中かどうかをannaiが判断できません。{0}を超える自動バックアップは、「モバイルデータ通信でも」がオンでない限り、許可するまで待機します。上限なしにするには空欄にしてください。	src/ui/screens/backups.js:310	{0} = most
+1rx8b6y	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups larger than {0} wait for your OK, unless "Also over mobile data" is on. Leave it empty for no limit.	Wi-Fiに接続中かどうかをannaiが判断できないブラウザ（iPhoneのSafari）では、{0}を超える自動バックアップは、「モバイルデータ通信でも」がオンでない限り、許可するまで待機します。上限なしにするには空欄にしてください。	src/ui/screens/backups.js:311	{0} = most
+9patw8	ok	annai stops backing up here. The backups already there stay.	削除すると、ここへのバックアップは停止します。すでにあるバックアップはそのまま残ります。	src/ui/screens/backups.js:317	
+1hx8faa	ok	Tap again to remove it	もう一度タップで削除	src/ui/screens/backups.js:318	
+78xlh8	ok	Remove this place	このバックアップ先を削除	src/ui/screens/backups.js:318	
 7862xj	ok	It may have been deleted or renamed.	削除されたか、名前が変わった可能性があります。	src/ui/screens/booking.js:33	Note: after This isn't on the plan.
 mpbd6l	ok	This file can't be found	ファイルが見つかりません	src/ui/screens/booking.js:33	Note: the heading of the details screen for a file that is not there (a link to a deleted file); the sentence "It may have been deleted or renamed." follows.
 14y1329	ok	It may have been deleted or renamed. The itinerary lists the bookings there are.	削除されたか、名前が変更された可能性があります。予約の一覧は旅程で確認できます。	src/ui/screens/booking.js:34	Note: no 旅, as the English names no trip: a chat has bookings too
