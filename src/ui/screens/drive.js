@@ -14,6 +14,7 @@ import { distance, duration, sentenceGap, sentences, speaksScreens, wording, rep
 import { knownFix } from '../live-chip.js';
 import { PLAN_FILE, planDays, stopNumbers, isSpot, pieceWords } from '../../core/plan.js';
 import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
+import { quote } from '../../core/agent/blocks.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
 const CARDS = ['out.show', 'out.speak', 'reminder'];
@@ -44,13 +45,13 @@ function after(was, e) {
   return ends ? { ...was, cards: [] } : was; // what is on the screen stays until the next thing of hers
 }
 
-/** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words, so with no name from the plan in it (her now block has what is next). @param {boolean} speaks */
-const quickAsks = (speaks) => [
+/** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words. The stop's name is the plan's (a calendar's, a file's), so it is quoted. @param {boolean} speaks @param {{ name: string } | undefined} next */
+const quickAsks = (speaks, next) => [
   [t`What's around here?`, asUser(speaks)`What is around us right now that is worth knowing about?`],
   [t`Food`, asUser(speaks)`Where can we eat along the way?`],
   [t`Fuel or charging`, asUser(speaks)`Where is the next fuel station or charger?`],
   [t`Restroom`, asUser(speaks)`Where is the nearest restroom?`],
-  [t`How long?`, asUser(speaks)`How long until our next stop?`],
+  [t`How long?`, next ? asUser(speaks)`How long until we reach ${quote(next.name)}?` : asUser(speaks)`How long until our next stop?`],
 ];
 
 /** How far and how long to a stop, for the road ahead: "≈ 26 mi · about 1 hr, 12 min"; a minute at least, even standing at it. @param {{ km: number | null, minutes: number | null }} s */
@@ -168,7 +169,7 @@ export async function renderDrive(ctx) {
           h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
         ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
     }
-    // Directions go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length. With no distance (aboard), the
+    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length. With no distance (aboard), the
     // maps app is left to take where they are.
     const next = nextStop(rows, here, now, activity, seen);
     const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here && next.km !== null ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
@@ -178,7 +179,7 @@ export async function renderDrive(ctx) {
         h('strong', { class: 'card-title', text: t`Directions to ${next.name}` }),
         h('div', { class: 'acts' }, ...go.map((l) => h('a', { class: 'btn', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.label }))),
       ] : [h('p', { class: 'sub', text: t`annai hasn't downloaded its maps links yet; it needs to be online once.` })]));
-      ask.replaceChildren(...quickAsks(speaks).map(([label, text]) => h('button', {
+      ask.replaceChildren(...quickAsks(speaks, next ?? undefined).map(([label, text]) => h('button', {
         class: 'btn big', type: 'button',
         onclick: async () => {
           try {
