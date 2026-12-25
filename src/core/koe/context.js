@@ -1,4 +1,4 @@
-import { tsv } from '../tsv.js';
+import { tsv, oneLine } from '../tsv.js';
 import { escapeTags } from '../agent/blocks.js';
 import { nextPlanItems, planWords, whenOf } from '../agent/context.js';
 import { tripPlan } from '../trip-files.js';
@@ -17,6 +17,7 @@ const HOUR = 3_600_000;
 export async function compactView({ ws, trip, now, timeZone, passed, next }) {
   if (!trip) return '<today>\n</today>'; // nothing open (no draft could be made): no turn runs then, and nothing is told
   const e = (/** @type {unknown[][]} */ rows) => rows.map((r) => r.map((v) => escapeTags(/** @type {string} */ (v))));
+  const line = (/** @type {string} */ words) => oneLine(escapeTags(words));
   const read = await tripPlan(ws, trip, timeZone);
   const plan = e(await nextPlanItems(ws, trip, now, { fallbackTz: timeZone, passed, plan: read }));
   const bookings = e(read.bookings.flatMap(({ booking: b }) => {
@@ -28,10 +29,10 @@ export async function compactView({ ws, trip, now, timeZone, passed, next }) {
   const dated = Boolean(read.trip.start);
   /* en */ return [
     '<today>',
-    `trip: ${escapeTags(read.trip.title ?? 'this trip')}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
+    `trip: ${line(read.trip.title ?? 'this trip')}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
     ...(dated || plan.length ? [planWords(plan)] : []),
     ...(dated || bookings.length ? [`bookings now and in the next 48 hours:${bookings.length ? `\n${tsv(['time', 'kind', 'title', 'check', 'confirmation'], bookings)}` : ' none'}`] : []),
-    `next reminder: ${next ? escapeTags(`${next.when} ${next.text}`) : 'none'}`,
+    `next reminder: ${next ? line(`${next.when} ${next.text}`) : 'none'}`,
     '</today>',
   ].join('\n');
 }

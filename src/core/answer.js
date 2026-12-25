@@ -5,13 +5,14 @@ import { size } from './intl.js';
  * What was wrong with reaching a server or with its answer, as data (an error carries it as said): where is the server as the user knows
  * it; info, the browser's own words for a request it couldn't make. The log and a model read the error's English message; a screen shows
  * its shown words, made here, and a hold or a pack's failure keeps said (backup.js, pack/download.js): the one vocabulary for servers.
- * quiet: nothing came from the server for QUIET_MS, and annai stopped waiting (quietly).
- * @typedef {{ code: 'status', where: string, status: number } | { code: 'unreadable' | 'cut' | 'quiet', where: string } | { code: 'too-much', where: string, mb: number }
+ * quiet: nothing came from the server for QUIET_MS, and annai stopped waiting (quietly); redirect: it named another address for a request that
+ * carries a body or a key (net.js tracedFetch).
+ * @typedef {{ code: 'status', where: string, status: number } | { code: 'unreadable' | 'cut' | 'quiet' | 'redirect', where: string } | { code: 'too-much', where: string, mb: number }
  *   | { code: 'unreachable', where: string, info?: string }} AnswerSaid
  */
 
 /** The codes answerWords knows. */
-export const ANSWER_CODES = new Set(['status', 'unreadable', 'cut', 'too-much', 'unreachable', 'quiet']);
+export const ANSWER_CODES = new Set(['status', 'unreadable', 'cut', 'too-much', 'unreachable', 'quiet', 'redirect']);
 
 /** An answer's problem in the screens' words, from its data. @param {AnswerSaid} s */
 export function answerWords(s) {
@@ -20,6 +21,7 @@ export function answerWords(s) {
   if (s.code === 'status') return t`${where} answered ${s.status}.`;
   if (s.code === 'unreadable') return t`${where} sent an answer annai can't read.`;
   if (s.code === 'too-much') return t`${where} sent more than annai reads (${size(s.mb * 1_048_576)}).`;
+  if (s.code === 'redirect') return t`${where} answered with a redirect, which annai doesn't follow with your keys or data. Check its address.`;
   if (s.code === 'quiet') return t`${where} stopped answering. Check the connection and try again.`;
   return t`${where}'s answer was cut off.`;
 }

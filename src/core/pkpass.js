@@ -25,7 +25,8 @@ export function passStrings(text) {
   const unquote = (/** @type {string} */ s) => s.replace(/\\(["\\n])/g, (_, c) => (c === 'n' ? '\n' : c));
   /** @type {Map<string, string>} */
   const out = new Map();
-  for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;/g)) out.set(unquote(m[1]), unquote(m[2]));
+  // An escape outside a pair is stepped over whole: its quote starts no pair, and the file is read in time that grows with its length.
+  for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;|\\./g)) if (m[1] !== undefined) out.set(unquote(m[1]), unquote(m[2]));
   return out;
 }
 

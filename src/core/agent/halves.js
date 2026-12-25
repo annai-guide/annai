@@ -1,4 +1,4 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
+import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
@@ -46,7 +46,7 @@ export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't
  * annai's own fact in Kokoro's wake for reminders Koe is given to say (it says them at once, and she starts at once): she doesn't pass them on.
  * @param {import('./loop.js').Reminder[]} list
  */
-const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => `"${r.text}"`).join(', ')}. Don't pass them on.`;
+const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => quote(r.text)).join(', ')}. Don't pass them on.`;
 /**
  * What an open live session is told of a line annai has just given the user (plan ahead, §6.2): its words, so Koe can answer about it without
  * reading the file, and that it is said (already_told, the live tool for "nothing to add", answers the text turn). @param {import('./loop.js').Reminder} r
@@ -524,7 +524,7 @@ export class Halves {
   get atWork() {
     return [this.kokoro, this.koe].some((a) => a.runs && !(a.state.name === 'waiting' && a.state.wait === 'ask')) || this.sessionOpen;
   }
-  #visible() { return globalThis.document?.visibilityState !== 'hidden'; }
+  #visible() { return inView(); }
   /** Koe talks with the user: through the loop, or live. */
   #works() { return this.koeState === 'text' || this.koeState === 'live'; }
   /** Koe talks, with voice off. */
@@ -1336,13 +1336,13 @@ export class Halves {
   }
 
   /**
-   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on goes (Agent.away).
-   * Erase forgets what waited too. @param {'away' | 'erase'} why
+   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it; the page gone, the classic voice's
+   * microphone closes too and her add-on goes (Agent.away). Erase forgets what waited too. @param {'away' | 'erase'} why
    */
   hush(why) {
     this.#backAway ||= this.#back !== undefined && why === 'away';
     this.#stopBack();
-    if (why === 'away') this.kokoro.away();
+    if (why === 'away') for (const a of [this.kokoro, this.koe]) a.away();
     this.live.close(why, { forget: why === 'erase' });
     if (why === 'erase') {
       for (const a of [this.kokoro, this.koe]) a.forgetTold();
@@ -1557,7 +1557,7 @@ export class Halves {
     const shown = this.kokoro.remind(rest, scope);
     const owed = rest.filter((r) => !(r.cue && r.plan)); // a plan cue is hers to let pass: "Reminders" would make her say it
     if (scope && scope !== (this.kokoro.target ?? ME) && this.koeState === 'live' && this.live.voiced && owed.length) {
-      const w = /** @type {Wake} */ ({ kind: 'trigger', text: /* en */ `Reminders for the user, from another of their conversations: ${owed.map((r) => `"${r.text}"`).join(', ')}`, ...(o.urgent ? { urgent: true } : {}) });
+      const w = /** @type {Wake} */ ({ kind: 'trigger', text: /* en */ `Reminders for the user, from another of their conversations: ${owed.map((r) => quote(r.text)).join(', ')}`, ...(o.urgent ? { urgent: true } : {}) });
       this.#alongside(this.#live(() => this.live.wake(w), w));
     }
     await shown;

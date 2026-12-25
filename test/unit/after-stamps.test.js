@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampsOf, stampLabel, isArrival, stampCount } from '../../src/core/after/stamps.js';
 import { meters } from '../../src/core/live/geo.js';
-import { liveKit, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY } from './live-kit.js';
+import { liveKit, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
 
 const fired = (/** @type {string} */ hhmm, /** @type {any} */ data, day = '2026-11-27') => ({ ts: at(hhmm, day), data });
 const place = (/** @type {string | undefined} */ name, /** @type {{ lat: number, lng: number }} */ p) => ({ ...(name ? { name } : {}), lat: p.lat, lng: p.lng });
@@ -38,17 +38,16 @@ test("a stamp's words: the first word, two when the first is short, two characte
   assert.equal(stampLabel('  '), '');
 });
 
-test('live mode names an arrival as it fires: a plan place within 300 m, else a place the offline pack names (spec §13)', async () => {
-  const k = await liveKit({ plan: { nepenthe: { title: 'Dinner at Nepenthe', fixed: false, start: { at: iso('16:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } } } });
+test('live mode names an arrival as it fires: a stop off the plan at a place of an item with no time within 300 m, else a place the offline pack names (spec §13)', async () => {
+  const k = await liveKit({ plan: { castle: { title: 'Castle tour', fixed: false, start: { at: iso('16:00'), tz: LA }, place: { name: 'Hearst Castle', ...HEARST } }, nepenthe: { title: 'Nepenthe, some day', fixed: false, place: { name: 'Nepenthe', ...NEPENTHE } } } });
   k.live.namers.push((p) => (meters(p, RIVER_INN) <= 500 ? { name: 'Big Sur River Inn', m: meters(p, RIVER_INN) } : null));
-  await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 5 }, repeat: true, fallback: 'Here.' });
   await k.drive(MONTEREY, RIVER_INN, at('09:00'), at('09:40'));
-  await k.stay(RIVER_INN, at('09:40'), at('09:50'));
-  await k.drive(RIVER_INN, NEPENTHE, at('09:50'), at('10:00'));
-  await k.stay(NEPENTHE, at('10:00'), at('10:10'));
-  await k.drive(NEPENTHE, MCWAY, at('10:10'), at('10:25'));
-  await k.stay(MCWAY, at('10:25'), at('10:35'));
-  const names = (await k.events(['trigger.fired'])).filter((e) => e.data.type === 'arrived').map((e) => e.data.place.name ?? null);
+  await k.stay(RIVER_INN, at('09:40'), at('10:02'));
+  await k.drive(RIVER_INN, NEPENTHE, at('10:02:10'), at('10:12'));
+  await k.stay(NEPENTHE, at('10:12'), at('10:34'));
+  await k.drive(NEPENTHE, MCWAY, at('10:34:10'), at('10:50'));
+  await k.stay(MCWAY, at('10:50'), at('11:12'));
+  const names = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger').map((e) => e.data.place.name ?? null);
   assert.deepEqual(names, ['Big Sur River Inn', 'Nepenthe', null]);
 });
 
@@ -77,9 +76,10 @@ test("each stamp's day is the day where it was earned: its arrival names its zon
 
 test("live mode writes an arrival's zone as it fires: the plan item's, else the phone's", async () => {
   const k = await liveKit({ plan: { nepenthe: { title: 'Dinner at Nepenthe', fixed: false, start: { at: iso('10:00'), tz: 'America/Denver' }, place: { name: 'Nepenthe', ...NEPENTHE } } } });
-  await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 5 }, repeat: true, fallback: 'Here.' });
   await k.drive(RIVER_INN, NEPENTHE, at('09:50'), at('10:00'));
   await k.stay(NEPENTHE, at('10:00'), at('10:10'));
-  const zones = (await k.events(['trigger.fired'])).filter((e) => isArrival(e.data)).map((e) => [e.data.type, e.data.tz]);
-  assert.deepEqual(zones, [['plan', 'America/Denver'], ['arrived', LA]]);
+  await k.drive(NEPENTHE, MCWAY, at('10:10:10'), at('10:25'));
+  await k.stay(MCWAY, at('10:25'), at('10:47')); // 22 min off the plan
+  const zones = (await k.events(['trigger.fired'])).filter((e) => isArrival(e.data)).map((e) => [e.data.event, e.data.tz]);
+  assert.deepEqual(zones, [['arrived', 'America/Denver'], ['linger', LA]]);
 });

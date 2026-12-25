@@ -4,12 +4,12 @@ import { sha256Hex } from './hash.js';
 
 /**
  * Request copies (spec §4.8): what Shiori is sent. The limits are the stricter of the request
- * settings and what the model accepts (§9.2). A photo within them goes as it is; otherwise a copy
- * is made once and reused, so the bytes stay the same and the provider's cache stays warm. A crop
- * is always a copy, made from the stored photo.
+ * settings and what the model accepts (§9.2). A photo within them goes as it is, but for one kept as
+ * taken, whose file can hold where it was taken; otherwise a copy is made once and reused, so the bytes
+ * stay the same and the provider's cache stays warm. A crop is always a copy, made from the stored photo.
  * @typedef {import('./photos.js').EncodeSettings} EncodeSettings
  * @typedef {EncodeSettings & { maxCount: number | null }} Limits
- * @typedef {{ hash: string, type: string, width?: number | null, height?: number | null, size: number }} Source
+ * @typedef {{ hash: string, type: string, width?: number | null, height?: number | null, size: number, original?: boolean }} Source  original: kept as taken (PhotoMeta)
  * @typedef {{ x: number, y: number, width: number, height: number }} Crop
  * @typedef {{ hash: string, mediaType: string, width: number | null, height: number | null, data?: string, made: boolean }} Copy
  */
@@ -29,9 +29,12 @@ export function requestLimits(request, images = {}) {
   };
 }
 
-/** Whether a photo can go as it is. @param {{ type: string, width?: number | null, height?: number | null, size: number }} s @param {Limits} l */
+/** A stored photo as a copy's source. @param {import('./types.js').FileEntry} f @returns {Source} */
+export const sourceOf = ({ hash, type, size, meta }) => ({ hash, type, width: meta?.width ?? null, height: meta?.height ?? null, size, original: meta?.original });
+
+/** Whether a photo can go as it is: never one kept as taken. @param {Omit<Source, 'hash'>} s @param {Limits} l */
 export function fits(s, l) {
-  if (!l.formats.includes(s.type)) return false;
+  if (s.original || !l.formats.includes(s.type)) return false;
   if (l.maxBytes !== null && s.size > l.maxBytes) return false;
   if (l.maxEdge !== null && s.width && s.height && Math.max(s.width, s.height) > l.maxEdge) return false;
   return true;

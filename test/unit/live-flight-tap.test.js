@@ -276,6 +276,284 @@ test('a tap in the quiet after "Checking your notes.", her unspoken continuation
   }
 });
 
+// OpenAI Realtime stops a reply when it is told to (response.cancel); Gemini Live has nothing to tell it by, so there her reply is made to its end, written and not heard
+// (above). So a tap tells the provider with nothing of hers sounded yet too: before, her reply ran on there, paid for, and what the user typed next waited behind it.
+// The stand-in is made from OpenAI's own documentation (developers.openai.com, the Realtime client and server events, read 2026-12-24): no key was at hand, so none of
+// this has been run against the real service.
+const OPENAI = { live: { type: 'openai-realtime' }, pace: 0.05 };
+/** What annai sent OpenAI of one type. @param {any} k @param {string} type */
+const told = (k, type) => k.server.received().filter((/** @type {any} */ m) => m.type === type);
+
+test('OpenAI Realtime: a tap while her answer to a lookup is being made, none of it come, cancels it there: it is never written, what she said before stays heard whole, and a note that waits goes in once the user\'s 2 s pass', async () => {
+  const { k, t0, w } = await start({ ...OPENAI, turns: [LOOKS, CONT, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.agent.live.view.name, 'thinking', 'nothing of the answer has come');
+    const host = k.agent.live.c;
+    const { changed } = host;
+    /** What Kokoro, who waits while she owes them an answer, is told at each change. @type {boolean[]} */
+    const owes = [];
+    host.changed = () => { owes.push(k.agent.live.owesAnswer); changed(); };
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await wait(500);
+    assert.equal(owes.at(-1), false, 'she owes no answer once OpenAI has ended the reply, and Kokoro hears of it then');
+    host.changed = changed;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 12_000);
+    await idleAtOnce(k);
+    assert.equal(told(k, 'response.cancel').length, 1, 'cancelled, once');
+    assert.deepEqual(told(k, 'conversation.item.truncate'), [], '"Checking your notes." was heard whole');
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap: it waits for the user's 2 s, not 8 s for an answer that isn't coming`);
+    assert.deepEqual((await lines(k)).map((l) => [l.text, l.voice, l.cut]), [['Hello there.', true, false], ['Checking your notes.', true, false], [PASS, true, false]]);
+    assert.deepEqual(await shown(k), [[FOR_USER, false]], 'the note she was answering, on a silent card');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: what the user types after that tap goes in at once, not behind the reply it cancelled', async () => {
+  const { k, t0, w } = await start({ ...OPENAI, note: false, turns: [LOOKS, CONT, YES] });
+  try {
+    await wait(1500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await k.agent.send('Is the station open?');
+    await soon(async () => (await words(k)).includes(YES.said), 8000);
+    await idleAtOnce(k);
+    const went = w.at(/Is the station open/) - tapped;
+    assert.ok(went < 1000, `it went in ${went} ms after the tap; the reply had 1.5 s or more to go`);
+    const yes = (await lines(k)).find((l) => l.text === YES.said);
+    assert.ok(yes?.voice && !yes.cut, 'answered aloud');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: a tap while her words are in and her voice still waits for the user\'s pause cancels the reply, and OpenAI is told none of it was heard', async () => {
+  const SAY = 'The pier is open until nine tonight.';
+  const k = await liveKit([{ said: SAY, audio: tone(3) }, OKAY], { ...OPENAI, pace: 1, agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    k.voice.route = async () => 'speaker';
+    k.platform.streamSpeed = 1;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await until(() => k.agent.live.view.name === 'thinking', 6000);
+    await wait(100); // her words, behind her first sound; her voice waits 1.2 s from the end of the user's
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => (await words(k)).length === 1, 6000);
+    assert.equal(told(k, 'response.cancel').length, 1);
+    assert.deepEqual(told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms), [0]);
+    assert.deepEqual((await lines(k)).map((l) => [l.text, l.voice, l.cut]), [[`${SAY}✂`, false, true]], 'what had come of it is written, marked cut, and not heard');
+    assert.equal(k.platform.streams.length, 0, 'nothing sounded');
+  } finally {
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: a tap once her first sound is in and before her first word cancels the reply, and what the user asked stays a line of theirs, never one she let go', async () => {
+  // A sound with no words stands in for the moment before the first word: OpenAI's documentation gives no order for the two.
+  const k = await liveKit([{ heard: 'Where should we eat?', audio: tone(3) }, OKAY], { ...OPENAI, pace: 1, agent: { secondMs: 125 } });
+  try {
+    await k.voice.unlock();
+    k.voice.route = async () => 'speaker';
+    k.platform.streamSpeed = 1;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await until(() => k.agent.live.view.name === 'thinking', 6000);
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(1500); // past the 8 s of a turn with no answer, 125 ms each here
+    assert.equal(told(k, 'response.cancel').length, 1);
+    assert.deepEqual(told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms), [0], 'her sound came, and none of it was played');
+    assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.dismissed)]), [['Where should we eat?', false]]);
+    assert.deepEqual((await k.events(['error'])).map((/** @type {any} */ e) => e.data.kind), [], 'no silence is noted');
+    assert.equal(k.agent.live.state, 'open');
+  } finally {
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: the Stop while her answer to a lookup is being made cancels it there before the session closes', async () => {
+  const { k, w } = await start({ ...OPENAI, note: false, turns: [LOOKS, CONT, OKAY] });
+  try {
+    await wait(1500);
+    k.agent.stop();
+    await soon(async () => k.server.openCount() === 0, 5000);
+    assert.equal(k.agent.live.state, 'closed');
+    assert.equal(told(k, 'response.cancel').length, 1);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: a line typed before the tap, behind the reply the tap cuts, is still waited for: its answer is written, not spoken, and a note that waits goes in after it', async () => {
+  const { k, t0, w } = await start({ ...OPENAI, pace: 1, note: false, turns: [{ said: 'The pier is open until nine tonight.', audio: tone(4) }, { ...YES, delayMs: 3500 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(300);
+    await k.agent.send('Is the station open?');
+    await wait(100);
+    assert.equal(k.agent.tap(), 'cut');
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const all = await lines(k);
+    assert.deepEqual(all.slice(1).map((l) => [l.text, l.voice, l.cut]), [[YES.said, false, false], [PASS, true, false]]);
+    assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, YES.said)) - 100, 'one input at a time: the note waits for the answer to their line');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// The response.done of the reply a tap cancelled comes behind all of it that was already sent: on a slow link, later than the 2 s the user gets for a first word
+// (#holdForUser), after which nothing but that end is left to let what waits go in. The stand-in's cancelLagMs gives that late end.
+const LATE = { ...OPENAI, server: { cancelLagMs: 2600 } };
+const PIER = { said: 'The pier is open until nine tonight.', audio: tone(4) };
+
+for (const [what, o] of /** @type {[string, any][]} */ ([
+  ['a note that waits, the tap in the quiet after "Checking your notes."', { turns: [LOOKS, CONT, { said: PASS, audio: tone(0.8) }, OKAY], at: 1500, send: tell2, says: PASS, in: /pass closes/ }],
+  ['a line typed behind the look-up', { turns: [LOOKS, CONT, YES], at: 1200, before: (/** @type {any} */ k) => k.agent.send('Is the station open?'), says: YES.said, in: /Is the station open/ }],
+  ['a note that waits, the tap in the middle of her voice', { turns: [PIER, { said: PASS, audio: tone(0.8) }, OKAY], pace: 1, at: 800, send: tell2, says: PASS, in: /pass closes/ }],
+])) {
+  test(`OpenAI Realtime: the end of the reply a tap cut comes late: ${what} goes in when it does`, async () => {
+    const { k, t0, w } = await start({ ...LATE, ...(o.pace ? { pace: o.pace } : {}), note: false, turns: o.turns });
+    try {
+      await wait(o.at);
+      await o.before?.(k);
+      await wait(300);
+      assert.equal(k.agent.tap(), 'cut');
+      const tapped = Date.now() - t0;
+      await o.send?.(k);
+      await soon(async () => (await words(k)).includes(o.says), 10_000);
+      await idleAtOnce(k);
+      const went = w.at(o.in) - tapped;
+      assert.ok(went >= 2500 && went < 4500, `it went in ${went} ms after the tap; the end came 2600 ms after it`);
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+// The look-up's answer comes after the reply that called for it: the end of that reply, cut, is not the end of the wait for it.
+for (const [what, o] of /** @type {[string, any][]} */ ([
+  ['and ends at once', { turns: [{ ...LOOKS, audio: tone(4) }, CONT], at: 600 }],
+  // Her sound over, annai has ended that turn itself (TURN_END_S past it, for a provider whose own end never comes) before the provider's end comes.
+  ['and ends only after annai has ended that turn itself', { turns: [LOOKS, CONT], at: 200, server: { cancelLagMs: 3500 } }],
+])) {
+  test(`OpenAI Realtime: a tap while the reply that called a look-up is still being made, ${what}: the look-up's answer is written, not spoken, and a note that waits goes in after it`, async () => {
+    const { k, t0, w } = await start({ ...OPENAI, pace: 1, note: false, turns: [...o.turns, { said: PASS, audio: tone(0.8) }, OKAY], ...(o.server ? { server: o.server } : {}) });
+    try {
+      await wait(o.at);
+      assert.equal((await k.events(['tool.result'])).length, 1, 'the look-up is answered, its reply still being made');
+      assert.equal(k.agent.tap(), 'cut');
+      await tell2(k);
+      await soon(async () => (await words(k)).includes(PASS), 15_000);
+      await idleAtOnce(k);
+      const cont = (await lines(k)).find((l) => l.text === CONT.said);
+      assert.deepEqual([cont?.voice, cont?.cut], [false, false], 'written, not spoken');
+      assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, CONT.said)) - 100, 'one input at a time: the note waits for it');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+// The look-up outlasts the reply that called it: that reply has ended by itself, so the one the tap cuts is the answer's, and no answer is to come.
+test('OpenAI Realtime: a tap while the answer to a look-up that outlasted the reply calling it is being made: nothing waits for that answer', async () => {
+  const { k, t0, w } = await quietSession([LOOKS, CONT, { said: PASS, audio: tone(0.8) }, OKAY], OPENAI);
+  try {
+    const koe = k.agent.koe;
+    const call = koe.liveCall.bind(koe);
+    koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      await wait(1500);
+      return call(.../** @type {[any, string]} */ (a));
+    };
+    await k.agent.send('What reminders do I have?');
+    await soon(async () => told(k, 'conversation.item.create').some((/** @type {any} */ m) => m.item.type === 'function_call_output'), 8000);
+    await wait(500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap: the user's 2 s, not the 8 s of an answer that isn't coming`);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// OpenAI applies what was heard to the newest reply's audio: what was heard of the one playing when that is the newest, and nothing of one waiting behind it.
+const CUTS = /** @type {[string, (k: any) => unknown][]} */ ([['taps her', (k) => k.agent.tap()], ['speaks over her', speaks]]);
+for (const [how, cuts] of CUTS) {
+  test(`OpenAI Realtime: the user ${how} while her reply is still being made: OpenAI is told how much of it was heard`, async () => {
+    const { k, w } = await start({ ...OPENAI, pace: 1, note: false, turns: [PIER, OKAY] });
+    try {
+      await wait(800);
+      await cuts(k);
+      await soon(async () => told(k, 'conversation.item.truncate').length === 1, 8000);
+      const [{ audio_end_ms: heard }] = told(k, 'conversation.item.truncate');
+      assert.ok(heard > 0 && heard < 4000, `${heard} ms of 4000`);
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+
+  test(`OpenAI Realtime: the user ${how} while the answer to a line typed meanwhile waits behind her voice: OpenAI is told none of that one was heard`, async () => {
+    const { k, w } = await start({ ...OPENAI, note: false, turns: [PIER, { said: 'Yes, the station is open until ten.', audio: tone(4) }, OKAY] });
+    try {
+      await wait(400);
+      await k.agent.send('Is the station open?');
+      await wait(600);
+      await cuts(k);
+      await soon(async () => told(k, 'conversation.item.truncate').length === 2, 8000);
+      const [playing, waiting] = told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms);
+      assert.ok(playing > 0, `the one playing was heard so far: ${playing} ms`);
+      assert.equal(waiting, 0, 'the one behind it was never played');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait:the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
+  const URGENT = 'Tell the user the fuel station ahead is open until ten tonight.';
+  const k = await liveKit([{ tool: { name: 'watch_list', args: {} }, noEnd: true }, { silent: true }, { said: FOR_USER, audio: tone(0.3) }], { agent: { secondMs: 125 } });
+  try {
+    await k.voice.unlock();
+    // The lookup's answer goes in once the note has, and before Gemini's `interrupted` for the turn the note met has come back: setImmediate runs before the next read of a socket.
+    const koe = k.agent.koe;
+    const call = koe.liveCall.bind(koe);
+    const noteIn = () => k.server.received().some((/** @type {any} */ m) => JSON.stringify(m.clientContent ?? '').includes('until ten tonight'));
+    let running = false;
+    koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      const out = await call(.../** @type {[any, string]} */ (a));
+      running = true;
+      while (!noteIn()) await new Promise((r) => { setImmediate(r); });
+      return out;
+    };
+    await k.agent.send('What reminders do I have?');
+    await until(() => running, 5000);
+    await k.agent.channel.send('kokoro', URGENT, 'immediate', 'tool', undefined, undefined, FOR_USER);
+    await soon(async () => (await words(k)).includes(FOR_USER), 10_000);
+    assert.equal(k.server.connections().length, 2, 'asked again, in a fresh session');
+  } finally {
+    await k.done();
+  }
+});
+
 // Haiku, slice a: the dock says Thinking… beside its Stop from the moment an urgent note is sent, before she has begun. The Stop there closes the session
 // (nothing of hers is begun to stop), and the note, which a close would hand back to wait for the next session, is shown on a silent card: the card stands
 // (the user's picks of 2026-11-12 and, for the Stop's button, 2026-11-30).
