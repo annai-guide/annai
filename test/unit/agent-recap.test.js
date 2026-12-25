@@ -28,7 +28,8 @@ test('asked to tell the recap, Shiori reads it and says it aloud, even with voic
 
 test('told aloud with voice mode off, she speaks but never opens the microphone (spec §10.5, §6.2: review 5)', async () => {
   const k = await agentKit([[
-    { toolCalls: [{ name: 'speak', input: { text: 'Friday began at Bixby Bridge.' } }] }, // no sleep: with voice on she would listen now
+    // Two lines in one reply: both are said. No sleep: with voice on she would listen now.
+    { toolCalls: [{ name: 'speak', input: { text: 'Friday began at Bixby Bridge.' } }, { name: 'speak', input: { text: 'It ended in Cambria.' } }] },
     { toolCalls: [{ name: 'ask', input: { question: 'Hear about Saturday?', options: ['Yes', 'No'] } }] },
     { toolCalls: [{ name: 'sleep', input: {} }] },
   ]], { voice: { mode: 'off' } });
@@ -36,9 +37,9 @@ test('told aloud with voice mode off, she speaks but never opens the microphone 
   await until(() => k.agent.state.name === 'waiting'); // the question waits for a tap, as with voice off
   k.agent.answer((await k.events(['out.ask']))[0].data.id, 'No');
   await idleAtOnce(k);
-  assert.deepEqual(k.said, ['Friday began at Bixby Bridge.']);
+  assert.deepEqual(k.said, ['Friday began at Bixby Bridge.', 'It ended in Cambria.']);
   assert.equal(k.platform.opens, 0);
   assert.ok(!k.platform.sessions.includes('play-and-record'), k.platform.sessions.join(', '));
-  const [result] = (await k.events(['tool.result'])).filter((e) => e.data.name === 'speak');
+  const result = (await k.events(['tool.result'])).filter((e) => e.data.name === 'speak').at(-1);
   assert.match(result.data.content, /Voice mode is off, so you didn't listen/);
 });

@@ -23,8 +23,8 @@ import { slotEntries } from '../slots.js';
 /**
  * Home: the timeline of trips and chats (the timeline design), old to new, the trips happening at the now line and only dated trips below it.
  * A tap opens a row's conversation. What a card shows beyond its dates is read for cards alone, so chats cost no reads. The foot holds the archived
- * trips, Open a file and the last backup; a trip starts with the shell's + (timeline stage 8 took the Start a trip form away). `me`'s old lines are a
- * row of their own.
+ * trips, Open a file, Open a link (pasted on the import screen) and the last backup; a trip starts with the shell's + (timeline stage 8 took the Start
+ * a trip form away). `me`'s old lines are a row of their own.
  * @param {any} ctx
  */
 export async function renderTrips(ctx) {
@@ -86,7 +86,7 @@ async function drawTrips(ctx, follow, stop) {
     archived.length
       ? fold('archived', h('summary', { text: t`Archived (${archived.length})` }), h('ul', { class: 'cards' }, ...archivedCards))
       : null,
-    openFileButton(ctx),
+    h('div', { class: 'acts' }, openFileButton(ctx), h('a', { class: 'btn', href: '#/import' }, t`Open a link`)),
     saved ? since(o, h('p', { class: 'sub' }), saved.at, saved.words) : h('p', { class: 'sub', text: t`No backup yet. Export everything from Settings, or set up automatic backups there.` }));
   followClock(ctx, screen, o, places, follow, stop);
   return screen;

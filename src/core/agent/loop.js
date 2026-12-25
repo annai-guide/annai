@@ -4226,9 +4226,9 @@ export class Agent {
     let u = this.#utterances.get(call.id);
     this.#utterances.delete(call.id);
     if (!u) {
-      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays.
+      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays. Voice went off as its line was written: not said either.
       u = this.#cut ? voice.speaker.begin({ reply: call.wake }) : this.#begin(call.wake);
-      if (this.#cut) u.stop();
+      if (this.#cut || !this.#voiceNow) u.stop();
     } else if (!u.stopped && voice.speaker.speaking) this.#setState('speaking'); // an earlier call's work may have taken the dock
     u.end(text);
     const spoken = await u.done; // #saying: set before its write
@@ -4275,6 +4275,7 @@ export class Agent {
    */
   async #askAloud(question, call) {
     const u = this.#begin(call.wake);
+    if (!this.#voiceNow) u.stop(); // voice went off as the question was written: it isn't said (#say's too)
     u.end(question);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4709,13 +4710,16 @@ export class Agent {
     this.#noted();
   }
 
-  /** The microphone stopped while listening (another app took it, say): a card says why, and a wait for an answer ends. @param {Error} e */
+  /**
+   * The microphone stopped while listening (another app took it, say): a card says why, and a wait's or speak's listening ends. A question or card
+   * that waits for its buttons (byHand) goes on waiting (spec §10.4). @param {Error} e
+   */
   #earFailed(e) {
     const problem = this.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)), plain: /* en */ 'Listening stopped' };
     this.#closeEar();
     const stuck = Boolean(/** @type {any} */ (e)?.stuck); // dictation failed, and the microphone it fell back to runs on sound that's stuck (the Voice marked it)
     this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
-    const p = this.#pending?.listening ? this.#pending : null;
+    const p = this.#pending?.listening && !this.#pending.byHand ? this.#pending : null;
     if (p) {
       this.#pending = null;
       p.resolve({ deaf: `${problem.plain}.` }); // the tool's result: annai's English

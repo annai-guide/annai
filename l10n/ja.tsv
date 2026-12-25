@@ -249,14 +249,14 @@ remote-trace:16cfxwg	ok	annai keeps trying about once a minute, and keeps the ne
 remote-trace:m3chyg	ok	Open Remote trace	リモート記録を開く	plugins-official/remote-trace/index.js:527	
 remote-trace:1jgbgmt	ok	It stops after 24 hours, so it can't be forgotten.	消し忘れを防ぐため、24時間で自動的に止まります。	plugins-official/remote-trace/index.js:587	
 remote-trace:dbxfo4	ok	Detailed trace turned itself off	詳細な記録は自動でオフになりました	plugins-official/remote-trace/index.js:587	
-remote-trace:dq1l0x	ok	Flagged	フラグを付けました	plugins-official/remote-trace/index.js:611	
-remote-trace:lhtiv0	ok	Not flagged	フラグを付けられませんでした	plugins-official/remote-trace/index.js:611	
-remote-trace:h872lz	ok	Flag	フラグ	plugins-official/remote-trace/index.js:701	
-remote-trace:tebmzn	ok	Flag this moment	この瞬間にフラグを付ける	plugins-official/remote-trace/index.js:702	
-remote-trace:1tzfhga	ok	The server address changed, and recordings go only where you turned it on.	サーバーのアドレスが変わりました。録音は、オンにしたときの送信先にだけ送ります。	plugins-official/remote-trace/index.js:734	
-remote-trace:1xzx64b	ok	Detailed trace turned off	詳細な記録をオフにしました	plugins-official/remote-trace/index.js:734	
-remote-trace:1cbqns1	ok	Detailed trace stayed off	詳細な記録はオフのままです	plugins-official/remote-trace/index.js:755	
-remote-trace:602wt0	ok	It needs a server address and Send on. Set those, then turn it on.	使うには、サーバーのアドレスを入力して「送信」をオンにする必要があります。設定してから、もう一度オンにしてください。	plugins-official/remote-trace/index.js:755	
+remote-trace:dq1l0x	ok	Flagged	フラグを付けました	plugins-official/remote-trace/index.js:612	
+remote-trace:lhtiv0	ok	Not flagged	フラグを付けられませんでした	plugins-official/remote-trace/index.js:612	
+remote-trace:h872lz	ok	Flag	フラグ	plugins-official/remote-trace/index.js:702	
+remote-trace:tebmzn	ok	Flag this moment	この瞬間にフラグを付ける	plugins-official/remote-trace/index.js:703	
+remote-trace:1tzfhga	ok	The server address changed, and recordings go only where you turned it on.	サーバーのアドレスが変わりました。録音は、オンにしたときの送信先にだけ送ります。	plugins-official/remote-trace/index.js:735	
+remote-trace:1xzx64b	ok	Detailed trace turned off	詳細な記録をオフにしました	plugins-official/remote-trace/index.js:735	
+remote-trace:1cbqns1	ok	Detailed trace stayed off	詳細な記録はオフのままです	plugins-official/remote-trace/index.js:756	
+remote-trace:602wt0	ok	It needs a server address and Send on. Set those, then turn it on.	使うには、サーバーのアドレスを入力して「送信」をオンにする必要があります。設定してから、もう一度オンにしてください。	plugins-official/remote-trace/index.js:756	
 scripted-model:@name	ok	Scripted model	スクリプト応答モデル	plugins-official/scripted-model/annai-plugin.json:3	
 scripted-model:@description	ok	A model that replies from a script, for tests and plugin authors. It never uses the network.	あらかじめ用意したスクリプトどおりに返答するモデルです。テストやプラグイン開発向けで、通信は一切行いません。	plugins-official/scripted-model/annai-plugin.json:7	
 search-searxng:@name	ok	SearXNG Search	SearXNG検索	plugins-official/search-searxng/annai-plugin.json:3	
@@ -495,10 +495,10 @@ ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:131	{0} = words ? cu
 zxi5vs	ok	You: {0}	入力した内容：{0}	src/core/after/replay.js:133	{0} = cut(e.text, 120)
 d4j0a5	ok	Photo {0}	写真：{0}	src/core/after/replay.js:134	{0} = e.path.split('/').pop()
 1e9ja08#other	ok	# stamps	スタンプ#個	src/core/after/stamps.js:65	plural; # = n; English: "# stamp" (one), "# stamps" (other)
-1ra42vm	draft	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今日のモデル、声、ライブ音声の利用額が{0}になり、設定した1日の上限{1}に達しました。明日になれば、Shioriはまた動けます。上限は「設定 → モデル → 1日の利用額」で引き上げられます。	src/core/agent/budgets.js:135	{0} = money(over.spent); {1} = money(over.perDay); Note: "She" is written as Shiori: 彼女 reads distant in Japanese. "model calls, voices and live talk": モデル、声、ライブ音声 as the Spending line says it; 利用額 as in the glossary's 1日の利用額 (not 呼び出し).
-bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:135	
-1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	1回の起動で進められる上限の{0}ステップに達しました（「設定 → Shiori → Shioriが自分から動く頻度」）。続けてほしいときは、Shioriに頼んでください。	src/core/agent/budgets.js:139	{0} = num(over.steps); Note: ja names no subject (the card's title says Shiori stopped); the setting's path as the screens name it.; Note: "Ask her" is a request (頼んで), not the glossary's Ask (Safari's permission choice, 確認).
-67wvld	ok	Shiori stopped: step limit	Shioriが止まりました：ステップ数が上限に達しました	src/core/agent/budgets.js:139	
+1ra42vm	draft	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今日のモデル、声、ライブ音声の利用額が{0}になり、設定した1日の上限{1}に達しました。明日になれば、Shioriはまた動けます。上限は「設定 → モデル → 1日の利用額」で引き上げられます。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "She" is written as Shiori: 彼女 reads distant in Japanese. "model calls, voices and live talk": モデル、声、ライブ音声 as the Spending line says it; 利用額 as in the glossary's 1日の利用額 (not 呼び出し).
+bo3wjk	ok	Shiori stopped: today's budget is spent	Shioriが止まりました：今日の利用額が上限に達しました	src/core/agent/budgets.js:138	
+1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	1回の起動で進められる上限の{0}ステップに達しました（「設定 → Shiori → Shioriが自分から動く頻度」）。続けてほしいときは、Shioriに頼んでください。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: ja names no subject (the card's title says Shiori stopped); the setting's path as the screens name it.; Note: "Ask her" is a request (頼んで), not the glossary's Ask (Safari's permission choice, 確認).
+67wvld	ok	Shiori stopped: step limit	Shioriが止まりました：ステップ数が上限に達しました	src/core/agent/budgets.js:142	
 8ex9ib	draft	Thinking…	考え中…	src/core/agent/halves.js:507	
 1vskjkw	ok	Live is resting; Koe · Chat is answering	ライブは休止中のため、Koe · チャットが答えています	src/core/agent/halves.js:750	
 yvabm6	ok	Koe's live voice couldn't start	Koeのライブ音声を開始できませんでした	src/core/agent/halves.js:851	
@@ -550,21 +550,21 @@ z09dhs	draft	The models refused a request that held {0}.	{0}を含むリクエ�
 ib7y1w	draft	To show her a page, send it as a photo.	見てほしいページがあれば、そのページを写真で送ってください。	src/core/agent/loop.js:3507	
 qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	ShioriのモデルがPDFを含むリクエストを受け付けませんでした	src/core/agent/loop.js:3508	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
 1uhz9dg	ok	Shiori couldn't send the photo	Shioriは写真を送れませんでした	src/core/agent/loop.js:3515	
-1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4453	
-8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4714	
-43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:4979	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:4980	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:4981	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:4982	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4983	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4984	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:4994	
-16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5002	
-1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5002	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5012	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5013	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5014	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5015	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+1r1dhd7	ok	Shiori can't hear you yet	Shioriはまだ声を聞き取れません	src/core/agent/loop.js:4454	
+8wd0xv	ok	Listening stopped	聞き取りが止まりました	src/core/agent/loop.js:4718	
+43klog	ok	at most {0} MB	最大{0} MB	src/core/agent/loop.js:4983	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	一辺#ピクセルまで	src/core/agent/loop.js:4984	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一度に#枚まで	src/core/agent/loop.js:4985	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	{0}のみ	src/core/agent/loop.js:4986	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず（受け付けるのは{0}）、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4987	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	モデルが写真を受け付けず、受け付けられる形のコピーも作れませんでした。「設定 → 写真 → Shioriに送る写真」で写真を小さくするか、「設定 → モデル」で別のモデルを試してください。	src/core/agent/loop.js:4988	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	会話が長すぎて、整理するまではShioriのモデルで扱えません。「設定 → モデル」でモデルを確認するか、しばらくしてからもう一度お試しください。	src/core/agent/loop.js:4998	
+16ny0z2	ok	Shiori stopped	Shioriが止まりました	src/core/agent/loop.js:5006	
+1sxm1ou	ok	Something went wrong: {0}	問題が起きました：{0}	src/core/agent/loop.js:5006	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	プラグイン「{0}」が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5016	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	リマインダーか見守り中の出来事が、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5017	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	追加したファイルが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました（{0}）。	src/core/agent/loop.js:5018	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	何かが、設定した上限（1時間に#回）を超えてShioriを起動しようとしました。	src/core/agent/loop.js:5019	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	メッセージにキーが含まれていたため、表示しません。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	メッセージにキーが含まれていないか確認できなかったため、表示しません。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shioriが性格の調整を提案しています	src/core/agent/personalities.js:131	
@@ -600,18 +600,19 @@ am2v0c	ok	API keys can only be included in an encrypted backup of everything.	AP
 1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:480	
 q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:484	{0} = errors; Note: {0} is a developer's detail, in English.
 4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:487	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:510	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:512	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:519	
-lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:525	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:541	
-1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:553	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:558	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:584	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:588	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:708	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:810	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:811	
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていません。送られてきたものとは別のファイルです。送った人に新しいリンクをもらってください。	src/core/archive.js:506	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:514	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:516	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:523	
+lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:529	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:545	
+1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:557	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:562	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:588	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:592	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:728	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:830	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:831	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:45	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:46	{0} = name
@@ -644,8 +645,8 @@ gnrtev	ok	Shiori can't reach her model.	Shioriがモデルに接続できませ�
 1acz027	ok	just now	たった今	src/core/intl.js:152	
 18cz4q0	draft	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is lost. A tap cuts her off and listens.	端末のスピーカーでは、Shioriが話している間は声を聞き取れないため、重ねて話した内容は使われません。タップするとShioriの話を遮って聞き取りを始めます。	src/core/koe/live.js:754	
 1ml2kgi	ok	Tap Shiori to talk over her	割り込んで話すときはShioriをタップ	src/core/koe/live.js:754	Note: names what to tap (the dock's Shiori), as the English does.
-10gw29f	draft	Koe's live voice was interrupted	Koeのライブ音声が中断されました	src/core/koe/live.js:2404	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's ライブ音声.
-1b8cdfs	draft	If no answer comes, send your message again.	返事が来なければ、もう一度送信してください。	src/core/koe/live.js:2414	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 返事 as in Shioriから返事がありませんでした (2bgbpn); もう一度送信 rather than 再送 (the Trace's word for a photo sent again, 1t1zawl), for a line they sent: the type box's 送信 (1vatbdb) and もう一度 as in Tap to try again's ja (もう一度お試しください, 9vjc08); no メッセージ: the object is clear, and ja-style rule 8 keeps the card about as wide as the English or narrower.
+10gw29f	draft	Koe's live voice was interrupted	Koeのライブ音声が中断されました	src/core/koe/live.js:2415	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's ライブ音声.
+1b8cdfs	draft	If no answer comes, send your message again.	返事が来なければ、もう一度送信してください。	src/core/koe/live.js:2425	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 返事 as in Shioriから返事がありませんでした (2bgbpn); もう一度送信 rather than 再送 (the Trace's word for a photo sent again, 1t1zawl), for a line they sent: the type box's 送信 (1vatbdb) and もう一度 as in Tap to try again's ja (もう一度お試しください, 9vjc08); no メッセージ: the object is clear, and ja-style rule 8 keeps the card about as wide as the English or narrower.
 3fqfy0	ok	Languages	言語	src/core/languages.js:554	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	話す言語とShioriが答える言語は、聞き取りや読み上げをするすべてのモデルに伝えます。短い返事を別の言語と取り違えないためです。	src/core/languages.js:555	Note: "Hears or speaks" as the glossary's 聞き取り / 読み上げ (Speech in, Speech out).
 1giusr1	ok	Languages you speak	話す言語	src/core/languages.js:556	
@@ -863,7 +864,7 @@ tqmba2	ok	an address your searches are sent to: {0}	検索内容の送信先（{
 d57q3n	ok	Flight	フライト	src/core/plan.js:82	
 jj8u9s	ok	Stay	宿泊	src/core/plan.js:82	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	レンタカー	src/core/plan.js:82	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:460	{0} = String(own ?? ''); {1} = fallbackTz
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:471	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -923,11 +924,11 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 ubg3u	ok	It isn't in annai's catalog.	annaiのカタログにありません。	src/core/requires.js:204	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	インストールされているものはほかの場所から入手したもので、annai公式のものではありません。公式のものを追加するには、「設定 → プラグイン」で削除してください。	src/core/requires.js:207	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0}はオフになっているため、追加しただけではオンになりません。	src/core/requires.js:209	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	自分	src/core/scopes.js:130	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	システムログ	src/core/scopes.js:131	
-ktdb8o	ok	Settings	設定	src/core/scopes.js:132	
-13w3r95	ok	This device	この端末	src/core/scopes.js:134	
-1jqhjwe	ok	Waiting with Shiori	Shioriが預かっているファイル	src/core/scopes.js:135	Note: the files handed to Shiori while no trip was open, which she holds until she files them: 預かる (holds for you), with ファイル so a heading says what is listed.
+stkvyf	ok	Me	自分	src/core/scopes.js:140	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	システムログ	src/core/scopes.js:141	
+ktdb8o	ok	Settings	設定	src/core/scopes.js:142	
+13w3r95	ok	This device	この端末	src/core/scopes.js:144	
+1jqhjwe	ok	Waiting with Shiori	Shioriが預かっているファイル	src/core/scopes.js:145	Note: the files handed to Shiori while no trip was open, which she holds until she files them: 預かる (holds for you), with ファイル so a heading says what is listed.
 ulzb3n	ok	Midnight sun	白夜	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日の出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1446,6 +1447,19 @@ uwd3a2	ok	No offline pack yet.	オフラインパックはまだありません�
 ksuwxs	ok	Offline pack: downloaded.	オフラインパック：ダウンロード済み。	src/ui/offline-pack.js:146	
 r91312	ok	Offline pack: downloaded {0}.	オフラインパック：ダウンロード済み（{0}）。	src/ui/offline-pack.js:146	{0} = when; Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	annaiのファイルを開く	src/ui/open-file.js:6	
+zv2uv2	draft	This link was cut: copy all of it.	リンクが途中で切れています。全体をコピーしてください。	src/ui/open-link.js:31	
+qtrawe	draft	There is no link in that. Paste an annai link, or the address of an annai file.	リンクが見つかりません。annaiのリンクか、annaiのファイルのアドレスを貼り付けてください。	src/ui/open-link.js:46	
+n2c664	draft	An annai link, or the address of an annai file	annaiのリンク、またはannaiのファイルのアドレス	src/ui/open-link.js:69	
+13equ89	draft	Link	リンク	src/ui/open-link.js:80	Note: a field that holds a link to copy by hand; read by a screen reader.
+13bzcw5	ok	Copied	コピーしました	src/ui/open-link.js:84	
+cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピーできませんでした。選択してあるので、手動でコピーしてください。	src/ui/open-link.js:89	
+1sov84r	draft	Have annai on your Home Screen? A trip opened here may not show there. Copy the link, then tap Open a link there.	ホーム画面にannaiがある場合、ここで開いた旅はそちらに表示されないことがあります。リンクをコピーして、ホーム画面のannaiで「リンクを開く」をタップしてください。	src/ui/open-link.js:93	
+9zccf0	draft	Copy link	リンクをコピー	src/ui/open-link.js:95	
+llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	annaiのファイルとしては大きすぎるため、ダウンロードを中止しました。	src/ui/open-link.js:107	
+1ctlk0n	draft	The download from {0} broke off after {1}.	{0}からのダウンロードが途中で切れました（{1}まで受信）。	src/ui/open-link.js:152	{0} = host; {1} = size(came)
+sy6nh1	draft	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files.	{0}からダウンロードできませんでした。サイトに接続できないか、サイトがほかのWebアプリからのダウンロードを許可していません。	src/ui/open-link.js:154	{0} = host
+18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	このリンクの旅はもうありません。送った人に新しいリンクをもらってください。	src/ui/open-link.js:162	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0}へのアクセスが集中しています。数分後にもう一度お試しください。	src/ui/open-link.js:163	{0} = host
 ow6fak	ok	This browser could not draw the photo.	このブラウザでは写真を描画できませんでした。	src/ui/photo-codec.js:85	
 11dn6um	ok	This browser could not write {0}.	このブラウザでは{0}形式で書き出せませんでした。	src/ui/photo-codec.js:93	{0} = type
 1l0xxoj	ok	Close	閉じる	src/ui/photo-viewer.js:32	
@@ -1668,8 +1682,6 @@ xxa9v2	ok	Upload without asking up to, MB	確認なしでアップロードす�
 4fiyr5	ok	Restore	復元	src/ui/screens/backups.js:256	
 12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	ここにあるバックアップを読み込み画面で開き、取り込む内容を選べます。	src/ui/screens/backups.js:258	
 yzcijn	ok	Browser access	ブラウザからのアクセス	src/ui/screens/backups.js:280	
-13bzcw5	ok	Copied	コピーしました	src/ui/screens/backups.js:289	
-cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピーできませんでした。選択してあるので、手動でコピーしてください。	src/ui/screens/backups.js:292	
 s6g5lw	ok	Copy	コピー	src/ui/screens/backups.js:295	
 15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	このブラウザでは、Wi-Fiに接続中かどうかをannaiが判断できません。自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:305	
 9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	Wi-Fiに接続中かどうかをannaiが判断できないブラウザ（iPhoneのSafari）では、自動バックアップはサイズに関係なく、確認なしで行われます。上限を設定するには数値を入力してください。	src/ui/screens/backups.js:306	
@@ -1728,8 +1740,8 @@ ah9gez	ok	Turn GPS on	GPSをオンにする	src/ui/screens/drive.js:193
 14ltb7u	ok	The itinerary has no places to choose from yet.	旅程にはまだ選べる場所がありません。	src/ui/screens/drive.js:196	
 1sedy1m	ok	Where are you?	いまどこにいますか？	src/ui/screens/drive.js:196	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
 1w8zbso	ok	annai now knows you're at {0}.	現在地を{0}に設定しました。	src/ui/screens/drive.js:201	{0} = p.name
-16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:300	
-1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:301	
+16ocoht	ok	Show what she said	話した言葉を見る	src/ui/screens/drive.js:301	
+1yj7glf	ok	Said aloud	読み上げ	src/ui/screens/drive.js:302	
 1py6vf8	ok	Unfinished translations	未完成の翻訳	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	開発中の機能です。不具合が起きることがあり、その修正もほかの機能より遅れる場合があります。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	その言語がわかる人がまだ確認していない翻訳です。オンにすると、「設定 → 言語」で選べるようになります。表現に誤りが含まれる場合があり、未翻訳の部分は英語で表示されます。	src/ui/screens/experimental.js:25	Note: the place moved from 設定 → Shiori → 言語 to 設定 → 言語 (2026-10-28).
@@ -1776,78 +1788,80 @@ twulcv	ok	Version restored	バージョンを戻しました	src/ui/screens/file
 w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:285	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
 1cdkli8	ok	Saved by you {0}	自分が保存（{0}）	src/ui/screens/file.js:286	{0} = ago
 1xtgqpw	ok	Saved by {0} {1}	{0}が保存（{1}）	src/ui/screens/file.js:286	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
-1azyvjt	ok	Choose a file instead	代わりにファイルを選ぶ	src/ui/screens/import.js:53	
-18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	開くには、annaiのファイル（.annai.zip または .annai）を選んでください。	src/ui/screens/import.js:66	
-s6np2n	ok	Choose a file	ファイルを選ぶ	src/ui/screens/import.js:66	
-9pczbj	ok	Choose another file	別のファイルを選ぶ	src/ui/screens/import.js:70	
-vpnx22	ok	annai couldn't download that file. The site may not allow other web apps to download it.	そのファイルをダウンロードできませんでした。そのサイトが、ほかのWebアプリからのダウンロードを許可していない可能性があります。	src/ui/screens/import.js:90	
-9ekzd	ok	The download failed ({0} {1}).	ダウンロードに失敗しました（{0} {1}）。	src/ui/screens/import.js:93	{0} = res.status; {1} = res.statusText
-1bf856r	ok	file	ファイル	src/ui/screens/import.js:96	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	{0}を読み込み中…	src/ui/screens/import.js:104	{0} = source.name
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得中に、このバックアップがサーバー上で変更されました。「バックアップ」からもう一度開いてください。	src/ui/screens/import.js:151	
-t5o4f	ok	{0} is encrypted.	{0}は暗号化されています。	src/ui/screens/import.js:163	{0} = source.name
-17ezgqd	ok	Unlock	ロックを解除	src/ui/screens/import.js:166	
-1llep7y	ok	My own backup: Shiori carries on, and reminders come back	自分のバックアップ（会話の続きとリマインダーも戻す）	src/ui/screens/import.js:179	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-bqwneo#other	ok	# conversations	会話#件	src/ui/screens/import.js:187	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	新しく追加	src/ui/screens/import.js:190	
-voh4dn	ok	You already have some of them	このうちいくつかはすでにあります	src/ui/screens/import.js:190	
-w63stp	ok	Replace mine (yours move to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:190	
-1nbel3a#other	ok	# reminders	リマインダー#件	src/ui/screens/import.js:195	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:195	
-1z02pm0	ok	You already have "{0}"	「{0}」はすでにあります	src/ui/screens/import.js:197	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:197	
-d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:197	
-1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:207	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	プロフィールと記憶を、このファイルのものに置き換える	src/ui/screens/import.js:212	Note: Shiori's memory is 記憶, as on the export list.
-rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:213	
-1ai6503	ok	Replace my plugins	プラグインを置き換える	src/ui/screens/import.js:214	
-z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを復元（この端末にあるキーはそのまま）	src/ui/screens/import.js:215	
-tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:224	
-jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:237	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	プロバイダーが使うプラグインをインストール中…	src/ui/screens/import.js:252	
-3wbwnq	ok	Open it	開く	src/ui/screens/import.js:263	
-1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:264	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:267	
-3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:269	
-o7fto4	ok	Import	読み込む	src/ui/screens/import.js:277	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:280	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:280	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:281	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:281	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:284	
-1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:300	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:305	
-1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:315	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:324	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:325	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:373	{0} = trip.title
-f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:390	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:403	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:414	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
-1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:433	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:453	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:457	{0} = a.file.name
+1azyvjt	ok	Choose a file instead	代わりにファイルを選ぶ	src/ui/screens/import.js:60	
+18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	開くには、annaiのファイル（.annai.zip または .annai）を選んでください。	src/ui/screens/import.js:74	
+s6np2n	ok	Choose a file	ファイルを選ぶ	src/ui/screens/import.js:74	
+1izhl51	draft	Downloading from {0}…	{0}からダウンロード中…	src/ui/screens/import.js:121	{0} = url.host
+12zohic	draft	{0} so far	ここまで{0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+1bf856r	ok	file	ファイル	src/ui/screens/import.js:130	Note: A file's name when its address has none.
+1i00iqj	ok	Reading {0}…	{0}を読み込み中…	src/ui/screens/import.js:150	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	このリンクのキーではファイルを開けないか、ファイルが壊れています。送った人に新しいリンクをもらってください。	src/ui/screens/import.js:158	
+9pczbj	ok	Choose another file	別のファイルを選ぶ	src/ui/screens/import.js:163	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得中に、このバックアップがサーバー上で変更されました。「バックアップ」からもう一度開いてください。	src/ui/screens/import.js:197	
+t5o4f	ok	{0} is encrypted.	{0}は暗号化されています。	src/ui/screens/import.js:209	{0} = source.name
+17ezgqd	ok	Unlock	ロックを解除	src/ui/screens/import.js:212	
+1llep7y	ok	My own backup: Shiori carries on, and reminders come back	自分のバックアップ（会話の続きとリマインダーも戻す）	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+bqwneo#other	ok	# conversations	会話#件	src/ui/screens/import.js:235	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	新しく追加	src/ui/screens/import.js:238	
+voh4dn	ok	You already have some of them	このうちいくつかはすでにあります	src/ui/screens/import.js:238	
+w63stp	ok	Replace mine (yours move to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:238	
+1nbel3a#other	ok	# reminders	リマインダー#件	src/ui/screens/import.js:249	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:249	
+1z02pm0	ok	You already have "{0}"	「{0}」はすでにあります	src/ui/screens/import.js:251	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:251	
+d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:251	
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	この端末のものには、このファイルにない写真や変更、Shioriとの会話が含まれている可能性があります。置き換えても、それらは「アーカイブ済み」に移るコピーに残ります。	src/ui/screens/import.js:253	
+1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:263	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1og8gcf	ok	Replace my profile and memory with the ones in this file	プロフィールと記憶を、このファイルのものに置き換える	src/ui/screens/import.js:268	Note: Shiori's memory is 記憶, as on the export list.
+rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:269	
+1ai6503	ok	Replace my plugins	プラグインを置き換える	src/ui/screens/import.js:270	
+z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを復元（この端末にあるキーはそのまま）	src/ui/screens/import.js:271	
+tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:280	
+jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:293	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+i4v1g5	ok	Installing the plugins your providers use…	プロバイダーが使うプラグインをインストール中…	src/ui/screens/import.js:308	
+3wbwnq	ok	Open it	開く	src/ui/screens/import.js:319	
+1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:320	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:323	
+3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:325	
+o7fto4	ok	Import	読み込む	src/ui/screens/import.js:333	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:336	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:336	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:337	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:337	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:340	
+1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:356	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:361	
+1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:371	{0} = list(g.installed, 'plain')
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:380	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:381	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:429	{0} = trip.title
+f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:446	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:459	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:470	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
+1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:489	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:509	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:513	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:36	Note: a link to the trip's Itinerary (旅程).
 1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
 dqozwm	ok	All day	終日	src/ui/screens/item.js:52	
-13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:65	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: a link from a plan item to the booking it stands for; {0} its title.
-fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:105	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:105	
-cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:106	
-hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:106	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:110	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
-1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:111	
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:111	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:121	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:122	
-kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:130	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:148	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:150	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:165	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:176	{0} = nameOf(after); {1} = nameOf(before)
-1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:178	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:184	
+13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:67	{0} = at ? t`${booked} (${at})` : booked; Note: a link from a plan item to the booking it stands for; {0} its title.
+fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:107	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:107	
+cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:108	
+hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:108	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+jurxnc	ok	annai won't say it by itself any more.	annaiは自動では読み上げません。	src/ui/screens/item.js:112	Note: under a piece once annai won't say it by itself any more (its time has passed, or annai has said it), after its moment ("At 18:10 · ", "When you arrive · " or "When you come within 1 km · "); Say it below still speaks it.
+1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:113	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:113	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:123	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:124	
+kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:132	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:150	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:152	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:167	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:178	{0} = nameOf(after); {1} = nameOf(before)
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:180	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:186	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearerトークン（この端末に保存）	src/ui/screens/mcp.js:5	
@@ -2736,6 +2750,7 @@ aoc0k0#other	ok	{0}: # chats	{0}：会話#件	src/ui/screens/trips.js:70	plural;
 12mubvb	ok	Now	いま	src/ui/screens/trips.js:83	
 cvvz5z	ok	Tap + to talk to Shiori.	＋をタップしてShioriと話しましょう。	src/ui/screens/trips.js:85	
 wfhszm	ok	Archived ({0})	アーカイブ済み（{0}）	src/ui/screens/trips.js:87	{0} = archived.length
+1b52u9e	draft	Open a link	リンクを開く	src/ui/screens/trips.js:89	Note: the button on Trips beside "Open an annai file"; the line for a phone's browser names it.
 in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	まだバックアップがありません。「設定」からすべてをエクスポートするか、自動バックアップを設定してください。	src/ui/screens/trips.js:90	
 1rrn1xn	ok	Day {0} of {1}	{0}日目（全{1}日）	src/ui/screens/trips.js:230	{0} = d.day; {1} = d.of
 1q78pfk#other	ok	# files waiting to be read	未読のファイル#件	src/ui/screens/trips.js:249	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: on a trip's card: files Shiori moved there that its conversation hasn't read yet; 件 counts files.

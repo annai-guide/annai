@@ -1643,3 +1643,24 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: one setting served two uses, and only one of them gains from it.
 - Lesson: a setting that helps one way of using an answer is turned off by the caller for the other ways.
 - API changes: for a provider plugin, a speech call's tunables can hold `stream: false` where the traveller switched Stream on.
+
+## 2026-12-25 "Replace mine" is the default only for a copy that came by a link
+- Changed: a trip can be opened by a link someone sent (`#import=`, the file's address percent-encoded, which may end in `#` and the file's key: spec §12.3). The log's `import` entry gains `link: true` when the trip came that way, and opening a newer copy starts on "Replace mine" only for such a trip with nothing of the traveller's in it since: no line said, no walk with GPS, no file written or deleted. Every other trip starts on "Add as a new one". A link with a key opens only an encrypted file.
+- Why we had to change: the import screen had one default for every file of a trip, and a trip opened again by its link would have put the traveller's own changes away.
+- Original design was wrong because: it told a copy of someone else's trip by the kind of file it looks like; a Backup, a full Share and the traveller's own trip are trips' files too, with more in them than the new one.
+- Lesson: a default that puts something of theirs away rests on a mark written when the thing came, never on what the file looks like; an old entry without the mark reads as not, the side that puts nothing away. A screen that starts work when it is drawn gives the same screen back when drawn again, or the work runs twice.
+- API changes: the link's form, as above; the `import` entry's `link: true`, which an older annai ignores.
+
+## 2026-12-25 After an answer of Koe's, Kokoro tells what matters, not what is left out
+- Changed: `KOKORO_PART` (src/core/koe/instructions.js): once Koe has answered, Kokoro tells it only what it got wrong, what they asked that it didn't answer, or what they must know in time (when to be there, closing times, warnings), and sleeps when there is nothing.
+- Why we had to change: asked for "everything, in detail", he went over Koe's whole answer again for each small thing it had left out (Claude Sonnet 5.6, 6 of 6 test talks).
+- Original design was wrong because: told to tell what an answer "leaves out", a model finds something in every answer; two answers to one question are the cost of two halves, and the words asked for the second.
+- Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it: on a small model it helped in English alone. Of three wordings that all stopped the English one, only one held in Japanese.
+- API changes: none.
+
+## 2026-12-25 What cuts her tells the live service, sounding or not
+- Changed: a tap, the Stop, or a prepared piece said in annai's own voice calls a realtime protocol's `cut(playedMs)` while a reply is only being made too, with 0 for a reply nobody has heard; OpenAI Realtime's driver answers it with `response.cancel`. When the cancelled reply's end comes, annai lets go of the look-up's answer that waited for it and sends in what was waiting behind it (src/core/koe/live.js).
+- Why we had to change: with OpenAI Realtime a tap before her first sound cancelled nothing there, so the reply the traveller had stopped was made whole, and paid for.
+- Original design was wrong because: annai told the service of a cut only where sound was playing, and took "nothing to hear" for "nothing going on".
+- Lesson: tell the other side to stop wherever its work goes on, not only where its output shows; and when it says it has stopped, let go of what waited for that work and send in what waited behind it.
+- API changes: for a realtime plugin, `cut` can come with `playedMs` 0, before any audio of the turn was played (docs/plugins.md).
