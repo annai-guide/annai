@@ -134,7 +134,7 @@ test("annai's ids are its own offline too, each official plugin's; a package tha
   for (const id of OFFICIAL_IDS) for (const source of ['file', 'url']) await assert.rejects(checkPackageId(k.host, id, source, { fetch: offline }), /annai's own plugin uses this name/, id);
   await checkPackageId(k.host, 'tide-notes', 'file', { fetch: offline });
   await checkPackageId(k.host, 'provider-openai', 'official', { fetch: offline });
-  for (const author of ['annai', 'Annai ', 'ａｎｎａｉ', 'an\u200bnai']) await assert.rejects(k.host.inspect(files(notes('1.0.0', { author }))), (/** @type {any} */ e) => /^It says annai made it, and it didn't\./.test(e.shown), author);
+  for (const author of ['annai', 'Annai ', 'ａｎｎａｉ', 'an\u200bnai']) await assert.rejects(k.host.inspect(files(notes('1.0.0', { author }))), (/** @type {any} */ e) => /^It says annai made it, but annai didn't\./.test(e.shown), author);
   assert.equal((await k.host.inspect(files(notes('1.0.0', { author: 'Annai Tours' })))).author, 'Annai Tours');
 });
 

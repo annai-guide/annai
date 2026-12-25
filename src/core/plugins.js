@@ -215,7 +215,7 @@ export class PluginHost {
       throw new PluginError(id, /* en */ `its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.`, { shown: t`Its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.` });
     }
     // Nor is one from elsewhere by annai: its own plugins name no author.
-    if (plain(pkg.author ?? '') === 'annai') throw new PluginError(id, /* en */ "says annai made it, and it didn't. Ask its author to give their own name.", { shown: t`It says annai made it, and it didn't. Ask its author to give their own name.` });
+    if (plain(pkg.author ?? '') === 'annai') throw new PluginError(id, /* en */ "says annai made it, but annai didn't. Ask its author to give their own name.", { shown: t`It says annai made it, but annai didn't. Ask its author to give their own name.` });
     const had = (await this.installed())[id];
     if (had && kindOfState(had) !== pkg.kind) {
       /* en */

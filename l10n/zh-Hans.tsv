@@ -868,7 +868,7 @@ sksosh	ok	Car	租车	src/core/plan.js:82	Note: A kind of booking: a car, nearly 
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:211	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
-66s794	ok	It says annai made it, and it didn't. Ask its author to give their own name.	它的作者写着“annai”，但并非 annai 制作。请联系作者改用自己的名字。	src/core/plugins.js:218	
+rlwbhq	ok	It says annai made it, but annai didn't. Ask its author to give their own name.	它的作者写着“annai”，但并非 annai 制作。请联系作者改用自己的名字。	src/core/plugins.js:218	
 15gukav	ok	A plugin with this id is installed already. Remove it first.	已安装了相同 ID 的插件，请先移除。	src/core/plugins.js:223	
 masbkh	ok	A skill with this id is installed already. Remove it first.	已安装了相同 ID 的技能，请先移除。	src/core/plugins.js:223	
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 会拿到你提供的密钥，所以会优先使用 annai 自带的；没有的话，就用最先安装的那个。	src/core/plugins.js:274	{0} = name

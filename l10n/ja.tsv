@@ -868,7 +868,7 @@ sksosh	ok	Car	レンタカー	src/core/plan.js:82	Note: A kind of booking: a car
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:211	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
-66s794	ok	It says annai made it, and it didn't. Ask its author to give their own name.	作者が「annai」となっていますが、annaiが作ったものではありません。作者に、作者名を変更するよう依頼してください。	src/core/plugins.js:218	
+rlwbhq	ok	It says annai made it, but annai didn't. Ask its author to give their own name.	作者が「annai」となっていますが、annaiが作ったものではありません。作者に、作者名を変更するよう依頼してください。	src/core/plugins.js:218	
 15gukav	ok	A plugin with this id is installed already. Remove it first.	同じIDのプラグインがすでにインストールされています。先に削除してください。	src/core/plugins.js:223	
 masbkh	ok	A skill with this id is installed already. Remove it first.	同じIDのスキルがすでにインストールされています。先に削除してください。	src/core/plugins.js:223	
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0}には入力したキーが渡されるため、annai公式のものを使い、なければ最初にインストールしたものを使います。	src/core/plugins.js:274	{0} = name
