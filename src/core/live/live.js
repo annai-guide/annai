@@ -1,3 +1,4 @@
+import { quote } from '../agent/blocks.js';
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
@@ -886,7 +887,7 @@ export class Live {
         // watch's id), while it is still planned there. Anyone else's is quoted as the phone showed it. With no words, none are quoted: an id tells her nothing.
         const plan = planned({ watch: n.watch });
         const words = (plan ? (await watchesOf(n.scope)).find((w) => w.id === n.watch)?.fallback ?? '' : String(n.body ?? '')).trim().slice(0, 300);
-        this.#openedNews.push({ scope: n.scope, text: /* en */ `The user opened ${words ? `the reminder "${words}"` : 'a reminder'} from its notification at ${timeIn(t, zone())}.` });
+        this.#openedNews.push({ scope: n.scope, text: /* en */ `The user opened ${words ? `the reminder ${quote(words)}` : 'a reminder'} from its notification at ${timeIn(t, zone())}.` });
       }
       await logEvent(this.store, n.scope, { type: n.kind === 'shown' ? 'push.shown' : 'push.opened', actor: 'system', data: { key: n.key, watch: String(n.watch ?? ''), at: t } }, now);
     }
@@ -1734,7 +1735,7 @@ export class Live {
     const late = notes.length ? ` (${notes.join('; ')})` : '';
     if (x.watch.owner === 'system') return `${x.firing.text}${late}.`;
     const whose = x.watch.owner === 'shiori' ? /* en */ 'Your watch' : /* en */ `The watch of ${x.watch.owner}`;
-    return /* en */ `${whose} ${x.watch.id} (${describe(x.type, x.watch)}) fired: ${x.firing.text}${late}. Its reminder: "${x.watch.fallback}"`;
+    return /* en */ `${whose} ${x.watch.id} (${describe(x.type, x.watch)}) fired: ${x.firing.text}${late}. Its reminder: ${quote(x.watch.fallback)}`;
   }
 
   /**

@@ -283,9 +283,10 @@ test("a reload while a second watch's wake waits behind her turn for the first: 
 
 // Another tab takes annai over while her turn waits on her model, with a second watch's wake queued behind it (held in the log, as above): the new tab's open
 // shows both reminders, so the old tab, whose turn then fails on its closed store, must raise no Reminder card for either (main.js's onStolen tells its halves
-// it is leaving). That is what it asserts, in cards: no voice is on here, so what it would say aloud isn't heard. It also checks that onStolen closes the old tab's
-// live session (hush 'away', seen as the call: no live session runs here), which would otherwise keep its microphone and voice in a second visible window.
-test("a tab taken over while her turn waits on her model and a second watch's wake waits behind it: the old tab shows no reminder, the new tab's open shows each once", async ({ page, context }) => {
+// it is leaving). That is what it asserts, in cards, for as long as the old page is there: its load again is held here (voice.settled(), which reloadSettled waits
+// for). No voice is on here, so what it would say aloud isn't heard. It also checks that onStolen closes the old tab's live session (hush 'away', seen as the
+// call: no live session runs here).
+test("a tab taken over while her turn waits on her model and a second watch's wake waits behind it: the old tab shows no reminder until it loads again, the new tab's open shows each once", async ({ page, context }) => {
   const LEAVE = 'Leave for the airport by 14:10';
   const CHECK_OUT = 'Check out by 11';
   /** @type {() => void} */
@@ -308,6 +309,8 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
         return hush.apply(this, a);
       };
       /** @type {any} */ (window).hushed = [];
+      const { Voice } = await import(/** @type {string} */ ('/src/core/voice/voice.js'));
+      Voice.prototype.settled = () => new Promise((resolve) => { /** @type {any} */ (window).loadAgain = resolve; });
     });
     await page.getByRole('button', { name: 'Type', exact: true }).click();
     await page.waitForFunction(() => Boolean(/** @type {any} */ (window).agent));
@@ -333,7 +336,7 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
     await second.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
     expect(await page.evaluate(() => /** @type {any} */ (window).hushed), 'nothing hushed the old tab before the takeover (it never went out of view)').toEqual([]);
     await second.getByRole('button', { name: 'Use it here' }).click();
-    await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+    await page.waitForFunction(() => Boolean(/** @type {any} */ (window).loadAgain));
     expect(await page.evaluate(() => /** @type {any} */ (window).hushed), 'the old tab closes its live session as it is taken over').toEqual(['away']);
     const notices = second.locator('.notices .notice:not(.notice-stack)');
     await expect(notices.filter({ hasText: LEAVE })).toHaveCount(1, { timeout: 30_000 });
@@ -346,6 +349,8 @@ test("a tab taken over while her turn waits on her model and a second watch's wa
       return !w.agent.busy && w.cards.includes('Shiori stopped');
     }), { timeout: 30_000 }).toBe(true);
     expect(await page.evaluate(() => /** @type {any} */ (window).cards.filter((/** @type {string} */ title) => title === 'Reminder'))).toEqual([]);
+    await page.evaluate(() => { /** @type {any} */ (window).loadAgain(); });
+    await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
     await expect(notices.filter({ hasText: LEAVE })).toHaveCount(1);
     await expect(notices.filter({ hasText: CHECK_OUT })).toHaveCount(1);
   } finally {
