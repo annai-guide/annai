@@ -11,13 +11,14 @@ import { NAMED } from '../../core/registry.js';
 import { readConfig, providerOf } from '../../core/llm/config.js';
 import { listTargets } from '../../core/backup-targets.js';
 import { kindNames } from '../../core/backup.js';
+import { SYS_PLUGINS, COMING } from '../../core/scopes.js';
 import { comingNow, controllerReady } from '../../app/claim.js';
 
 /** The spec's own words for a package with code (§5.1). */
 export const FULL_ACCESS = t`This plugin gets full access to your trips and API keys.`;
 /**
  * Whose keys annai keeps now, by name only, never a value: providers', backup places', MCP servers',
- * Jina's and plugins' own. ids: only these keys (secret ids), else all. A key whose owner is gone has no name, and is left out.
+ * Jina's and plugins' own, one of a restore's that isn't here yet by the name its file gave it. ids: only these keys (secret ids), else all. A key whose owner is gone has no name, and is left out.
  * @param {any} plugins the plugin host @param {string[]} [only] @returns {Promise<string[]>}
  */
 export async function keyNames(plugins, only) {
@@ -26,6 +27,7 @@ export async function keyNames(plugins, only) {
   const providers = (await readConfig(ws).catch(() => null))?.providers ?? {};
   // A place by its kind's name, as Backups names it.
   const places = await Promise.all((await listTargets(ws).catch(() => [])).map(async (p) => ({ id: p.id, name: (await kindNames(plugins.registry, plugins, p.type)).shown })));
+  const coming = await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null); // a restore's, not here yet: read first, as one that comes meanwhile is among the rows
   const rows = await plugins.describe().catch(() => []);
   /** @type {Set<string>} */
   const names = new Set();
@@ -34,7 +36,7 @@ export async function keyNames(plugins, only) {
     const rec = kind === 'llm' ? providers[id.slice(4)] : null;
     const name = rec ? providerOf(rec).name
       : kind === 'backup' ? places.find((/** @type {any} */ p) => p.id === id.slice(7))?.name
-        : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name;
+        : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name ?? coming?.[of]?.name;
     if (name) names.add(String(name));
   }
   return [...names];

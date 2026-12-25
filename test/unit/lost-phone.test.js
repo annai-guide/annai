@@ -220,7 +220,7 @@ for (const passphrase of [undefined, 'pine needle']) {
     assert.ok(got.preview.includes(RUN_AT));
     const missing = got.said.find((/** @type {string} */ l) => /couldn't be loaded/.test(l)) ?? '';
     assert.match(missing, /^DeepSeek, .*Tavily Search.*: annai's list of plugins couldn't be loaded\. Check the connection and try again\. What is missing comes by itself once annai has a connection\.$/);
-    assert.ok(got.said.some((/** @type {string} */ l) => /weren't restored\. Type them again\.$/.test(l)), got.said.join('\n'));
+    assert.ok(got.said.includes(TYPE_AGAIN), got.said.join('\n'));
     assert.deepEqual(await has(b), ALL);
     // annai restarts, still with no connection: nothing fails, and the plugins aren't here yet.
     const still = await restarted(b, a.id);
