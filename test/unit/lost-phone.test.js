@@ -32,11 +32,12 @@ const FAST = 100_000;
 async function phone() {
   /** @type {{ to: string, key: boolean }[]} */
   const sent = [];
-  const net = { online: true };
+  const net = { online: true, /** @type {Promise<void> | null} holds back annai's plugin files */ held: null };
   /** @param {any} url @param {any} [init] */
   const fetch = async (url, init = {}) => {
     const u = new URL(String(url), 'http://annai.test');
     if (!net.online) throw new TypeError('Failed to fetch');
+    if (u.host === 'annai.test' && u.pathname.startsWith('/plugins-official/')) await net.held;
     if (u.host === 'annai.test') return readFile(new URL(`.${u.pathname}`, root)).then((b) => new Response(b), () => new Response('', { status: 404 }));
     sent.push({ to: u.host, key: JSON.stringify([...new Headers(init.headers ?? {})]).includes(KEY) });
     return new Response(JSON.stringify({ error: { message: 'no' } }), { status: 400, headers: { 'content-type': 'application/json' } });
@@ -83,8 +84,8 @@ function backupsAt(p, place) {
   p.registry.add('memory-place', 'storage-type', place.type);
   return createBackups({ store: p.store, ws: p.ws, registry: p.registry, app: 'test', label: 'iPhone', noun: 'phone' });
 }
-/** Reads the import screen's preview (its passphrase given when asked), ticks every box offered, and imports. @param {any} app @param {string} [passphrase] */
-async function open(app, passphrase) {
+/** Reads the import screen's preview (its passphrase given when asked), ticks every box offered, and imports. @param {any} app @param {string} [passphrase] @param {{ installing?: boolean }} [o] installing: give the result as it is while the plugins install */
+async function open(app, passphrase, o = {}) {
   const screen = /** @type {any} */ (await renderImport(app, { params: {} }));
   if (passphrase) {
     const form = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'form'));
@@ -98,7 +99,8 @@ async function open(app, passphrase) {
   const ticked = boxes.filter((/** @type {any} */ b) => b.input.checked).map((/** @type {any} */ b) => b.words);
   for (const b of boxes) b.input.checked = true;
   await go.on.click();
-  return { preview, boxes: boxes.map((/** @type {any} */ b) => b.words), ticked, said: screen.lines };
+  if (!o.installing) await until(() => !screen.lines.includes('Installing plugins…'));
+  return { screen, preview, boxes: boxes.map((/** @type {any} */ b) => b.words), ticked, said: screen.lines };
 }
 /** What the traveller has on the new phone, but its plugins. @param {any} p */
 async function has(p) {
@@ -233,6 +235,22 @@ for (const passphrase of [undefined, 'pine needle']) {
     assert.deepEqual(await now.ask(), { to: 'api.deepseek.com', key: true });
   });
 }
+
+test("the result is there while annai's plugins download, saying it is installing, and what came is said as they arrive", async () => {
+  const a = await lost();
+  const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
+  const b = await phone();
+  const app = await b.start();
+  /** @type {() => void} */
+  let release = () => {};
+  b.net.held = new Promise((done) => { release = done; });
+  setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true, from: { target: 'bt-1', remote: { id: 'r-1', at: 1 } } });
+  const got = await open(app, undefined, { installing: true });
+  assert.ok(got.said.includes('Imported.') && got.said.includes('Installing plugins…') && got.said.includes(TYPE_AGAIN), got.said.join('\n'));
+  release();
+  await until(() => !got.screen.lines.includes('Installing plugins…'));
+  assert.ok(got.screen.lines.some((/** @type {string} */ l) => l.startsWith("Installed from annai's catalog: ")), got.screen.lines.join('\n'));
+});
 
 test("a git place's backup whose provider's address or annai's own plugin changed there: the result names the address before a key is typed for it, and annai's own code is what runs", async () => {
   const a = await lost();

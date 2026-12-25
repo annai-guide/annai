@@ -251,11 +251,9 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         if (from) await ctx.backups?.accept(from.target, from.remote).catch(() => {});
         // Live mode takes in the trips that came and lets go of those archived (their reminders leave the relay).
         if (result.trips.length || result.archived.length) await ctx.live?.tripsChanged().catch(() => {});
-        // The plugins the providers that came use, and annai's own the file listed, in the same step (spec §12.3).
-        if (result.settings || result.plugins) status.textContent = t`Installing plugins…`;
         // The screens' language came with the settings: its device copy is written before the restart.
         if (result.settings) await keepUiFrom(ctx.ws);
-        const plugged = (result.settings || result.plugins) && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
+        const plugged = (result.settings || result.plugins) && ctx.llm ? pluginsBrought(ctx, result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
         // A preview from the manifest alone couldn't say it: said now, before a key is typed for one.
         const ran = result.settings && !desc.modelsAt ? runAt(await modelsAt(archive)) : null;
@@ -318,15 +316,22 @@ function restartPanel(ctx) {
 /** imported: a third party's plugins came with it, switched off. @param {any} ctx @param {boolean} imported @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>} */
 const restorePlugins = (ctx, imported) => ctx.llm.restorePlugins({ imported }).catch((/** @type {any} */ e) => ({ installed: [], listed: [], failed: [asSentence(messageOf(e))], later: false }));
 
-/** What the restore installed for its providers, and Try again for what it couldn't. @param {any} ctx @param {Awaited<ReturnType<typeof restorePlugins>>} got @param {boolean} imported */
-function pluginsBrought(ctx, got, imported) {
+/**
+ * Installs the plugins the providers that came use, and annai's own the file listed, in the same step (spec §12.3): beside the result, which the user reads
+ * meanwhile, as a download can be megabytes on a slow link. Then what came, and Try again for what couldn't. @param {any} ctx @param {boolean} imported
+ */
+function pluginsBrought(ctx, imported) {
   const el = h('div', {});
-  const draw = (/** @type {typeof got} */ g) => el.replaceChildren(
-    ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
-    ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog: ${list(g.listed, 'plain')}.` })] : []),
-    ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed, ...(g.later ? [t`annai tries again by itself once it has a connection.`] : [])) }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: async () => draw(await restorePlugins(ctx, imported)) }, t`Try again`))] : []));
-  draw(got);
+  const run = async () => {
+    el.replaceChildren(h('p', { class: 'sub', role: 'status', text: t`Installing plugins…` }));
+    const g = await restorePlugins(ctx, imported);
+    el.replaceChildren(
+      ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
+      ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog: ${list(g.listed, 'plain')}.` })] : []),
+      ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed, ...(g.later ? [t`annai tries again by itself once it has a connection.`] : [])) }),
+        h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: run }, t`Try again`))] : []));
+  };
+  run();
   return el;
 }
 
