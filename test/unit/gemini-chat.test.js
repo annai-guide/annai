@@ -395,10 +395,10 @@ const SIGN = 'What does the sign say?';
 /**
  * Shiori's whole agent against the stand-in for Google, which blocks what `blocks` says of a request's input (as text; down: the write-down of a heard line).
  * asked: who made each request (a side job has no tools), whether it was blocked, and its input.
- * @param {(input: string, down: boolean) => boolean} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
- *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori)
+ * @param {(input: string, down: boolean) => boolean} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, plain?: string, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
+ *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori); plain: a line whose request she answers in words, with no call
  */
-async function shiori(blocks, { keep = false, logged = true, koe = false, kit = {} } = {}) {
+async function shiori(blocks, { keep = false, logged = true, koe = false, plain, kit = {} } = {}) {
   const block = JSON.parse(await fixture('safety-block-400.json'));
   /** @type {{ who: 'koe' | 'kokoro' | 'side', blocked: boolean, input: string }[]} */
   const asked = [];
@@ -412,6 +412,7 @@ async function shiori(blocks, { keep = false, logged = true, koe = false, kit = 
     if (down) return { text: SIGN };
     if (!body.tools?.length || input.includes('[annai: housekeeping]')) return { text: 'They planned dinner.' };
     if (body.input.at(-1).type === 'function_result') return { text: 'Done.' };
+    if (plain && JSON.stringify(body.input.at(-1)).includes(plain)) return { text: 'Sure.' };
     return { calls: [...(koe && who === 'kokoro' ? [] : [{ name: 'speak', input: { text: 'Here you are.' } }]), { name: 'sleep', input: {} }] };
   }] });
   const gemini = { ability: { type: 'gemini', baseUrl: s.url, tunables: { keep } } };
@@ -505,6 +506,37 @@ for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text
     }
   });
 }
+
+for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text: 'They planned dinner.' }]], ['Google too', 'gemini']])) {
+  // Koe's turn logs their line before Kokoro's wake, so a summary cut at that wake ends with the line, its refused reply after the cut.
+  test(`Koe on: a summary cut between a blocked line and Kokoro's refused reply to it, written by ${how}, is not sent the line`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { koe: true, kit: { utility } });
+    try {
+      for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+      const from = asked.length;
+      assert.equal(await k.agent.kokoro.compact('cold', { forced: true, keepTokens: 0 }), true);
+      const requests = utility === 'gemini' ? asked.slice(from).filter((a) => a.who === 'side').map((a) => a.input) : k.sent['model-u'].map((/** @type {any} */ q) => JSON.stringify(q.messages));
+      assert.ok(requests.length && requests.every((r) => !r.includes(SIGN)), 'no summary request holds the blocked line');
+      assert.ok(requests[0].includes('Nepenthe'), 'the rest is summarized');
+      for (const text of ['And the weather?', 'Thanks.']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
+test('a summary ending with her reply in words keeps the line it answered, though the line after the cut was blocked', async () => {
+  const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { plain: 'Dinner' });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+    assert.equal(await k.agent.compact('cold', { forced: true, keepTokens: 0 }), true);
+    const request = asked.findLast((a) => a.who === 'side')?.input ?? '';
+    assert.ok(request.includes('Dinner at Nepenthe tonight.') && request.includes('Sure.') && !request.includes(SIGN), request);
+  } finally {
+    await s.close();
+  }
+});
 
 test('"Summarize now" straight after a block, warm: its request quotes the blocked line, so Google blocks that too, and its words never become the summary: the summary is written cold', async () => {
   const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { kit: { utility: 'gemini' } });

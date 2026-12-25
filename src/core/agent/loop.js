@@ -2357,6 +2357,10 @@ export class Agent {
     const old = await this.#load(this.scope, { before: cut });
     // Words written down since (by housekeeping, just now) count for the part summarized.
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['heard.text'], after: cut - 1 }))) old.apply(e, { texts: {}, images: [] });
+    // A line can be logged before the wake that answers it (Koe's turn logs it first), so the cut can part a refused message from its reply. Only a
+    // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
+    const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
+    if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
     // Half the utility model's window, in characters, leaves room for the instructions and the summary.
     const window = (await this.#roleModel('utility'))?.contextWindow;
     const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
