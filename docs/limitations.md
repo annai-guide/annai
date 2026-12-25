@@ -1105,13 +1105,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
 - **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
 
-### After a tap in the quiet after "Let me check.", the next note waits until her unheard answer is over
-- **Kind:** known limitation.
-- **What the user sees:** in live voice, the user asks something Koe looks up herself, taps her in the quiet after "Let me check.", and says nothing more. Her answer is written, not spoken, as the tap stopped her. A note of Kokoro's that comes meanwhile is said only once that answer would have been said to its end: 22 to 33 seconds after the tap, for a recap of two days (4 of 4 such runs, real Gemini, 2026-12-25). Nothing is lost: the answer is on the screen whole, and the note is said once. What the user says after the tap goes in at once. After a tap that cuts a line she is saying, the note comes at the 2 seconds the hold is meant to give.
-- **Why:** the provider makes the answer for about 4 to 5 seconds and ends it only when all of it would have played. A note that goes in before that ends it there, with the rest of the written answer lost.
-- **Revisit when:** the wait bothers the user on a drive.
-- **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)", of the wait after any tap that stopped her; shrunk to this 2026-12-25.
-
 ### With Koe on a chat model, a note can be lost when Koe says one note and calls already_told for another
 - **Kind:** known limitation.
 - **What the user sees:** Kokoro has sent two notes for the user in one turn of Koe's, and Koe says the first, then calls `already_told` for the second, which it did not say. The second is lost: no card, not said. Traced in the code, never seen in a run.
