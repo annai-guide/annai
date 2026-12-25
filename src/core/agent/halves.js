@@ -201,7 +201,7 @@ export class Halves {
   #kokoroCut = false;
   /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
-  /** The user typed or spoke since Kokoro's last model call: her turn's end doesn't make Koe's questions about it answered. */
+  /** The user typed or spoke, or Koe passed on what they said, since Kokoro's last model call: her turn's end doesn't make Koe's questions about it answered. */
   #newWords = false;
   /** Koe's notes set aside (#setAside), not yet written as settled. @type {{ scope: string, stopped: boolean } | null} */
   #aside = null;
@@ -306,6 +306,8 @@ export class Halves {
           else this.koe.enqueue(w);
         },
         kokoro: (w) => {
+          // The first note about what they said (#cue) hands it to her: no answer of hers from before settles it, though her request had the line (transcript.js, #typedAt).
+          if (w.from === 'koe' && this.#cue) [this.#answered, this.#newWords] = [false, true];
           if (w.from === 'koe' && (this.#answered || this.#stopped.on)) return this.#setAside(this.#stopped.on);
           this.#asked ||= w.from === 'koe';
           this.#wakeKokoro(w);

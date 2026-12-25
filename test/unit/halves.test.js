@@ -1046,7 +1046,9 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
   }
 });
 
-test("a spoken second line her request had read, asked about again after her turn: the set-aside record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)", async (t) => {
+// slow: Koe's reply to the second question is, so its question to her comes once she has answered both. annai can't tell that she has: it takes one turn, in which she reads her own answer.
+for (const slow of [false, true]) test(slow ? "a spoken second line she had heard and answered before Koe's question about it came: it takes one turn of hers, which says nothing again, and coming back or a reload takes nothing up"
+  : 'a spoken second line she has answered, asked about once more with nothing said since: the question is set aside, the record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)', async (t) => {
   useClock(t);
   const { Transcript } = await import('../../src/core/agent/transcript.js');
   let koe = 0;
@@ -1055,23 +1057,23 @@ test("a spoken second line her request had read, asked about again after her tur
   const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from);
   k = await agentKit([{ rules: [
     { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
+    ...(slow ? [{ match: 'Is there parking', times: 1, reply: calls() }] : []),
     { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3, and parking is free.' }]) },
   ] }], {
     koe: { talk: { rules: [
       { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
       { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
-      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ['tell_kokoro', { text: 'Anything more about parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ...(slow ? [] : [/** @type {[string, any]} */ (['tell_kokoro', { text: 'Anything more about parking?' }])])) },
       { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Again: check-in is at 3, and parking is free.' }]) },
       { match: '.', reply: calls() },
     ] } },
     voice: { speechIn: ['dictation'], dictation: true },
-    // Koe's reply to the second question is slow: its question to her comes once she has answered both.
     hold: async (/** @type {any} */ c) => {
-      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+      if (slow && c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
     },
   });
   k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
-    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 2000 && (await (slow ? k.events(['heard']) : notes('koe'))).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
     return 'Check-in is at 3; parking is free.';
   } }]);
   await k.agent.voice?.unlock?.();
@@ -1084,9 +1086,11 @@ test("a spoken second line her request had read, asked about again after her tur
   k.platform.dictation.say('is there parking');
   for (let i = 0; i < 2000 && (await notes('koe')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
   await idleAtOnce(k, 1e6);
-  assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
-  assert.equal((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).unanswered, false, 'nothing owed after a reload');
+  if (slow) assert.deepEqual([(await notes('koe')).length, (await notes('kokoro')).map((/** @type {any} */ e) => e.data.text)], [2, ['Check-in is at 3, and parking is free.']], 'told once');
+  else assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
+  for (const half of /** @type {const} */ (['kokoro', 'one'])) assert.equal((await Transcript.load(k.store, k.trip, { half })).unanswered, false, `nothing owed after a reload, read as ${half}`);
   const requests = k.sent['model-0'].length;
+  assert.equal(requests, slow ? 3 : 2);
   const said = (await shown(k)).length;
   const other = await createTrip(k.ws, { title: 'Elsewhere' });
   for (const _ of [1, 2]) {

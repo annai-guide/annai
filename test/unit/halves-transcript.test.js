@@ -472,13 +472,15 @@ test('an error settles of the typed lines only what its failed request held (`to
   }
 });
 
-test("Koe's note is owed from the place of the newest line heard before it: a reply, or an error, that had not read that line leaves it owed; one that had, though not the note, settles it", async () => {
+test("Koe's note about a line they said is owed from its own place, and one about a typed line hands over nothing new: a reply, or an error, that had read less leaves it owed, though it had heard the line", async () => {
   // What Kokoro's request held ends before the entry marked here.
   for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
     ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true],
     ["Koe's question about the line she is answering, come late", ['typed', '|', 'note'], false],
-    ['the same of a spoken line', ['heard', '|', 'note'], false],
-    ['a note after both', ['heard', 'heard', '|', 'note'], false],
+    ['a spoken line she had heard, passed on since', ['heard', '|', 'note'], true],
+    ['the same beside the typed line she is answering', ['typed', 'heard', '|', 'note'], true],
+    ['a spoken line passed on, both read', ['heard', 'note', '|'], false],
+    ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
     ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
     ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true],
