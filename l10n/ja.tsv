@@ -1015,10 +1015,10 @@ zgh0se	ok	The address must start with https:// (or http://localhost or http://12
 1xt26lz	ok	This address holds a name or password before an @. Leave it out, and put the key in the Token or Headers field.	このアドレスには、@の前にユーザー名かパスワードが含まれています。その部分を削除し、キーは「トークン」か「ヘッダー」の欄に入れてください。	src/plugins/mcp/index.js:80	Note: Token and Headers as the form names its fields (トークン, ヘッダー / 令牌, 请求头).
 1v5ab85	ok	Each header is one line: Name: value.	ヘッダーは1行に1つずつ、「Name: value」の形で入力してください。	src/plugins/mcp/index.js:91	Note: "Name: value" stays English: it is the form of what is typed.
 z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	{0}はannaiが自動で送るため、ここには指定できません。その行を削除してください。	src/plugins/mcp/index.js:92	{0} = m[1]
-1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCPサーバーから#秒以内に応答がありませんでした。サーバーが動作していることを確認して、もう一度お試しください。	src/plugins/mcp/index.js:261	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
-129gp7y	ok	There is no MCP server called {0}.	「{0}」というMCPサーバーはありません。	src/plugins/mcp/index.js:277	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:316	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:317	{0} = n
+1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCPサーバーから#秒以内に応答がありませんでした。サーバーが動作していることを確認して、もう一度お試しください。	src/plugins/mcp/index.js:273	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
+129gp7y	ok	There is no MCP server called {0}.	「{0}」というMCPサーバーはありません。	src/plugins/mcp/index.js:289	{0} = name
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:328	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:329	{0} = n
 126nbeu	ok	Places tools	場所ツール	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
 1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather、guide。OpenStreetMap、Wikipedia、Nominatim、Open-Meteo、Wikivoyageのデータを使います。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	センサー	src/plugins/sensors/index.js:6	

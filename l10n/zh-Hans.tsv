@@ -1015,10 +1015,10 @@ zgh0se	ok	The address must start with https:// (or http://localhost or http://12
 1xt26lz	ok	This address holds a name or password before an @. Leave it out, and put the key in the Token or Headers field.	这个地址的 @ 前面带有用户名或密码。请去掉这部分，把密钥填到“令牌”或“请求头”栏中。	src/plugins/mcp/index.js:80	Note: Token and Headers as the form names its fields (トークン, ヘッダー / 令牌, 请求头).
 1v5ab85	ok	Each header is one line: Name: value.	每个请求头占一行，格式为“Name: value”。	src/plugins/mcp/index.js:91	Note: "Name: value" stays English: it is the form of what is typed.
 z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	annai 会自动发送 {0}，所以不能在这里填写。请删掉那一行。	src/plugins/mcp/index.js:92	{0} = m[1]
-1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCP 服务器在 # 秒内没有回应。请确认它正在运行，然后重试。	src/plugins/mcp/index.js:261	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
-129gp7y	ok	There is no MCP server called {0}.	没有名为“{0}”的 MCP 服务器。	src/plugins/mcp/index.js:277	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:316	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:317	{0} = n
+1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCP 服务器在 # 秒内没有回应。请确认它正在运行，然后重试。	src/plugins/mcp/index.js:273	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
+129gp7y	ok	There is no MCP server called {0}.	没有名为“{0}”的 MCP 服务器。	src/plugins/mcp/index.js:289	{0} = name
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:328	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:329	{0} = n
 126nbeu	ok	Places tools	地点工具	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
 1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather 和 guide，数据来自 OpenStreetMap、Wikipedia、Nominatim、Open-Meteo 和 Wikivoyage。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	传感器	src/plugins/sensors/index.js:6	

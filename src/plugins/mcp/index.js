@@ -1,5 +1,5 @@
 import { VERSION } from '../../app/version.js';
-import { McpClient, McpError, mcpToolName, toolOutput } from './client.js';
+import { McpClient, mcpToolName, toolOutput } from './client.js';
 import { addressParts, fullAddress } from '../../core/address.js';
 import { SYS_SETTINGS, ME } from '../../core/scopes.js';
 import { forget } from '../../core/forget.js';
@@ -113,11 +113,17 @@ const plain = (v, names = false) => {
   }
   return out;
 };
-/** A tool's input schema as the providers take it: an object schema. @param {any} s */
+/**
+ * The largest input schema a tool gives Shiori, in characters: it goes with every request. Over four times the largest of 82 tools that three real servers list (4,546, MCP's own PDF
+ * server; Playwright's 1,331, Context7's 882; 2026-12-24).
+ */
+export const SCHEMA_MAX = 20_000;
+/** A tool's input schema as the providers take it: an object schema, one with nothing in it for a schema too large. @param {any} s */
 const inputOf = (s) => {
   if (!s || typeof s !== 'object' || Array.isArray(s) || (s.type !== 'object' && s.type !== undefined)) return { type: 'object' };
   try {
-    return { ...plain(s), type: 'object' };
+    const input = { ...plain(s), type: 'object' };
+    return JSON.stringify(input).length > SCHEMA_MAX ? { type: 'object' } : input;
   } catch {
     return { type: 'object' }; // nested too deep to walk
   }
@@ -131,6 +137,13 @@ const describe = (said, server) => {
   const room = DESCRIPTION_MAX - from.length;
   return `${said.length > room ? `${said.slice(0, room - 1).trimEnd()}…` : said}${from}`;
 };
+
+/**
+ * A server's words for a failed call, with what to do when it no longer has the tool ("Unknown tool: x", or "Tool x not found", as the JavaScript SDK says it). annai takes a changed
+ * list only when the user asks for it: they added the server for the tools it had. @param {string} said
+ */
+const failed = (said) => (/unknown tool|tool \S+ not found/i.test(said)
+  ? /* en */ `${said} If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers.` : said);
 
 /** @param {any} annai */
 export async function activate(annai) {
@@ -203,12 +216,11 @@ export async function activate(annai) {
       const name = /** @type {any} */ (e)?.name;
       /* en */
       if (name === 'TimeoutError' || name === 'AbortError') throw new Error(`The MCP server ${server} didn't answer within ${CALL_MS / 60_000} minutes. Try again later.`);
-      if (e instanceof McpError && e.kind === 'server' && /unknown tool/i.test(e.message)) refresh(server).catch(() => {});
-      throw new Error(await words(e));
+      throw new Error(failed(await words(e)));
     }
     const out = toolOutput(result);
     let content = await withoutSecrets(store, out.content);
-    if (out.isError) throw new Error(content);
+    if (out.isError) throw new Error(failed(content));
     if (!out.images) return content;
     // Each image is kept as a file in the trip, named (spec §4.9), and the model is told its path, so show can show it;
     // a model that can't see photos gets the path alone, as read gives it. One that can't be kept leaves the words.

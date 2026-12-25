@@ -1,5 +1,5 @@
 {
-  "build": "f4eab4ccb4b4",
+  "build": "1135fab4e3df",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -198,7 +198,7 @@
     "/src/plugins/files/index.js": "fdf2b1f8589d",
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
-    "/src/plugins/mcp/index.js": "37f890a092ce",
+    "/src/plugins/mcp/index.js": "dc690ff1cd79",
     "/src/plugins/places/index.js": "12aa86db4faa",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",

@@ -233,6 +233,7 @@ Removing a trip deletes it from the device and frees its space at once. There is
   - The front matter is parsed by a small parser for the subset the standard uses: strings, plus a one-level `metadata` map.
   - `scripts/` are not run.
 - **MCP servers.** Remote servers over HTTP. A built-in MCP client plugin registers each server's tools as `mcp_<server>_<tool>` (model providers refuse dots in tool names).
+  - Its list of tools is the one it gave when it was added, or at the user's last Refresh tools: annai doesn't ask for it again by itself, and a call to a tool the server no longer has tells Shiori that the user can tap it. A description is cut at 1,024 characters, and an input schema of over 20,000 is left out (`SCHEMA_MAX`), as both go with every request.
   - The server must allow browser access (CORS).
   - Auth is a URL plus headers or a bearer token. OAuth for MCP comes later.
   - An image a tool returns is kept as a file in the trip's `/files/` (`<server>_<tool>` with its type's ending: `.png`, `.jpg`, `.webp` or `.gif`; the file there already when it holds the same image), named like any other (§4.9), and the result tells the model its path, so `show` can show it. A model that can't see photos gets the path alone. An image that can't be kept (storage full) leaves the tool's words, saying so.
