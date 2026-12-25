@@ -204,11 +204,13 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
       h('span', { class: 'sub', text: [size(folded.reduce((n, /** @type {any} */ c) => n + c.bytes, 0)), mine ? plural(mine, 'you already have # of them', 'you already have # of them') : null].filter(Boolean).join(' · ') })),
     h('ul', { class: 'cards' }, ...folded.map(card))))] : [];
   const rows = desc.trips.filter((/** @type {any} */ trip) => !grouped.includes(trip) && !folded.includes(trip)).map(card);
-  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs. Not asked of a plain Share, which has nothing it decides.
-  const own = !from && desc.trips.length && (desc.kind === 'everything' || desc.include.history || desc.include.memory)
+  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs, but not one that isn't encrypted where this device
+  // encrypts its own. Not asked of a plain Share, which has nothing it decides.
+  const vouched = Boolean(from) && (desc.encrypted || !from?.encrypts);
+  const own = !vouched && desc.trips.length && (desc.kind === 'everything' || desc.include.history || desc.include.memory)
     ? checkbox(t`This is my own backup: Shiori carries on where we left off, and its reminders come back`, false) : null;
-  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, Boolean(from) && fresh) : null;
-  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, Boolean(from) && fresh) : null;
+  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
+  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, vouched && fresh) : null;
   const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, false) : null;
   const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, false) : null;
   const status = h('p', { class: 'sub', role: 'status' });
@@ -226,7 +228,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
         const result = await importArchive(ctx.store, archive, {
-          trips, mine: Boolean(from) || (own?.input.checked ?? false), me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, mine: vouched || (own?.input.checked ?? false), me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
@@ -279,6 +281,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
     : desc.encrypted ? t`Exported ${ago} from annai ${app}, encrypted.` : t`Exported ${ago} from annai ${app}.`;
   return h('div', { class: 'panel' },
     h('p', { text: what }),
+    from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though yours there are. Import it only if you know who made it.` }) : null,
     rows.length + group.length + fold.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
     h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),

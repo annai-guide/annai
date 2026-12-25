@@ -291,13 +291,22 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   }
 
   /**
-   * Before a whole file is sent: its size against what may go without asking, and every backup the place lists (single writer). A newer
+   * The backups at a place that what this device does there goes by. Where it encrypts its own, one that isn't encrypted is none it made or offers: it is
+   * in the place's list, for the user to open. @param {Target} rec
+   */
+  async function counted(rec) {
+    const all = await listed(rec);
+    return rec.encrypt ? all.filter((b) => b.encrypted !== false) : all;
+  }
+
+  /**
+   * Before a whole file is sent: its size against what may go without asking, and every backup there that counts (single writer). A newer
    * one is held with what was listed with it. A git place checks both in its own put.
    * @param {Target} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me
    */
   async function beforeFile(rec, bytes, over, maxUpload, me) {
     if (bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
-    const there = await listed(rec);
+    const there = await counted(rec);
     const newer = newerOf(there, rec.last, me, over);
     if (newer) throw Object.assign(await about(rec, 'newer', (name) => /* en */ `There is a newer backup at ${name}.`, { code: 'newer' }, { remote: newer }), { known: knownOf(there) });
     return there;
@@ -474,7 +483,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       // What the place filled in for fields left empty is the place's own from now on: later backups don't look again.
       const filled = settingsOf(rec, said?.config);
       if (Object.keys(filled).length) rec = await setTarget(ws, id, { config: { ...rec.config, ...filled } });
-      const there = await listed(rec);
+      const there = await counted(rec);
       const me = await deviceId(ws);
       const newer = newerOf(there, rec.last, me);
       const [remote] = there;

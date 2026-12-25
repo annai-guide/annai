@@ -31,7 +31,8 @@ import { AHEAD_DIR } from './voice/ahead.js';
  *   encrypted: boolean, scopes: ManifestScope[], files: ManifestFile[],
  *   blobs: { name: string, hash: string, type: string, size: number }[],
  *   extras: { name: string, hash: string }[], secrets?: string }} Manifest
- * @typedef {{ manifest: Manifest, zip: ZipReader, events: Map<string, EventRecord[]> }} OpenedArchive
+ * @typedef {{ manifest: Manifest, encrypted: boolean, zip: ZipReader, events: Map<string, EventRecord[]> }} OpenedArchive
+ *   encrypted: the file was, and its passphrase opened it (peekArchive), never what its manifest says of itself;
  *   zip: the archive's entries, read on demand; events: each scope's history log, parsed and checked, by entry name
  *   (empty after peekArchive: importArchive reads the logs it needs)
  */
@@ -497,7 +498,8 @@ export function checkManifest(manifest) {
  */
 export async function peekArchive(file, passphrase) {
   let blob = file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]);
-  if (isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()))) {
+  const encrypted = isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
+  if (encrypted) {
     if (!passphrase) throw new NeedsPassphraseError();
     blob = await decrypt(blob, passphrase);
   }
@@ -523,7 +525,7 @@ export async function peekArchive(file, passphrase) {
   const missing = [];
   for (const f of [...manifest.files, ...manifest.blobs, ...manifest.extras]) if (!zip.has(f.name)) missing.push(f.name);
   if (missing.length) throw new ArchiveError(/* en */ `This file is damaged: ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} missing.`, { shown: plural(missing.length, 'This file is damaged: {0} is missing.', 'This file is damaged: {0} are missing.', list(missing)) });
-  return { manifest, zip, events: new Map() };
+  return { manifest, encrypted, zip, events: new Map() };
 }
 
 /** A scope's history log: parsed and checked once, then kept. @param {OpenedArchive} opened @param {string} name */
@@ -596,9 +598,9 @@ function readLog(name, bytes) {
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
  * archive is open, null when only its manifest is (or the file can't be read).
  * @param {Store} store
- * @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
+ * @param {Pick<OpenedArchive, 'manifest'> & { encrypted?: boolean, zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
  */
-export async function describeArchive(store, { manifest, zip }) {
+export async function describeArchive(store, { manifest, encrypted = false, zip }) {
   const local = await store.tx(['scopes'], 'readonly', (t) => t.listScopes());
   /** @param {string} id @returns {Promise<boolean | null>} */
   const dated = async (id) => {
@@ -625,8 +627,8 @@ export async function describeArchive(store, { manifest, zip }) {
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
   return {
     kind: manifest.kind, created: manifest.created, app: manifest.app, include: manifest.include,
-    encrypted: manifest.encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
-    hasSecrets: Boolean(manifest.secrets),
+    encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
+    hasSecrets: encrypted && Boolean(manifest.secrets),
   };
 }
 
@@ -654,7 +656,7 @@ function theirKeeps(path, words) {
  *   signal: the user cancelled or left: the content stored so far goes again and nothing is imported (an AbortError)
  */
 export async function importArchive(store, opened, choices = {}) {
-  const { manifest, zip } = opened;
+  const { manifest, encrypted, zip } = opened;
   const now = choices.now ?? Date.now();
   const mine = choices.mine === true || choices.me === 'replace';
   /** @type {{ rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[]} */
@@ -709,8 +711,8 @@ export async function importArchive(store, opened, choices = {}) {
       }
     }
   }
-  /** @type {{ id: string, value: any }[]} */
-  const secrets = (choices.secrets && manifest.secrets ? keysOf(text(await readChecked(zip, manifest.secrets, hashOf(manifest, manifest.secrets)))) : [])
+  /** Keys are only ever in an encrypted backup (exportArchive), so a file that wasn't encrypted brings none. @type {{ id: string, value: any }[]} */
+  const secrets = (choices.secrets && encrypted && manifest.secrets ? keysOf(text(await readChecked(zip, manifest.secrets, hashOf(manifest, manifest.secrets)))) : [])
     // Never this device's own secrets, even from an archive made before annai left them out.
     .filter((/** @type {any} */ s) => typeof s?.id === 'string' && !isDeviceSecret(s.id));
 

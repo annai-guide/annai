@@ -12,7 +12,7 @@ import { kindOf, ensureBaseScopes, createTrip, listTrips, setTripStatus, ME, SYS
 import { updateAppSettings, readAppSettings } from '../../src/core/settings.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, withoutPoints, peekArchive, describeArchive, importArchive, archiveName, isFullBackup, PRESETS, ArchiveError, NeedsPassphraseError, MANIFEST_NAME } from '../../src/core/archive.js';
-import { PassphraseError, decrypt } from '../../src/core/archive-crypto.js';
+import { PassphraseError, decrypt, encrypt } from '../../src/core/archive-crypto.js';
 import { ZipWriter, readZip } from '../../src/core/zip.js';
 import { utf8, text } from '../../src/core/bytes.js';
 import { readFile } from 'node:fs/promises';
@@ -128,7 +128,26 @@ test('encrypted exports need the passphrase', async () => {
   await assert.rejects(peekArchive(bytes), NeedsPassphraseError);
   await assert.rejects(peekArchive(bytes, 'wrong'), PassphraseError);
   const opened = await peekArchive(bytes, 'pine needle');
-  assert.equal(opened.manifest.encrypted, true);
+  assert.equal(opened.encrypted, true);
+  assert.equal((await describeArchive(a.store, opened)).encrypted, true);
+});
+
+test("whether a file was encrypted is what annai found as it opened it, not what the file says of itself; only one that was brings keys", async () => {
+  const a = await device();
+  await a.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('groq', 'gk-1'));
+  const sealed = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, secrets: true, passphrase: 'p', iterations: FAST, app: '0.1.0' });
+  assert.equal(sealed.manifest.encrypted, true);
+  const told = async (/** @type {any} */ opened) => {
+    const { encrypted, hasSecrets } = await describeArchive(a.store, opened);
+    const b = await device();
+    const { secrets } = await importArchive(b.store, opened, { secrets: true });
+    return { encrypted, hasSecrets, secrets };
+  };
+  assert.deepEqual(await told(await peekArchive(sealed.blob, 'p')), { encrypted: true, hasSecrets: true, secrets: 1 });
+  // The same archive, its manifest still saying so, that opens with no passphrase.
+  assert.deepEqual(await told(await peekArchive(await decrypt(sealed.blob, 'p'))), { encrypted: false, hasSecrets: false, secrets: 0 });
+  // A git place's preview has the manifest alone: such a place keeps none encrypted.
+  assert.equal((await describeArchive(a.store, { manifest: sealed.manifest })).encrypted, false);
 });
 
 test('a tampered entry is refused, and nothing is imported', async () => {
@@ -1006,7 +1025,7 @@ test('a damaged installed.json is refused when the plugins are replaced, and the
   const keysBytes = await opened.zip.read(key);
   const plain = await rezip(await bytesOf(await decrypt(withKeys.blob, 'pw')), (name) => (name === key ? utf8(text(keysBytes).replace('sk-1', 'sk-2')) : null));
   const d = await device();
-  await assert.rejects(importArchive(d.store, await peekArchive(plain), { secrets: true }), (e) => e instanceof ArchiveError && /damaged/.test(e.message));
+  await assert.rejects(importArchive(d.store, await peekArchive(await encrypt(new Blob([plain]), 'pw', FAST), 'pw'), { secrets: true }), (e) => e instanceof ArchiveError && /damaged/.test(e.message));
 });
 
 test("an everything backup carries the waiting space; restoring the user's own adds the waiting files this device lacks (by content), and never removes or replaces this device's; someone else's brings none; a trip backup leaves it out", async () => {

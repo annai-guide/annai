@@ -56,8 +56,8 @@ async function fileOf(o) {
   return new File([blob], 'ferry.annai.zip');
 }
 
-/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean }} [o] */
-async function imported(file, { from = null, tick = false } = {}) {
+/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean, passphrase?: string }} [o] */
+async function imported(file, { from = null, tick = false, passphrase } = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
@@ -67,32 +67,53 @@ async function imported(file, { from = null, tick = false } = {}) {
     for (let i = 0; i < 300 && !ready(); i++) await new Promise((done) => setTimeout(done, 10));
     return ready();
   };
+  if (passphrase) {
+    const form = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'form'));
+    form.all.find((/** @type {any} */ e) => e.tag === 'input').value = passphrase;
+    form.on.submit({ preventDefault() {} });
+  }
   const go = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'button' && e.textContent === 'Import'));
   assert.ok(go, screen.textContent);
   const label = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && TICK.test(e.textContent));
   const box = label?.all.find((/** @type {any} */ e) => e.tag === 'input');
   if (box) assert.equal(box.checked, false, 'off until they say so');
   if (tick) box.checked = true;
+  const words = screen.textContent;
+  const settings = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && e.textContent === 'Replace my settings')?.all.find((/** @type {any} */ e) => e.tag === 'input')?.checked;
   await go.on.click();
   const [trip] = (await listTrips(store)).active;
   assert.ok(trip, screen.textContent);
-  return { asked: Boolean(label), imported: trip.imported };
+  return { asked: Boolean(label), imported: trip.imported, words, settings };
 }
+/** What of it says whose the file is. @param {Awaited<ReturnType<typeof imported>>} r */
+const whose = ({ asked, imported: mark }) => ({ asked, imported: mark });
 
 test("a file that could be the user's own backup asks whose it is: ticked, its trips are theirs; left off, someone else's", async () => {
   for (const o of [{ kind: 'trip', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.share },
     { kind: 'trip', include: { ...PRESETS.share, history: true }, share: { places: true } }, { kind: 'trip', include: { ...PRESETS.share, memory: true }, share: { places: false } }]) {
     const file = await fileOf(o);
-    assert.deepEqual(await imported(file), { asked: true, imported: true });
-    assert.deepEqual(await imported(file, { tick: true }), { asked: true, imported: undefined });
+    assert.deepEqual(whose(await imported(file)), { asked: true, imported: true });
+    assert.deepEqual(whose(await imported(file, { tick: true })), { asked: true, imported: undefined });
   }
 });
 
 test("a plain Share isn't asked about: it is someone else's", async () => {
-  assert.deepEqual(await imported(await fileOf({ kind: 'trip', include: PRESETS.share, share: { places: false } })), { asked: false, imported: true });
+  assert.deepEqual(whose(await imported(await fileOf({ kind: 'trip', include: PRESETS.share, share: { places: false } }))), { asked: false, imported: true });
 });
 
 test("a backup opened from the user's backup place is their own, with nothing asked", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' } };
-  assert.deepEqual(await imported(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from }), { asked: false, imported: undefined });
+  assert.deepEqual(whose(await imported(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from })), { asked: false, imported: undefined });
 });
+
+test("from a place this device encrypts its backups at, one that isn't encrypted is said to be so, and whose it is is asked; an encrypted one is their own", async () => {
+  const from = { target: 'bt-1', remote: { id: 'r-1' }, encrypts: true };
+  const o = { kind: 'everything', include: PRESETS.backup };
+  const NOTE = /This backup isn't encrypted, though yours there are\./;
+  const plain = await imported(await fileOf(o), { from });
+  assert.deepEqual([plain.asked, plain.imported, plain.settings, NOTE.test(plain.words)], [true, true, false, true]);
+  const sealed = await imported(await fileOf({ ...o, passphrase: 'p', iterations: 100_000 }), { from, passphrase: 'p' });
+  assert.deepEqual([sealed.asked, sealed.imported, sealed.settings, NOTE.test(sealed.words)], [false, undefined, true, false]);
+  assert.match(sealed.words, /, encrypted\./);
+});
+
