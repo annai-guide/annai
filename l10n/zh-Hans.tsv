@@ -924,11 +924,11 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目录中。	src/core/requires.js:204	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:207	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:209	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:147	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系统日志	src/core/scopes.js:148	
-ktdb8o	ok	Settings	设置	src/core/scopes.js:149	
-13w3r95	ok	This device	这台设备	src/core/scopes.js:151	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:152	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+stkvyf	ok	Me	我	src/core/scopes.js:144	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系统日志	src/core/scopes.js:145	
+ktdb8o	ok	Settings	设置	src/core/scopes.js:146	
+13w3r95	ok	This device	这台设备	src/core/scopes.js:148	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:149	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
 ulzb3n	ok	Midnight sun	极昼	src/core/sun.js:78	
 1fjho8h	ok	Polar night	极夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1800,48 +1800,49 @@ sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask 
 1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:197	
 t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:209	{0} = source.name
 17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:212	
-1llep7y	ok	My own backup: Shiori carries on, and reminders come back	我自己的备份：Shiori 接着聊，提醒也恢复	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:235	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:238	
-voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:238	
-w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:238	
-1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:249	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	含历史	src/ui/screens/import.js:249	
-1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:251	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:251	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:251	Note: "yours" is the trip already here: it is archived, not lost.
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:253	
-1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:263	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:268	Note: profile → 个人资料, as elsewhere.
-rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:269	
-1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:270	
-z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:271	
-tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:280	
-jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:295	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:310	
-1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:322	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-3wbwnq	ok	Open it	打开	src/ui/screens/import.js:324	
-1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:325	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:328	
-3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:330	
-o7fto4	ok	Import	导入	src/ui/screens/import.js:338	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:341	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:341	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:342	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:342	{0} = ago; {1} = app
-7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:345	
-1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:361	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:366	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:376	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:385	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:386	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:434	{0} = trip.title
-f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:451	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:464	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:475	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:494	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:514	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:518	{0} = a.file.name
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:228	Note: profile → 个人资料, as elsewhere.
+rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:229	
+bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:248	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:251	
+voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:251	
+w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:251	
+1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	含历史	src/ui/screens/import.js:261	
+1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:268	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:268	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:268	Note: "yours" is the trip already here: it is archived, not lost.
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:270	
+1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:280	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:283	
+z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:284	
+tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:293	
+jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:307	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:322	
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
+3wbwnq	ok	Open it	打开	src/ui/screens/import.js:340	
+1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:341	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:344	
+3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:346	
+o7fto4	ok	Import	导入	src/ui/screens/import.js:354	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:357	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:357	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:358	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:358	{0} = ago; {1} = app
+7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:361	
+1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:377	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:382	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:392	{0} = list(g.installed, 'plain')
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:401	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:402	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:450	{0} = trip.title
+f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:467	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:480	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:491	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:510	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:530	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:534	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: a link to the trip's Plan.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
@@ -2526,55 +2527,55 @@ y16fvl	ok	Shiori's answer, said aloud: {0}	Shiori 的回答（已朗读）：{0}
 g4uibo	draft	The watch for "{0}" ran into a problem: {1}	“{0}”的提醒条件出了问题：{1}	src/ui/screens/talk.js:256	{0} = name; {1} = String(d.why ?? ''); Note: one line for each step of a trigger (reading its setup, starting, saying when it is due, checking), so it says only that the watch ran into a problem, not that it can't be checked; 提醒条件 is the catalog's word for a watch (the core-schemas row) and 出了问题 its phrase for had a problem. Draft: written by the fixer, not yet read in place on a phone (docs/translating.md). A watch is named by its reminder, {0}, in her words; {1} is the trigger's own words, last, with their own end: annai adds 。 only where they have none, so no stop here.
 1m8lxbu	ok	Google Search	Google 搜索	src/ui/screens/talk.js:264	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it, the glossary's Google row; the same as Settings → Tools.
 6xevdr	ok	Search suggestions from Google	来自 Google 的搜索建议	src/ui/screens/talk.js:274	
-v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:344	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
-137bppl	ok	Heard, not for Shiori: {0}	听到的话（不是对 Shiori 说的）：{0}	src/ui/screens/talk.js:360	{0} = WORDS; Note: {0} is the words annai heard.
-1re6l79	ok	Heard: {0}	听到的话：{0}	src/ui/screens/talk.js:360	{0} = WORDS; Note: read by a screen reader; {0} is the words annai heard.
-yexh35	ok	Heard, she didn't answer: {0}	听到的话（她没有回答）：{0}	src/ui/screens/talk.js:360	{0} = WORDS
-1v011e1	ok	This trip so far: {0}	这次旅行累计花费：{0}	src/ui/screens/talk.js:368	{0} = formatCost(c.total)
-glbwh5	ok	This conversation so far: {0}	这次对话累计花费：{0}	src/ui/screens/talk.js:368	{0} = formatCost(c.total)
-45z4a3	ok	This was for Shiori	这是对 Shiori 说的	src/ui/screens/talk.js:400	
-td8u17	ok	A photo you sent	你发送的照片	src/ui/screens/talk.js:417	
-9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:469	
-1sjvjoo	ok	From {0}	来自“{0}”	src/ui/screens/talk.js:480	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
-n8s7gz	ok	Tap to answer	轻点按钮回答	src/ui/screens/talk.js:540	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
-fv3xhc	ok	Kokoro to Koe:	Kokoro 对 Koe 说：	src/ui/screens/talk.js:551	Note: a note from Kokoro to Koe; its words follow.
-upsxi0	ok	Koe to Kokoro:	Koe 对 Kokoro 说：	src/ui/screens/talk.js:551	Note: a note from Koe to Kokoro; its words follow.
-16ol023	ok	Shiori read {0}	Shiori 查看了“{0}”	src/ui/screens/talk.js:580	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
-1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上来自导入的文件，Shiori 从这里重新开始	src/ui/screens/talk.js:586	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
-e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:586	Note: the divider where a fresh start began.
-3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	之前的对话已总结。完整内容可在“记录”中查看。	src/ui/screens/talk.js:587	
-1o41up	ok	A budget ended her turn	达到上限，她的这一轮结束了	src/ui/screens/talk.js:597	
-1p4yyw7	ok	Her turn ended	她的这一轮结束了	src/ui/screens/talk.js:597	
-1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	还没有内容。轻点下方的 Shiori 或“输入”开始对话。	src/ui/screens/talk.js:612	Note: "Type" is the dock's button: its words must match it.
-1pm5i13	ok	Back to Trips	返回“旅行”	src/ui/screens/talk.js:708	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
-16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:758	{0} = r.time; {1} = name
-puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:758	{0} = day(r.day, true); {1} = r.time; {2} = name
-1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:823	
-1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:842	
-159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:844	
-1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:943	Note: the Undo button's label; 撤销 as Undo.
-1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1007	
-7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1074	
-12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1076	
-5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的对话已总结。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1076	
-u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1076	
-va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1076	
-mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1079	
-10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1081	
-va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1094	
-19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看和搜索，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1095	Note: "A live voice session" is the glossary's Live voice (实时语音) and live session (实时会话), not a voice she speaks with.
-czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1096	
-1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1106	{0} = messageOf(e)
-1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1109	
-3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1109	
-mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1109	
-p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1109	
-1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1131	
-18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1132	
-15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1133	
-1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1144	
-o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1144	
-16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1160	
+v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:347	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
+137bppl	ok	Heard, not for Shiori: {0}	听到的话（不是对 Shiori 说的）：{0}	src/ui/screens/talk.js:363	{0} = WORDS; Note: {0} is the words annai heard.
+1re6l79	ok	Heard: {0}	听到的话：{0}	src/ui/screens/talk.js:363	{0} = WORDS; Note: read by a screen reader; {0} is the words annai heard.
+yexh35	ok	Heard, she didn't answer: {0}	听到的话（她没有回答）：{0}	src/ui/screens/talk.js:363	{0} = WORDS
+1v011e1	ok	This trip so far: {0}	这次旅行累计花费：{0}	src/ui/screens/talk.js:371	{0} = formatCost(c.total)
+glbwh5	ok	This conversation so far: {0}	这次对话累计花费：{0}	src/ui/screens/talk.js:371	{0} = formatCost(c.total)
+45z4a3	ok	This was for Shiori	这是对 Shiori 说的	src/ui/screens/talk.js:403	
+td8u17	ok	A photo you sent	你发送的照片	src/ui/screens/talk.js:420	
+9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:472	
+1sjvjoo	ok	From {0}	来自“{0}”	src/ui/screens/talk.js:483	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
+n8s7gz	ok	Tap to answer	轻点按钮回答	src/ui/screens/talk.js:543	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
+fv3xhc	ok	Kokoro to Koe:	Kokoro 对 Koe 说：	src/ui/screens/talk.js:554	Note: a note from Kokoro to Koe; its words follow.
+upsxi0	ok	Koe to Kokoro:	Koe 对 Kokoro 说：	src/ui/screens/talk.js:554	Note: a note from Koe to Kokoro; its words follow.
+16ol023	ok	Shiori read {0}	Shiori 查看了“{0}”	src/ui/screens/talk.js:583	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
+1rr2lio	ok	This came in a file. Shiori starts fresh here.	以上来自导入的文件，Shiori 从这里重新开始	src/ui/screens/talk.js:587	Note: the divider in a conversation that came in a file someone else made: the lines above it are the file's.
+e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:587	Note: the divider where a fresh start began.
+3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	之前的对话已总结。完整内容可在“记录”中查看。	src/ui/screens/talk.js:588	
+1o41up	ok	A budget ended her turn	达到上限，她的这一轮结束了	src/ui/screens/talk.js:598	
+1p4yyw7	ok	Her turn ended	她的这一轮结束了	src/ui/screens/talk.js:598	
+1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	还没有内容。轻点下方的 Shiori 或“输入”开始对话。	src/ui/screens/talk.js:613	Note: "Type" is the dock's button: its words must match it.
+1pm5i13	ok	Back to Trips	返回“旅行”	src/ui/screens/talk.js:709	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
+16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:759	{0} = r.time; {1} = name
+puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:759	{0} = day(r.day, true); {1} = r.time; {2} = name
+1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:825	
+1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:844	
+159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:846	
+1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:945	Note: the Undo button's label; 撤销 as Undo.
+1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1009	
+7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1076	
+12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1078	
+5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的对话已总结。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1078	
+u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1078	
+va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1078	
+mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1081	
+10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1083	
+va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1096	
+19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看和搜索，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1097	Note: "A live voice session" is the glossary's Live voice (实时语音) and live session (实时会话), not a voice she speaks with.
+czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1098	
+1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1108	{0} = messageOf(e)
+1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1111	
+3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1111	
+mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1111	
+p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1111	
+1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1133	
+18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1134	
+15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1135	
+1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1146	
+o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1146	
+16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1162	
 11gkctr	ok	Places	地点	src/ui/screens/tools.js:12	context: tool group
 13mxqrp	ok	Talk	对话	src/ui/screens/tools.js:12	context: tool group; Note: the tools Shiori talks with (speak, show, ask).
 16crtql	ok	Go	出行	src/ui/screens/tools.js:12	context: tool group; Note: the tools for getting somewhere (routes, maps).

@@ -599,7 +599,7 @@ function readLog(name, bytes) {
 /**
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
  * archive is open, null when only its manifest is (or the file can't be read). bytes: as the archive's entries unpack, or, with its manifest alone, as that
- * says; reminders and waiting: how many reminders each trip has, and how many files wait with Shiori, which come only with the user's own backup.
+ * says; reminders and waiting: how many reminders each trip has, and how many files wait with Shiori, both of which come only with the user's own backup.
  * @param {Store} store
  * @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
  * @param {{ changes?: boolean }} [o] changes: say of each trip already here whether it changed here (`changed`), a read of each one's log
