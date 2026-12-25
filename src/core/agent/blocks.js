@@ -5,6 +5,7 @@
 
 import { FILES_ONLY } from '../handover.js';
 import { storedTexts } from './log.js';
+import { dueWords } from '../time.js';
 
 /** The longest text Koe reads from one place (a guard). */
 export const MAX_TEXT = 100_000;
@@ -29,6 +30,13 @@ export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u202
  * note with a card passes here twice (Halves' deliver, then wrapNote). @param {string} text @param {string} [forUser]
  */
 /* en */ export const noteText = (text, forUser = '') => (forUser && !text.includes(forUser) && (/for_user/i.test(text) || text.length * 2 < forUser.length) ? `${text}\nfor_user: ${forUser}` : text);
+
+/**
+ * The words for the user in a note of Kokoro's, as annai shows them when Koe doesn't say it: its for_user, or a `speak` of hers while Koe talked; '' for none. A leading "Say:" (an
+ * instruction to Koe) goes, and the first letter is a capital. One reading for the page that lives (halves.js #present) and for the log (transcript.js #owing), so the card settles its note.
+ * @param {unknown} why @param {unknown} forUser @param {unknown} text
+ */
+export const answerIn = (why, forUser, text) => String(forUser || (why === 'gated:speak' && text) || '').replace(/^\s*say\s*:\s*/i, '').trim().replace(/^./u, (c) => c.toUpperCase());
 
 /** A note from Kokoro as Koe reads it, in the one marker Koe trusts; up: annai's line that a card of hers is on the screen (Halves' cardUp). @param {string} text @param {string} nonce @param {{ forUser?: string, up?: string }} [o] */
 export function wrapNote(text, nonce, { forUser, up } = {}) {
@@ -87,6 +95,12 @@ export async function conversationLines(store, events, { passed = false } = {}) 
   return all.filter(({ e, d }) => e.type !== 'heard.text' && (!d.dismissed || (passed && d.source === 'live')))
     .map(({ e, d }) => ({ e, d, text: e.type === 'heard' ? later.get(d.id) ?? d.text : e.type === 'out.show' ? cardText(d.card) : e.type === 'out.ask' ? d.question : d.text }));
 }
+
+/**
+ * What a model reads before a line written late (loop.js #sentLate), "" for any other: when they sent it, so "in 20 minutes" counts from then. "not now": after "[sent by the user
+ * at …]" Gemini counted from the time of the request (3.6 Flash right in 4 of 8 runs so, in 8 of 8 with these words, 2026-12-23). @param {{ sent?: string }} d the event's data
+ */
+/* en */ export const sentWords = (d) => (d.sent ? `[the user sent this at ${dueWords(d.sent)}, not now] ` : '');
 
 /** An ask in a line: the question and its options, quoted. @param {any} d */
 const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.isArray(d.options) ? d.options : []).map(String))})`;

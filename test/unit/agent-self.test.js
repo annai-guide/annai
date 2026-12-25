@@ -291,6 +291,15 @@ test("task: a helper's photo goes to it as an image when its model sees photos",
   assert.equal(helperRequests(k)[1].messages.at(-1).parts.some((/** @type {any} */ p) => p.type === 'image'), true);
 });
 
+test('task: three replies in a row that hold a call cut short end the helper, whatever their words', async () => {
+  const cut = (/** @type {number} */ n) => ({ toolCalls: [{ name: 'read', input: `{"path":"/trip/files/${n}` }] });
+  const k = await helperKit([delegate, sleep], [cut(1), cut(2), cut(3), { text: 'never' }]);
+  k.agent.send('What does the booking say?');
+  await idleAtOnce(k);
+  assert.equal(helperRequests(k).length, 3);
+  assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'task').data.content, /^The helper stopped: three of its replies in a row held a call cut short or broken\./);
+});
+
 test('task (fix pass): a telling that fails is not sent again in the task, and three identical calls with identical results end the helper', async () => {
   // Main reads PDFs but answers a telling with nothing (its next scripted reply is a sleep), so every telling fails; the helper keeps reading the same PDF.
   const k = await helperKit([delegate, sleep], [helperReads, helperReads, helperReads, helperReads, helperReads, { text: 'never' }], { mainInput: ['text', 'pdf'] });
