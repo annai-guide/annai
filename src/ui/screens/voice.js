@@ -4,7 +4,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { voiceSettings } from '../../core/voice/settings.js';
 import { modelOf, modelNames, abilityOf, providerOf, KOE_REALTIME } from '../../core/llm/config.js';
-import { sample, speechProblem } from '../speech-check.js';
+import { sample, speechProblem, listenHere } from '../speech-check.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { whereHeard, whereSaid } from '../../core/voice/where.js';
 
@@ -112,7 +112,7 @@ export async function renderVoice(ctx) {
       await settled();
       const off = voice.onLevel((/** @type {number} */ x, /** @type {string} */ who) => { if (who === 'you') meter.value = x; });
       try {
-        const seg = await voice.listenOnce({ seconds: 15, onSpeech: () => { micStatus.textContent = t`Hearing you…`; } });
+        const seg = await listenHere(voice, { seconds: 15, onSpeech: () => { micStatus.textContent = t`Hearing you…`; } });
         if (!seg) {
           micStatus.textContent = t`Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.`;
           return;

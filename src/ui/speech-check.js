@@ -4,7 +4,9 @@ import { readAppSettings } from '../core/settings.js';
 import { ProviderError, explain, providerReason } from '../core/llm/contract.js';
 import { markVerified } from '../core/llm/config.js';
 import { micProblem } from './mic-help.js';
+import { leaveSignal } from './import-state.js';
 import { shownWithoutSecrets, withoutSecrets } from '../core/agent/net.js';
+import { inView } from '../core/agent/loop.js';
 
 /** What a voice says when it is tested, as the user's own words (asUser): a voice speaks a sentence in its own language. @param {boolean} speaks */
 export const sample = (speaks) => asUser(speaks)`Hello! This is how I sound when I talk to you.`;
@@ -26,6 +28,22 @@ export async function speechProblem(store, e, speaking = false) {
     : speaking && e.kind === 'not-found' && e.status !== undefined ? t`The provider doesn't know this model, address or voice. Check the model id, the base URL and the Voice.`
       : explain(e);
   return shownWithoutSecrets(store, words);
+}
+
+/**
+ * A test's one line (Voice.listenOnce), listened for only while its screen is on show: its microphone closes when the screen is left or annai goes out of
+ * view, and what was being said goes nowhere (null). @param {import('../core/voice/voice.js').Voice} voice @param {{ seconds: number, onSpeech: () => void }} o
+ */
+export async function listenHere(voice, o) {
+  const left = leaveSignal();
+  const look = () => { if (!inView()) left.abort(); };
+  document.addEventListener('visibilitychange', look);
+  try {
+    return await voice.listenOnce({ ...o, signal: left.signal });
+  } finally {
+    left.done();
+    document.removeEventListener('visibilitychange', look);
+  }
 }
 
 /**
@@ -54,7 +72,7 @@ export function speechTestPanel(ctx, model, kind, verified, title = t`Test`) {
         status.textContent = t`Say something, such as "Where should we stop for lunch?"`;
         const off = ctx.voice.onLevel((/** @type {number} */ x, /** @type {string} */ who) => { if (who === 'you') meter.value = x; });
         try {
-          const seg = await ctx.voice.listenOnce({ seconds: 12, onSpeech: () => { status.textContent = t`Hearing you…`; } });
+          const seg = await listenHere(ctx.voice, { seconds: 12, onSpeech: () => { status.textContent = t`Hearing you…`; } });
           if (!seg) {
             status.textContent = t`Nothing was heard in 12 seconds. Check that the microphone is on, then try again.`;
             return;
