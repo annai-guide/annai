@@ -611,9 +611,9 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊�
 1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:568	{0} = name
 21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:594	{0} = i + 1; {1} = name
 1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:598	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:866	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:909	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:910	
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:874	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:921	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:922	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:45	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:46	{0} = name
@@ -625,14 +625,14 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}�
 bbv043	ok	This device is offline, so annai couldn't reach this place.	この端末はオフラインのため、このバックアップ先に接続できませんでした。	src/core/backup.js:53	
 1oqcoyx	ok	annai tries again once it's back online.	オンラインに戻ったら、自動的に再試行します。	src/core/backup.js:83	
 16b3dai	ok	That backup place was removed.	そのバックアップ先は削除されました。	src/core/backup.js:184	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	この種類のバックアップ先のプラグインを起動できませんでした。もう一度お試しください。	src/core/backup.js:401	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	メガバイト単位の数値を入力してください。空欄にすると上限なしになります。	src/core/backup.js:418	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	ユーザー名とパスワードは、アドレスではなくそれぞれの欄に入力してください。	src/core/backup.js:429	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:437	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	APIキーは暗号化したバックアップにしか含められません。先に「バックアップをパスフレーズで暗号化」にチェックを入れてください。	src/core/backup.js:438	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	正常に動作しています。	src/core/backup.js:482	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	このバックアップは新しいバージョンのannaiで作成されています。先にannaiをアップデートしてください。	src/core/backup.js:532	
-173rmiu	ok	This backup is damaged.	このバックアップは壊れています。	src/core/backup.js:533	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	この種類のバックアップ先のプラグインを起動できませんでした。もう一度お試しください。	src/core/backup.js:392	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	メガバイト単位の数値を入力してください。空欄にすると上限なしになります。	src/core/backup.js:409	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	ユーザー名とパスワードは、アドレスではなくそれぞれの欄に入力してください。	src/core/backup.js:420	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:428	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	APIキーは暗号化したバックアップにしか含められません。先に「バックアップをパスフレーズで暗号化」にチェックを入れてください。	src/core/backup.js:429	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	正常に動作しています。	src/core/backup.js:473	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	このバックアップは新しいバージョンのannaiで作成されています。先にannaiをアップデートしてください。	src/core/backup.js:523	
+173rmiu	ok	This backup is damaged.	このバックアップは壊れています。	src/core/backup.js:524	
 1lbu7g8	ok	Photo · {0}	写真 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	音声 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新しい会話	src/core/chats.js:134	
@@ -816,9 +816,9 @@ xx043p	ok	"{0}" is already added here.	「{0}」はすでに追加されてい�
 1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	動作していません。「設定 → プラグイン」で確認してください。	src/core/llm/service.js:311	Note: said of a plugin named before it on the screen.
 sejc5h	ok	{0} was switched off after errors.	{0}はエラーが続いたためオフになりました。	src/core/llm/service.js:326	{0} = shown
 xzxdhp	ok	The plugin didn't provide a model provider.	このプラグインはモデルのプロバイダーを提供していませんでした。	src/core/llm/service.js:328	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	そのプラグインはannai公式のものではありません。入手元からもう一度インストールしてください。	src/core/llm/service.js:426	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定されているプラグインはモデルを提供していないため、インストールされませんでした。	src/core/llm/service.js:442	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names.
-ubg3u	ok	It isn't in annai's catalog.	annaiのカタログにありません。	src/core/llm/service.js:461	
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	そのプラグインはannai公式のものではありません。入手元からもう一度インストールしてください。	src/core/llm/service.js:427	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定されているプラグインはモデルを提供していないため、インストールされませんでした。	src/core/llm/service.js:446	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names.
+ubg3u	ok	It isn't in annai's catalog.	annaiのカタログにありません。	src/core/llm/service.js:465	
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:95	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0}周辺のOpenStreetMap	src/core/pack/download.js:97	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0}と{1}の間のOpenStreetMap	src/core/pack/download.js:97	{0} = a; {1} = b
@@ -1017,8 +1017,8 @@ zgh0se	ok	The address must start with https:// (or http://localhost or http://12
 z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	{0}はannaiが自動で送るため、ここには指定できません。その行を削除してください。	src/plugins/mcp/index.js:92	{0} = m[1]
 1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCPサーバーから#秒以内に応答がありませんでした。サーバーが動作していることを確認して、もう一度お試しください。	src/plugins/mcp/index.js:261	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
 129gp7y	ok	There is no MCP server called {0}.	「{0}」というMCPサーバーはありません。	src/plugins/mcp/index.js:277	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:316	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:317	{0} = n
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	サーバー名は、英小文字・数字・ハイフンの1〜20文字で入力してください（例：trail）。	src/plugins/mcp/index.js:317	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	「{0}」というサーバーはすでにあります。	src/plugins/mcp/index.js:318	{0} = n
 126nbeu	ok	Places tools	場所ツール	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
 1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather、guide。OpenStreetMap、Wikipedia、Nominatim、Open-Meteo、Wikivoyageのデータを使います。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	センサー	src/plugins/sensors/index.js:6	
@@ -1808,35 +1808,35 @@ rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:
 z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを復元（この端末にあるキーはそのまま）	src/ui/screens/import.js:218	
 tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:227	
 jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:240	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-1j826dg	ok	Installing plugins…	プラグインをインストール中…	src/ui/screens/import.js:255	
-3wbwnq	ok	Open it	開く	src/ui/screens/import.js:269	
-1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:270	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:273	
-3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:277	
-o7fto4	ok	Import	読み込む	src/ui/screens/import.js:285	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:288	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:288	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:289	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:289	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-1gmpkr2	ok	This backup isn't encrypted, though yours there are. Import it only if you know who made it.	このバックアップは暗号化されていませんが、同じ場所にある自分のバックアップは暗号化されています。誰が作ったものか分かる場合だけ読み込んでください。	src/ui/screens/import.js:292	Note: "there" is the backup place it was opened from.
-7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:293	
-1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:310	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:315	
-1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:325	{0} = list(g.installed, 'plain')
-feaq9y	ok	Installed from annai's catalog, as in this file: {0}.	このファイルのとおりに、annaiのカタログからインストールしました：{0}。	src/ui/screens/import.js:326	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
-1ok7v11	ok	What is missing comes by itself once annai has a connection.	足りないものは、オンラインに戻ったら自動的に追加されます。	src/ui/screens/import.js:327	Note: plugins that couldn't be had at a restore.
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:335	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:336	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-1btsndx	ok	The models in these settings run at {0}.	この設定のモデルの接続先は{0}です。	src/ui/screens/import.js:340	{0} = list(at); Note: {0} is one or more web addresses.
-10et1ll#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right.	{0}のキーは、このファイルにあるアドレスとは別のアドレス用に入力したものなので、残していません。いまのアドレスが正しければ、もう一度入力してください。	src/ui/screens/import.js:345	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right." (other)
-1x9sk8f#other	ok	Your keys for {0} didn't come with this file. Type them again.	{0}のキーは、このファイルからは読み込まれていません。もう一度入力してください。	src/ui/screens/import.js:347	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} didn't come with this file. Type it again." (one), "Your keys for {0} didn't come with this file. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
-ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:396	{0} = trip.title
-f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:413	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:426	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:437	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
-1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:456	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:476	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:480	{0} = a.file.name
+3wbwnq	ok	Open it	開く	src/ui/screens/import.js:267	
+1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:268	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	次のプラグインはオフの状態で追加されます：{0}。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:270	{0} = list(result.pluginsOff, 'plain')
+3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:275	
+o7fto4	ok	Import	読み込む	src/ui/screens/import.js:283	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:286	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:286	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:287	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:287	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	このバックアップは暗号化されていませんが、この端末がその場所に作るバックアップは暗号化されています。誰が作ったものか分かる場合だけ読み込んでください。	src/ui/screens/import.js:290	Note: "there" is the backup place it was opened from.
+7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:291	
+1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:308	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:313	
+1j826dg	ok	Installing plugins…	プラグインをインストール中…	src/ui/screens/import.js:326	
+1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:329	{0} = list(g.installed, 'plain')
+183tjit	ok	Installed from annai's catalog: {0}.	annaiのカタログからインストールしました：{0}。	src/ui/screens/import.js:330	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
+1uprd3k	ok	annai tries again by itself once it has a connection.	オンラインに戻ると、annaiが自動でもう一度試します。	src/ui/screens/import.js:331	Note: plugins that couldn't be had at a restore.
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:340	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:341	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+1xx6ahc	ok	The servers in these settings are at {0}.	この設定にあるサーバーのアドレスは{0}です。	src/ui/screens/import.js:345	{0} = list(at); Note: {0} is one or more web addresses.
+1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0}のキーは、このファイルにあるアドレスとは別のアドレス用に入力したものなので、残していません。新しいアドレスが正しければ、もう一度入力してください。	src/ui/screens/import.js:350	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
+enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0}のキーは復元されていません。もう一度入力してください。	src/ui/screens/import.js:352	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
+ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:401	{0} = trip.title
+f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:418	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:431	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:442	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
+1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:461	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:481	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:485	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:36	Note: a link to the trip's Itinerary (旅程).
 1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
@@ -1860,6 +1860,7 @@ kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/it
 1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:178	
 p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:184	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
+2gygat	ok	Its key isn't on this device: remove the server and add it again.	このサーバーのキーはこの端末にありません。サーバーを削除してから、追加し直してください。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearerトークン（この端末に保存）	src/ui/screens/mcp.js:5	
 15cdqf0	ok	Tools	ツール	src/ui/screens/mcp.js:15	
@@ -2050,88 +2051,88 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程
 1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:386	
 pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:397	{0} = distance(km)
 1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:398	
-1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:17	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:44	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:45	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	プラグインの読み込みに必要なannaiのオフラインサービスが、まだ動いていません。annaiを再読み込みして、もう一度お試しください。	src/ui/screens/plugin-install.js:48	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	オフラインで使えるよう準備しています…準備ができたら自動で続行します。	src/ui/screens/plugin-install.js:50	
-w5due	ok	{0}; {1}	{0}、{1}	src/ui/screens/plugin-install.js:64	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	annai内で動作するコード	src/ui/screens/plugin-install.js:73	
-17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:74	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:75	{0} = p.name
-vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:76	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:77	
-hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:80	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:81	{0} = list(searches, 'plain')
-yqw4or	ok	Nothing annai uses yet	annaiが使うものはまだ含まれていません	src/ui/screens/plugin-install.js:82	
-1jxklq1	ok	Keys you give this provider are sent to {0}.	このプロバイダーに入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
-nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	このプロバイダーに入力したキーは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:96	
-ee5xfy	ok	Your search words are sent only to the address you give it.	検索キーワードは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:100	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	検索キーワードと入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	検索キーワードは{0}に送信されます。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（インストール済み）	src/ui/screens/plugin-install.js:124	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（annai公式・一緒にインストール）	src/ui/screens/plugin-install.js:124	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	必要なもの：{0}。	src/ui/screens/plugin-install.js:125	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	必要なものを確認するためのannaiのカタログを読み込めませんでした。インターネットに接続して、もう一度お試しください。	src/ui/screens/plugin-install.js:127	
-1914xwr	ok	chat	チャット	src/ui/screens/plugin-install.js:132	
-almzup	ok	live voice	ライブ音声	src/ui/screens/plugin-install.js:132	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	文字起こし	src/ui/screens/plugin-install.js:132	
-zen9ix	ok	voice	声	src/ui/screens/plugin-install.js:132	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
-w2ndgc	ok	nothing yet	まだ何もありません	src/ui/screens/plugin-install.js:136	
-1vmhfh0	ok	From a file: {0}	ファイルから：{0}	src/ui/screens/plugin-install.js:173	{0} = value
-62wi84	ok	From annai	annaiから	src/ui/screens/plugin-install.js:174	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	現在バージョン{0}がインストールされています。インストールすると置き換わります。	src/ui/screens/plugin-install.js:186	{0} = v
-11t6hui	ok	an address	アドレス	src/ui/screens/plugin-install.js:189	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	ファイル（{0}）	src/ui/screens/plugin-install.js:189	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	ファイル	src/ui/screens/plugin-install.js:189	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …": no count.
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	現在インストールされているバージョン{0}は{1}から入手したもので、これとは入手元が異なります。	src/ui/screens/plugin-install.js:190	{0} = v; {1} = place
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	引き継ぐと、設定、キー、「名前」で選んだ内容がこちらに移ります。新しくインストールすると、それらは削除されます。	src/ui/screens/plugin-install.js:191	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-19apr1m	ok	the kind of backup place {0}	バックアップ先の種類「{0}」	src/ui/screens/plugin-install.js:206	{0} = n
-cdbbto	ok	the tool {0}	ツール「{0}」	src/ui/screens/plugin-install.js:206	{0} = n
-o0687u	ok	the protocol {0}	プロトコル「{0}」	src/ui/screens/plugin-install.js:206	{0} = n
-540qyj	ok	the search provider {0}	検索プロバイダー「{0}」	src/ui/screens/plugin-install.js:207	{0} = n
-snr298	ok	the card type {0}	カードの種類「{0}」	src/ui/screens/plugin-install.js:207	{0} = n
-18lyuvn	ok	the dock	ドック	src/ui/screens/plugin-install.js:209	
-18ybxd9	ok	how Shiori looks	Shioriの見た目	src/ui/screens/plugin-install.js:209	
-1na8xe5	ok	how the itinerary's rows look	旅程の行の見た目	src/ui/screens/plugin-install.js:209	
-nm66h2	draft	the top of today's itinerary	今日の旅程の上部	src/ui/screens/plugin-install.js:209	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	パーツ「{0}」	src/ui/screens/plugin-install.js:211	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	annaiを再起動するまで、ブラウザは古いコードを使い続けます。	src/ui/screens/plugin-install.js:227	
-5nx73t	ok	Restart annai to run the new version of {0}.	{0}の新しいバージョンに切り替えるには、annaiを再起動してください。	src/ui/screens/plugin-install.js:227	{0} = name
-19ojpuq	ok	A model provider · has code	モデルのプロバイダー · コードあり	src/ui/screens/plugin-install.js:237	
-c2ihd5	ok	A skill	スキル	src/ui/screens/plugin-install.js:237	
-i0bxaj	ok	A model provider · data only	モデルのプロバイダー · データのみ	src/ui/screens/plugin-install.js:237	
-39jdhh	ok	A package without code	コードのないパッケージ	src/ui/screens/plugin-install.js:238	
-5cnrzb	ok	A plugin	プラグイン	src/ui/screens/plugin-install.js:238	
-kfpex	ok	version {0}	バージョン{0}	src/ui/screens/plugin-install.js:239	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:239	{0} = p.author
-mska2u	ok	Go back to Add.	「追加」に戻る。	src/ui/screens/plugin-install.js:253	
-8sh8rg	ok	Nothing to install	インストールするものはありません	src/ui/screens/plugin-install.js:254	
-1irgo0m	ok	There's nothing to install.	インストールするものはありません。	src/ui/screens/plugin-install.js:255	
-15gtrui	ok	Install anyway, keep its settings and keys	それでもインストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:277	
-6o0r6s	ok	Install fresh	新しくインストール	src/ui/screens/plugin-install.js:277	
-r9by73	ok	Install, keep its settings and keys	インストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:277	
-vxrnjh	ok	Install fresh anyway	それでも新しくインストール	src/ui/screens/plugin-install.js:277	
-3lj040	ok	Install anyway and use it	それでもインストールして使う	src/ui/screens/plugin-install.js:278	
-pq5i3n	ok	Install and use it	インストールして使う	src/ui/screens/plugin-install.js:278	
-4it78t	ok	Install anyway, keep what's used now	それでもインストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:279	
-c455yu	ok	Install, keep annai's	インストール（annaiのものを残す）	src/ui/screens/plugin-install.js:279	
-s0ybug	ok	Install, keep what's used now	インストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:279	
-wjgdl3	ok	Install anyway, keep annai's	それでもインストール（annaiのものを残す）	src/ui/screens/plugin-install.js:279	
-1eg7xgh	ok	Install anyway	それでもインストール	src/ui/screens/plugin-install.js:280	
-3i7of3	ok	Install {0}?	{0}をインストールしますか？	src/ui/screens/plugin-install.js:284	{0} = pkg.name
-1kg68qt	ok	What it brings	含まれるもの	src/ui/screens/plugin-install.js:292	
-owkvwp	ok	What it replaces	置き換えるもの	src/ui/screens/plugin-install.js:296	
-170p2zc	ok	It replaces {0} from {1}.	{1}の{0}を置き換えます。	src/ui/screens/plugin-install.js:298	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	入手元を信頼できる場合だけインストールしてください。	src/ui/screens/plugin-install.js:300	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	プログラムは実行できません。annaiがモデルのプロバイダーに接続する方法を記したデータです。	src/ui/screens/plugin-install.js:303	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	スキルはShioriへの指示書です。依頼内容に合うときにShioriが読み、書かれているとおりに動くため、信頼できるスキルだけをインストールしてください。annaiがスキルの中身を実行することはありません。	src/ui/screens/plugin-install.js:304	
-1q0ylpv	ok	Get a key	キーを取得	src/ui/screens/plugin-install.js:306	
-syby9s	ok	New in this version	このバージョンで追加されるもの	src/ui/screens/plugin-install.js:309	
-6kb5j4	ok	Updated {0}. It stays off.	{0}をアップデートしました。オフのままです。	src/ui/screens/plugin-install.js:345	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0}をインストールしましたが、起動しませんでした	src/ui/screens/plugin-install.js:353	{0} = name
-orcwpv	ok	Installed {0}.	{0}をインストールしました。	src/ui/screens/plugin-install.js:354	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	「設定 → プラグイン」で、オン/オフの切り替えや削除ができます。	src/ui/screens/plugin-install.js:358	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 切り替え keeps the sentence true for both.
+1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:18	
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:46	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:47	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	プラグインの読み込みに必要なannaiのオフラインサービスが、まだ動いていません。annaiを再読み込みして、もう一度お試しください。	src/ui/screens/plugin-install.js:50	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	オフラインで使えるよう準備しています…準備ができたら自動で続行します。	src/ui/screens/plugin-install.js:52	
+w5due	ok	{0}; {1}	{0}、{1}	src/ui/screens/plugin-install.js:66	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	annai内で動作するコード	src/ui/screens/plugin-install.js:75	
+17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:76	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:77	{0} = p.name
+vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:78	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:79	
+hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:82	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:83	{0} = list(searches, 'plain')
+yqw4or	ok	Nothing annai uses yet	annaiが使うものはまだ含まれていません	src/ui/screens/plugin-install.js:84	
+1jxklq1	ok	Keys you give this provider are sent to {0}.	このプロバイダーに入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:98	{0} = list(origins)
+nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	このプロバイダーに入力したキーは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:98	
+ee5xfy	ok	Your search words are sent only to the address you give it.	検索キーワードは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:102	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	検索キーワードと入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:103	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	検索キーワードは{0}に送信されます。	src/ui/screens/plugin-install.js:103	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（インストール済み）	src/ui/screens/plugin-install.js:126	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（annai公式・一緒にインストール）	src/ui/screens/plugin-install.js:126	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	必要なもの：{0}。	src/ui/screens/plugin-install.js:127	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	必要なものを確認するためのannaiのカタログを読み込めませんでした。インターネットに接続して、もう一度お試しください。	src/ui/screens/plugin-install.js:129	
+1914xwr	ok	chat	チャット	src/ui/screens/plugin-install.js:134	
+almzup	ok	live voice	ライブ音声	src/ui/screens/plugin-install.js:134	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	文字起こし	src/ui/screens/plugin-install.js:134	
+zen9ix	ok	voice	声	src/ui/screens/plugin-install.js:134	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
+w2ndgc	ok	nothing yet	まだ何もありません	src/ui/screens/plugin-install.js:138	
+1vmhfh0	ok	From a file: {0}	ファイルから：{0}	src/ui/screens/plugin-install.js:175	{0} = value
+62wi84	ok	From annai	annaiから	src/ui/screens/plugin-install.js:176	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	現在バージョン{0}がインストールされています。インストールすると置き換わります。	src/ui/screens/plugin-install.js:188	{0} = v
+11t6hui	ok	an address	アドレス	src/ui/screens/plugin-install.js:191	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	ファイル（{0}）	src/ui/screens/plugin-install.js:191	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	ファイル	src/ui/screens/plugin-install.js:191	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …": no count.
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	現在インストールされているバージョン{0}は{1}から入手したもので、これとは入手元が異なります。	src/ui/screens/plugin-install.js:192	{0} = v; {1} = place
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	引き継ぐと、設定、キー、「名前」で選んだ内容がこちらに移ります。新しくインストールすると、それらは削除されます。	src/ui/screens/plugin-install.js:193	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+19apr1m	ok	the kind of backup place {0}	バックアップ先の種類「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
+cdbbto	ok	the tool {0}	ツール「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
+o0687u	ok	the protocol {0}	プロトコル「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
+540qyj	ok	the search provider {0}	検索プロバイダー「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
+snr298	ok	the card type {0}	カードの種類「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
+18lyuvn	ok	the dock	ドック	src/ui/screens/plugin-install.js:211	
+18ybxd9	ok	how Shiori looks	Shioriの見た目	src/ui/screens/plugin-install.js:211	
+1na8xe5	ok	how the itinerary's rows look	旅程の行の見た目	src/ui/screens/plugin-install.js:211	
+nm66h2	draft	the top of today's itinerary	今日の旅程の上部	src/ui/screens/plugin-install.js:211	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	パーツ「{0}」	src/ui/screens/plugin-install.js:213	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	annaiを再起動するまで、ブラウザは古いコードを使い続けます。	src/ui/screens/plugin-install.js:229	
+5nx73t	ok	Restart annai to run the new version of {0}.	{0}の新しいバージョンに切り替えるには、annaiを再起動してください。	src/ui/screens/plugin-install.js:229	{0} = name
+19ojpuq	ok	A model provider · has code	モデルのプロバイダー · コードあり	src/ui/screens/plugin-install.js:239	
+c2ihd5	ok	A skill	スキル	src/ui/screens/plugin-install.js:239	
+i0bxaj	ok	A model provider · data only	モデルのプロバイダー · データのみ	src/ui/screens/plugin-install.js:239	
+39jdhh	ok	A package without code	コードのないパッケージ	src/ui/screens/plugin-install.js:240	
+5cnrzb	ok	A plugin	プラグイン	src/ui/screens/plugin-install.js:240	
+kfpex	ok	version {0}	バージョン{0}	src/ui/screens/plugin-install.js:241	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:241	{0} = p.author
+mska2u	ok	Go back to Add.	「追加」に戻る。	src/ui/screens/plugin-install.js:255	
+8sh8rg	ok	Nothing to install	インストールするものはありません	src/ui/screens/plugin-install.js:256	
+1irgo0m	ok	There's nothing to install.	インストールするものはありません。	src/ui/screens/plugin-install.js:257	
+15gtrui	ok	Install anyway, keep its settings and keys	それでもインストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:279	
+6o0r6s	ok	Install fresh	新しくインストール	src/ui/screens/plugin-install.js:279	
+r9by73	ok	Install, keep its settings and keys	インストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:279	
+vxrnjh	ok	Install fresh anyway	それでも新しくインストール	src/ui/screens/plugin-install.js:279	
+3lj040	ok	Install anyway and use it	それでもインストールして使う	src/ui/screens/plugin-install.js:280	
+pq5i3n	ok	Install and use it	インストールして使う	src/ui/screens/plugin-install.js:280	
+4it78t	ok	Install anyway, keep what's used now	それでもインストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:281	
+c455yu	ok	Install, keep annai's	インストール（annaiのものを残す）	src/ui/screens/plugin-install.js:281	
+s0ybug	ok	Install, keep what's used now	インストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:281	
+wjgdl3	ok	Install anyway, keep annai's	それでもインストール（annaiのものを残す）	src/ui/screens/plugin-install.js:281	
+1eg7xgh	ok	Install anyway	それでもインストール	src/ui/screens/plugin-install.js:282	
+3i7of3	ok	Install {0}?	{0}をインストールしますか？	src/ui/screens/plugin-install.js:286	{0} = pkg.name
+1kg68qt	ok	What it brings	含まれるもの	src/ui/screens/plugin-install.js:294	
+owkvwp	ok	What it replaces	置き換えるもの	src/ui/screens/plugin-install.js:298	
+170p2zc	ok	It replaces {0} from {1}.	{1}の{0}を置き換えます。	src/ui/screens/plugin-install.js:300	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	入手元を信頼できる場合だけインストールしてください。	src/ui/screens/plugin-install.js:302	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	プログラムは実行できません。annaiがモデルのプロバイダーに接続する方法を記したデータです。	src/ui/screens/plugin-install.js:305	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	スキルはShioriへの指示書です。依頼内容に合うときにShioriが読み、書かれているとおりに動くため、信頼できるスキルだけをインストールしてください。annaiがスキルの中身を実行することはありません。	src/ui/screens/plugin-install.js:306	
+1q0ylpv	ok	Get a key	キーを取得	src/ui/screens/plugin-install.js:308	
+syby9s	ok	New in this version	このバージョンで追加されるもの	src/ui/screens/plugin-install.js:311	
+6kb5j4	ok	Updated {0}. It stays off.	{0}をアップデートしました。オフのままです。	src/ui/screens/plugin-install.js:347	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0}をインストールしましたが、起動しませんでした	src/ui/screens/plugin-install.js:355	{0} = name
+orcwpv	ok	Installed {0}.	{0}をインストールしました。	src/ui/screens/plugin-install.js:356	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	「設定 → プラグイン」で、オン/オフの切り替えや削除ができます。	src/ui/screens/plugin-install.js:360	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 切り替え keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	設定（{0}）とシークレット（{1}）を消去しました。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	設定とシークレット（{0}）を消去しました。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	設定（{0}）を消去しました。	src/ui/screens/plugin.js:32	{0} = keys
@@ -2170,10 +2171,10 @@ e1enek#other	ok	Removing it removes {0}, with their keys and models.	削除す�
 fj8j97	ok	Needed by {0}.	{0}が必要としています。	src/ui/screens/plugins.js:68	{0} = list(needs)
 dbgp9n	ok	Model provider	モデルのプロバイダー	src/ui/screens/plugins.js:79	
 v0wv6e	ok	Skill	スキル	src/ui/screens/plugins.js:79	
-miz9ao	ok	Updated	アップデート済み	src/ui/screens/plugins.js:100	
-97t8e3	ok	Update to {0}	{0}にアップデート	src/ui/screens/plugins.js:104	{0} = update.available
-jgr98x	ok	{0} didn't start	{0}が起動しませんでした	src/ui/screens/plugins.js:124	{0} = r.name
-s74tk7	ok	Turn on	オンにする	src/ui/screens/plugins.js:128	
+miz9ao	ok	Updated	アップデート済み	src/ui/screens/plugins.js:101	
+97t8e3	ok	Update to {0}	{0}にアップデート	src/ui/screens/plugins.js:105	{0} = update.available
+jgr98x	ok	{0} didn't start	{0}が起動しませんでした	src/ui/screens/plugins.js:125	{0} = r.name
+s74tk7	ok	Turn on	オンにする	src/ui/screens/plugins.js:129	
 ura2r7	ok	{0} a minute of speech	音声1分あたり{0}	src/ui/screens/provider.js:31	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	100万文字あたり{0}	src/ui/screens/provider.js:32	{0} = price(p.perMillionChars)
 1xducp7	ok	{0} in, {1} out	入力{0}、出力{1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
