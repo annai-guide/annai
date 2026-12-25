@@ -2353,6 +2353,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller meets it and minds, or a release rewords many messages at once.
 - **Approved:** 2026-12-14, chief's decision C742 (Q-EK option (a)), not the user's words. Undo: "make a language pick wait for the newer release".
 
+### Google Drive isn't an automatic backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** no Google Drive under Backups. By hand it works: on an iPhone, export and pick Drive in the share sheet; on Android, export the file and upload it in the Drive app (not tried on a phone).
+- **Why:** Google gives a page without a server a sign-in that has to be renewed by a tap, about every hour, so nothing could run by itself; a lasting one needs a server, which annai doesn't have.
+- **Revisit when:** Google gives pages without a server a lasting sign-in.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
+### A plain git server isn't a backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** a git server that isn't GitHub, Forgejo or Gitea can't be added.
+- **Why:** a page can push only where the server's owner adds headers for browsers, and annai would need a git client of its own. Whoever can add those headers can switch on a WebDAV folder there, which annai backs up to.
+- **Revisit when:** a traveller with such a server can use neither WebDAV nor Forgejo.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
+### SFTP isn't a backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** no SFTP under Backups.
+- **Why:** a web page can't open such a connection.
+- **Revisit when:** browsers can.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
 ### MCP servers that want you to sign in can't be added
 - **Kind:** known limitation.
 - **What the traveller sees:** a server that signs you in with an account (Notion, Tripomatic) can't be added; annai says so. Servers with no key, a token or headers work.
