@@ -300,8 +300,8 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
   yield { type: 'stop', reason: STOP[finish ?? 'stop'] ?? 'other' };
 }
 
-/** A call's one id: the server's, else ours, never the same in two replies (Claude refuses an id twice). @param {any} tc */
-const idOf = (tc) => String(tc?.id || `call_${crypto.randomUUID()}`);
+/** A call's one id: the server's, else ours, never the same in two replies (Claude refuses an id twice), 36 characters (OpenAI's Chat Completions takes 40 at most). @param {any} tc */
+const idOf = (tc) => String(tc?.id || crypto.randomUUID());
 
 /**
  * One piece of reasoning_details joined into what its index holds: text, summary and data concatenated, the rest kept as it arrives
