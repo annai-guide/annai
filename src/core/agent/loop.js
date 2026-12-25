@@ -2422,9 +2422,10 @@ export class Agent {
       // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`. For a piece that is the record of what was heard
       // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (Q-BF 2 and 3: pending the user's or chief's
       // answer; the recommended form is written here). Any other reminder is said with voice on.
-      const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
+      // Kokoro's answer (it alone has `sent`), shown long after she wrote it, says when she did, and is never read out as if new: a stopped one, or one from an earlier outage.
+      const sent = this.#sentLate(r.sent, scope);
+      const loud = aloud && !sent && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const sent = this.#sentLate(r.sent, scope); // Kokoro's answer, shown long after she wrote it, says when she did
       const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
