@@ -102,8 +102,8 @@ import { thrownWords } from '../errors.js';
  *   ask: annai's own card's (confirm): answer: its call's id, which its heard lines are written with; armed: the newest listed no
  * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string, mark?: number }} AskLine  heard while annai's card waits: her: begun over
  *   her voice; kept: the verdict, once it comes; h: this half's own segment; mark: its Began's (#settleAsk)
- * @typedef {{ at: number, over: boolean, tap: boolean, mark?: number }} Began  a line as its speech began: when, over her voice, in a tap's microphone, and that
- *   microphone's mark then (Ear.mark): a line takes it for her turn only if no tap has claimed it since (#route)
+ * @typedef {{ at: number, over: boolean, tap: boolean, mark?: number, gone?: boolean }} Began  a line as its speech began: when, over her voice, in a tap's microphone, and that
+ *   microphone's mark then (Ear.mark): a line takes it for her turn only if no tap has claimed it since (#route); gone: still being said as the Stop came
  * @typedef {{ name: StateName, label: string, work?: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  name: her look;
  *   label: the dock's words under her (LABELS), what a tap does; work: the sign's words while her turn works (Thinking…, Sending…, Waiting N s, Working on …), shown
  *   beside its Stop, absent when no turn works or she only speaks or listens for an answer (a tap's microphone while she works keeps it: name is then
@@ -1748,7 +1748,7 @@ export class Agent {
   stop() {
     this.#stops++;
     this.#tapping = null; // a tap's microphone still opening closes as it opens (#tapListen)
-    if (this.#speaking && this.#ear) this.#ear.scope = ''; // what they were saying is let go (#route), as an open lets it go
+    if (this.#start) this.#start.gone = true; // what they were saying is let go (#route); a line said whole before the Stop is theirs
     if (this.voice?.speaker.speaking) {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
@@ -4557,7 +4557,7 @@ export class Agent {
   /**
    * Where a segment goes (spec §10.4): the answer she listens for; a tap's first words, which wake her; or, while she works,
    * her next call, which a new turn takes if this one ends first: nothing heard is lost, but a line still being said or judged as another conversation
-   * opens is let go, as the turn is. @param {Heard} h @param {Began} began @param {Ear} ear heard it
+   * opens is let go, as the turn is, and so is one still being said as the Stop comes. @param {Heard} h @param {Began} began @param {Ear} ear heard it
    */
   async #route(h, began, ear) {
     // The other half's card hears it first, as hers does below: one it takes reaches nothing here.
@@ -4565,9 +4565,9 @@ export class Agent {
       if (!this.#speaking) this.#speechStopped(false);
       return;
     }
-    // Heard in a conversation no longer the one open (an open closed its microphone, and the card above, stopped with it, took nothing): let go, as
-    // the turn waiting on it is; not judged, written nowhere.
-    const here = () => ear.scope === (this.#target ?? ME);
+    // Still being said as the Stop came, or heard in a conversation no longer the one open (an open closed its microphone, and the card above, stopped
+    // with it, took nothing): let go, as the turn waiting on it is; not judged, written nowhere.
+    const here = () => !began.gone && ear.scope === (this.#target ?? ME);
     const drop = () => void this.voice?.memory.drop(h.id);
     if (!here()) return drop();
     // A tap's line, by how it began, whatever happened since (the microphone closed, the listening ended, she got busy): for her, never gated.
