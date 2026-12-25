@@ -207,6 +207,8 @@ export const isForUser = (w) => w.kind === 'note' && w.from === 'kokoro' && !NOT
 /** What Koe is asked when Kokoro's note for the user ended its turn unsaid, text or live: only what the note adds (§6.8), or already_told. */
 /** How long a tap's window and a question aloud listen: not silenceSeconds, which is for what she says listening for an answer (the second-drive design). */
 const LISTEN_S = 8;
+/** Whether annai is on screen: out of view nothing listens. */
+export const inView = () => globalThis.document?.visibilityState !== 'hidden';
 /** How long a streamed transcript must stand still to count as stopped, at least (review M3's rule): live.js ends a live turn on it. */
 export const STALL_MIN_MS = 3000;
 /**
@@ -1725,8 +1727,12 @@ export class Agent {
     if (yes) this.#tidy?.abort();
   }
 
-  /** Out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2). */
+  /**
+   * Out of view: the microphone closes, what they were saying as they left heard so far (#closeEar), and none opens there (#openEarNow); she ends what she is saying.
+   * Her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2).
+   */
   away() {
+    this.#closeEar();
     this.#queue = this.#queue.filter((w) => !w.fleeting);
     if (!this.#addOn || this.#userIn) return;
     this.#cutAway = true;
@@ -4252,9 +4258,9 @@ export class Agent {
     if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type.`;
     const got = await this.#listenFor(call, 'wait', silenceSeconds);
     const answer = await this.#answer(before, got, call, /* en */ `Heard nothing (${silenceSeconds} seconds).`);
-    // Its window passed in silence, or with Keep my music playing nothing listened (a tap's microphone would have): she would only call sleep, so the turn
-    // ends here, for no model call.
-    const nothing = Object.keys(got).length === 0 || (got.deaf !== undefined && voice.keepMusic);
+    // Its window passed in silence, or nothing listened, with Keep my music playing (a tap's microphone would have) or out of view: she would only call
+    // sleep, so the turn ends here, for no model call.
+    const nothing = Object.keys(got).length === 0 || (got.deaf !== undefined && (voice.keepMusic || !inView()));
     return call.last && nothing && typeof answer === 'string' ? { content: answer, endTurn: true } : answer;
   }
 
@@ -4418,8 +4424,10 @@ export class Agent {
     const voice = this.voice;
     if (!voice) return /* en */ "voice isn't available here.";
     // The Stop, a newer tap or her words beginning (#begin) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
-    const gone = () => stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap);
-    if (gone()) return /* en */ 'Listening stopped.';
+    // Out of view nothing listens, whoever asked (a headset's key too), as with Live: the next tap in view does.
+    const gone = () => (!inView() ? /* en */ 'annai is out of view.' : stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap) ? /* en */ 'Listening stopped.' : null);
+    let why = gone();
+    if (why) return why;
     if (this.#ear) {
       // A tap makes any open microphone the tap's, with the tap's end: what is said next is for her, never judged (choice 3), and it outlives her turn's end.
       if (owner === 'tap') {
@@ -4437,7 +4445,7 @@ export class Agent {
     const how = await voice.howToListen(this.#half.role);
     if (!voice.on) return /* en */ 'voice mode is off.';
     if (moved()) return /* en */ 'another conversation is opening.';
-    if (gone()) return /* en */ 'Listening stopped.';
+    if ((why = gone())) return why;
     if ('why' in how) {
       // The mic button explains what to add (spec §10.3): on every tap, and once for her own listening.
       if (owner === 'tap' || !this.#toldDeaf) await this.#notice({ tone: 'warn', title: t`Shiori can't hear you yet`, body: how.words });
