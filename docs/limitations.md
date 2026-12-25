@@ -1099,6 +1099,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 
+### After a tap, a line of theirs or an urgent note goes in with nothing saying the stopped reply is over
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 3 of 8 runs without annai's line.
+- **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
+- **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
+
 ### After a tap in the quiet after "Let me check.", the next note waits until her unheard answer is over
 - **Kind:** known limitation.
 - **What the user sees:** in live voice, the user asks something Koe looks up herself, taps her in the quiet after "Let me check.", and says nothing more. Her answer is written, not spoken, as the tap stopped her. A note of Kokoro's that comes meanwhile is said only once that answer would have been said to its end: 22 to 33 seconds after the tap, for a recap of two days (4 of 4 such runs, real Gemini, 2026-12-25). Nothing is lost: the answer is on the screen whole, and the note is said once. What the user says after the tap goes in at once. After a tap that cuts a line she is saying, the note comes at the 2 seconds the hold is meant to give.
