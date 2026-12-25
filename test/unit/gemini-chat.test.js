@@ -411,19 +411,21 @@ const SIGN = 'What does the sign say?';
 /**
  * Shiori's whole agent against the stand-in for Google, which blocks what `blocks` says of a request's input (as text; down: the write-down of a heard line).
  * asked: who made each request (a side job has no tools), whether it was blocked, and its input.
- * @param {(input: string, down: boolean) => boolean} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, plain?: string, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
+ * blocks may answer 'fail' for a server error in place of an answer.
+ * @param {(input: string, down: boolean, who: 'koe' | 'kokoro' | 'side') => boolean | 'fail'} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, plain?: string, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
  *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori); plain: a line whose request she answers in words, with no call
  */
 async function shiori(blocks, { keep = false, logged = true, koe = false, plain, kit = {} } = {}) {
   const block = JSON.parse(await fixture('safety-block-400.json'));
-  /** @type {{ who: 'koe' | 'kokoro' | 'side', blocked: boolean, input: string }[]} */
+  /** @type {{ who: 'koe' | 'kokoro' | 'side', blocked: boolean | 'fail', input: string }[]} */
   const asked = [];
   const s = await startGeminiServer({ replies: [(body) => {
     const input = JSON.stringify(body.input);
     const down = /write down/i.test(body.system_instruction ?? '') && !body.tools?.length;
     const who = !body.tools?.length ? 'side' : body.tools.some((/** @type {any} */ t) => t.name === 'tell_kokoro') ? 'koe' : 'kokoro';
-    const blocked = blocks(input, down);
+    const blocked = blocks(input, down, who);
     asked.push({ who, blocked, input });
+    if (blocked === 'fail') return { error: { status: 500, body: { error: { code: 'internal', message: 'Internal error.' } } } };
     if (blocked) return { error: { status: 400, body: block } };
     if (down) return { text: SIGN };
     if (!body.tools?.length || input.includes('[annai: housekeeping]')) return { text: 'They planned dinner.' };
@@ -541,6 +543,24 @@ for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text
     }
   });
 }
+
+test("a summary cut at the wake of a turn that failed, before the one Google refused: the line they answer together is not sent, whatever the failed try logged", async () => {
+  let fails = true;
+  const { s, k, asked, say } = await shiori((input, down, who) => input.includes(SIGN) && (who === 'kokoro' && fails ? 'fail' : true), { koe: true });
+  try {
+    await say('Dinner at Nepenthe tonight.');
+    await say(SIGN);
+    fails = false;
+    await say('And the weather?');
+    const from = asked.length;
+    // Keeping far more than there is cuts at the second exchange: the wake of the turn that failed.
+    assert.equal(await k.agent.kokoro.compact('cold', { forced: true, keepTokens: 1e9 }), true);
+    const requests = asked.slice(from).filter((a) => a.who === 'side').map((a) => a.input);
+    assert.ok(requests.length && requests.every((r) => !r.includes(SIGN)) && requests[0].includes('Nepenthe'), requests.join(' '));
+  } finally {
+    await s.close();
+  }
+});
 
 test('a summary ending with her reply in words keeps the line it answered, though the line after the cut was blocked', async () => {
   const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { plain: 'Dinner' });
