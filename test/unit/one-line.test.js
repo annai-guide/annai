@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { agentKit, idleAtOnce } from './agent-kit.js';
-import { liveKit, at } from './live-kit.js';
+import { liveKit, at, iso, LA, BIXBY, NEPENTHE, RIVER_INN, MONTEREY, HEARST } from './live-kit.js';
 import { useClock } from './clock.js';
 import { record } from '../../src/core/agent/log.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
@@ -16,6 +16,7 @@ import { photosAsWords } from '../../src/core/llm/fallback.js';
 import { resolveSpeech, HeardMemory } from '../../src/core/voice/resolve.js';
 import { parseIcs, planItems } from '../../src/core/ics.js';
 import { oneLine, tsv } from '../../src/core/tsv.js';
+import { planWatches, PLAN } from '../../src/core/live/plan-watches.js';
 
 /** Every way a text can end a line, by its code: a new line, a vertical tab, a form feed, a return, both, next line, a line and a paragraph separator. */
 const BREAKS = [[10], [11], [12], [13], [13, 10], [0x85], [0x2028], [0x2029]].map((codes) => String.fromCharCode(...codes));
@@ -167,3 +168,79 @@ for (const halves of [false, true]) {
     }
   });
 }
+
+// annai's own lines name a title or a reminder inside quotes; its own quote mark is written \", so the quotes end where annai ends them.
+test("a plan item's title is inside its quotes in every reason annai gives for a wake, and in every watch's description", () => {
+  const items = [
+    { id: 'walk', title: 'Walk "B"', fixed: false, start: { at: iso('09:45'), tz: LA }, end: { at: iso('10:05'), tz: LA }, place: { name: 'Bixby Creek Bridge', ...BIXBY } },
+    { id: 'lunch', title: 'Lunch "A"', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } },
+    { id: 'spot', title: 'Spot "D"', kind: 'spot', fixed: false, start: { at: iso('14:00'), tz: LA }, place: { name: 'Gull Point', ...HEARST }, piece: 'Seals below.' },
+    { id: 'sunset', title: 'Sunset "E"', fixed: false, start: { at: iso('17:00'), tz: LA }, piece: 'Look west.' },
+    { id: 'call', title: 'Call "C"', fixed: true, start: { at: iso('18:00'), tz: LA } },
+    { id: 'dinner', title: 'Dinner "G"', fixed: true, start: { at: iso('19:00'), tz: LA }, end: { at: iso('20:00'), tz: LA }, place: { name: 'Pier', ...MONTEREY } },
+    { id: 'museum', title: 'Museum "F"', fixed: true, start: { at: '2026-11-28T10:00:00-08:00', tz: LA }, end: { at: '2026-11-28T11:00:00-08:00', tz: LA }, place: { name: 'Museum', ...MONTEREY } },
+  ].map((item) => ({ path: `/plan/${item.id}.json`, item }));
+  const watches = planWatches(/** @type {any} */ (items), new Map(), { fallbackTz: LA });
+  const find = (/** @type {string} */ id) => /** @type {any} */ (watches.find((w) => w.id === id)).when;
+  const fix = (/** @type {{ lat: number, lng: number }} */ p, /** @type {number} */ now) => ({ lat: p.lat, lng: p.lng, accuracy: 10, at: now, speed: null, heading: null, source: 'gps' });
+  const moment = (/** @type {number} */ now, /** @type {any} */ o = {}) => ({ now, fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false, ...o });
+  const there = (/** @type {{ lat: number, lng: number }} */ p, /** @type {number} */ now, /** @type {any} */ o = {}) => moment(now, { fix: fix(p, now), newFix: true, ...o });
+  const stopped = (/** @type {{ lat: number, lng: number }} */ p, /** @type {number} */ since) => ({ stop: { ...p, since } });
+  /** @type {[string, import('../../src/core/live/triggers.js').Moment, string, Record<string, any>?][]} */
+  const fired = /** @type {any} */ ([
+    ['plan:lunch:leave', there(RIVER_INN, at('11:33')), 'Lunch "A"'],
+    ['plan:lunch:late', there(BIXBY, at('11:40')), 'Lunch "A"'],
+    ['plan:lunch:arrived', there(NEPENTHE, at('11:50'), stopped(NEPENTHE, at('11:48'))), 'Lunch "A"'],
+    ['plan:call:coming-up', moment(at('17:45')), 'Call "C"'],
+    ['plan:walk:off-plan', there(RIVER_INN, at('09:56')), 'Walk "B"'],
+    ['plan:spot:near', there(HEARST, at('14:00')), 'Spot "D"'],
+    ['plan:sunset:start', moment(at('17:00')), 'Sunset "E"'],
+    ['plan:linger', there(RIVER_INN, at('10:28'), stopped(RIVER_INN, at('10:08'))), 'Lunch "A"', { home: MONTEREY }],
+    // An end's three forms: what is next today, on another day, or nothing more.
+    ['plan:walk:ended', there(BIXBY, at('10:05')), 'Lunch "A"'],
+    ['plan:dinner:ended', there(MONTEREY, at('20:00')), 'Museum "F"'],
+    ['plan:museum:ended', there(MONTEREY, Date.parse('2026-11-28T11:00:00-08:00')), 'Museum "F"'],
+  ]);
+  for (const [id, m, title, mem] of fired) {
+    const text = String(PLAN.check(find(id), m, mem ?? {})?.text);
+    assert.ok(text.includes(quote(title)), `${id}: ${text}`);
+    assert.doesNotMatch(text, /(Walk|Lunch|Spot|Sunset|Call|Dinner|Museum) "/, id);
+  }
+  for (const w of watches.filter((x) => x.when.event !== 'linger')) {
+    const said = PLAN.describe(w.when);
+    assert.ok(said.includes(quote(w.when.title)), said);
+  }
+  assert.deepEqual([...new Set(watches.map((w) => w.when.event))].toSorted(), ['arrived', 'coming-up', 'ended', 'late', 'leave', 'linger', 'near', 'off-plan', 'start']);
+});
+
+test("a watch's reminder, and one opened from a notification, are inside their quotes in the reason annai gives", async () => {
+  /** @type {any[]} */
+  const news = [];
+  const l = await liveKit({ news: async () => news.splice(0) });
+  await l.live.setWatch(l.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea at the "mill".' });
+  l.sensors.visible(false);
+  await l.settle();
+  news.push({ kind: 'opened', key: `${l.trip}|w-1`, scope: l.trip, watch: 'w-1', title: 'Big Sur', body: 'The "pier" is open.', t: at('10:03') });
+  await l.to(at('10:05'));
+  l.sensors.visible(true);
+  await l.settle();
+  await l.fix(at('10:05:05'), BIXBY);
+  const said = l.agent.wakes.map((/** @type {any} */ w) => w.text).join('\n');
+  assert.ok(said.includes('Its reminder: "Tea at the \\"mill\\"."'), said);
+  assert.ok(said.includes('The user opened the reminder "The \\"pier\\" is open." from its notification'), said);
+  l.live.dispose();
+});
+
+test("annai's reminders are inside their quotes where one Shiori reads them as shown, and where Kokoro is told Koe says them", async () => {
+  const store = createMemoryStore();
+  await record(store, 'trip-1', { type: 'reminder', actor: 'system', data: { watch: 'w' }, texts: [['text', 'The "mill" still turns.']] });
+  const { messages } = await Transcript.load(store, 'trip-1');
+  const shown = messages.flatMap((m) => m.parts.map((/** @type {any} */ p) => p.text));
+  assert.ok(shown.some((t) => t.endsWith(': "The \\"mill\\" still turns."')), shown.join('\n'));
+  const k = await agentKit([[sleep]], { halves: true, koe: { type: [sleep] } });
+  await k.agent.wake({ kind: 'trigger', text: 'Sunset in 30 minutes', fallbacks: [{ watch: 'sun', text: 'Sunset at the "Mill"' }] });
+  await idleAtOnce(k);
+  const told = k.sent['model-0'][0].messages.flatMap((m) => m.parts.map((/** @type {any} */ p) => String(p.text ?? ''))).find((x) => x.startsWith('[annai] "Sunset in 30'));
+  // Kokoro reads the whole wake quoted; read back, the reminder stands quoted inside it.
+  assert.ok(JSON.parse(String(told).slice('[annai] '.length)).includes('to the user now: "Sunset at the \\"Mill\\"". Don\'t pass them on.'), String(told));
+});

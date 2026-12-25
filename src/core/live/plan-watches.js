@@ -1,3 +1,4 @@
+import { quote } from '../agent/blocks.js';
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
@@ -512,7 +513,7 @@ const CHECK = {
     const left = l.km === null ? 0 : Math.round((w.by - l.minutes * MIN - m.now) / MIN);
     const lead = l.km !== null && !m.past && left >= 1;
     return {
-      text: `Plan: time to leave soon for "${w.title}"${tag(w, hhmm(w))}${how}`, at: l.due,
+      text: `Plan: time to leave soon for ${quote(w.title)}${tag(w, hhmm(w))}${how}`, at: l.due,
       fallback: lead ? `Leave in about ${left} min: ${w.what}. About ${l.minutes} min ${l.words}.` : `Leave soon: ${w.what}.`,
       say: lead ? { event: 'leave', what: w.short, minutes: l.minutes, mode: l.mode, left } : { event: 'leave', what: w.short },
     };
@@ -524,7 +525,7 @@ const CHECK = {
     const left = Math.max(1, Math.round((w.at - m.now) / MIN));
     const far = km !== null && minutes !== null && !m.past;
     return {
-      text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min${far ? `; its place is ${kmText(km * 1000)} away in a straight line, about ${minutes} min ${words}` : ''}`, at: due,
+      text: `Plan: ${quote(w.title)}${tag(w)} starts at ${hhmm(w)}, in ${left} min${far ? `; its place is ${kmText(km * 1000)} away in a straight line, about ${minutes} min ${words}` : ''}`, at: due,
       fallback: `In ${left} min: ${w.what}.${far ? ` About ${minutes} min ${words}.` : ''}`,
       say: { event: 'coming-up', what: w.short, left, ...(far ? { minutes, mode } : {}) },
     };
@@ -552,7 +553,7 @@ const CHECK = {
     const gap = m.gap;
     const back = gap !== null && gap.since !== null && m.newFix && m.now - gap.since >= ARRIVE_STOP_MIN * MIN;
     if (!stopped && !long && !back) return null;
-    return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
+    return { text: `Plan: you arrived at ${w.place.name} for ${quote(w.title)}${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
   // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast (U195; a
   // light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come within
@@ -570,12 +571,12 @@ const CHECK = {
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).
   near(w, m) {
     if (!inPlace(w, m)?.inside) return null;
-    return { text: `Plan: within ${kmText(w.radius)} of ${w.place.name}, for "${w.title}" (a spot passed on the road)`, place: w.place };
+    return { text: `Plan: within ${kmText(w.radius)} of ${w.place.name}, for ${quote(w.title)} (a spot passed on the road)`, place: w.place };
   },
   // A piece on an item with no place: from its start until WINDOW_MIN after it, with its time, so a catch-up can tell it is late (live.js #firedOf).
   start(w, m) {
     if (m.now < w.at || m.now > windowCloses(w)) return null;
-    return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}`, at: w.at };
+    return { text: `Plan: ${quote(w.title)}${tag(w)} starts at ${hhmm(w)}`, at: w.at };
   },
   late(w, m) {
     const fix = now(m);
@@ -586,7 +587,7 @@ const CHECK = {
     const eta = m.now + t.minutes * MIN;
     if (eta <= w.late + LATE_GRACE_MIN * MIN) return null;
     return {
-      text: `Plan: running late for "${w.title}"${tag(w, hhmm(w))}: ${kmText(km * 1000)} away, about ${t.minutes} min ${t.words}, so about ${Math.round((eta - w.late) / MIN)} min late${byWords(w, ' ', w.late)}`,
+      text: `Plan: running late for ${quote(w.title)}${tag(w, hhmm(w))}: ${kmText(km * 1000)} away, about ${t.minutes} min ${t.words}, so about ${Math.round((eta - w.late) / MIN)} min late${byWords(w, ' ', w.late)}`,
       fallback: `Running late: ${w.what}. About ${t.minutes} min away.`,
       say: { event: 'late', what: w.short, minutes: t.minutes },
     };
@@ -597,7 +598,7 @@ const CHECK = {
     if (!fix || m.fired(`plan:${w.item}:arrived`) || m.now < w.at + OFF_PLAN_AFTER_MIN * MIN || m.now > Math.min(w.end ?? Infinity, w.at + OFF_PLAN_FOR_MIN * MIN)) return null;
     const km = meters(fix, w.place) / 1000;
     if (km <= OFF_PLAN_KM) return null;
-    return { text: `Off plan: "${w.title}"${tag(w)} is planned ${span(w)} at ${w.place.name}, and the user is ${kmText(km * 1000)} away. The replanning skill says what to do` };
+    return { text: `Off plan: ${quote(w.title)}${tag(w)} is planned ${span(w)} at ${w.place.name}, and the user is ${kmText(km * 1000)} away. The replanning skill says what to do` };
   },
   linger(w, m, mem) {
     const fix = now(m);
@@ -612,7 +613,7 @@ const CHECK = {
     const later = Boolean(next) && dayIn(next.at, next.tz) !== dayIn(m.now, next.tz);
     const nextAt = next ? (later ? dueWords(isoInZone(next.at, next.tz)) : timeIn(next.at, next.tz)) : '';
     return {
-      text: `Off plan: the user has been stopped for ${Math.round((m.now - s.since) / MIN)} min at a place that isn't on the plan (${s.lat.toFixed(4)}, ${s.lng.toFixed(4)})${next ? `; next on the plan: "${next.title}" at ${nextAt}` : ''}. The replanning skill says what to do`,
+      text: `Off plan: the user has been stopped for ${Math.round((m.now - s.since) / MIN)} min at a place that isn't on the plan (${s.lat.toFixed(4)}, ${s.lng.toFixed(4)})${next ? `; next on the plan: ${quote(next.title)} at ${nextAt}` : ''}. The replanning skill says what to do`,
       at: s.since + LINGER_MIN * MIN, place: { lat: s.lat, lng: s.lng },
       fallback: next ? `Next on the plan: ${next.title} at ${nextAt}.` : 'Nothing more is on the plan.',
       say: { event: 'linger', next: next ? { title: next.title, at: next.at, tz: next.tz, ...(later ? { later: /** @type {const} */ (true) } : {}) } : null },
@@ -632,14 +633,14 @@ const ADD = ". annai itself has told them what is next and when: don't say it ag
 function endWords(w, m, fix) {
   /** @type {Stop | undefined} */
   const next = w.upcoming.find((/** @type {Stop} */ u) => u.at >= w.end);
-  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
+  const head = `Plan: the planned time of ${quote(w.title)}${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
   const over = `${w.title}: its planned time is over.`;
   // A next on another day, or none: no trip or free time, as linger says it.
   if (!next || dayIn(next.at, next.tz) !== dayIn(m.now, next.tz)) {
     const nextAt = next ? dueWords(isoInZone(next.at, next.tz)) : '';
     /* en */
     return {
-      text: `${head}; ${next ? `nothing more is on the plan today; next: "${next.title}" at ${nextAt}` : 'nothing more is on the plan'}${ADD}`,
+      text: `${head}; ${next ? `nothing more is on the plan today; next: ${quote(next.title)} at ${nextAt}` : 'nothing more is on the plan'}${ADD}`,
       at: w.end,
       fallback: `${over} ${next ? `Next on the plan: ${next.title} at ${nextAt}.` : 'Nothing more is on the plan.'}`,
       say: { event: 'ended', title: w.title, next: next ? { title: next.title, at: next.at, tz: next.tz, later: /** @type {const} */ (true) } : null },
@@ -668,7 +669,7 @@ function endWords(w, m, fix) {
   const leave = t && !next.stay && !either && ahead; // a time to leave that has passed is no "Leave by" (her wake says so)
   /* en */
   return {
-    text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}${ADD}`,
+    text: `${head}; next on the plan: ${quote(next.title)}${which}${how}${by}${time}${ADD}`,
     at: w.end,
     fallback: [over, `Next on the plan: ${next.title} at ${hhmm(next)}.`, t ? `About ${t.minutes} min ${t.words}.` : '', leave ? `Leave by ${hhmm(next, go)}.` : ''].filter(Boolean).join(' '),
     say: { event: 'ended', title: w.title, next: { title: next.title, at: next.at, tz: next.tz }, ...(t ? { minutes: t.minutes, mode: t.mode } : {}), ...(leave ? { leave: go } : {}) },
@@ -709,15 +710,15 @@ const NEXT = {
 /** @type {Record<string, (w: any) => string>} */
 /* en */
 const DESCRIBE = {
-  leave: (w) => `${LEAVE_LEAD_MIN} min before leaving for "${w.title}" at ${hhmm(w)}${byWords(w, ', ', w.by)}`,
-  'coming-up': (w) => `${COMING_UP_MIN} min before "${w.title}" at ${hhmm(w)}${w.place ? ', sooner when its place is far' : ''}`,
-  arrived: (w) => `on arriving at ${w.place.name} for "${w.title}"`,
-  late: (w) => `when running late for "${w.title}" at ${hhmm(w)}${byWords(w, ', ', w.late)}`,
-  'off-plan': (w) => `when far from "${w.title}" in the first ${OFF_PLAN_FOR_MIN} min of its time`,
+  leave: (w) => `${LEAVE_LEAD_MIN} min before leaving for ${quote(w.title)} at ${hhmm(w)}${byWords(w, ', ', w.by)}`,
+  'coming-up': (w) => `${COMING_UP_MIN} min before ${quote(w.title)} at ${hhmm(w)}${w.place ? ', sooner when its place is far' : ''}`,
+  arrived: (w) => `on arriving at ${w.place.name} for ${quote(w.title)}`,
+  late: (w) => `when running late for ${quote(w.title)} at ${hhmm(w)}${byWords(w, ', ', w.late)}`,
+  'off-plan': (w) => `when far from ${quote(w.title)} in the first ${OFF_PLAN_FOR_MIN} min of its time`,
   linger: () => `on stopping ${LINGER_MIN} min somewhere not on the plan`,
-  near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for "${w.title}"`,
-  start: (w) => `at the start of "${w.title}" at ${hhmm(w)}`,
-  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while there`,
+  near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for ${quote(w.title)}`,
+  start: (w) => `at the start of ${quote(w.title)} at ${hhmm(w)}`,
+  ended: (w) => `at the end of ${quote(w.title)} at ${hhmm(w, w.end)}, while there`,
 };
 
 /** The plan's trigger type. It isn't for watch_set: the plan sets these itself. @type {import('./triggers.js').TriggerType} */

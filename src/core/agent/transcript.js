@@ -493,9 +493,9 @@ export class Transcript {
     } else if (e.type === 'reminder') {
       // A reminder annai showed (and said) by itself, the model out of reach or her turn silent (spec §11.3): she knows, so she doesn't repeat it.
       if (!texts.text) return;
-      const said = this.half === 'one' ? `"${texts.text}"` : quote(texts.text);
+      const said = quote(texts.text);
       // A piece she wrote ahead (plan ahead, §5): its words stay, as an offline reminder's do; only its reason is the piece's, with the item's title and path.
-      const title = this.half === 'one' ? `"${String(d.prepared?.title ?? '')}"` : quote(String(d.prepared?.title ?? ''));
+      const title = quote(d.prepared?.title);
       // annai's own line at a plan item's end (plan ahead, part 2, §3.4): said online too, so not "you couldn't be reached".
       const ended = d.plan?.event === 'ended';
       /* en */ const why = d.prepared ? `it is the piece you wrote ahead for ${title} (${String(d.prepared.path ?? '')})`
