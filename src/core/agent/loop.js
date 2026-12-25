@@ -4490,7 +4490,9 @@ export class Agent {
     } catch (e) {
       if (this.#ear === ear) this.#ear = null;
       const problem = voice.problem(e); // denied: steps for this phone (spec §17 rule 3)
-      await this.#notice(/** @type {any} */ (e)?.stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+      const stuck = Boolean(/** @type {any} */ (e)?.stuck);
+      if (owner === 'tap' || stuck || !this.#toldDeaf) await this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+      this.#toldDeaf = true;
       return `${problem.plain}.`;
     }
   }
