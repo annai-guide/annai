@@ -249,7 +249,7 @@ export class Transcript {
       this.lastCall = null;
       this.from = e.seq;
       // Koe starts again with its window; Kokoro has the summary.
-      if (!koe && d.mode === 'fresh') /* en */ this.#add('user', [{ type: 'text', text: `[Started fresh: at the user's request, the conversation before this point (events ${d.from}–${d.to}) is not in your context. It is all still in the log, and recall brings back the exact words]` }]);
+      if (!koe && d.mode === 'fresh') /* en */ this.#add('user', [{ type: 'text', text: `[Started fresh: ${d.file ? 'this came in a file, and what was said in it was not said to you:' : "at the user's request,"} the conversation before this point (events ${d.from}–${d.to}) is not in your context. It is all still in the log, and recall brings back the exact words]` }]);
       else if (!koe) /* en */ this.#add('user', [{ type: 'text', text: `[Earlier conversation, summarized (events ${d.from}–${d.to}); recall brings back the exact words]\n${texts.summary ?? ''}` }]);
     } else if (e.type === 'wake') {
       if (!this.#mine(d)) return;

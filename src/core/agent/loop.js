@@ -1,5 +1,5 @@
 import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
-import { ME, TODO_FILE, newId } from '../scopes.js';
+import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
 import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
@@ -4678,7 +4678,7 @@ export class Agent {
    * @param {string} scope @returns {Promise<string[]>}
    */
   async #lastLines(scope) {
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.speak', 'out.ask'], reverse: true, limit: GATE_LINES * 3 }));
+    const events = await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.speak', 'out.ask'], reverse: true, limit: GATE_LINES * 3, after: await fileEnd(t, scope) }));
     /* en */
     return (await conversationLines(this.store, events)).filter((l) => l.text).slice(-GATE_LINES).map(({ e, text }) => `${e.type === 'out.speak' || e.type === 'out.ask' ? 'She' : 'The user'}: ${quote(String(text).slice(0, 300))}`);
   }
