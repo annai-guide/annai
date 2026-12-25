@@ -874,9 +874,9 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安装�
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 会拿到你提供的密钥，所以会优先使用 annai 自带的；没有的话，就用最先安装的那个。	src/core/plugins.js:274	{0} = name
 7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 自带的，插件不能替换它。	src/core/plugins.js:276	{0} = name
 1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	地址中的密钥没有保存在这部手机上。请重新从该地址安装。	src/core/plugins.js:378	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:469	
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:638	
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:861	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:477	
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:646	
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:869	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:76	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:77	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
@@ -2091,40 +2091,40 @@ nm66h2	draft	the top of today's itinerary	今日行程的顶部	src/ui/screens/p
 1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:213	{0} = name
 1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:229	
 5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:229	{0} = name
-19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:239	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:239	
-i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:239	
-39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:240	
-5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:240	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:241	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:241	{0} = p.author
-mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:255	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:256	
-1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:257	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:281	
-6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:281	
-r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:281	
-vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:281	
-3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:282	
-pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:282	
-4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:283	
-c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:283	
-s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:283	
-wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:283	
-1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:284	
-3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:288	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:296	
-owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:300	
-170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:302	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:304	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:307	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:308	
-1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:310	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:313	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:350	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:358	{0} = name
-orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:359	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:363	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
+19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:250	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:250	
+i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:250	
+39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:251	
+5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:251	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:252	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:252	{0} = p.author
+mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:266	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:267	
+1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:268	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:292	
+6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:292	
+r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:292	
+vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:292	
+3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:293	
+pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:293	
+4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:294	
+c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:294	
+s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:294	
+wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:294	
+1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:295	
+3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:299	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:307	
+owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:311	
+170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:313	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:315	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:318	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:319	
+1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:321	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:324	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:361	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:369	{0} = name
+orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:370	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:374	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的设置（{0}）和密钥（{1}）。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的设置和密钥（{0}）。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的设置（{0}）。	src/ui/screens/plugin.js:32	{0} = keys
@@ -2161,12 +2161,13 @@ qvtz3k	ok	On	开启	src/ui/screens/plugins.js:47
 j3sbh5	ok	No provider is set up from it yet.	还没有用它设置任何提供商。	src/ui/screens/plugins.js:66	
 e1enek#other	ok	Removing it removes {0}, with their keys and models.	移除它会一并移除 {0} 及其密钥和模型。	src/ui/screens/plugins.js:67	plural; # = providers.length; {0} = list(names); English: "Removing it removes {0}, with its key and models." (one), "Removing it removes {0}, with their keys and models." (other)
 fj8j97	ok	Needed by {0}.	{0} 需要它。	src/ui/screens/plugins.js:68	{0} = list(needs)
-dbgp9n	ok	Model provider	模型提供商	src/ui/screens/plugins.js:79	
-v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:79	
-miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:98	
-97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:102	{0} = update.available
-jgr98x	ok	{0} didn't start	{0} 没有启动	src/ui/screens/plugins.js:119	{0} = r.name
-s74tk7	ok	Turn on	开启	src/ui/screens/plugins.js:123	
+1nh0pkm	ok	Once it is turned off or removed, annai restarts: only that ends its code.	关闭或移除它后，annai 会重新启动：只有重新启动才能结束它的代码。	src/ui/screens/plugins.js:69	
+dbgp9n	ok	Model provider	模型提供商	src/ui/screens/plugins.js:80	
+v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:80	
+miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:99	
+97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:103	{0} = update.available
+jgr98x	ok	{0} didn't start	{0} 没有启动	src/ui/screens/plugins.js:120	{0} = r.name
+s74tk7	ok	Turn on	开启	src/ui/screens/plugins.js:124	
 ura2r7	ok	{0} a minute of speech	每分钟语音 {0}	src/ui/screens/provider.js:31	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	每百万字符 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMillionChars)
 1xducp7	ok	{0} in, {1} out	输入 {0}，输出 {1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
@@ -2183,78 +2184,79 @@ ifc222#other	ok	{0} keeps # turns until they expire, up to {1}.	{0} 会保留 # 
 5f7g8f	ok	Removes its key, its models and their places in roles, and the {0} plugin.	将移除它的密钥、模型（及其在各角色中的位置）和 {0} 插件。	src/ui/screens/provider.js:154	{0} = plugin
 mcx63c	ok	Removes its key, its models and their places in roles, with {0}, which nothing else needs.	将移除它的密钥、模型（及其在各角色中的位置），以及不再被其他地方使用的 {0}。	src/ui/screens/provider.js:155	{0} = list(protocols)
 1ue57qi	ok	Removes its key, its models and their places in roles.	将移除它的密钥和模型（及其在各角色中的位置）。	src/ui/screens/provider.js:156	
-1rtug95	ok	To add it back, you'll need its address again: {0}.	以后想重新添加，需要再次提供它的地址：{0}。	src/ui/screens/provider.js:158	{0} = host
-nfdm8v	ok	To add it back, you'll need its file again.	以后想重新添加，需要再次提供它的文件。	src/ui/screens/provider.js:159	
-u40nrw	ok	To add it back, you'll need its file again ({0}).	以后想重新添加，需要再次提供它的文件（{0}）。	src/ui/screens/provider.js:159	{0} = installed.file
-1tqi1rr	ok	Asking {0} to delete what it keeps…	正在请 {0} 删除它保留的内容…	src/ui/screens/provider.js:170	{0} = list(k.who)
-evz7q4	ok	Provider	提供商	src/ui/screens/provider.js:187	
-2r1h4p	ok	Connection	连接	src/ui/screens/provider.js:189	
-1swq770	ok	API key	API 密钥	src/ui/screens/provider.js:192	
-1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	开启后，它的调用在“记录”中显示为免费，也不计入每日花费。	src/ui/screens/provider.js:201	
-12td532	ok	Remove key	移除密钥	src/ui/screens/provider.js:204	
-1qapi39	ok	Tap again to remove the key	再点一次以移除密钥	src/ui/screens/provider.js:204	
-5bt3jk	ok	Key removed	已移除密钥	src/ui/screens/provider.js:207	
-1r04n6e	ok	Remove provider	移除提供商	src/ui/screens/provider.js:216	
-11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 没有专门的添加流程，请手动添加，然后在它的页面上设置。	src/ui/screens/provider.js:239	{0} = src.name
-ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	该提供商的插件没有运行。请在“添加”页面添加，或在设置 → 插件中查看。	src/ui/screens/provider.js:239	Note: "from Add" is the Add screen, quoted.
-u91wwi	ok	Add by hand	手动添加	src/ui/screens/provider.js:257	
-1nqeyot	ok	By hand	手动	src/ui/screens/provider.js:262	
-cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接添加 {0}，再到它的页面设置密钥和功能。	src/ui/screens/provider.js:263	{0} = src.name
-1lckuuy	ok	Look at it in Settings → Plugins	在设置 → 插件中查看	src/ui/screens/provider.js:281	
-10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的插件“{0}”没有运行，所以无法显示它提供哪些功能。{1}。	src/ui/screens/provider.js:283	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
-8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	创建它的插件不在此设备上，也不是 annai 官方的提供商，所以无法自动获取。请在设置 → 插件 → 添加中，从原来的来源重新安装，或移除此提供商。	src/ui/screens/provider.js:287	
-6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的插件不在此设备上，也无法加载 annai 的目录来获取。请联网后重新打开此页面。	src/ui/screens/provider.js:288	
-1e1obo4	ok	Installing…	正在安装…	src/ui/screens/provider.js:295	
-9djdxp	ok	Install it	安装	src/ui/screens/provider.js:306	
-17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的插件“{0}”未安装，所以无法显示它提供哪些功能。	src/ui/screens/provider.js:307	{0} = officialName(entry.id, entry.name)
-mf1onk	ok	This provider no longer exists.	该提供商已不存在。	src/ui/screens/provider.js:323	
-r4y7q	ok	Use {0}	启用 {0}	src/ui/screens/provider.js:349	{0} = shownName
-1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:356	
-1k5huc5	ok	the provider's: {0}	提供商地址：{0}	src/ui/screens/provider.js:376	{0} = providerOf(rec).baseUrl
-1ppqeqd	ok	the provider's: none yet	提供商地址：暂无	src/ui/screens/provider.js:376	
-11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上传到此提供商（超过 48 小时的照片，会在 annai 下次启动或恢复联网时删除）	src/ui/screens/provider.js:388	Note: a switch; the brackets say when annai deletes, no more than it does.
-12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上传到此提供商（每张 48 小时后过期）	src/ui/screens/provider.js:389	
-1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	让 {0} 在多轮之间保留对话，每次发送的内容更少。	src/ui/screens/provider.js:396	{0} = who
-l91m05	ok	Its own address	专用地址	src/ui/screens/provider.js:419	
-9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空则使用提供商的地址。这里的设置更改后会自动保存。	src/ui/screens/provider.js:425	
-1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置，保留多久由那台服务器决定。	src/ui/screens/provider.js:429	{0} = who; Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音).
-1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:430	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音); {1} is the plugin's own words for how long.
-1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置：免费密钥保留一天，付费密钥最长 # 天。	src/ui/screens/provider.js:431	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音).
-1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除对应的旅行、此提供商或全部内容（清除），更换或移除密钥，或关闭此项时，annai 都会删除这些内容。	src/ui/screens/provider.js:433	
-1iorloe	ok	Off, each turn sends the whole conversation.	关闭后，每一轮都会发送整个对话。	src/ui/screens/provider.js:433	
-1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要提供商的密钥；没有密钥时，每一轮都会发送整个对话。	src/ui/screens/provider.js:434	
-72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 项删除请求待发送：没有此提供商的密钥，无法发送。	src/ui/screens/provider.js:435	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
-f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 项删除请求待发送：连上 {0} 后会自动发送。	src/ui/screens/provider.js:436	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
-147eqzv	ok	Test {0}	测试 {0}	src/ui/screens/provider.js:447	{0} = first.name
-1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免费额度不包含搜索。	src/ui/screens/provider.js:474	{0} = who
-1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免费额度不包含网页抓取。	src/ui/screens/provider.js:475	{0} = who
-1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免费额度不包含 {1}。	src/ui/screens/provider.js:475	{0} = who; {1} = tool.name
-11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 插件，但它没有运行。	src/ui/screens/provider.js:481	{0} = name
-4nyk49	ok	This needs a plugin that isn't running.	需要的插件没有运行。	src/ui/screens/provider.js:481	
-1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:523	
-15hdhx3	ok	the provider's model id	提供商的模型 ID	src/ui/screens/provider.js:531	
-uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已添加为“{0}”，因为“{1}”已被另一个模型使用。	src/ui/screens/provider.js:549	{0} = name; {1} = wanted
-1oz4euh	ok	Add model	添加模型	src/ui/screens/provider.js:556	
-tbmsa5	ok	Asking for its models…	正在获取模型列表…	src/ui/screens/provider.js:561	
-uxqo7a	ok	Fetch model list	获取模型列表	src/ui/screens/provider.js:576	
-1yko1my#other	ok	# models.	共 # 个模型。	src/ui/screens/provider.js:588	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
-19ai2z0	ok	Filter the list	筛选列表	src/ui/screens/provider.js:590	
-1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:595	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
-1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:597	Note: "Its models" as a heading under the ability: モデル alone reads right there.
-bzs1ys	ok	No models yet.	还没有模型。	src/ui/screens/provider.js:598	
-pnxisg	ok	Add a model by id	按 ID 添加模型	src/ui/screens/provider.js:599	
-uizt0x	ok	{0} · loaded	{0} · 已加载	src/ui/screens/provider.js:621	{0} = named
-4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	这份列表是地址或密钥更改前获取的。请重新获取模型列表。	src/ui/screens/provider.js:631	
-1w6mxym	ok	Already added, on {0}	已添加到 {0}	src/ui/screens/provider.js:636	{0} = here
-11pl9jr	ok	Use the free models	使用免费模型	src/ui/screens/provider.js:661	
-vam64u	ok	Use the recommended models	使用推荐模型	src/ui/screens/provider.js:661	
-1b2yx8m	ok	Suggested models	推荐模型	src/ui/screens/provider.js:662	
-12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 为每个角色推荐了一个模型。使用推荐后，它推荐的语音模型（可能需要付费）会排在各自列表中免费的那一项（手机语音输入或浏览器声音）之前。	src/ui/screens/provider.js:663	{0} = src.name; Note: 手机语音输入 and 浏览器声音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付费 as in 付费密钥; "which may cost money" as 可能需要付费 (a may, not a fact).
-1x5hwmk	ok	{0} suggests a model for each role.	{0} 为每个角色推荐了一个模型。	src/ui/screens/provider.js:664	{0} = src.name
-1iffu2j	ok	{0} switched on.	已开启 {0}。	src/ui/screens/provider.js:671	{0} = n
-1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:671	
-1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 无法开启：{1}	src/ui/screens/provider.js:672	{0} = f.name; {1} = messageOf(f.error)
-wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:678	{0} = which
+1cx3de7	ok	annai then restarts: only that ends the plugin's code.	之后 annai 会重新启动：只有重新启动才能结束插件的代码。	src/ui/screens/provider.js:157	
+1rtug95	ok	To add it back, you'll need its address again: {0}.	以后想重新添加，需要再次提供它的地址：{0}。	src/ui/screens/provider.js:159	{0} = host
+nfdm8v	ok	To add it back, you'll need its file again.	以后想重新添加，需要再次提供它的文件。	src/ui/screens/provider.js:160	
+u40nrw	ok	To add it back, you'll need its file again ({0}).	以后想重新添加，需要再次提供它的文件（{0}）。	src/ui/screens/provider.js:160	{0} = installed.file
+1tqi1rr	ok	Asking {0} to delete what it keeps…	正在请 {0} 删除它保留的内容…	src/ui/screens/provider.js:171	{0} = list(k.who)
+evz7q4	ok	Provider	提供商	src/ui/screens/provider.js:188	
+2r1h4p	ok	Connection	连接	src/ui/screens/provider.js:190	
+1swq770	ok	API key	API 密钥	src/ui/screens/provider.js:193	
+1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	开启后，它的调用在“记录”中显示为免费，也不计入每日花费。	src/ui/screens/provider.js:202	
+12td532	ok	Remove key	移除密钥	src/ui/screens/provider.js:205	
+1qapi39	ok	Tap again to remove the key	再点一次以移除密钥	src/ui/screens/provider.js:205	
+5bt3jk	ok	Key removed	已移除密钥	src/ui/screens/provider.js:208	
+1r04n6e	ok	Remove provider	移除提供商	src/ui/screens/provider.js:217	
+11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 没有专门的添加流程，请手动添加，然后在它的页面上设置。	src/ui/screens/provider.js:242	{0} = src.name
+ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	该提供商的插件没有运行。请在“添加”页面添加，或在设置 → 插件中查看。	src/ui/screens/provider.js:242	Note: "from Add" is the Add screen, quoted.
+u91wwi	ok	Add by hand	手动添加	src/ui/screens/provider.js:260	
+1nqeyot	ok	By hand	手动	src/ui/screens/provider.js:265	
+cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接添加 {0}，再到它的页面设置密钥和功能。	src/ui/screens/provider.js:266	{0} = src.name
+1lckuuy	ok	Look at it in Settings → Plugins	在设置 → 插件中查看	src/ui/screens/provider.js:284	
+10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的插件“{0}”没有运行，所以无法显示它提供哪些功能。{1}。	src/ui/screens/provider.js:286	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
+8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	创建它的插件不在此设备上，也不是 annai 官方的提供商，所以无法自动获取。请在设置 → 插件 → 添加中，从原来的来源重新安装，或移除此提供商。	src/ui/screens/provider.js:290	
+6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的插件不在此设备上，也无法加载 annai 的目录来获取。请联网后重新打开此页面。	src/ui/screens/provider.js:291	
+1e1obo4	ok	Installing…	正在安装…	src/ui/screens/provider.js:298	
+9djdxp	ok	Install it	安装	src/ui/screens/provider.js:309	
+17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的插件“{0}”未安装，所以无法显示它提供哪些功能。	src/ui/screens/provider.js:310	{0} = officialName(entry.id, entry.name)
+mf1onk	ok	This provider no longer exists.	该提供商已不存在。	src/ui/screens/provider.js:326	
+r4y7q	ok	Use {0}	启用 {0}	src/ui/screens/provider.js:352	{0} = shownName
+1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:359	
+1k5huc5	ok	the provider's: {0}	提供商地址：{0}	src/ui/screens/provider.js:379	{0} = providerOf(rec).baseUrl
+1ppqeqd	ok	the provider's: none yet	提供商地址：暂无	src/ui/screens/provider.js:379	
+11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上传到此提供商（超过 48 小时的照片，会在 annai 下次启动或恢复联网时删除）	src/ui/screens/provider.js:391	Note: a switch; the brackets say when annai deletes, no more than it does.
+12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上传到此提供商（每张 48 小时后过期）	src/ui/screens/provider.js:392	
+1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	让 {0} 在多轮之间保留对话，每次发送的内容更少。	src/ui/screens/provider.js:399	{0} = who
+l91m05	ok	Its own address	专用地址	src/ui/screens/provider.js:422	
+9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空则使用提供商的地址。这里的设置更改后会自动保存。	src/ui/screens/provider.js:428	
+1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置，保留多久由那台服务器决定。	src/ui/screens/provider.js:432	{0} = who; Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音).
+1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:433	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音); {1} is the plugin's own words for how long.
+1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 会保留你与 Shiori 的对话，包括其中的照片、语音消息，以及她所知道的你的位置：免费密钥保留一天，付费密钥最长 # 天。	src/ui/screens/provider.js:434	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (语音消息), not a voice she speaks with (声音).
+1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除对应的旅行、此提供商或全部内容（清除），更换或移除密钥，或关闭此项时，annai 都会删除这些内容。	src/ui/screens/provider.js:436	
+1iorloe	ok	Off, each turn sends the whole conversation.	关闭后，每一轮都会发送整个对话。	src/ui/screens/provider.js:436	
+1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要提供商的密钥；没有密钥时，每一轮都会发送整个对话。	src/ui/screens/provider.js:437	
+72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 项删除请求待发送：没有此提供商的密钥，无法发送。	src/ui/screens/provider.js:438	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
+f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 项删除请求待发送：连上 {0} 后会自动发送。	src/ui/screens/provider.js:439	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
+147eqzv	ok	Test {0}	测试 {0}	src/ui/screens/provider.js:450	{0} = first.name
+1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免费额度不包含搜索。	src/ui/screens/provider.js:477	{0} = who
+1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免费额度不包含网页抓取。	src/ui/screens/provider.js:478	{0} = who
+1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免费额度不包含 {1}。	src/ui/screens/provider.js:478	{0} = who; {1} = tool.name
+11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 插件，但它没有运行。	src/ui/screens/provider.js:484	{0} = name
+4nyk49	ok	This needs a plugin that isn't running.	需要的插件没有运行。	src/ui/screens/provider.js:484	
+1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:526	
+15hdhx3	ok	the provider's model id	提供商的模型 ID	src/ui/screens/provider.js:534	
+uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已添加为“{0}”，因为“{1}”已被另一个模型使用。	src/ui/screens/provider.js:552	{0} = name; {1} = wanted
+1oz4euh	ok	Add model	添加模型	src/ui/screens/provider.js:559	
+tbmsa5	ok	Asking for its models…	正在获取模型列表…	src/ui/screens/provider.js:564	
+uxqo7a	ok	Fetch model list	获取模型列表	src/ui/screens/provider.js:579	
+1yko1my#other	ok	# models.	共 # 个模型。	src/ui/screens/provider.js:591	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
+19ai2z0	ok	Filter the list	筛选列表	src/ui/screens/provider.js:593	
+1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:598	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
+1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:600	Note: "Its models" as a heading under the ability: モデル alone reads right there.
+bzs1ys	ok	No models yet.	还没有模型。	src/ui/screens/provider.js:601	
+pnxisg	ok	Add a model by id	按 ID 添加模型	src/ui/screens/provider.js:602	
+uizt0x	ok	{0} · loaded	{0} · 已加载	src/ui/screens/provider.js:624	{0} = named
+4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	这份列表是地址或密钥更改前获取的。请重新获取模型列表。	src/ui/screens/provider.js:634	
+1w6mxym	ok	Already added, on {0}	已添加到 {0}	src/ui/screens/provider.js:639	{0} = here
+11pl9jr	ok	Use the free models	使用免费模型	src/ui/screens/provider.js:664	
+vam64u	ok	Use the recommended models	使用推荐模型	src/ui/screens/provider.js:664	
+1b2yx8m	ok	Suggested models	推荐模型	src/ui/screens/provider.js:665	
+12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 为每个角色推荐了一个模型。使用推荐后，它推荐的语音模型（可能需要付费）会排在各自列表中免费的那一项（手机语音输入或浏览器声音）之前。	src/ui/screens/provider.js:666	{0} = src.name; Note: 手机语音输入 and 浏览器声音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付费 as in 付费密钥; "which may cost money" as 可能需要付费 (a may, not a fact).
+1x5hwmk	ok	{0} suggests a model for each role.	{0} 为每个角色推荐了一个模型。	src/ui/screens/provider.js:667	{0} = src.name
+1iffu2j	ok	{0} switched on.	已开启 {0}。	src/ui/screens/provider.js:674	{0} = n
+1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:674	
+1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 无法开启：{1}	src/ui/screens/provider.js:675	{0} = f.name; {1} = messageOf(f.error)
+wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:681	{0} = which
 1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰写中：{0} 正在读取对话，可能需要一分钟。	src/ui/screens/recap.js:33	{0} = names(m.name)
 1lrfe9k	ok	Write the recap	撰写回顾	src/ui/screens/recap.js:35	
 h6huep	ok	Write it again	重新撰写	src/ui/screens/recap.js:35	

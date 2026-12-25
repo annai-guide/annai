@@ -232,6 +232,17 @@ export function restartCard(ctx, name) {
 }
 
 /**
+ * Runs what turns a plugin off or removes it (and goes where the screen goes next); then, where a third party's code had run (PluginHost.outlives)
+ * and the plugin no longer runs, annai restarts by itself, after Shiori's turn (Updates.restart): only that ends its code.
+ * @param {any} ctx @param {string} id @param {() => Promise<unknown>} work
+ */
+export async function ending(ctx, id, work) {
+  const ran = ctx.plugins.outlives(id);
+  await work();
+  if (ran && !ctx.plugins.active.has(id)) ctx.updates.restart();
+}
+
+/**
  * What a package is, its version and who made it, in a line: "A model provider · has code · version 1.2.0 · by Tides Co".
  * @param {{ builtin?: boolean, kind?: string, provider?: any, code?: boolean, shownVersion?: string, author?: string }} p a package, or an installed one's row
  */

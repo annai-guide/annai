@@ -404,6 +404,14 @@ export class PluginHost {
   }
 
   /**
+   * Whether a third party's code ran under this id since annai started: no browser unloads a module, so what it began (a timer, a listener) can go on
+   * after its stop, until annai starts again. annai's own ends what it began. Asked before a Remove, which takes the record. @param {string} id
+   */
+  outlives(id) {
+    return this.#loaded.has(id) && this.#known[id]?.source !== 'official';
+  }
+
+  /**
    * Starts every enabled installed plugin side by side, each within its own limit, so one whose start waits holds none of the others (what they
    * register is kept in rank order, Registry.add), and returns the ones that failed, in rank order: each isn't running, and is tried again at the
    * next launch. Nothing is kept of a failed start: on or off is the user's alone (a startFailures an older annai wrote is read as nothing).

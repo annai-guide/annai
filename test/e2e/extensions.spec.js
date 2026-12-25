@@ -136,10 +136,15 @@ test('a code plugin from a zip and from an address, behind the full-trust screen
     await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Remove' }).click();
+    await expect(page.locator('.card', { hasText: 'Tides 1.0.0' }).getByText('Once it is turned off or removed, annai restarts: only that ends its code.')).toBeVisible();
+    const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Tap again to remove' }).click();
-    await expect(page.getByText('Tides 1.0.0', { exact: true })).toHaveCount(0); // the list drawn again: its field is the new one
+    await restarted;
+    await expect(page).toHaveURL(/#\/plugins$/);
+    await expect(page.getByText('Trip record checks')).toBeVisible();
+    await expect(page.getByText('Tides 1.0.0', { exact: true })).toHaveCount(0);
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
-    // From an address: the same files as the code that ran this session, so it starts at once (other files would wait for a restart).
+    // From an address: it starts at once.
     await pickAddress(page, `${site.origin}/kits/tides/annai-plugin.json`);
     await expect(page.getByText('This plugin gets full access to your trips and API keys.')).toBeVisible();
     await page.getByRole('button', { name: 'Install anyway' }).click();
@@ -279,9 +284,10 @@ test("8a-5: a new version of a code plugin that is off stays off, and its code d
     await page.getByRole('button', { name: 'Install anyway' }).click();
     await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
+    const restarted = page.waitForEvent('load'); // by itself, so its code hasn't run since
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Turn off' }).click();
+    await restarted;
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
-    await page.reload(); // its code hasn't run since
     await expect(page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Turn on' })).toBeVisible();
     const next = { ...tides, 'annai-plugin.json': Buffer.from(JSON.stringify({ ...JSON.parse(tides['annai-plugin.json'].toString()), version: '1.0.1' })) };
     await pickFile(page, { name: 'tides.zip', mimeType: 'application/zip', buffer: await zipOf(next) });
