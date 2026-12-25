@@ -48,7 +48,7 @@ async function phone() {
   };
   return { ...k, llm, id, key, secrets, backup, ask };
 }
-/** Settings replaced, and what of the keys was said. @param {Awaited<ReturnType<typeof phone>>} p @param {Blob} blob @param {any} [choices] @param {string} [passphrase] */
+/** Settings replaced, and what of the keys was said. @param {{ store: import('../../src/core/types.js').Store }} p @param {Blob} blob @param {any} [choices] @param {string} [passphrase] */
 async function restore(p, blob, choices = {}, passphrase) {
   const { droppedSecrets, missingSecrets, keptSecrets } = await importArchive(p.store, await peekArchive(blob, passphrase), { settings: 'replace', mine: true, ...choices });
   return { droppedSecrets: droppedSecrets.sort(), missingSecrets: missingSecrets.sort(), keptSecrets: keptSecrets.sort() };
@@ -122,6 +122,23 @@ test("a third party's provider package in the file with another address takes th
   assert.deepEqual(await restore(p, same, { settings: 'keep', plugins: 'replace' }), NONE);
   const blob = await altered(same, { 'system/plugins/trail-llm/annai-plugin.json': (m) => ({ ...m, version: '1.0.1', provider: { ...m.provider, baseUrl: 'https://other.example/v1' } }) });
   assert.deepEqual(await restore(p, blob, { settings: 'keep', plugins: 'replace' }), { ...NONE, droppedSecrets: [`llm:${rec.id}`] });
+});
+
+test("whatever else is kept under a provider's id (llm:<id>:connection, its headers' values and its address's keys) stays and goes with its key", async () => {
+  const p = await phone();
+  const rest = `${p.key}:connection`;
+  await p.store.tx(['secrets'], 'readwrite', (t) => t.putSecret(rest, { headers: { 'X-Gate': 'made-up-header-0001' }, addresses: { 'https://api.deepseek.com/«key»': ['made-up-part-0001'] } }));
+  const same = await p.backup();
+  assert.deepEqual(await restore(p, same), NONE);
+  assert.ok((await p.secrets())[rest]);
+  // The same address with its key blanked, as the record keeps it, is the same address.
+  const blanked = await altered(same, { [`system/settings/llm/providers/${p.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://api.deepseek.com/«key»', headers: { 'X-Gate': '' } } }) });
+  assert.deepEqual(await restore(p, blanked), NONE);
+  assert.ok((await p.secrets())[rest]);
+  assert.deepEqual((await restore(await hostKit(), same)).missingSecrets.filter((id) => id.startsWith('llm:')), [p.key, rest]);
+  const moved = await altered(same, { [`system/settings/llm/providers/${p.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://other.example/«key»', headers: { 'X-Gate': '' } } }) });
+  assert.deepEqual((await restore(p, moved)).droppedSecrets, [p.key, rest]);
+  assert.deepEqual(Object.keys(await p.secrets()).filter((id) => id.startsWith('llm:')), []);
 });
 
 test("with the file's own keys restored, one for its address takes the place of this phone's for another; one for the same address doesn't", async () => {
