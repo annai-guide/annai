@@ -1122,6 +1122,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller's plan ends wrong this way, or a live model says which input it answers.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "mark a typed line that is older than what they said".
 
+### After a tap, Kokoro starts by the stopped reply's end, not by what they say next
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Live, they tap in the middle of her answer. If they then say nothing, what Kokoro adds comes only when Gemini has ended the stopped reply (9 s in a made-up run). And he can start before he has heard why they tapped: on OpenAI's Realtime, near the reply's end, or more than 20 s after a typed line; what he tells may then be the rest of what they stopped. As in every release so far.
+- **Why:** his start waits for her reply to end, and nothing tells him of the tap. Starting him at once, then after the 2 seconds a tap gives them, was built and taken out again before the release of 2026-12-25: each moved the wrong start to another moment.
+- **Revisit when:** the next version, with the design check of what the two halves hand each other; first what a real Kokoro does with a line that a tap cut.
+
 ### After a tap that stopped her, "go on" may skip what was never heard
 - **Kind:** known limitation.
 - **What the traveller sees:** with Koe · Live on Gemini, they tap partway through a list, then ask her to go on; she may start later than where they stopped. The conversation shows the cut line.
