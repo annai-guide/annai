@@ -461,19 +461,19 @@ fki4un	ok	Notifications	通知	src/app/main.js:286
 1ak3i8g	ok	annai now sets up providers: one address and one key for all a provider offers. Your endpoints ({0}) and their keys were removed. Add them again in Settings → Models.	annai 现在按提供商来设置：一个提供商只需一个地址和一个密钥，即可使用它提供的全部功能。你原来的端点（{0}）及其密钥已被移除，请在设置 → 模型中重新添加。	src/app/main.js:290	{0} = list(moved.names, 'plain')
 whpd9d	ok	Open Models	前往模型设置	src/app/main.js:291	
 10renyj	ok	Plugins	插件	src/app/main.js:302	
-1sp21de	ok	A new version of the {0} personality	性格“{0}”有新版本	src/app/main.js:408	{0} = o.name
-1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本里有你自己的修改，所以已保留原样。	src/app/main.js:409	
-1n8cxuc	ok	Compare	比较	src/app/main.js:411	
-rzp4o3	ok	Keep mine	保留我的	src/app/main.js:412	
-1j662as	ok	Let Shiori merge	让 Shiori 合并	src/app/main.js:413	
-x0ig66	ok	Something went wrong	出了点问题	src/app/main.js:469	
-1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在运行，详情见“记录”。	src/app/main.js:470	
-c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在运行，但没能记下发生了什么，所以“记录”里也没有。如果反复出现，请关闭 annai 再重新打开。	src/app/main.js:470	
-11n1kcg	ok	Open Trace	打开记录	src/app/main.js:471	
-gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:485	
-1vecqk6	draft	There's no room left	存储空间不足	src/app/main.js:486	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 存储空间 as the glossary's Storage.
-6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:487	
-982hh6	ok	Try again	重试	src/app/main.js:488	
+1sp21de	ok	A new version of the {0} personality	性格“{0}”有新版本	src/app/main.js:409	{0} = o.name
+1yoe82	ok	Yours has your own edits, so it was kept as it is.	你的版本里有你自己的修改，所以已保留原样。	src/app/main.js:410	
+1n8cxuc	ok	Compare	比较	src/app/main.js:412	
+rzp4o3	ok	Keep mine	保留我的	src/app/main.js:413	
+1j662as	ok	Let Shiori merge	让 Shiori 合并	src/app/main.js:414	
+x0ig66	ok	Something went wrong	出了点问题	src/app/main.js:470	
+1oy79dy	ok	annai kept running. The details are in Trace.	annai 仍在运行，详情见“记录”。	src/app/main.js:471	
+c5yzsu	ok	annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.	annai 仍在运行，但没能记下发生了什么，所以“记录”里也没有。如果反复出现，请关闭 annai 再重新打开。	src/app/main.js:471	
+11n1kcg	ok	Open Trace	打开记录	src/app/main.js:472	
+gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:486	
+1vecqk6	draft	There's no room left	存储空间不足	src/app/main.js:487	Note: a card's title, and the start screen's words: the phone (or annai's share of it) has no room left, for a save, a removal or a read alike; 存储空间 as the glossary's Storage.
+6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:488	
+982hh6	ok	Try again	重试	src/app/main.js:489	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
 1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:63	
 imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:64	
@@ -616,28 +616,28 @@ n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:496
 1bw0b6k	ok	This file is not encrypted.	这个文件没有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	这个文件已损坏。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	密码短语错误，或文件已损坏。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:67	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:68	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:69	
-13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:70	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:70	
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:90	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:490	
-q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:494	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:497	{0} = path
-1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	这个链接带有密钥，但链接中的文件没有加密，不是对方分享的那个文件。请让对方重新发一个链接。	src/core/archive.js:516	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:524	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:526	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:533	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:539	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:555	
-1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:567	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:572	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:598	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:602	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:738	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:840	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:841	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:75	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:76	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:77	
+13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:78	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:78	
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:98	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:500	
+q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:504	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:507	{0} = path
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	这个链接带有密钥，但链接中的文件没有加密，不是对方分享的那个文件。请让对方重新发一个链接。	src/core/archive.js:527	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:535	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:537	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:544	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:550	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:566	
+1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:578	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:583	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:609	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:613	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:905	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:953	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:954	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:47	{0} = name
@@ -822,27 +822,28 @@ s8uown	ok	The speech couldn't be sent to it.	无法把语音发给它。	src/cor
 1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	还没有为“辅助”角色设置模型。请在设置 → 模型中添加。	src/core/llm/fallback.js:256	Note: the role by its screen name (補助 / 辅助).
 35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	还没有为 Koe · 聊天设置模型。请在设置 → 模型中添加。	src/core/llm/fallback.js:257	
 1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	还没有为“主要”角色设置模型。请在设置 → 模型中添加。	src/core/llm/fallback.js:258	Note: the role by its screen name (メイン / 主要).
-g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	无法加载 annai 的插件列表。请检查网络连接，然后重试。	src/core/llm/official.js:48	
-2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	无法加载 annai 的插件列表（HTTP {0}）。请稍后再试。	src/core/llm/official.js:50	{0} = res.status
-1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	无法下载插件。请检查网络连接，然后重试。	src/core/llm/official.js:170	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	无法下载插件（{0}：HTTP {1}）。请稍后再试。	src/core/llm/official.js:173	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 与 annai 的目录不符，所以没有安装该插件。	src/core/llm/official.js:174	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已关闭，此操作不会将其开启。	src/core/llm/official.js:278	{0} = name
-sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种备份位置类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:296	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
-1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种端点类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:298	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
-1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	该插件没有提供备份位置类型 {0}。	src/core/llm/official.js:311	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-cpehgy	ok	The plugin didn't provide an endpoint type {0}.	该插件没有提供端点类型 {0}。	src/core/llm/official.js:313	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	无法加载 annai 的插件列表。请检查网络连接，然后重试。	src/core/llm/official.js:51	
+2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	无法加载 annai 的插件列表（HTTP {0}）。请稍后再试。	src/core/llm/official.js:53	{0} = res.status
+1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	无法下载插件。请检查网络连接，然后重试。	src/core/llm/official.js:173	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	无法下载插件（{0}：HTTP {1}）。请稍后再试。	src/core/llm/official.js:176	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 与 annai 的目录不符，所以没有安装该插件。	src/core/llm/official.js:177	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已关闭，此操作不会将其开启。	src/core/llm/official.js:281	{0} = name
+sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种备份位置类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:299	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
+1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种端点类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:301	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
+1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	该插件没有提供备份位置类型 {0}。	src/core/llm/official.js:314	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+cpehgy	ok	The plugin didn't provide an endpoint type {0}.	该插件没有提供端点类型 {0}。	src/core/llm/official.js:316	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手机上，localhost 指的是手机本身。另一台电脑上的服务器需要 https 地址。浏览器会拦截 https 页面发出的普通 http 请求，所以 annai 访问局域网内的服务器时只使用 https。一种方法是使用 Tailscale Serve，并让手机加入你的 tailnet：在服务器所在的电脑上运行 {0}，然后在 annai 中填写 {1}。服务器还必须允许来自 annai.guide 的 CORS 请求。Chrome 142 及更高版本可能会询问是否允许访问本地网络。	src/core/llm/provider-desc.js:140	{0} = serve(port); {1} = address
 to8c4l	ok	That isn't a web address: give it with https:// in front.	这不是有效的网址，请在前面加上 https://。	src/core/llm/provider-desc.js:184	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。浏览器会拦截 https 页面发出的普通 http 请求，而 annai 访问局域网内的服务器时只使用 https，所以另一台电脑上的服务器需要 https 地址。可以用 Tailscale Serve 实现：{0}。服务器还必须允许来自 annai.guide 的 CORS 请求。	src/core/llm/provider-desc.js:186	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:187	
 xx043p	ok	"{0}" is already added here.	“{0}”已经添加过了。	src/core/llm/providers.js:324	{0} = providerModelId
-1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:311	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:313	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:328	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:330	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:427	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:436	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:313	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:315	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:330	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:332	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:432	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:451	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目录中。	src/core/llm/service.js:470	
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:96	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周边的 OpenStreetMap	src/core/pack/download.js:98	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 与 {1} 之间的 OpenStreetMap	src/core/pack/download.js:98	{0} = a; {1} = b
@@ -949,14 +950,13 @@ dhg5k6	ok	Starting failed: {0}	启动失败：{0}	src/core/registry.js:331	{0} =
 zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安装的 {2} 来自其他来源，不是 annai 官方的。请在设置 → 插件中移除它，然后再试一次。	src/core/requires.js:72	{0} = shown; {1} = r.id; {2} = r.id
 t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}（已安装 {3}）。请等 annai 提供合适的版本后再试。	src/core/requires.js:75	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}。请等 annai 提供合适的版本后再试。	src/core/requires.js:77	{0} = shown; {1} = r.version; {2} = e.version
-ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目录中。	src/core/requires.js:205	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:208	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:210	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:144	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系统日志	src/core/scopes.js:145	
-ktdb8o	ok	Settings	设置	src/core/scopes.js:146	
-13w3r95	ok	This device	这台设备	src/core/scopes.js:148	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:149	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+stkvyf	ok	Me	我	src/core/scopes.js:149	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系统日志	src/core/scopes.js:150	
+ktdb8o	ok	Settings	设置	src/core/scopes.js:151	
+13w3r95	ok	This device	这台设备	src/core/scopes.js:153	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:154	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
 ulzb3n	ok	Midnight sun	极昼	src/core/sun.js:78	
 1fjho8h	ok	Polar night	极夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1048,8 +1048,8 @@ zgh0se	ok	The address must start with https:// (or http://localhost or http://12
 z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	annai 会自动发送 {0}，所以不能在这里填写。请删掉那一行。	src/plugins/mcp/index.js:92	{0} = m[1]
 1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCP 服务器在 # 秒内没有回应。请确认它正在运行，然后重试。	src/plugins/mcp/index.js:275	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
 129gp7y	ok	There is no MCP server called {0}.	没有名为“{0}”的 MCP 服务器。	src/plugins/mcp/index.js:291	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:330	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:331	{0} = n
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:331	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:332	{0} = n
 126nbeu	ok	Places tools	地点工具	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
 1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather 和 guide，数据来自 OpenStreetMap、Wikipedia、Nominatim、Open-Meteo 和 Wikivoyage。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	传感器	src/plugins/sensors/index.js:6	
@@ -1327,11 +1327,11 @@ osg3je	ok	The last try failed: {0}	上次尝试失败：{0}	src/ui/format.js:418
 1j5k2vf	ok	Automatic backups there are paused, so neither device overwrites the other.	那里的自动备份已暂停，以免两台设备互相覆盖。	src/ui/format.js:433	
 hmr3pn	ok	The other backup stays in its history.	另一个备份仍会保留在历史中。	src/ui/format.js:433	
 8091b1	ok	no limit	不限	src/ui/format.js:458	
-lpx0cl#other	ok	# trips and conversations	# 个旅行和对话	src/ui/import-state.js:47	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
-12lprg	ok	Imported {0} from {1}.	已从 {1} 导入 {0}。	src/ui/import-state.js:48	{0} = what; {1} = place
-1hzaym7	ok	Imported {0}.	已导入 {0}。	src/ui/import-state.js:48	{0} = what
-kotjbl	ok	Imported.	已导入。	src/ui/import-state.js:48	
-oefcrt	ok	Imported from {0}.	已从 {0} 导入。	src/ui/import-state.js:48	{0} = place
+lpx0cl#other	ok	# trips and conversations	# 个旅行和对话	src/ui/import-state.js:48	plural; # = titles.length; English: "# trip or conversation" (one), "# trips and conversations" (other); Note: a git backup's preview, from its manifest alone, can't tell trips from chats: this is the one row they fold under; also the toast "Imported # trips and conversations" when the user left the import screen (import-state.js).
+12lprg	ok	Imported {0} from {1}.	已从 {1} 导入 {0}。	src/ui/import-state.js:49	{0} = what; {1} = place
+1hzaym7	ok	Imported {0}.	已导入 {0}。	src/ui/import-state.js:49	{0} = what
+kotjbl	ok	Imported.	已导入。	src/ui/import-state.js:49	
+oefcrt	ok	Imported from {0}.	已从 {0} 导入。	src/ui/import-state.js:49	{0} = place
 12gy0yc	ok	Open annai from your Home Screen.	从主屏幕打开 annai。	src/ui/install.js:17	
 82ba67	ok	Tap the Share button in Safari.	轻点 Safari 浏览器中的“共享”按钮。	src/ui/install.js:17	Note: Apple's zh-CN guides say 轻点 for tap.
 ejxnor	ok	Choose "Add to Home Screen".	选择“添加到主屏幕”。	src/ui/install.js:17	
@@ -1704,7 +1704,7 @@ tp830y	ok	After changes, at most every 6 hours	有改动后，最多每 6 小时
 uhtk71	ok	No limit	不限	src/ui/screens/backups.js:201	
 b69cje	ok	Looking…	正在查找…	src/ui/screens/backups.js:213	
 fdmwqv	ok	There are no backups here yet.	这里还没有备份。	src/ui/screens/backups.js:216	
-hcu7jn	ok	encrypted	已加密	src/ui/screens/backups.js:219	
+1lytj2u	ok	not encrypted	未加密	src/ui/screens/backups.js:219	Note: beside a backup in a place's list, whose file name says it is a plain one.
 17hpvne	ok	Show the backups here	查看这里的备份	src/ui/screens/backups.js:226	
 lqkwe8	ok	How to set it up	如何设置	src/ui/screens/backups.js:229	
 14gwhko	ok	Where	位置	src/ui/screens/backups.js:233	
@@ -1841,49 +1841,56 @@ sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask 
 1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:197	
 t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:209	{0} = source.name
 17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:212	
-cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:227	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:228	Note: profile → 个人资料, as elsewhere.
-rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:229	
-bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:248	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:251	
-voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:251	
-w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:251	
-1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:261	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	含历史	src/ui/screens/import.js:261	
-1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:268	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:268	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:268	Note: "yours" is the trip already here: it is archived, not lost.
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:270	
-1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:280	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:283	
-z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:284	
-tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:293	
-jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:307	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:322	
-1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:334	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:336	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
-3wbwnq	ok	Open it	打开	src/ui/screens/import.js:340	
-1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:341	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:344	
-3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:346	
-o7fto4	ok	Import	导入	src/ui/screens/import.js:354	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:357	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:357	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:358	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:358	{0} = ago; {1} = app
-7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:361	
-1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:377	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:382	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:392	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:401	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:402	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:450	{0} = trip.title
-f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:467	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:480	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:491	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:510	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:530	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:534	{0} = a.file.name
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:229	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此文件中的内容替换我的个人资料、记忆和给 Shiori 的指示	src/ui/screens/import.js:230	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:231	Note: profile → 个人资料, as elsewhere.
+rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:232	
+1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:233	
+z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:234	
+bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:253	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:256	
+voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:256	
+w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:256	
+1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:266	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	含历史	src/ui/screens/import.js:266	
+1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:273	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:273	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:273	Note: "yours" is the trip already here: it is archived, not lost.
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:275	
+1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:285	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:296	
+jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:310	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:338	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:340	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
+3wbwnq	ok	Open it	打开	src/ui/screens/import.js:344	
+1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:345	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	以下插件以关闭状态加入：{0}。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:347	{0} = list(result.pluginsOff, 'plain')
+3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:352	
+o7fto4	ok	Import	导入	src/ui/screens/import.js:360	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:363	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:363	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:364	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:364	{0} = ago; {1} = app
+120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	此备份未加密，而此设备存到该位置的备份是加密的。请仅在知道由谁制作时导入。	src/ui/screens/import.js:367	Note: "there" is the backup place it was opened from.
+7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:368	
+1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:385	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:390	
+1j826dg	ok	Installing plugins…	正在安装插件…	src/ui/screens/import.js:403	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:406	{0} = list(g.installed, 'plain')
+183tjit	ok	Installed from annai's catalog: {0}.	已从 annai 的目录安装：{0}。	src/ui/screens/import.js:407	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
+1uprd3k	ok	annai tries again by itself once it has a connection.	恢复联网后，annai 会自动重试。	src/ui/screens/import.js:408	Note: plugins that couldn't be had at a restore.
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:417	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:418	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+1xx6ahc	ok	The servers in these settings are at {0}.	这些设置中的服务器地址是 {0}。	src/ui/screens/import.js:422	{0} = list(at); Note: {0} is one or more web addresses.
+1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0} 的密钥是为其他地址填写的，与此文件中的地址不同，因此未保留。如果新地址正确，请重新输入。	src/ui/screens/import.js:427	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
+enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0} 的密钥未恢复。请重新输入。	src/ui/screens/import.js:429	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
+ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:478	{0} = trip.title
+f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:495	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:508	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:519	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:538	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:558	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:562	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: a link to the trip's Plan.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
@@ -1906,6 +1913,7 @@ kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item
 1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:180	
 p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:186	
 1xtp0n4	ok	Headers, kept on this device	请求头（保存在本设备上）	src/ui/screens/mcp.js:5	
+2gygat	ok	Its key isn't on this device: remove the server and add it again.	此设备上没有它的密钥：请先移除该服务器，再重新添加。	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	无密钥	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearer 令牌（保存在本设备上）	src/ui/screens/mcp.js:5	
 15cdqf0	ok	Tools	工具	src/ui/screens/mcp.js:15	
@@ -2096,90 +2104,90 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	已撤销，“{0}”已从行程中
 1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 撤销	src/ui/screens/plan.js:388	
 pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:399	{0} = distance(km)
 1gjwkfv	ok	Directions	路线	src/ui/screens/plan.js:400	
-1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此插件可以完全访问所有旅行和 API 密钥。	src/ui/screens/plugin-install.js:20	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能读取 annai 中保存的所有密钥，并发送到任何地方，包括目前已保存的 {0} 密钥。	src/ui/screens/plugin-install.js:47	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能读取 annai 中保存的所有密钥，并发送到任何地方。	src/ui/screens/plugin-install.js:48	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	插件需要通过 annai 的离线服务加载，但该服务尚未运行。请重新加载 annai 后再试。	src/ui/screens/plugin-install.js:51	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在准备离线使用… 准备好后会自动继续。	src/ui/screens/plugin-install.js:53	
-w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:67	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	在 annai 中运行的代码	src/ui/screens/plugin-install.js:76	
-vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:77	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:78	
-bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的提供商现在会把你与 Shiori 的对话、旅行详情以及你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:81	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:82	{0} = list(searches, 'plain')
-17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:83	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:84	{0} = p.name
-yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:85	
-vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥都会发送到 {0}。	src/ui/screens/plugin-install.js:99	{0} = list(origins)
-k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:100	
-mo569l	ok	Its author decides what goes with each request.	每次请求还附带哪些内容，由作者决定。	src/ui/screens/plugin-install.js:100	Note: after the sentence on where what is said and the keys are sent; the author is the package's
-ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:104	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:105	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:105	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:128	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:128	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:129	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	无法加载 annai 的目录来查找所需内容。请联网后再试。	src/ui/screens/plugin-install.js:131	
-1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:136	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
-almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:136	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:136	
-zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:136	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
-w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:140	
-1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:177	{0} = value
-62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:178	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:190	{0} = v
-11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:193	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:193	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:193	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:194	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:195	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:196	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
-19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:201	{0} = n
-cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:201	{0} = n
-o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:201	{0} = n
-540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:202	{0} = n
-snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:202	{0} = n
-18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:204	
-18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:204	
-1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:204	
-nm66h2	draft	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:204	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:206	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:222	
-5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:222	{0} = name
-19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:243	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:243	
-i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:243	
-39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:244	
-5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:244	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:245	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:245	{0} = p.author
-mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:259	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:260	
-1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:261	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:288	
-6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:288	
-r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:288	
-vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:288	
-3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:289	
-pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:289	
-4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:290	
-c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:290	
-s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:290	
-wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:290	
-1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:291	
-3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:295	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:303	
-owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:307	
-170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:309	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:311	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:314	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:315	
-1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:317	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:321	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:358	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:366	{0} = name
-orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:367	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:371	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
+1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此插件可以完全访问所有旅行和 API 密钥。	src/ui/screens/plugin-install.js:21	
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能读取 annai 中保存的所有密钥，并发送到任何地方，包括目前已保存的 {0} 密钥。	src/ui/screens/plugin-install.js:49	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能读取 annai 中保存的所有密钥，并发送到任何地方。	src/ui/screens/plugin-install.js:50	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	插件需要通过 annai 的离线服务加载，但该服务尚未运行。请重新加载 annai 后再试。	src/ui/screens/plugin-install.js:53	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在准备离线使用… 准备好后会自动继续。	src/ui/screens/plugin-install.js:55	
+w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:69	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	在 annai 中运行的代码	src/ui/screens/plugin-install.js:78	
+vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:79	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:80	
+bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的提供商现在会把你与 Shiori 的对话、旅行详情以及你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:83	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:84	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:85	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:86	{0} = p.name
+yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:87	
+vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥都会发送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(origins)
+k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:102	
+mo569l	ok	Its author decides what goes with each request.	每次请求还附带哪些内容，由作者决定。	src/ui/screens/plugin-install.js:102	Note: after the sentence on where what is said and the keys are sent; the author is the package's
+ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:106	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:107	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:107	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:130	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:130	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:131	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	无法加载 annai 的目录来查找所需内容。请联网后再试。	src/ui/screens/plugin-install.js:133	
+1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:138	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
+almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:138	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:138	
+zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:138	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
+w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:142	
+1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:179	{0} = value
+62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:180	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:192	{0} = v
+11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:195	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:195	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:195	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:196	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:197	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:198	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
+19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:203	{0} = n
+cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:203	{0} = n
+o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:203	{0} = n
+540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:204	{0} = n
+snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:204	{0} = n
+18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:206	
+18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:206	
+1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:206	
+nm66h2	draft	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:206	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:208	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:224	
+5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:224	{0} = name
+19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:245	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:245	
+i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:245	
+39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:246	
+5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:246	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:247	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:247	{0} = p.author
+mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:261	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:262	
+1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:263	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:290	
+6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:290	
+r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:290	
+vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:290	
+3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:291	
+pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:291	
+4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:292	
+c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:292	
+s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:292	
+wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:292	
+1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:293	
+3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:297	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:305	
+owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:309	
+170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:311	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:313	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:316	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:317	
+1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:319	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:323	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:360	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:368	{0} = name
+orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:369	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:373	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的设置（{0}）和密钥（{1}）。	src/ui/screens/plugin.js:22	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的设置和密钥（{0}）。	src/ui/screens/plugin.js:22	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的设置（{0}）。	src/ui/screens/plugin.js:23	{0} = keys
@@ -2221,10 +2229,10 @@ kfz4wr	draft	It needs {0} {1}, and version {2} is installed, so it may not work 
 tjwjkq	ok	annai restarts once it is removed: only that ends its code.	移除它后，annai 会重新启动：只有重新启动才能结束它的代码。	src/ui/screens/plugins.js:75	
 dbgp9n	ok	Model provider	模型提供商	src/ui/screens/plugins.js:86	
 v0wv6e	ok	Skill	技能	src/ui/screens/plugins.js:86	
-miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:105	
-97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:109	{0} = update.available
-jgr98x	ok	{0} didn't start	{0} 没有启动	src/ui/screens/plugins.js:126	{0} = r.name
-s74tk7	ok	Turn on	开启	src/ui/screens/plugins.js:130	
+miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:108	
+97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:112	{0} = update.available
+jgr98x	ok	{0} didn't start	{0} 没有启动	src/ui/screens/plugins.js:132	{0} = r.name
+s74tk7	ok	Turn on	开启	src/ui/screens/plugins.js:136	
 ura2r7	ok	{0} a minute of speech	每分钟语音 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMinute)
 1b0vcka	ok	{0} per million characters	每百万字符 {0}	src/ui/screens/provider.js:33	{0} = price(p.perMillionChars)
 1xducp7	ok	{0} in, {1} out	输入 {0}，输出 {1}	src/ui/screens/provider.js:35	{0} = price(p.input); {1} = price(p.output)

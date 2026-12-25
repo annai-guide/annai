@@ -94,6 +94,17 @@ test('single writer, for whole files: a newer backup from another device pauses 
   assert.equal(place.files.size, 2);
 });
 
+test("where this device encrypts its backups, a newer backup another device made without encryption is offered all the same, and marked in the place's list", async () => {
+  const place = memoryFilePlace();
+  const lost = await device(place, 'iPhone');
+  await lost.backups.backUp(await filePlaceOn(lost));
+  const fresh = await device(place, 'Android phone');
+  const a = await filePlaceOn(fresh, { encrypt: true, passphrase: 'pine needle' });
+  const { newer } = await fresh.backups.check(a);
+  assert.deepEqual([newer?.label, newer?.encrypted, (await fresh.backups.get(a))?.hold?.kind], ['iPhone', false, 'newer']);
+  await assert.rejects(fresh.backups.backUp(a), (e) => e instanceof TargetError && e.kind === 'newer');
+});
+
 test("keeps the last few of this device's backups; another device's are never deleted; a failed deletion is no failed backup", async () => {
   const place = memoryFilePlace();
   const phone = await device(place);

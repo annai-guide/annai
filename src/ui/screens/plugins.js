@@ -3,7 +3,7 @@ import { list, sentences } from '../format.js';
 import { explainStorageFull } from '../storage-full.js';
 import { providerOf } from '../../core/llm/config.js';
 import { applyUpdates, knownUpdates } from '../plugin-updates.js';
-import { sourceLine, ending } from './plugin-install.js';
+import { sourceLine, ending, FULL_ACCESS } from './plugin-install.js';
 import { tracedFetch } from '../../core/agent/net.js';
 import { SYS } from '../../core/scopes.js';
 import { satisfies } from '../../core/requires.js';
@@ -86,6 +86,9 @@ function row(ctx, r, update, told) {
     r.builtin ? null : h('span', { class: 'sub', text: [r.kind === 'skill' ? t`Skill` : r.provider ? t`Model provider` : null, sourceLine(r)].filter(Boolean).join(' · ') }),
     r.description ? h('p', { class: 'sub', text: r.description, lang: otherLang(r.lang) }) : null,
     ...[told?.named, ...(told?.lines ?? [])].filter(Boolean).map((line) => h('p', { class: 'sub', text: line })),
+    // Beside Turn on, as beside Install: one from a file may never have been on its install screen (spec §5.1, §12.3).
+    r.code && !r.builtin && r.source !== 'official' && !isOn(r) ? h('p', { class: 'risk-note', text: FULL_ACCESS }) : null,
+    r.provider && r.source !== 'official' && !isOn(r) && r.origins.length ? h('p', { class: 'sub', text: t`What you and Shiori say, your trips' details and any key you give this provider are sent to ${list(r.origins)}.` }) : null,
     r.builtin ? null : pluginActions(ctx, r, update));
 }
 
@@ -109,9 +112,12 @@ export function updateButton(ctx, update) {
   }, t`Update to ${update.available}`);
 }
 
+/** Whether its button is Turn off, not Turn on. @param {any} r */
+const isOn = (r) => r.enabled && !r.failing;
+
 /** Update, Restart, Turn off or on, and Remove, for an installed plugin. @param {any} ctx @param {any} r @param {any} [update] */
 export function pluginActions(ctx, r, update) {
-  const on = r.enabled && !r.failing;
+  const on = isOn(r);
   // What its providers keep, named as Remove is armed (G2).
   const kept = h('p', { class: 'sub' });
   return h('div', { class: 'acts' },

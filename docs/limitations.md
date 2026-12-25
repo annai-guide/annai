@@ -2630,6 +2630,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
 
+### With no connection, a restore says annai tries again for a third party's provider too
+- **Kind:** deferred.
+- **What the traveller sees:** they restore their settings with no connection, and a model provider of theirs comes from a third party's plugin that isn't on the phone. It is named in the same line as annai's own plugins still to come, which ends "annai tries again by itself once it has a connection." For annai's own that is so. The third party's one isn't installed by that try: it is installed again from where it came from, and Try again says so once there is a connection.
+- **Why:** telling them apart takes annai's catalog, which can't be read with no connection.
+- **Revisit when:** the next version: with annai's own plugin ids known on the device, a plugin that isn't one of them is named, with no connection too, as one to install again from where it came from.
+
 ### Say it while Shiori is talking in Koe · Live says two voices at once
 - **Kind:** deferred.
 - **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends. And when Say it is the first tap after annai starts and a Koe · Live session is already open (a reminder opened it), a reminder that wakes her or a line they type while the piece is said stops it mid-sentence, its card already gone.

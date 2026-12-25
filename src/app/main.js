@@ -313,6 +313,7 @@ async function boot() {
   addEventListener('online', () => {
     llm.drainKept().catch(() => {});
     llm.sweepUploads().catch(() => {});
+    llm.finishRestore().catch(() => {}); // a restore made offline: its plugins
   });
   plugins.connect({ llm, agent, notices: shell.notices });
   // A card the agent names (key) is taken down when a later turn works, and replaced by a newer one of its name.
