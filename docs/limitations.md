@@ -2703,3 +2703,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
+
+### Say it while Shiori is talking in Koe · Live says two voices at once
+- **Kind:** deferred.
+- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends.
+- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`).
+- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does.

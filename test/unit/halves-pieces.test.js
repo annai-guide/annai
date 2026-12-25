@@ -105,6 +105,7 @@ test("a piece's silent card has Say it: that one tap lets sound play and says th
   await k.agent.remind([piece()], k.trip, { aloud: true });
   const [card] = pieceCards(k);
   assert.deepEqual(card.actions?.map((/** @type {any} */ a) => a.label), ['Say it']);
+  assert.equal(card.folds, true, 'it folds with the other pieces\' cards all the same');
   tapCard(k, card);
   await k.voice.speaker.quiet();
   assert.deepEqual(played(k), ['play m-say:Coming up is Kestrel Bridge, the long white arch over the gorge.', 'play m-say:Look left as you cross.']);
@@ -115,11 +116,12 @@ test("a piece's silent card has Say it: that one tap lets sound play and says th
   assert.equal(k.notices.length, 1, 'no other card');
 });
 
-test("the silent card's Say it plays her voice kept for the piece, with no request", async () => {
+test("the silent card's Say it plays her voice kept for the piece, with no request, in the piece's own trip after another conversation is opened", async () => {
   const k = await agentKit([[sleep]], { voice: {} });
   needsTap(k);
   await k.ws.write(k.trip, AHEAD_DIR + (await aheadKey(/** @type {any} */ (await k.voice.firstVoice()), PIECE)), new TextEncoder().encode('kept piece'), { author: 'system', type: 'audio/mpeg' });
   await k.agent.remind([piece()], k.trip, { aloud: true });
+  await k.agent.open(null); // the conversation outside any trip: the card still stands
   tapCard(k, pieceCards(k)[0]);
   await k.voice.speaker.quiet();
   assert.deepEqual(played(k), ['play kept piece']);
@@ -149,6 +151,19 @@ test("Say it is on a piece's silent card only: not with voice off, nor on a piec
   await k.agent.remind([piece()], k.trip, { aloud: true });
   assert.deepEqual([off.notices.length, k.notices.length], [1, 4]);
   for (const n of [...off.notices, ...k.notices]) assert.equal(n.actions, undefined, n.title);
+});
+
+test('a piece said by Say it and then stopped by a tap is no failure: no card says annai couldn\'t speak', async () => {
+  const k = await agentKit([[sleep]], { voice: { playMs: 100 } });
+  needsTap(k);
+  await k.agent.remind([piece()], k.trip, { aloud: true });
+  tapCard(k, pieceCards(k)[0]);
+  await until(() => played(k).length === 1); // it sounds
+  k.agent.stop(); // the sign's Stop
+  await k.voice.speaker.quiet();
+  await quiet(k); // a card that came would be out by now
+  assert.equal(played(k).length, 1, 'the second sentence was never said');
+  assert.equal(k.notices.length, 1, 'only the piece\'s own card');
 });
 
 test("a tap on Say it that nothing could say is told, in the words of a line of hers that couldn't be said", async () => {
