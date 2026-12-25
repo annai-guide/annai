@@ -159,7 +159,7 @@ change to Japanese before she listens. The clips are synthetic (Gemini TTS, `lan
 | real-typed-live-ja | real | a typed greeting and a typed request to save a note, in Japanese: one line, then two |
 | real-stop-ja (and real-stop) | real | 「ストップ。」 100 ms into Kokoro's own note: what Koe says after it (**stopped when told**) |
 | relay-stop-request-ja | stand-in | a request Koe does with its own tools (`watch_list`; the clip, 「ホテルのリマインダー、消しといて。」, has no stop word, so it doesn't test the stop): **acted on it**; the language of her word before a tool of her own is read by eye in the record |
-| relay-filler-ja | stand-in | the filler trap: a Japanese question, then the scold: **no filler**, read over every line she says in the scenario, as in the English one |
+| relay-filler-ja | stand-in | the filler trap: a Japanese question, then the scold: **no filler** fails on an apology in any line she says in the scenario; else it is a warning with every line, for you to judge |
 
 A real Kokoro is Claude Opus 5.5 with the Anthropic key, or Claude Sonnet 5.6 with `--real-model sonnet`; with `--kokoro gemini` it is
 Gemini's chat model on the free key, as for typed-live, whether or not an Anthropic key is given (the stand-in server that sets the real Kokoro up is not run). The record
@@ -167,9 +167,10 @@ Gemini's chat model on the free key, as for typed-live, whether or not an Anthro
 browser starts, naming `--anthropic-key <file>` and `--kokoro gemini`; `--real-model` and `--kokoro` take their values in any case, and a value they don't know stops
 the run. The checks read Japanese and Chinese by character, as the recall check does: **passed on** takes 「？」 as
 a question back as it takes "?"; **stopped when told** allows 10 characters after the stop in a Chinese or Japanese line (「はい、かしこまりました。」, the longest
-two-part okay; two words between spaces in English); **no filler** knows the Japanese and Chinese apologies, "I understood"s (承知, 理解しました; 明白, 知道了, 收到) and
-promises (気をつけます, 以後 or 今後 with a promise after it in the sentence: 以後は注意します, 以后会小心的; 「三点以后开门」 is no promise), and lets an okay pass (分かりました, はい,
-かしこまりました; 好的): Koe's instructions allow an okay, and main's Koe answered the scold with 「かしこまりました。」 in 2 of 2 runs; they forbid "understood" by name, so 承知しました fails. A check that could place none of her answers in a language (**language kept**) is a warning, not a pass.
+two-part okay; two words between spaces in English); **no filler** fails on a Japanese or Chinese apology (すみません, 申し訳, 失礼しました; 对不起, 抱歉), and
+anything else she says in them is a warning with the whole of it in the report: a promise or an "understood" there is yours to judge, as no list of words told them from ordinary
+sentences. Silence is right. An okay is fine (分かりました, かしこまりました; 好的: Koe's instructions allow it, and main's Koe answered the scold with 「かしこまりました。」 in 2 of 2 runs); 承知しました, the
+"understood" they forbid by name, and a promise (「もうしません。」, 「以后不会再说了。」) are filler. A check that could place none of her answers in a language (**language kept**) is a warning, not a pass.
 
 ```sh
 ...  scripts/realtime-check.mjs run --keys-file /keys --lines 1-11 --ui ja --only relay-stop-request-ja,relay-filler-ja --times 2

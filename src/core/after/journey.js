@@ -5,6 +5,7 @@ import { validZone, deviceZone, instantOf, dayIn } from '../time.js';
 import { PLAN_FILE, bookingRef, timeUnsure } from '../plan.js';
 import { conversationLines, USER_LINES } from '../agent/blocks.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
+import { sourceOf } from '../request-photos.js';
 
 /**
  * A trip as it went (spec §13), read once from its log and files for the recap and the replay: the
@@ -17,8 +18,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
  *   | { kind: 'move', at: number, to: number, km: number, mode: 'drive' | 'walk', gap: boolean }
  *   | { kind: 'card', at: number, card: any, tune?: true, seq: number, wake?: string }
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
- *   | { kind: 'photo', at: number, path: string, hash: string, type: string, size: number, width: number | null, height: number | null,
- *       place: { lat: number, lng: number } | null }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
+ *   | import('../request-photos.js').Source & { kind: 'photo', at: number, path: string, place: { lat: number, lng: number } | null }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
  * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
  *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; kind: the item's own, for the recap's constraint (fixedWords)
  *   unsure: its start is a time Shiori isn't sure of (timeUnsure, from the booking it stands for)
@@ -129,10 +129,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   for (const f of await ws.list(trip, '/files/')) {
     if (!f.type.startsWith('image/')) continue;
     const m = f.meta ?? {};
-    entries.push({
-      kind: 'photo', at: takenAt(m.taken, tz) ?? f.created, path: f.path, hash: f.hash, type: f.type, size: f.size,
-      width: m.width ?? null, height: m.height ?? null, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null,
-    });
+    entries.push({ ...sourceOf(f), kind: 'photo', at: takenAt(m.taken, tz) ?? f.created, path: f.path, place: hasPoint(m.place) ? { lat: m.place.lat, lng: m.place.lng } : null });
   }
   entries.sort((a, b) => a.at - b.at);
   const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
