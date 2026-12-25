@@ -931,14 +931,14 @@ stkvyf	ok	Me	自分	src/core/scopes.js:122	Note: the conversation that is not a 
 ktdb8o	ok	Settings	設定	src/core/scopes.js:124	
 13w3r95	ok	This device	この端末	src/core/scopes.js:126	
 1jqhjwe	ok	Waiting with Shiori	Shioriが預かっているファイル	src/core/scopes.js:127	Note: the files handed to Shiori while no trip was open, which she holds until she files them: 預かる (holds for you), with ファイル so a heading says what is listed.
-17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	GitHubのトークンではありません。もう一度、全体をコピーしてください。	src/core/share-link.js:63	
-436oi1	ok	That was already removed.	すでに削除されています。	src/core/share-link.js:69	
-1t1175d	draft	This needs a GitHub token first.	先にGitHubのトークンを設定してください。	src/core/share-link.js:82	
-1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHubがトークンを受け付けませんでした。有効期限が切れている可能性があります。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:99	
-83yqx2#other	draft	GitHub asked annai to slow down. Try again in # minutes.	GitHubから一時的にアクセスを制限されました。#分後にもう一度お試しください。	src/core/share-link.js:105	plural; # = Math.max(1, Math.ceil((wait || 60) / 60)); English: "GitHub asked annai to slow down. Try again in # minute." (one), "GitHub asked annai to slow down. Try again in # minutes." (other)
-ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	このトークンにはGistを保存する権限がありません。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:109	
-x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	リンクが別のGitHubアカウントにあるか、このトークンに変更する権限がありません。リンクを作成したアカウントのトークンを貼り付けてください。	src/core/share-link.js:121	
-ytoefy	draft	This is {0}, and a link holds up to {1}.	サイズは{0}です。リンクで送れるのは{1}までです。	src/core/share-link.js:160	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
+17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	GitHubのトークンではありません。もう一度、全体をコピーしてください。	src/core/share-link.js:64	
+436oi1	ok	That was already removed.	すでに削除されています。	src/core/share-link.js:70	
+1t1175d	draft	This needs a GitHub token first.	先にGitHubのトークンを設定してください。	src/core/share-link.js:83	
+1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHubがトークンを受け付けませんでした。有効期限が切れている可能性があります。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:100	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0}へのアクセスが集中しています。数分後にもう一度お試しください。	src/core/share-link.js:103	{0} = where
+ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	このトークンにはGistを保存する権限がありません。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:106	
+x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	リンクが別のGitHubアカウントにあるか、このトークンに変更する権限がありません。リンクを作成したアカウントのトークンを貼り付けてください。	src/core/share-link.js:118	
+ytoefy	draft	This is {0}, and a link holds up to {1}.	サイズは{0}です。リンクで送れるのは{1}までです。	src/core/share-link.js:156	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
 ulzb3n	ok	Midnight sun	白夜	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日の出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -2913,11 +2913,11 @@ onos62	draft	Take it back	リンクを取り消す	src/ui/share-link.js:83
 1x5r4p0	draft	Get a link	リンクを作成	src/ui/share-link.js:93	
 t18p0h	draft	Update the link	リンクを更新	src/ui/share-link.js:93	
 1q2vnhw	draft	Sending {0} to GitHub… Stay on this screen until it's done.	GitHubに{0}を送信中… 完了するまで、この画面を開いたままにしてください。	src/ui/share-link.js:110	{0} = size(bytes)
-5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	更新しました。約5分以内に、リンクからこのバージョンが開くようになります。	src/ui/share-link.js:136	
-1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	以前のリンクのファイルがGitHubになかったため、新しいリンクを作成しました。もう一度送ってください。	src/ui/share-link.js:137	
-1oyxjlb	draft	The link is ready.	リンクの準備ができました。	src/ui/share-link.js:137	
-1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	この端末にリンクを保存できませんでした。今すぐ送るか、コピーしてください。	src/ui/share-link.js:139	
-le7jzc	draft	The link is taken back.	リンクを取り消しました。	src/ui/share-link.js:149	
+5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	更新しました。約5分以内に、リンクからこのバージョンが開くようになります。	src/ui/share-link.js:138	
+1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	以前のリンクのファイルがGitHubになかったため、新しいリンクを作成しました。もう一度送ってください。	src/ui/share-link.js:139	
+1oyxjlb	draft	The link is ready.	リンクの準備ができました。	src/ui/share-link.js:139	
+1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	この端末にリンクを保存できませんでした。今すぐ送るか、コピーしてください。	src/ui/share-link.js:142	
+le7jzc	draft	The link is taken back.	リンクを取り消しました。	src/ui/share-link.js:152	
 1skw031	ok	This screen couldn't open	この画面を開けませんでした	src/ui/shell.js:441	
 1z00dfe	ok	An update is ready	アップデートの準備ができました	src/ui/shell.js:528	
 gt0nrj	ok	It will be used the next time annai starts.	次回annaiを起動したときに適用されます。	src/ui/shell.js:528	

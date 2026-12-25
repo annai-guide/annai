@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -823,6 +823,13 @@ async function commitImport(store, { manifest, plan, overrides, secrets, now, re
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
           result.archived.push(old.id);
+          // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
+          // copies replaced, one moves and the other stays with its copy: none is forgotten.
+          const link = await t.getSecret(linkSecret(id));
+          if (link && !(await t.getSecret(linkSecret(p.target)))) {
+            await t.putSecret(linkSecret(p.target), link);
+            await t.deleteSecret(linkSecret(id));
+          }
         }
       }
       if (p.mode === 'add') {

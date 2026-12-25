@@ -1,5 +1,5 @@
 {
-  "build": "67e8af291f37",
+  "build": "5d8622063b9e",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "595c153d483d",
-    "/src/core/archive.js": "fb1e7bfd4b7f",
+    "/src/core/archive.js": "9188a565f396",
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "91309d766eea",
@@ -156,7 +156,7 @@
     "/src/core/scopes.js": "b56ee51b57cf",
     "/src/core/chats.js": "6876429dc920",
     "/src/core/settings.js": "55b554145f84",
-    "/src/core/share-link.js": "97035b7a3d89",
+    "/src/core/share-link.js": "8b34ad0fee1b",
     "/src/core/shown.js": "450af0a8c563",
     "/src/core/signals.js": "db7ce4e06a72",
     "/src/core/skills.js": "f53f24999247",
@@ -288,7 +288,7 @@
     "/src/ui/screens/voice.js": "3219125d41a5",
     "/src/ui/screens/welcome.js": "fc3765728c9a",
     "/src/ui/search-panel.js": "a611625f9ce8",
-    "/src/ui/share-link.js": "d8d4c62b559a",
+    "/src/ui/share-link.js": "6eefe13fc690",
     "/src/ui/shell.js": "de5409bb9276",
     "/src/ui/slots.js": "e31a463cce4d",
     "/src/ui/stamps.js": "9c0f976db8fa",
@@ -306,8 +306,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "506cbed8875a",
-    "/l10n/zh-Hans.json": "49988f9c29cf",
-    "/l10n/zh-Hant.json": "b5696342b767"
+    "/l10n/ja.json": "ee082a27c129",
+    "/l10n/zh-Hans.json": "e95c4c9d678f",
+    "/l10n/zh-Hant.json": "a12e8b424495"
   }
 }

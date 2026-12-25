@@ -107,14 +107,16 @@ export function linkPart(ctx, { scope, title, make, hold }) {
     const leaving = leaveSignal();
     await draw();
     try {
-      await work({ net: tracedFetch(ctx.store, SYS, { tool: /* en */ 'trip link' }), signal: leaving.signal, onSend: (bytes) => { status.textContent = t`Sending ${size(bytes)} to GitHub… Stay on this screen until it's done.`; } });
+      const job = work({ net: tracedFetch(ctx.store, SYS, { tool: /* en */ 'trip link' }), signal: leaving.signal, onSend: (bytes) => { status.textContent = t`Sending ${size(bytes)} to GitHub… Stay on this screen until it's done.`; } });
+      // The screen held on while it sends (wake-lock.js): the phone's auto-lock would stop the request, and the next try starts it again.
+      await (ctx.awake?.during(job) ?? job);
       return true;
     } catch (e) {
       status.textContent = leaving.signal.aborted ? '' : messageOf(e);
       if (leaving.signal.aborted) return false;
       explainStorageFull(ctx, e);
       if (/** @type {any} */ (e)?.token) await askToken(again ?? then);
-      link = await linkOf(ctx.store, scope).catch(() => link); // a gist that was gone took its link with it
+      link = await linkOf(ctx.store, scope).catch(() => link); // a new gist may have taken the place of one that was gone
       return false;
     } finally {
       leaving.done();
@@ -130,13 +132,14 @@ export function linkPart(ctx, { scope, title, make, hold }) {
     const sent = await run(async (way) => {
       status.textContent = t`Building…`;
       const { blob, notes, less, choices } = await make();
-      const { link: now, fresh, unsaved } = await sendLink(ctx.store, scope, blob, way, { choices }).catch((e) => {
+      const { link: now, fresh, lost, unsaved } = await sendLink(ctx.store, scope, blob, way, { choices }).catch((e) => {
         throw e?.large ? Object.assign(e, { shown: sentences(e.shown, less) }) : e;
       });
       const words = !fresh ? t`Updated. Within about 5 minutes, the link opens this version.`
-        : link?.at ? t`The old link's file was gone from GitHub, so this is a new link: send it again.` : t`The link is ready.`;
+        : lost ? t`The old link's file was gone from GitHub, so this is a new link: send it again.` : t`The link is ready.`;
       link = now;
-      status.textContent = sentences(words, unsaved ? t`annai couldn't note it on this device, so send or copy it now.` : '', notes);
+      // A link noted long ago is only missing its new date: it needn't be sent or copied again.
+      status.textContent = sentences(words, unsaved && fresh ? t`annai couldn't note it on this device, so send or copy it now.` : '', notes);
       if (unsaved) explainStorageFull(ctx, unsaved);
     }, send);
     if (sent) (share.hidden ? copied : share).focus();

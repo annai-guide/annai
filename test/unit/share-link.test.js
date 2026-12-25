@@ -204,19 +204,17 @@ test('no request with the token follows a redirect, and none is answered from a 
   assert.ok(inits.every((i) => i.redirect === 'manual' && i.cache === 'no-store' && i.headers.authorization === `Bearer ${MIA}`));
 });
 
-test('GitHub asking to slow down says for how long, by its documentation, and is never taken for a wrong token', async (ctx) => {
+test('GitHub asking to slow down, in any of the ways its documentation gives, is said so and is never taken for a wrong token', async (ctx) => {
   const d = await device(ctx);
   const words = async (/** @type {number} */ status, /** @type {any} */ o) => {
     d.gh.refuse('POST', status, o);
     return failure(d.send());
   };
-  const wait = (/** @type {string} */ n) => ({ words: `GitHub asked annai to slow down. Try again in ${n}.`, token: false, large: false });
-  assert.deepEqual(await words(429, { headers: { 'retry-after': '121' } }), wait('3 minutes'));
-  assert.deepEqual(await words(403, { headers: { 'retry-after': '30' } }), wait('1 minute'));
-  assert.deepEqual(await words(403, { headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.round(Date.now() / 1000) + 1490) } }), wait('25 minutes'));
-  assert.deepEqual(await words(403, { headers: { 'x-ratelimit-remaining': '0' } }), wait('1 minute'));
-  assert.deepEqual(await words(429, {}), wait('1 minute'));
-  assert.deepEqual(await words(403, { body: '{"message":"You have exceeded a secondary rate limit."}' }), wait('1 minute'));
+  const WAIT = { words: 'GitHub is getting too many requests. Try again in a few minutes.', token: false, large: false };
+  assert.deepEqual(await words(429, {}), WAIT);
+  assert.deepEqual(await words(403, { headers: { 'retry-after': '30' } }), WAIT);
+  assert.deepEqual(await words(403, { headers: { 'x-ratelimit-remaining': '0' } }), WAIT);
+  assert.deepEqual(await words(403, { body: '{"message":"You have exceeded a secondary rate limit."}' }), WAIT);
   assert.equal((await words(403, {})).token, true);
   assert.deepEqual(await words(502, {}), { words: 'GitHub answered 502.', token: false, large: false });
   assert.deepEqual(await words(201, { body: '<html>' }), { words: "GitHub sent an answer annai can't read.", token: false, large: false });
@@ -229,8 +227,9 @@ test('a gist deleted on GitHub by hand: an update makes a new link, and taking b
   const d = await device(ctx);
   const first = await d.send();
   d.gh.gists.clear();
-  const { link, fresh } = await d.send();
-  assert.equal(fresh, true);
+  const { link, fresh, lost } = await d.send();
+  assert.deepEqual([fresh, lost, first.lost], [true, true, false]);
+  assert.ok(!('lost' in /** @type {any} */ (await linkOf(d.store, d.trip))), 'once it is there and said, the mark goes');
   assert.notEqual(link.id, first.link.id);
   assert.notEqual(link.key, first.link.key);
   assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
@@ -281,12 +280,12 @@ function full(store, nth) {
   } })) };
 }
 
-test('a full phone: refused at the first note, nothing goes out and the gist goes; refused at the last, the link works and is given', async (ctx) => {
+test('a full phone: refused at the first note, nothing of the trip goes out; refused at the last, the link works and is given', async (ctx) => {
   const d = await device(ctx);
   const file = await d.share();
   await assert.rejects(sendLink(full(d.store, 1), d.trip, file, d.way), StorageFullError);
-  assert.equal(d.gh.gists.size, 0);
-  assert.deepEqual(d.gh.seen.map((r) => r.method), ['POST', 'DELETE']);
+  assert.deepEqual([...d.gh.gists.values()].map((g) => g.versions.map((v) => v.text)), [['annai']], 'a gist with nothing of the trip is left');
+  assert.deepEqual(d.gh.seen.map((r) => r.method), ['POST']);
   const { link, fresh, unsaved } = await sendLink(full(d.store, 2), d.trip, file, d.way);
   assert.ok(unsaved instanceof StorageFullError);
   assert.equal(fresh, true);
@@ -296,13 +295,13 @@ test('a full phone: refused at the first note, nothing goes out and the gist goe
   assert.ok((await linkOf(d.store, d.trip))?.at);
 });
 
-test('a trip removed while its gist is made leaves nothing behind, here or there', async (ctx) => {
+test('a trip removed while its gist is made: nothing of it goes, and nothing is noted', async (ctx) => {
   const d = await device(ctx);
   const file = await d.share();
   await removeTrip(d.store, d.trip);
   assert.equal((await failure(sendLink(d.store, d.trip, file, d.way))).words, 'That was already removed.');
   assert.deepEqual(await secretIds(d.store), [TOKEN]);
-  assert.equal(d.gh.gists.size, 0);
+  assert.deepEqual([...d.gh.gists.values()].map((g) => g.versions.map((v) => v.text)), [['annai']]);
 });
 
 test("the token is kept trimmed, what isn't one is refused, and it can be forgotten; GitHub's page is asked for that one right", async () => {
@@ -354,4 +353,60 @@ test("what goes: never the offline pack, by its files or through History; in a l
   assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
   const backup = await holds(PRESETS.backup);
   assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
+});
+
+test('a gist deleted by hand, and the signal lost at either step of its replacement: the next try still says it is a new link', async (ctx) => {
+  for (const at of ['POST', 'PATCH']) {
+    const d = await device(ctx);
+    const first = await d.send();
+    d.gh.gists.clear();
+    // The change to the old gist is a 404, its absence is asked, and the break comes at the new one.
+    if (at === 'PATCH') d.gh.refuse('PATCH', 404);
+    d.gh.drop(at);
+    assert.equal((await failure(d.send())).words, "annai couldn't reach GitHub. Is the device offline, or the server down?");
+    const noted = /** @type {any} */ (await linkOf(d.store, d.trip));
+    if (at === 'POST') assert.deepEqual(noted, first.link, 'the old record stays until the new gist is noted');
+    else assert.deepEqual([noted.id === first.link.id, noted.at, noted.lost], [false, null, true]);
+    // Twice over: the unfilled one gone too, it is still a link in place of one that was sent.
+    d.gh.gists.clear();
+    const { link, fresh, lost } = await d.send();
+    assert.deepEqual([fresh, lost], [true, true], at);
+    assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  }
+  // A first send that broke off was no link: the one that follows is simply ready.
+  const d = await device(ctx);
+  d.gh.drop('PATCH');
+  await failure(d.send());
+  d.gh.gists.clear();
+  assert.equal((await d.send()).lost, false);
+});
+
+test("a first send cut off, then a token of another account: a new gist is made, since the unfilled one is nobody's link", async (ctx) => {
+  const d = await device(ctx, { accounts: { [MIA]: { login: 'mia-example', gists: 'write' }, github_pat_ben: { login: 'ben-example', gists: 'write' } } });
+  d.gh.drop('PATCH');
+  await failure(d.send());
+  await saveToken(d.store, 'github_pat_ben');
+  const { link, fresh, lost } = await d.send();
+  assert.deepEqual([fresh, lost], [true, false]);
+  assert.match(link.url, /\/ben-example\//);
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+});
+
+test('"Replace mine" takes the link to the copy that replaces the trip, to update there; a second linked copy keeps its own', async (ctx) => {
+  const d = await device(ctx);
+  const { blob } = await exportArchive(d.store, { kind: 'trip', scopes: [d.trip], include: PRESETS.backup, app: 'test' });
+  const first = (await d.send()).link;
+  const replace = async () => (await importArchive(d.store, await peekArchive(blob), { trips: { [d.trip]: 'replace' } })).trips[0];
+  const now = await replace();
+  assert.deepEqual([await linkOf(d.store, now), await linkOf(d.store, d.trip)], [first, null]);
+  await d.ws.write(now, '/notes/plan.md', 'Ferry at ten now.', { author: 'user' });
+  const file = (await exportArchive(d.store, { kind: 'trip', scopes: [now], include: PRESETS.link, share: { places: true, link: true }, app: 'test' })).blob;
+  assert.equal((await sendLink(d.store, now, file, d.way)).link.id, first.id, 'the friends have the same link');
+  // Two copies of one trip here, each with a link: none is forgotten by a Replace of both.
+  const copy = (await importArchive(d.store, await peekArchive(blob))).trips[0];
+  const second = (await sendLink(d.store, copy, file, d.way)).link;
+  const third = await replace();
+  const kept = await Promise.all([third, now, copy].map((id) => linkOf(d.store, id)));
+  assert.deepEqual(kept.map((l) => l?.id).filter(Boolean).sort(), [first.id, second.id].sort());
+  assert.ok(kept[0], 'the new copy has one of them');
 });

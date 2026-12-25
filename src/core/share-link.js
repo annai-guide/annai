@@ -5,7 +5,7 @@ import { sendMs } from './llm/uploads.js';
 import { anySignal } from './signals.js';
 import { hex } from './bytes.js';
 import { size } from './intl.js';
-import { t, plural } from './l10n.js';
+import { t } from './l10n.js';
 
 /**
  * A link to a trip (spec §12.2): its Share, encrypted with a key of its own and kept as a secret gist on the traveller's GitHub account. The key is
@@ -13,9 +13,10 @@ import { t, plural } from './l10n.js';
  * the token, and each trip's link.
  * @typedef {import('./types.js').Store} Store
  * @typedef {{ history: boolean, memory: boolean, places: boolean, madeBy: boolean }} Choices  what was ticked for a link's Share
- * @typedef {{ id: string, url: string, key: string, at: number | null, choices?: Choices }} Link
+ * @typedef {{ id: string, url: string, key: string, at: number | null, choices?: Choices, lost?: boolean }} Link
  *   id: the gist's; url: where its file is read, always as last sent; key: the file's passphrase; at: when the trip was last sent, null before it ever was;
- *   choices: the boxes as last sent (before that, as first asked), so that Update the link doesn't put back what was left out
+ *   choices: the boxes as last sent (before that, as first asked), so that Update the link doesn't put back what was left out; lost: it takes the
+ *   place of a link whose gist was gone, and the trip has not reached it yet, so nobody has been told to send it again
  * @typedef {{ net: (url: string, init: RequestInit) => Promise<Response>, signal: AbortSignal, onSend?: (bytes: number) => void }} Way
  *   net: a traced fetch; signal: the traveller left; onSend: the trip itself goes up now, this much
  */
@@ -97,13 +98,9 @@ async function call(store, { net, signal }, method, path = '', body) {
 async function refusal(res) {
   const { status, headers } = res;
   if (status === 401) return refuse(/* en */ 'GitHub: 401', t`GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.`, { token: true });
-  if (status === 403 || status === 429) {
-    // What GitHub's documentation says to wait ("Rate limits for the REST API", "Exceeding the rate limit"): retry-after, the limit's reset, else a minute.
-    const spent = headers.get('x-ratelimit-remaining') === '0';
-    const wait = Number(headers.get('retry-after')) || (spent ? Number(headers.get('x-ratelimit-reset')) - Date.now() / 1000 : 0);
-    if (wait || spent || status === 429 || /rate limit/i.test(await res.text().catch(() => ''))) {
-      return refuse(/* en */ 'GitHub: rate limit', plural(Math.max(1, Math.ceil((wait || 60) / 60)), 'GitHub asked annai to slow down. Try again in # minute.', 'GitHub asked annai to slow down. Try again in # minutes.'));
-    }
+  // GitHub's rate limit is a 429, or a 403 with one of these ("Rate limits for the REST API", "Exceeding the rate limit"): never taken for a wrong token.
+  if (status === 429 || (status === 403 && (headers.has('retry-after') || headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(await res.text().catch(() => ''))))) {
+    return refuse(/* en */ 'GitHub: rate limit', t`${where} is getting too many requests. Try again in a few minutes.`);
   }
   // A token without the right: 403 to a fine-grained one, 404 to a classic one.
   if (status === 403 || status === 404) return refuse(/* en */ `GitHub: ${status}`, t`This token isn't allowed to keep gists. Make a new one, and paste it here.`, { token: true });
@@ -127,50 +124,48 @@ const bodyOf = (text, fields = '') => new Blob([`{${fields}"files":{"${FILE}":{"
 /**
  * Makes a trip's gist, with nothing in it yet, and notes it. A request of its own, with a short answer, before the trip goes up: a token that won't do is
  * known at once, and what may break off half way is a change to a gist annai knows, which can be sent again.
- * @param {Store} store @param {string} scope @param {string} key @param {Way} way @param {Choices} [choices] @returns {Promise<Link>}
+ * @param {Store} store @param {string} scope @param {string} key @param {Way} way @param {Pick<Link, 'choices' | 'lost'>} more @returns {Promise<Link>}
  */
-async function make(store, scope, key, way, choices) {
+async function make(store, scope, key, way, more) {
   const res = await call(store, way, 'POST', '', bodyOf('annai', `"description":${JSON.stringify(ABOUT)},"public":false,`));
   if (res.status !== 201) throw await refusal(res);
   const made = await answerJSON(res, where);
   // The address GitHub gives is of the version just made; without the version it is the newest's, so an update keeps the link.
   const at = /^(https:\/\/[^\s?#]+\/raw)\/[0-9a-f]{40,64}\/annai\.txt$/.exec(made?.files?.[FILE]?.raw_url)?.[1];
   if (!at || !/^\w+$/.test(made.id)) throw fault({ code: 'unreadable', where });
-  const link = { id: made.id, url: `${at}/${FILE}`, key, at: null, ...(choices && { choices }) };
-  try {
-    await keep(store, scope, link);
-  } catch (e) {
-    await call(store, way, 'DELETE', `/${link.id}`).catch(() => {}); // annai couldn't find it again
-    throw e;
-  }
+  const link = { id: made.id, url: `${at}/${FILE}`, key, at: null, ...more };
+  await keep(store, scope, link);
   return link;
 }
 
 /**
  * Puts a trip's Share at its link, which it gets now if it has none. Sent again (Update the link), the link and its key stay; each file is encrypted
- * anew. A gist deleted on GitHub gets a new one, and a new link.
- * @param {Store} store @param {string} scope @param {Blob} file the Share, not encrypted @param {Way} way @param {{ choices?: Choices }} [o] choices: what the file was built with
- * @returns {Promise<{ link: Link, fresh: boolean, unsaved?: unknown }>} fresh: a link nobody has yet; unsaved: why the phone refused to note it (it works all the same)
+ * anew. A gist deleted on GitHub gets a new one, and a new link; so does one the trip never reached that this token can't change.
+ * @param {Store} store @param {string} scope @param {Blob} file the Share, not encrypted @param {Way} way
+ * @param {{ choices?: Choices, anew?: boolean }} [o] choices: what the file was built with; anew: the noted gist can't take it, so a new one is made.
+ *   Its record stays until the new one is noted: a try that breaks off before then keeps what the next has to say
+ * @returns {Promise<{ link: Link, fresh: boolean, lost: boolean, unsaved?: unknown }>} fresh: a link nobody has yet; lost: it takes the place of one
+ *   that is gone; unsaved: why the phone refused to note it (it works all the same)
  */
-export async function sendLink(store, scope, file, way, { choices } = {}) {
+export async function sendLink(store, scope, file, way, { choices, anew = false } = {}) {
   const had = await linkOf(store, scope);
-  const key = had?.key ?? hex(crypto.getRandomValues(new Uint8Array(16)));
+  const old = anew ? null : had;
+  const key = old?.key ?? hex(crypto.getRandomValues(new Uint8Array(16)));
   const sealed = await encrypt(file, key);
   const text = await toText(sealed);
   if (text.size > TEXT_MAX) throw refuse(/* en */ 'too large for a gist', t`This is ${size(sealed.size)}, and a link holds up to ${size(TEXT_MAX / 4 * 3)}.`, { large: true });
-  const made = had ?? await make(store, scope, key, way, choices);
+  const made = old ?? await make(store, scope, key, way, { ...(choices && { choices }), ...((had?.at || had?.lost) && { lost: true }) });
   const body = bodyOf(text);
   way.onSend?.(body.size);
   const res = await call(store, way, 'PATCH', `/${made.id}`, body);
-  if (had && res.status === 404 && (await gone(store, had, way))) {
-    await forget(store, scope);
-    return sendLink(store, scope, file, way, { choices });
-  }
+  // One the trip never reached is nobody's link: another account's token needn't leave it standing.
+  if (old && res.status === 404 && (!old.at || await gone(store, old, way))) return sendLink(store, scope, file, way, { choices, anew: true });
   if (!res.ok) throw await refusal(res);
   res.body?.cancel().catch(() => {}); // up to 1 MB of the file again
-  const link = { ...made, at: Date.now(), ...(choices && { choices }) };
+  const { lost = false, ...rest } = made;
+  const link = { ...rest, at: Date.now(), ...(choices && { choices }) };
   const fresh = made.at === null;
-  return keep(store, scope, link).then(() => ({ link, fresh }), (unsaved) => ({ link, fresh, unsaved }));
+  return keep(store, scope, link).then(() => ({ link, fresh, lost }), (unsaved) => ({ link, fresh, lost, unsaved }));
 }
 
 /** Ends a trip's link: its gist is deleted, here or already on GitHub, and annai forgets it. @param {Store} store @param {Link} link @param {string} scope @param {Way} way */

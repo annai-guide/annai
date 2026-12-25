@@ -4,9 +4,10 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { startGists } from '../fakes/gists.js';
 import { browserFetch } from '../fakes/browser-fetch.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, linkSecret, ME } from '../../src/core/scopes.js';
 import { peekArchive } from '../../src/core/archive.js';
 import { linkOf, linkAddress, saveToken, hasToken } from '../../src/core/share-link.js';
+import { StorageFullError } from '../../src/core/errors.js';
 
 // The Export panel's link (spec §12.2): what the boxes, the buttons and the words do, on the least DOM they touch. test/e2e/share-link.spec.js draws it.
 
@@ -71,8 +72,8 @@ async function until(fn, what) {
   return assert.fail(`never: ${what}`);
 }
 
-/** The Export panel of a trip, with its link chosen. @param {import('node:test').TestContext} ctx @param {{ token?: boolean }} [o] */
-async function panel(ctx, { token = true } = {}) {
+/** The Export panel of a trip, with its link chosen. @param {import('node:test').TestContext} ctx @param {{ token?: boolean, awake?: { during: (job: Promise<unknown>) => Promise<unknown> } }} [o] */
+async function panel(ctx, { token = true, awake } = {}) {
   const gh = await startGists();
   ctx.after(() => gh.stop());
   env.fetch = (/** @type {string} */ url, /** @type {RequestInit} */ init) => asBrowser(gh.at(url), init);
@@ -85,7 +86,7 @@ async function panel(ctx, { token = true } = {}) {
   if (token) await saveToken(store, MIA);
   /** @type {string[]} */
   const toasts = [];
-  const app = { store, ws, version: 'test', notices: { toast: (/** @type {string} */ w) => toasts.push(w), card: () => () => {} } };
+  const app = { store, ws, version: 'test', awake, notices: { toast: (/** @type {string} */ w) => toasts.push(w), card: () => () => {} } };
   const open = () => /** @type {El} */ (/** @type {any} */ (exportPanel(app, { kind: 'trip', scopes: [trip], title: 'Harbour weekend' })));
   /** What a traveller sees and does on a panel. @param {El} el */
   const on = (el) => {
@@ -258,4 +259,57 @@ test('a link is built as a Share and keeps its four boxes: a panel opened later 
   const r = p.again();
   await until(() => r.button('Update the link') && r.box(HISTORY).checked, 'the boxes as sent');
   assert.deepEqual(boxes(r), [true, false, true, false]);
+});
+
+test('a gist deleted by hand and a send that breaks off: the panel opened again still says the new link is to be sent', async (ctx) => {
+  for (const at of ['POST', 'PATCH']) {
+    const p = await panel(ctx);
+    p.button('Get a link')?.click();
+    await until(() => p.button('Copy link'), 'the link');
+    p.gh.gists.clear();
+    // The change to the old gist is a 404 first: the break comes at the new one.
+    if (at === 'PATCH') p.gh.refuse('PATCH', 404);
+    p.gh.drop(at);
+    p.button('Update the link')?.click();
+    await until(() => /couldn't reach GitHub/.test(p.said()) && !p.button('Update the link')?.disabled && !p.button('Get a link')?.disabled, 'the words');
+    const q = p.again();
+    const get = await until(() => q.button('Get a link') ?? q.button('Update the link'), 'a button');
+    get.click();
+    await until(() => q.button('Copy link') && /new link|ready|Updated/.test(q.said()), 'the link');
+    assert.equal(q.said(), "The old link's file was gone from GitHub, so this is a new link: send it again.", at);
+  }
+});
+
+test('the screen is held on while the trip goes up, and let go when it has', async (ctx) => {
+  let held = 0;
+  const p = await panel(ctx, { awake: { during: async (job) => { held++; try { return await job; } finally { held--; } } } });
+  const came = p.gh.hang('PATCH');
+  p.button('Get a link')?.click();
+  await came;
+  assert.equal(held, 1);
+  page.dispatchEvent(new Event('hashchange'));
+  await until(() => held === 0 && p.button('Get a link')?.disabled === false, 'let go');
+});
+
+test("a phone too full to note it says so for a new link alone, which would be lost; an update's link was noted long ago", async (ctx) => {
+  const p = await panel(ctx);
+  const tx = p.store.tx;
+  let full = false;
+  // The store refuses what would note the trip's link once it is filled, as a full phone does.
+  p.store.tx = (stores, mode, fn) => tx.call(p.store, stores, mode, (t) => fn({ ...t, putSecret: (/** @type {string} */ id, /** @type {any} */ v) => {
+    if (full && id === linkSecret(p.trip) && v.at) throw new StorageFullError();
+    return t.putSecret(id, v);
+  } }));
+  const NOT_NOTED = /couldn't note it on this device, so send or copy it now/;
+  full = true;
+  p.button('Get a link')?.click();
+  await until(() => /ready/.test(p.said()), 'the link');
+  assert.match(p.said(), NOT_NOTED);
+  full = false;
+  p.button('Update the link')?.click();
+  await until(() => /ready|Updated/.test(p.said()) && !NOT_NOTED.test(p.said()) && !p.button('Update the link')?.disabled, 'noted');
+  full = true;
+  p.button('Update the link')?.click();
+  await until(() => /^Updated/.test(p.said()) && !p.button('Update the link')?.disabled, 'the update');
+  assert.doesNotMatch(p.said(), NOT_NOTED);
 });

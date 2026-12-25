@@ -931,14 +931,14 @@ stkvyf	ok	Me	我	src/core/scopes.js:122	Note: the conversation that is not a tri
 ktdb8o	ok	Settings	设置	src/core/scopes.js:124	
 13w3r95	ok	This device	这台设备	src/core/scopes.js:126	
 1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:127	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
-17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	这不是 GitHub 令牌。请重新完整复制。	src/core/share-link.js:63	
-436oi1	ok	That was already removed.	已经移除过了。	src/core/share-link.js:69	
-1t1175d	draft	This needs a GitHub token first.	需要先设置 GitHub 令牌。	src/core/share-link.js:82	
-1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHub 没有接受这个令牌，它可能已过期。请新建一个令牌，粘贴到这里。	src/core/share-link.js:99	
-83yqx2#other	draft	GitHub asked annai to slow down. Try again in # minutes.	GitHub 暂时限制了访问。请在 # 分钟后重试。	src/core/share-link.js:105	plural; # = Math.max(1, Math.ceil((wait || 60) / 60)); English: "GitHub asked annai to slow down. Try again in # minute." (one), "GitHub asked annai to slow down. Try again in # minutes." (other)
-ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	这个令牌没有保存 Gist 的权限。请新建一个令牌，粘贴到这里。	src/core/share-link.js:109	
-x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	链接属于另一个 GitHub 账户，或者这个令牌没有更改它的权限。请粘贴创建该链接的账户的令牌。	src/core/share-link.js:121	
-ytoefy	draft	This is {0}, and a link holds up to {1}.	大小为 {0}，链接最多只能发送 {1}。	src/core/share-link.js:160	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
+17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	这不是 GitHub 令牌。请重新完整复制。	src/core/share-link.js:64	
+436oi1	ok	That was already removed.	已经移除过了。	src/core/share-link.js:70	
+1t1175d	draft	This needs a GitHub token first.	需要先设置 GitHub 令牌。	src/core/share-link.js:83	
+1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHub 没有接受这个令牌，它可能已过期。请新建一个令牌，粘贴到这里。	src/core/share-link.js:100	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0} 收到的请求过多。请过几分钟再试。	src/core/share-link.js:103	{0} = where
+ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	这个令牌没有保存 Gist 的权限。请新建一个令牌，粘贴到这里。	src/core/share-link.js:106	
+x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	链接属于另一个 GitHub 账户，或者这个令牌没有更改它的权限。请粘贴创建该链接的账户的令牌。	src/core/share-link.js:118	
+ytoefy	draft	This is {0}, and a link holds up to {1}.	大小为 {0}，链接最多只能发送 {1}。	src/core/share-link.js:156	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
 ulzb3n	ok	Midnight sun	极昼	src/core/sun.js:78	
 1fjho8h	ok	Polar night	极夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -2913,11 +2913,11 @@ onos62	draft	Take it back	收回链接	src/ui/share-link.js:83
 1x5r4p0	draft	Get a link	获取链接	src/ui/share-link.js:93	
 t18p0h	draft	Update the link	更新链接	src/ui/share-link.js:93	
 1q2vnhw	draft	Sending {0} to GitHub… Stay on this screen until it's done.	正在向 GitHub 发送 {0}… 完成前请停留在这个屏幕。	src/ui/share-link.js:110	{0} = size(bytes)
-5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	已更新。大约 5 分钟内，链接就会打开这个版本。	src/ui/share-link.js:136	
-1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	旧链接的文件已不在 GitHub 上，所以这是一个新链接，请重新发送。	src/ui/share-link.js:137	
-1oyxjlb	draft	The link is ready.	链接已准备好。	src/ui/share-link.js:137	
-1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	无法在这台设备上保存这个链接，请现在就发送或复制。	src/ui/share-link.js:139	
-le7jzc	draft	The link is taken back.	已收回链接。	src/ui/share-link.js:149	
+5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	已更新。大约 5 分钟内，链接就会打开这个版本。	src/ui/share-link.js:138	
+1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	旧链接的文件已不在 GitHub 上，所以这是一个新链接，请重新发送。	src/ui/share-link.js:139	
+1oyxjlb	draft	The link is ready.	链接已准备好。	src/ui/share-link.js:139	
+1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	无法在这台设备上保存这个链接，请现在就发送或复制。	src/ui/share-link.js:142	
+le7jzc	draft	The link is taken back.	已收回链接。	src/ui/share-link.js:152	
 1skw031	ok	This screen couldn't open	无法打开此页面	src/ui/shell.js:441	
 1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:528	
 gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:528	
