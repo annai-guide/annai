@@ -39,7 +39,7 @@ const INLINE = new RegExp([
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');
 
-/** An http(s) address, or null: one with a name before its host (`https://inn.example@maps.example/`) is none, as the fetch tool has it. @param {string} href */
+/** An http(s) address, or null: one with a name before its host (`inn.example@maps.example`) is none, as the fetch tool has it. @param {string} href */
 export function safeHref(href) {
   try {
     const u = new URL(href);
