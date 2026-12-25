@@ -8,6 +8,7 @@ import { ensureBaseScopes, createTrip, linkSecret, ME } from '../../src/core/sco
 import { peekArchive } from '../../src/core/archive.js';
 import { linkOf, linkAddress, saveToken, hasToken } from '../../src/core/share-link.js';
 import { StorageFullError } from '../../src/core/errors.js';
+import { MAIL } from '../../src/core/mail.js';
 
 // The Export panel's link (spec §12.2): what the boxes, the buttons and the words do, on the least DOM they touch. test/e2e/share-link.spec.js draws it.
 
@@ -165,6 +166,20 @@ test('Get a link sends the trip without its photo, a ticket\'s screenshot with i
   assert.equal(copied, linkAddress(link));
   // It is nowhere on the screen in words: a copy of the screen (Remote trace) can't hold the key.
   assert.ok(!p.el.textContent.includes(link.key));
+});
+
+test("a mail with a photo in it doesn't go with a link, which the Ready line names", async (ctx) => {
+  const p = await panel(ctx);
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const mail = ['From: a@example.com', 'Subject: Room', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=x', '',
+    '--x', 'Content-Type: text/plain', '', 'Our room.', '--x', 'Content-Type: image/png; name=room.png', 'Content-Transfer-Encoding: base64', '', png, '--x--', ''].join('\r\n');
+  await p.ws.write(p.trip, '/files/stay.eml', new TextEncoder().encode(mail), { author: 'user', type: MAIL });
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  assert.equal(p.said(), 'The link is ready. Left out, because they hold photos: /files/stay.eml.');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  const { manifest } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions.at(-1).text]), link.key);
+  assert.ok(!manifest.files.some((f) => f.path === '/files/stay.eml'));
 });
 
 test('with no token the form comes first, and nothing is built or sent; a saved one goes on to the link by itself; it can be forgotten', async (ctx) => {

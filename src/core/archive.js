@@ -189,9 +189,9 @@ const EVENT_SCHEMA = {
  *   the first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
  *   where no offline pack goes, Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
- * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
- *   skipped: photos left out of a Share because their location couldn't be removed, and without places a mail with a picture or a video in it;
- *   seqs: scope id → the last history entry the archive holds (empty without history)
+ * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], withPhotos: string[], seqs: Map<string, number> }>}
+ *   skipped: photos left out of a Share because their location couldn't be removed; withPhotos: the mails left out of a Share with Photos or places
+ *   unticked, for the photos or videos in them; seqs: scope id → the last history entry the archive holds (empty without history)
  */
 export async function exportArchive(store, opts) {
   // Nothing is saved or sent until the archive is whole, so starting again leaves nothing behind. A download's end, Delete for good or a
@@ -205,6 +205,8 @@ export async function exportArchive(store, opts) {
 async function buildArchive(store, opts) {
   const now = opts.now ?? Date.now();
   const noPlaces = Boolean(opts.share && !opts.share.places);
+  // A mail goes as it was sent or not at all, with the photos and videos in it: annai writes no mail anew, and they say where they were taken.
+  const noPhotoMails = Boolean(opts.share && (!opts.share.places || !opts.include.photos));
   // History is every version of the memory too, and the talk it came from: it never goes without Memory (§12.2).
   const history = opts.include.history && !noPlaces;
   const include = { ...opts.include, history, memory: opts.include.memory || history };
@@ -234,6 +236,7 @@ async function buildArchive(store, opts) {
   /** @type {Set<string>} */ const current = new Set();
   /** @type {Set<string>} */ const historic = new Set();
   /** @type {string[]} */ const skipped = [];
+  /** @type {string[]} */ const withPhotos = [];
   /** @type {Map<string, number>} */ const seqs = new Map();
 
   for (const { scope, files, last } of scopes) {
@@ -278,9 +281,8 @@ async function buildArchive(store, opts) {
           continue;
         }
         out = { ...shared, hash: shared.bytes === out.bytes ? hash : await sha256Hex(shared.bytes) };
-      } else if (noPlaces && f.type === MAIL && holdsPicture(bytes)) {
-        // It goes as it was sent or not at all: annai writes no mail anew, and what is attached to one says where it was taken.
-        skipped.push(f.path);
+      } else if (noPhotoMails && f.type === MAIL && holdsPicture(bytes)) {
+        withPhotos.push(f.path);
         continue;
       } else if (opts.share && !opts.share.places && (sniffMediaType(bytes) !== null || /^(image|video)\//.test(f.type))) {
         // Other images (GIF, TIFF and raw photos, SVG…) and videos can hold a location too: cleaned without re-encoding, or left out.
@@ -319,6 +321,8 @@ async function buildArchive(store, opts) {
     // A Share leaves out older versions of images and videos, and voice recordings kept; Photos unticked, older photos too.
     if (opts.share && (sniffMediaType(new Uint8Array(rec.data)) !== null || /^(audio|image|video)\//.test(rec.type))) continue;
     if (!include.photos && (sniffImageType(new Uint8Array(rec.data)) !== null || rec.type.startsWith('image/'))) continue;
+    // A mail left out above, or an older one of its kind, would come back here.
+    if (noPhotoMails && rec.type === MAIL && holdsPicture(new Uint8Array(rec.data))) continue;
     const name = `blobs/${hash}`;
     await zip.add(name, new Uint8Array(rec.data), { compress: !isCompressedType(rec.type), mtime: now });
     manifest.blobs.push({ name, hash, type: rec.type, size: rec.size });
@@ -349,7 +353,7 @@ async function buildArchive(store, opts) {
   let blob = zip.finish();
   if (opts.passphrase) blob = await encrypt(blob, opts.passphrase, opts.iterations);
   const title = opts.kind === 'trip' ? scopes[0].scope.title : '';
-  return { blob, manifest, skipped, seqs, filename: archiveName({ kind: opts.kind, title, encrypted: Boolean(opts.passphrase), now }) };
+  return { blob, manifest, skipped, withPhotos, seqs, filename: archiveName({ kind: opts.kind, title, encrypted: Boolean(opts.passphrase), now }) };
 }
 
 /** trip.json as a Share carries it: with no one in its travel party. @param {Uint8Array} bytes @returns {Uint8Array} the same bytes when there is none */

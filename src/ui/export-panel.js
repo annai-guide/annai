@@ -125,9 +125,10 @@ export function exportPanel(ctx, what) {
     const include = { history: history.input.checked, memory: memory.input.checked, photos: photos.input.checked };
     const result = await exportArchive(ctx.store, { kind: what.kind, scopes: what.scopes, include, secrets: keys?.input.checked ?? false, passphrase, app: ctx.version, share });
     const left = result.skipped.length ? t`Left out, because this browser can't remove where they were taken: ${list(result.skipped, 'plain')}.` : '';
+    const held = result.withPhotos.length ? t`Left out, because they hold photos: ${list(result.withPhotos, 'plain')}.` : '';
     // The name the file carries, or that it carries none, before it goes.
     const who = share && madeBy.input.checked ? (name ? t`It says it's from ${name}.` : t`It doesn't say who made it: Settings → Shiori has no name for you.`) : '';
-    return { ...result, full: isFullBackup(include, Boolean(share)), notes: sentences(left, who) };
+    return { ...result, full: isFullBackup(include, Boolean(share)), notes: sentences(left, held, who) };
   };
   const build = h('button', {
     class: 'btn pri', type: 'button',
