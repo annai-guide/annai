@@ -106,7 +106,7 @@ export function failWords(s) {
     case 'late': return t`${s.where} didn't answer in time.`;
     case 'early': return t`${s.where} stopped early: ${s.remark}.`;
     case 'osm': {
-      const why = s.inner ? failWords(s.inner) : s.message ?? t`every server was left for the rest of the run`;
+      const why = s.inner ? failWords(s.inner) : s.message ?? t`annai stopped asking all of its servers for the rest of this download`;
       return t`OpenStreetMap didn't answer (${why.replace(/[.。]$/u, '')}).`;
     }
     case 'said': return t`${s.where} said: ${s.info}.`;
@@ -638,7 +638,7 @@ async function osm(p, ask, busy, servers, hosts) {
   }
   // No server was asked when every one was left: nothing to quote.
   const message = last === null ? null : thrownWords(last).replace(/\.$/, '');
-  throw fault(/* en */ `OpenStreetMap didn't answer (${message ?? 'every server was left for the rest of the run'}).`, { code: 'osm', inner: /** @type {any} */ (last)?.said ?? null, message });
+  throw fault(/* en */ `OpenStreetMap didn't answer (${message ?? 'annai stopped asking all of its servers for the rest of this download'}).`, { code: 'osm', inner: /** @type {any} */ (last)?.said ?? null, message });
 }
 
 /** An edition's nearest summaries to a part's point, with ids: as many as one request gives (SUMMARIES_PER_ASK). @param {import('./plan.js').WikiPart} p @param {string} edition @param {Ask} ask @param {Record<string, string>} headers */
