@@ -38,7 +38,7 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /* en */ const NOT_ANSWERED = "[heard, not meant for you] was judged to be people talking among themselves, and [heard, you didn't answer] is what a live session heard and said nothing to: know them, but don't answer them.";
 /* en */ const TRIGGERS = "- A reminder or trigger: say simple things at once, naming only what the wake and the plan say. At an arrival, say that they arrived, and what is next and when, and nothing about the place itself (its food, seats, view, history) beyond what the wake and the plan say: the rest of it, and anything that needs judgement, waits for Kokoro's note.";
 
-/** Live, her voice is the model's own sound: a code read as it stands (3118800647, SL-20931) came out as another in 17 of 93 answers, half of them with the right one in her words on the screen; with this line in 3 of 93 (real Gemini 3.8 Live, 2026-12-24). No code in the line: a model says the words it is shown. */
+/** Live, her voice is the model's own sound: a code read as it stands (3118800647, SL-20931) came out as another in 16 of 92 answers, 7 of them with the right one in her words on the screen; with this line in 3 of 93 (real Gemini 3.8 Live, 2026-12-24). No code in the line: a model says the words it is shown. */
 /* en */ const CODES = '- Say a confirmation code one character at a time, each letter and each digit by itself, never as numbers or words.';
 
 /** The personality was written for all of Shiori: this keeps a story-telling or a warm one from undoing what comes before it. */

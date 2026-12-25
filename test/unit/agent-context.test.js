@@ -952,7 +952,7 @@ test("Koe's instructions, chat and live, say a booking's status is annai's own a
   }
 });
 
-test('a live Koe is told to say a confirmation code one character at a time, with no code in the line for it to say; a chat Koe, whose words are read on the screen, is not (real Gemini 3.8 Live said another code in 17 of 93 answers, with the line in 3 of 93)', async () => {
+test('a live Koe is told to say a confirmation code one character at a time, with no code in the line for it to say; a chat Koe, whose words are read on the screen, is not', async () => {
   const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
   const said = KOE_LIVE.split('\n').filter((l) => /confirmation code/.test(l));
   assert.deepEqual(said, ['- Say a confirmation code one character at a time, each letter and each digit by itself, never as numbers or words.']);

@@ -2634,7 +2634,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With Koe · Live, a confirmation code can now and then be read aloud wrong
 - **Kind:** deferred.
-- **What the traveller sees:** they ask for a booking's code in the live voice, and now and then one letter comes out as another: "W O 0 I 1 7" with a Y for its W, twice in one talk, and "R E S" without a clear E (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24; 17 of 93 before she was told to say a code one character at a time). Her words on the screen have it right, and so has the booking; asked again, she can say the same wrong one.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and now and then one letter comes out as another: "W O 0 I 1 7" with a Y for its W, twice in one talk, and "R E S" without a clear E (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24; 16 of 92 before she was told to say a code one character at a time). Her words on the screen have it right (93 of 93), and so has the booking; asked again, she can say the same wrong one. In Koe · Chat, Gemini's voice left the 0 out of the first of these codes (1 of 8 codes, each read once).
 - **Why:** the voice is the model's own sound, and annai gets the words beside it, not what was heard, so it can't tell.
 - **Revisit when:** the next version: the code on a card beside her words, measured.
 
