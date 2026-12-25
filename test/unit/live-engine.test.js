@@ -5,6 +5,7 @@ import { dueWords } from '../../src/core/time.js';
 import { liveKit, at, iso, off, LA, MONTEREY, BIXBY, NEPENTHE, CAMBRIA, HEARST } from './live-kit.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { readWatches } from '../../src/core/live/watches.js';
+import { watchTools } from '../../src/core/live/watch-tools.js';
 import { createTrip, removeTrip, ME, SYS_DEVICE } from '../../src/core/scopes.js';
 import { ManualClock, realClock } from '../../src/core/live/clock.js';
 import { Live } from '../../src/core/live/live.js';
@@ -299,6 +300,9 @@ test("watch_set's checks, in plain words; the list shows hers and the plan's; th
   assert.equal(await k.live.cancelWatch(k.trip, w.id), `Cancelled ${w.id}.`);
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches, []);
   assert.equal(await k.live.listWatches(ME), 'No watches.');
+  // A model may write a boolean as a string: only true asks to repeat.
+  await watchTools(k.live)[0].run({ when: { type: 'leave', lat: 36.3, lng: -121.8 }, fallback: 'Left.', repeat: 'false' }, { scope: k.trip });
+  assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((w) => w.repeat), [false]);
 });
 
 test('off screen nothing runs: GPS stops and the clock waits; back on screen both start again (spec §11.1)', async () => {

@@ -497,7 +497,7 @@ export class Live {
     if (type.type === 'time' && Date.parse(when.at) <= now) throw new Error(/* en */ `${when.at} has already passed. Give a time ahead.`);
     /** @type {Watch} */
     const w = {
-      id: newWatchId(), owner, when: { ...when }, repeat: repeats(type.type, i.repeat), ...(i.urgent === true ? { urgent: true } : {}),
+      id: newWatchId(), owner, when: { ...when }, repeat: repeats(type.type, i.repeat === true), ...(i.urgent === true ? { urgent: true } : {}),
       fallback: fallback.slice(0, 500), ...(i.expires ? { expires: i.expires } : {}), created: new Date(now).toISOString(),
       ...(type.type === 'moved' ? { setAt: { ...(here ? { lat: round6(here.lat), lng: round6(here.lng) } : {}), km: round3(this.odometer) } } : {}),
     };
