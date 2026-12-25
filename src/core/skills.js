@@ -169,13 +169,14 @@ export function parseSkill(text) {
 
 /**
  * The files a SKILL.md's links and images point to inside its own folder: no other site, no
- * absolute path, nothing above the folder. Fragments and queries are cut; each file once.
+ * absolute path, nothing above the folder. Fragments and queries are cut; each file once. A link's words hold no "[" and its target no "(", so
+ * each part of the text is read for one link only: the time grows with its length alone, whatever it holds.
  * @param {string} body @returns {string[]}
  */
 export function skillLinks(body) {
-  /** @type {string[]} */
-  const out = [];
-  for (const m of String(body ?? '').matchAll(/!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g)) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const m of String(body ?? '').matchAll(/!?\[[^[\]]*\]\(\s*<?([^()\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g)) {
     let target = m[1];
     if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#') || target.startsWith('/')) continue;
     target = target.replace(/[#?].*$/, '');
@@ -185,15 +186,15 @@ export function skillLinks(body) {
       continue;
     }
     target = target.replace(/^(\.\/)+/, '');
-    if (!target || out.includes(target)) continue;
+    if (!target) continue;
     try {
       if (normPath(`/${target}`) !== `/${target}`) continue;
     } catch {
       continue;
     }
-    out.push(target);
+    out.add(target);
   }
-  return out;
+  return [...out];
 }
 
 /** A skill's metadata.version as x.y.z when it is one to three groups of digits, else 0.0.0. @param {Record<string, string> | undefined} metadata */

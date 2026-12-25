@@ -137,7 +137,7 @@ Pools are safest from an hour before low tide until low tide. Read [the safety n
 - **From an address:** the Add screen's Address of a plugin or skill. The address holds one of:
   - a zip file, whatever its name;
   - an `annai-plugin.json`: annai fetches the files it names (`entry`, each skill's `SKILL.md`, `personalities`, and `files`), relative to it;
-  - a `SKILL.md`: annai fetches the files its links point to inside the skill's folder.
+  - a `SKILL.md`: annai fetches the files its links point to inside the skill's folder (a file whose name holds a `(` isn't: link it as `%28`, or use a zip).
 
   The site must let web apps read it (GitHub's raw files do; a `github.com/…/blob/…` page is read from there). At most 200 files and 64 MB. A key in the address (a path segment or a query value that looks like one) is kept in a secret of annai's own, apart from your plugin's `annai.secrets`, which annai uses to look for updates; the address is shown and kept everywhere else with `«key»` in its place. An address with a name and password before an `@` is refused.
 - **From annai's catalog:** the Add screen lists annai's own plugins and what is installed, yours among them, searched by name, `keywords` and description (see "The package"). A model provider is added there, which makes the provider too: Settings → Models → Add a provider opens it on model providers. Only annai's catalog and installed plugins are listed; a plugin of yours is found there once installed from its address.

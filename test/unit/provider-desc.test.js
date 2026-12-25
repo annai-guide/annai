@@ -33,6 +33,15 @@ test("a description's headers carry no credential, by their names, in any case; 
   assert.deepEqual(checkProviderDesc({ ...OPENAI_LIKE, headers: { 'HTTP-Referer': 'https://annai.guide', 'X-Title': 'annai', 'anthropic-version': '2023-06-01' } }), []);
 });
 
+test('a description with thousands of abilities and role lists is checked in a moment, each mistake still named', () => {
+  const n = 8000;
+  const desc = { baseUrl: 'https://a.example', key: 'none', abilities: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, { kind: 'chat', type: 'x', ...(i ? {} : { models: [{ providerId: 'm' }] }) }])),
+    roles: Object.fromEntries(Array.from({ length: n }, (_, i) => [`w${i}`, { main: [i ? 'm' : 'none'] }])) };
+  const t = performance.now();
+  assert.deepEqual(checkProviderDesc(desc), ["$.roles.w0.main: none isn't a chat model of this provider"]);
+  assert.ok(performance.now() - t < 1000, `${Math.round(performance.now() - t)} ms (tens of ms when written; 1.6 s with the ids worked out for each list)`);
+});
+
 test('descOrigins lists every origin a key may go to: scheme, host and port', () => {
   assert.deepEqual(descOrigins(LOCAL_SPEECH), ['http://localhost:8000', 'http://localhost:8880']);
   assert.deepEqual(descOrigins(OPENAI_LIKE), ['https://api.openai.test']);

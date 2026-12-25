@@ -1,4 +1,4 @@
-import { MANIFEST_FILE, checkManifest, inspectPackage, skillManifest, addedParts, originsOf, wordsOf, translationFor } from './packages.js';
+import { MANIFEST_FILE, checkManifest, inspectPackage, skillManifest, skillFolder, addedParts, originsOf, wordsOf, translationFor } from './packages.js';
 import { parseSkill, SKILL_FILE } from './skills.js';
 import { forget, forgetWith } from './forget.js';
 import { checkSlot, checkCardType, checkComponent, checkScreen, checkTheme, COMPONENTS } from './ui-slots.js';
@@ -101,8 +101,6 @@ function sourceOf(s) {
   if (s?.source === 'official' || s?.source === 'url' || s?.source === 'file') return { source: s.source, file: s.file, url: s.url };
   return { source: 'file', file: typeof s?.source === 'string' && s.source ? s.source : undefined, url: undefined };
 }
-/** A skill folder as a manifest names it: '' for the package's top. @param {string} f */
-const skillFolder = (f) => (f === '.' ? '' : f.replace(/\/+$/, ''));
 
 /**
  * Installs, starts and stops plugins (spec §5). Installed plugin files live

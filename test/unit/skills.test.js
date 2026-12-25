@@ -75,6 +75,18 @@ test('the files a SKILL.md links to, inside its folder, each once', () => {
   const body = 'See [a](references/a.md), [again](references/a.md#part), ![img](./assets/c%20d.png "t"), [q](references/q.md?x=1), '
     + '[web](https://example.com/x), [top](#top), [abs](/etc/passwd), [up](../secret.md), [mail](mailto:x@y.z).';
   assert.deepEqual(skillLinks(body), ['references/a.md', 'assets/c d.png', 'references/q.md']);
+  // A picture in a link, words with a bracket of their own, and a name with a "(", which ends no address: no file is asked for by half a name.
+  assert.deepEqual(skillLinks('[![map](map.png)](map.md) [see [1] too](a.md) [b [c](c.md) [d](d(1).md) [e]( <e.md> )'), ['map.png', 'c.md', 'e.md']);
+});
+
+test("a SKILL.md's links are read in a time that grows with its length alone, whatever it holds", () => {
+  const n = 160_000;
+  const texts = { '[': '['.repeat(n), '[a](': '[a]('.repeat(n), '[a](b': '[a](b '.repeat(n), 'an open quote': '[a](b "'.repeat(n), spaces: `[a](${' '.repeat(n)}`, 'different links': Array.from({ length: n / 4 }, (_, i) => `[a](${i})`).join('') };
+  for (const [what, body] of Object.entries(texts)) {
+    const t = performance.now();
+    assert.equal(skillLinks(body).length, what === 'different links' ? n / 4 : 0, what);
+    assert.ok(performance.now() - t < 1000, `${what}: ${Math.round(performance.now() - t)} ms (at most 43 ms when written; seconds to minutes where each start read the rest again)`);
+  }
 });
 
 test("a skill's version: digits made semantic, anything else 0.0.0", () => {

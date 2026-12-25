@@ -288,6 +288,9 @@ function plainPath(rel) {
   }
 }
 
+/** A skill folder as a manifest names it: '' for the package's top. A run of slashes is looked at once. @param {string} f */
+export const skillFolder = (f) => (f === '.' ? '' : f.replace(/(?<!\/)\/+$/, ''));
+
 /** A relative path that stays inside the plugin's folder (see plainPath). @param {string} rel */
 export function insidePlugin(rel) {
   return plainPath(rel);
@@ -419,7 +422,7 @@ async function pluginPackage(files, checkNames) {
   /** @type {SkillInfo[]} */
   const skills = [];
   for (const f of manifest.skills ?? []) {
-    const folder = f === '.' ? '' : f.replace(/\/+$/, '');
+    const folder = skillFolder(f);
     if (folder && !insidePlugin(folder)) throw new PluginError(id, /* en */ `Its skill folder ${f} isn't a folder inside the package`);
     const path = folder ? `${folder}/${SKILL_FILE}` : SKILL_FILE;
     const bytes = files.get(path);
@@ -548,13 +551,13 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
   };
   /** The files a SKILL.md links to, in its folder; one the site answers it hasn't is left out (failed). @param {string} folder '' or "skills/x/" @param {Uint8Array} skill */
   const linked = async (folder, skill) => {
-    let links = skillLinks(text(skill));
+    let words = text(skill);
     try {
-      links = skillLinks(frontMatter(text(skill)).body);
+      words = frontMatter(words).body;
     } catch {
       // not front matter annai reads: inspecting it says so later
     }
-    for (const link of links.slice(0, SKILL_MAX_LINKS)) {
+    for (const link of skillLinks(words).slice(0, SKILL_MAX_LINKS)) {
       const name = `${folder}${link}`;
       const at = files.has(name) ? null : fileUrl(name);
       if (!at) continue;
@@ -575,14 +578,12 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
     const add = (/** @type {unknown} */ f) => { if (typeof f === 'string' && f) names.add(f); };
     for (const f of Array.isArray(manifest.files) ? manifest.files : []) add(f);
     add(manifest.entry);
-    /** @type {string[]} */
-    const skillFiles = [];
+    /** Each once, however often it is listed. @type {Set<string>} */
+    const skillFiles = new Set();
     for (const f of Array.isArray(manifest.skills) ? manifest.skills : []) {
-      if (typeof f !== 'string') continue;
-      const folder = f === '.' ? '' : `${f.replace(/\/+$/, '')}/`;
-      skillFiles.push(`${folder}${SKILL_FILE}`);
-      add(`${folder}${SKILL_FILE}`);
+      if (typeof f === 'string') skillFiles.add([skillFolder(f), SKILL_FILE].filter(Boolean).join('/'));
     }
+    for (const f of skillFiles) add(f);
     for (const f of Array.isArray(manifest.personalities) ? manifest.personalities : []) add(f);
     // Its translations, each left out when the site answers it hasn't one (fail working).
     const l10n = new Set((Array.isArray(manifest.l10n) ? manifest.l10n : []).filter((x) => typeof x === 'string' && fileName(`l10n/${x}.json`)).map((x) => `l10n/${x}.json`));
