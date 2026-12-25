@@ -1621,7 +1621,7 @@ test("a Wikipedia list's title is kept only where English or the list's own edit
     assert.deepEqual(m.guides, [], editions.join());
     assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikivoyage/')), [], editions.join());
     assert.deepEqual([textsAsked(net.asked, 'zh'), textsAsked(net.asked, 'en')], [[], []], 'no text of Baishan is asked for');
-    const panel = packWords({ stops: 1, manifest: m, why: null, byItself: false, estimate: 0, running: null }, 'wifi').lines.join('\n');
+    const panel = packWords({ stops: 1, manifest: m, why: null, news: false, byItself: false, estimate: 0, running: null }, 'wifi').lines.join('\n');
     assert.doesNotMatch(panel, /Guides:|Baishan|白山/);
     assert.match(panel, /0 Wikivoyage guides/);
     // The same title in Chinese's list too is Chinese's own: Chinese settles it, and the guide is English's Baishan with its Chinese page.

@@ -2,7 +2,7 @@ import { VERSION } from '../../app/version.js';
 import { sunTimes } from '../../core/sun.js';
 import { deviceZone, timeIn } from '../../core/time.js';
 import { answerJSON } from '../../core/answer.js';
-import { overpassChains, KINDS, KIND_NAMES, overpassFilters, osmRow } from '../../core/pack/osm.js';
+import { overpassChains, KIND_NAMES, overpassFilters, osmRow } from '../../core/pack/osm.js';
 import { readAppSettings } from '../../core/settings.js';
 import { loadPack, short } from '../../core/pack/read.js';
 import { anySignal } from '../../core/signals.js';
@@ -13,8 +13,6 @@ import { WIKI_EVERY_KM } from '../../core/pack/plan.js';
 import { RESULT_MAX } from '../../core/agent/tools.js';
 import { t as words } from '../../core/l10n.js';
 import { thrownWords } from '../../core/errors.js';
-
-export { KINDS };
 
 export const manifest = {
   id: 'places',
@@ -279,17 +277,22 @@ export function activate(annai) {
         const editions = editionsAt(theirs, [i.lat, i.lng]);
         // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
-        /** The pack's places and articles here, each list cut to its own count. @param {import('../../core/pack/read.js').Pack} p @returns {[Listed, Articles]} */
-        const fromPack = (p) => [nearestOf(p.places(i, radius, kinds), ROWS), nearestArticles(p.pages(i, radius, theirs))];
+        // Its places and articles here, each list cut to its own count. Places a cut part gave aren't the nearest: they are left out of the reach line, as online.
+        const packPlaces = pack ? nearestOf(pack.places(i, radius, kinds), ROWS) : NONE_LISTED;
+        if (pack?.cut(i, radius)) packPlaces.cut = false;
+        const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
         /**
          * Whether the pack answers for what is asked of it: one of its OpenStreetMap areas holds the point, or it has a row within the radius all the
-         * same (a stop's part may not have come). @param {import('../../core/pack/read.js').Pack} p @param {boolean} [places] @param {boolean} [articles]
+         * same (a stop's part may not have come). @param {import('../../core/pack/read.js').Pack} p @param {Listed} places @param {Articles} articles its own, of what is asked of it
          */
-        const gives = (p, places = true, articles = true) => { const [a, b] = fromPack(p); return p.touches(i) || (places && a.rows.length > 0) || (articles && b.theirs.rows.length + b.own.rows.length > 0); };
-        /** Said outside its areas when it gives no place, so that articles alone aren't taken for all there is. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places */
-        const bare = (p, places) => (places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
+        const gives = (p, places, { theirs, own }) => p.touches(i) || places.rows.length + theirs.rows.length + own.rows.length > 0;
+        /**
+         * Said of the places it gives: outside its areas, that it has none, so that articles alone aren't taken for all there is; and that a part Overpass
+         * cut off, in its own order, may lack a nearer one. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places
+         */
+        const bare = (p, places) => `${places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.'}${p.cut(i, radius) ? "\nThe offline pack's OpenStreetMap places here were cut off, not by distance, so a nearer place may be missing." : ''}`;
         /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
          * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach. The place's own editions' part goes
@@ -310,15 +313,11 @@ export function activate(annai) {
             else return out;
           }
         };
-        if (pack?.covers(i, radius)) {
-          const [places, articles] = fromPack(pack);
-          return whole(places, articles, (a) => `\nFrom the offline pack${pack.downloaded}.${holds(pack)}${reach(places, a, radius)}`);
-        }
+        if (pack?.covers(i, radius)) return whole(packPlaces, packArticles, (a) => `\nFrom the offline pack${pack.downloaded}.${holds(pack)}${reach(packPlaces, a, radius)}`);
         // Koe's quick reads (the Koe and Kokoro design): the pack only, never the network.
         if (call.offline) {
-          if (!pack || !gives(pack)) return 'Not in the offline pack: ask Kokoro.';
-          const [places, articles] = fromPack(pack);
-          return whole(places, articles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${bare(pack, places)}${holds(pack)}${reach(places, a, radius)}`);
+          if (!pack || !gives(pack, packPlaces, packArticles)) return 'Not in the offline pack: ask Kokoro.';
+          return whole(packPlaces, packArticles, (a) => `\nFrom the offline pack${pack.downloaded}, which holds only part of this circle. Kokoro can look further.${bare(pack, packPlaces)}${holds(pack)}${reach(packPlaces, a, radius)}`);
         }
         const circle = (/** @type {number} */ r) => `(${overpassFilters(kinds).map((f) => `nwr(around:${r},${round(i.lat)},${round(i.lng)})${f};`).join('')});`;
         // Overpass can't sort by distance, and the OSM_LIMIT cap (400) cuts its output in id order. So circles each half the
@@ -355,8 +354,7 @@ export function activate(annai) {
           const rows = [];
           for (const e of Array.isArray(data?.elements) ? data.elements : []) {
             const r = osmRow(e);
-            // The note: its website (or Wikipedia page), and its opening hours where OpenStreetMap has them.
-            if (r) rows.push([r[1], r[2], Math.round(meters(i.lat, i.lng, r[3], r[4])), r[3], r[4], 'osm', [r[5], typeof e.tags?.opening_hours === 'string' ? `hours ${e.tags.opening_hours}` : ''].filter(Boolean).join(' · ')]);
+            if (r) rows.push([r[1], r[2], Math.round(meters(i.lat, i.lng, r[3], r[4])), r[3], r[4], 'osm', r[5]]);
           }
           // Cut: counted in what Overpass sent, not in the rows kept.
           return { rows, cut: Array.isArray(data?.elements) && data.elements.length >= OSM_LIMIT };
@@ -476,11 +474,10 @@ export function activate(annai) {
         // What didn't answer comes from the pack, where the pack reaches (spec §17 rule 2).
         const missing = [osm === null ? 'OpenStreetMap' : '', wiki === null ? 'Wikipedia' : ''].filter(Boolean);
         const why = busy ? `OpenStreetMap is busy${wiki === null ? " and Wikipedia didn't answer" : ''}` : `${missing.join(' and ')} didn't answer`;
-        if (missing.length && pack && gives(pack, osm === null, wiki === null)) {
+        if (missing.length && pack && gives(pack, osm ? NONE_LISTED : packPlaces, wiki ? NO_ARTICLES : packArticles)) {
           const what = missing.length === 2 ? 'these come' : osm === null ? 'its places come' : 'its articles come';
-          const [placesHere, articlesHere] = fromPack(pack);
-          const places = osm ?? placesHere;
-          const pages = wiki ?? articlesHere;
+          const places = osm ?? packPlaces;
+          const pages = wiki ?? packArticles;
           // Whenever an article of the answer came from the pack: all of them (Wikipedia didn't answer), or an edition's that didn't.
           const held = wiki === null || articles?.packed ? holds(pack) : '';
           return whole(places, pages, (a) => `\n${why}, so ${what} from the offline pack${pack.downloaded}.${osm ? '' : bare(pack, places)}${quiet}${held}${reach(places, a, radius)}${cut}`);

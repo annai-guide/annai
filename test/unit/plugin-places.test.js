@@ -2281,3 +2281,47 @@ test("a pack that holds only the place's own articles here, and no OpenStreetMap
   assert.deepEqual(rowsOf(koe).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
   assert.deepEqual(rowsOf(await run('nearby', KIYOMIZU, () => { throw new TypeError('Failed to fetch'); })).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
 });
+
+test("a part Overpass cut at its 3000 places is never called the nearest: Koe's quick read and nearby with no signal say it was cut, not by distance; where a whole part holds the circle, or no cut one reaches it, nothing is said (12.4)", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  const BIXBY = { lat: 36.3715, lng: -121.9017 };
+  const QUIET = { lat: 47.6, lng: -122.3 }; // a flight away: no part of the way between them
+  for (const [name, at, hour] of /** @type {[string, { lat: number, lng: number }, number][]} */ ([['Bixby', BIXBY, 1], ['Quiet', QUIET, 2]])) await ws.write(id, `/plan/${name.toLowerCase()}.json`, yufuinStop(name, at, hour), { author: 'user' });
+  /** Cafes about 11 m apart, from a point outwards. @param {number} n @param {{ lat: number, lng: number }} at */
+  const cafes = (n, at) => Array.from({ length: n }, (_, i) => ({ type: 'node', id: Math.round(at.lat * 1e4) * 1e4 + i, lat: at.lat + (i % 50) / 1e4, lon: at.lng + Math.floor(i / 50) / 1e4, tags: { name: `Cafe ${i}`, amenity: 'cafe' } }));
+  // As Overpass answers: Bixby's circle holds more than it sends, the quiet stop's 60.
+  await downloadPack({ ws, scope: id, ...services({ overpass: (_url, init) => ({ elements: decodeURIComponent(String(init?.body)).includes('36.3715') ? cafes(3000, BIXBY) : cafes(60, QUIET) }) }), version: '1', editions: ['en'], gapMs: 0 });
+  const CUT = "The offline pack's OpenStreetMap places here were cut off, not by distance, so a nearer place may be missing.";
+  const koe = await run('nearby', { ...BIXBY, kinds: ['food'] }, nothing, { offline: true });
+  const kokoro = await run('nearby', { ...BIXBY, kinds: ['food'] }, noNetwork);
+  for (const out of [koe, kokoro]) {
+    assert.equal(rowsOf(out).filter((r) => r[5] === 'osm').length, 40);
+    assert.ok(endings(out).includes(CUT), out);
+    assert.doesNotMatch(out, /the nearest 40 places/);
+  }
+  // Near the edge of what was asked around Bixby, with no cafe that came: some of those that didn't may be here.
+  assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.852, radius: 1000, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
+  // The quiet stop's part is whole, and holds the circle.
+  const whole = endings(await run('nearby', { ...QUIET, kinds: ['food'] }, nothing, { offline: true }));
+  assert.ok(!whole.includes(CUT) && whole.some((l) => l.startsWith('These are the nearest 40 places (out to ')), whole.join('\n'));
+  // Past its edge, with no cut part near.
+  assert.ok(!endings(await run('nearby', { ...QUIET, radius: 6000, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
+  // Online, with places of OpenStreetMap's own and the pack giving Wikipedia's articles alone, the pack's cut is not theirs.
+  const online = await run('nearby', { ...BIXBY, kinds: ['food'] }, (url) => (url.includes('overpass') ? { elements: cafes(3, BIXBY) } : noNetwork()));
+  assert.ok(!endings(online).includes(CUT), online);
+});
+
+test('from the pack, a place has its website and its opening hours in its note, as online: with no signal, and where the pack answers though there is one (12.3)', async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  await ws.write(id, '/plan/roadhouse.json', yufuinStop('Roadhouse', McWay, 1), { author: 'user' });
+  const elements = [{ type: 'node', id: 1, lat: 36.1585, lon: -121.6722, tags: { name: 'Roadhouse', amenity: 'restaurant', website: 'https://r.test/', opening_hours: 'Mo-Su 08:00-14:30' } },
+    { type: 'node', id: 2, lat: 36.159, lon: -121.673, tags: { name: 'Cafe', amenity: 'cafe', opening_hours: 'Tu-Su 09:00-15:00' } }];
+  await downloadPack({ ws, scope: id, ...services({ overpass: () => ({ elements }) }), version: '1', editions: ['en'], gapMs: 0 });
+  for (const more of [{}, { offline: true }]) {
+    const notes = rowsOf(await run('nearby', { ...McWay, kinds: ['food'] }, nothing, more)).filter((r) => r[5] === 'osm').map((r) => r[6]);
+    assert.deepEqual(notes, ['https://r.test/ · hours Mo-Su 08:00-14:30', 'hours Tu-Su 09:00-15:00']);
+  }
+  assert.equal(asked.length, 0);
+});
