@@ -2174,3 +2174,38 @@ test("nearby's description says whose an article none of the traveller's languag
   assert.match(tools.nearby.description, /in the plan write a name they can read, with the local one beside it/);
   assert.match(tools.nearby.description, /One edition alone is one side's telling: where a place is disputed, say whose edition says so, and don't take its name or country as settled/);
 });
+
+/**
+ * A trip's pack at Kiyomizu-dera for an English reader: n articles English has, from 100 m, and more only Japanese has, from 10 m, 1 m apart, with short
+ * summaries; with OpenStreetMap's 5 km around, or no part of it. @param {any} ws @param {string} trip @param {{ english: number, own: number, osm: boolean }} o
+ */
+async function ownPack(ws, trip, { english, own, osm }) {
+  const at = [KIYOMIZU.lat, KIYOMIZU.lng];
+  const pages = (/** @type {string} */ name, /** @type {number} */ n, /** @type {number} */ from, /** @type {number} */ first) => Array.from({ length: n }, (_, k) => [`${name} ${k}`, KIYOMIZU.lat - (from + k) / 111_195, KIYOMIZU.lng, 'Short.', `Q${first + k}`]);
+  const write = (/** @type {string} */ path, /** @type {any} */ v) => ws.write(trip, path, JSON.stringify(v), { author: 'system' });
+  await write('/offline/wikipedia/w1.json', { at, radius: 10000, pages: pages('Article', english, 100, 1000) });
+  await write('/offline/wikipedia/w1.ja.json', { at, radius: 10000, pages: pages('記事', own, 10, 5000) });
+  await write('/offline/wikipedia/w1.x.en.ja.json', { at, pages: [] });
+  if (osm) await write('/offline/osm/o1.json', { area: { points: [at], radius: 5000 }, rows: [] });
+  await write('/offline/pack.json', { format: 1, key: 'k', at: '2026-11-19T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], files: [
+    ...(osm ? [{ id: 'o1', kind: 'osm', path: '/offline/osm/o1.json', bytes: 1, items: 0 }] : []),
+    { id: 'w1', kind: 'wikipedia', path: '/offline/wikipedia/w1.json', bytes: 1, items: english, edition: 'en' }, { id: 'w1', kind: 'wikipedia', path: '/offline/wikipedia/w1.ja.json', bytes: 1, items: own, edition: 'ja' },
+    { id: 'w1', kind: 'wikipedia-editions', path: '/offline/wikipedia/w1.x.en.ja.json', bytes: 1, items: 0 }] });
+}
+
+test("from the pack, 50 articles in all: every one of the traveller's, and the nearest of the place's own in the room left", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 45, own: 10, osm: true });
+  const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
+  const names = rowsOf(out).map((r) => r[0]);
+  assert.deepEqual([names.filter((n) => n.startsWith('Article')).length, names.filter((n) => n.startsWith('記事'))], [45, ['記事 0', '記事 1', '記事 2', '記事 3', '記事 4']]);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
+});
+
+test("a pack that holds only the place's own articles here, and no OpenStreetMap part, answers with them, for Koe and with no network", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 0, own: 3, osm: false });
+  const koe = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); }, { offline: true });
+  assert.deepEqual(rowsOf(koe).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
+  assert.deepEqual(rowsOf(await run('nearby', KIYOMIZU, () => { throw new TypeError('Failed to fetch'); })).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
+});
