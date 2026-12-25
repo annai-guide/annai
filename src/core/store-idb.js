@@ -2,26 +2,35 @@
 import { storeError, StoppedError } from './errors.js';
 
 export const DB_NAME = 'annai';
+/**
+ * Raised with a step of upgrade() that only adds stores and indexes, none of them unique: an annai rolled back to an earlier release opens the newer database
+ * as it is (openDatabase) and goes on writing the stores it knows. So the release that adds a store counts on it holding only what that release wrote there:
+ * the older annai's Backups don't hold it, and a trip removed there leaves what the store kept of it (Erase takes it). A number once released is never another step's.
+ */
 export const DB_VERSION = 4;
 
 /**
  * Opens the database, creating or upgrading it. An upgrade that another connection
- * blocks waits for that connection to close (ours close on versionchange) instead of failing.
+ * blocks waits for that connection to close (ours close on versionchange) instead of failing. A newer database (this annai is a release rolled back to,
+ * and IndexedDB refuses an earlier version) is opened as it is, with no version named.
  * @param {string} [name] @param {number} [version] differs from DB_VERSION only in tests
  * @returns {Promise<IDBDatabase>}
  */
 export function openDatabase(name = DB_NAME, version = DB_VERSION) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(name, version);
-    req.onupgradeneeded = (e) => upgrade(req.result, /** @type {IDBTransaction} */ (req.transaction), e.oldVersion, e.newVersion ?? version);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const open = (/** @type {number | undefined} */ v) => {
+      const req = indexedDB.open(name, v);
+      req.onupgradeneeded = (e) => upgrade(req.result, /** @type {IDBTransaction} */ (req.transaction), e.oldVersion, e.newVersion ?? version);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => (v && req.error?.name === 'VersionError' ? open(undefined) : reject(req.error));
+    };
+    open(version);
   });
 }
 
 /**
  * Ordered migrations, each in the all-or-nothing versionchange transaction (spec §4.6).
- * A step only adds stores and indexes and never rewrites or deletes a record (spec §4.6; a test holds it).
+ * A step only adds stores and indexes (DB_VERSION) and never rewrites or deletes a record (spec §4.6; a test holds it).
  * @param {IDBDatabase} db @param {IDBTransaction} tx @param {number} from @param {number} to the version being opened: only steps up to it run
  */
 function upgrade(db, tx, from, to) {

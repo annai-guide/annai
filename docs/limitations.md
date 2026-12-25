@@ -1744,13 +1744,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a refused removal after the card suggested it.
 - **Approved:** 2026-11-19, chief's decision C137 (not the user's words), accepted as recommended.
 
-### annai can't be rolled back past a release that raises the database version
-- **Kind:** known limitation.
-- **What the traveller sees:** if a release that raises annai's database version is followed by a rollback to an earlier release, a phone that opened the newer one shows "annai couldn't start" until a newer release is out; a fix goes forward, never back.
-- **Why:** IndexedDB refuses to open a database at a lower version than it holds (src/core/store-idb.js opens at an explicit version). Keeping a way for an older release to open a newer database would be a design of its own; the database's version has not changed since 2026-10-16.
-- **Revisit when:** the first release that would raise the database version.
-- **Approved:** 2026-11-19, chief's decision C145 (not the user's words), accepted as recommended.
-
 ### Two trips on home can share a colour
 - **Kind:** known limitation.
 - **What the traveller sees:** two trip cards on home can have the same colour, one time in ten for any two trips, except a copy of one (below); their names and dates still tell them apart. A copy of one trip imported again as a new trip has the same colour as the first, as it has its name and dates: its card takes that colour, lit by its dates and its own lines (a past one with no lines stays plain).
