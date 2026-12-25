@@ -483,7 +483,9 @@ export function createLlm({
           fail(e, officialName(id, String(name ?? id)));
         }
       }
-      if (named && (again || Object.keys(left).length)) await ws.write(SYS_PLUGINS, COMING, left, { author: 'system' });
+      // By the list as it is now: another restore may have written its own while this one downloaded.
+      const still = Object.fromEntries(Object.entries(await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null) ?? {}).filter(([id]) => !named?.[id] || left[id]));
+      if (named && (again || Object.keys(still).length)) await ws.write(SYS_PLUGINS, COMING, still, { author: 'system' });
       else if (named) await forget(store, SYS_PLUGINS, { files: (p) => p === COMING, history: (p) => p === COMING });
       const now = await plugins.installed();
       const names = (/** @type {(id: string) => boolean} */ which) => Object.keys(now).filter((id) => !had[id] && which(id)).map((id) => String(now[id].name ?? id));

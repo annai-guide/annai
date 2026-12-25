@@ -188,6 +188,33 @@ test("a provider's plugin the traveller had switched off stays off, where their 
   assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-mistral': false });
 });
 
+test("a second restore while the first one's plugins still download keeps the names it lists: each of them comes", async () => {
+  const at = await site(CATALOG);
+  const a = await phone(at);
+  await a.install('pages');
+  const older = await a.backup();
+  await a.install('quiet'); // added after the older backup
+  const newest = await a.backup();
+  let release = () => {}, reached = () => {};
+  const held = new Promise((done) => { release = () => done(undefined); });
+  const downloading = new Promise((done) => { reached = () => done(undefined); });
+  const slow = async (/** @type {any} */ url) => {
+    if (String(url).includes('/plugins-official/pages/')) { reached(); await held; }
+    return at.fetch(url);
+  };
+  const b = await phone({ ...at, fetch: slow });
+  await restore(b, older);
+  const first = b.llm.restorePlugins({ imported: true }); // beside its result, as the screen does
+  await downloading;
+  await restore(b, newest);
+  const second = b.llm.restorePlugins({ imported: true });
+  release();
+  await first;
+  assert.deepEqual((await second).listed, ['Own quiet']);
+  assert.deepEqual(await b.state(), { pages: true, quiet: true });
+  assert.equal(await b.coming(), undefined);
+});
+
 test("settings restored alone keep the names a restore before it still has to come", async () => {
   const at = await site(CATALOG);
   const blob = await (await old(at)).backup();
