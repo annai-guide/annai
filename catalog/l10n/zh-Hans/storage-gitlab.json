@@ -1,29 +1,4 @@
 {
-  "manifest": {
-    "description": "把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。",
-    "name": "GitLab"
-  },
-  "messages": {
-    "1010b33": "{0} 不接受这个访问令牌，可能是已经过期。请新建一个，粘贴到这里后保存。",
-    "10t651r": "{0} 不是私有项目，其他人可能读到存在那里的旅行。请在 GitLab 上把它设为私有（项目的 Settings → General → Visibility, project features, permissions），或改用私有项目。",
-    "10zu182": "项目地址",
-    "13vihea": "测试通过：可以把备份保存在私有项目 {0} 中。",
-    "14e2cbv": "在 {1} 上找不到项目 {0}。请检查地址是否正确、访问令牌是否用于这个项目，以及服务器是否开启了软件包功能。",
-    "1eilvh7": "这个备份已不在 {0} 中。",
-    "1fff607": "{0} 正忙或出了问题（HTTP {1}）。稍后会自动重试。",
-    "1gc7g85": "{0} 要把 annai 转到另一个地址，但 annai 不会把访问令牌发送到那里。如果项目改过名或移动过，请粘贴新的地址。",
-    "1heyq70": "备份要保存在 {0} 的软件包库中，但它已关闭。请在 GitLab 上打开它：项目的 Settings → General → Visibility, project features, permissions。",
-    "1kq74nl": "{0} 的响应不像是 GitLab 的。请检查项目地址。如果该服务器前面另有登录页面，annai 无法通过。",
-    "1r4gtq4": "{0} 不允许在 {1} 中执行此操作（{2}）。访问令牌必须用于这个项目，并具有 Project: Read 和 Package: Create、Read、Delete 权限。项目访问令牌需要 Maintainer 角色。",
-    "9oq2hm": "{0} 虽然是私有项目，但任何人都能下载其中的软件包，也就能读到存在那里的旅行。请在 GitLab 上关闭“Allow anyone to pull from package registry”（项目的 Settings → General → Visibility, project features, permissions）。",
-    "en3lsw": "上传到 {0} 的备份（{1}）没有完成。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。",
-    "gc2q3i": "在 gitlab.com 上创建令牌",
-    "jhjnhq": "请粘贴浏览器中显示的项目地址，以 https:// 开头，例如 https://gitlab.com/you/annai-backup。",
-    "m2sjsg": "{0} 把文件存放在另一处存储中，而 annai 不会把访问令牌发送到那里，所以无法取回备份。该服务器的管理员可以为软件包开启 proxy_download。已经存在那里的备份，可以在 GitLab 上从项目的 Deploy → Package registry 下载，再作为文件导入 annai。",
-    "ojdgi8": "请粘贴访问令牌，然后保存。",
-    "pxfi4s": "无法连接 {0}。稍后会自动重试。如果这台设备已联网，请用浏览器打开 {1}：打开时不能有警告，也不能先出现 GitLab 以外的登录页面。",
-    "ttwlp7": "{0} 拒绝了这次请求（{1}）。稍后会自动重试。",
-    "yhil4i": "先在 GitLab 上为 annai 的备份新建一个私有项目。然后创建一个仅限该项目的 fine-grained 访问令牌（在 Edit profile → Access → Personal access tokens → Generate token → Fine-grained token 中），权限选 Project: Read 和 Package: Create、Read、Delete，并粘贴到这里。如果服务器没有 fine-grained 令牌，请在项目的 Settings → Access tokens 中创建范围为 api、角色为 Maintainer 的项目访问令牌来使用；带 api 范围的个人令牌可以访问你的整个账户。令牌只保存在这台设备上，不会出现在任何备份里。备份保存在该项目的 Deploy → Package registry 中。",
-    "z1mfie": "访问令牌"
-  }
+  "manifest": {},
+  "messages": {}
 }

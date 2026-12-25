@@ -251,6 +251,13 @@ test("a credential is blanked by its shape, in an error's words and in a tool's 
   }
 });
 
+test('a credential is blanked by its shape however long it is: 8 million characters after Bearer or Basic', async () => {
+  const kept = createMemoryStore();
+  const LONG = 8_000_000; // near the most annai reads of a server's answer as text (8 MiB)
+  const basic = btoa('trail-user:'.padEnd(LONG * 0.75, 'x'));
+  for (const [word, value] of [['Bearer', 'A1'.repeat(LONG / 2)], ['Basic', basic]]) assert.equal(await withoutSecrets(kept, `said: ${word} ${value} end`), `said: ${word} «key» end`, word);
+});
+
 // How Chromium 153, Firefox 155 and WebKit 26.6 (Playwright 1.63) refuse an address with a name and password: each quotes it as typed. Every
 // sentence below is a row of test/fixtures/fetch-words.json, which measured them: Chromium's "Failed to execute 'fetch' on 'Window': ..." and
 // "Failed to construct 'Request': ...", Firefox's "Window.fetch: <URL> is an url with embedded credentials." (and its WorkerGlobalScope form),

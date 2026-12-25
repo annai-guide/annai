@@ -1095,11 +1095,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
-### With Koe · Live, other people's talk that cuts her answer can leave them waiting up to 40 seconds
+### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
 - **Kind:** deferred.
-- **What the traveller sees:** where speaking cuts her (with headphones or in a car), they ask something, she begins to answer, and others talk. Their talk cuts her, she lets it pass, and it goes on with short pauses: half an answer, then nothing from Shiori until the talk has stopped for 8 seconds, or 40 have passed since they asked. They can ask again. (On a stand-in for the live model, 2026-12-24; what real Gemini does after such a cut isn't measured.)
-- **Why:** each stretch of talk that Koe lets pass counts as something she may still answer, and starts her 8 seconds again; Kokoro waits while she owes an answer. A case of its own in that wait would be the wrong place: the question is whether she takes her cut answer up again.
-- **Revisit when:** the next version, after a look at real Gemini Live.
+- **What the traveller sees:** where speaking cuts her (with headphones or in a car), others talking to each other stop her at once. A sentence or two of theirs she mostly takes for the traveller's, and answers it or passes it on to Shiori as a request ("remind me to pay the electricity bill" too): 28 of 40 test talks; after a minute of chatter 2 of 16. Where she lets it pass she mostly goes on by herself (24 of 26 talks), beginning again in each pause, but often not to the end: of all 56 talks she told the whole rest in 11 and a part in 19, and the item she was cut in can be missing. Shiori starts 5 to 27 seconds after the cut; what she adds depends on her model. A question after two minutes of others' talk was answered 8 of 8 times. Where they stopped her themselves (a tap, or "Stop.") and others talk right after, she can take the stopped answer up again and tell the rest of it aloud: 1 of 8 test talks each, none of 16 with the words before; a tap stops her again. They can ask again, or turn off "Cut her off by speaking" (a tap still cuts her). (Real Gemini 3.8 Live in the car's mode, English and Japanese, the talks after a stop and the question after two minutes in English only, made voices, 2026-12-24 and 25.)
+- **Why:** no provider says whom words were for, and Gemini takes a single sentence for the traveller's. Two wordings of whose the talk is changed nothing there. annai asking her once to go on was tried too: once in 8 she went on after "Stop.".
+- **Revisit when:** a provider says whom a turn was for, or tells voices apart; or the traveller reports it.
 
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
@@ -1358,10 +1358,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A single flight given as `flights` (not a list) in a whole write gives no times and says nothing
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori writes a flight with its one leg as the `flights` value itself, not as a list of one (`{ kind: "flight", flights: { flight: "AS 1", departure: { at, tz }, arrival: { at, tz } } }`, or `flights: "AS 1 SEA-ANC 2026-11-25 06:00"`). It is stored with no start and no end, the result says only "Wrote …", the details draw the Flights line, and the Plan lists the booking under "Not on a day". A one-leg list, and a lone value under `flights+`, give the times. The same on main. In a patch the lone value moves no time either: a flight whose times are set (written as a list, or by the user), patched with a new lone leg (`flights: { flight: "AS 3", departure: { at, tz }, arrival: { at, tz } }`), keeps the old Departs, Arrives and Plan day beside the new Flights line, and says nothing. A lone object patched onto a booking whose legs are a list replaces every leg, silently (a merge patch replaces a list). Also on main. What she is unsure of on a lone value marks nothing: a flight written with a lone leg and `unsure: ["departure", "arrival"]` (or with a lone text leg and `unsure: ["departure"]`) draws the Flights line with no check, and her read result names nothing to check, where the same `unsure` on a one-leg list checks Departs and Arrives; the lone value gives no start or end for her names to mark. A top-level `tz` beside a lone value is refused ("tz" isn't a booking field).
+- **What the traveller sees:** Shiori writes a flight with its one leg as the `flights` value itself, not as a list of one (`{ kind: "flight", flights: { flight: "AS 1", departure: { at, tz }, arrival: { at, tz } } }`, or `flights: "AS 1 SEA-ANC 2026-11-25 06:00"`). It is stored with no start and no end, the result says only "Wrote …", the details draw the Flights line, and the Plan lists the booking under "Not on a day". A one-leg list, and a lone value under `flights+`, give the times. The same on main. In a patch the lone value moves no time either: a flight whose times are set (written as a list, or by the user), patched with a new lone leg (`flights: { flight: "AS 3", departure: { at, tz }, arrival: { at, tz } }`), keeps the old Departs, Arrives and Plan day beside the new Flights line, and says nothing. A lone object patched onto a booking whose legs are a list replaces every leg, silently (a merge patch replaces a list). Also on main. If her `unsure` names its departure, it shows as Missing, with a check, beside the Flights line, and her read result says nothing is written for it (a flight's arrival is never marked as missing). A top-level `tz` beside a lone value is refused ("tz" isn't a booking field).
 - **Why:** only a `+` key's lone value is read as one leg (`unalias`, `src/core/bookings.js`), so a lone value under `flights` gives no legs, no times and no note. The writer sees the patch, not the leg the store will hold (a merge patch puts an object into a stored object key by key), so a lone value can't be read right from the write alone.
 - **Revisit when:** a real booking shows the shape (0 of 16 in the real runs of 2026-12-22 and 23). The fix is to read a lone value as the leg the store will hold, in a whole write and in a patch (`mergePatch` with the stored `fields.flights`, passed to `unalias` as the kind is: about 8 lines, tried in a review).
-- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); undo: "build the odd booking shapes".
+- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); widened to what her `unsure` shows 2026-12-24, C1265, Q-IH 2 option (a); undo: "build the odd booking shapes".
 
 ### A closed annai can say "Leave soon" for an item at the destination, timed before the flight that gets the traveller there
 - **Kind:** known limitation.
@@ -2641,15 +2641,22 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### A misread date or code in a photo can be saved as fact
 - **Kind:** known limitation.
 - **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
-- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by another request was never tried (its measurement is a row in docs/progress.md).
-- **Revisit when:** a real booking is filed wrong, or that measurement shows that a second reading catches most of them.
+- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by the same small model was measured on 2026-12-25 and not built: of the wrong dates, times and codes saved with no mark it asked about 3 in 10 (1 in 6 when shown the booking), since it mostly misreads them the same way again.
+- **Revisit when:** a real booking is filed wrong.
 - **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it".
 
-### A part Shiori couldn't read, and left out of the booking, is marked nowhere
+### A ride's arrival, or a tour's or a dinner's end, that Shiori couldn't read is marked nowhere
+- **Kind:** known limitation.
+- **What the traveller sees:** a photographed ticket for a flight, a train, a ferry, a bus or a coach, or for a tour or a dinner, prints an arrival, or an end, that can't be read: she leaves it out and asks once; the booking's screen shows no such line and nothing to check. A departure that can't be read is marked for every kind, an end for a stay and a car.
+- **Why:** such papers often print no arrival or end, and she names it as unsure all the same (in 15 of 20 stored bookings of a made-up ferry ticket that prints none; on made-up papers with no arrival, in 14 of 16 runs on a boarding pass and 3 of 4 on a train ticket, 2026-12-25), so a mark would ask for something that isn't there.
+- **Revisit when:** a real booking shows it (0 of 48 parts left out in the test talks with photos, 2026-12-24).
+- **Approved:** 2026-12-24, chief's decision C1264 (not the user's words), Q-IH 1 option (a), by which flights join for the arrival once a run shows that she names it on most passes that print none (it did, 2026-12-25; trains are left out with them by the same run); undo: "mark a missing end for every kind of booking".
+
+### On a pass that prints no arrival, Shiori can make one up
 - **Kind:** deferred.
-- **What the traveller sees:** a boarding pass with glare over the departure: she stores no departure and names it as unsure, asks once, and the screen shows no Departs line and nothing to check; the booking is under "Not on a day". If they don't answer, nothing reminds them.
-- **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
-- **Revisit when:** the next version: such a part shown as missing, to fill in.
+- **What the traveller sees:** they photograph a boarding pass that prints no arrival time, and more often than not the booking has one all the same, which she made up and which its screen and the Plan show as the arrival. On made-up passes (Gemini 3.5 Flash-Lite, 2026-12-25) she wrote one in 10 of 16 runs, 9 of them marked to check.
+- **Why:** her instructions say "A flight's or ride's item ends when it arrives", which may push her to fill one in; not tested.
+- **Revisit when:** the next version: with the next change to her words on bookings, measured on passes that print no arrival.
 
 ### With Koe · Live, a letter of a confirmation code can now and then be said wrong
 - **Kind:** known limitation.

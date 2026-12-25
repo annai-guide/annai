@@ -1,5 +1,6 @@
 import { h, crumb, t, asUser, field, twoStep, messageOf, linkIn } from '../dom.js';
 import { readNames } from '../../core/names.js';
+import { quotedPath } from '../../core/handover.js';
 import { isTextType, isGivenFile, typeForPath } from '../../core/paths.js';
 import { text } from '../../core/bytes.js';
 import { ValidationError } from '../../core/workspace.js';
@@ -212,7 +213,7 @@ function preview(ctx, id, entry, content) {
       onclick: () => openPhotoViewer(url, entry.path, ctx.agent?.target === id ? {
         onShowPart: async (/** @type {number[]} */ region) => {
           const shown = `/trip${entry.path}`;
-          ctx.agent.send(asUser(speaksScreens(await readAppSettings(ctx.ws)))`Look at this part of ${shown}.`, { photos: [{ path: shown, region }], scope: id });
+          ctx.agent.send(asUser(speaksScreens(await readAppSettings(ctx.ws)))`Look at this part of ${quotedPath(shown)}.`, { photos: [{ path: shown, region }], scope: id });
           toTalk(ctx);
         },
       } : {}),

@@ -9,7 +9,7 @@ import { exportArchive, peekArchive, importArchive, PRESETS, MANIFEST_NAME } fro
 import { ZipWriter, readZip } from '../../src/core/zip.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { utf8, text } from '../../src/core/bytes.js';
-import { listTargets, getTarget, addTarget, setTarget, removeTarget, deviceId, targetSecret, setTargetSecret, secretId, BACKUP_SECRET_PREFIX } from '../../src/core/backup-targets.js';
+import { listTargets, getTarget, addTarget, setTarget, removeTarget, deviceId, targetSecret, secretId, BACKUP_SECRET_PREFIX } from '../../src/core/backup-targets.js';
 
 async function device() {
   const store = createMemoryStore();
@@ -22,7 +22,7 @@ test('where this device backs up lives in its own scope, which no export carries
   const a = await device();
   await createTrip(a.ws, { title: 'Big Sur' });
   const id = await addTarget(a.ws, { type: 'github', config: { repo: 'me/annai-backup' } });
-  await setTargetSecret(a.store, id, { token: 'ghp_never_in_an_archive_0001' });
+  await setTarget(a.ws, id, {}, { secret: { token: 'ghp_never_in_an_archive_0001' } });
   const dev = await deviceId(a.ws);
   assert.match(dev, /^[0-9a-z]{10,}$/);
   assert.equal(await deviceId(a.ws), dev);
@@ -71,13 +71,19 @@ test('a place keeps its settings and its last backup apart, changed one at a tim
   ]);
   const t = await getTarget(a.ws, id);
   assert.deepEqual([t?.config.repo, t?.last?.id, t?.auto], ['me/x', 'c1', 'daily']);
-  await setTargetSecret(a.store, id, { token: 'abc12345678' });
-  await setTargetSecret(a.store, id, { password: 'hunter22hunter' });
+  await setTarget(a.ws, id, {}, { secret: { token: 'abc12345678' } });
+  await setTarget(a.ws, id, {}, { secret: { password: 'hunter22hunter' } });
   assert.deepEqual(await targetSecret(a.store, id), { token: 'abc12345678', password: 'hunter22hunter' });
-  await setTargetSecret(a.store, id, { password: '' });
+  await setTarget(a.ws, id, {}, { secret: { password: '' } });
   assert.deepEqual(await targetSecret(a.store, id), { token: 'abc12345678' });
   assert.equal(secretId(id), `backup:${id}`);
   await assert.rejects(setTarget(a.ws, 'bt-nope', { auto: 'off' }), NotFoundError);
+  // Forgotten in one write: one that fails keeps the place and its sign-in.
+  const tx = a.store.tx.bind(a.store);
+  a.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, deleteSecret: async () => { throw new Error('the phone is busy'); } })));
+  await assert.rejects(removeTarget(a.ws, id), /the phone is busy/);
+  a.store.tx = tx;
+  assert.ok(await getTarget(a.ws, id));
   await removeTarget(a.ws, id);
   assert.equal(await getTarget(a.ws, id), undefined);
   assert.deepEqual(await targetSecret(a.store, id), {});
