@@ -1,5 +1,5 @@
 {
-  "build": "f089d622b35d",
+  "build": "415b4838aafd",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -65,7 +65,7 @@
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "91309d766eea",
-    "/src/core/bookings.js": "81652d2204b4",
+    "/src/core/bookings.js": "adfe1b438f26",
     "/src/core/bytes.js": "ae28d544bc73",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
@@ -121,7 +121,7 @@
     "/src/core/languages.js": "ff0e3f00a1e2",
     "/src/core/links.js": "636b0aeadab9",
     "/src/core/lock.js": "dd40df3552c7",
-    "/src/core/mail.js": "b41d17dd0de0",
+    "/src/core/mail.js": "7bb5d083768d",
     "/src/core/markdown.js": "f38ec8fa407a",
     "/src/core/now.js": "819606ac4c4c",
     "/src/core/names.js": "0d8fc0903f5c",
@@ -196,7 +196,7 @@
     "/src/core/zip.js": "076aa5a45fec",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "370384d50b15",
-    "/src/plugins/files/index.js": "cbedc47f960a",
+    "/src/plugins/files/index.js": "670dabbd8d04",
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "37f890a092ce",

@@ -197,12 +197,12 @@ export function readMail(bytes) {
 /** Attachments as Shiori is told them: the first 20 by name, kind and size, the rest counted. @param {Attached[]} list */
 const named = (list) => /* en */ `${list.slice(0, 20).map((a) => `${quote(a.name)} (${a.type}, ${Math.ceil(a.bytes.length / 1024)} KB)`).join(', ')}${list.length > 20 ? `, and ${list.length - 20} more` : ''}`;
 
-/** A mail as Shiori reads it: its first lines, what is attached, what it says. @param {Uint8Array} bytes */
+/** A mail as Shiori reads it: its first lines, what is attached and where that is, what it says. @param {Uint8Array} bytes */
 export function mailText(bytes) {
   const { head, text, attached, pictures } = readMail(bytes);
   /* en */
   return [
-    [head, attached.length ? `Attached: ${named(attached)}.` : '', pictures.length ? `Pictures in its text, which you don't see: ${named(pictures)}.` : ''].filter(Boolean).join('\n'),
+    [head, attached.length ? `Attached: ${named(attached)}. annai keeps an attached PDF, calendar file, Wallet pass or photo as a file of its own beside the mail; if one isn't there, ask the user for it.` : '', pictures.length ? `Pictures in its text, which you don't see: ${named(pictures)}.` : ''].filter(Boolean).join('\n'),
     text || '(No text was found in this mail.)',
   ].filter(Boolean).join('\n\n');
 }

@@ -235,7 +235,7 @@ test('at most 19 attachments are kept, the rest named: 20 files with the mail is
   const m = readMail(utf8(mixed(Array.from({ length: 25 }, (_, i) => pdf(`attachment; filename="${i + 1}.pdf"`)))));
   assert.equal(ATTACHED_MAX, 19);
   assert.deepEqual([m.attached.length, m.attached.filter((a) => a.kept).length, m.attached[19].kept], [25, 19, false]);
-  assert.match(mailText(utf8(mixed(Array.from({ length: 25 }, (_, i) => pdf(`attachment; filename="${i + 1}.pdf"`))))), /"20\.pdf" \(application\/pdf, 1 KB\), and 5 more\./);
+  assert.match(mailText(utf8(mixed(Array.from({ length: 25 }, (_, i) => pdf(`attachment; filename="${i + 1}.pdf"`))))), /"20\.pdf" \(application\/pdf, 1 KB\), and 5 more\. annai keeps /);
 });
 
 test('a huge or hostile mail is read in time by its size: 10,000 parts, parts and mails in one another, 8 MB of nothing, endless headers', () => {
@@ -285,7 +285,7 @@ test('never throws, whatever a mail holds: the four mails with their bytes chang
 
 test('as Shiori reads it: the first lines, what is attached, what it says; any other text file as it is', () => {
   const s = mailText(outlook());
-  assert.match(s, /\nDate: Thu, 3 Dec 2026 02:11:05 \+0000\nAttached: "Conditions of carriage\.docx" \(application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document, 2 KB\), "boarding card\.pdf" \(application\/pdf, 1 KB\)\.\nPictures in its text, which you don't see: "image001\.png" \(image\/png, 1 KB\)\.\n\nHi Ren,/);
+  assert.match(s, /\nDate: Thu, 3 Dec 2026 02:11:05 \+0000\nAttached: "Conditions of carriage\.docx" \(application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document, 2 KB\), "boarding card\.pdf" \(application\/pdf, 1 KB\)\. annai keeps an attached PDF, calendar file, Wallet pass or photo as a file of its own beside the mail; if one isn't there, ask the user for it\.\nPictures in its text, which you don't see: "image001\.png" \(image\/png, 1 KB\)\.\n\nHi Ren,/);
   assert.equal(mailText(utf8('Subject: x\r\n\r\n')), 'Subject: x\n\n(No text was found in this mail.)');
   assert.equal(fileText('text/plain', utf8('Subject: x\r\n\r\n=C3')), 'Subject: x\r\n\r\n=C3');
   assert.equal(fileText(MAIL, utf8(`Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${qp('宿')}`)), 'Subject: x\n\n宿');

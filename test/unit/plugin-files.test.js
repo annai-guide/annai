@@ -282,18 +282,12 @@ test('read: a Wallet pass as what it says, and an email as its text', async () =
   assert.equal(await run('read', { path: '/trip/files/hotel.eml' }), 'Subject: Your stay\n\nConfirmation 7788');
 });
 
-test('read: a saved mail as its words, first who it is from; where its attachments are, by the files kept from it; a mail with none of them kept says so', async () => {
+test('read: a saved mail as its words, first who it is from and what is attached, with where that is', async () => {
   const { ws, trip, run } = await setup();
   await ws.write(trip, '/files/Your booking.eml', bookingSite(), { author: 'user', type: 'message/rfc822' });
-  const path = '/trip/files/Your booking.eml';
-  const none = "\nNothing attached to this mail is kept here as a file, so you can't open it. If you need it, ask the user to hand it to you as a PDF or a photo.";
-  assert.ok((await run('read', { path })).endsWith(none)); // one added before annai kept them
-  await ws.write(trip, '/files/voucher.pdf', utf8('%PDF'), { author: 'user', source: '/files/Your booking.eml' });
-  await ws.write(trip, '/files/other.pdf', utf8('%PDF'), { author: 'user' });
-  const read = await run('read', { path });
-  assert.match(read, /^From: "Example Stays" <noreply@example\.com>\nTo: ren@example\.com\nSubject: 🛎 Your booking[^\n]*\nDate: [^\n]*\nAttached: "voucher-9031447208\.pdf" \(application\/pdf, 1 KB\), "stay\.ics" \(text\/calendar, 1 KB\)\.\n\n/);
+  const read = await run('read', { path: '/trip/files/Your booking.eml' });
+  assert.match(read, /^From: "Example Stays" <noreply@example\.com>\nTo: ren@example\.com\nSubject: 🛎 Your booking[^\n]*\nDate: [^\n]*\nAttached: "voucher-9031447208\.pdf" \(application\/pdf, 1 KB\), "stay\.ics" \(text\/calendar, 1 KB\)\. annai keeps an attached PDF, calendar file, Wallet pass or photo as a file of its own beside the mail; if one isn't there, ask the user for it\.\n\n/);
   assert.match(read, /\nConfirmation number 9031\.447\.208\n/);
-  assert.ok(read.endsWith('\nannai kept from this mail, as files you can read: "/trip/files/voucher.pdf".'));
 });
 
 test('read: a long mail in pieces, each inside the limit, that together are its text; search finds a word a mail sent in base64, and none of its code', async () => {
