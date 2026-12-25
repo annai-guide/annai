@@ -8,7 +8,7 @@ import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, asks, tripMirror, fileEnd, staysStill } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
@@ -223,8 +223,6 @@ export class Live {
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
   #still = new Set();
-  /** @type {Set<string>} trips from someone else's file not used here yet: nothing of theirs reminds, speaks or is in play till one is (staysStill) */
-  #sent = new Set();
 
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, registry: import('../registry.js').Registry,
@@ -276,10 +274,9 @@ export class Live {
         },
       }),
       this.ws.onChange((c) => this.#changed(c)),
-      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once, and GPS turned on
-      // or files handed to her end a sent trip's stillness.
+      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once.
       this.agent.on('open', () => this.#rowsMoved()),
-      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (asks(e)) this.#rowsMoved(); }),
+      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (talks(e)) this.#rowsMoved(); }),
       this.registry.onChange(() => this.#sensors()),
     );
     await this.#run(async () => {
@@ -517,10 +514,16 @@ export class Live {
     });
   }
 
-  /** watch_set's result: what was set, and how things stand. @param {Watch} w */
-  watchText(w) {
+  /** Whether a conversation is archived: it reminds of nothing. @param {string} scope */
+  async archived(scope) {
+    return scope !== ME && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(scope)))?.status === 'archived';
+  }
+
+  /** watch_set's result: what was set, and how things stand. @param {Watch} w @param {boolean} [archived] its conversation is */
+  watchText(w, archived = false) {
     const type = TYPES.get(w.when.type);
     const parts = [/* en */ `Set ${w.id}: ${describe(type, w)}${w.urgent ? /* en */ ', urgent' : ''}${w.repeat ? /* en */ ', every time' : ''}${w.expires ? `, until ${w.expires}` : ''}.`];
+    if (archived) parts.push(/* en */ 'This conversation is archived, so nothing in it reminds, its plan included: this waits until the user taps Unarchive in its Details. Tell them.');
     if (type?.gps && !this.on) parts.push(/* en */ 'GPS is off, so it waits until the user turns it on.');
     const here = this.nowInfo();
     parts.push(/* en */ `Now: ${here.activity}; ${here.place}.`);
@@ -732,7 +735,7 @@ export class Live {
   #nextTrips() {
     const now = this.clock.now();
     const zone = this.timeZone();
-    const rows = [...this.#rows].filter(([id]) => !this.#stillIs(id));
+    const rows = [...this.#rows].filter(([id]) => !this.#still.has(id));
     const ahead = rows.filter(([, r]) => phaseOf(r, now, zone) === 'future');
     const first = ahead.reduce((m, [, r]) => (m === null || String(r.start) < m ? String(r.start) : m), /** @type {string | null} */ (null));
     if (first === null || rows.some(([, r]) => phaseOf(r, now, zone) === 'happening' && String(r.end ?? r.start) >= first)) return [];
@@ -741,7 +744,7 @@ export class Live {
 
   /** Whether a trip's dates hold today; a simulation's never do. @param {string} id */
   #happening(id) {
-    return !this.#stillIs(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
+    return !this.#still.has(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
   }
 
   /**
@@ -955,12 +958,7 @@ export class Live {
    * @param {string} scope
    */
   #inPlay(scope) {
-    return this.#sim ? scope === this.#sim.trip : !this.#stillIs(scope);
-  }
-
-  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before it is used here. @param {string} id */
-  #stillIs(id) {
-    return this.#still.has(id) || this.#sent.has(id);
+    return this.#sim ? scope === this.#sim.trip : !this.#still.has(scope);
   }
 
   /** A simulation runs, and the open trip isn't its own: nothing of it may go there (choice 10). */
@@ -1188,7 +1186,6 @@ export class Live {
 
   /** A watch, the plan or a trip's dates changed on disk. @param {{ scope: string, path: string }} c */
   #changed(c) {
-    if (this.#sent.has(c.scope)) this.#rowsMoved(); // a file of theirs in it ends its stillness
     if (WATCH_FILE.test(c.path)) {
       this.#reread(async () => {
         await this.#loadScope(c.scope);
@@ -1247,10 +1244,6 @@ export class Live {
   async #loadRows() {
     const { active, draft } = await listTrips(this.store);
     this.#rows = new Map(active.map((s) => [s.id, { ...tripMirror(s), talked: s.talked ?? null }]));
-    const sent = new Set();
-    for (const s of active) if (await staysStill(this.store, s)) sent.add(s.id);
-    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // its first use here: its plan is read now
-    this.#sent = sent;
     this.#draft = draft;
     return active;
   }
@@ -1296,8 +1289,7 @@ export class Live {
     const info = scope === ME ? null : await this.ws.readJSON(scope, '/trip.json').catch(notJSON);
     this.#setStill(scope, info);
     // An archived trip's, which a change to its watch file brings here too, wait until it is unarchived.
-    const archived = scope !== ME && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(scope)))?.status === 'archived';
-    if (archived || (this.#still.has(scope) && this.#sim?.trip !== scope)) {
+    if ((await this.archived(scope)) || (this.#still.has(scope) && this.#sim?.trip !== scope)) {
       this.#watches.delete(scope);
       return;
     }
@@ -1312,7 +1304,7 @@ export class Live {
   async #loadPlan(trip) {
     if (trip) this.#setStill(trip, await this.ws.readJSON(trip, '/trip.json').catch(notJSON));
     // A simulation's plan reminds only during its run. An archived trip reminds of nothing: its watches aren't loaded (#loadAll).
-    const reminds = trip && this.#inPlay(trip) && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)))?.status !== 'archived';
+    const reminds = trip && this.#inPlay(trip) && !(await this.archived(trip));
     const { places, watches } = reminds ? await this.#planOf(trip) : { places: [], watches: [] };
     if (reminds) await this.#recallPlan(trip, watches);
     // The plan before this one, when it is the same trip's: its watches' places, read below.

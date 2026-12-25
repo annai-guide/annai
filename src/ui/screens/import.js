@@ -6,7 +6,7 @@ import { openFileButton } from '../open-file.js';
 import { linkedFile, linkForm, homeScreenLine, download, pastedLink } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
 import { updateAppSettings } from '../../core/settings.js';
-import { listTrips, staysStill } from '../../core/scopes.js';
+import { listTrips, setTripStatus } from '../../core/scopes.js';
 import { typeForPath } from '../../core/paths.js';
 import { bringIn, addedWords, isPhoto } from '../bring-in.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -14,7 +14,7 @@ import { restartAnnai } from './plugins.js';
 import { keyNames } from './plugin-install.js';
 import { forgetMeTalked } from './trips.js';
 import { keepUiFrom } from '../languages.js';
-import { FOLD_OVER } from '../../core/timeline.js';
+import { FOLD_OVER, phaseOf } from '../../core/timeline.js';
 import { decodeSafe } from '../../core/agent/net.js';
 
 /** The file to open. A Blob, never its bytes: archives are read a piece at a time (spec §12.1). @typedef {{ name: string, blob: Blob, from?: import('../import-state.js').From | null, link?: { key: string | null, again: () => void, left: AbortSignal } }} Source
@@ -144,8 +144,8 @@ async function pickSource([archive]) {
   return { name: archive.file.name, blob: archive.file };
 }
 
-/** Whether nothing here was used yet: no trip, or only ones that came in a file and that nobody used. @param {any} ctx @param {any[]} trips */
-const unusedYet = async (ctx, trips) => (await Promise.all(trips.map((s) => staysStill(ctx.store, s)))).every(Boolean);
+/** Whether nothing here was used yet: no trip, or only ones that came in someone else's file and that nobody has talked in. @param {any[]} trips */
+const unusedYet = (trips) => trips.every((s) => s.imported && !s.talked);
 
 /** Reads a file's manifest, and shows its preview, or what it needs, or why it didn't open. @param {any} ctx @param {HTMLElement} body @param {Source} source @param {string} [passphrase] */
 async function step(ctx, body, source, passphrase) {
@@ -156,7 +156,7 @@ async function step(ctx, body, source, passphrase) {
     const { active, archived } = await listTrips(ctx.store);
     const desc = await describeArchive(ctx.store, opened, { changes: Boolean(link) });
     // A link's screen left meanwhile takes no preview: it would hold the file until the next move.
-    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, await unusedYet(ctx, [...active, ...archived]), { link: Boolean(link) }));
+    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, unusedYet([...active, ...archived]), { link: Boolean(link) }));
   } catch (e) {
     if (e instanceof PassphraseError && link?.key) e.shown = t`This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.`;
     else if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {
@@ -174,7 +174,7 @@ async function step(ctx, body, source, passphrase) {
 async function openPeeked(ctx, body, manifest, from) {
   const { active, archived } = await listTrips(ctx.store);
   const desc = await describeArchive(ctx.store, { manifest });
-  body.replaceChildren(preview(ctx, body, null, desc, from, await unusedYet(ctx, [...active, ...archived]), { bring: filesOf(ctx, manifest, from) }));
+  body.replaceChildren(preview(ctx, body, null, desc, from, unusedYet([...active, ...archived]), { bring: filesOf(ctx, manifest, from) }));
 }
 
 /**
@@ -218,7 +218,7 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trips but ones from a file that nobody used (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
+ * @param {boolean} fresh this device has no trips but ones from a file that nobody has talked in (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
  * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
  *   its sender may have made anew;
  *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
@@ -240,6 +240,11 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   /** The rows that name reminders, which come only with their own: said again at each tick that decides it. @type {(() => void)[]} */
   const retold = [];
   const retell = () => { for (const again of retold) again(); };
+  // Someone else's trip is one the user is going on too, or one to look at: nothing in a file says which, so it is asked once, here. Not of what reminds
+  // of nothing, a chat or a finished trip, nor of their own backup, which comes back as it was.
+  const ahead = desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false && phaseOf(trip, Date.now()) !== 'past');
+  const going = ahead.length && !vouched ? checkbox(plural(ahead.length, "I'm going on this trip: remind me of it", "I'm going on these trips: remind me of them"), true) : null;
+  if (going) retold.push(() => { going.el.hidden = ownFile(); });
   me?.input.addEventListener('change', retell);
   // On a phone as good as new, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
   own?.input.addEventListener('change', () => {
@@ -249,7 +254,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
-  /** Whether a trip starts on Replace mine: a link's copy unchanged here, or, from a file, one whose copies here were never used. @param {any} trip */
+  /** Whether a trip starts on Replace mine: a link's copy unchanged here, or, from a file, one whose copies here nobody has talked in. @param {any} trip */
   const starts = (trip) => Boolean(trip.existing) && (link ? !trip.changed : trip.unused);
   // Many chats are one row with one choice: a backup of a year's chats would be hundreds of rows.
   const chats = desc.trips.filter((/** @type {any} */ trip) => trip.dated === false);
@@ -265,7 +270,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       : null)] : [];
   /**
    * A link opened again is mostly the sender's newer copy of a trip that came by it, so Import takes its place, unless something was done with it here:
-   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy nobody used gives way too (the user's own backup opened again,
+   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy nobody has talked in gives way too (the user's own backup opened again,
    * this time ticked).
    * @param {any} trip
    */
@@ -319,6 +324,9 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
             status.textContent = t`Reading ${num(Math.min(done + 1, total))} of ${num(total)}…`;
           },
         });
+        // Only to look at: in Archived nothing of it reminds, speaks or is in play, until they tap Unarchive in its Details.
+        const looking = going && !ownBackup && !going.input.checked ? result.trips.filter((_id, i) => ahead.includes(desc.trips[i])) : [];
+        for (const id of looking) await setTripStatus(ctx.store, id, 'archived');
         // The "Shiori, no trip" row on home is read from `me`, which a replaced one changes, and so is the open conversation's snapshot.
         if (result.me) {
           forgetMeTalked();
@@ -340,11 +348,9 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
         toldIfLeft(ctx, quit.signal, titles, from ? (await ctx.backups?.get(from.target).catch(() => null))?.name : null);
-        // Someone else's trips stay still till the user talks in them (live.js).
-        const still = ownBackup ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
-          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
+          looking.length ? h('p', { class: 'sub', text: plural(looking.length, "It's in Archived, where nothing reminds you of it. If you're going after all, open it and tap Unarchive.", "They're in Archived, where nothing reminds you of them. If you're going on one after all, open it and tap Unarchive.") }) : null,
           // The box was there and left unticked: what was left out, and the way back.
           own && !ownBackup && result.trips.length ? h('p', { class: 'sub', text: plural(result.trips.length,
             "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again and tick My own backup.",
@@ -375,7 +381,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
     h('p', { text: what }),
     from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.` }) : null,
     rows.length + group.length + fold.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
-    h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
+    h('div', { class: 'checks' }, own?.el ?? null, going?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
     settings ? serversLine(desc.serversAt) : null,
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),
     status);

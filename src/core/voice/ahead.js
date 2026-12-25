@@ -6,7 +6,7 @@ import { shownWithoutSecrets } from '../agent/net.js';
 import { keepBlob } from '../workspace.js';
 import { ProviderError } from '../llm/contract.js';
 import { StorageFullError } from '../errors.js';
-import { SYS_SETTINGS, kindOf, staysStill } from '../scopes.js';
+import { SYS_SETTINGS, kindOf } from '../scopes.js';
 import { onItsOwn } from '../pack/keeper.js';
 import { planOf, windowCloses } from '../live/plan-watches.js';
 
@@ -128,10 +128,9 @@ export class VoiceAhead {
     }, this.o.lookMs ?? LOOK_MS);
   }
 
-  /** Someone else's pieces are said, and their clips made and counted, once the trip is used here (live.js). @param {string} scope */
-  async #still(scope) {
-    const rec = await this.o.store.tx(['scopes'], 'readonly', (t) => t.getScope(scope));
-    return Boolean(rec && (await staysStill(this.o.store, rec)));
+  /** An archived trip reminds of nothing (live.js), so none of her voice is made or counted for it. @param {string} scope */
+  async #archived(scope) {
+    return (await this.o.store.tx(['scopes'], 'readonly', (t) => t.getScope(scope)))?.status === 'archived';
   }
 
   /** @param {() => void} fn @returns {() => void} */
@@ -143,7 +142,7 @@ export class VoiceAhead {
   /** A trip's wanted pieces and how many are kept, for the Offline pack panel; null when the first voice is no provider's that can speak now, or none is ahead. @param {string} scope */
   async status(scope) {
     const first = await this.o.voice.firstVoice();
-    if (!first || (await this.#still(scope))) return null;
+    if (!first || (await this.#archived(scope))) return null;
     const wanted = await this.#wanted(scope, first);
     if (!wanted.length) return null;
     const have = await this.#have(scope);
@@ -267,7 +266,7 @@ export class VoiceAhead {
         // none is made and none deleted; the kept ones play again once their voice is first and can speak.
         const first = await this.o.voice.firstVoice();
         if (!first) return false;
-        if (await this.#still(scope)) return false;
+        if (await this.#archived(scope)) return false;
         const wanted = await this.#wanted(scope, first);
         const have = await this.#have(scope);
         const next = wanted.find((w) => !have.has(w.path) && !this.#skipped.has(w.path) && !passed.has(w.path));

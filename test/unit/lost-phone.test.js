@@ -60,7 +60,7 @@ async function phone() {
 async function lost() {
   const p = await phone();
   const app = await p.start();
-  const trip = await createTrip(p.ws, { title: 'Ferry week', start: '2027-04-02', end: '2027-04-05' });
+  const trip = await createTrip(p.ws, { title: 'Ferry week', start: '2097-04-02', end: '2097-04-05' }); // ahead, whenever this runs
   await p.ws.write(trip, '/plan/ferry.json', { id: 'ferry', title: 'Ferry to the islands', fixed: true }, { author: 'user' });
   await p.ws.write(trip, '/watches/tide.json', { id: 'tide', owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'The tide turns.' }, { author: 'shiori' });
   const chat = await createTrip(p.ws, { title: 'What to pack' });
@@ -275,7 +275,7 @@ test("a file opened by hand, with the screen's own ticks: nothing is taken for t
   const app = await b.start();
   setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
   const got = await open(app);
-  assert.deepEqual(got.ticked, []);
+  assert.deepEqual(got.ticked, ["I'm going on this trip: remind me of it"], 'the one that takes nothing for theirs');
   const { active } = await listTrips(b.store);
   assert.deepEqual(active.map((t) => [t.title, t.imported ?? false]).sort(), [['Ferry week', true], ['What to pack', true]]);
   assert.deepEqual([await b.ws.readText(ME, '/memory.md'), (await readConfig(b.ws)).providers, await app.plugins.installed()], ['# Memory\n', {}, {}]);

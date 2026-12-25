@@ -2,14 +2,14 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, listTrips, SYS_WAITING } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, listTrips, setTripStatus, SYS_WAITING } from '../../src/core/scopes.js';
 import { record } from '../../src/core/agent/log.js';
 import { FOLD_OVER } from '../../src/core/timeline.js';
 import { exportArchive, PRESETS } from '../../src/core/archive.js';
 import { setPendingImport } from '../../src/ui/import-state.js';
 
 // Whose a file is (spec §12.3): the import screen asks it of a file that could be the user's own backup, says nothing of one from their backup place, which
-// is theirs, and doesn't ask of a plain Share. The least DOM the preview touches.
+// is theirs, and doesn't ask of a plain Share. And of someone else's trip, whether they are going on it. The least DOM the preview touches.
 class Node {}
 class El extends Node {
   /** @param {string} tag */
@@ -47,6 +47,7 @@ after(() => {
 const { renderImport } = await import('../../src/ui/screens/import.js');
 
 const TICK = /^My own backup: Shiori carries on, and my reminders come back$/;
+const GOING = /^I'm going on (this trip: remind me of it|these trips: remind me of them)$/;
 
 /** A trip's file, or a backup's. @param {any} o */
 async function fileOf({ dates = {}, watch = false, ...o }) {
@@ -96,14 +97,6 @@ const whose = async (file, o) => {
   return { asked, imported: mark };
 };
 
-test("someone else's dated trip is said to remind once they talk with her there; their own isn't", async () => {
-  const file = await fileOf({ kind: 'trip', include: PRESETS.backup, dates: { start: '2027-04-02', end: '2027-04-04' } });
-  const sentence = /Shiori reminds you of it once you've talked with her there\./;
-  assert.match((await imported(file)).said, sentence);
-  assert.doesNotMatch((await imported(file, { tick: true })).said, sentence);
-  assert.doesNotMatch((await imported(await fileOf({ kind: 'trip', include: PRESETS.backup }))).said, sentence, 'a chat has no dates to remind of');
-});
-
 /** A file's preview, on a phone with a trip of its own unless it has none, once its rows are drawn. @param {Blob} blob @param {{ from?: any, fresh?: boolean }} [o] */
 async function preview(blob, { from = null, fresh = false } = {}) {
   const store = createMemoryStore();
@@ -113,10 +106,11 @@ async function preview(blob, { from = null, fresh = false } = {}) {
   setPendingImport([new File([blob], 'ferry.annai.zip')], { archive: true, from });
   const screen = /** @type {any} */ (await renderImport({ store, ws }, { params: {} }));
   for (let i = 0; i < 300 && !/Import/.test(screen.textContent); i++) await new Promise((done) => setTimeout(done, 10));
+  const label = (/** @type {RegExp} */ words) => screen.all.find((/** @type {any} */ e) => e.tag === 'label' && words.test(e.textContent));
   /** A tick by its label's words. @param {RegExp} words */
-  const box = (words) => screen.all.find((/** @type {any} */ e) => e.tag === 'label' && words.test(e.textContent))?.all.find((/** @type {any} */ e) => e.tag === 'input');
+  const box = (words) => label(words)?.all.find((/** @type {any} */ e) => e.tag === 'input');
   return {
-    box,
+    box, label,
     /** @param {any} input @param {boolean} on */
     tick(input, on) {
       input.checked = on;
@@ -245,15 +239,24 @@ async function keptPhone() {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
-  return {
+  const phone = {
     store,
-    /** Opens a file and imports it, My own backup ticked or not; says the two boxes the tick brings, as they stood at Import. @param {File} file @param {boolean} tick */
-    async take(file, tick) {
+    /** The last import's result. */
+    said: '',
+    /** What was in Archived each time live mode was told that trips changed. @type {string[][]} */
+    told: [],
+    /**
+     * Opens a file and imports it, My own backup ticked or not; says the two boxes the tick brings, as they stood at Import. going: the box that asks
+     * whether they are going on it left on. @param {File} file @param {boolean} tick @param {{ going?: boolean }} [o]
+     */
+    async take(file, tick, { going = true } = {}) {
       setPendingImport([file], { archive: true });
-      const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
+      const live = { tripsChanged: async () => { phone.told.push((await phone.held()).archived); } };
+      const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {}, live }, { params: {} }));
       const find = (/** @type {(e: any) => boolean} */ is) => screen.all.find(is);
       for (let i = 0; i < 300 && !find((e) => e.tag === 'button' && e.textContent === 'Import'); i++) await new Promise((done) => setTimeout(done, 10));
       const box = (/** @type {RegExp} */ words) => find((e) => e.tag === 'label' && words.test(e.textContent))?.all.find((/** @type {any} */ e) => e.tag === 'input');
+      if (!going) box(GOING).checked = false;
       if (tick) {
         box(TICK).checked = true;
         box(TICK).on.change();
@@ -261,6 +264,7 @@ async function keptPhone() {
       const boxes = [box(MINE_TOO)?.checked, box(SETTINGS)?.checked];
       await find((e) => e.tag === 'button' && e.textContent === 'Import').on.click();
       assert.match(screen.textContent, /Imported\./);
+      phone.said = screen.textContent;
       return boxes;
     },
     /** The trips and chats here by title: active as marked imported or not, and how many went to Archived. */
@@ -269,6 +273,7 @@ async function keptPhone() {
       return { active: active.map((s) => `${s.title}${s.imported ? ' (sent)' : ''}`).sort(), archived: archived.map((s) => s.title).sort() };
     },
   };
+  return phone;
 }
 
 /** A whole backup of trips and chats with these titles; the dated ones are trips. @param {string[]} trips @param {string[]} [chats] */
@@ -282,7 +287,7 @@ async function wholeBackup(trips, chats = []) {
   return new File([blob], 'all.annai.zip');
 }
 
-test('the way back after a forgotten tick, on a new phone: one tick brings the trips back as their own, and only copies nobody used go to Archived', async () => {
+test('the way back after a forgotten tick, on a new phone: one tick brings the trips back as their own, and only copies nobody has talked in go to Archived', async () => {
   const file = await wholeBackup(['Ferry week', 'Hill week']);
   const phone = await keptPhone();
   await phone.take(file, false);
@@ -291,7 +296,7 @@ test('the way back after a forgotten tick, on a new phone: one tick brings the t
   assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week'], archived: ['Ferry week', 'Hill week'] });
 });
 
-test('one of the copies used meanwhile: it stays, the file\'s comes beside it, and the phone is one in use', async () => {
+test('one of the copies talked in meanwhile: it stays, the file\'s comes beside it, and the phone is one in use', async () => {
   const file = await wholeBackup(['Ferry week', 'Hill week']);
   const phone = await keptPhone();
   await phone.take(file, false);
@@ -300,10 +305,10 @@ test('one of the copies used meanwhile: it stays, the file\'s comes beside it, a
   assert.deepEqual(await phone.take(file, true), [false, false]);
   assert.deepEqual(await phone.held(), { active: ['Ferry week', 'Hill week', 'Hill week (sent)'], archived: ['Ferry week'] });
   const kept = (await listTrips(phone.store)).active.find((s) => s.id === hill.id);
-  assert.ok(kept, 'the used one is still active');
+  assert.ok(kept, 'the one talked in is still active');
 });
 
-test('many chats are one choice: Replace mine when nobody used any of them, else Add as new ones', async () => {
+test('many chats are one choice: Replace mine when nobody has talked in any of them, else Add as new ones', async () => {
   const titles = Array.from({ length: FOLD_OVER + 1 }, (_, i) => `Chat ${i}`);
   const file = await wholeBackup([], titles);
   for (const used of [false, true]) {
@@ -316,5 +321,91 @@ test('many chats are one choice: Replace mine when nobody used any of them, else
     await phone.take(file, true);
     const { active, archived } = await phone.held();
     assert.deepEqual([active.length, archived.length], used ? [titles.length * 2, 0] : [titles.length, titles.length], `used: ${used}`);
+  }
+});
+
+/** The day this many days from today: the screen asks by the real clock. @param {number} n */
+const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const AHEAD = { start: day(20), end: day(23) };
+const OVER = { start: day(-23), end: day(-20) };
+
+/** A backup of everything with these trips, by title, each with its dates (none: a chat); those named are archived. @param {Record<string, { start?: string, end?: string }>} trips @param {string[]} [archived] */
+async function backupOf(trips, archived = []) {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  /** @type {Record<string, string>} */
+  const ids = {};
+  for (const [title, dates] of Object.entries(trips)) ids[title] = await createTrip(ws, { title, ...dates });
+  for (const title of archived) await setTripStatus(store, ids[title], 'archived');
+  const file = async (/** @type {any} */ o) => new File([(await exportArchive(store, { include: PRESETS.backup, app: 'test', ...o })).blob], 'ferry.annai.zip');
+  return { all: await file({ kind: 'everything' }), one: (/** @type {string} */ title) => file({ kind: 'trip', scopes: [ids[title]] }) };
+}
+const PLAIN = { kind: 'trip', include: PRESETS.share, share: { places: false } };
+
+test("someone else's trip ahead asks once whether the user is going on it, on at first; not their own backup, nor a chat or a finished trip, which remind of nothing", async () => {
+  const from = { target: 'bt-1', remote: { id: 'r-1' } };
+  const all = (await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD, 'Old week': OVER, 'What to pack': {} })).all;
+  /** @type {[string, Blob, any, string | null][]} */
+  const rows = [
+    ['a Share', await fileOf({ ...PLAIN, dates: AHEAD }), null, "I'm going on this trip: remind me of it"],
+    ['one on now', await fileOf({ ...PLAIN, dates: { start: day(-3), end: day(3) } }), null, "I'm going on this trip: remind me of it"],
+    ['two ahead in one file', all, null, "I'm going on these trips: remind me of them"],
+    ['a chat', await fileOf(PLAIN), null, null],
+    ['a finished trip', await fileOf({ ...PLAIN, dates: OVER }), null, null],
+    ['from their backup place', all, from, null],
+    ["from there, not encrypted as this device's are", all, { ...from, encrypts: true }, "I'm going on these trips: remind me of them"],
+  ];
+  for (const [what, blob, place, words] of rows) {
+    const p = await preview(blob, { from: place });
+    assert.deepEqual([p.label(GOING)?.textContent ?? null, p.box(GOING)?.checked], [words, words === null ? undefined : true], what);
+  }
+  // Taken for their own, by either box, it isn't asked: their own backup comes back as it was.
+  const p = await preview(all);
+  for (const words of [TICK, MINE_TOO]) {
+    p.tick(p.box(words), true);
+    assert.equal(p.label(GOING).hidden, true, String(words));
+    p.tick(p.box(words), false);
+    assert.equal(p.label(GOING).hidden, false, String(words));
+  }
+});
+
+test('going on it, the trip is on the timeline and nothing more is said; only to look at, it is in Archived before live mode hears of it, and the screen says the way back', async () => {
+  const file = await fileOf({ ...PLAIN, dates: AHEAD });
+  const going = await keptPhone();
+  await going.take(file, false);
+  assert.deepEqual([await going.held(), going.told], [{ active: ['Ferry week (sent)'], archived: [] }, [[]]]);
+  assert.match(going.said, /^.*Imported\.Open Ferry week$/);
+  const looking = await keptPhone();
+  await looking.take(file, false, { going: false });
+  assert.deepEqual([await looking.held(), looking.told], [{ active: [], archived: ['Ferry week'] }, [['Ferry week']]]);
+  assert.match(looking.said, /Imported\.It's in Archived, where nothing reminds you of it\. If you're going after all, open it and tap Unarchive\.Open Ferry week$/);
+});
+
+test('only to look at, what the question was not about stays as it comes in: a finished trip and a chat of the same file', async () => {
+  const { all } = await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD, 'Old week': OVER, 'What to pack': {} });
+  const phone = await keptPhone();
+  await phone.take(all, false, { going: false });
+  assert.deepEqual(await phone.held(), { active: ['Old week (sent)', 'What to pack (sent)'], archived: ['Ferry week', 'Hill week'] });
+  assert.match(phone.said, /They're in Archived, where nothing reminds you of them\. If you're going on one after all, open it and tap Unarchive\./);
+  // My own backup ticked after the other box was unticked: theirs, as it was, and nothing goes to Archived.
+  const own = await keptPhone();
+  await own.take(all, true, { going: false });
+  assert.deepEqual(await own.held(), { active: ['Ferry week', 'Hill week', 'Old week', 'What to pack'], archived: [] });
+  assert.doesNotMatch(own.said, /in Archived/);
+});
+
+test("the user's own backup of everything brings a trip they had archived back archived; one trip's file, or someone else's, brings it in active", async () => {
+  const { all, one } = await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD }, ['Hill week']);
+  /** @type {[File, boolean, { active: string[], archived: string[] }][]} */
+  const rows = [
+    [all, true, { active: ['Ferry week'], archived: ['Hill week'] }],
+    [await one('Hill week'), true, { active: ['Hill week'], archived: [] }],
+    [all, false, { active: ['Ferry week (sent)', 'Hill week (sent)'], archived: [] }],
+  ];
+  for (const [file, mine, want] of rows) {
+    const phone = await keptPhone();
+    await phone.take(file, mine);
+    assert.deepEqual(await phone.held(), want);
   }
 });

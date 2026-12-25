@@ -29,7 +29,7 @@ export function watchTools(live) {
           expires: { type: 'string' },
         },
       },
-      run: async (/** @type {any} */ i, /** @type {any} */ call) => live.watchText(await live.setWatch(call.scope, i)),
+      run: async (/** @type {any} */ i, /** @type {any} */ call) => live.watchText(await live.setWatch(call.scope, i), await live.archived(call.scope)),
     },
     {
       name: 'watch_list', pluginId: core, group: 'Time',

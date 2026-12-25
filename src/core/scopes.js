@@ -52,24 +52,6 @@ export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: [
   .find((e) => e.data?.mine === false)?.seq ?? 0;
 
 /**
- * Whether a trip was used here after an entry of its log: a place walked in it, something asked of her there (asks: a line, GPS turned on, files handed
- * to her), or a file of it written or deleted by anyone but annai itself. @param {Tx} t @param {string} scope @param {number} after
- */
-export const usedSince = async (t, scope, after) => (await t.listEvents(scope, { after, types: ['location'], limit: 1 })).length > 0 // its own read: a walk is thousands of points
-  || (await t.listEvents(scope, { after, types: ['msg.user', 'heard', 'wake', 'file.write', 'file.delete'] }))
-    .some((e) => asks(e) || (e.type.startsWith('file.') && e.actor !== 'system'));
-
-/**
- * Whether a trip is someone else's from a file and hasn't been used here (usedSince): till it is, it stays still, as a simulation's is outside its run
- * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
- * @param {Store} store @param {ScopeRecord} rec
- */
-export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked) && store.tx(['events'], 'readonly', async (t) => {
-  const end = await fileEnd(t, rec.id);
-  return end > 0 && !(await usedSince(t, rec.id, end));
-});
-
-/**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
  * @param {Store} store @param {ScopeRecord} rec
  */

@@ -10,7 +10,6 @@ import { takeSnapshot, nextSnapshot, systemText, nowBlock, nextPlanItems, buildR
 import { Warmth, ttlFor } from '../../src/core/agent/warmth.js';
 import { activate as anthropic } from '../../plugins-official/anthropic-messages/index.js';
 import { sse } from '../../src/core/llm/sse.js';
-import { record } from '../../src/core/agent/log.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 
 async function setup() {
@@ -842,21 +841,6 @@ test("an undated conversation with one trip happening says \"today\", \"tomorrow
   assert.equal(systemText(await take()), text);
   await createTrip(ws, { title: 'Laterton', start: today, end: today });
   assert.doesNotMatch(systemText(await take()), /mean that trip/, 'two happening: which one is hers to ask');
-});
-
-test("a sent trip nobody used gives way under \"Happening now\" to one of the user's own that is on; alone it is named there", async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: BEFORE_BIG_SUR });
-  const { store, ws, registry } = await setup();
-  const { dayIn, deviceZone } = await import('../../src/core/time.js');
-  const today = /** @type {string} */ (dayIn(Date.now(), deviceZone()));
-  const sent = await createTrip(ws, { title: 'Ferry week', start: today, end: today });
-  await record(store, sent, { type: 'import', actor: 'user', data: { kind: 'trip', mine: false } });
-  await store.tx(['scopes'], 'readwrite', async (x) => x.putScope({ .../** @type {any} */ (await x.getScope(sent)), imported: true }));
-  const chat = await createTrip(ws, { title: "What's on tomorrow?" });
-  const take = async () => systemText(await takeSnapshot({ ws, registry, trip: chat, personalityName: 'shiori' }));
-  assert.ok((await take()).includes(`Happening now: "Ferry week" (${sent}).`), 'the only one on');
-  const own = await createTrip(ws, { title: 'Testville', start: today, end: today });
-  assert.ok((await take()).includes(`Happening now: "Testville" (${own}). Here "today", "tomorrow" and "the plan" mean that trip`));
 });
 
 test("a dated conversation's text says a trip or place they name may be another of theirs, found with list_trips, and it is the same on every turn: it names no trip, so nothing elsewhere moves it (real models, stage 5 finding 2)", async () => {
