@@ -302,8 +302,12 @@ async function fetchPack(o) {
     failed.push(f);
     return f;
   };
-  /** A file's manifest entry as its path says: another edition's names it, English's doesn't; a save writes 'en', keepOld what the old entry said. */
-  const entry = (/** @type {Want} */ w) => ({ id: w.part.id, kind: w.editions ? /** @type {const} */ ('wikipedia-editions') : w.part.kind, path: w.path, ...(w.edition && w.edition !== 'en' ? { edition: w.edition } : {}) });
+  /**
+   * A file's manifest entry as its path says: another edition's names it; English's doesn't where the manifest does (keepOld keeps what the old entry
+   * said, a save writes 'en'), and does where the manifest doesn't name the file at all, a run stopped before it: that run wrote ids, so it isn't asked
+   * again as a file from before editions (those are over a month old by now, and are fetched again for their age).
+   */
+  const entry = (/** @type {Want} */ w) => ({ id: w.part.id, kind: w.editions ? /** @type {const} */ ('wikipedia-editions') : w.part.kind, path: w.path, ...(w.edition && (w.edition !== 'en' || !prev.has(w.path)) ? { edition: w.edition } : {}) });
   /** When a file the pack has came: the manifest's time, else the file's own (a run stopped before its manifest). @param {string} path */
   const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
   /** A second stage's lists: its part's file in each edition. @param {Want} w */

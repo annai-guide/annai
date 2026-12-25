@@ -788,7 +788,7 @@ test("what the pack lacks after real downloads: nothing where no list came or ev
   assert.equal(await lacksOf(swap.ws, swap.trip, two), false, 'the next download brings the lists back');
 });
 
-test("a download that stopped before its manifest: the files it left keep the edition their path says and no file is read as another edition's; with no manifest at all English's file is asked again once, its ids not being known", async () => {
+test("a download that stopped before its manifest: the files it left keep the edition their path says and no file is read as another edition's; with no manifest at all too, where English's file, which the manifest never named, isn't taken for one written before editions", async () => {
   const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const net = () => services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) });
   await downloadPack({ ws, scope: trip, fetch: net().fetch, version: V, editions: EN, gapMs: 0 });
@@ -808,11 +808,11 @@ test("a download that stopped before its manifest: the files it left keep the ed
   assert.deepEqual(n.files.filter((f) => f.kind === 'wikipedia').map((f) => [f.path, f.edition]).sort(), [[pathOf(part), 'en'], [pathOf(part, 'ja'), 'ja']].sort());
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   assert.match(String(pack.pages(INLAND, 10_000, ['ja', 'en']).find((r) => r[0] === '由布院駅')?.[6]), / https:\/\/ja\.wikipedia\.org\/wiki\/由布院駅 · .+ https:\/\/en\.wikipedia\.org\/wiki\/Yufuin_Station$/);
-  // No manifest at all: the Japanese file is still Japanese and kept; the English one's edition is unknown, so it is asked again, once.
+  // No manifest at all: the Japanese file is still Japanese and the English one, which holds ids, English: neither is asked again.
   await ws.writeMany(trip, [{ path: MANIFEST, content: null }], { author: 'system' });
   const lost = net();
   const l = await downloadPack({ ws, scope: trip, fetch: lost.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
-  assert.deepEqual(wikiHosts(lost.asked), ['en.wikipedia.org']);
+  assert.deepEqual(wikiHosts(lost.asked), []);
   assert.deepEqual(l.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition).sort(), ['en', 'ja']);
   const again = net();
   await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -2110,6 +2110,19 @@ test("English alone in Italy: the part has English's list, Italian's and their s
   const h = await downloadPack({ ws: home.ws, scope: home.trip, fetch: there.fetch, version: V, editions: EN, gapMs: 0 });
   assert.deepEqual(wikiAsks(there.asked), ['en', 'en']);
   assert.deepEqual(h.files.filter((f) => f.kind === 'wikipedia-editions'), []);
+});
+
+test("English alone in Italy, the download closed before its manifest: the next one asks Wikipedia and Wikidata nothing, the lists and the stage it wrote being whole", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const anyWs = /** @type {any} */ (ws);
+  const writeMany = anyWs.writeMany;
+  anyWs.writeMany = async () => { throw new Error('the page closed'); };
+  await assert.rejects(downloadPack({ ws, scope: trip, ...pitiglianoNet(), version: V, editions: EN, gapMs: 0 }), /the page closed/);
+  anyWs.writeMany = writeMany;
+  const next = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), []);
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => [f.kind, f.edition]), [['wikipedia', 'en'], ['wikipedia', 'it'], ['wikipedia-editions', undefined]]);
 });
 
 test("a pack made before the place's own edition was read lacks it, and the next download brings that alone: Italian's list and the second stage, English's list as it is", async () => {
