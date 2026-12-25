@@ -1214,7 +1214,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
   1. The utility model reviews the change: is it about behaviour only (facts about the user go to memory)? Has it bloated? Does it contradict the base safety rules?
   2. An approved change applies at her next wake, never mid-conversation.
   3. A card reports it ("I adjusted: shorter answers while driving") with one-tap undo.
-  4. Setting: "Ask me before Shiori changes her personality". The card that asks holds her reason, then the whole text Agree writes.
+  4. Setting: "Ask me before Shiori changes her personality". The card that asks holds the whole text Agree writes, then her reason.
 - Three presets ship with the app. Users can create their own, or ask Shiori to.
   - **Shiori:** the default. Warm, concise, and speaks up when something is worth it.
   - **Storyteller:** more narration, history and local stories, especially on drives.
