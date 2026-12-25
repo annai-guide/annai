@@ -169,7 +169,7 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trips yet: restoring onto it brings the profile and settings too
+ * @param {boolean} fresh this device has no trips yet: restoring its own backup onto it brings the profile, settings, plugins and keys too
  * @param {((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null} [bring] a preview from a manifest alone has no archive (opened is null):
  *   this gets the files when the user imports, saying how far it is, and gives the archive; its signal stops it when the user leaves
  */
@@ -214,8 +214,8 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
   const me = desc.hasMe ? checkbox(desc.hasInstructions ? t`Replace my profile, memory and Shiori's instructions with the ones in this file`
     : t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
   const settings = desc.hasSettings ? checkbox(t`Replace my settings`, vouched && fresh) : null;
-  const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, false) : null;
-  const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, false) : null;
+  const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, vouched && fresh) : null;
+  const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, vouched && fresh) : null;
   const status = h('p', { class: 'sub', role: 'status' });
   // Leaving this screen any way (Cancel, the crumb, Back, the dock) is a Cancel: the download stops and nothing is imported.
   const leaving = leaveSignal();
@@ -344,7 +344,7 @@ export function keysToType(dropped, missing) {
   return [
     dropped.length ? plural(dropped.length, "Your key for {0} was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right.",
       "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right.", list(dropped)) : null,
-    missing.length ? plural(missing.length, "Your key for {0} didn't come with this file. Type it again.", "Your keys for {0} didn't come with this file. Type them again.", list(missing)) : null,
+    missing.length ? plural(missing.length, "Your key for {0} wasn't restored. Type it again.", "Your keys for {0} weren't restored. Type them again.", list(missing)) : null,
   ].filter((x) => x !== null);
 }
 

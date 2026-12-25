@@ -134,7 +134,7 @@ async function restarted(p, id) {
   } };
 }
 const PLUGINS = { 'chat-completions': "on, annai's", 'provider-deepseek': "on, annai's", 'search-tavily': "on, annai's", tides: 'off' };
-const TYPE_AGAIN = "Your keys for DeepSeek, trail, and Tavily Search didn't come with this file. Type them again.";
+const TYPE_AGAIN = "Your keys for DeepSeek, trail, and Tavily Search weren't restored. Type them again.";
 const RUN_AT = 'The models in these settings run at https://api.deepseek.com.';
 
 test('from a git place, whose backups are plain: everything is back, the keys to type again are named, and the model answers at its own address with the key typed', async () => {
@@ -156,7 +156,7 @@ test('from a git place, whose backups are plain: everything is back, the keys to
   await restoreFrom(/** @type {any} */ (ctx), /** @type {any} */ (await backups.get(mine)), newer, () => {});
   const got = await open(ctx);
   assert.deepEqual(got.boxes, ['Replace my profile and memory with the ones in this file', 'Replace my settings', 'Replace my plugins'], 'nothing asked of whose it is');
-  assert.deepEqual(got.ticked, ['Replace my profile and memory with the ones in this file', 'Replace my settings']);
+  assert.deepEqual(got.ticked, got.boxes, 'on a phone with no trips, all of it is ticked');
   // What is said at the end: the plugins that came, the third party's that is off, where the models run (the preview couldn't know), and the keys.
   assert.ok(got.said.includes('Imported.'), got.said.join('\n'));
   assert.ok(got.said.includes('Imported plugins arrive switched off. Turn on the ones you trust in Plugins.'), got.said.join('\n'));
@@ -198,6 +198,7 @@ test('from a place that keeps whole files, encrypted with the keys: everything i
   assert.ok(got.preview.some((/** @type {string} */ l) => /, encrypted\.$/.test(l)), got.preview.join('\n'));
   assert.ok(got.preview.includes(RUN_AT), got.preview.join('\n'));
   assert.deepEqual(got.boxes.slice(0, 1), ['Replace my profile and memory with the ones in this file']);
+  assert.deepEqual(got.ticked, got.boxes, 'the keys too: the file is this traveller\'s own, encrypted');
   assert.equal(got.said.some((/** @type {string} */ l) => /Type (it|them|each) again/.test(l)), false, got.said.join('\n'));
   assert.equal(got.said.includes(RUN_AT), false, 'said once, in the preview');
   assert.deepEqual(await has(b), ALL);
@@ -219,7 +220,7 @@ for (const passphrase of [undefined, 'pine needle']) {
     assert.ok(got.preview.includes(RUN_AT));
     const missing = got.said.find((/** @type {string} */ l) => /couldn't be loaded/.test(l)) ?? '';
     assert.match(missing, /^DeepSeek, .*Tavily Search.*: annai's list of plugins couldn't be loaded\. Check the connection and try again\. What is missing comes by itself once annai has a connection\.$/);
-    assert.ok(got.said.some((/** @type {string} */ l) => /didn't come with this file\. Type them again\.$/.test(l)), got.said.join('\n'));
+    assert.ok(got.said.some((/** @type {string} */ l) => /weren't restored\. Type them again\.$/.test(l)), got.said.join('\n'));
     assert.deepEqual(await has(b), ALL);
     // annai restarts, still with no connection: nothing fails, and the plugins aren't here yet.
     const still = await restarted(b, a.id);

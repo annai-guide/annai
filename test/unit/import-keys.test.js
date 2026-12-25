@@ -191,5 +191,5 @@ test('the lines for the keys to type again, one for each reason, by the names th
   assert.deepEqual(keysToType([], []), []);
   assert.deepEqual(keysToType(['Groq'], ['Tavily', 'trail']), [
     "Your key for Groq was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right.",
-    "Your keys for Tavily and trail didn't come with this file. Type them again."]);
+    "Your keys for Tavily and trail weren't restored. Type them again."]);
 });
