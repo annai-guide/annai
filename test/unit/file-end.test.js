@@ -230,3 +230,17 @@ test("open_trip takes no line of a file's maker along as the user's", async (t) 
     assert.equal(/MIA/.test(JSON.stringify(there)), taken, mine ? 'their own' : "someone else's");
   }
 });
+
+test("read_trip marks as the file's only what its maker said: a line said here since the import is the user's", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  const { trips: [id] } = await importArchive(k.store, await opened(await mias()), { mine: false });
+  await record(k.store, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'We hated the soba place.']] });
+  await record(k.store, k.trip, { type: 'trip.grant', actor: 'user', data: { trip: id } });
+  const read = /** @type {any} */ (k.agent.kokoro.loopTools().find((/** @type {any} */ x) => x.name === 'read_trip'));
+  const out = String(await read.run({ trip: id }, { id: 'c', scope: k.trip, trip: k.trip, signal: new AbortController().signal, model: null, wake: 'w', author: 'shiori' }));
+  assert.match(out, /The file's user: "MIA: is the ferry on Sunday\?"/);
+  assert.match(out, /The user: "We hated the soba place\."/);
+  assert.match(out, /don't speak of its files, or of the lines marked as the file's, as yours or the user's/);
+});
