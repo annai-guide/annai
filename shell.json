@@ -1,5 +1,5 @@
 {
-  "build": "b2d4e85abd38",
+  "build": "1dd99b48939e",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -271,7 +271,7 @@
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "f52d5ddd713d",
     "/src/ui/screens/notifications.js": "90f66780861a",
-    "/src/ui/screens/plan.js": "45d29933282f",
+    "/src/ui/screens/plan.js": "734243fa60ea",
     "/src/ui/screens/plugin-install.js": "d601b3420410",
     "/src/ui/screens/plugin.js": "fed0e40118a8",
     "/src/ui/screens/plugins.js": "dd021ac3323b",
