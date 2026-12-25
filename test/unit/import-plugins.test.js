@@ -156,6 +156,21 @@ test("settings restored alone keep the names a restore before it still has to co
   assert.deepEqual(Object.keys(await b.coming()), ['pages', 'quiet']);
 });
 
+test("a backup made while plugins are still to come brings them to the next phone as well", async () => {
+  const at = await site(CATALOG);
+  const b = await phone(at);
+  at.offline = true;
+  await restore(b, await (await old(at)).backup());
+  const c = await phone(at);
+  const blob = await b.backup();
+  await restore(c, blob);
+  assert.deepEqual(await c.coming(), { pages: { name: 'Own pages', on: true }, quiet: { name: 'Own quiet', on: false } });
+  // From someone else's file they arrive off, as what the file lists does.
+  const d = await phone(at);
+  assert.deepEqual((await restore(d, blob, { mine: false })).pluginsOff, ['Tides', 'Own pages', 'Own quiet']);
+  assert.deepEqual(await d.coming(), { pages: { name: 'Own pages', on: false }, quiet: { name: 'Own quiet', on: false } });
+});
+
 test("files in the archive under a folder its plugin list doesn't name stay out, and a list that changed on this phone meanwhile stops the import", async () => {
   const at = await site(CATALOG);
   const blob = await altered(await (await old(at)).backup(), { 'system/plugins/installed.json': ({ tides: _, ...s }) => s });

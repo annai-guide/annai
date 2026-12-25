@@ -727,8 +727,11 @@ export async function importArchive(store, opened, choices = {}) {
       }
     }
     if (mode === 'plugins') {
-      const f = files.find((x) => x.path === INSTALLED);
-      plan.push({ rec, target, mode, events: [], ...(await pluginsIn(store, files, f ? text(await readChecked(zip, f.name, f.hash)) : '{}', { mine, now, overrides })) });
+      const read = async (/** @type {string} */ path) => {
+        const f = files.find((x) => x.path === path);
+        return f ? text(await readChecked(zip, f.name, f.hash)) : '{}';
+      };
+      plan.push({ rec, target, mode, events: [], ...(await pluginsIn(store, files, { list: await read(INSTALLED), coming: await read(COMING) }, { mine, now, overrides })) });
       continue;
     }
     const events = s.events && mode !== 'add' ? await logOf(opened, s.events) : [];
@@ -855,15 +858,18 @@ async function made(path, value, { now, overrides }) {
 /**
  * What "Replace my plugins" brings (spec §12.3). A third party's come with their files, switched off: running their code must be an explicit choice on the
  * plugins screen, with its "full access" warning (§5.1). annai's own come only from annai's catalog (§5.3): this device's stay as they are, and the others
- * the file lists are named in COMING, on when they were on in the user's own backup.
- * @param {Store} store @param {ManifestFile[]} files @param {string} list the file's installed.json
+ * the file lists, or was still waiting for when it was made, are named in COMING, on when they were on in the user's own backup.
+ * @param {Store} store @param {ManifestFile[]} files @param {{ list: string, coming: string }} held the file's installed.json and coming.json
  * @param {{ mine: boolean, now: number, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o
  * @returns {Promise<Pick<Part, 'files' | 'own' | 'was' | 'off'>>}
  */
-async function pluginsIn(store, files, list, { mine, now, overrides }) {
+async function pluginsIn(store, files, held, { mine, now, overrides }) {
   /** @type {Record<string, any>} */
   let state;
-  try { state = JSON.parse(list) ?? {}; } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
+  try { state = JSON.parse(held.list) ?? {}; } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
+  /** @type {Record<string, { name?: string, on?: boolean }>} */
+  let waiting = {};
+  try { waiting = JSON.parse(held.coming) ?? {}; } catch { /* not readable: nothing to wait for by it */ }
   const here = await store.tx(['files', 'blobs'], 'readonly', async (t) => {
     const f = await t.getFile(SYS_PLUGINS, INSTALLED);
     return { hash: f?.hash, data: f && (await t.getBlob(f.hash))?.data };
@@ -874,7 +880,8 @@ async function pluginsIn(store, files, list, { mine, now, overrides }) {
   const official = (/** @type {Record<string, any>} */ all) => Object.entries(all).filter(([, s]) => s?.source === 'official');
   const own = Object.fromEntries(official(had));
   const theirs = Object.fromEntries(Object.entries(state).filter(([id, s]) => s && s.source !== 'official' && !Object.hasOwn(own, id)).map(([id, s]) => [id, { ...s, enabled: false }]));
-  const coming = Object.fromEntries(official(state).filter(([id]) => !Object.hasOwn(own, id)).map(([id, s]) => [id, { name: String(s.name ?? id), on: mine && s.enabled !== false }]));
+  const named = [...Object.entries(waiting).map(([id, s]) => /** @type {const} */ ([id, s?.name, s?.on])), ...official(state).map(([id, s]) => /** @type {const} */ ([id, s.name, s.enabled]))];
+  const coming = Object.fromEntries(named.filter(([id]) => !Object.hasOwn(own, id)).map(([id, name, on]) => [id, { name: String(name ?? id), on: mine && on !== false }]));
   const o = { now, overrides };
   return {
     files: [...files.filter((f) => Object.hasOwn(theirs, f.path.split('/')[1])), await made(INSTALLED, { ...own, ...theirs }, o), await made(COMING, coming, o)],
