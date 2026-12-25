@@ -95,14 +95,19 @@ async function mias() {
   return peekArchive(new Uint8Array(await blob.arrayBuffer()));
 }
 
-/** The conversation as drawn after her file is brought in, its error the newest line, or with one question and one search of this phone's after it. @param {boolean} mine @param {{ asked?: boolean }} [o] */
-async function drawn(mine, { asked = false } = {}) {
+/** The conversation as drawn after her file is brought in, its error the newest line, or with one question and one search of this phone's after it. @param {boolean} mine @param {{ asked?: boolean, dated?: boolean }} [o] */
+async function drawn(mine, { asked = false, dated = false } = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   const { trips: [id] } = await importArchive(store, await mias(), { mine });
   if (asked) await record(store, id, { type: 'out.ask', actor: 'shiori', data: { id: 'ask-3', question: 'Which of yours?', options: ['Own choice'] } });
   if (asked) await searched(store, id);
+  // She dates the trip here: the dates that came taken off, then hers set.
+  if (dated) {
+    await ws.patch(id, '/trip.json', { start: null, end: null }, { author: 'user' });
+    await ws.patch(id, '/trip.json', { start: '2027-05-01', end: '2027-05-02' }, { author: 'shiori' });
+  }
   const agent = { opening: Promise.resolve(), scope: id, trip: id, target: id, on: () => () => {} };
   const screen = /** @type {any} */ (await renderTalk({ store, ws, agent, llm: { config: async () => ({ providers: {}, models: {}, roles: {} }) }, plugins: { active: new Map() }, notices: {} }));
   await new Promise((done) => setTimeout(done, 50)); // the dates line is read after the lines
@@ -119,6 +124,8 @@ test("no button on a line a file's maker left talks or changes anything; this ph
   assert.ok((await drawn(false, { asked: true })).buttons.includes('Own choice'), 'a question asked here keeps its answers');
   assert.doesNotMatch(theirs.words, /Tap to answer|She picks it up/);
   assert.match(theirs.words, /Shiori set the dates/, 'the line stays, with no Undo');
+  assert.match(theirs.words, /This came in a file\. Shiori starts fresh here\./, 'the divider says why');
+  assert.equal((await drawn(false, { dated: true })).buttons.filter((n) => n === 'Undo').length, 1, 'a dating made here after the file keeps its Undo');
 });
 
 test("the user's own backup is drawn with its buttons", async () => {
