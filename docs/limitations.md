@@ -518,18 +518,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real drive shows spots missed, or the pack short along the road.
 - **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (d) accepted as recommended: "no road route, spots are places".
 
-### A piece due before annai may play sound is shown on a silent card and not said later
+### A piece due before annai may play sound isn't said by itself: its silent card has Say it
 - **Kind:** known limitation.
 - **What the traveller sees:** an iPhone lets a web app play sound only after a tap in it, and annai's unlock lasts as long as the
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
   lock) or an update restarted it, and after iOS stopped its sound. Unlocking the phone or tapping annai's icon is not a tap in the page.
-  Until that tap, a piece shows on its own "Prepared by Shiori" card, silent, and is not said later, as a reminder does today. Any tap in
-  annai after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary
-  to read and to hear from its details.
-- **Why:** the browser's rule, which no page can lift; saying a missed piece at the next tap would need annai to keep it in memory
-  until then, one more part for a case a tap ends.
+  Until that tap, a piece shows on its own "Prepared by Shiori" card, silent. With voice on, the card has Say it: one tap says the piece
+  there (the Itinerary still marks it "Not heard", as after any Say it). Without that tap annai doesn't say it later. Any tap in annai
+  after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary to read
+  and to hear from its details. annai's own line at an item's end shows on a silent card too, with no Say it.
+- **Why:** the browser's rule, which no page can lift; saying a missed piece by itself at the next tap would need annai to keep it in
+  memory until then, one more part for a case a tap ends.
 - **Revisit when:** a real drive shows pieces missed this way.
-- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way."). Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
+- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way."). The button: the user, 2026-12-24 (U641): "Yes, only on that card (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
 
 ### Spots go by the times Shiori guessed for them
 - **Kind:** known limitation.
@@ -2698,3 +2699,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
+
+### Say it while Shiori is talking in Koe · Live says two voices at once
+- **Kind:** deferred.
+- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends.
+- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`).
+- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does.
