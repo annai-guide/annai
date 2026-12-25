@@ -348,8 +348,9 @@ export class PluginHost {
       type: before ? 'plugin.update' : 'plugin.install', actor: 'system',
       data: { plugin: id, name: pkg.name, version: pkg.version, kind: pkg.kind, from: source, ...(shown ? { url: shown } : {}) },
     }).catch(() => {});
-    // Files other than the ones whose code ran need a restart; the same ones again (removed, then added back) start at once.
-    if (this.#loaded.has(id) && pkg.code && this.#loaded.get(id) !== pkg.fingerprint) this.#stale.add(id);
+    // Files other than the ones whose code ran need a restart; the same ones again (removed, then added back) start at once. So does a
+    // third party's package without code over one whose code ran: only a restart ends what that code began.
+    if (this.#loaded.has(id) && this.#loaded.get(id) !== pkg.fingerprint && (pkg.code || before?.source !== 'official')) this.#stale.add(id);
     else this.#stale.delete(id);
     return pkg.manifest;
   }

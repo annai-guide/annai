@@ -83,3 +83,11 @@ test("Plugins says so before the tap, on the third party's whose code ran alone"
   const says = 'Once it is turned off or removed, annai restarts: only that ends its code.';
   assert.deepEqual(['tide-clock', 'own-clock', 'tide-pools'].map((id) => told.get(id)?.lines), [[says], [], []]);
 });
+
+test("a third party's code that ran, replaced by a package without code, waits for annai's next start to end; annai's own doesn't", async () => {
+  const k = await kit();
+  const bare = (/** @type {string} */ id) => files({ 'annai-plugin.json': JSON.stringify({ id, name: id, version: '2.0.0', api: 1 }) });
+  await k.host.install(bare('tide-clock'), { source: 'url', url: 'https://tides.example/annai-plugin.json' });
+  await k.host.install(bare('own-clock'), { source: 'official' });
+  assert.deepEqual(['tide-clock', 'own-clock'].map((id) => k.host.needsRestart(id)), [true, false]);
+});
