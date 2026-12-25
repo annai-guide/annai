@@ -350,9 +350,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   const linked = signal ? anySignal([signal, timer.signal]) : timer.signal;
   /** @type {Part[]} */
   const parts = [];
-  /** The last piece of a call not yet given (spec §10.1). @type {any} */
+  /** The last piece of a call not given yet, and the ids of the pieces so far. @type {any} */
   let begun = null;
-  /** The ids this reply's pieces came under. @type {Set<string>} */
   const ids = new Set();
   /** @type {{ token: string, logprob: number }[] | undefined} */
   let logprobs;
@@ -401,7 +400,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       begun = ev;
       ids.add(ev.id);
     } else if (ev.type === 'tool_call') {
-      // Whatever call is given ends what was begun, and keeps the id its pieces had when the server gives it another (vLLM 0.12 to 0.16, gpt-oss on the Responses API).
+      // It ends what was begun, under its pieces' id (vLLM 0.12 to 0.16 gives another).
       if (begun?.id && !ids.has(ev.id)) return take({ ...ev, id: begun.id });
       begun = null;
       // What the provider wrote on the call to have back (Gemini 3's thought signature) goes back only to this model.
@@ -465,7 +464,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
         for await (const ev of untilAborted(/** @type {NonNullable<EndpointType['read']>} */ (type.read)(reply.res, spec), linked)) take(ev);
       }
     }
-    // The reply ended inside a call: given as far as it came, it isn't run, and she is told.
+    // The reply ended inside a call: given as far as it came, which isn't run.
     if (begun) take({ type: 'tool_call', id: begun.id, name: begun.name, input: begun.partial });
   } catch (e) {
     clearTimeout(t);

@@ -273,7 +273,7 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
     }
     for (const tc of d.tool_calls ?? []) {
       yield* flush();
-      // Gemini's compatible endpoint gives no index: each call comes whole, with an id of its own. mlx_lm.server to 0.30.0 gives neither: a name begins a call.
+      // Gemini's compatible endpoint gives no index: each call comes whole, with an id of its own. mlx_lm.server to 0.30.0 gives neither: a name begins one.
       const i = typeof tc.index === 'number' ? tc.index
         : tc.id ? ([...calls].find(([, c]) => c.id === tc.id)?.[0] ?? calls.size) : tc.function?.name ? calls.size : Math.max(0, calls.size - 1);
       const cur = calls.get(i) ?? { id: idOf(tc), name: '', args: '' };
@@ -300,7 +300,7 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
   yield { type: 'stop', reason: STOP[finish ?? 'stop'] ?? 'other' };
 }
 
-/** A call's id, one from its first piece on: the server's, or, where it gives none, ours, never the same in two replies (Claude refuses a request that holds an id twice). @param {any} tc */
+/** A call's one id: the server's, else ours, never the same in two replies (Claude refuses an id twice). @param {any} tc */
 const idOf = (tc) => String(tc?.id || `call_${crypto.randomUUID()}`);
 
 /**

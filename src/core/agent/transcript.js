@@ -308,7 +308,7 @@ export class Transcript {
       const parts = JSON.parse(texts.parts);
       for (const p of parts) if (p.type === 'tool_call') {
         this.#calls.set(p.id, p.name);
-        this.#answered.delete(p.id); // a server may use an id again (its own count, or none given): this reply's call waits for its own result
+        this.#answered.delete(p.id); // a server may use an id again
       }
       // Its call, once written after the compaction this starts from (a reply in the part kept was counted before it): a record the
       // loop made up itself (its write failed: no time, no attempts) leaves the last one known.
