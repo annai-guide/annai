@@ -458,3 +458,16 @@ test('recall finds what annai said or showed itself: a piece of the drive, a rem
   assert.match(out, new RegExp(`^#${said} annai said: Coming up is Kestrel Bridge, the long white arch over the gorge\\.$`, 'm'));
   assert.match(out, new RegExp(`^#${showed} annai showed: Tea at the pier at 15:30\\.$`, 'm'));
 });
+
+test("recall calls Kokoro's answer on a card Shiori's, as the screen does, and gives it with a turn beside the one found, as her other words", async () => {
+  const { recall, add } = await talk([['user: Does the ferry run late?', 'her: Let me check.']], null);
+  const said = await add('reminder', { watch: '', answer: true, aloud: true }, [['text', 'It runs until ten.']]);
+  const showed = await add('reminder', { watch: '', answer: true }, [['text', 'The last one back leaves at half past nine.']]);
+  await add('wake', { id: 'w-9', reasons: [{ kind: 'user', text: 'typed' }] });
+  await add('msg.user', { wake: 'w-9' }, [['text', 'Where is the pier?']]);
+  await add('wake', { id: 'w-10', reasons: [{ kind: 'user', text: 'typed' }] });
+  await add('msg.user', { wake: 'w-10' }, [['text', 'And now?']]); // the turn she is in: a search leaves it out
+  const out = await recall('pier');
+  assert.match(out, new RegExp(`^#${said} Shiori said: It runs until ten\\.$`, 'm'));
+  assert.match(out, new RegExp(`^#${showed} Shiori showed: The last one back leaves at half past nine\\.$`, 'm'));
+});

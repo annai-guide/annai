@@ -198,7 +198,7 @@ async function recall(agent, i, half = 'kokoro') {
         /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`); // with none of these, a plugin's card: what it holds
       }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
-      else if (e.type === 'reminder') /* en */ out.push(`#${e.seq} annai ${t.aloud ? 'said' : 'showed'}: ${t.text}`);
+      else if (e.type === 'reminder') /* en */ out.push(`#${e.seq} ${t.answer ? 'Shiori' : 'annai'} ${t.aloud ? 'said' : 'showed'}: ${t.text}`);
       else if (e.type === 'tool.call' && !QUIET.includes(t.name)) out.push(`#${e.seq} ${t.name} ${inputText(t)}`);
       else if (e.type === 'tool.result' && !QUIET.includes(t.name)) out.push(`#${e.seq} → ${String(t.content ?? '').slice(0, 1500)}${photos}`);
       else if (e.type === 'wake') {
