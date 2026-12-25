@@ -365,11 +365,10 @@ function* readWhole(text, ProviderError, errorFromResponse, name) {
 /**
  * The events of one output item, given whole: a call, reasoning (its summary as text, the item
  * as its signature when it can go back), or a search.
- * @param {any} item @param {{ id: string, args: string } | undefined} streamed
+ * @param {any} item @param {{ args: string } | undefined} streamed
  */
 function itemDone(item, streamed) {
-  // Under its pieces' id, found by its place (output_index): vLLM 0.14 to 0.16 with gpt-oss gives another on the whole call.
-  if (item.type === 'function_call') return [{ type: 'tool_call', id: String(streamed?.id || item.call_id), name: String(item.name), input: parseArgs(item.arguments ?? streamed?.args ?? '') }];
+  if (item.type === 'function_call') return [{ type: 'tool_call', id: String(item.call_id), name: String(item.name), input: parseArgs(item.arguments ?? streamed?.args ?? '') }];
   if (item.type === 'web_search_call') return [{ type: 'provider', block: item }];
   if (item.type !== 'reasoning') return [];
   const texts = (Array.isArray(item.summary) && item.summary.length ? item.summary : item.content ?? []).map((/** @type {any} */ s) => s?.text).filter(Boolean);

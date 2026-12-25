@@ -79,6 +79,7 @@ export function selfTools(agent) {
               results.push({ type: 'tool_result', id: c.id, content: media.lost.length ? `${output.content}\n${media.lost.join('\n')}` : output.content, ...(output.isError ? { isError: true } : {}) }, ...media.parts);
               if (stuck.see(c.name, c.input ?? {}, output.content)) /* en */ return `The helper stopped: it made the same call three times with the same result.${said ? ` What it had: ${said}` : ''}`;
             }
+            if (stuck.cut(calls)) /* en */ return `The helper stopped: three of its replies in a row held a call cut short or broken.${said ? ` What it had: ${said}` : ''}`;
             messages.push({ role: 'assistant', parts: r.reply.parts }, { role: 'user', parts: results });
           }
           /* en */ return `The helper stopped after ${TASK_STEPS} steps without finishing.${said ? ` What it had: ${said}` : ''}`;

@@ -1,5 +1,5 @@
 // A call is one call from its first streamed piece to its result, whatever ids its server gives (spec §10.1): servers that end a reply inside a call and never
-// give it, that give a call another id than its pieces, or that give no id at all, through annai's own protocols. vLLM's and mlx_lm's streams are as their public
+// give it, that give no id at all, or that give a call no place, through annai's own protocols. vLLM's and mlx_lm's streams are as their public
 // source writes them; where a shape is not verified, it says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,6 +44,19 @@ const viaResponses = (ids) => (/** @type {Call[]} */ calls, /** @type {number} *
       ];
     }),
     { type: 'response.completed', response: { id: `resp_${n}`, status: cut ? 'incomplete' : 'completed', ...(cut ? { incomplete_details: { reason: 'max_output_tokens' } } : {}), usage: { input_tokens: 10, output_tokens: 5 } } },
+  ]);
+};
+/** OpenAI Responses as llama.cpp wrote it until its 1ba568c5ad (2026-10-20): no output_index, and every call given at the reply's end. @param {Call[]} calls @param {number} n */
+const viaLlama = (calls, n) => {
+  const item = calls.map((c, i) => ({ type: 'function_call', id: `fc_l${n}_${i}`, call_id: `call_l${n}_${i}`, name: c.name, arguments: argsOf(c), status: 'completed' }));
+  return eventStream([
+    { type: 'response.created', response: { id: `resp_${n}`, status: 'in_progress' } },
+    ...item.flatMap((x) => [
+      { type: 'response.output_item.added', item: { ...x, arguments: '', status: 'in_progress' } },
+      ...inPieces(x.arguments).map((delta) => ({ type: 'response.function_call_arguments.delta', item_id: x.id, delta })),
+    ]),
+    ...item.map((x) => ({ type: 'response.output_item.done', item: x })),
+    { type: 'response.completed', response: { id: `resp_${n}`, status: 'completed', usage: { input_tokens: 10, output_tokens: 5 } } },
   ]);
 };
 /** @param {(id: string) => any} own what a call's place in the reply (its index, its id) is written as @param {boolean} [whole] each call comes whole, one a chunk, the reply ending "stop" (mlx_lm.server) */
@@ -137,9 +150,9 @@ function assertPaired(has, plan) {
 /** @type {[string, string, (calls: Call[], n: number) => string][]} */
 const SERVERS = [
   ['its own ids (vLLM now)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`])],
-  ['another id on a call than on its pieces (vLLM 0.14 to 0.16 with gpt-oss)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `fc_b${n}`])],
+  ['no place on a call, all given at the end (llama.cpp to 2026-10-20)', 'openai-responses', viaLlama],
   ['neither an id nor an index (mlx_lm.server to 0.30.0)', 'chat-completions', viaChat(() => ({ id: null }), true)],
-  ['no ids, in pieces', 'chat-completions', viaChat((n) => ({ index: own(n).index }))],
+  ['no ids, in pieces (no server known)', 'chat-completions', viaChat((n) => ({ index: own(n).index }))],
 ];
 for (const [who, o] of WHO) {
   for (const [what, type, write] of SERVERS) {
@@ -199,7 +212,7 @@ for (const [type, write] of /** @type {[string, (calls: Call[], n: number) => st
   });
 }
 
-/** Gemini's interactions, its safety filter blocking the reply inside its last call: an error event in place of the call's end. @param {Call[]} calls @param {number} n */
+/** Gemini's interactions, its safety filter blocking the reply inside its last call: an error event in place of the call's end (composed from a refused request's words; not verified in a stream). @param {Call[]} calls @param {number} n */
 const viaBlocked = (calls, n) => eventStream([
   { event_type: 'step.start', index: 0, step: { type: 'function_call', id: `gem_${n}`, name: calls.at(-1)?.name, arguments: {} } },
   ...inPieces(argsOf(/** @type {Call} */ (calls.at(-1)))).map((x) => ({ event_type: 'step.delta', index: 0, delta: { type: 'arguments_delta', arguments: x } })),
@@ -221,7 +234,7 @@ for (const [who, o] of WHO) {
       k.agent.send('Plan the day');
       await idleAtOnce(k, 120_000);
       assert.equal(s.held.length, 3);
-      assert.deepEqual([k.agent.state.name, k.notices.map((/** @type {any} */ x) => x.title)], ['sleeping', ['Shiori stopped repeating herself']]);
+      assert.deepEqual([k.agent.state.name, k.notices.map((/** @type {any} */ x) => x.title)], ['sleeping', ['Shiori stopped: she got stuck']]);
       assert.equal((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'speak' && !e.data.ok).length, 3);
     });
   }
@@ -236,4 +249,16 @@ test('cut replies are counted in a row: two, a whole one, two more, and the turn
   k.agent.send('Save it');
   await idleAtOnce(k, 120_000);
   assert.deepEqual([s.held.length, k.agent.state.name, k.notices], [6, 'sleeping', []]);
+});
+
+test('a reply with words and no call ends the row too: two cut replies, words alone, one more cut, and the turn goes on to its end', async (t) => {
+  useClock(t);
+  const cut = (/** @type {string} */ first) => [speak(`${first} ${CUT}`, true)];
+  const words = `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'Let me try that again.' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
+  const replies = [cut('One.'), cut('Two.'), null, cut('Three.'), [speak('Saved.'), SLEEP]];
+  const s = server('chat-completions', (_, n) => (replies[n - 1] ? viaChat(own)(/** @type {Call[]} */ (replies[n - 1]), n) : words), [[]]); // by request number: words leave no call to see in the next request
+  const k = await kitOf(s, null);
+  k.agent.send('Save it');
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual([s.held.length, k.agent.state.name, k.notices], [5, 'sleeping', []]);
 });

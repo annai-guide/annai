@@ -1,5 +1,5 @@
 {
-  "build": "3686d45b8bce",
+  "build": "74b3064f3f71",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -45,15 +45,15 @@
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "b03552b198ff",
+    "/src/core/agent/loop.js": "8e8385a2b32e",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
-    "/src/core/agent/self-tools.js": "f816e35facc1",
+    "/src/core/agent/self-tools.js": "5669bae7e6bb",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "8797c6f87171",
-    "/src/core/agent/tools.js": "01b9aa478ab8",
+    "/src/core/agent/tools.js": "fa2cc838cfc2",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "963701eaab75",
     "/src/core/agent/via.js": "557657aae006",
@@ -278,7 +278,7 @@
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
     "/src/ui/screens/sees.js": "6a674fc473ae",
-    "/src/ui/screens/talk.js": "cabdacad97dd",
+    "/src/ui/screens/talk.js": "ed1535b905db",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
     "/src/ui/screens/trace.js": "48905518cd0f",
     "/src/ui/screens/trip.js": "728fd7138d2e",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "a924f1a7fa01",
-    "/l10n/zh-Hans.json": "fe1849fd6014",
-    "/l10n/zh-Hant.json": "7549de591cf4"
+    "/l10n/ja.json": "c4cdfcd8dfe9",
+    "/l10n/zh-Hans.json": "c0b832b500f5",
+    "/l10n/zh-Hant.json": "187b5baf1246"
   }
 }

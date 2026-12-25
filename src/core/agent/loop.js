@@ -2917,8 +2917,6 @@ export class Agent {
       return true;
     };
     const stuck = new Stuck();
-    /** Replies in a row that held a call whose arguments were cut short or broken: three end the turn, as three identical calls do. */
-    let cuts = 0;
     let steps = 0;
     let triedCompacting = false;
     /** The test of a request every model it went to refused: its PDFs as words, for the next request (below); models: those that refused it. @type {{ why: import('../llm/fallback.js').Why, words: string, files: Map<string, any>, models: Set<string> } | null} */
@@ -3153,6 +3151,7 @@ export class Agent {
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
       if (!calls.length) {
         if (result.reply.stop === 'pause') continue;
+        stuck.cut(calls); // a reply with no call: none in a row any more
         this.#facts.finalText = String(result.reply.text ?? '').trim();
         if (await nudge()) continue;
         ended = true;
@@ -3201,8 +3200,7 @@ export class Agent {
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
       }
-      cuts = calls.some((/** @type {any} */ c) => unreadable(c.name, c.input)) ? cuts + 1 : 0;
-      if (cuts === 3) stop = true;
+      if (stuck.cut(calls)) stop = true;
       const asleep = sleeping && !this.#asked && !(broke && woke < AWAKE_MAX);
       if (sleeping && broke) woke++;
       if (asleep) this.#facts.slept = true;
@@ -3222,8 +3220,8 @@ export class Agent {
         wrote = true;
       }
       if (stop) {
-        await this.#notice({ tone: 'warn', title: t`Shiori stopped repeating herself`, body: t`She called the same tool three times with the same result, so this turn ended. Ask again in other words.` });
-        await this.#log({ type: 'error', actor: 'system', data: { kind: 'stuck', wake: wakeId, message: /* en */ 'Three identical tool calls in a row with identical results.' } });
+        await this.#notice({ tone: 'warn', title: t`Shiori stopped: she got stuck`, body: t`Ask her to go on, or ask again in other words.` });
+        await this.#log({ type: 'error', actor: 'system', data: { kind: 'stuck', wake: wakeId, message: /* en */ 'Shiori stopped: she got stuck' } });
         break;
       }
       // A step that began owing the user and went on without reaching them: the cue comes now, not only when Koe ends, and two

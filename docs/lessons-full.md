@@ -1607,3 +1607,11 @@ entries go last, in the same commit as the change:
 - The route not taken: a list of its own in Koe's reading, which woke a chat Koe or made a card for a live one. Three rounds of reviews found twelve slips in it, each in "which entry settles which note": two ways to give an answer back needed two sets of ends.
 - Lesson: as the line above.
 - API changes: a `reminder` entry with `answer` can have `sent` (when Kokoro wrote it, ISO with its zone's offset), as a late `msg.user` has, and the living page's answer card holds the whole answer however long (it was cut at 4,000 characters). Older logs are read by the same rule: only answers after the last thing Koe said come up, once, with their time.
+
+## 2026-12-24 A provider's call id is good only inside its own reply
+- Changed: a reply the server ends inside a call gives the call it had begun, so her turn goes on (`callOnce` in src/core/agent/loop.js); each reply's call gets its own result, though the id was used before; Chat Completions 0.12.1 makes an id where the server gives none, and takes a name as the beginning of a call when there is neither an id nor an index; three replies in a row that hold a call cut short or broken end the turn, a `task`'s helper too (`Stuck.cut` in src/core/agent/tools.js).
+- Why we had to change: with some self-hosted servers she stayed at "Speaking" until a tap, or never saw a result after her first call. A cut call that was given was asked for again without end, each time in other words.
+- Original design was wrong because: it took the server's id for the call's identity across the whole conversation, and the repeat check compared words, which differ at every try.
+- The route not taken: matching a call by its place in the reply, for vLLM 0.14 to 0.16, which gives one call two ids. llama.cpp gave no place until 2026-10-20, so two calls of a reply got one id and the second result was lost.
+- Lesson: neither an id nor a place is always given, so depend on neither beyond the reply; and bound a retry by what failed, not by what was said.
+- API changes: for a plugin, a call's pieces (`tool_input`) come under the id its `tool_call` will have, and a call with no id from the server needs one of the plugin's own.
