@@ -122,3 +122,23 @@ test("an all-day item sorts by its own day in the trip's zone: west of UTC it co
     { path: '/plan/b-eve.json', item: { title: 'Late dinner', start: { at: '2026-11-22T20:00:00-09:00', tz: AK } }, source: '/files/trip.ics' }] };
   assert.deepEqual(fileDetails(t, '/files/trip.ics')?.made.map((p) => p.path), ['/plan/b-eve.json', '/plan/a-day.json']);
 });
+
+test("fileRows: a file kept from a mail says what came of its mail, and the mail of its files, never of a sibling; one she hasn't read waits, and photos of one name are no mail's", () => {
+  const mail = { ...f('/files/Your booking.eml', 'message/rfc822'), hash: 'm1' };
+  const pdf = { ...f('/files/voucher.pdf', 'application/pdf'), source: 'm1' };
+  const cal = { ...f('/files/stay.ics', 'text/calendar'), source: 'm1' };
+  const other = f('/files/other.pdf', 'application/pdf');
+  const t = { files: [mail, pdf, cal, other], bookings: [{ path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/trip/files/voucher.pdf' } }], items: [], names: {}, toRead: [], fallbackTz: 'UTC' };
+  const rows = (/** @type {any} */ x) => fileRows(x).map((r) => [r.real, r.name, r.titled, r.became.map((b) => ('title' in b ? b.title : b.kind))]);
+  assert.deepEqual(rows(t), [
+    ['voucher.pdf', 'Harbour Row Rooms', true, ['Harbour Row Rooms']], ['other.pdf', 'other.pdf', false, ['nothing']],
+    ['stay.ics', 'stay.ics', false, ['nothing']], ['Your booking.eml', 'Your booking.eml', false, ['Harbour Row Rooms']]]);
+  assert.deepEqual(rows({ ...t, toRead: ['/files/Your booking.eml'] }).at(-1)?.at(-1), ['waiting']);
+  // The booking names the mail instead: its files say so too.
+  assert.deepEqual(rows({ ...t, bookings: [{ path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/files/Your booking.eml' } }] }).map((r) => [r[0], r[3]]),
+    [['Your booking.eml', ['Harbour Row Rooms']], ['other.pdf', ['nothing']], ['stay.ics', ['Harbour Row Rooms']], ['voucher.pdf', ['Harbour Row Rooms']]]);
+  assert.deepEqual(rows({ ...t, bookings: [] }).map((r) => r[3]), [['nothing'], ['nothing'], ['nothing'], ['nothing']]);
+  const gif = (/** @type {string} */ p) => ({ ...f(p, 'image/gif'), source: 'image.gif' });
+  assert.deepEqual(rows({ ...t, files: [gif('/files/a.gif'), gif('/files/b.gif')], bookings: [{ path: '/bookings/a.json', booking: { kind: 'other', title: 'A', source: '/files/a.gif' } }] }).map((r) => [r[0], r[3]]),
+    [['a.gif', ['A']], ['b.gif', ['nothing']]]);
+});

@@ -594,16 +594,16 @@ pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她�
 1x8rgbx	draft	The new text:	新的内容：	src/core/agent/personalities.js:132	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:133	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:133	
-1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:369	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
-i37hzw	ok	Read {0}?	允许 Shiori 读取“{0}”吗？	src/core/agent/trip-tools.js:369	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
-mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对话：{1}）吗？	src/core/agent/trip-tools.js:369	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
-1diq3hj	ok	Carry on in {0}?	切换到“{0}”继续吗？	src/core/agent/trip-tools.js:374	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
-8xml26	ok	Carry on in {0}, {1}?	切换到“{0}”（{1}）继续吗？	src/core/agent/trip-tools.js:374	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
-9sjz9j	ok	Carry on in {0}, last talked {1}?	切换到“{0}”（上次对话：{1}）继续吗？	src/core/agent/trip-tools.js:374	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
-8vx737	ok	Always for my trips	我的旅行一律允许	src/core/agent/trip-tools.js:387	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
-c9wfke	ok	Not now	暂不	src/core/agent/trip-tools.js:387	
-nfb55e	ok	Allow	允许	src/core/agent/trip-tools.js:387	
-n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:492	
+1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:373	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
+i37hzw	ok	Read {0}?	允许 Shiori 读取“{0}”吗？	src/core/agent/trip-tools.js:373	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
+mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对话：{1}）吗？	src/core/agent/trip-tools.js:373	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
+1diq3hj	ok	Carry on in {0}?	切换到“{0}”继续吗？	src/core/agent/trip-tools.js:378	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
+8xml26	ok	Carry on in {0}, {1}?	切换到“{0}”（{1}）继续吗？	src/core/agent/trip-tools.js:378	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
+9sjz9j	ok	Carry on in {0}, last talked {1}?	切换到“{0}”（上次对话：{1}）继续吗？	src/core/agent/trip-tools.js:378	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
+8vx737	ok	Always for my trips	我的旅行一律允许	src/core/agent/trip-tools.js:391	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
+c9wfke	ok	Not now	暂不	src/core/agent/trip-tools.js:391	
+nfb55e	ok	Allow	允许	src/core/agent/trip-tools.js:391	
+n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:496	
 18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	无法连接 {0}。是设备离线了，还是服务器出了问题？	src/core/answer.js:20	{0} = where
 1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	无法连接 {0}（{1}）。是设备离线了，还是服务器出了问题？	src/core/answer.js:20	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0} 返回了 {1}。	src/core/answer.js:21	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
@@ -1017,8 +1017,8 @@ mf44l1	ok	Her words go to {0}, which sends back the sound.	她的话会发给 {0
 jy2arc	draft	Waiting with Shiori	交给 Shiori 的文件	src/core/waiting.js:46	context: a conversation's name; Note: the name annai gives the conversation the files handed to Shiori while no trip was open move into (timeline stage 7); a name, short; 交给 (handed to), 文件 for files.
 1izzjz4	ok	Trip record checks	旅行数据检查	src/plugins/core-schemas/index.js:7	
 19upcdj	ok	Checks trip.json, itinerary items, bookings and watches when they are saved.	保存时检查 trip.json、行程项目、预订和提醒条件。	src/plugins/core-schemas/index.js:10	Note: A watch is what live mode watches for (a time, a place, a change); no screen names one yet, so ja ウォッチ and zh 监测项 are a first pick.
-6t16a0	ok	File tools	文件工具	src/plugins/files/index.js:18	
-1dyo7ln	ok	Shiori's tools for the trip's files and your own: list, read, write, edit, patch, search and delete.	Shiori 用来处理旅行文件和个人文件的工具：list、read、write、edit、patch、search 和 delete。	src/plugins/files/index.js:21	Note: The tools' names stay as written: Settings → Tools lists them by those names.
+6t16a0	ok	File tools	文件工具	src/plugins/files/index.js:19	
+1dyo7ln	ok	Shiori's tools for the trip's files and your own: list, read, write, edit, patch, search and delete.	Shiori 用来处理旅行文件和个人文件的工具：list、read、write、edit、patch、search 和 delete。	src/plugins/files/index.js:22	Note: The tools' names stay as written: Settings → Tools lists them by those names.
 jh5a9s	ok	Go tools	出行工具	src/plugins/go/index.js:7	Note: Go as its tool group is named in Settings → Tools (移動 / 出行).
 1xge7qy	ok	maps_link and search_link: directions, and prefilled flight, hotel and car searches for you to book.	maps_link 和 search_link：导航路线，以及预先填好的航班、酒店和租车搜索，方便你预订。	src/plugins/go/index.js:10	
 13a1ine	ok	The MCP server {0} speaks an unknown version of MCP; annai speaks 2025-03-26 to 2025-11-25.	MCP 服务器“{0}”使用的 MCP 版本未知；annai 支持 2025-03-26 至 2025-11-25 的版本。	src/plugins/mcp/client.js:86	{0} = this.server; Note: A server's name is quoted (「」, “”) so it stands apart from the words around it.
@@ -1097,15 +1097,15 @@ wa8d8i#other	ok	# files	# 个文件	src/ui/bring-in.js:51	plural; # = n; English
 io1qx	ok	Open the booking	打开预订	src/ui/cards.js:73	
 1ghy26u	ok	A photo Shiori showed	Shiori 展示的照片	src/ui/cards.js:76	
 1hvdy8q	ok	This card's kind ({0}) comes from a plugin that isn't on.	此卡片类型（{0}）所属的插件未开启。	src/ui/cards.js:88	{0} = card.type
-rcp6ga	ok	A photo was kept as it is	照片已按原图保存	src/ui/composer.js:80	
-36fatd	ok	A calendar file couldn't be read	无法读取日历文件	src/ui/composer.js:81	
-17olkn2#other	ok	# files weren't kept	# 个文件未能保存	src/ui/composer.js:85	plural; # = left; English: "# file wasn't kept" (one), "# files weren't kept" (other); Note: a card when there was no room for some handed files; 保存 as files are kept on the device.
-1mv1z9a	ok	Put back as text	改回文字	src/ui/composer.js:138	Note: a pasted text's chip in the type box: turns the file back into words in the box.
-1e5dete	ok	Remove {0}	移除{0}	src/ui/composer.js:139	context: a file in the message; {0} = name; Note: a chip's button: takes the file out of the message only; {0} is a file name, so no spaces around it as the other Remove row.
-1il2ncj	ok	Give Shiori photos or files	把照片或文件交给 Shiori	src/ui/composer.js:150	Note: the + in the type box: 交给 (hand over to), as to a travel agent.
-1uuz7zc	ok	Keeping {0} of {1}…	正在保存 {0}/{1}…	src/ui/composer.js:189	{0} = num(Math.min(/** @type {number} */ (done) + 1, total)); {1} = num(total); Note: under the chips while handed files are kept on the device.
-1npepge	ok	Read it again	再读一遍	src/ui/composer.js:240	Note: What the user says to Shiori, one tap under a booking or file in the type box; sent as the user's words.
-158qnm7	ok	Ask Shiori about this	问问 Shiori	src/ui/composer.js:241	Note: puts the file in the type box, to ask about it; 问问 Shiori reads naturally, the file is beside the button.
+rcp6ga	ok	A photo was kept as it is	照片已按原图保存	src/ui/composer.js:79	
+36fatd	ok	A calendar file couldn't be read	无法读取日历文件	src/ui/composer.js:80	
+17olkn2#other	ok	# files weren't kept	# 个文件未能保存	src/ui/composer.js:86	plural; # = left; English: "# file wasn't kept" (one), "# files weren't kept" (other); Note: a card when there was no room for some handed files; 保存 as files are kept on the device.
+1mv1z9a	ok	Put back as text	改回文字	src/ui/composer.js:139	Note: a pasted text's chip in the type box: turns the file back into words in the box.
+1e5dete	ok	Remove {0}	移除{0}	src/ui/composer.js:140	context: a file in the message; {0} = name; Note: a chip's button: takes the file out of the message only; {0} is a file name, so no spaces around it as the other Remove row.
+1il2ncj	ok	Give Shiori photos or files	把照片或文件交给 Shiori	src/ui/composer.js:151	Note: the + in the type box: 交给 (hand over to), as to a travel agent.
+1uuz7zc	ok	Keeping {0} of {1}…	正在保存 {0}/{1}…	src/ui/composer.js:190	{0} = num(Math.min(/** @type {number} */ (done) + 1, total)); {1} = num(total); Note: under the chips while handed files are kept on the device.
+1npepge	ok	Read it again	再读一遍	src/ui/composer.js:241	Note: What the user says to Shiori, one tap under a booking or file in the type box; sent as the user's words.
+158qnm7	ok	Ask Shiori about this	问问 Shiori	src/ui/composer.js:242	Note: puts the file in the type box, to ask about it; 问问 Shiori reads naturally, the file is beside the button.
 1waossz	ok	Places nearby and along the itinerary, for Shiori's nearby tool and the offline pack, found through Overpass at overpass-api.de, and at maps.mail.ru, run by VK, while Settings → Tools has it on.	附近和行程沿途的地点，供 Shiori 的 nearby 工具和离线包使用，通过 Overpass 查找（overpass-api.de）；在设置 → 工具中勾选时，也会通过 VK 运营的 maps.mail.ru 查找。	src/ui/credits.js:19	Note: Tool names (nearby, geocode, web_search, fetch…) stay as written: they are the model's names.
 g4c01g	ok	Finds a place by name, and names the place at a point, for Shiori's geocode and reverse tools, and as free search's last resort looks for a place's own website. annai asks it once a second at most, as its usage policy asks.	按名称查找地点，或根据位置查出地名，供 Shiori 的 geocode 和 reverse 工具使用；作为免费搜索的最后备选，还会查找地点的官网。annai 遵照其使用政策，每秒最多请求一次。	src/ui/credits.js:26	
 2gi6y3	draft	Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak, in English and in those spoken there. Each article Shiori reads comes with its address. Free search's last resort, on whatever you tick, sends it the words searched.	附近地点的相关文章，以及离线包中的文章摘要，来自你说的语言、英语和当地语言的各个版本。Shiori 读到的每篇文章都附带链接。免费搜索的最后备选不受勾选影响，会把搜索词发给 Wikipedia。	src/ui/credits.js:33	Note: Settings → About, Wikipedia's credit. Since 2026-12-25 it names the editions read: the languages you speak, English, and the languages spoken at the place.
@@ -1793,38 +1793,41 @@ t9ug66	ok	This page belongs to a plugin that isn't on. Turn it on in {0}.	这个
 ata72m	ok	Trace	记录	src/ui/screens/ext.js:36	
 1y7aybz	ok	This page couldn't be drawn; the plugin's error is in {0}.	无法显示这个页面。插件的错误信息可在 {0} 中查看。	src/ui/screens/ext.js:37	{0} = trace
 xb1ny3	ok	Trips	旅行	src/ui/screens/ext.js:44	
-17o4v1i	ok	Conversation	对话	src/ui/screens/file.js:26	
-1r8pi2g	ok	Recap	回顾	src/ui/screens/file.js:26	
-43f6md	ok	Details	详情	src/ui/screens/file.js:26	Note: the crumb back to a plan item's details screen; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
-drvc96	ok	Deleting this file also deletes {0}.	删除此文件也会一并删除 {0}。	src/ui/screens/file.js:67	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
-1jlj988	ok	Delete file	删除文件	src/ui/screens/file.js:68	
-mnzt43	ok	This file was deleted for good.	此文件已永久删除。	src/ui/screens/file.js:91	Note: a deleted file's raw screen when Delete freed it, so no version is left to bring back.
-krcze5	ok	This file was deleted. You can bring back a version below.	此文件已删除。可以在下方恢复之前的版本。	src/ui/screens/file.js:99	
-d9bfze	ok	This file was deleted. Restore brings it back with {0} that Shiori read from it.	此文件已删除。轻点“恢复”，可连同 Shiori 从中读取的 {0} 一起恢复。	src/ui/screens/file.js:107	{0} = list(parts)
-rcgidi	ok	This file was deleted. Restore brings it back.	此文件已删除。轻点“恢复”即可找回。	src/ui/screens/file.js:107	
-18neyl2	ok	Tap again to delete for good	再点一次以永久删除	src/ui/screens/file.js:109	Note: the second tap of 永久删除; the file cannot be restored after it
-uvd0vy	ok	Delete for good	永久删除	src/ui/screens/file.js:109	Note: the button on a deleted file's screen that frees its space for good; asks once
-18t12gi	ok	File name: {0}	文件名：{0}	src/ui/screens/file.js:147	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
-1hnv6ua	ok	Content	内容	src/ui/screens/file.js:182	
-lewgh4	ok	Save	保存	src/ui/screens/file.js:182	
-1m183es	ok	Open the photo full size	放大查看照片	src/ui/screens/file.js:211	
-wbyn1d	ok	Look at this part of {0}.	看看 {0} 的这一部分。	src/ui/screens/file.js:216	{0} = quotedPath(shown); Note: What the user says to Shiori, with the part of the photo on screen.
-129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此浏览器无法显示这张照片。在 Safari 浏览器中可以正常显示；用“分享”导出时，也会尽量转换格式。	src/ui/screens/file.js:223	Note: A Share export is the export panel's "Share" choice (分享), not the platform's Share button (共享).
-4g2gbm	ok	Taken {0}	拍摄于 {0}	src/ui/screens/file.js:242	{0} = takenText(m.taken)
-z4tcw5	ok	Stored as taken	已按原图保存	src/ui/screens/file.js:243	
-1v3hapr	ok	Where it was taken	拍摄地点	src/ui/screens/file.js:246	
-1ooqziz	ok	No earlier versions.	没有更早的版本。	src/ui/screens/file.js:256	
-yugfpb	ok	History	历史	src/ui/screens/file.js:257	
-q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:262	
-twulcv	ok	Version restored	版本已恢复	src/ui/screens/file.js:272	
-16qw3bf	ok	Restore this version	恢复此版本	src/ui/screens/file.js:273	
-1dw4k8q	ok	Current	当前	src/ui/screens/file.js:274	
-3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:280	{0} = ago; Note: {0} is a relative time ("5 min ago").
-8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:280	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
-1k32hzi	ok	Deleted by you {0}	{0}由你删除	src/ui/screens/file.js:286	{0} = ago
-w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:286	{0} = who; {1} = ago
-1cdkli8	ok	Saved by you {0}	{0}由你保存	src/ui/screens/file.js:287	{0} = ago
-1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 保存	src/ui/screens/file.js:287	{0} = who; {1} = ago
+17o4v1i	ok	Conversation	对话	src/ui/screens/file.js:27	
+1r8pi2g	ok	Recap	回顾	src/ui/screens/file.js:27	
+43f6md	ok	Details	详情	src/ui/screens/file.js:27	Note: the crumb back to a plan item's details screen; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
+drvc96	ok	Deleting this file also deletes {0}.	删除此文件也会一并删除 {0}。	src/ui/screens/file.js:68	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
+1jlj988	ok	Delete file	删除文件	src/ui/screens/file.js:69	
+mnzt43	ok	This file was deleted for good.	此文件已永久删除。	src/ui/screens/file.js:92	Note: a deleted file's raw screen when Delete freed it, so no version is left to bring back.
+krcze5	ok	This file was deleted. You can bring back a version below.	此文件已删除。可以在下方恢复之前的版本。	src/ui/screens/file.js:100	
+d9bfze	ok	This file was deleted. Restore brings it back with {0} that Shiori read from it.	此文件已删除。轻点“恢复”，可连同 Shiori 从中读取的 {0} 一起恢复。	src/ui/screens/file.js:108	{0} = list(parts)
+rcgidi	ok	This file was deleted. Restore brings it back.	此文件已删除。轻点“恢复”即可找回。	src/ui/screens/file.js:108	
+18neyl2	ok	Tap again to delete for good	再点一次以永久删除	src/ui/screens/file.js:110	Note: the second tap of 永久删除; the file cannot be restored after it
+uvd0vy	ok	Delete for good	永久删除	src/ui/screens/file.js:110	Note: the button on a deleted file's screen that frees its space for good; asks once
+18t12gi	ok	File name: {0}	文件名：{0}	src/ui/screens/file.js:148	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
+1hnv6ua	ok	Content	内容	src/ui/screens/file.js:184	
+lewgh4	ok	Save	保存	src/ui/screens/file.js:184	
+1t49ieg	draft	Attached: {0}	附件：{0}	src/ui/screens/file.js:215	context: files of a mail; {0} = sized(attached)
+1ewqa4d	draft	Pictures in its text, not kept as files: {0}	正文里的图片（未另存为文件）：{0}	src/ui/screens/file.js:216	context: files of a mail; {0} = sized(pictures)
+s091e	draft	annai found no text in this mail.	这封邮件里没有可读取的文字。	src/ui/screens/file.js:217	
+1m183es	ok	Open the photo full size	放大查看照片	src/ui/screens/file.js:228	
+wbyn1d	ok	Look at this part of {0}.	看看 {0} 的这一部分。	src/ui/screens/file.js:233	{0} = quotedPath(shown); Note: What the user says to Shiori, with the part of the photo on screen.
+129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此浏览器无法显示这张照片。在 Safari 浏览器中可以正常显示；用“分享”导出时，也会尽量转换格式。	src/ui/screens/file.js:240	Note: A Share export is the export panel's "Share" choice (分享), not the platform's Share button (共享).
+4g2gbm	ok	Taken {0}	拍摄于 {0}	src/ui/screens/file.js:259	{0} = takenText(m.taken)
+z4tcw5	ok	Stored as taken	已按原图保存	src/ui/screens/file.js:260	
+1v3hapr	ok	Where it was taken	拍摄地点	src/ui/screens/file.js:263	
+1ooqziz	ok	No earlier versions.	没有更早的版本。	src/ui/screens/file.js:273	
+yugfpb	ok	History	历史	src/ui/screens/file.js:274	
+q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:279	
+twulcv	ok	Version restored	版本已恢复	src/ui/screens/file.js:289	
+16qw3bf	ok	Restore this version	恢复此版本	src/ui/screens/file.js:290	
+1dw4k8q	ok	Current	当前	src/ui/screens/file.js:291	
+3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:297	{0} = ago; Note: {0} is a relative time ("5 min ago").
+8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:297	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
+1k32hzi	ok	Deleted by you {0}	{0}由你删除	src/ui/screens/file.js:303	{0} = ago
+w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:303	{0} = who; {1} = ago
+1cdkli8	ok	Saved by you {0}	{0}由你保存	src/ui/screens/file.js:304	{0} = ago
+1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 保存	src/ui/screens/file.js:304	{0} = who; {1} = ago
 1azyvjt	ok	Choose a file instead	改为选择文件	src/ui/screens/import.js:60	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	请选择要打开的 annai 文件（.annai.zip 或 .annai）。	src/ui/screens/import.js:74	
 s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:74	
