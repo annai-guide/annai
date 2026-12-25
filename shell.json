@@ -1,5 +1,5 @@
 {
-  "build": "0e69f208a77e",
+  "build": "e5befb105473",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -313,6 +313,6 @@
     "/src/ui/welcome.js": "80a43482358a",
     "/l10n/ja.json": "f1edea8289f3",
     "/l10n/zh-Hans.json": "995cb8f2113e",
-    "/l10n/zh-Hant.json": "9bc8e48a734c"
+    "/l10n/zh-Hant.json": "55d0413512a3"
   }
 }
