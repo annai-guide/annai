@@ -1,5 +1,7 @@
 import { h, crumb, t, tc, plural, linkIn, otherLang, messageOf as message } from '../dom.js';
 import { list, sentences } from '../format.js';
+import { webLink } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { pendingPackage, setPendingPackage } from '../plugin-pending.js';
 import { explainStorageFull } from '../storage-full.js';
 import { addressParts } from '../../core/address.js';
@@ -32,7 +34,7 @@ export async function keyNames(plugins, only) {
   const names = new Set();
   for (const id of ids) {
     const [kind, of, ...rest] = id.split(':');
-    const rec = kind === 'llm' ? providers[id.slice(4)] : null;
+    const rec = kind === 'llm' ? providers[of] : null; // its key's, or its extra headers'
     const name = rec ? providerOf(rec).name
       : kind === 'backup' ? places.find((/** @type {any} */ p) => p.id === id.slice(7))?.name
         : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name;
@@ -194,16 +196,6 @@ export function overLine(previous, from, made = []) {
     made.length ? plural(made.length, 'Installing fresh also removes {0}, with its key and models.', 'Installing fresh also removes {0}, with their keys and models.', list(made)) : '');
 }
 
-/** An http(s) address or null. @param {unknown} url */
-function webAddress(url) {
-  try {
-    const u = new URL(String(url ?? ''));
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}
-
 /** A named thing in words, "the tool weather", "how Shiori looks": a noun with its name, which the sentences about names hold as a value. */
 const KIND_WORDS = /** @type {Record<string, (name: string) => string>} */ ({
   tool: (n) => t`the tool ${n}`, 'endpoint-type': (n) => t`the protocol ${n}`, 'storage-type': (n) => t`the kind of backup place ${n}`, skill: (n) => t`the skill ${n}`,
@@ -274,7 +266,7 @@ export async function renderPluginInstall(ctx) {
   const shownIn = otherLang(words.lang);
   const keyInfo = searchKeyInfo(words.manifest);
   const line = packageLine(pkg);
-  const home = webAddress(pkg.homepage);
+  const home = safeHref(String(pkg.homepage ?? ''));
   const needs = await needsOf(ctx, pkg);
   // A package from elsewhere can't take the name of annai's own plugin.
   const taken = await checkPackageId(ctx.plugins, pkg.id, from?.source).then(() => null, (e) => message(e));
@@ -322,7 +314,7 @@ export async function renderPluginInstall(ctx) {
         ? h('div', { class: 'skill-note', role: 'note' }, h('p', { text: t`It can't run anything: it is data that tells annai how to reach a model provider.` }), h('p', { text: keysNote(pkg) }))
         : h('p', { class: 'skill-note', text: t`A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.` }),
     // A search plugin's free-tier line is its own words (L7's); the link is annai's.
-    keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? h('a', { href: keyInfo.url, target: '_blank', rel: 'noopener noreferrer', text: t`Get a key` }) : null) : null,
+    keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? webLink(keyInfo.url, [t`Get a key`]) : null) : null,
     pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from, made) }) : null,
     kept,
     // What a new version adds is said on its own, so nothing new slips in with an update.

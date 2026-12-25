@@ -8,7 +8,7 @@ import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd, staysStill } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
@@ -223,6 +223,8 @@ export class Live {
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
   #still = new Set();
+  /** @type {Set<string>} trips from someone else's file that nobody has talked in: nothing of theirs reminds, speaks or is in play till somebody does (staysStill) */
+  #sent = new Set();
 
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, registry: import('../registry.js').Registry,
@@ -729,7 +731,7 @@ export class Live {
   #nextTrips() {
     const now = this.clock.now();
     const zone = this.timeZone();
-    const rows = [...this.#rows].filter(([id]) => !this.#still.has(id));
+    const rows = [...this.#rows].filter(([id]) => !this.#stillIs(id));
     const ahead = rows.filter(([, r]) => phaseOf(r, now, zone) === 'future');
     const first = ahead.reduce((m, [, r]) => (m === null || String(r.start) < m ? String(r.start) : m), /** @type {string | null} */ (null));
     if (first === null || rows.some(([, r]) => phaseOf(r, now, zone) === 'happening' && String(r.end ?? r.start) >= first)) return [];
@@ -738,7 +740,7 @@ export class Live {
 
   /** Whether a trip's dates hold today; a simulation's never do. @param {string} id */
   #happening(id) {
-    return !this.#still.has(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
+    return !this.#stillIs(id) && phaseOf(this.#rows.get(id), this.clock.now(), this.timeZone()) === 'happening';
   }
 
   /**
@@ -952,7 +954,12 @@ export class Live {
    * @param {string} scope
    */
   #inPlay(scope) {
-    return this.#sim ? scope === this.#sim.trip : !this.#still.has(scope);
+    return this.#sim ? scope === this.#sim.trip : !this.#stillIs(scope);
+  }
+
+  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before anybody talks in it. @param {string} id */
+  #stillIs(id) {
+    return this.#still.has(id) || this.#sent.has(id);
   }
 
   /** A simulation runs, and the open trip isn't its own: nothing of it may go there (choice 10). */
@@ -1110,7 +1117,8 @@ export class Live {
     const trip = this.#trip;
     const last = (/** @type {string} */ scope, types = {}) => this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { ...types, reverse: true, limit: 1 }));
     const seen = [...await last(this.#scope()), ...await last(trip ?? ME)].map((e) => e.ts);
-    const [point] = trip ? await last(trip, { types: ['location'] }) : [];
+    // Where they were, never where a file's maker was.
+    const [point] = trip ? await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(trip, { types: ['location'], reverse: true, limit: 1, after: await fileEnd(t, trip) })) : [];
     const from = point ? fixOf({ ...point.data, at: point.ts }, point.ts) : null;
     if (from) this.#kept = from;
     return { since: seen.length ? Math.max(...seen) : null, from };
@@ -1237,6 +1245,10 @@ export class Live {
   async #loadRows() {
     const { active, draft } = await listTrips(this.store);
     this.#rows = new Map(active.map((s) => [s.id, { ...tripMirror(s), talked: s.talked ?? null }]));
+    const sent = new Set();
+    for (const s of active) if (await staysStill(this.store, s)) sent.add(s.id);
+    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // the first line in it: its plan is read now
+    this.#sent = sent;
     this.#draft = draft;
     return active;
   }
@@ -1268,9 +1280,9 @@ export class Live {
 
   /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
   async #recall(scope, ids) {
-    for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['trigger.fired'] }))) {
-      const id = String(e.data?.watch);
-      if (!ids || ids.has(id)) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
+    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired'], after: await fileEnd(t, scope) }))) {
+      const id = e.data?.watch;
+      if (typeof id === 'string' && (!ids || ids.has(id))) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }
   }
 
@@ -1299,18 +1311,14 @@ export class Live {
     if (trip) this.#setStill(trip, await this.ws.readJSON(trip, '/trip.json').catch(notJSON));
     // A simulation's plan reminds only during its run. An archived trip reminds of nothing: its watches aren't loaded (#loadAll).
     const reminds = trip && this.#inPlay(trip) && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)))?.status !== 'archived';
-    const { items, watches } = reminds ? await this.#planOf(trip) : { items: [], watches: [] };
+    const { places, watches } = reminds ? await this.#planOf(trip) : { places: [], watches: [] };
     if (reminds) await this.#recallPlan(trip, watches);
     // The plan before this one, when it is the same trip's: its watches' places, read below.
     const was = new Map(trip === this.#trip ? this.#plan.map((w) => [w.id, w.when.place]) : []);
     if (trip !== this.#trip) this.#kept = this.stop = null;
     this.#trip = trip;
     this.#plan = watches;
-    this.#places = [];
-    for (const { item } of items) {
-      const p = item.place;
-      if (p && typeof p.lat === 'number' && typeof p.lng === 'number') this.#places.push({ name: String(p.name ?? item.title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng });
-    }
+    this.#places = places;
     // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
     // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
     // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation, or the trip's dates ending and
@@ -1325,7 +1333,9 @@ export class Live {
 
   /** A trip's plan as it stands (planOf), in the device's zone as Live has it; a read that fails rejects. @param {string} trip */
   async #planOf(trip) {
-    return planOf(this.ws, trip, this.timeZone());
+    const plan = await planOf(this.ws, trip, this.timeZone());
+    if (plan.odd) this.#fail(plan.odd); // said, and no other trip's reminders wait for it
+    return plan;
   }
 
   /** Forgets the memories and firings of watches that are gone: hers that fired or were cancelled, plan items no longer planned, other trips' plans. */

@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { parseInline, parseMarkdown, addressLinks } from '../core/markdown.js';
+import { parseInline, parseMarkdown, addressLinks, leadsTo, safeHref } from '../core/markdown.js';
 
 /**
  * annai's own small Markdown renderer (spec §15): model output, read by src/core/markdown.js, becomes DOM nodes, never HTML.
@@ -12,6 +12,18 @@ export const inlineMarkdown = (src) => inlineNodes(parseInline(src));
 /** Her words as said, addresses alone tappable, as a card's links. @param {string} src */
 export const linkedAddresses = (src) => inlineNodes(addressLinks(src));
 
+/**
+ * A web link whose name or address isn't annai's (Shiori's, a package's): where it leads stands after the name, small (leadsTo). Null for what is no web address (safeHref).
+ * @param {string} href @param {(Node | string)[]} name @param {Record<string, any>} [attrs]
+ */
+export function webLink(href, name, attrs = {}) {
+  if (!safeHref(href)) return null;
+  const a = h('a', { ...attrs, href, target: '_blank', rel: 'noopener noreferrer' }, ...name);
+  const host = leadsTo(a.textContent, href);
+  if (host) a.append(' ', h('bdi', { class: 'leads', dir: 'ltr', text: `(${host})` }));
+  return a;
+}
+
 /** @param {Inline[]} c @returns {(Node | string)[]} */
 function inlineNodes(c) {
   return c.map((x) => {
@@ -19,7 +31,7 @@ function inlineNodes(c) {
     if (x.t === 'code') return h('code', { text: x.c });
     if (x.t === 'b') return h('strong', {}, ...inlineNodes(x.c));
     if (x.t === 'i') return h('em', {}, ...inlineNodes(x.c));
-    return h('a', { href: x.href, target: '_blank', rel: 'noopener noreferrer' }, ...inlineNodes(x.c));
+    return webLink(x.href, inlineNodes(x.c));
   });
 }
 

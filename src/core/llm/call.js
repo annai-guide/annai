@@ -2,12 +2,12 @@ import { ProviderError, typeError, portable, sameOrigin, noAddress, noRedirect, 
 import { mergePatch } from '../patch.js';
 import { levelPatch } from './reasoning.js';
 import { NO_USAGE, mergeUsage, costOf } from './cost.js';
-import { CREDENTIAL_HEADER } from './provider-desc.js';
 import { fromBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
 import { gzip } from '../zip.js';
 import { UPLOAD_TTL_S, UPLOAD_MS, MARGIN_MS, sendMs, uploadName, deleteUpload } from './uploads.js';
 import { deleteTurn, lookTurn, keyPrint, hash } from './kept.js';
+import { learnSecrets } from './connection.js';
 import { ttlFor } from '../agent/warmth.js';
 import { formatOf } from '../voice/formats.js';
 import { SYS_DEVICE, ensureDeviceScope } from '../scopes.js';
@@ -261,11 +261,7 @@ async function billed(usage, tools, tally) {
  */
 export async function callOnce({ type, endpoint, model, key, request, level = 'off', fetch: get = defaultFetch, signal, firstOutputMs = 30_000, onEvent = () => {}, trace, registry, now = Date.now, uploads, keep, tally, keepNative = false, shared = false, ability }) {
   if (!type.run) sameOrigin(endpoint, endpoint.baseUrl, ability); // annai calls a type's code only with an address that parses (else bad-request, the user's to fix); a run type's own code is left out: it may need no address
-  if (key) trace?.secret(key);
-  // Credentials can also sit in an endpoint's extra headers; none may reach the trace (spec §9.9).
-  for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
-    if (CREDENTIAL_HEADER.test(name)) trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
-  }
+  learnSecrets(trace, endpoint, key);
   // Natives first, before a kept turn is matched or anything uploaded: only this endpoint's go, so other models see what they always saw.
   const holds = holdsNatives(request.messages);
   const tunables = { ...endpoint.tunables, ...model.tunables };

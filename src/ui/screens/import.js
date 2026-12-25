@@ -222,6 +222,22 @@ function passphraseForm(ctx, body, source, problem) {
  *   the archive; its signal stops it when the user leaves
  */
 function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = null } = {}) {
+  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs. Not asked of a plain Share, which has nothing it decides.
+  const own = !from && (desc.trips.length || desc.waiting) && (desc.kind === 'everything' || desc.include.history || desc.include.memory || desc.trips.some((/** @type {any} */ trip) => trip.reminders))
+    ? checkbox(t`My own backup: Shiori carries on, and my reminders come back`, false) : null;
+  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, Boolean(from) && fresh) : null;
+  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, Boolean(from) && fresh) : null;
+  /** The user's own backup: from their backup place, ticked, or taken for theirs with the profile and memory. */
+  const ownFile = () => Boolean(from) || (own?.input.checked ?? false) || (me?.input.checked ?? false);
+  /** The rows that name reminders, which come only with their own: said again at each tick that decides it. @type {(() => void)[]} */
+  const retold = [];
+  const retell = () => { for (const again of retold) again(); };
+  me?.input.addEventListener('change', retell);
+  // On a phone with no trips yet, the one answer brings the profile and settings too, as a backup place's restore does.
+  own?.input.addEventListener('change', () => {
+    for (const box of fresh ? [me, settings] : []) if (box) box.input.checked = own.input.checked;
+    retell();
+  });
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
@@ -241,9 +257,13 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
    */
   const card = (trip) => {
     if (link && trip.existing && !trip.changed) trips[trip.scope] = 'replace';
+    const facts = h('span', { class: 'sub' });
+    const tell = () => { facts.textContent = [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null, ownFile() && trip.reminders ? plural(trip.reminders, '# reminder', '# reminders') : null].filter(Boolean).join(' · '); };
+    tell();
+    if (trip.reminders) retold.push(tell);
     return h('li', { class: 'card' },
       h('span', { class: 'name', text: trip.title }),
-      h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null].filter(Boolean).join(' · ') }),
+      facts,
       trip.existing
         ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
         : null,
@@ -260,8 +280,6 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       h('span', { class: 'sub', text: [size(folded.reduce((n, /** @type {any} */ c) => n + c.bytes, 0)), mine ? plural(mine, 'you already have # of them', 'you already have # of them') : null].filter(Boolean).join(' · ') })),
     h('ul', { class: 'cards' }, ...folded.map(card))))] : [];
   const rows = desc.trips.filter((/** @type {any} */ trip) => !grouped.includes(trip) && !folded.includes(trip)).map(card);
-  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, Boolean(from) && fresh) : null;
-  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, Boolean(from) && fresh) : null;
   const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, false) : null;
   const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, false) : null;
   const status = h('p', { class: 'sub', role: 'status' });
@@ -278,8 +296,9 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         const archive = bring ? await bring((words) => { status.textContent = words; }, quit.signal) : opened;
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
+        const ownBackup = ownFile();
         const result = await importArchive(ctx.store, archive, {
-          trips, link, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, link, mine: ownBackup, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
@@ -308,8 +327,15 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
         toldIfLeft(ctx, quit.signal, titles, from ? (await ctx.backups?.get(from.target).catch(() => null))?.name : null);
+        // Someone else's trips stay still till the user talks in them (live.js).
+        const still = ownBackup ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
+          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
+          // The box was there and left unticked: what was left out, and the way back.
+          own && !ownBackup && result.trips.length ? h('p', { class: 'sub', text: plural(result.trips.length,
+            "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.",
+            "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.") }) : null,
           h('div', { class: 'acts' }, ...(result.trips.length > MANY ? [h('a', { class: 'btn pri', href: '#/trips' }, t`Go to Trips`)]
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
@@ -333,7 +359,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   return h('div', { class: 'panel' },
     h('p', { text: what }),
     rows.length + group.length + fold.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
-    h('div', { class: 'checks' }, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
+    h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),
     status);
 }

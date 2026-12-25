@@ -1492,3 +1492,24 @@ test("Kokoro's sleep note waiting on the user's question, whose answer comes dur
     await k.done();
   }
 });
+
+test("the Stop while nobody answers the phone's question about the microphone: Kokoro's note goes into the next voice session", async () => {
+  const k = await liveKit([{ said: 'Here you are.', audio: tone(0.2) }]);
+  k.agent.live.answerSeconds = 500; // else a session a note opened closes by itself after 8 s (80 ms here), and hands the note on
+  try {
+    await k.voice.unlock();
+    const real = k.platform.mic.open;
+    let asked = 0;
+    k.platform.mic.open = () => { asked++; return new Promise(() => {}); };
+    void k.agent.channel.send('kokoro', 'Bixby Bridge is twenty minutes ahead.', 'append', 'tool', undefined, undefined, 'About twenty minutes ahead.');
+    await until(() => asked === 1, 5000);
+    k.agent.stop();
+    k.platform.mic.open = real;
+    await wait(100);
+    assert.ok(!texts(k).some((x) => /Bixby/.test(x)), 'the first session never took it');
+    k.agent.tap();
+    await soon(async () => texts(k).some((x) => /Bixby/.test(x)), 5000);
+  } finally {
+    await k.done();
+  }
+});

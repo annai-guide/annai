@@ -270,8 +270,8 @@ function timeOf(name, v, beside, zones, to, far) {
   const tz = [o?.tz, arrives ? '' : beside, !far && zones.length === 1 ? zones[0] : ''].find((z) => typeof z === 'string' && z) ?? '';
   /* en */ const how = `write ${to} as ${WHEN}${name.includes('[') || name === to ? '' : ` in place of ${name}`}`;
   const w = written(raw);
-  // "+25:00" and "-08:60" fit the pattern but are no instant (Date.parse: NaN).
-  /* en */ if (!w || !Number.isFinite(Date.parse(w.at))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
+  // "+25:00" and "-08:60" fit the pattern but are no instant (instantAt: NaN), as is a year before 1000.
+  /* en */ if (!w || !Number.isFinite(instantAt(w.at, 'UTC'))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
   const { at, m } = w;
   /* en */ if (tz && !validZone(tz)) throw new Error(`${name} ${JSON.stringify(raw)} is in ${JSON.stringify(tz)}, no time zone annai knows: write its IANA name (Area/City).`);
   if (!validZone(tz)) {

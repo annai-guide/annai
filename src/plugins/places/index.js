@@ -4,11 +4,11 @@ import { deviceZone, timeIn } from '../../core/time.js';
 import { answerJSON } from '../../core/answer.js';
 import { overpassChains, KINDS, KIND_NAMES, overpassFilters, osmRow } from '../../core/pack/osm.js';
 import { readAppSettings } from '../../core/settings.js';
-import { loadPack } from '../../core/pack/read.js';
+import { loadPack, short } from '../../core/pack/read.js';
 import { anySignal } from '../../core/signals.js';
 import { NOMINATIM_GAP, nominatimTurn, nominatimLanguages } from '../../core/nominatim.js';
 import { readingOrder } from '../../core/languages.js';
-import { editionsOf, nearUrl, GEOSEARCH_MAX_M, articlesOf, wikiSaid, merged, articleUrl, pageUrl, agentHeader, guideEditions, voyageApi, editionName, wikimediaTurn, ARTICLES, sitelinksUrl, titlesOf } from '../../core/wiki.js';
+import { editionsOf, editionsAt, nearUrl, GEOSEARCH_MAX_M, articlesOf, wikiSaid, merged, articleRow, pageUrl, agentHeader, guideEditions, voyageApi, editionName, wikimediaTurn, ARTICLES, sitelinksUrl, titlesOf } from '../../core/wiki.js';
 import { WIKI_EVERY_KM } from '../../core/pack/plan.js';
 import { RESULT_MAX } from '../../core/agent/tools.js';
 import { t as words } from '../../core/l10n.js';
@@ -184,15 +184,40 @@ const nearestOf = (rows, n) => {
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
 /**
- * The line naming each list that was cut, as its nearest so many and how far the last of them is; '' for none (docs/lessons.md, 2026-11-17: a
- * capped answer says it was cut). It promises no retry: a smaller circle has the same nearest.
- * @param {Listed} places @param {Listed} articles @param {number} radius
+ * @typedef {{ theirs: Listed, own: Listed, beside?: number }} Articles  Wikipedia's articles as nearby keeps them (rows as wiki.js articleRow's), two lists
+ *   until the table is written, as each has its own reach: those one of the traveller's editions has, and those only the place's own have; beside: how
+ *   many of theirs, the nearest, keep the place's own editions' part of their note (all, unless the answer was too long)
  */
-function reach(places, articles, radius) {
+/** @type {Articles} */
+const NO_ARTICLES = { theirs: NONE_LISTED, own: NONE_LISTED };
+/**
+ * ARTICLES in all: the traveller's editions' nearest, then, in the room they leave, the nearest only the place's own have, which so never push one of theirs
+ * out. Once theirs fill it, the place's own farther than their last are left out altogether: no smaller circle would bring one, so none is counted as
+ * having no room. @param {any[][]} rows @returns {Articles}
+ */
+const nearestArticles = (rows) => {
+  const theirs = nearestOf(rows.filter((r) => r[6]), ARTICLES);
+  const far = theirs.rows[ARTICLES - 1]?.[2] ?? Infinity;
+  return { theirs, own: nearestOf(rows.filter((r) => !r[6] && r[2] <= far), ARTICLES - theirs.rows.length) };
+};
+/**
+ * The line naming each list that was cut, as its nearest so many and how far the last of them is; '' for none (docs/lessons.md, 2026-11-17: a
+ * capped answer says it was cut). It promises no retry: a smaller circle has the same nearest, but for the articles only the place's own editions have
+ * when the traveller's left them no room, which a smaller circle may bring.
+ * @param {Listed} places @param {Articles} articles @param {number} radius
+ */
+function reach(places, { theirs, own, beside = Infinity }, radius) {
+  const two = own.cut || own.rows.length > 0;
   /* en */
-  const cut = /** @type {[Listed, string][]} */ ([[places, 'places'], [articles, 'Wikipedia articles']]).filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
+  const lists = /** @type {[Listed, string][]} */ ([[places, 'places'], [theirs, `Wikipedia articles${two ? " in the user's languages" : ''}`], [own, 'articles only a language spoken around there has']]);
   /* en */
-  return cut.length ? `\nThese are ${cut.join(' and ')}; farther ones within ${radius} m aren't listed.` : '';
+  const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
+  /* en */
+  const left = own.cut && !own.rows.length ? '\nThere may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.' : '';
+  /* en */
+  const bare = theirs.rows.slice(beside).some((r) => r[7]) ? '\nFor want of room, some rows leave out the edition in a language spoken around there.' : '';
+  /* en */
+  return `${cut.length ? `\nThese are ${cut.join(' and ')}; farther ones within ${radius} m aren't listed.` : ''}${left}${bare}`;
 }
 /**
  * Said where the offline pack's articles are listed, which are fewer than online (the editions design's measurements, 2026-11-20: at Takayama online
@@ -236,42 +261,53 @@ export function activate(annai) {
   const tools = [
     {
       name: 'nearby', group: 'Places',
-      description: `Places near a point, nearest first, as TSV: name, kind, distance_m, lat, lng, source, note (website, opening hours). kinds: ${KIND_NAMES.join(', ')} (default sights and food). Up to ${ROWS} places and ${ARTICLES} Wikipedia articles. A Wikipedia article is one row, named in the first of the user's languages whose edition has it, its note holding its address in each of those editions that has it (an answer from the offline pack also gives each edition's short summary, before its address): each edition is written on its own, and can tell the story of a contested place differently. Reads the trip's offline pack first, so it works without a connection along the planned route.`,
+      description: `Places near a point, nearest first, as TSV: name, kind, distance_m, lat, lng, source, note (website, opening hours). kinds: ${KIND_NAMES.join(', ')} (default sights and food). Up to ${ROWS} places and ${ARTICLES} Wikipedia articles. A Wikipedia article is one row, named in the first of the user's languages whose edition has it, its note holding its address in each of those editions that has it, and in a local one's where it has it (an answer from the offline pack also gives each edition's short summary, before its address): each edition is written on its own, and can tell the story of a contested place differently. An article none of the user's languages has comes from the Wikipedia of a language spoken around there, named by each title it has there: tell it in the user's language, and in the plan write a name they can read, with its title or titles there beside it. One edition alone is one side's telling: where a place is disputed, say whose edition says so, and don't take its name or country as settled. Reads the trip's offline pack first, so it works without a connection along the planned route.`,
       input: { type: 'object', properties: { ...POINT, radius: { type: 'number', minimum: 50, maximum: 20000, description: 'Meters, default 1000.' }, kinds: { type: 'array', items: { enum: KIND_NAMES } } }, required: ['lat', 'lng'] },
       /** @param {{ lat: number, lng: number, radius?: number, kinds?: string[] }} i @param {any} call */
       async run(i, call) {
         const radius = Math.round(Math.min(20000, Math.max(50, i.radius ?? 1000)));
         const kinds = i.kinds?.length ? i.kinds : ['sights', 'food'];
-        /** The table: the places kept and the articles kept, nearest first together. @param {Listed} places @param {Listed} articles */
-        const table = (places, articles) => tsv(['name', 'kind', 'distance_m', 'lat', 'lng', 'source', 'note'], [...places.rows, ...articles.rows].sort((a, b) => a[2] - b[2]));
+        /** The table: the places kept and the articles kept, nearest first together. @param {Listed} places @param {Articles} articles */
+        const table = (places, { theirs, own, beside = Infinity }) => tsv(['name', 'kind', 'distance_m', 'lat', 'lng', 'source', 'note'], [
+          ...places.rows,
+          ...theirs.rows.map((r, k) => [...r.slice(0, 6), k < beside && r[7] ? `${r[6]} · ${r[7]}` : r[6]]),
+          ...own.rows.map((r) => [...r.slice(0, 6), r[7]]),
+        ].sort((a, b) => a[2] - b[2]));
         const app = await readAppSettings(annai.files);
-        const editions = editionsOf(orderOf(app));
+        // The traveller's, and with the point's own.
+        const theirs = editionsOf(orderOf(app));
+        const editions = editionsAt(theirs, [i.lat, i.lng]);
         // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
-        /** The pack's places and articles here, each list cut to its own count. @param {import('../../core/pack/read.js').Pack} p */
-        const fromPack = (p) => [nearestOf(p.places(i, radius, kinds), ROWS), nearestOf(p.pages(i, radius, editions), ARTICLES)];
+        /** The pack's places and articles here, each list cut to its own count. @param {import('../../core/pack/read.js').Pack} p @returns {[Listed, Articles]} */
+        const fromPack = (p) => [nearestOf(p.places(i, radius, kinds), ROWS), nearestArticles(p.pages(i, radius, theirs))];
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
-        const holds = (p) => `${HOLDS}${p.lacks(editions) ? ONE_SIDED : ''}`;
+        const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
         /**
          * Whether the pack answers for what is asked of it: one of its OpenStreetMap areas holds the point, or it has a row within the radius all the
          * same (a stop's part may not have come). @param {import('../../core/pack/read.js').Pack} p @param {boolean} [places] @param {boolean} [articles]
          */
-        const gives = (p, places = true, articles = true) => { const [a, b] = fromPack(p); return p.touches(i) || (places && a.rows.length > 0) || (articles && b.rows.length > 0); };
+        const gives = (p, places = true, articles = true) => { const [a, b] = fromPack(p); return p.touches(i) || (places && a.rows.length > 0) || (articles && b.theirs.rows.length + b.own.rows.length > 0); };
         /** Said outside its areas when it gives no place, so that articles alone aren't taken for all there is. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places */
         const bare = (p, places) => (places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
         /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
-         * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach: a pack's rows hold each edition's
+         * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach. The place's own editions' part goes
+         * first (the articles only they have, then theirs in the rows of the others), so it never costs one of the traveller's: a pack's rows hold each edition's
          * summary, so a few editions' 50 articles come near the limit (a synthetic pack of 50 articles and 40 places with real summaries, 2026-11-20:
          * about 24,500 characters at ja, zh and en, and at en, de and fr 33,000 with 60% of the articles in each later edition, 43,000 with every one).
-         * @param {Listed} places @param {Listed} articles @param {(articles: Listed) => string} endings
+         * @param {Listed} places @param {Articles} articles @param {(articles: Articles) => string} endings
          */
         const whole = (places, articles, endings) => {
-          let kept = articles;
+          const less = (/** @type {Listed} */ l) => ({ rows: l.rows.slice(0, -1), cut: true });
+          let kept = { ...articles, beside: articles.theirs.rows.length };
           for (;;) {
             const out = `${table(places, kept)}${endings(kept)}`;
-            if (out.length <= RESULT_MAX || !kept.rows.length) return out;
-            kept = { rows: kept.rows.slice(0, -1), cut: true };
+            if (out.length <= RESULT_MAX) return out;
+            if (kept.own.rows.length) kept = { ...kept, own: less(kept.own) };
+            else if (kept.beside) kept = { ...kept, beside: kept.beside - 1 };
+            else if (kept.theirs.rows.length) kept = { ...kept, theirs: less(kept.theirs) };
+            else return out;
           }
         };
         if (pack?.covers(i, radius)) {
@@ -340,23 +376,30 @@ export function activate(annai) {
           throw new AggregateError(errors, 'no Overpass server answered');
         };
         const overpass = Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
-        // Each edition within one ASK_MS, at most three at once (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk clients), each article once,
-        // the nearest ARTICLES. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
+        // Each edition within one ASK_MS, at most three at once, the traveller's first (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk
+        // clients), each article once, the nearest ARTICLES as nearestArticles keeps them. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
+        // The place's own lists have half of that time: one slow or hung one then leaves Wikidata, which names the traveller's other editions, the other half
+        // (a list answered in 0.2 to 0.3 s in nearby's real checks, so half is still dozens of times what one needs).
         const late = AbortSignal.timeout(ASK_MS.ms);
+        const sooner = anySignal([late, AbortSignal.timeout(ASK_MS.ms / 2)]);
         const headers = agentHeader(VERSION);
         const wikipedia = Promise.allSettled(editions.map(async (e) => {
-          const r = await ask(call, nearUrl(e, [round(i.lat), round(i.lng)], Math.min(radius, GEOSEARCH_MAX_M), ARTICLES), { headers }, late);
+          const r = await ask(call, nearUrl(e, [round(i.lat), round(i.lng)], Math.min(radius, GEOSEARCH_MAX_M), ARTICLES), { headers }, theirs.includes(e) ? late : sooner);
           const said = wikiSaid(r);
           if (said) throw new Error(`${e}.wikipedia.org said: ${said}.`);
           // Full: the edition may have more within the circle than it sent (counted as it sent them, not as kept).
-          return { rows: articlesOf(r, e), full: Array.isArray(r?.query?.pages) && r.query.pages.length >= ARTICLES };
+          return { edition: e, rows: articlesOf(r, e), full: Array.isArray(r?.query?.pages) && r.query.pages.length >= ARTICLES };
         })).then(async (got) => {
           if (got.every((g) => g.status === 'rejected')) throw /** @type {PromiseRejectedResult} */ (got[0]).reason;
           const quiet = editions.filter((_, k) => got[k].status === 'rejected');
           const answered = got.flatMap((g) => (g.status === 'fulfilled' ? [g.value] : []));
           const packed = quiet.length && pack ? pack.articles(i, Math.min(radius, GEOSEARCH_MAX_M), quiet).flatMap((a) => [a, ...a.also]) : [];
           const all = merged([...answered.flatMap((g) => g.rows), ...packed], editions).map((a) => ({ a, m: Math.round(meters(i.lat, i.lng, a.lat, a.lng)) })).sort((x, y) => x.m - y.m);
-          const kept = all.slice(0, ARTICLES);
+          // A merged row is under the first edition of the order that lists it, and the traveller's come first in it. The place's own farther than the
+          // traveller's last one are left out (nearestArticles): Wikidata wasn't asked whether theirs have those.
+          const mine = all.filter(({ a }) => theirs.includes(a.edition));
+          const own = all.filter(({ a, m }) => !theirs.includes(a.edition) && m <= (mine[ARTICLES - 1]?.m ?? Infinity));
+          const kept = [...mine.slice(0, ARTICLES), ...own.slice(0, Math.max(0, ARTICLES - mine.length))];
           // Which editions have each article kept, and its title there: an edition's list names it only among that edition's own nearest (at Tokyo
           // Station Japanese's lists 36 of the 60 English articles Japanese has: the editions design, 2026-11-20). One Wikidata request, in the same limit.
           /** @type {Map<string, Map<string, string>>} */
@@ -378,18 +421,26 @@ export function activate(annai) {
               }
             }
           }
-          // A row's name: the first edition's title that has it, its list's, else Wikidata's; its note, its address in each edition that has it, in the order.
-          const rows = kept.map(({ a, m }) => {
-            const titleIn = (/** @type {string} */ e) => (e === a.edition ? a.title : a.also.find((x) => x.edition === e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined));
-            const has = editions.filter((e) => titleIn(e));
-            return [titleIn(has[0]) ?? a.title, 'wikipedia article', m, round(a.lat), round(a.lng), 'wikipedia', has.map((e) => articleUrl(e, /** @type {string} */ (titleIn(e)))).join(' · ')];
-          });
+          // A row's titles: each edition's that has it, its list's, else Wikidata's; with the list's summary, which a list filled from the pack has (the
+          // online lists are asked without).
+          const listed = nearestArticles(kept.map(({ a, m }) => {
+            const rowIn = (/** @type {string} */ e) => (e === a.edition ? a : a.also.find((x) => x.edition === e));
+            const told = editions.flatMap((e) => {
+              const title = rowIn(e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined);
+              return title ? [{ edition: e, title, summary: short(rowIn(e)?.summary ?? '') }] : [];
+            });
+            return articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
+          }));
+          const full = (/** @type {boolean} */ their) => answered.some((g) => g.full && theirs.includes(g.edition) === their);
+          listed.theirs.cut = mine.length > ARTICLES || full(true);
+          // With none of its own listed, a full list alone doesn't say there are any.
+          listed.own.cut = own.length > kept.length - Math.min(mine.length, ARTICLES) || (full(false) && listed.own.rows.length > 0);
           // Named, so a missing edition's articles aren't taken for none.
           const hosts = quiet.map((e) => `${e}.wikipedia.org`).join(' and ');
           const note = !quiet.length ? '' : `\n${hosts} didn't answer, so ${quiet.length > 1 ? 'their' : 'its'} articles ${packed.length ? `come from the offline pack${pack?.downloaded}, where it holds them` : 'are missing from this list'}.`;
           // Wikipedia's geosearch takes GEOSEARCH_MAX_M at most: a wider circle is asked that much of articles, and says so.
           const wide = radius > GEOSEARCH_MAX_M ? `\nWikipedia's articles are asked within ${GEOSEARCH_MAX_M / 1000} km only (its geosearch's limit); farther ones aren't listed.` : '';
-          return { rows, cut: all.length > ARTICLES || answered.some((g) => g.full), note: `${note}${unsaid}${wide}`, packed: packed.length > 0 };
+          return { listed, note: `${note}${unsaid}${wide}`, packed: packed.length > 0 };
         });
         // A service that didn't answer is null; a stopped call is no answer at all. OpenStreetMap is busy when every server asked said so
         // (a 429, or a 5xx: the 502 "Timeout" Overpass sends at once, a 504 "too busy"), known as the last one refuses. Another refusal
@@ -408,8 +459,7 @@ export function activate(annai) {
         const osm = got ? nearestOf(got.rows, ROWS) : null;
         // An answer cut at 400 isn't the nearest 40: its own line below says so and how to ask again, so the reach line leaves the places out.
         if (osm && got?.cut) osm.cut = false;
-        /** @type {Listed | null} */
-        const wiki = articles ? { rows: articles.rows, cut: articles.cut } : null;
+        const wiki = articles ? articles.listed : null;
         const quiet = articles?.note ?? '';
         // A cut answer says so last, after where its rows came from, and names the circle to ask again with. The circles ran smallest first,
         // each wider one only while fewer than ROWS came, so the one cut is the first of `radii` holding ROWS places or more, and the rows
@@ -436,8 +486,8 @@ export function activate(annai) {
           return whole(places, pages, (a) => `\n${why}, so ${what} from the offline pack${pack.downloaded}.${osm ? '' : bare(pack, places)}${quiet}${held}${reach(places, a, radius)}${cut}`);
         }
         if (osm === null && wiki === null) throw new Error(busy ? `${why}. Try again in a moment.` : 'Neither OpenStreetMap nor Wikipedia answered. Try again in a moment.');
-        if (!osm) return whole(NONE_LISTED, /** @type {Listed} */ (wiki), (a) => `\n${why}; these are Wikipedia articles only.${quiet}${pack && articles?.packed ? holds(pack) : ''}${reach(NONE_LISTED, a, radius)}`);
-        return whole(osm, wiki ?? NONE_LISTED, (a) => `${wiki === null ? `\n${why}; these are OpenStreetMap places only.` : `${quiet}${pack && articles?.packed ? holds(pack) : ''}`}${reach(osm, a, radius)}${cut}`);
+        if (!osm) return whole(NONE_LISTED, /** @type {Articles} */ (wiki), (a) => `\n${why}; these are Wikipedia articles only.${quiet}${pack && articles?.packed ? holds(pack) : ''}${reach(NONE_LISTED, a, radius)}`);
+        return whole(osm, wiki ?? NO_ARTICLES, (a) => `${wiki === null ? `\n${why}; these are OpenStreetMap places only.` : `${quiet}${pack && articles?.packed ? holds(pack) : ''}`}${reach(osm, a, radius)}${cut}`);
       },
     },
     {
