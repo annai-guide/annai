@@ -594,9 +594,10 @@ export function start(annai, {
     return true;
   };
 
-  /** The screen as text, cut to size. */
+  /** The screen as text, cut to size. A shared trip's link is its address, and may hold the key that opens it: only that it is one goes. */
   const screenNow = () => {
-    const { route, text: all } = screen();
+    const { route: at, text: all } = screen();
+    const route = at.replace(/^#import=.*/s, '#import');
     const text = TRACE_ROUTE.test(route) ? '' : all;
     return { route, text: text.slice(0, SCREEN_CHARS), ...(text.length > SCREEN_CHARS ? { cut: true } : {}) };
   };

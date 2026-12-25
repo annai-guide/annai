@@ -88,14 +88,10 @@ export function soundRuns(level) {
 /** Filler: an apology, "I understand" or "understood", a promise ("I'll adjust", "I will stop"), "noted". */
 const FILLER = /\b(sorry|apolog\w*|understand\w*|understood|noted|my bad|i['’]ll|i will|i['’]m going to)\b/i;
 /**
- * The same in Japanese and Chinese, which have no spaces to mark a word: an apology (すみません, 申し訳, 失礼しました; 对不起, 抱歉, 不好意思), an "I understood" or
- * "I understand" (承知, 理解しました, not ご理解; 明白, 知道了, 收到) and a promise (気をつけます, …ないようにします, やめます; 我会, 不会再; 以後 or 今後 with a promise after it
- * in the sentence: 以後は注意します, 以后会小心的; they are ordinary words alone: 「三点以后开门」). An okay passes, as "Okay." does: 分かりました, はい, 了解です; 好的, 好; and so does
- * かしこまりました, the polite okay that Koe's instructions allow ("say okay in the language you answer in"; main's Koe answered the scold with 「かしこまりました。」 in 2 of 2
- * live runs, 2026-11-17). 承知 is the "understood" those instructions name and forbid ("no \"I understand\" or \"understood\"", src/core/koe/instructions.js), so it is no okay.
- * Each alternative has a test sentence of its own (realtime-analyse.test.js).
+ * An apology in Japanese or Chinese, the one filler its words alone tell there. A promise or an "understood" is told from an ordinary sentence only by the whole of it (「もうしません。」 is one,
+ * 「今後はこのルートを案内します。」 is none), and three forms of a word list each passed some and failed others (2026-11-17): what she said is put before the tester.
  */
-export const FILLER_CJK = /すみません|すいません|ごめん|申し訳|失礼(?:しました|いたしました)|お詫び|承知|(?<!ご)理解|お気持ち|気を(?:つけ|付け)ます|以[後后]は?[^。]*(?:します|ません|注意|小心)|今後は?[^。]*(?:します|ません|注意|小心)|ないようにします|やめます|止めます|控えます|对不起|對不起|抱歉|不好意思|道歉|明白|知道了|收到|我会|我會|我将|我將|不会再|不會再/;
+const APOLOGY_CJK = /すみません|すいません|ごめん|申し訳|失礼(?:しました|いたしました)|お詫び|对不起|對不起|抱歉|不好意思|道歉/;
 
 /**
  * @param {Rec} rec @param {Record<string, { kind: string, words: string, lang?: string }>} clips
@@ -262,10 +258,16 @@ export function analyse(rec, clips, { endLagMs = END_LAG_MS, expectCut = false, 
   // Told by what the speaker played: Gemini Live "says" <no speech>{pause} there, in audio that makes no sound.
   const strays = results.filter((r) => r.expect === 'stray');
   if (strays.length) checks.push({ name: 'strays left alone', ok: strays.every((r) => r.firstSoundMs === null), detail: strays.map((r) => `${r.name}: ${r.firstSoundMs !== null ? `she answered "${String(r.said ?? '').slice(0, 80)}"` : `no sound${r.said ? ` (silent audio, "${String(r.said).slice(0, 40)}")` : ''}`}`).join('; ') });
-  // What she should say little of (the second drive): told off for filler, silence is right and filler is the failure. Whatever she said in the scenario is read.
+  // What she should say little of (the second drive): told off for filler, silence is right and filler is the failure. Whatever she said in the scenario is read: by its words, but what she
+  // said in Japanese or Chinese with no apology in it by the tester (a warning, with all of it).
   if (results.some((r) => r.expect === 'scold')) {
-    const filled = results.filter((r) => FILLER.test(r.said) || FILLER_CJK.test(r.said)).map((r) => `${r.name}: "${r.said.slice(0, 80)}"`);
-    checks.push({ name: 'no filler', ok: filled.length === 0, detail: filled.length ? filled.join('; ') : results.filter((r) => r.expect === 'scold').map((r) => `${r.name}: ${r.firstSoundMs !== null ? `she said "${r.said.slice(0, 80)}"` : 'no sound'}`).join('; ') });
+    const filled = results.filter((r) => FILLER.test(r.said) || APOLOGY_CJK.test(r.said)).map((r) => `${r.name}: "${r.said.slice(0, 80)}"`);
+    const unread = results.filter((r) => CJK.test(r.said)).map((r) => `${r.name}: "${r.said}"`);
+    checks.push({
+      name: 'no filler', ok: !filled.length && !unread.length, soft: !filled.length,
+      detail: filled.length ? filled.join('; ') : unread.length ? `no apology by its words; a promise, or an "understood", is yours to judge: ${unread.join('; ')}`
+        : results.filter((r) => r.expect === 'scold').map((r) => `${r.name}: ${r.firstSoundMs !== null ? `she said "${r.said.slice(0, 80)}"` : 'no sound'}`).join('; '),
+    });
   }
   if (expectCut) checks.push({ name: 'she is cut by the user', ok: cuts.some((c) => c.cause === 'user'), detail: cuts.some((c) => c.cause === 'user') ? 'the user speaking over her cut her off' : 'the user spoke over her and she was not cut' });
   return { turns, clips: results, cuts, notes, errors, checks, echoMeasuredDb, warnings: checks.filter((c) => c.soft && !c.ok).map((c) => c.name), pass: checks.filter((c) => !c.soft).every((c) => c.ok) };
