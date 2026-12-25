@@ -1,5 +1,5 @@
 {
-  "build": "a0c9ae41faae",
+  "build": "f3fb48b75b85",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -96,8 +96,8 @@
     "/src/core/llm/speech.js": "13a389124d25",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "117bdbafca80",
-    "/src/core/llm/uploads.js": "d8db6d368c76",
-    "/src/core/llm/kept.js": "d94e4c9a790d",
+    "/src/core/llm/uploads.js": "5832d5d9c086",
+    "/src/core/llm/kept.js": "c04cb50b0f3a",
     "/src/core/live/activity.js": "9e8f9b62e9ad",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
