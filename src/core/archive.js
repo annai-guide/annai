@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, talks } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, usedSince } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -686,15 +686,12 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
 }
 
 /**
- * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, a place walked in it, or a file written or deleted by the
- * user or Shiori (not by annai itself), since it last came in by a link; always, for one whose last import wasn't by a link (their own, or a file's,
- * which may hold the photos a link leaves out). @param {Store} store @param {string} id
+ * Whether a trip holds what a new copy of it from its sender wouldn't: it was used here (usedSince) since it last came in by a link; always, for one
+ * whose last import wasn't by a link (their own, or a file's, which may hold the photos a link leaves out). @param {Store} store @param {string} id
  */
 const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) => {
   const [came] = await t.listEvents(id, { types: ['import'], reverse: true, limit: 1 });
-  if (!came?.data?.link) return true;
-  const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'location', 'file.write', 'file.delete'] });
-  return since.some((e) => talks(e) || e.type === 'location' || (e.type.startsWith('file.') && e.actor !== 'system'));
+  return !came?.data?.link || usedSince(t, id, came.seq);
 });
 
 /**

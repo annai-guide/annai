@@ -517,6 +517,7 @@ test('a trip of theirs with changes, talks or a walk of its own is not put away 
     ["Shiori's work", (me, id) => me.ws.write(id, '/notes/hers.md', 'hers', { author: 'shiori' })],
     ["a sender's file deleted", (me, id) => me.ws.delete(id, '/notes/theirs.md', { author: 'user' })],
     ['a walk with GPS on', (me, id) => logEvent(me.store, id, { type: 'location', actor: 'system', data: { lat: 1, lng: 2 } })],
+    ['GPS turned on there', (me, id) => logEvent(me.store, id, { type: 'wake', actor: 'system', data: { reasons: [{ kind: 'live', text: 'GPS on' }] } })],
   ];
   for (const [what, change] of done) {
     const me = await device();

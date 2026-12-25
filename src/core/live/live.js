@@ -8,7 +8,7 @@ import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd, staysStill } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, asks, tripMirror, fileEnd, staysStill } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
@@ -223,7 +223,7 @@ export class Live {
   #sim = null;
   /** @type {Set<string>} simulations' trips (trip.json "simulation": true), still outside their run */
   #still = new Set();
-  /** @type {Set<string>} trips from someone else's file that nobody has talked in: nothing of theirs reminds, speaks or is in play till somebody does (staysStill) */
+  /** @type {Set<string>} trips from someone else's file not used here yet: nothing of theirs reminds, speaks or is in play till one is (staysStill) */
   #sent = new Set();
 
   /**
@@ -276,9 +276,10 @@ export class Live {
         },
       }),
       this.ws.onChange((c) => this.#changed(c)),
-      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once.
+      // Another trip opened: its plan's reminders are looked at at once (spec §11.3). A line said moves the trip in play at once, and GPS turned on
+      // or files handed to her end a sent trip's stillness.
       this.agent.on('open', () => this.#rowsMoved()),
-      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (talks(e)) this.#rowsMoved(); }),
+      this.agent.on('event', (/** @type {{ type: string, data?: any }} */ e) => { if (asks(e)) this.#rowsMoved(); }),
       this.registry.onChange(() => this.#sensors()),
     );
     await this.#run(async () => {
@@ -957,7 +958,7 @@ export class Live {
     return this.#sim ? scope === this.#sim.trip : !this.#stillIs(scope);
   }
 
-  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before anybody talks in it. @param {string} id */
+  /** Still whatever its dates say: a simulation's trip outside its run, or someone else's before it is used here. @param {string} id */
   #stillIs(id) {
     return this.#still.has(id) || this.#sent.has(id);
   }
@@ -1187,6 +1188,7 @@ export class Live {
 
   /** A watch, the plan or a trip's dates changed on disk. @param {{ scope: string, path: string }} c */
   #changed(c) {
+    if (this.#sent.has(c.scope)) this.#rowsMoved(); // a file of theirs in it ends its stillness
     if (WATCH_FILE.test(c.path)) {
       this.#reread(async () => {
         await this.#loadScope(c.scope);
@@ -1247,7 +1249,7 @@ export class Live {
     this.#rows = new Map(active.map((s) => [s.id, { ...tripMirror(s), talked: s.talked ?? null }]));
     const sent = new Set();
     for (const s of active) if (await staysStill(this.store, s)) sent.add(s.id);
-    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // the first line in it: its plan is read now
+    if (this.#trip && this.#sent.has(this.#trip) && !sent.has(this.#trip)) this.#behind = true; // its first use here: its plan is read now
     this.#sent = sent;
     this.#draft = draft;
     return active;
