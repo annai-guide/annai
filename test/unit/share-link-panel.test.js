@@ -276,6 +276,7 @@ test('a link is built as a Share and keeps its four boxes: a panel opened later 
   // Changed and sent: the next panel has the new ones.
   q.tick(PLACES, true);
   q.tick(HISTORY, true);
+  assert.ok(q.all().some((x) => x.words.startsWith('History holds the whole conversation')), 'what History holds is said of a link, as of a Share');
   q.tick('Show who made it', false);
   q.button('Update the link')?.click();
   await until(() => p.gh.gists.get(link.id)?.versions.length === 4 && /^Updated/.test(q.said()), 'the second update');
