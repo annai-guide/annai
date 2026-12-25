@@ -1,5 +1,5 @@
 {
-  "build": "8b78a61cb34d",
+  "build": "e4ab8dfee64e",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -238,6 +238,7 @@
     "/src/ui/notices.js": "0ca655fcc398",
     "/src/ui/offline-pack.js": "cb14f9377cda",
     "/src/ui/open-file.js": "0d6655f94391",
+    "/src/ui/open-link.js": "1606219877f3",
     "/src/ui/open-trip.js": "3ea153777b02",
     "/src/ui/photo-codec.js": "1a47b78739f8",
     "/src/ui/preview.js": "da6502865335",
