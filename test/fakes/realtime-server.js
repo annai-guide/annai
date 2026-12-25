@@ -34,8 +34,8 @@ import { createHash } from 'node:crypto';
  *   answers at all, not even turnComplete (Gemini on the user's iPhone, 2026-10-22, after a close with no activityEnd);
  *   heardAt: heard is sent this many ms after the user starts speaking, as Gemini's streams in (once a session); saidAt: its
  *   words come this many ms after its sound, before its end (a late first word); pieces: her words in these transcript pieces, as a real run's came, in place of said split at its spaces; saidFirst: its first words come before its first sound (not seen in a real run: a guard); andThen: the next turn follows this one's end at once, as
- *   Gemini goes on by itself after a tool call; delayMs (Gemini's): the answer begins this many ms after the turn that asks for it, as a slow
- *   model or network gives it (an activityStart meanwhile drops it; a text turn meanwhile is answered first, then it); noEnd (Gemini's): no turnComplete ever comes, as after a
+ *   Gemini goes on by itself after a tool call; delayMs: the answer begins this many ms after the turn that asks for it, as a slow
+ *   model or network gives it (Gemini: an activityStart meanwhile drops it; a text turn meanwhile is answered first, then it; openai: this long after its response.created, and a response.cancel meanwhile ends it with nothing made); noEnd (Gemini's): no turnComplete ever comes, as after a
  *   tool response in a real run (2026-11-05); endAt (Gemini's): its turnComplete comes only this many ms after its burst; a text turn that meets a turn
  *   with no end yet (noEnd, or endAt not yet due) ends it as Gemini does (19 of 19 real turns, 2026-11-12): interrupted, then its turnComplete 20 ms later;
  *   gap (Gemini's): the provider still making it, an audible pause in her sound (real Gemini, 2026-11-12: 9 of 234 replies, 0.10 to 1.23 s):
@@ -542,6 +542,12 @@ function openaiSession(c) {
     const r = { id: id('resp'), timer: /** @type {NodeJS.Timeout | null} */ (null), output: /** @type {any[]} */ ([]), usage: turn?.usage };
     active = r;
     send({ type: 'response.created', response: { id: r.id, object: 'realtime.response', status: 'in_progress', output: [], usage: null } });
+    if (!turn?.delayMs) return make(r, turn);
+    r.timer = setTimeout(() => make(r, turn), turn.delayMs);
+    return undefined;
+  };
+  /** The response's output, in a burst; its response.done when generating it ends. @param {NonNullable<typeof active>} r @param {Turn | undefined} turn */
+  const make = (r, turn) => {
     const audio = turn?.audio ?? new Uint8Array(0);
     if (turn && (turn.said || audio.length)) {
       const item = { id: id('item'), object: 'realtime.item', type: 'message', role: 'assistant', status: 'in_progress', content: /** @type {any[]} */ ([]) };

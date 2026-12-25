@@ -2193,12 +2193,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a final text of Kokoro's for Koe.
 - **Approved:** 2026-11-28, chief's decision C280 (not the user's words), Q-AW option (1); to undo: "show a final text no session takes as Shiori's answer". The user didn't ask for it.
 
-### With OpenAI Realtime, a tap while her reply is still being made with no sound yet cancels nothing there
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), a tap that cuts Koe off while her reply is being made but before any of its sound has played sends OpenAI no cancel, so the reply runs on there (its tokens billed) and its calls still reach annai, and until that reply's `response.done` the plugin holds what Koe sends, the traveller's microphone included, so their next turn can wait behind the whole reply. The Stop closes the session: nothing more of that reply reaches annai, and the next session starts fresh, so nothing waits behind it; annai sends no cancel before the close, and whether OpenAI stops making the reply (and billing it) when the connection closes is not documented. Found by realtime-cut-next's reviews (2026-11-25, by reading: `interrupt()` in src/core/koe/live.js sends the cut only when her voice was sounding). Beside it, for the next change to the plugin: its header comment still states Gemini's order as fact (not measured on the real service).
-- **Why:** a tap's cut is sent from the turn's sound; a reply that has no sound yet has none to cut. The fix: a tap cuts the reply being made too; to check with the OpenAI Realtime run (its row).
-- **Revisit when:** its row in docs/progress.md, with the OpenAI Realtime run.
-
 ### The token rule counts a PDF's pages while it is in the window
 - **Kind:** known limitation.
 - **What the traveller sees:** a PDF whose pages come to about 100,000 tokens by the provider's own count makes the conversation due for a summary at a cold return during the two turns it is in the request, though a summary can't make it smaller (it leaves after two turns either way): at most one early summary ("Working on tidying up the conversation" for a few seconds) per such PDF after an hour's pause. Found by the forced-branch design check (2026-11-25); what is left of "What 'Largest request' still decides" after size-out-next (2026-11-26).
