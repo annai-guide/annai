@@ -1188,7 +1188,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
 - **Automatic backup:** daily or after changes, while on Wi-Fi with the app open. It runs alongside the install nudge, not instead of it.
   - **The pace after changes:** git targets (GitHub, Forgejo / Gitea) back up within the hour, since each backup sends only what changed. Targets that keep the whole archive file (S3, WebDAV) back up at most every 6 hours.
 - **Git targets store the unpacked tree, not a zip.** One backup is one commit, and only changed files are uploaded. They are unencrypted, so public repositories are refused.
-- **Single writer.** A newer remote backup from another device triggers a warning and an offer to import it as a copy. Where this device encrypts its backups, one that isn't encrypted doesn't: it is in the place's list, which marks the ones that aren't encrypted, and opened, its preview says so and asks whose it is (§12.3).
+- **Single writer.** A newer remote backup from another device triggers a warning and an offer to import it as a copy, encrypted or not. The place's list marks the ones that aren't encrypted, and one opened where this device encrypts its backups says so in its preview and asks whose it is (§12.3).
 - **First targets:**
   - **GitHub:** through its web API (the Git Data API), which accepts browser calls.
   - **Forgejo / Gitea**, such as the user's own server or Codeberg (which runs Forgejo): through its API, which accepts browser calls once the server allows annai's address. We show the lines to add to its app.ini.

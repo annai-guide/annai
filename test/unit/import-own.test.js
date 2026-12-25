@@ -140,7 +140,7 @@ test("a backup opened from the user's backup place is their own, with nothing as
 test("from a place this device encrypts its backups at, one that isn't encrypted is said to be so, and whose it is is asked; an encrypted one is their own", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' }, encrypts: true };
   const o = { kind: 'everything', include: PRESETS.backup };
-  const NOTE = /This backup isn't encrypted, though yours there are\./;
+  const NOTE = /This backup isn't encrypted, though this device encrypts its backups there\./;
   const plain = await imported(await fileOf(o), { from, used: false });
   assert.deepEqual([plain.asked, plain.imported, plain.settings, NOTE.test(plain.words)], [true, true, false, true]);
   const sealed = await imported(await fileOf({ ...o, passphrase: 'p', iterations: 100_000 }), { from, passphrase: 'p', used: false });

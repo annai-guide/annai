@@ -93,25 +93,15 @@ test('single writer, for whole files: a newer backup from another device pauses 
   assert.equal(place.files.size, 2);
 });
 
-test("where this device encrypts its backups, one there that isn't encrypted holds nothing and is no newer backup to offer; it is in the place's list", async () => {
+test("where this device encrypts its backups, a newer backup another device made without encryption is offered all the same, and marked in the place's list", async () => {
   const place = memoryFilePlace();
-  const phone = await device(place, 'iPhone');
-  const a = await filePlaceOn(phone, { encrypt: true, passphrase: 'pine needle' });
-  const first = await phone.backups.backUp(a);
-  await later();
-  const plain = backupFileName({ at: Date.now(), label: 'Android phone', device: 'k3j2h4l1abcd', encrypted: false });
-  place.files.set(plain, new Blob(['a backup']));
-  assert.equal((await phone.backups.check(a)).newer, null);
-  assert.deepEqual([(await phone.backups.get(a))?.hold, (await phone.backups.get(a))?.last?.id], [null, first.id]);
-  await phone.backups.backUp(a);
-  assert.deepEqual((await phone.backups.remote(a)).map((b) => [b.id === plain, b.encrypted]).sort(), [[false, true], [false, true], [true, false]]);
-  // An encrypted one another device made there still waits for the user, whatever a plain one says of that device's clock.
-  place.files.set(backupFileName({ at: Date.now() + 86_400_000, label: 'Android phone', device: 'k3j2h4l1abcd', encrypted: false }), new Blob(['a backup']));
-  await phone.backups.backUp(a);
-  await later();
-  const sealed = backupFileName({ at: Date.now(), label: 'Android phone', device: 'k3j2h4l1abcd', encrypted: true });
-  place.files.set(sealed, new Blob(['a backup']));
-  await assert.rejects(phone.backups.backUp(a), (e) => e instanceof TargetError && e.kind === 'newer' && e.remote?.id === sealed);
+  const lost = await device(place, 'iPhone');
+  await lost.backups.backUp(await filePlaceOn(lost));
+  const fresh = await device(place, 'Android phone');
+  const a = await filePlaceOn(fresh, { encrypt: true, passphrase: 'pine needle' });
+  const { newer } = await fresh.backups.check(a);
+  assert.deepEqual([newer?.label, newer?.encrypted, (await fresh.backups.get(a))?.hold?.kind], ['iPhone', false, 'newer']);
+  await assert.rejects(fresh.backups.backUp(a), (e) => e instanceof TargetError && e.kind === 'newer');
 });
 
 test("keeps the last few of this device's backups; another device's are never deleted; a failed deletion is no failed backup", async () => {

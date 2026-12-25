@@ -287,7 +287,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
     : desc.encrypted ? t`Exported ${ago} from annai ${app}, encrypted.` : t`Exported ${ago} from annai ${app}.`;
   return h('div', { class: 'panel' },
     h('p', { text: what }),
-    from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though yours there are. Import it only if you know who made it.` }) : null,
+    from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.` }) : null,
     rows.length + group.length + fold.length + waiting.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold, ...waiting) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
     h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
     settings ? runAt(desc.modelsAt) : null,
