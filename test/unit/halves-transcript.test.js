@@ -481,6 +481,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
     ['the same beside the typed line she is answering', ['typed', 'heard', '|', 'note'], true],
     ['a spoken line passed on, both read', ['heard', 'note', '|'], false],
     ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
+    ['a line said, then one typed, which takes its place, both read; then a note', ['heard', 'typed', '|', 'note'], false],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
     ["a yes said to a card of Kokoro's since, then a late note about the typed line", ['typed', '|', 'yes', 'note'], false],
     ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
