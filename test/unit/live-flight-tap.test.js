@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { tone, soon, liveKit, say, ARRIVING } from './koe-live-kit.js';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
-import { RATE, PASS, FOR_USER, LOOKS, CONT, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
+import { RATE, PASS, FOR_USER, LOOKS, CONT, tell, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
 
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
 
@@ -190,6 +190,38 @@ test('a tap before her voice starts on a look-up\'s answer that is all made: her
     assert.ok(textsIn(k).some((x) => OVER.test(x)), 'the provider still has the reply to end, so annai\'s line goes ahead of the note');
   } finally {
     w.stop();
+    await k.done();
+  }
+});
+
+// The reply is written after the cards: written first, with nothing sounding, it passed its note on, and nobody had heard it.
+const REMIND = 'The ferry leaves in 20 minutes.';
+for (const [what, put, card] of /** @type {[string, (k: any) => any, string][]} */ ([
+  ["Kokoro's note", (k) => tell(k), FOR_USER],
+  ['a reminder', (k) => k.agent.wake({ kind: 'trigger', text: 'Leave soon', fallbacks: [{ watch: 'ferry', text: REMIND }] }), REMIND],
+])) test(`a tap while annai's own voice speaks and her line for ${what}, all made, waits for it: nobody heard it, so it shows on a silent card and isn't told`, async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'One thing for you.', audio: tone(6) }, { said: 'Okay.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, voice: { playMs: 20_000 } });
+  try {
+    await k.voice.unlock();
+    k.voice.route = async () => 'car';
+    k.platform.streamSpeed = 1;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => (await words(k)).length === 1, 6000);
+    await idleAtOnce({ agent: k.agent.live });
+    k.platform.mic.feed(quiet(0.5), RATE);
+    k.voice.say('A piece annai says by itself.').catch(() => {});
+    await wait(100);
+    await put(k);
+    await wait(1000); // her reply is all made, and her voice waits for annai's
+    assert.equal(k.platform.streams.length, 1, 'nothing of it sounded');
+    assert.equal(k.agent.tap(), 'cut');
+    await soon(async () => (await words(k)).includes('One thing for you.'), 8000);
+    await wait(300);
+    assert.deepEqual(await shown(k), [[card, false]]);
+    assert.equal((await k.events(['reminder.told'])).length, 0);
+  } finally {
     await k.done();
   }
 });

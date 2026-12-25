@@ -1017,14 +1017,15 @@ export class LiveKoe {
     const behind = this.#unwait();
     for (const w of behind) w.cut = true;
     const write = () => { for (const w of behind) if (w.done || (w.made && !w.calls)) { w.done = true; this.#said(w, null); } }; // all made: nothing more of it comes, as if ended
-    if (t?.stream) void t.stream.done.then(write, write); // after hers, as the lines read in order
-    else write();
     if (!this.#passes(t, Boolean(t?.whole)) && this.#owed.sent.length) this.c.left?.(this.#owed.sent.splice(0), true);
     this.#passed();
     this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
+    // After the cards: a reply written first passes its note on, and with nothing sounding nobody heard it.
+    if (t?.stream) void t.stream.done.then(write, write); // after hers, as the lines read in order
+    else write();
     this.#input?.tapped();
     this.#s?.cut?.([making, ...behind].some((x) => x?.bytes && !x.stream) ? 0 : playedMs); // 0: a reply of hers has sound that never started, behind the one playing too: a provider takes playedMs for its newest
   }
