@@ -2877,8 +2877,8 @@ sb3fh1	ok	Voice.	音声。	src/ui/screens/welcome.js:67
 zzwxlp	ok	OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.	電波が届かないときに備えて、旅程に沿ったOpenStreetMapの場所、Wikipediaの要約、Wikivoyageのガイドを用意しておけます。	src/ui/screens/welcome.js:68	
 1nibb44	ok	Show Shiori what you see, and ask about it.	見ているものをShioriに見せて、質問できます。	src/ui/screens/welcome.js:69	
 8buk0q	ok	Photos.	写真。	src/ui/screens/welcome.js:69	
+hglfxg	ok	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	ファイルをエクスポートするか、GitHub、GitLab、ForgejoやGiteaのサーバー、S3バケット、WebDAVフォルダーに自動でバックアップできます。	src/ui/screens/welcome.js:70	
 oet5z2	ok	Backups.	バックアップ。	src/ui/screens/welcome.js:70	
-wyjtal	ok	Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	ファイルをエクスポートするか、GitHub、ForgejoやGiteaのサーバー、S3バケット、WebDAVフォルダーに自動でバックアップできます。	src/ui/screens/welcome.js:70	
 1gocoxs	ok	Plugins and MCP servers.	プラグインとMCPサーバー。	src/ui/screens/welcome.js:71	
 rokix6	ok	Skills, tools and screens that others make.	ほかの人が作ったスキル、ツール、画面。	src/ui/screens/welcome.js:71	
 1ab3kpy	ok	Recap and replay.	振り返りとリプレイ。	src/ui/screens/welcome.js:72	

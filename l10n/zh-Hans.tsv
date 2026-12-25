@@ -2877,8 +2877,8 @@ sb3fh1	ok	Voice.	语音。	src/ui/screens/welcome.js:67
 zzwxlp	ok	OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.	行程沿途的 OpenStreetMap 地点、Wikipedia 摘要和 Wikivoyage 指南，没有信号时也能查看。	src/ui/screens/welcome.js:68	
 1nibb44	ok	Show Shiori what you see, and ask about it.	把你看到的拍给 Shiori，问问她。	src/ui/screens/welcome.js:69	
 8buk0q	ok	Photos.	照片。	src/ui/screens/welcome.js:69	
+hglfxg	ok	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、GitLab、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	
 oet5z2	ok	Backups.	备份。	src/ui/screens/welcome.js:70	
-wyjtal	ok	Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	
 1gocoxs	ok	Plugins and MCP servers.	插件和 MCP 服务器。	src/ui/screens/welcome.js:71	
 rokix6	ok	Skills, tools and screens that others make.	别人制作的技能、工具和界面。	src/ui/screens/welcome.js:71	
 1ab3kpy	ok	Recap and replay.	回顾和回放。	src/ui/screens/welcome.js:72	
