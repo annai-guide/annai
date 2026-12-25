@@ -146,8 +146,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
   const written = timed.filter((x) => !x.booked);
   /** @type {Watch[]} */
   const out = [];
-  /** @type {Place | null} */
-  let prev = null;
+  /** The stops so far, each at its item's start; no place after a ride, whose next stop counts from nothing. @type {{ at: number, place: Place | null }[]} */
+  const behind = [];
   /** @type {typeof timed} */
   const rides = [];
   // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
@@ -185,7 +185,6 @@ export function planWatches(items, bookings, { fallbackTz }) {
       what: whatText(short), short,
     };
     const notes = typeof it.notes === 'string' && it.notes.trim() ? it.notes.trim() : '';
-    const before = prev; // the stop before this item, which its own place replaces
     /** @param {string} event @param {string} fallback @param {PlanSay} say @param {Record<string, any>} [extra] */
     const add = (event, fallback, say, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback, say, when: { ...base, event, ...extra } });
     // The item's piece (plan ahead, §4, §5): annai says it as written at its moment (pieceMoment's), and wakes nobody (live.js #deliver). Its watch
@@ -211,6 +210,9 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
     const waits = waitsFor(rides, { at: x.at, booked: x.booked, flight });
     const carried = carrier && waits !== null && by < waits;
+    // The stop before it, but none at its own airport after the time to be there (a bag drop an hour before the flight): counted from there it is
+    // no drive, and with no position its "Leave soon" didn't come.
+    const before = behind.findLast((s) => !(s.at > by && s.place && place && meters(s.place, place) <= AIRPORT_M))?.place ?? null;
     // What comes next names a booked ride only where no item of its own kind links its booking: a moved item has the time now, but a shuttle on a
     // flight's booking hid the flight ("Nothing more is on the itinerary.").
     if (!x.booked || !written.some((w) => bookingRef(w.item.booking) === x.path && isRide(w.item, booking, kind, x.at, x.at))) upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
@@ -220,7 +222,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       const there = { place, radius: flight ? AIRPORT_M : ARRIVE_M };
       if (ride) {
         // Its time, and how far its place is, when leave would come: never to leave, late or off the plan (in time at the airport: "Running late: Taxi …").
-        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: prev });
+        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: before });
       } else if (!base.fixed) {
         add('off-plan', `Planned now: ${title}, at ${place.name}.`, { event: 'off-plan', title, place: place.name }, { ...there, unsure: timeUnsure(base.end === null ? [it.start] : [it.start, it.end], marked, { fallbackTz }) });
       } else if (kind !== 'lodging') {
@@ -228,7 +230,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
         // its check-out the latest to stay (the user's report, 2026-11-16: "Leave in about 15 min" for a check-in 3300 km away).
         if (!carried) {
           const go = { ...there, by, late, after: waits };
-          add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: prev });
+          add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: before });
           // until: running late is checked for an hour after its line, and a carrier's only until it departs: by then the
           // traveller is on it or has missed it (on a train at 07:10 it said "Running late ... About 49 min away": the design check's A2).
           add('late', `Running late: ${base.what}.`, { event: 'late', what: short }, { ...go, until: carrier ? x.at : late + 60 * MIN });
@@ -250,7 +252,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // That holds whether the check-in sorts after the flight that takes the traveller there or before it, as one timed before the landing
       // does (the carrier rule below keeps it). One a flight away from that item is none (leaving()): a check-in sorts between two flights,
       // 2475 km from the second.
-      if (!x.booked) prev = place;
+      if (!x.booked) behind.push({ at: x.at, place });
       places.push(place);
     } else {
       // A flight with no place still has a time to be at the airport: its leave reminder comes as for a flight with no position, half an
@@ -267,7 +269,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
     if (x.ride) rides.push(x);
-    if (carrier && !x.booked) prev = place && before && far(before, { place }) ? before : null;
+    if (carrier && !x.booked) behind.push({ at: x.at, place: place && before && far(before, { place }) ? before : null });
   }
   /* en */
   if (places.length) {
