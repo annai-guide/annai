@@ -992,7 +992,7 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
     const after = await keyAddresses(t);
     for (const id of await t.listSecretIds()) {
       const had = before.get(keyOwner(id));
-      if (isDeviceSecret(id) || [...(after.get(keyOwner(id)) ?? [])].every((at) => had?.has(at))) continue;
+      if ([...(after.get(keyOwner(id)) ?? [])].every((at) => had?.has(at))) continue; // a device secret has no owner, so none of these goes
       await t.deleteSecret(id);
       if (!secrets.some((s) => s.id === id)) result.droppedSecrets.push(id);
     }
