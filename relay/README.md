@@ -4,8 +4,8 @@ Reminders reach a closed annai as notifications through this relay (spec §11.6)
 each reminder on the phone (RFC 8291) and pads it to one size; the relay keeps it until its time,
 sends it to the phone's push service (Apple's, Google's, Mozilla's or Microsoft's) signed with its
 VAPID key (RFC 8292), and deletes it. It learns only the phone's push endpoint, when each reminder
-is due, and how many there are; and it counts requests by the address they come from, which it never
-stores. It keeps no logs.
+is due, and how many there are; and it counts requests by the address they come from, which it holds
+in memory for that count and never writes down. It keeps no logs.
 
 It is a Cloudflare Worker with one Durable Object per push subscription: the object keeps that
 phone's reminders and wakes with its alarm at the next one's time. It has no dependencies.
@@ -21,8 +21,8 @@ Limits:
   10 minutes (annai sends a "notifications are on" one first);
 - a reminder whose push service is busy, down or not found is tried again with growing waits: for an
   hour after its time (10 tries), or, until the phone has had one, for 10 minutes (5 tries; annai
-  sends its "notifications are on" again by itself). A phone its push service says is gone is
-  forgotten at once, with all that waits for it;
+  sends another "notifications are on" when a later reminder needs it). A phone its push service says
+  is gone is forgotten at once, with all that waits for it;
 - 60 requests a minute from one address (an IPv6 address counts by its /64);
 - a request body of 8 KB, read no further.
 
@@ -35,8 +35,7 @@ phone's subscription): 5 minutes at 60 a minute.
 
 **The most it holds.** One of annai's reminders takes 4.8 KB, the largest the relay accepts 8 KB. A
 phone holds at most 200 (1.6 MB) for up to 30 days, and the relay remembers that it received one for
-60 days after the last. Endpoints that never received one hold, from one address, at most 1,080 at
-once (8.6 MB): 60 a minute, each there for the 10 minutes before its time and the 8 it is tried after it.
+60 days after the last.
 
 ## Deploy it to your Cloudflare account
 
@@ -102,34 +101,34 @@ and [limits](https://developers.cloudflare.com/workers/platform/limits/),
 [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
 [rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/). Counted by those pages' rules:
 
-| | Worker requests | Durable Object requests | rows written |
-| --- | --- | --- | --- |
-| a reminder, sent at its time | 1 | 3 (kept, sent, its id forgotten 5 minutes later) | 10 |
-| a reminder, called off | 3 | 2 | 6 |
-| a request over the limit (429) | 1 | 0 | 0 |
-| **Free plan**, for the whole account | 100,000 a day | 100,000 a day | 100,000 a day |
-| **Paid plan**, included | 10 million a month | 1 million a month | 50 million a month |
-| **Paid plan**, each million more | $0.30 | $0.15 | $1.00 |
+| | Worker requests | Durable Object requests | rows written | rows read | duration (GB-s) |
+| --- | --- | --- | --- | --- | --- |
+| a reminder, sent at its time | 1 | 3 (kept, sent, its id forgotten 5 minutes later) | 10 | about 5 for each the phone has waiting | 0.128 a second busy |
+| a reminder, called off | 3 | 2 | 6 | about 2 for each the phone has waiting | 0.128 a second busy |
+| a request over the limit (429) | 1 | 0 | 0 | 0 | 0 |
+| **Free plan**, for the whole account | 100,000 a day | 100,000 a day | 100,000 a day | 5 million a day | 13,000 a day |
+| **Paid plan**, included | 10 million a month | 1 million a month | 50 million a month | 25 billion a month | 400,000 a month |
+| **Paid plan**, each million more | $0.30 | $0.15 | $1.00 | $0.001 | $12.50 |
 
-The browser's own question before a request (a CORS preflight) is a Worker request too: before every
-cancel, whose address is new each time (counted above), and now and then before the others.
+A Durable Object is billed, at 128 MB, for the time it is busy: while it answers, and while a send
+waits for its push service (at most 15 s a try). The browser's own question before a request (a CORS
+preflight) is a Worker request too: before every cancel, whose address is new each time (counted
+above), and now and then before the others.
 
-- **The Free plan is enough for your own phones.** Its rows are used up at about 10,000 reminders a
-  day, all phones together, which is fewer than one address may send at its limit (86,400). Past any of
-  the three, the relay stops for every phone until 00:00 UTC, and a reminder due meanwhile comes late,
-  or not at all when it is more than an hour late. Cloudflare bills nothing.
+- **The Free plan is enough for your own phones.** Its caps are reached at about 10,000 reminders a
+  day, all phones together (rows written), or about 6,600 when each phone has 150 waiting (rows read).
+  Past any cap, the relay stops for every phone until 00:00 UTC, and a reminder due meanwhile comes late
+  or not at all. Cloudflare bills nothing.
 - **A relay for many people needs the Workers Paid plan**, $5 a month for the account, with no daily
-  caps. It stores 5 GB, then $0.20 a GB each month. One address at its limit all month stays inside
-  what is included, but for about 7 million more Durable Object requests ($1) and, once 30 days of
-  its reminders wait, 16 GB more stored ($3).
+  caps. It stores 5 GB, then $0.20 a GB each month.
 - **A rule in front of it.** A request over the limit still counts as a Worker request. One of
-  Cloudflare's rate limiting rules, which run before the Worker, keeps the bill small when an address
-  doesn't stop at 429 (a domain on the Free plan has one rule, with a period and a block of 10
-  seconds): URI path starts with `/v1/`, counted by IP, over 200 requests in 10 seconds, block. annai
-  stays under it: 60 requests, and the browser's question before each, are 120.
+  Cloudflare's rate limiting rules, which run before the Worker, can block it there (a domain on the
+  Free plan has one rule, with a period and a block of 10 seconds): URI path starts with `/v1/`,
+  counted by IP, over 200 requests in 10 seconds, block. annai stays under it: 60 requests, and the
+  browser's question before each, are 120.
 - **An e-mail alert, not a spending limit.** Past a
   [spending limit](https://developers.cloudflare.com/durable-objects/platform/spend-management/),
-  Cloudflare stops the relay for every phone, and drops an alarm set for more than 7 days before.
+  Cloudflare stops the relay for every phone, and deletes alarms more than 7 days overdue.
 
 ### Self-hosting
 
@@ -142,14 +141,16 @@ Apple refuses a subject that is neither, and has been seen refusing `mailto:` ad
 `serve.mjs` runs the same code in Node, with no dependencies. With `--data relay.json`, what waits for
 each phone is written to a file of its own in the folder `relay.json.d` before each answer, and comes
 back when the relay starts again; the file goes once the relay keeps nothing for that phone. A file
-holds each reminder's ciphertext, endpoint, time and cancel token, and only its owner can read it. (Until December 2026 `relay.json`
+holds each reminder's ciphertext, endpoint, time and cancel token, and only its owner can read it. A phone's file that can't be
+read (a disk error) is renamed with `.unreadable` after it, for you to delete; the log says so, and the other phones' reminders
+go on. (Until December 2026 `relay.json`
 itself held every phone's; the first start takes it over.) A reminder that came due while the relay was
 down is sent when it starts, if it is less than an hour late, and dropped after that, so the machine and
 its connection must be up when reminders are due.
 
 The limits above apply, and one more: 3,000 requests a day from one address, since here every phone's
-reminders share the machine's memory. That is a whole list of 150 called off and sent anew ten times; and
-one address then adds at most 90,000 reminders in the 30 days they may wait, 0.7 GB.
+reminders share the machine's memory. That is a whole list of 150 called off and sent anew ten times. It
+is counted in memory, so a restart starts it anew.
 
 ```bash
 node relay/serve.mjs --port 18011 --origin https://annai.example \

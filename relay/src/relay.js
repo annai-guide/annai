@@ -29,8 +29,9 @@ export const LIMITS = Object.freeze({ payload: 4096, pending: 200, ahead: 30 * D
 export const RETRY_FOR = 60 * MIN;
 /**
  * Until a subscription has had a push through the relay, it keeps only this many reminders, due within this long
- * (choice 13), and tries one its push service won't take for this long after its time, not RETRY_FOR: all it has here
- * is the "notifications are on" one, which annai lets a push service hold for 10 minutes and sends again itself.
+ * (choice 13), and tries one its push service won't take for this long after its time, not RETRY_FOR. That is for the
+ * "notifications are on" one annai sends first, which it lets a push service hold for 10 minutes and sends again when a
+ * later reminder needs it; up to two reminders due as soon may wait beside it, and get the same tries.
  */
 export const UNCONFIRMED = Object.freeze({ pending: 3, within: 10 * MIN });
 /** A subscription's first push is remembered this long after its last one. */
@@ -68,7 +69,7 @@ const MISSING = 'There is no such reminder at the relay: it was sent, or cancell
  * Whether the relay sends to this endpoint: https on the standard port at a push service browsers
  * use, or an origin the operator added (EXTRA_PUSH_ORIGINS: the tests' stand-in). Only as a browser
  * writes it (no name or password, no fragment, no capitals in the host): a phone's reminders are kept
- * under its endpoint's own text, so one phone has one spelling, and one list.
+ * under its endpoint's own text.
  * @param {string} endpoint @param {string[]} [extra]
  */
 export function pushEndpointAllowed(endpoint, extra = []) {

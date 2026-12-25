@@ -21,7 +21,7 @@ import { memoryNamespace } from './memory.js';
 const TAKEN = [8765, 8790, 8791, 8792];
 /**
  * Requests a day from one address, here alone: every phone's reminders share this machine's memory. annai keeps at most 150 of a phone's here, so
- * 3,000 is a whole list called off and sent anew ten times; and from one address they add up to 90,000 reminders in the 30 days one may wait, about 0.7 GB.
+ * 3,000 is a whole list called off and sent anew ten times. Counted in memory: a restart starts it anew.
  */
 export const PER_DAY = 3000;
 
