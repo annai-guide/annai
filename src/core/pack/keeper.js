@@ -98,8 +98,12 @@ export class PackKeeper {
     return readingEditions(this.o.ws, this.o.locale);
   }
 
-  /** What a trip's pack has, and what downloading would take now. @param {string} scope @returns {Promise<PackStatus>} */
-  async status(scope) {
+  /**
+   * What a trip's pack has, and what downloading would take now. @param {string} scope @param {{ count?: boolean }} [o] count: for whoever says how many
+   *   places and summaries it holds: a run counts them at its end, so of one cut off before it every part is read for them
+   * @returns {Promise<PackStatus>}
+   */
+  async status(scope, { count = false } = {}) {
     const { ws } = this.o;
     const now = (this.o.now ?? Date.now)();
     const plan = await planFor(ws, scope);
@@ -146,8 +150,7 @@ export class PackKeeper {
     // What downloading brings now: the files it fetches, and its guides in the editions it lacks (with no guides yet, those it would likely get).
     const needed = manifest?.guides.length ? estimate(fetched, manifest.guides.length, lacking) : estimate(fetched, likelyGuides(plan), voyage);
     const running = this.running?.scope === scope ? this.running : null;
-    // A run counts what the pack holds at its end: for one cut off before it, it is counted here.
-    if (manifest && !manifest.at && !running) Object.assign(manifest, await counted(ws, scope, manifest.files));
+    if (count && manifest && !manifest.at && !running) Object.assign(manifest, await counted(ws, scope, manifest.files));
     return {
       stops: plan.stops.length, manifest, why, news, byItself,
       estimate: why === 'old' ? estimate(want, likelyGuides(plan), voyage) : needed, running,

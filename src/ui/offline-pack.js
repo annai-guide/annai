@@ -96,7 +96,7 @@ export async function packPanel(ctx, id) {
     });
   };
   const draw = async () => {
-    const s = await keeper.status(id);
+    const s = await keeper.status(id, { count: true });
     const { lines, button } = packWords(s, connectionOf(navigator));
     const voice = await ctx.ahead?.status(id).catch(() => null);
     if (voice) lines.push(aheadWords(voice));

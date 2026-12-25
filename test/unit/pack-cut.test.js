@@ -78,7 +78,7 @@ test('a first download cut off with the page: what came is the pack (its places,
     // By its title, and by a name only the download asked.
     assert.match((await pack.guide('Big Sur', ['en']))[0]?.text, /^Big Sur is a region/);
     assert.equal((await pack.guide('Hearst Castle', ['en']))[0]?.title, 'San Simeon');
-    const s = await next.keeper.status(t.trip);
+    const s = await next.keeper.status(t.trip, { count: true });
     assert.deepEqual([s.why, s.byItself], ['missing', true]);
     const { lines, button } = packWords(s, 'cellular');
     assert.match(lines[0], /^Downloaded · [\d.]+ kB · 2 places, 4 Wikipedia summaries, 3 Wikivoyage guides\.$/);
