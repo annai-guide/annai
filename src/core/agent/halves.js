@@ -1,6 +1,6 @@
 import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines } from './blocks.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
@@ -93,8 +93,6 @@ const REVIEW = /* en */ "a review: 3 minutes or more of conversation since you l
 const NONSTOP_AT = "the live session's microphone has heard non-stop sound";
 /** Non-stop sound in a live session (a user turn begins after the quiet spell ran out on one): Kokoro decides whether Koe sleeps. @param {string} heard */
 /* en */ const NONSTOP = (heard) => `the live session's microphone has heard non-stop sound, with no exchange for a while${heard ? `; the speech recognition made of the last turn it let go: ${heard}` : ''}. If it is music, other people or noise and not the user talking to Shiori, tell Koe to go to sleep; otherwise do nothing.`;
-/** Words for the user as annai shows them: a leading "Say:" (an instruction to Koe) goes, and the first letter is a capital. @param {unknown} text */
-const forUserText = (text) => String(text ?? '').replace(/^\s*say\s*:\s*/i, '').trim().replace(/^./u, (c) => c.toUpperCase());
 /** A wake handed on after a close is answered by the voice mode then, not as it asked (`aloud` stays on the wake for routing). @param {Wake} w */
 const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** Why Koe's answer to what was heard wakes Kokoro. */
@@ -969,7 +967,7 @@ export class Halves {
     const said = all.filter(({ d }) => !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
-    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
+    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => sentWords(d) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
       : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' ? /* en */ '[shown to the user]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
@@ -1015,7 +1013,7 @@ export class Halves {
               : e.type === 'tool.result' && d.half === 'koe' ? `[the result${d.ok === false ? ', an error' : ''}] ${theirs(String(d.content ?? ''))}`
                 // Koe's own words are Koe's: "[said to the user]" is what Shiori said without it.
                 : e.type.startsWith('out.') ? (d.half === 'koe' ? `[you said] ${escapeTags(quote(e.type === 'out.show' ? cardText(d.card) : e.type === 'out.ask' ? d.question : d.text))}` : escapeTags(saidWithout(e, d) ?? '')) : null;
-      if (line) lines.push({ ts: e.ts, line });
+      if (line) lines.push({ ts: e.ts, line: sentWords(d) + line });
     }
     return lines.sort((a, b) => a.ts - b.ts).map((x) => x.line);
   }
@@ -1723,7 +1721,7 @@ export class Halves {
   async #present(w, silent, scope) {
     const i = w.call?.input ?? {};
     const ask = w.why === 'gated:ask' && !w.buttons ? checkAsk(i) : null;
-    const words = forUserText(w.forUser || (w.why === 'gated:speak' ? i.text : ''));
+    const words = answerIn(w.why, w.forUser, i.text);
     const log = (/** @type {any} */ ev) => this.kokoro.log(ev, { scope });
     // Kokoro's question, shown by annai: named by the model that wrote it.
     if (ask && !('error' in ask)) await log({ type: 'out.ask', actor: 'shiori', data: { id: newId('c'), question: ask.question, options: ask.options, by: w.by ?? null } });
@@ -1732,7 +1730,7 @@ export class Halves {
       const said = typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
       if (said) await this.kokoro.remind([{ watch: '', text: capped(said, CAPS.text), answer: true }], scope, { unsaid: true, silent });
       else return this.#unshown(/* en */ "Kokoro's question wasn't shown: annai couldn't show it, and it had no words to give instead.", scope).then(() => false);
-    } else if (words) await this.kokoro.remind([{ watch: '', text: capped(words, CAPS.text), answer: true }], scope, { unsaid: true, silent, aloud: !silent });
+    } else if (words) await this.kokoro.remind([{ watch: '', text: words, answer: true }], scope, { unsaid: true, silent, aloud: !silent });
     else if (w.why === 'gated:speak') return this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope).then(() => false);
     else return false;
     return true;
