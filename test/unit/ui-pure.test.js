@@ -910,7 +910,7 @@ test('a restore from a place that can peek opens the import screen at once, with
   await restoreFrom(/** @type {any} */ ({ backups, store: null, notices: null, go: (/** @type {string} */ h) => went.push(h) }), /** @type {any} */ ({ id: 'bt-1', type: 'forgejo' }), { id: 'c1', at: 0 }, (s) => said.push(s));
   assert.deepEqual([said, went, downloaded], [['Opening the backup…'], ['#/import'], 0]);
   const pending = takePendingImport();
-  assert.deepEqual([pending?.peeked, pending?.from, pending?.files], [manifest, { target: 'bt-1', remote: { id: 'c1', at: 0 } }, []]);
+  assert.deepEqual([pending?.peeked, pending?.from, pending?.files], [manifest, { target: 'bt-1', remote: { id: 'c1', at: 0 }, encrypts: false }, []]);
   // A backup that can't be peeked at says why in the words the place gave.
   const broken = { ...backups, peek: async () => { throw new Error("That backup isn't there."); } };
   said.length = 0;
@@ -936,9 +936,9 @@ test('a restore falls back to the download when the place has nothing to peek wi
   assert.deepEqual([peeked, downloaded, went], [1, 1, ['#/import']], 'a null peek goes on to the download');
   assert.equal(takePendingImport()?.files.length, 1);
   went.length = 0;
-  await restoreFrom(ctx({ ...backups, typeOf: () => ({ stores: 'file', peek() {} }) }), /** @type {any} */ ({ id: 'bt-1', type: 'x' }), { id: 'c1', at: 0 }, (s) => said.push(s));
+  await restoreFrom(ctx({ ...backups, typeOf: () => ({ stores: 'file', peek() {} }) }), /** @type {any} */ ({ id: 'bt-1', type: 'x', encrypt: true }), { id: 'c1', at: 0 }, (s) => said.push(s));
   assert.deepEqual([peeked, downloaded, went], [1, 2, ['#/import']], 'a place of whole files is not peeked at');
-  takePendingImport();
+  assert.equal(takePendingImport()?.from?.encrypts, true, 'the import screen is told that this device encrypts its backups there');
 });
 
 test('the import screen listens for leaving until it is left or done, and a finished import is not touched by later moves', () => {
