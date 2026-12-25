@@ -61,7 +61,8 @@ test('parseHash: a mangled link opens Trips instead of failing', () => {
   const trips = { name: 'trips', parts: ['trips'], params: {} };
   assert.deepEqual(parseHash('#/trip/%E6'), trips);
   assert.deepEqual(parseHash('#/trip/trip-1/file?path=%E6%A1'), { name: 'file', parts: ['trip', 'trip-1', 'file'], params: { path: '�' } });
-  assert.deepEqual(parseHash('#import=%ZZ'), trips);
+  // A shared trip's link cut inside an escape still opens the import screen, which says so.
+  assert.deepEqual(parseHash('#import=https%3A%2F%2Fexample.com%2Fa.annai%2'), { name: 'import', parts: ['import'], params: { url: 'https://example.com/a.annai%2' } });
 });
 
 test('the conversation has an address', () => {

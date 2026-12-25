@@ -6,6 +6,7 @@ import { applyUpdates, knownUpdates } from '../plugin-updates.js';
 import { sourceLine, ending } from './plugin-install.js';
 import { tracedFetch } from '../../core/agent/net.js';
 import { SYS } from '../../core/scopes.js';
+import { satisfies } from '../../core/requires.js';
 import { renderPlugin } from './plugin.js';
 import { warnKept } from './provider.js';
 import { finder, byKind } from './add.js';
@@ -49,8 +50,8 @@ export function stateOf(r) {
 
 
 /**
- * What Plugins says of each installed plugin besides its state: a provider plugin's
- * providers (named: a plugin's page lists them instead), what removing it takes with it, and the plugins that need one.
+ * What Plugins says of each installed plugin besides its state: a provider plugin's providers (named: a plugin's page lists them instead), what
+ * removing it takes with it, the plugins that need one, and what it needs that is installed in a version it doesn't accept (an update went in: nothing refuses one).
  * @param {any} ctx @param {any[]} rows @returns {Promise<Map<string, { providers: { id: string, name: string }[], named: string | null, lines: string[] }>>}
  */
 export async function removalWords(ctx, rows) {
@@ -66,6 +67,10 @@ export async function removalWords(ctx, rows) {
     if (r.provider && !providers.length) lines.push(t`No provider is set up from it yet.`);
     if (named) lines.push(plural(providers.length, 'Removing it removes {0}, with its key and models.', 'Removing it removes {0}, with their keys and models.', list(names)));
     if (needs.length) lines.push(t`Needed by ${list(needs)}.`);
+    for (const q of r.requires ?? []) {
+      const has = rows.find((o) => o.id === q.id);
+      if (has && !satisfies(has.version, q.version)) lines.push(t`It needs ${has.name} ${q.version}, and version ${has.version} is installed, so it may not work until one of them is updated.`);
+    }
     if (ctx.plugins.outlives(r.id)) lines.push(t`Once it is turned off or removed, annai restarts: only that ends its code.`);
     out.set(r.id, { providers, named, lines });
   }

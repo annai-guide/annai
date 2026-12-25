@@ -357,14 +357,15 @@ test("an installed official plugin is named from its own translation on the devi
   assert.equal(await pluginName(k.host, { ...state, source: 'file' }, 'acme-tides', 'Acme Tides'), 'Acme Tides', "a third party's as written");
 });
 
-test("an update another plugin can't take names that plugin as the screens do: annai's own from its translation", async () => {
-  const { refuseBreaking } = await import('../../src/core/requires.js');
+test("a need no longer met names what is needed as the screens do: annai's own from its translation", async () => {
+  const { removalWords } = await import('../../src/ui/screens/plugins.js');
   setWords('ja', {});
   const k = await hostKit();
-  await k.host.install(pkg(TIDES({ entry: undefined, l10n: undefined, requires: [{ id: 'chat-completions', version: '^0' }] }), null), { source: 'official' });
+  await k.host.install(pkg(TIDES({ entry: undefined, l10n: undefined, version: '1.0.0' }), null), { source: 'official' });
+  await k.host.install(pkg(TIDES({ id: 'acme-boats', name: 'Acme Boats', entry: undefined, l10n: undefined, requires: [{ id: 'acme-tides', version: '^0' }] }), null), { source: 'official' });
   await keepJa(k.host, 'acme-tides', { manifest: { name: 'アクメ潮汐' } });
-  await assert.rejects(refuseBreaking(k.host, 'chat-completions', '1.0.0', 'Chat Completions'),
-    (e) => /アクメ潮汐/.test(/** @type {any} */ (e).shown) && /Acme Tides/.test(/** @type {any} */ (e).message));
+  const told = await removalWords({ plugins: k.host }, await k.host.describe());
+  assert.deepEqual(told.get('acme-boats')?.lines, ['It needs アクメ潮汐 ^0, and version 1.0.0 is installed, so it may not work until one of them is updated.']);
 });
 
 test("annai.l10n and helpers.addressShown are plugin API 2: annai runs API 1 and 2, refuses a newer one by its number, and each official plugin whose code uses them says API 2", async () => {

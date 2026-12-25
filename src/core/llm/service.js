@@ -354,7 +354,7 @@ export function createLlm({
      * takingNames (config.js) orders their names with a sync's: both take the first free name, and both are refused when the ability has that id (refuseHeld).
      * @param {string} providerId @param {string} abilityId @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
      */
-    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale }, providerId, abilityId, listed),
+    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale, sources: providers() }, providerId, abilityId, listed),
     /**
      * A voice needs one its server knows, which only its list says (the probe of 2026-11-20: HeyGen, Google, xAI, Mistral and Kokoro answered
      * 400 to a request with no voice; Fish Audio and ByteDance take none): the list's entry for this id (case ignored), read for up to
@@ -370,7 +370,7 @@ export function createLlm({
       if (rec && providerOf(rec).abilities[abilityId]?.kind === 'voice') await within(service.listModels(providerId, abilityId).then((all) => { listed = all; }), REQUEST_MS);
       const wanted = providerModelId.toLowerCase();
       const found = listed.find((m) => m.providerId.toLowerCase() === wanted);
-      if (!found || !(await sameConnection())) return addModelById({ ws }, providerId, abilityId, providerModelId);
+      if (!found || !(await sameConnection())) return addModelById({ ws, sources: providers() }, providerId, abilityId, providerModelId);
       const { name: _, loaded: __, ...start } = found; // named by its id; loaded is said on a list, never kept
       return addListedModel({ ws, locale }, providerId, abilityId, start);
     },

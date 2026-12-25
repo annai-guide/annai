@@ -114,7 +114,10 @@ export async function applyUpdates(ctx, updates, env) {
   const errors = [];
   let applied = 0;
   let unstarted = 0;
-  for (const u of updates) {
+  // Those that require another go first: each downloads itself and what it requires before writing either, so a connection lost after a
+  // protocol's next major doesn't leave every provider of it needing the old one.
+  const needs = (/** @type {Update} */ u) => (u.entry?.requires?.length ? 1 : 0);
+  for (const u of [...updates].sort((a, b) => needs(b) - needs(a))) {
     // Official plugins are annai's own, checked against its catalog's hashes: they update as they are (ruling).
     if (u.url && addsAnything(u.added) && !u.agreed) {
       await askFirst(ctx, u, env);
