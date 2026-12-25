@@ -5,6 +5,7 @@ import { liveKit, at, iso, LA, BIXBY } from './live-kit.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { createTrip, backfillTrips } from '../../src/core/scopes.js';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
+import { dayIn, instantAt } from '../../src/core/time.js';
 
 // A trip that came in a file can hold anything: a value of another shape, a date no trip has, a text of any length. That trip shows what it can; home, every
 // other trip and all their reminders are as they were, and its Details opens, where Remove is.
@@ -97,4 +98,30 @@ test("a trip's words of any length: its record's title is at most the 200 charac
   const later = (await ahead.home()).find((/** @type {string} */ x) => x.includes('Kyoto with Mia'));
   assert.ok(later?.includes('旅🚗旅🚗') && later.length < 1000, `${later?.length}`);
   ahead.k.live.dispose();
+});
+
+test('a moment is read as a time when its day is a date of four digits; every day written is one', () => {
+  for (const good of ['1000-01-02T00:00:00Z', '2026-11-27T12:00:00-08:00', '2026-11-27T12:00', '9999-12-30T23:59:59Z']) assert.ok(Number.isFinite(instantAt(good, LA)), good);
+  for (const odd of ['0001-01-01T00:00:00Z', '0000-01-01T00:00:00+09:00', '-000001-01-01T00:00:00Z', '0206-11-27T10:00', '9999-12-31T23:59:59-12:00', '+010000-01-01T00:00:00Z', '+275760-09-13T00:00:00Z', 'soon', 5, null]) assert.ok(Number.isNaN(instantAt(odd, LA)), String(odd));
+  assert.deepEqual([Date.UTC(999, 0, 1), Date.UTC(10_000, 0, 1), 8.64e15].map((ms) => dayIn(ms, 'UTC')), ['0999-01-01', '9999-01-01', '9999-09-13']);
+});
+
+test('a date no trip has: the Itinerary, the Next line and home open, the item with the others that have no time', async () => {
+  for (const when of ['0001-01-01T00:00:00Z', '-000001-01-01T00:00:00Z', '9999-12-31T23:59:59-12:00', '+010000-01-01T00:00:00Z', '+275760-09-13T00:00:00Z']) {
+    const o = await withOdd({ files: { '/plan/ferry.json': { ...LUNCH, id: 'ferry', title: 'Ferry', start: { at: when, tz: LA } }, '/bookings/b.json': { id: 'b', kind: 'event', title: 'Concert', start: { at: when, tz: LA } } } });
+    const itinerary = await o.itinerary();
+    assert.match(itinerary, /Not on a day.*Concert/, when);
+    assert.match(itinerary, /No time yet \(1\)/, when);
+    assert.equal(await o.next(), null, when);
+    assert.ok((await o.home()).some((/** @type {string} */ x) => x.includes('Kyoto with Mia')), when);
+    o.k.live.dispose();
+  }
+  // The trip's own dates, a year half typed in Details' field: home shows it under that year.
+  const typed = await withOdd({ dates: { start: '0999-01-01' } });
+  assert.ok((await typed.home()).some((/** @type {string} */ x) => x.includes('January 999')));
+  typed.k.live.dispose();
+  // A file whose booking's day is on no calendar: Details lists it by the booking's name, with no day.
+  const file = await withOdd({ files: { '/files/x.pdf': '%PDF', '/bookings/b.json': { id: 'b', kind: 'flight', title: 'NH 7', source: '/files/x.pdf', start: { at: '2026-13-45', tz: LA } } } });
+  assert.match(await file.details(), /NH 7Flight/);
+  file.k.live.dispose();
 });
