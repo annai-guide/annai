@@ -91,7 +91,7 @@ else
         before=$said
         look "$R/releases/$c" || {
           printf '%s\n' "$before" >&2
-          differed="annai.guide did not serve $old before this upload, as listed above. If no release of yours explains it (one at home alone, say), make a new token for Cloudflare and see who can sign in there."
+          differed="annai.guide did not serve $old before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there."
           echo "$differed" >&2
         } ;;
       *) echo "What annai.guide served before this upload was not checked, and the release goes on: $(printf '%s\n' "$said" | tail -n 1)" >&2 ;;

@@ -283,7 +283,7 @@ test('before an upload the site is asked whether it still serves the release bef
   await cp(m.folder(m.now), other, { recursive: true });
   await writeFile(join(other, 'index.html'), 'another page');
   await put(other);
-  const said = `annai.guide did not serve ${m.now} before this upload, as listed above. If no release of yours explains it (one at home alone, say), make a new token for Cloudflare and see who can sign in there.\n`;
+  const said = `annai.guide did not serve ${m.now} before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there.\n`;
   const r = await m.release(m.older);
   assert.deepEqual([r.code, r.current], [0, `releases/${m.older}`], 'the release goes on, and puts the site right');
   assert.equal(r.stderr, `/: other bytes than this release's (12, not 11)\n/index.html: other bytes than this release's (12, not 11)\n${m.site.address} differs from this release in 2 place(s) (answered by cloudflare)\n${said}${said}`);
@@ -293,7 +293,7 @@ test('before an upload the site is asked whether it still serves the release bef
   m.site.late = Infinity;
   const late = await m.release(m.now);
   assert.equal(late.code, 3);
-  assert.ok(late.stderr.endsWith(`or an earlier release to put both back.\nannai.guide did not serve ${m.older} before this upload, as listed above. If no release of yours explains it (one at home alone, say), make a new token for Cloudflare and see who can sign in there.\n`), late.stderr);
+  assert.ok(late.stderr.endsWith(`or an earlier release to put both back.\nannai.guide did not serve ${m.older} before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there.\n`), late.stderr);
 });
 
 test('an upload that fails stops the release with home as it was, and says how to go on', async (t) => {
