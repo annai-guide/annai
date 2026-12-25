@@ -82,7 +82,6 @@ function crossing(w, m, mem) {
   const was = mem.inside;
   mem.inside = s;
   if (s && (was !== true || !mem.since)) mem.since = m.fix.at; // a page start's side has no count: it starts at the first fix inside (startSide)
-  if (!s) mem.since = null;
   if (was === undefined) return null;
   return was === s ? null : s ? 'in' : 'out';
 }

@@ -1020,7 +1020,7 @@ When the phone locks, the app freezes, and catch-up (§11.4) covers the gap.
 | `time` | at a moment |
 | `every` | at an interval |
 | `enter`, `leave` | crossing a circle around a place, with a margin so GPS jitter at the edge doesn't refire it; while it doesn't yet know which side the traveller is on (set or first placed with them in that margin), the margin counts as outside, so an `enter` is told on coming in ("tell me when I get there" asked 225 m from a 200 m circle); a `leave` or a `dwell` set there tells as one set from farther out |
-| `dwell` | inside a place longer than X; once, whatever it was asked to do |
+| `dwell` | inside a place longer than X; once, even when asked to repeat |
 | `moved` | X km travelled since the watch was set or (with repeat) it last fired; restarting annai doesn't reset it (the odometer is kept in the drive's one record on this device, and a watch records its reading when it is set and when it fires) |
 | `activity` | an activity starts or stops; moving fast starting again under 5 minutes after it ended doesn't count as starting |
 | `plan` | a plan item is coming up, running late, its planned time is over while the user is there, or the user is off-plan |
