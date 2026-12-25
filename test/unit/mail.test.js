@@ -166,6 +166,12 @@ test("a picture written into a page as a data: address is none of its words, and
   const qr = `<img src="data:image/png;base64,${'iVBORw0KGgo'.repeat(2000)}">`;
   assert.match(mailText(utf8(mixed([plain('Door code 4471'), `Content-Type: text/html\r\n\r\n<p>Hi</p>${qr}`], 'alternative'))), /\nDoor code 4471$/);
   assert.doesNotMatch(mailText(utf8(`Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Gate 4</p>${qr}`)), /iVBORw0KGgo/);
+  // An address under 4,000 characters in a tag over it (html-text.js reads so long a tag as text), or one whose base64 is broken over lines.
+  const short = `<img class="${'a'.repeat(200)}" src="data:image/png;base64,${'iVBORw0KGgo'.repeat(355)}">`;
+  const broken = `<img src="data:image/png;base64,\r\n${b64(new Uint8Array(4000))}">`;
+  for (const img of [short, broken]) assert.equal(readMail(utf8(`Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Gate 4</p>${img}`)).text, 'Gate 4');
+  // In a plain text no tag ends the address, so the words after it stay.
+  assert.match(readMail(utf8('Subject: x\r\n\r\n[data:image/png;base64,iVBORw0KGgo]\r\nDoor code 4471')).text, /\nDoor code 4471$/);
 });
 
 test('format=flowed: a line that ends in a space runs on, with delsp without the space; a quoted line, the line before the signature and a fixed text stay', () => {
