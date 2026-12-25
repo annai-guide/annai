@@ -234,7 +234,7 @@ function over(base, layer) {
 function build(rec, tunablesFor, withUser) {
   const tpl = rec.template?.values ?? {};
   const usr = withUser ? rec.user ?? {} : {};
-  // A description holds no credential (checkProviderDesc): a header of one kept from before that check is left out. The user's own stay.
+  // A description holds no credential (credentialIn, asked at an install and an update): a header of one in a package from before is left out. The user's own stay.
   const given = Object.fromEntries(Object.entries(tpl.headers ?? {}).filter(([name]) => !CREDENTIAL_HEADER.test(name)));
   /** @type {ProviderValues} */
   const v = mergePatch({ ...tpl, headers: given }, usr);

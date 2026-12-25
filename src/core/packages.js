@@ -7,7 +7,7 @@ import { PluginError } from './registry.js';
 import { parseSkill, skillVersion, skillLinks, frontMatter, SkillError, SKILL_FILE } from './skills.js';
 import { answerBytes, quietly } from './answer.js';
 import { readZip } from './zip.js';
-import { checkProviderDesc, descOrigins, CATEGORIES } from './llm/provider-desc.js';
+import { checkProviderDesc, descOrigins, credentialIn, CATEGORIES } from './llm/provider-desc.js';
 import { t, lang, sameLanguage } from './l10n.js';
 import { EnglishError, thrownWords } from './errors.js';
 import { size, sentences, list } from './intl.js';
@@ -414,6 +414,9 @@ async function pluginPackage(files, checkNames) {
   }
   checkManifest(manifest);
   const id = manifest.id;
+  // A credential is the user's to give. Asked at an install and an update alone: one here from before still starts, its header left out of its calls (config.js).
+  const own = manifest.provider ? credentialIn(manifest.provider) : null;
+  if (own) throw new PluginError(id, /* en */ `Its provider isn't valid: ${own}`);
   if (manifest.entry && !files.has(manifest.entry)) throw new PluginError(id, /* en */ `Its entry file ${manifest.entry} is missing`);
   checkNames(id);
   for (const f of manifest.files ?? []) if (!files.has(f)) throw new PluginError(id, /* en */ `Its file ${f}, listed in files, is missing`);

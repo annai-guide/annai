@@ -10,6 +10,8 @@ import { officialManifests } from './provider-kit.js';
 import { installPending, renderPluginInstall } from '../../src/ui/screens/plugin-install.js';
 import { setPendingPackage, pendingPackage } from '../../src/ui/plugin-pending.js';
 import { fetchPackage } from '../../src/core/packages.js';
+import { updateFromAddress } from '../../src/core/package-updates.js';
+import { SYS_PLUGINS } from '../../src/core/scopes.js';
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { checkPlugins, offerCard, applyUpdates, offerWords, offeredName } from '../../src/ui/plugin-updates.js';
 
@@ -92,6 +94,22 @@ test('the install screen of another place names the providers that installing fr
   assert.ok(lines.some((l) => l.endsWith('Installing fresh also removes Maple LLM and Maple LLM (2), with their keys and models.')), lines.join('\n'));
   assert.ok(lines.includes("First, annai asks Maple to delete the 2 turns of your conversations it keeps; any it can't in 10 seconds, Maple keeps until they expire, up to 55 days."), lines.join('\n'));
   assert.deepEqual(counted, [{ plugin: 'maple-llm' }]);
+});
+
+test("a package whose provider holds a credential is refused at its install and at an update; one already here still starts, its header left out of its calls", async () => {
+  const k = await mapled();
+  const keyed = maple('2.0.0', 'https://api.good.example/v1', { headers: { 'X-Session-Id': 'made-up', 'X-Title': 'maple' } });
+  const says = /Its provider isn't valid: \$\.headers\.X-Session-Id: a header that carries a credential/;
+  await assert.rejects(k.host.install(keyed, from('good.example')), says);
+  const byQuery = maple('2.0.0', 'https://api.good.example/v1?key=made-up');
+  await assert.rejects(k.host.install(byQuery, from('good.example')), /\$\.baseUrl: an address carries no credential/);
+  await assert.rejects(updateFromAddress(k.host, 'maple-llm', { fetch: async (url) => new Response(keyed.get(String(url).split('/').pop() ?? '')) }), says);
+  assert.equal((await k.host.installed())['maple-llm'].version, '1.0.0');
+  // Here from before: its stored manifest holds the header, and it starts.
+  await k.ws.write(SYS_PLUGINS, '/maple-llm/annai-plugin.json', new TextDecoder().decode(keyed.get('annai-plugin.json')), { author: 'system' });
+  const next = k.relaunch();
+  assert.deepEqual(await next.startInstalled(), []);
+  assert.ok(next.active.has('maple-llm'));
 });
 
 test("a package's updates are looked for at the address its screens show: a kept address that is another is not used, whichever secret holds it, and one whose key isn't kept says so", async () => {

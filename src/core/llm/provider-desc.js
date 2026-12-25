@@ -31,7 +31,7 @@ export const ROLE_KINDS = Object.freeze({
 export const OLD_KOE = Object.freeze({ koe: Object.freeze(['chat', 'realtime']) });
 
 const ABILITY_ID = /^[a-z][a-z0-9-]{0,30}$/;
-/** A header's name that says it carries a credential: never a description's own, and never in the trace. */
+/** A header's or a query value's name that says it carries a credential: never a package's own (credentialIn), and never in the trace. */
 export const CREDENTIAL_HEADER = /auth|key|token|secret|cookie|session|password/i;
 /** The tunables protocols join onto an ability's address. */
 const PATH_TUNABLES = ['path', 'listPath'];
@@ -75,8 +75,6 @@ export function checkProviderDesc(desc) {
     if (wrong) errors.push(`${at}: ${wrong}`);
   };
   if (desc.baseUrl) address('$.baseUrl', desc.baseUrl);
-  // A credential is the user's alone, so whose account a request is in is theirs to say.
-  for (const name of Object.keys(desc.headers ?? {})) if (CREDENTIAL_HEADER.test(name)) /* en */ errors.push(`$.headers.${name}: a header that carries a credential is the user's to give, never the package's (keyHeader names the one their key goes in)`);
   for (const [id, a] of abilities) {
     if (!ABILITY_ID.test(id)) /* en */ errors.push(`$.abilities.${id}: an ability id is lowercase letters, digits and dashes, starting with a letter`);
     if (a.baseUrl !== undefined) /* en */ address(`$.abilities.${id}.baseUrl`, a.baseUrl);
@@ -107,6 +105,20 @@ export function checkProviderDesc(desc) {
     }
   }
   return errors;
+}
+
+/**
+ * Where a description holds a credential, as "$.where: what", or null: a header by its name, or a value of an address's query (an address, or a path a
+ * protocol joins onto it). A credential is the user's alone, so whose account a request is in is theirs to say. Asked of a package at its install and at
+ * each update, not of one already here. @param {any} desc a description checkProviderDesc passed @returns {string | null}
+ */
+export function credentialIn(desc) {
+  const header = Object.keys(desc.headers ?? {}).find((name) => CREDENTIAL_HEADER.test(name));
+  if (header) return /* en */ `$.headers.${header}: a header that carries a credential is the user's to give, never the package's (keyHeader names the one their key goes in)`;
+  const addresses = [['$.baseUrl', desc.baseUrl], ...Object.entries(desc.abilities).flatMap(([id, a]) => [[`$.abilities.${id}.baseUrl`, a.baseUrl],
+    ...[a.tunables, a.modelDefaults?.tunables, ...(a.models ?? []).map((/** @type {any} */ m) => m.tunables)].flatMap((t) => PATH_TUNABLES.map((k) => [`$.abilities.${id}: ${k}`, t?.[k]]))])];
+  const keyed = addresses.find(([, url]) => url?.includes('?') && [...new URL(url, 'https://base.invalid').searchParams.keys()].some((name) => CREDENTIAL_HEADER.test(name)));
+  return keyed ? /* en */ `${keyed[0]}: an address carries no credential: the user's key goes in a header (keyHeader names it)` : null;
 }
 
 /** The command both the note and the refusal give, for the port the server listens on. @param {string | number} port */
