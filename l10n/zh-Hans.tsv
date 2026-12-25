@@ -769,6 +769,7 @@ il3b75	ok	That provider no longer exists, or its plugin isn't running.	这个提
 o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 生成的请求指向了无效地址，而不是它的地址 {2}。请检查它的可调参数。	src/core/llm/contract.js:195	{0} = name; {1} = ability; {2} = s.want
 xs9g3f	draft	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 没有可用的地址。请在设置 → 模型中填写它的地址。	src/core/llm/contract.js:196	{0} = name; {1} = ability
 16rym9p	ok	Nothing in the speech-in list worked for {0}.	语音识别列表中没有一项能用于 {0}。	src/core/llm/contract.js:197	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
+1r603lz	draft	It declined to answer.	已拒绝回答。	src/core/llm/contract.js:198	
 g63xkc	ok	Prices are an object, like {"input": 1, "output": 4}.	价格应为对象，例如 {"input": 1, "output": 4}。	src/core/llm/cost.js:96	
 m0hi3r	ok	In a tier, {0} is not a price: it is a number, not below 0.	在 "tiers" 中，{0} 的值不是有效价格，必须是不小于 0 的数字。	src/core/llm/cost.js:97	{0} = f.key; Note: a tier is a price step for long prompts; "tiers" is the JSON key the user types.
 z6957a	ok	In the schedule, {0} is not a price: it is a number, not below 0.	在 "schedule" 中，{0} 的值不是有效价格，必须是不小于 0 的数字。	src/core/llm/cost.js:97	{0} = f.key; Note: the schedule is the JSON key "schedule" (prices that start on a date), named as typed: 计划 read as a plan.

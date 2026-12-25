@@ -723,6 +723,9 @@ export async function callRole(c) {
           type: set.type, endpoint, ability, model, key, request: sendable, level, fetch: c.fetch, signal: c.signal, onEvent: c.onEvent,
           trace, registry: c.registry, now, firstOutputMs, uploads: c.uploads, tally: c.tally, keepNative: Boolean(c.keepNative), shared: Boolean(c.shared), ...(keeps ? { keep: { kept: keeps, scope: c.scope ?? SYS, chain: !whole, secret: own, ...(c.borrow ? { borrow: true } : {}), ...(again ? { again: true } : {}) } } : {}),
         });
+        // Declined: that is an answer in a turn of hers alone. A side job would keep its words as what it asked for (a heard line's words, a photo's, the
+        // summary), so there it is this model's failure, and the next is asked.
+        if (reply.stop === 'refusal' && !keepParts) throw Object.assign(new ProviderError('bad-request', reply.text || /* en */ 'It declined to answer.', reply.text ? {} : { said: { code: 'declined' } }), { usage: reply.usage, cost: reply.cost });
         usage = addUsage(usage, reply.usage);
         cost = addCost(cost, reply.cost);
         // The resting models it never reached are in the Trace too, as passed over.

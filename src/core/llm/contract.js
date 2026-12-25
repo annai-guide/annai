@@ -148,7 +148,7 @@ function shown(kind, provider) {
  * One of annai's own provider errors, as data: a call's attempt keeps it, and the screens make its words (saidWords), while message
  * is the log's and a model's English (the shown rule; the design's "Store data, not words"). kind: the kind's words say it.
  * @typedef {{ code: 'kind' | 'late' | 'paused' | 'send' | 'stalled' | 'held' | 'zdr' | 'model-gone' | 'no-plugin' | 'not-in' | 'not-out' | 'not-live'
- *   | 'provider-gone' | 'provider-off' | 'provider-removed' | 'cors' | 'unreachable' | 'no-list' | 'formats' | 'origin' | 'no-address' | 'not-heard',
+ *   | 'provider-gone' | 'provider-off' | 'provider-removed' | 'cors' | 'unreachable' | 'no-list' | 'formats' | 'origin' | 'no-address' | 'not-heard' | 'declined',
  *   name?: string, ability?: string, abilityKind?: string, host?: string, formats?: string[], to?: string, want?: string, seconds?: number }} Said
  * ability: the ability's name where its description gives one; abilityKind: its kind, which the screens name otherwise.
  */
@@ -195,6 +195,7 @@ export function saidWords(s, kind, provider) {
       : t`${name}'s ${ability} built a request to an address that isn't one, not its address ${s.want}. Check its tunables.`;
     case 'no-address': return t`${name}'s ${ability} has no working address. Give its address in Settings → Models.`;
     case 'not-heard': return t`Nothing in the speech-in list worked for ${name}.`;
+    case 'declined': return t`It declined to answer.`;
     default: return shown(kind, provider) ?? '';
   }
 }

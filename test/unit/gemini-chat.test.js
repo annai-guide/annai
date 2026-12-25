@@ -13,7 +13,7 @@ import { startGeminiServer } from '../fakes/gemini-server.js';
 import { agentKit, idleAtOnce, hear, until } from './agent-kit.js';
 import { Transcript, KOE_WINDOW, KOE_JUMP } from '../../src/core/agent/transcript.js';
 import { TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
-import { callRole } from '../../src/core/llm/fallback.js';
+import { callRole, failedText } from '../../src/core/llm/fallback.js';
 import { Kept } from '../../src/core/llm/kept.js';
 import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
@@ -505,6 +505,52 @@ for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text
     }
   });
 }
+
+test('"Summarize now" straight after a block, warm: its request quotes the blocked line, so Google blocks that too, and its words never become the summary: the summary is written cold', async () => {
+  const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { kit: { utility: 'gemini' } });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+    const from = asked.length;
+    assert.equal(await k.agent.summarizeNow(), 'done');
+    assert.deepEqual(asked.slice(from).map((a) => [a.who, a.blocked]), [['kokoro', true], ['side', false]], 'warm, then cold');
+    const first = k.agent.transcript.messages[0].parts.map((/** @type {any} */ p) => String(p.text));
+    assert.ok(first[0].endsWith('They planned dinner.'), first[0]);
+    assert.deepEqual([await say('And the weather?'), k.notices], [{ spoke: 1, blocked: 0 }, []]);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Google blocks a summary for something it had let through before: nothing is summarized, the failure says why, and she keeps the whole conversation', async () => {
+  let on = false;
+  const { s, k, say } = await shiori((input) => on && input.includes('User: Dinner'), { kit: { utility: 'gemini' } });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', 'And the weather?', 'Thanks.']) await say(text);
+    on = true;
+    const e = await k.agent.compact('cold', { forced: true, keepTokens: 0 }).catch((/** @type {any} */ x) => x);
+    assert.equal(failedText(e.attempts, { plain: true }), 'gemini-3.5-flash-lite: Google blocked this reply for safety (harmful content).');
+    assert.deepEqual([(await k.events(['compaction'])).length, k.agent.transcript.messages[0].parts[0].text], [0, 'Dinner at Nepenthe tonight.']);
+    assert.deepEqual(await say('Hello?'), { spoke: 1, blocked: 0 });
+  } finally {
+    await s.close();
+  }
+});
+
+test("a spoken line whose sound Google blocks, its write-down too: the traveller's own line never holds Google's words, and every later line is answered", async () => {
+  const { s, k, say } = await shiori((input) => input.includes('"type":"audio"'), { kit: { voice: { speechIn: ['send-audio'] } } });
+  try {
+    k.agent.tap();
+    await until(() => k.platform.mic.isOpen());
+    await hear(k, 'where-eat');
+    await until(() => s.bodies().length > 2, 8000); // her turn, asked once more, and the write-down
+    await idleAtOnce(k, 8000);
+    for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) assert.equal((await say(text)).spoke, 1, text);
+    assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['[audio, not transcribed]']);
+    assert.deepEqual(k.notices, []);
+  } finally {
+    await s.close();
+  }
+});
 
 test('thought summaries go only to a model that thinks: one with levels, a family Google documents thinking for, or Gemma 4 (measured); not to one annai knows nothing of', async () => {
   const config = (/** @type {any} */ over) => type.build(spec(type, { model: modelOf(over), request: { messages: [] } })).body.generation_config.thinking_summaries;

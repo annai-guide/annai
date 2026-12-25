@@ -1,5 +1,5 @@
 {
-  "build": "7ef5b454e4ab",
+  "build": "66194604a454",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -79,9 +79,9 @@
     "/src/core/llm/call.js": "9932c3439750",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "18e92d4dc09c",
-    "/src/core/llm/contract.js": "b273ab33f1f7",
+    "/src/core/llm/contract.js": "2b941b7d614a",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
-    "/src/core/llm/fallback.js": "fdc8efd97d8f",
+    "/src/core/llm/fallback.js": "0da8ddbc4178",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "53372c252077",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "c4cdfcd8dfe9",
-    "/l10n/zh-Hans.json": "c0b832b500f5",
-    "/l10n/zh-Hant.json": "187b5baf1246"
+    "/l10n/ja.json": "4d1b5f4474e6",
+    "/l10n/zh-Hans.json": "3910ce775453",
+    "/l10n/zh-Hant.json": "d123a664cccb"
   }
 }

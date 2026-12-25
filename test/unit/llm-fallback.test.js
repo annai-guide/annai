@@ -52,6 +52,29 @@ const hello = { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hello'
 /** @param {ReturnType<typeof setup>} s @param {any} [over] */
 const call = (s, over = {}) => callRole({ ...s.base(), types: s.types, bench: s.bench, role: 'main', request: hello, ...over });
 
+test("a model that declines a side job failed it: the next is asked, and what it cost is counted; in a turn of Shiori's its words are the answer", async () => {
+  const declined = { text: "I can't help with that.", stop: 'refusal', usage: { input: 1000, output: 10 } };
+  const s = setup([[declined], [{ text: 'They planned dinner.', usage: { input: 1000, output: 10 } }]]);
+  const r = await call(s);
+  assert.deepEqual([r.reply.text, r.attempts.map((a) => [a.outcome, a.error])], ['They planned dinner.', [['bad-request', "I can't help with that."], ['ok', undefined]]]);
+  assert.equal(r.usage.input, 2000);
+  assert.ok(!s.bench.until('m-0'), 'it rests nothing');
+  const turn = await call(setup([[declined], [{ text: 'Hi from B.' }]]), { record: { tag: 'conversation', keepParts: true } });
+  assert.deepEqual([turn.reply.text, turn.reply.stop, turn.attempts.map((a) => a.outcome)], ["I can't help with that.", 'refusal', ['ok']]);
+});
+
+test('every model declines a side job: it fails, in their words, or in the screens\' where a model gave none', async () => {
+  const e = await call(setup([[{ text: "I can't help with that.", stop: 'refusal' }], [{ stop: 'refusal' }]])).catch((x) => x);
+  assert.ok(e instanceof AllFailedError);
+  assert.equal(failedText(e.attempts, { plain: true }), "model-0: I can't help with that.\nmodel-1: It declined to answer.");
+  setWords('ja', { [key('It declined to answer.')]: '回答を控えました。' });
+  try {
+    assert.match(failedText(e.attempts), /回答を控えました。/);
+  } finally {
+    setWords('en', {});
+  }
+});
+
 test('the first model that answers is the answer, with no fallback', async () => {
   const s = setup([[{ text: 'Hi from A.' }], [{ text: 'Hi from B.' }]]);
   const r = await call(s);
