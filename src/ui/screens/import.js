@@ -1,5 +1,5 @@
 import { h, crumb, t, plural, field, checkbox, radios, messageOf } from '../dom.js';
-import { peekArchive, describeArchive, importArchive, modelsAt, NeedsPassphraseError } from '../../core/archive.js';
+import { peekArchive, describeArchive, importArchive, serversAt, NeedsPassphraseError } from '../../core/archive.js';
 import { PassphraseError } from '../../core/archive-crypto.js';
 import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIfLeft } from '../import-state.js';
 import { openFileButton } from '../open-file.js';
@@ -256,7 +256,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         const plugged = (result.settings || result.plugins) && ctx.llm ? pluginsBrought(ctx, result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
         // A preview from the manifest alone couldn't say it: said now, before a key is typed for one.
-        const ran = result.settings && !desc.modelsAt ? runAt(await modelsAt(archive)) : null;
+        const at = result.settings && !desc.serversAt ? serversLine(await serversAt(archive)) : null;
         const whose = async (/** @type {string[]} */ ids) => (ids.length ? keyNames(ctx.plugins, ids) : []);
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
@@ -268,7 +268,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
           plugged,
           result.pluginsOff.length ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
-          ran,
+          at,
           result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
           ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
           result.settings || result.plugins ? restartPanel(ctx) : null, // below what is said: a tap on it leaves the screen
@@ -290,7 +290,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
     from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.` }) : null,
     rows.length + group.length + fold.length + waiting.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold, ...waiting) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
     h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
-    settings ? runAt(desc.modelsAt) : null,
+    settings ? serversLine(desc.serversAt) : null,
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),
     status);
 }
@@ -341,8 +341,8 @@ function keptKeys(n, names) {
     : plural(n, "Kept your own API key; the one in the file wasn't used.", "Kept your own API keys; the ones in the file weren't used.");
 }
 
-/** Where a file's models run, by their addresses. @param {string[] | null} at */
-const runAt = (at) => (at?.length ? h('p', { class: 'sub', text: t`The models in these settings run at ${list(at)}.` }) : null);
+/** Where a file's servers are, by their addresses. @param {string[] | null} at */
+const serversLine = (at) => (at?.length ? h('p', { class: 'sub', text: t`The servers in these settings are at ${list(at)}.` }) : null);
 
 /** Whose keys the user types again, by name: this device's that were for another address, and those that didn't come. @param {string[]} dropped @param {string[]} missing */
 export function keysToType(dropped, missing) {

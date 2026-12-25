@@ -137,7 +137,7 @@ async function restarted(p, id) {
 }
 const PLUGINS = { 'chat-completions': "on, annai's", 'provider-deepseek': "on, annai's", 'search-tavily': "on, annai's", tides: 'off' };
 const TYPE_AGAIN = "Your keys for DeepSeek, trail, and Tavily Search weren't restored. Type them again.";
-const RUN_AT = 'The models in these settings run at https://api.deepseek.com.';
+const RUN_AT = 'The servers in these settings are at https://api.deepseek.com and https://mcp.trails.example.';
 
 test('from a git place, whose backups are plain: everything is back, the keys to type again are named, and the model answers at its own address with the key typed', async () => {
   const a = await lost();
@@ -274,7 +274,7 @@ test("a git place's backup whose provider's address or annai's own plugin change
   const app = await b.start();
   setPendingImport([new File([changed], 'backup.annai.zip')], { archive: true, from: { target: 'bt-1', remote: { id: 'r-1', at: 1 } } });
   const got = await open(app);
-  assert.ok(got.preview.includes('The models in these settings run at https://other.example.'), got.preview.join('\n'));
+  assert.ok(got.preview.includes('The servers in these settings are at https://mcp.trails.example and https://other.example.'), got.preview.join('\n'));
   const now = await restarted(b, a.id);
   assert.deepEqual(now.plugins, PLUGINS);
   assert.deepEqual(await now.ask(), { to: 'other.example', key: false });

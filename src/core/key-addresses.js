@@ -18,7 +18,7 @@ export function keyOwner(id) {
 }
 
 /** Every address in a plugin's settings, whichever of them it calls: a whole one, as new URL() reads it. @param {unknown} v @returns {string[]} */
-function originsIn(v) {
+export function originsIn(v) {
   if (v && typeof v === 'object') return Object.values(v).flatMap(originsIn);
   try {
     const u = new URL(String(v));

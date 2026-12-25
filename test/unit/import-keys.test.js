@@ -211,18 +211,19 @@ test("on a new phone, the keys the old one had and the file doesn't bring are na
   assert.deepEqual(await restore(await fresh(), await altered(plain, { 'annai-archive.json': (m) => { delete m.keys; } })), NONE);
 });
 
-test("where a file's models run: each ability that is on, at the user's address over the description's; not known from a manifest alone, and none from a trip's file", async () => {
+test("where a file's servers are: each model ability that is on, at the user's address over the description's; not known from a manifest alone, and none from a trip's file", async () => {
   const p = await phone();
   const speech = { kind: 'voice', type: 'openai-speech' };
   await saveProvider(p.ws, newProvider('provider-another-address', { template: { version: '1', values: { baseUrl: 'https://described.example/v1', abilities: { a: speech, b: { ...speech, baseUrl: 'https://voices.example:8443/v1' }, c: { ...speech, on: false, baseUrl: 'https://off.example/v1' } } } }, user: { baseUrl: 'https://mine.example/v1' } }));
   const opened = await peekArchive(await p.backup());
-  assert.deepEqual((await describeArchive(p.store, opened)).modelsAt, ['https://api.deepseek.com', 'https://mine.example', 'https://voices.example:8443']);
-  assert.equal((await describeArchive(p.store, { manifest: opened.manifest })).modelsAt, null);
+  // The MCP server's and the addresses in plugins' settings are named with them.
+  assert.deepEqual((await describeArchive(p.store, opened)).serversAt, ['https://api.deepseek.com', 'https://mcp.trails.example', 'https://mine.example', 'https://trace.example', 'https://voices.example:8443']);
+  assert.equal((await describeArchive(p.store, { manifest: opened.manifest })).serversAt, null);
   const trip = await createTrip(p.ws, { title: 'Ferry week' });
-  assert.deepEqual((await describeArchive(p.store, await peekArchive(await p.backup({ kind: 'trip', scopes: [trip] })))).modelsAt, []);
+  assert.deepEqual((await describeArchive(p.store, await peekArchive(await p.backup({ kind: 'trip', scopes: [trip] })))).serversAt, []);
   // One that isn't a provider's record as annai writes it takes no other's place, and stops no preview.
   const odd = await altered(await p.backup(), { [`system/settings/llm/providers/${p.id}.json`]: () => 'odd' });
-  assert.deepEqual((await describeArchive(p.store, await peekArchive(odd))).modelsAt, ['https://mine.example', 'https://voices.example:8443']);
+  assert.deepEqual((await describeArchive(p.store, await peekArchive(odd))).serversAt, ['https://mcp.trails.example', 'https://mine.example', 'https://trace.example', 'https://voices.example:8443']);
 });
 
 test('the lines for the keys to type again, one for each reason, by the names the screens give them', () => {
