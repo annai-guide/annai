@@ -806,10 +806,10 @@ sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that pro
 1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支援這種端點類型。請安裝提供此類型的外掛程式；如果已經安裝，請到設定 → 外掛程式查看。	src/core/llm/official.js:298	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
 1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	該外掛程式沒有提供備份位置類型 {0}。	src/core/llm/official.js:311	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有提供端點類型 {0}。	src/core/llm/official.js:313	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手機上，localhost 指的是手機本身。另一台電腦上的伺服器需要 https 網址。瀏覽器會封鎖 https 頁面發出的一般 http 請求，所以 annai 存取區域網路內的伺服器時只使用 https。其中一種方法是使用 Tailscale Serve，並讓手機加入你的 tailnet：在伺服器所在的電腦上執行 {0}，然後在 annai 中填入 {1}。伺服器還必須允許來自 annai.guide 的 CORS 請求。Chrome 142 以上版本可能會要求你允許存取區域網路。	src/core/llm/provider-desc.js:128	{0} = serve(port); {1} = address
-to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有效的網址，請在前面加上 https://。	src/core/llm/provider-desc.js:172	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
-y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:174	{0} = serve(f.port)
-1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:175	
+1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手機上，localhost 指的是手機本身。另一台電腦上的伺服器需要 https 網址。瀏覽器會封鎖 https 頁面發出的一般 http 請求，所以 annai 存取區域網路內的伺服器時只使用 https。其中一種方法是使用 Tailscale Serve，並讓手機加入你的 tailnet：在伺服器所在的電腦上執行 {0}，然後在 annai 中填入 {1}。伺服器還必須允許來自 annai.guide 的 CORS 請求。Chrome 142 以上版本可能會要求你允許存取區域網路。	src/core/llm/provider-desc.js:140	{0} = serve(port); {1} = address
+to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有效的網址，請在前面加上 https://。	src/core/llm/provider-desc.js:184	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
+y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:186	{0} = serve(f.port)
+1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:187	
 xx043p	ok	"{0}" is already added here.	「{0}」已經新增過了。	src/core/llm/providers.js:325	{0} = providerModelId
 1xwbser	ok	It is turned off.	已關閉。	src/core/llm/service.js:307	Note: said of a plugin named before it on the screen.
 1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	沒有在執行。請到設定 → 外掛程式查看。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
@@ -839,20 +839,20 @@ trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for 
 yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位於 {1}，但這個資料夾旁邊還有其他檔案。annai 只會在 zip 的最上層或其中唯一的資料夾裡讀取它。請單獨壓縮那個資料夾。	src/core/packages.js:361	{0} = file; {1} = folder
 woxuej	ok	There is no {0} or {1} in this package.	此套件中沒有 {0} 或 {1}。	src/core/packages.js:363	{0} = MANIFEST_FILE; {1} = SKILL_FILE
 1r65tkq	ok	It is too large: it unpacks to more than {0}.	體積太大，解壓縮後會超過 {0}。	src/core/packages.js:381	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
-jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	這不是網址。請貼上 zip 檔案、annai-plugin.json 或 SKILL.md 的網址。	src/core/packages.js:461	
-13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:496	
-1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:504	{0} = u.host
-4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:518	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
-hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:534	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
-pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:547	{0} = u.host; {1} = status; {2} = name; {3} = from
-apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:549	{0} = name; {1} = u.host; {2} = from
-1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:617	
-1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:627	{0} = MANIFEST_FILE; {1} = url.host
-1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:667	Note: one of a list of what an update adds.
-1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:668	{0} = s.name
-1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:669	{0} = p.name
-14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
-tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
+jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	這不是網址。請貼上 zip 檔案、annai-plugin.json 或 SKILL.md 的網址。	src/core/packages.js:464	
+13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	如果是 GitHub 上的資料夾，請使用其中 SKILL.md 或 annai-plugin.json 的網址。	src/core/packages.js:499	
+1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	無法連線到 {0}。請檢查網址，並確認該網站允許網頁應用程式讀取。	src/core/packages.js:507	{0} = u.host
+4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0} 傳來的 zip 無法開啟：{1}	src/core/packages.js:521	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
+hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	該套件超過 {0} 個檔案，而從網址安裝最多只支援 {1} 個檔案。請改用 zip。	src/core/packages.js:537	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
+pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{0} 對 {2}（{3} 中列出的檔案）傳回了 {1}。	src/core/packages.js:550	{0} = u.host; {1} = status; {2} = name; {3} = from
+apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	無法從 {1} 讀取 {0}（{2} 中列出的檔案）。請檢查該檔案是否存在，以及該網站是否允許網頁應用程式讀取。	src/core/packages.js:552	{0} = name; {1} = u.host; {2} = from
+1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	該網址沒有 annai 外掛程式或技能。annai 會尋找 zip 檔案、annai-plugin.json 或 SKILL.md。	src/core/packages.js:620	
+1toghwz	ok	The {0} at {1} isn't valid JSON.	{1} 上的 {0} 不是有效的 JSON。	src/core/packages.js:630	{0} = MANIFEST_FILE; {1} = url.host
+1rp7aut	ok	code that runs in annai	在 annai 中執行的程式碼	src/core/packages.js:670	Note: one of a list of what an update adds.
+1tdxuf	ok	the skill {0}	技能 {0}	src/core/packages.js:671	{0} = s.name
+1j0uwka	ok	the personality {0}	性格 {0}	src/core/packages.js:672	{0} = p.name
+14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:673	{0} = o; Note: one of a list of what an update adds.
+tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:673	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
 1009iza	ok	Restaurant	餐廳	src/core/plan.js:82	
 1cyh7n5	draft	Coach	長途客運	src/core/plan.js:82	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
@@ -2936,8 +2936,8 @@ ue501f	ok	Near {0}, ≈ {1}	{0} 附近，≈ {1}	src/ui/today.js:26	{0} = near.n
 14d6ut8	ok	annai's offline service hasn't started yet, so annai itself wasn't checked. Try again in a moment.	annai 的離線服務尚未啟動，因此沒有檢查 annai 本身。請稍後重試。	src/ui/updates.js:151	
 16l98jx	ok	annai couldn't check for a new version of itself. Check the connection and try again.	無法檢查 annai 是否有新版本。請檢查網路連線後再試一次。	src/ui/updates.js:158	
 rtcus4	ok	The download of the new version didn't finish. annai tries again the next time it checks.	新版本沒有下載完成。annai 會在下次檢查時重試。	src/ui/updates.js:181	
+1muu9qx	ok	She is in the middle of something, and annai never restarts during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.	她正在忙，annai 不會在她忙的時候重新啟動。要讓她立刻停下，請按她正在做的事旁邊的「停止」；如果她在等你回覆，直接回覆她就好。	src/ui/updates.js:199	
 32o7q3	ok	annai restarts once Shiori has finished	等 Shiori 忙完後，annai 會重新啟動	src/ui/updates.js:199	
-az6t80	draft	She is in the middle of something, and an update never lands during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.	她正在忙，更新要等她忙完才會進行。要讓她立刻停下，請按她正在做的事旁邊的「停止」；如果她在等你回覆，直接回覆她就好。	src/ui/updates.js:199	
 4naie6	ok	Don't restart	暫不重新啟動	src/ui/updates.js:200	
 4u8ij0	ok	Listening live	正在即時收聽	src/ui/voice-chip.js:25	
 11rknnz	ok	Live	即時	src/ui/voice-chip.js:30	

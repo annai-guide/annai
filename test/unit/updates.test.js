@@ -242,7 +242,7 @@ test('Restart now waits while Shiori works, then for the sound unlock, then uses
   await tick();
   assert.deepEqual(did, []);
   assert.equal(notices.cards[0].title, 'annai restarts once Shiori has finished');
-  assert.match(notices.cards[0].body, /never lands during her turn/);
+  assert.match(notices.cards[0].body, /annai never restarts during her turn/);
   u.restart(); // a second tap waits with the first
   free();
   await tick();
