@@ -1,6 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadPack, readManifest, failWords, partWords, guideFile, MANIFEST, pathOf, morePath, STALE_MS } from '../../src/core/pack/download.js';
+import { downloadPack, readManifest, failWords, partWords, guideFile, MANIFEST, pathOf, morePath, wanted, lacksIds, STALE_MS } from '../../src/core/pack/download.js';
 import { planFor, packPlan } from '../../src/core/pack/plan.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { loadPack, packNamer } from '../../src/core/pack/read.js';
@@ -2069,4 +2069,116 @@ test("her voice kept for the plan's pieces shares /offline/ and is no part of th
   await ws.delete(trip, '/plan/bixby.json', { author: 'user' });
   await downloadPack({ ws, scope: trip, fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(new TextDecoder().decode((await ws.read(trip, clip))?.bytes), 'kept voice');
+});
+
+// The place's own language: a part is read in its place's own Wikipedia too, last (wiki.js editionsAt).
+
+const PITIGLIANO = { lat: 42.6350, lng: 11.6690 };
+/** Pitigliano's real answers to the pack's query, 10 km, 20 at most (2026-12-24; text under CC BY-SA 4.0), and Wikidata's real answer for its articles. */
+const PITIGLIANO_WIKI = Object.fromEntries(await Promise.all(['en', 'it'].map(async (e) => [e, JSON.parse(await readFile(new URL(`../fixtures/places/wiki-pack-pitigliano-${e}.json`, import.meta.url), 'utf8'))])));
+const PITIGLIANO_ITEMS = JSON.parse(await readFile(new URL('../fixtures/places/wikidata-pitigliano.json', import.meta.url), 'utf8')).entities;
+const pitiglianoNet = (/** @type {Record<string, any>} */ o = {}) => services({ overpass: noOsm, wikidata: wikidataOf(PITIGLIANO_ITEMS),
+  wikipedia: (url) => (new URL(url).searchParams.has('titles') ? summariesFrom(PITIGLIANO_ITEMS)(url) : PITIGLIANO_WIKI[new URL(url).hostname.split('.')[0]] ?? { batchcomplete: true }), ...o });
+const pitiglianoTrip = () => packTrip({ '/plan/town.json': yufuinStop('Pitigliano', PITIGLIANO, 1) });
+const wikiPart = async (/** @type {any} */ ws, /** @type {string} */ trip) => /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
+/** What a download asked of Wikipedia and Wikidata: each list by its edition, "wikidata", and each by-title request. @param {{ url: string }[]} asked */
+const wikiAsks = (asked) => asked.filter((a) => /wikipedia|wikidata/.test(a.url)).map((a) => (a.url.includes('wikidata.org') ? 'wikidata' : `${new URL(a.url).hostname.split('.')[0]}${new URL(a.url).searchParams.has('titles') ? ' by title' : ''}`));
+
+test("English alone in Italy: the part has English's list, Italian's and their second stage; in the United States, English's list and nothing more", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const net = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  const part = await wikiPart(ws, trip);
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => [f.path, f.items]), [[pathOf(part), 17], [pathOf(part, 'it'), 20], [`/offline/wikipedia/${part.id}.x.en.it.json`, 16]]);
+  // The stage: Italian on the 15 of English's 17 its own list lacks, and English on one of Italian's 20.
+  // What it costs: one list, one Wikidata request and a by-title request for each edition.
+  assert.deepEqual(wikiAsks(net.asked), ['en', 'it', 'wikidata', 'en by title', 'it by title']);
+  // No guide is looked for by an Italian title, and Italian Wikivoyage is never asked: the guides are the traveller's languages' alone.
+  const voyage = net.asked.filter((a) => a.url.includes('wikivoyage'));
+  assert.deepEqual([...new Set(voyage.map((a) => new URL(a.url).hostname))], ['en.wikivoyage.org']);
+  assert.ok(voyage.every((a) => !decodeURIComponent(a.url).includes('Duomo di Pitigliano')));
+  assert.deepEqual(m.voyage, ['en']);
+  // The pack's rows: English's own articles, each with Italian's part beside it, and those only Italian has.
+  const rows = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip)).pages(PITIGLIANO, 10_000, EN);
+  assert.equal(rows.filter((r) => r[6]).length, 18);
+  assert.ok(rows.some((r) => r[0] === 'Pitigliano Cathedral' && r[6].includes('https://en.wikipedia.org/') && r[7].endsWith('https://it.wikipedia.org/wiki/Duomo_di_Pitigliano')));
+  assert.ok(rows.some((r) => !r[6] && r[7].includes('https://it.wikipedia.org/')));
+  // The United States: as before.
+  const home = await packTrip();
+  const there = services();
+  const h = await downloadPack({ ws: home.ws, scope: home.trip, fetch: there.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(there.asked), ['en', 'en']);
+  assert.deepEqual(h.files.filter((f) => f.kind === 'wikipedia-editions'), []);
+});
+
+test("a pack made before the place's own edition was read lacks it, and the next download brings that alone: Italian's list and the second stage, English's list as it is", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  await downloadPack({ ws, scope: trip, ...pitiglianoNet(), version: V, editions: EN, gapMs: 0 });
+  const part = await wikiPart(ws, trip);
+  // As the version before left it: English's list alone, in the manifest and in the folder.
+  const m = await ws.readJSON(trip, MANIFEST);
+  const gone = [pathOf(part, 'it'), morePath(part, ['en', 'it'])];
+  await ws.writeMany(trip, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: JSON.stringify({ ...m, files: m.files.filter((/** @type {any} */ f) => !gone.includes(f.path)) }) }], { author: 'system' });
+  assert.equal(await lacksOf(ws, trip, EN), true);
+  const english = await ws.readText(trip, pathOf(part));
+  const next = pitiglianoNet();
+  await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), ['it', 'wikidata', 'en by title', 'it by title']);
+  assert.equal(next.asked.some((a) => a.url.endsWith('/api/interpreter')), false, 'nothing of OpenStreetMap');
+  assert.equal(await ws.readText(trip, pathOf(part)), english);
+  assert.equal(await lacksOf(ws, trip, EN), false);
+  // Italian listed since, first or last: the files are the same ones, so nothing of Wikipedia is asked.
+  for (const editions of [['it', 'en'], ['en', 'it']]) {
+    const listed = pitiglianoNet();
+    await downloadPack({ ws, scope: trip, fetch: listed.fetch, version: V, editions, gapMs: 0 });
+    assert.deepEqual(wikiAsks(listed.asked), []);
+    assert.equal(await lacksOf(ws, trip, editions), false);
+  }
+});
+
+test("a leg across borders: each part is read in its own place's editions, beside the traveller's", async () => {
+  const { ws, trip } = await packTrip({ '/plan/a.json': yufuinStop('Munich', { lat: 48.1374, lng: 11.5755 }, 1), '/plan/b.json': yufuinStop('Verona', { lat: 45.4384, lng: 10.9916 }, 2) });
+  const plan = await planFor(ws, trip);
+  const read = plan.parts.filter((p) => p.kind === 'wikipedia').map((p) => ({ where: p.label, editions: wanted(plan, ['ja', 'en']).filter((w) => w.part === p && w.edition).map((w) => w.edition).join(' ') }));
+  assert.equal(read.find((r) => r.where === 'near Munich')?.editions, 'ja en de');
+  assert.equal(read.find((r) => r.where === 'near Verona')?.editions, 'ja en it');
+  assert.ok(read.some((r) => r.where.startsWith('between') && r.editions === 'ja en de it'), 'both sides, near the border');
+  // Each part's second stage is named by its own set.
+  assert.ok(wanted(plan, ['ja', 'en']).filter((w) => w.editions).every((w) => w.path === morePath(w.part, /** @type {string[]} */ (w.editions))));
+});
+
+test("the traveller's lists and the guides come no later for the place's own edition: its lists come after them, then the second stages, then OpenStreetMap", async () => {
+  // Three stops in Japan for an English reader.
+  const { ws, trip } = await packTrip(Object.fromEntries(Array.from({ length: 3 }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: YUFUIN.lat + k * 0.3, lng: YUFUIN.lng }, k + 1)])));
+  const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').length;
+  const net = services({ overpass: noOsm, wikipedia: same });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  const kinds = net.asked.map((a) => (a.url.endsWith('/api/interpreter') ? 'osm' : a.url.includes('wikivoyage') ? 'guides' : a.url.includes('wikidata') ? 'stage' : new URL(a.url).hostname.split('.')[0]));
+  const runs = kinds.filter((k, i) => k !== kinds[i - 1]);
+  assert.deepEqual(runs, ['en', 'guides', 'ja', 'stage', 'osm']);
+  assert.deepEqual([kinds.filter((k) => k === 'en').length, kinds.filter((k) => k === 'ja').length], [parts, parts]);
+});
+
+test("the place's own list failing: the traveller's list is there all the same, the part's second stage waits as for a listed language, and the next download brings both", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const part = await wikiPart(ws, trip);
+  const whole = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: async (url, init) => (url.includes('it.wikipedia.org') ? new Response('', { status: 503 }) : whole.fetch(url, init)), version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => f.path), [pathOf(part)]);
+  assert.deepEqual(m.failed.map((f) => [f.path, f.why]), [[pathOf(part, 'it'), 'it.wikipedia.org answered 503.'], [morePath(part, ['en', 'it']), 'it.wikipedia.org answered 503.']]);
+  assert.equal(await lacksOf(ws, trip, EN), true, 'and nearby says a row may leave an edition out');
+  const next = pitiglianoNet();
+  await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), ['it', 'wikidata', 'en by title', 'it by title']);
+});
+
+test("English's rows from before editions, with no ids to merge by, are asked again where the place has an edition of its own, and only there", () => {
+  const old = /** @type {any} */ ({ kind: 'wikipedia' });
+  const at = (/** @type {{ lat: number, lng: number }} */ p) => /** @type {any} */ ({ kind: 'wikipedia', at: [p.lat, p.lng] });
+  assert.equal(lacksIds(old, at(PITIGLIANO), EN), true);
+  assert.equal(lacksIds(old, at(INLAND), EN), false);
+  assert.equal(lacksIds(old, at(INLAND), ['ja', 'en']), true);
+  assert.equal(lacksIds({ ...old, edition: 'en' }, at(PITIGLIANO), EN), false);
 });

@@ -1728,3 +1728,31 @@ test('on a connection the phone doesn\'t name (every iPhone: Safari names none),
     }
   }
 });
+
+test("a pack from before the place's own edition was read: the keeper finds its files missing and brings them by itself, by the rules it has (Wi-Fi, or a connection the browser doesn't name), and never on named mobile data", async () => {
+  for (const [connection, comes] of /** @type {[string, boolean][]} */ ([['unknown', true], ['cellular', false]])) {
+    const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+    const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+    const first = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(null), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
+    await first.download(t.trip);
+    first.dispose();
+    // As the version before left it: English's list alone.
+    const m = await t.ws.readJSON(t.trip, MANIFEST);
+    const own = m.files.filter((/** @type {any} */ f) => f.edition === 'ja' || f.kind === 'wikipedia-editions').map((/** @type {any} */ f) => f.path);
+    assert.equal(own.length, 2);
+    await t.ws.writeMany(t.trip, [...own.map((/** @type {string} */ path) => ({ path, content: null })), { path: MANIFEST, content: JSON.stringify({ ...m, files: m.files.filter((/** @type {any} */ f) => !own.includes(f.path)) }) }], { author: 'system' });
+    net.asked.length = 0;
+    const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => connection, fetch: net.fetch, quietMs: 5, pokeMs: 5, autoMs: 5, gapMs: 0 });
+    try {
+      const s = await keeper.status(t.trip);
+      assert.deepEqual([s.why, s.byItself], ['missing', true]);
+      assert.equal(s.estimate, SIZES.wikiEdition + SIZES.wikiMore + SIZES.guide, "Japanese's list and the second stage (and the guide such a pack has none of yet)");
+      keeper.poke();
+      if (comes) await until(async () => (await keeper.status(t.trip)).why === null, 3000);
+      else await new Promise((r) => setTimeout(r, 60));
+      assert.deepEqual(net.asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname), comes ? ['ja.wikipedia.org'] : []);
+    } finally {
+      keeper.dispose();
+    }
+  }
+});
