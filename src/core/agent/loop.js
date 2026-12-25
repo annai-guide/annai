@@ -1728,7 +1728,8 @@ export class Agent {
   }
 
   /**
-   * Out of view: the microphone closes, what they were saying as they left heard so far (#closeEar), and none opens there (#openEarNow); she ends what she is saying.
+   * Out of view: the microphone closes, what they were saying as they left heard so far when recording (#closeEar; phone dictation loses it), and none opens there
+   * (#openEarNow); she finishes what she is saying.
    * Her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2).
    */
   away() {
