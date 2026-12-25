@@ -215,11 +215,13 @@ export async function renderProvider(ctx, id) {
     h('div', { class: 'panel' },
       h('p', { class: 'sub', text: sentences(...removes) }),
       h('div', { class: 'acts' }, twoStep(t`Remove provider`, t`Tap again to remove it`, async () => {
+        const work = async () => {
+          await asking(removing, () => ctx.llm.removeProvider(id));
+          ctx.go('#/models');
+        };
         try {
-          await ending(ctx, rec.plugin, async () => {
-            await asking(removing, () => ctx.llm.removeProvider(id));
-            ctx.go('#/models');
-          });
+          // Where the plugin stays, nothing of its code is to end: a restart would be unannounced.
+          await (going.plugin ? ending(ctx, rec.plugin, work) : work());
         } catch (e) {
           showError(status, e);
         }

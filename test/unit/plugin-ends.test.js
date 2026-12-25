@@ -9,7 +9,13 @@ class Node {}
 class El extends Node {
   /** @type {any[]} */ children = [];
   /** @type {any} */ on = null;
-  classList = { toggle() {} };
+  classList = { toggle() {}, add() {} };
+  // What a provider's page reads and sets besides: its fields and switches.
+  value = ''; checked = false; dataset = {}; style = { setProperty() {} };
+  matches() { return false; }
+  replaceChildren() {}
+  querySelector() { return null; }
+  /** @returns {any[]} */ querySelectorAll() { return []; }
   /** @param {...any} cs */ append(...cs) { this.children.push(...cs); }
   setAttribute() {}
   /** @param {string} type @param {any} fn */ addEventListener(type, fn) { if (type === 'click') this.on = fn; }
@@ -20,6 +26,8 @@ class El extends Node {
 Object.assign(globalThis, { Node, document: { createElement: () => new El(), createTextNode: (/** @type {string} */ text) => ({ text }), documentElement: { lang: 'en' } } });
 const { pluginActions, removalWords } = await import('../../src/ui/screens/plugins.js');
 const { ending } = await import('../../src/ui/screens/plugin-install.js');
+const { renderProvider } = await import('../../src/ui/screens/provider.js');
+const { createLlm } = await import('../../src/core/llm/service.js');
 
 /** A host with a third party's code plugin, annai's own and a skill installed and running, and what the screens did, in order. */
 async function kit() {
@@ -90,4 +98,28 @@ test("a third party's code that ran, replaced by a package without code, waits f
   await k.host.install(bare('tide-clock'), { source: 'url', url: 'https://tides.example/annai-plugin.json' });
   await k.host.install(bare('own-clock'), { source: 'official' });
   assert.deepEqual(['tide-clock', 'own-clock'].map((id) => k.host.needsRestart(id)), [true, false]);
+});
+
+test("Remove provider restarts annai only where it takes the plugin with it: one of two providers of a plugin that has stopped restarts nothing", async () => {
+  const k = await hostKit();
+  const type = "return annai.providers.register({ type: 'type-tide', name: 'Tide', run: async function* () {} });";
+  const provider = { baseUrl: 'https://llm.tides.example/v1', key: 'required', abilities: { chat: { kind: 'chat', type: 'type-tide' } } };
+  await k.host.install(codePlugin('tide-llm', type, { provides: { 'endpoint-type': ['type-tide'] }, provider }), { source: 'url', url: 'https://tides.example/annai-plugin.json' });
+  await k.host.start('tide-llm');
+  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: async () => new Response('no', { status: 404 }) });
+  await llm.ready;
+  const two = [await llm.addProvider('tide-llm', { key: 'made-up-key-one', roles: null }), await llm.addProvider('tide-llm', { key: 'made-up-key-two', roles: null })];
+  await k.host.stop('tide-llm'); // as three crashes in a row leave it: on, and not running
+  /** @type {string[]} */
+  const did = [];
+  const ctx = { llm, plugins: k.host, store: k.store, notices: { toast() {}, card() {} }, render() {}, go: (/** @type {string} */ to) => did.push(to), updates: { restart: () => did.push('restart') } };
+  const remove = async (/** @type {string} */ id) => {
+    const b = /** @type {any} */ ((await renderProvider(ctx, id)).all.find((/** @type {El} */ x) => x.on && x.textContent.startsWith('Remove provider')));
+    await b.on();
+    await b.on();
+  };
+  await remove(two[0]);
+  assert.deepEqual(did.splice(0), ['#/models']);
+  await remove(two[1]);
+  assert.deepEqual([did, (await k.host.installed())['tide-llm']], [['#/models', 'restart'], undefined]);
 });
