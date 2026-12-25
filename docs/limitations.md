@@ -2341,6 +2341,34 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller meets it and minds, or a release rewords many messages at once.
 - **Approved:** 2026-12-14, chief's decision C742 (Q-EK option (a)), not the user's words. Undo: "make a language pick wait for the newer release".
 
+### Google Drive isn't an automatic backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** no Google Drive under Backups. By hand it works: on an iPhone, export and pick Drive in the share sheet; on Android, export the file and upload it in the Drive app (not tried on a phone).
+- **Why:** Google gives a page without a server a sign-in that has to be renewed by a tap, about every hour, so nothing could run by itself; a lasting one needs a server, which annai doesn't have.
+- **Revisit when:** Google gives pages without a server a lasting sign-in.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
+### A plain git server isn't a backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** a git server that isn't GitHub, Forgejo or Gitea can't be added.
+- **Why:** a page can push only where the server's owner adds headers for browsers, and annai would need a git client of its own. Whoever can add those headers can switch on a WebDAV folder there, which annai backs up to.
+- **Revisit when:** a traveller with such a server can use neither WebDAV nor Forgejo.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
+### SFTP isn't a backup place
+- **Kind:** known limitation.
+- **What the traveller sees:** no SFTP under Backups.
+- **Why:** a web page can't open such a connection.
+- **Revisit when:** browsers can.
+- **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
+
+### MCP servers that want you to sign in can't be added
+- **Kind:** known limitation.
+- **What the traveller sees:** a server that signs you in with an account (Notion, Tripomatic) can't be added; annai says so. Servers with no key, a token or headers work.
+- **Why:** on 2026-12-24, 11 of 47 well-known servers let a web page do the whole sign-in, and Google's calendar, mail and files, Todoist, Dropbox and Expedia were not among them: they refuse a web page at its first request, whatever annai does.
+- **Revisit when:** Google's or Todoist's server allows a browser's calls, or a traveller asks for one that does.
+- **Approved:** 2026-12-24, the user's answer (U639): "Leave it, and say so plainly (Recommended)".
+
 ### A conversation a traveller's own server began can be refused by another provider
 - **Kind:** known limitation.
 - **What the traveller sees:** when Claude takes over a conversation their own server began, chosen or as the fallback, it refuses every request until a summary or Start fresh drops the calls whose id was used twice. OpenAI's Chat Completions is reported to refuse ids of more than 40 characters (vLLM's have 46), and Gemini may read an earlier result under a later call's name. From users' reports and by reading, not run.
@@ -2599,10 +2627,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An answer annai closed over comes back on a silent card
 - **Kind:** known limitation.
-- **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left.
+- **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left. It also comes on an open annai when neither half can be reached: whole and, with voice on, read aloud, even if they had heard half of it; two minutes or more after Shiori wrote it, only on the card. An answer Shiori gave on a card or in a question herself while Koe was down can come once more on it: silently when annai is opened again or at a later outage, aloud if that outage comes within two minutes of her writing it; after her model's own search card, at once and aloud.
 - **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
 - **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
-- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again".
+- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again". The last two sentences: 2026-12-24, chief's decision C1283 (not the user's words), Q-IJ option (a), the second made exact by the last review (aloud within two minutes); undo: "an answer must never come twice".
 
 ### A line of theirs can go unanswered after a reload when Shiori shows a card just after it
 - **Kind:** deferred.
@@ -2610,11 +2638,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a card of Kokoro's counts as an answer to everything Koe still owed when it came (src/core/agent/transcript.js), read by Kokoro or not. "Which turn of Koe's an answer ends" was mended twice on that day; a third mend starts from the top, with what Kokoro's own words and cards settle.
 - **Revisit when:** the next version, with "Something said just before her last request, passed on while it is out, can go unanswered after a reload".
 
-### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
+### An answer that comes just as Koe goes down can be missing until annai is opened again, or for good if the signal goes too
 - **Kind:** deferred.
-- **What the traveller sees:** Shiori has looked something up and passed the answer on, and the signal is gone before Koe's request for the words to say it. A card says "Shiori can't reach her model"; the answer itself isn't shown.
-- **Why:** the words wait as Koe's to say, and annai shows them itself only at a tap, a switch or an opening.
-- **Revisit when:** the next version: the same silent card as at an opening, when neither half can be reached.
+- **What the traveller sees:** one of two things. (1) Shiori is told "Not sent: tell the user yourself" and the signal goes before she can: they see only "Shiori can't reach her model", the answer is nowhere, and they ask again. (2) She had put something else on a card, or asked them something, at that moment: annai takes it that she has talked to them, so it doesn't put the answer up then, nor ask her again if her turn ends there. It is on the card "Shiori's answer" when annai is opened again, or sooner if Koe comes back and then neither half can be reached, unless Koe has since said, shown or asked something, or Shiori has spoken herself.
+- **Why:** (1) the words never became a note, so nothing is written down as owed; written down then, they would show a second time where she had just put them on a card or in a question herself. (2) annai can't tell her card from the answer.
+- **Revisit when:** the next version.
 
 ### On a small model, Shiori can say they are still at a meal they left early
 - **Kind:** known limitation.
@@ -2642,11 +2670,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
 - **Revisit when:** the next version: such a part shown as missing, to fill in.
 
-### With Koe · Live, a confirmation code can be read aloud wrong
-- **Kind:** deferred.
-- **What the traveller sees:** they ask for a booking's code in the live voice, and she says a digit too many or in the wrong place: "SL-20931" as "S L twenty forty-nine thirty-one" (real Gemini 3.8 Live, 2026-12-24; before the plan was one list for both halves too). The booking on the screen has it right.
-- **Why:** the model speaks the characters as words of its own; what she reads is right.
-- **Revisit when:** the next version: the code on a card beside her words, or its characters given to her one by one, measured.
+### With Koe · Live, a letter of a confirmation code can now and then be said wrong
+- **Kind:** known limitation.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and one letter comes out as another: "Y O 0 I 1 7" for WO0I17 (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24). Asked again, she can say the same wrong one. Her words on the screen and the booking have it right. In Koe · Chat, Gemini's voice left the 0 out of the same code (1 of 8 codes, each read once).
+- **Why:** the voice is the model's own sound; annai gets her words, which were right in all 93, so it can't tell.
+- **Revisit when:** a new live model, or a traveller is given a wrong code.
+- **Approved:** 2026-12-24, chief's decision C1284 (not the user's words), Q-IN option (a); undo: "build the card with the code".
 
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
