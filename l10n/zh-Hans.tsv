@@ -249,14 +249,14 @@ remote-trace:16cfxwg	ok	annai keeps trying about once a minute, and keeps the ne
 remote-trace:m3chyg	ok	Open Remote trace	打开远程记录	plugins-official/remote-trace/index.js:527	
 remote-trace:1jgbgmt	ok	It stops after 24 hours, so it can't be forgotten.	24 小时后会自动停止，以免忘了关闭。	plugins-official/remote-trace/index.js:587	
 remote-trace:dbxfo4	ok	Detailed trace turned itself off	详细记录已自动关闭	plugins-official/remote-trace/index.js:587	
-remote-trace:dq1l0x	ok	Flagged	已标记	plugins-official/remote-trace/index.js:611	
-remote-trace:lhtiv0	ok	Not flagged	标记失败	plugins-official/remote-trace/index.js:611	
-remote-trace:h872lz	ok	Flag	标记	plugins-official/remote-trace/index.js:701	
-remote-trace:tebmzn	ok	Flag this moment	标记这一刻	plugins-official/remote-trace/index.js:702	
-remote-trace:1tzfhga	ok	The server address changed, and recordings go only where you turned it on.	服务器地址已更改，录音只会发送到开启时所用的地址。	plugins-official/remote-trace/index.js:734	
-remote-trace:1xzx64b	ok	Detailed trace turned off	详细记录已关闭	plugins-official/remote-trace/index.js:734	
-remote-trace:1cbqns1	ok	Detailed trace stayed off	详细记录未开启	plugins-official/remote-trace/index.js:755	
-remote-trace:602wt0	ok	It needs a server address and Send on. Set those, then turn it on.	需要先填好服务器地址并打开“发送”，再开启详细记录。	plugins-official/remote-trace/index.js:755	
+remote-trace:dq1l0x	ok	Flagged	已标记	plugins-official/remote-trace/index.js:612	
+remote-trace:lhtiv0	ok	Not flagged	标记失败	plugins-official/remote-trace/index.js:612	
+remote-trace:h872lz	ok	Flag	标记	plugins-official/remote-trace/index.js:702	
+remote-trace:tebmzn	ok	Flag this moment	标记这一刻	plugins-official/remote-trace/index.js:703	
+remote-trace:1tzfhga	ok	The server address changed, and recordings go only where you turned it on.	服务器地址已更改，录音只会发送到开启时所用的地址。	plugins-official/remote-trace/index.js:735	
+remote-trace:1xzx64b	ok	Detailed trace turned off	详细记录已关闭	plugins-official/remote-trace/index.js:735	
+remote-trace:1cbqns1	ok	Detailed trace stayed off	详细记录未开启	plugins-official/remote-trace/index.js:756	
+remote-trace:602wt0	ok	It needs a server address and Send on. Set those, then turn it on.	需要先填好服务器地址并打开“发送”，再开启详细记录。	plugins-official/remote-trace/index.js:756	
 scripted-model:@name	ok	Scripted model	脚本模型	plugins-official/scripted-model/annai-plugin.json:3	Note: annai's own rows call it 脚本模型 (Simulate).
 scripted-model:@description	ok	A model that replies from a script, for tests and plugin authors. It never uses the network.	按脚本回复的模型，供测试和插件开发者使用，完全不联网。	plugins-official/scripted-model/annai-plugin.json:7	
 search-searxng:@name	ok	SearXNG Search	SearXNG 搜索	plugins-official/search-searxng/annai-plugin.json:3	Note: annai translates its own plugins' descriptive word (decision 10): Search → 搜索; annai's credits rows name Tavily's and Serper's the same way.
@@ -602,18 +602,19 @@ am2v0c	ok	API keys can only be included in an encrypted backup of everything.	�
 1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:477	
 q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:481	{0} = errors; Note: {0} is a developer's detail, in English.
 4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:484	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:507	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:509	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:516	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:522	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:538	
-1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:550	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:555	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:581	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:585	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:681	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:783	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:784	
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	这个链接带有密钥，但链接中的文件没有加密，不是对方分享的那个文件。请让对方重新发一个链接。	src/core/archive.js:503	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:511	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:513	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:520	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:526	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:542	
+1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:554	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:559	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:585	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:589	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:699	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:801	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:802	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:46	{0} = name
@@ -1449,6 +1450,20 @@ uwd3a2	ok	No offline pack yet.	还没有离线包。	src/ui/offline-pack.js:144
 ksuwxs	ok	Offline pack: downloaded.	离线包：已下载。	src/ui/offline-pack.js:146	
 r91312	ok	Offline pack: downloaded {0}.	离线包：{0}下载。	src/ui/offline-pack.js:146	{0} = when; Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	打开 annai 文件	src/ui/open-file.js:6	
+zv2uv2	draft	This link was cut: copy all of it.	链接不完整，请复制完整的链接。	src/ui/open-link.js:31	
+qtrawe	draft	There is no link in that. Paste an annai link, or the address of an annai file.	没有找到链接。请粘贴 annai 链接或 annai 文件的地址。	src/ui/open-link.js:46	
+n2c664	draft	An annai link, or the address of an annai file	annai 链接或 annai 文件的地址	src/ui/open-link.js:69	
+13equ89	draft	Link	链接	src/ui/open-link.js:80	Note: a field that holds a link to copy by hand; read by a screen reader.
+13bzcw5	ok	Copied	已复制	src/ui/open-link.js:84	
+cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	无法自动复制。内容已选中，请手动复制。	src/ui/open-link.js:89	
+1sov84r	draft	Have annai on your Home Screen? A trip opened here may not show there. Copy the link, then tap Open a link there.	主屏幕上已有 annai？在这里打开的旅行可能不会显示在那里。请复制链接，再到主屏幕上的 annai 中轻点“打开链接”。	src/ui/open-link.js:93	
+9zccf0	draft	Copy link	复制链接	src/ui/open-link.js:95	
+15dydm5	draft	This file is larger than the room annai has left on this device ({0}).	这个文件超过了 annai 在这台设备上剩余的可用空间（{0}）。	src/ui/open-link.js:110	{0} = size(room)
+llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	这个文件太大，不可能是 annai 文件，已停止下载。	src/ui/open-link.js:111	
+1ctlk0n	draft	The download from {0} broke off after {1}.	从 {0} 下载时中断了（已下载 {1}）。	src/ui/open-link.js:156	{0} = host; {1} = size(came)
+1moh1jd	draft	{0} doesn't let other web apps download this file. Ask whoever sent it for the file itself.	{0} 不允许其他网页应用下载这个文件。请让对方直接发送文件。	src/ui/open-link.js:160	{0} = host
+18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	这个链接中的旅行已不存在。请让对方重新发一个链接。	src/ui/open-link.js:168	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0} 收到的请求过多。请过几分钟再试。	src/ui/open-link.js:169	{0} = host
 ow6fak	ok	This browser could not draw the photo.	此浏览器无法处理这张照片。	src/ui/photo-codec.js:85	
 11dn6um	ok	This browser could not write {0}.	此浏览器无法生成 {0} 格式。	src/ui/photo-codec.js:93	{0} = type
 1l0xxoj	ok	Close	关闭	src/ui/photo-viewer.js:32	
@@ -1671,8 +1686,6 @@ xxa9v2	ok	Upload without asking up to, MB	无需询问即可上传的上限（MB
 4fiyr5	ok	Restore	恢复	src/ui/screens/backups.js:256	
 12kqj5m	ok	Open a backup from here on the import screen, where you choose what comes in.	在导入页面打开这里的备份，由你选择导入哪些内容。	src/ui/screens/backups.js:258	
 yzcijn	ok	Browser access	浏览器访问	src/ui/screens/backups.js:280	
-13bzcw5	ok	Copied	已复制	src/ui/screens/backups.js:289	
-cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	无法自动复制。内容已选中，请手动复制。	src/ui/screens/backups.js:292	
 s6g5lw	ok	Copy	复制	src/ui/screens/backups.js:295	
 15ef6mt	ok	This browser doesn't tell annai whether it is on Wi-Fi: automatic backups go without asking, whatever their size. Type a number to set a limit.	此浏览器不会告知 annai 是否连着 Wi-Fi，所以自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:305	
 9nqmyo	ok	Where a browser doesn't tell annai whether it is on Wi-Fi (Safari on iPhone): automatic backups go without asking, whatever their size. Type a number to set a limit.	有些浏览器（如 iPhone 上的 Safari 浏览器）不会告知 annai 是否连着 Wi-Fi，在这些浏览器上，自动备份不论大小都会直接进行，不会询问。输入数字即可设置上限。	src/ui/screens/backups.js:306	
@@ -1779,55 +1792,58 @@ twulcv	ok	Version restored	版本已恢复	src/ui/screens/file.js:271
 w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:285	{0} = who; {1} = ago
 1cdkli8	ok	Saved by you {0}	{0}由你保存	src/ui/screens/file.js:286	{0} = ago
 1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 保存	src/ui/screens/file.js:286	{0} = who; {1} = ago
-1azyvjt	ok	Choose a file instead	改为选择文件	src/ui/screens/import.js:53	
-18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	请选择要打开的 annai 文件（.annai.zip 或 .annai）。	src/ui/screens/import.js:66	
-s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:66	
-9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:70	
-vpnx22	ok	annai couldn't download that file. The site may not allow other web apps to download it.	无法下载该文件。该网站可能不允许其他网页应用下载。	src/ui/screens/import.js:90	
-9ekzd	ok	The download failed ({0} {1}).	下载失败（{0} {1}）。	src/ui/screens/import.js:93	{0} = res.status; {1} = res.statusText
-1bf856r	ok	file	文件	src/ui/screens/import.js:96	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:104	{0} = source.name
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:151	
-t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:163	{0} = source.name
-17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:166	
-bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:184	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:187	
-voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:187	
-w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:187	
-mp7avp	ok	with history	含历史	src/ui/screens/import.js:192	
-1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:194	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:194	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:194	Note: "yours" is the trip already here: it is archived, not lost.
-1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:204	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:207	Note: profile → 个人资料, as elsewhere.
-rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:208	
-1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:209	
-z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:210	
-tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:219	
-jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:232	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:247	
-3wbwnq	ok	Open it	打开	src/ui/screens/import.js:258	
-1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:259	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:262	
-3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:264	
-o7fto4	ok	Import	导入	src/ui/screens/import.js:272	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:275	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:275	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:276	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:276	{0} = ago; {1} = app
-7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:279	
-1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:295	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:300	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:310	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:319	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:320	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:368	{0} = trip.title
-f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:385	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:398	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:409	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:428	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:448	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:452	{0} = a.file.name
+1azyvjt	ok	Choose a file instead	改为选择文件	src/ui/screens/import.js:56	
+18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	请选择要打开的 annai 文件（.annai.zip 或 .annai）。	src/ui/screens/import.js:69	
+s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:69	
+1izhl51	draft	Downloading from {0}…	正在从 {0} 下载…	src/ui/screens/import.js:115	{0} = url.host
+12zohic	draft	{0} so far	已下载 {0}	src/ui/screens/import.js:121	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/import.js:121	{0} = size(came); {1} = size(total); Note: a step of the welcome, such as 2 of 7, or how much of a download has come, 1.2 MB of 3.4 MB.
+1bf856r	ok	file	文件	src/ui/screens/import.js:124	Note: A file's name when its address has none.
+1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:144	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:151	
+9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:156	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:190	
+t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:202	{0} = source.name
+17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:205	
+bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:225	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:228	
+voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:228	
+w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:228	
+mp7avp	ok	with history	含历史	src/ui/screens/import.js:239	
+1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:241	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:241	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:241	Note: "yours" is the trip already here: it is archived, not lost.
+12aw1cl	draft	Yours may have changes, or talks with Shiori, that this file doesn't. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:243	
+1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:253	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:256	Note: profile → 个人资料, as elsewhere.
+rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:257	
+1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:258	
+z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:259	
+tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:268	
+jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:281	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+i4v1g5	ok	Installing the plugins your providers use…	正在安装提供商所需的插件…	src/ui/screens/import.js:296	
+3wbwnq	ok	Open it	打开	src/ui/screens/import.js:307	
+1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:308	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	导入的插件默认关闭。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:311	
+3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:313	
+o7fto4	ok	Import	导入	src/ui/screens/import.js:321	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:324	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:324	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:325	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:325	{0} = ago; {1} = app
+7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:328	
+1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:344	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:349	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:359	{0} = list(g.installed, 'plain')
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:368	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:369	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:417	{0} = trip.title
+f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:434	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:447	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:458	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:477	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:497	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:501	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: a link to the trip's Plan.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
@@ -2736,6 +2752,7 @@ aoc0k0#other	ok	{0}: # chats	{0}：# 个对话	src/ui/screens/trips.js:70	plural
 12mubvb	ok	Now	现在	src/ui/screens/trips.js:83	
 cvvz5z	ok	Tap + to talk to Shiori.	轻点 + 和 Shiori 聊聊。	src/ui/screens/trips.js:85	
 wfhszm	ok	Archived ({0})	已归档（{0}）	src/ui/screens/trips.js:87	{0} = archived.length
+1b52u9e	draft	Open a link	打开链接	src/ui/screens/trips.js:89	Note: the button on Trips beside "Open an annai file"; the line for a phone's browser names it.
 in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	还没有备份。可以在设置中点“导出全部”，或在那里设置自动备份。	src/ui/screens/trips.js:90	
 1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:230	{0} = d.day; {1} = d.of
 1q78pfk#other	ok	# files waiting to be read	# 个文件待读取	src/ui/screens/trips.js:249	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: on a trip's card: files Shiori moved there that she hasn't read there yet.
@@ -2865,7 +2882,6 @@ s3y93q	ok	Then	然后	src/ui/screens/welcome.js:124
 1hpqu3m	ok	Skip	跳过	src/ui/screens/welcome.js:140	
 186hb75	ok	Look around first	先随便看看	src/ui/screens/welcome.js:145	
 zzldle	ok	Set up a model	设置模型	src/ui/screens/welcome.js:146	
-dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7.
 1iyh2ad	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it, and so does your model's own search, when the model has one.	免费搜索会把搜索的关键词发送给 Exa、Parallel 或 Firecrawl，不会发送你的文件或位置。遇到其他方式读取不了的网页时，会交给 Exa 读取，这样 Exa 也会收到该网页的地址。Parallel 还会收到每段对话的随机 ID，用来统计免费搜索的次数。这些都是免费额度，随时可能变动或停止；而且 Exa 和 Parallel 可能用搜索内容训练自己的模型，所以搜索时请不要包含姓名和地址。在它们之后，还有一个不受勾选影响的最后备选：其他都没有结果时，会用同样的关键词查询 Wikimedia（Wikivoyage 和 Wikipedia）和 OpenStreetMap（Nominatim）。把“搜索方式”设为“关闭”，或者改用模型自带的搜索（如果模型有的话），都会停用这个最后备选。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen; the last sentence names the last resort, with no 它 that could be the model's search.
 4ri1lf	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that, and so does your model's own search, when the model has one. You can change all this there.	勾选保留的服务会收到她搜索的关键词，不会收到你的文件和位置。Exa 替她读取网页时，还会收到这些网页的地址；Parallel 还会收到每段对话的随机 ID。这些都是免费额度，随时可能变动或停止；而且 Exa 和 Parallel 可能用搜索内容训练自己的模型，所以搜索时请不要包含姓名和地址。在它们之后，Wikimedia（Wikivoyage 和 Wikipedia）和 OpenStreetMap（Nominatim）会作为最后备选，在其他都没有结果时被查询，不受勾选影响；在设置 → 工具中把“搜索方式”设为“关闭”，或在模型有自带搜索时使用它，就能停止。这些都可以在那里更改。	src/ui/search-panel.js:15	
 1fn0bdg	ok	Use	使用	src/ui/search-panel.js:31	

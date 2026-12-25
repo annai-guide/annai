@@ -3,6 +3,7 @@ import { peekArchive, describeArchive, importArchive, NeedsPassphraseError } fro
 import { PassphraseError } from '../../core/archive-crypto.js';
 import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIfLeft } from '../import-state.js';
 import { openFileButton } from '../open-file.js';
+import { linkedFile, linkForm, homeScreenLine, download } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
 import { updateAppSettings } from '../../core/settings.js';
 import { listTrips } from '../../core/scopes.js';
@@ -16,8 +17,9 @@ import { keepUiFrom } from '../languages.js';
 import { FOLD_OVER } from '../../core/timeline.js';
 import { decodeSafe } from '../../core/agent/net.js';
 
-/** The file to open. A Blob, never its bytes: archives are read a piece at a time (spec §12.1). @typedef {{ name: string, blob: Blob, from?: import('../import-state.js').From | null }} Source
- *   from: the backup place it came from (spec §12.4) */
+/** The file to open. A Blob, never its bytes: archives are read a piece at a time (spec §12.1). @typedef {{ name: string, blob: Blob, from?: import('../import-state.js').From | null, link?: { key: string | null, again: () => void } }} Source
+ *   from: the backup place it came from (spec §12.4)
+ *   link: it came by a link (spec §12.3): the key the link carries, if any, and its download again */
 
 /** @typedef {{ key: Request | null, file: File }} InboxFile  key: its entry in the share inbox, if it came that way */
 
@@ -34,6 +36,7 @@ let adding = null;
 /** @param {any} ctx @param {{ params: Record<string, string> }} route */
 export async function renderImport(ctx, route) {
   if (route.params.inbox && adding) return adding;
+  if (route.params.url) return linkScreen(ctx, route.params.url);
   const pending = route.params.inbox ? null : takePendingImport();
   /** @type {InboxFile[]} */
   const came = route.params.inbox ? await inboxFiles() : (pending?.files ?? []).map((file) => ({ key: null, file }));
@@ -50,72 +53,108 @@ export async function renderImport(ctx, route) {
     h('h1', { class: 'title', text: t`Open an annai file` }), body);
   // A backup a git place told by its manifest alone shows at once; its files come when the user imports.
   if (pending?.peeked && from) {
-    openPeeked(ctx, body, pending.peeked, from).catch((e) => body.replaceChildren(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), openFileButton(ctx, t`Choose a file instead`)));
+    openPeeked(ctx, body, pending.peeked, from).catch((e) => body.replaceChildren(...notOpen(ctx, e, t`Choose a file instead`)));
     return screen;
   }
   /** @type {Source | null} */
   let source;
   try {
-    source = await pickSource(route.params, came.filter(archive));
+    source = await pickSource(came.filter(archive));
     if (source && pending?.from) source = { ...source, from: pending.from };
   } catch (e) {
-    body.append(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), openFileButton(ctx, t`Choose a file instead`));
+    body.append(...notOpen(ctx, e, t`Choose a file instead`));
     return screen;
   }
   if (!source) {
-    body.append(h('p', { class: 'empty', text: t`Choose an annai file (.annai.zip or .annai) to open it.` }), openFileButton(ctx, t`Choose a file`));
+    body.append(h('p', { class: 'empty', text: t`Choose an annai file (.annai.zip or .annai) to open it.` }), openFileButton(ctx, t`Choose a file`), linkForm(ctx));
     return screen;
   }
   // The screen draws at once, saying what it is reading; the preview replaces that when the file's manifest is read.
-  step(ctx, body, source).catch((e) => body.replaceChildren(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), openFileButton(ctx, t`Choose another file`)));
+  step(ctx, body, source);
   return screen;
+}
+
+/** Why a file didn't open, and what to do: again (a link's download), or another file. @param {any} ctx @param {unknown} e @param {string} other @param {() => void} [again] */
+const notOpen = (ctx, e, other, again) => [
+  h('p', { class: 'error', role: 'alert', text: messageOf(e) }),
+  again ? h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: again }, t`Try again`)) : null,
+  openFileButton(ctx, other)].filter(Boolean);
+
+/**
+ * The link's screen on show. Drawn again at its address (a plugin that starts draws the screen anew), it is this same one, so its file is downloaded
+ * once; the user leaving lets go of it. @type {{ address: string, screen: HTMLElement } | null}
+ */
+let onShow = null;
+
+/** A link's file (spec §12.3): the screen at once, then the download, on it; a link that names no file, or was cut, is asked for again. @param {any} ctx @param {string} address */
+function linkScreen(ctx, address) {
+  if (!ctx.moved && onShow?.address === address) return onShow.screen;
+  const body = h('div', { class: 'screen' });
+  const screen = (/** @type {any[]} */ ...above) => h('div', { class: 'screen' },
+    h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), ...above, body);
+  /** @type {ReturnType<typeof linkedFile>} */
+  let file;
+  try {
+    file = linkedFile(address);
+  } catch (e) {
+    body.append(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), linkForm(ctx));
+    return screen();
+  }
+  const mine = onShow = { address, screen: screen(...homeScreenLine(ctx)) };
+  const { signal } = leaveSignal();
+  signal.addEventListener('abort', () => { if (onShow === mine) onShow = null; });
+  openLink(ctx, body, file, signal);
+  return mine.screen;
+}
+
+/** Downloads a link's file and shows its preview, or why there is none, and Try again. @param {any} ctx @param {HTMLElement} body @param {ReturnType<typeof linkedFile>} file @param {AbortSignal} signal the user left */
+async function openLink(ctx, body, file, signal) {
+  const { url, key } = file;
+  const again = () => { openLink(ctx, body, file, signal); };
+  const status = h('p', { class: 'sub', role: 'status' });
+  body.replaceChildren(h('p', { text: t`Downloading from ${url.host}…` }), status, h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#/trips' }, t`Cancel`)));
+  let said = 0;
+  try {
+    const blob = await download(url, { signal, onProgress: (came, total) => {
+      if (Date.now() - said < 1000) return; // a live region: at most once a second, as Import's
+      said = Date.now();
+      status.textContent = came <= total ? t`${size(came)} of ${size(total)}` : t`${size(came)} so far`;
+    } });
+    // The address's last part, decoded run by run: a "%" that starts no escape ("50%off.pdf") stays as written.
+    const name = decodeSafe(url.pathname.split('/').pop() || t`file`);
+    await step(ctx, body, { name, blob, link: { key, again } }, key ?? undefined);
+  } catch (e) {
+    if (!signal.aborted) body.replaceChildren(...notOpen(ctx, e, t`Choose a file instead`, again));
+  }
 }
 
 /** Where leaving the import screen goes. @param {import('../import-state.js').From | null | undefined} from */
 const leave = (from) => (from ? placeHref(from.target) : '#/trips');
 
-/** @param {Record<string, string>} params @param {InboxFile[]} archives @returns {Promise<Source | null>} */
-async function pickSource(params, archives) {
-  const archive = archives[0];
-  if (archive) {
-    if (archive.key) await (await caches.open('annai-inbox')).delete(archive.key);
-    return { name: archive.file.name, blob: archive.file };
-  }
-  if (params.url) {
-    /** @type {Response} */
-    let res;
-    try {
-      res = await fetch(params.url);
-    } catch {
-      throw new Error(t`annai couldn't download that file. The site may not allow other web apps to download it.`);
-    }
-    // The server's own words for its status, as it sent them.
-    if (!res.ok) throw new Error(t`The download failed (${res.status} ${res.statusText}).`);
-    // The address's last part, decoded run by run: a "%" that starts no escape ("50%off.pdf") stays as written. A link may be relative
-    // (a file beside annai's own copy): the page's address resolves it, as the fetch above did.
-    const name = decodeSafe(new URL(params.url, location.href).pathname.split('/').pop() || t`file`);
-    return { name, blob: await res.blob() };
-  }
-  return null;
+/** @param {InboxFile[]} archives @returns {Promise<Source | null>} */
+async function pickSource([archive]) {
+  if (!archive) return null;
+  if (archive.key) await (await caches.open('annai-inbox')).delete(archive.key);
+  return { name: archive.file.name, blob: archive.file };
 }
 
-/** @param {any} ctx @param {HTMLElement} body @param {Source} source @param {string} [passphrase] */
+/** Reads a file's manifest, and shows its preview, or what it needs, or why it didn't open. @param {any} ctx @param {HTMLElement} body @param {Source} source @param {string} [passphrase] */
 async function step(ctx, body, source, passphrase) {
+  const { link } = source;
   body.replaceChildren(h('p', { class: 'sub', text: t`Reading ${source.name}…` }));
-  /** @type {any} */
-  let opened;
   try {
-    opened = await peekArchive(source.blob, passphrase);
+    const opened = await peekArchive(source.blob, passphrase, { sealed: Boolean(link?.key) });
+    const { active, archived } = await listTrips(ctx.store);
+    const desc = await describeArchive(ctx.store, opened, { changes: Boolean(link) });
+    body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, !active.length && !archived.length, { link: Boolean(link) }));
   } catch (e) {
-    if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {
+    if (e instanceof PassphraseError && link?.key) e.shown = t`This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.`;
+    else if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {
       body.replaceChildren(passphraseForm(ctx, body, source, e instanceof PassphraseError ? messageOf(e) : null));
       return;
     }
-    body.replaceChildren(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), openFileButton(ctx, t`Choose another file`));
-    return;
+    body.replaceChildren(...notOpen(ctx, e, t`Choose another file`, link?.again));
   }
-  const { active, archived } = await listTrips(ctx.store);
-  body.replaceChildren(preview(ctx, body, opened, await describeArchive(ctx.store, opened), source.from ?? null, !active.length && !archived.length));
 }
 
 /**
@@ -125,7 +164,7 @@ async function step(ctx, body, source, passphrase) {
 async function openPeeked(ctx, body, manifest, from) {
   const { active, archived } = await listTrips(ctx.store);
   const desc = await describeArchive(ctx.store, { manifest });
-  body.replaceChildren(preview(ctx, body, null, desc, from, !active.length && !archived.length, filesOf(ctx, manifest, from)));
+  body.replaceChildren(preview(ctx, body, null, desc, from, !active.length && !archived.length, { bring: filesOf(ctx, manifest, from) }));
 }
 
 /**
@@ -170,10 +209,12 @@ function passphraseForm(ctx, body, source, problem) {
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
  * @param {boolean} fresh this device has no trips yet: restoring onto it brings the profile and settings too
- * @param {((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null} [bring] a preview from a manifest alone has no archive (opened is null):
- *   this gets the files when the user imports, saying how far it is, and gives the archive; its signal stops it when the user leaves
+ * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
+ *   its sender may have made anew;
+ *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
+ *   the archive; its signal stops it when the user leaves
  */
-function preview(ctx, body, opened, desc, from, fresh, bring = null) {
+function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = null } = {}) {
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
@@ -186,13 +227,21 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
     grouped.some((/** @type {any} */ c) => c.existing)
       ? radios(t`You already have some of them`, [['new', t`Add as new ones`], ['replace', t`Replace mine (yours move to Archived)`]], 'new', (v) => { for (const c of grouped) if (c.existing) trips[c.scope] = /** @type {any} */ (v); })
       : null)] : [];
-  /** @param {any} trip */
-  const card = (trip) => h('li', { class: 'card' },
-    h('span', { class: 'name', text: trip.title }),
-    h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null].filter(Boolean).join(' · ') }),
-    trip.existing
-      ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], 'new', (v) => { trips[trip.scope] = /** @type {any} */ (v); })
-      : null);
+  /**
+   * A link opened again is mostly the sender's newer copy of a trip that came by it, so Import takes its place, unless something was done with it here:
+   * the new copy wouldn't have that, and it would go to Archived unnoticed.
+   * @param {any} trip
+   */
+  const card = (trip) => {
+    if (link && trip.existing && !trip.changed) trips[trip.scope] = 'replace';
+    return h('li', { class: 'card' },
+      h('span', { class: 'name', text: trip.title }),
+      h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null].filter(Boolean).join(' · ') }),
+      trip.existing
+        ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
+        : null,
+      trip.changed ? h('span', { class: 'sub', text: t`Yours may have changes, or talks with Shiori, that this file doesn't. If you replace it, they stay with your copy in Archived.` }) : null);
+  };
   // A backup previewed from its manifest alone (a git place's) can't tell a trip from a chat: more than a few such rows fold under one, so
   // Import isn't under hundreds of rows. Each is there, with its own choice, opened; the fold says how many have one.
   const unknown = desc.trips.filter((/** @type {any} */ trip) => trip.dated === null);
