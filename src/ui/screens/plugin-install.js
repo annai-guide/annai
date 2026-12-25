@@ -166,10 +166,10 @@ function placeOf(from) {
   return { kind: 'annai', value: '' };
 }
 
-/** Where a package came from, in words. @param {{ source?: string, url?: string, file?: string }} from */
+/** Where a package came from, in words; as it is being installed, the other sites its address passed annai on to too (sentFrom). @param {{ source?: string, url?: string, file?: string, sentFrom?: string[] }} from */
 export function sourceLine(from) {
   const { kind, value } = placeOf(from);
-  if (kind === 'host') return t`From ${value}`;
+  if (kind === 'host') return from.sentFrom?.length ? t`From ${value}, which passed annai on to ${list(from.sentFrom, 'plain')}` : t`From ${value}`;
   if (kind === 'address') return t`From an address`;
   if (kind === 'named file') return t`From a file: ${value}`;
   return kind === 'file' ? t`From a file` : t`From annai`;

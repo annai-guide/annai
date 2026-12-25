@@ -1167,6 +1167,8 @@ test('the install screen says what a package brings and where it came from', asy
   assert.equal(keysNote({ provider: null }), null);
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [] }), ['Nothing annai uses yet']);
   assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kits/SKILL.md?token=abc' }), 'From trails.example/kits/SKILL.md?token=«key»');
+  assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kit.zip', sentFrom: [] }), 'From trails.example/kit.zip');
+  assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kit.zip', sentFrom: ['files.example'] }), 'From trails.example/kit.zip, which passed annai on to files.example');
   assert.equal(sourceLine({ source: 'file', file: 'tides.zip' }), 'From a file: tides.zip');
   assert.equal(sourceLine({ source: 'file' }), 'From a file');
   assert.equal(sourceLine({ source: 'official' }), 'From annai');

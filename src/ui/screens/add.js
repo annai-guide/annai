@@ -310,9 +310,11 @@ async function fromAddress(ctx, value, button, error) {
   button.textContent = t`Getting it…`;
   try {
     // A key in the address isn't a secret yet: the trace blanks it all the same.
-    const files = await fetchPackage(url, { fetch: tracedFetch(ctx.store, SYS, { tool: 'plugins', blank: keysIn(url) }) });
+    /** @type {Set<string>} */
+    const sentFrom = new Set();
+    const files = await fetchPackage(url, { fetch: tracedFetch(ctx.store, SYS, { tool: 'plugins', blank: keysIn(url) }), sentFrom });
     const pkg = await ctx.plugins.inspect(files);
-    setPendingPackage({ files, pkg, from: { source: 'url', url }, back: location.hash });
+    setPendingPackage({ files, pkg, from: { source: 'url', url, sentFrom: [...sentFrom] }, back: location.hash });
     ctx.go('#/plugin-install');
   } catch (e) {
     showError(error, e);

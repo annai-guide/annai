@@ -841,19 +841,19 @@ yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it
 woxuej	ok	There is no {0} or {1} in this package.	このパッケージには{0}も{1}もありません。	src/core/packages.js:363	{0} = MANIFEST_FILE; {1} = SKILL_FILE
 1r65tkq	ok	It is too large: it unpacks to more than {0}.	サイズが大きすぎます。展開すると{0}を超えます。	src/core/packages.js:381	{0} = size(maxBytes); Note: said of a plugin, whose name is the card's title.
 jg8gk7	ok	That isn't a web address. Paste the address of a zip file, an annai-plugin.json or a SKILL.md.	Webアドレスではありません。zipファイル、annai-plugin.json、SKILL.mdのいずれかのアドレスを貼り付けてください。	src/core/packages.js:461	
-13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	GitHubのフォルダーの場合は、その中のSKILL.mdかannai-plugin.jsonのアドレスを使ってください。	src/core/packages.js:496	
-1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	{0}に接続できませんでした。アドレスが正しいか、そのサイトがWebアプリからの読み込みを許可しているかを確認してください。	src/core/packages.js:504	{0} = u.host
-4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0}から届いたzipを開けません：{1}	src/core/packages.js:518	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
-hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	そのパッケージには{0}件を超えるファイルがあります。アドレスからインストールできるパッケージは、ファイル{1}件までです。代わりにzipを使ってください。	src/core/packages.js:534	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
-pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{3}に記載された{2}を取得しようとしたところ、{0}から{1}が返されました。	src/core/packages.js:547	{0} = u.host; {1} = status; {2} = name; {3} = from
-apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	{2}に記載された{0}を{1}から読み込めませんでした。ファイルがあるか、そのサイトがWebアプリからの読み込みを許可しているかを確認してください。	src/core/packages.js:549	{0} = name; {1} = u.host; {2} = from
-1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	そのアドレスにannaiのプラグインやスキルが見つかりません。annaiが読み込めるのは、zipファイル、annai-plugin.json、SKILL.mdです。	src/core/packages.js:617	
-1toghwz	ok	The {0} at {1} isn't valid JSON.	{1}の{0}は正しいJSONではありません。	src/core/packages.js:627	{0} = MANIFEST_FILE; {1} = url.host
-1rp7aut	ok	code that runs in annai	annai内で動作するコード	src/core/packages.js:667	Note: one of a list of what an update adds.
-1tdxuf	ok	the skill {0}	スキル「{0}」	src/core/packages.js:668	{0} = s.name
-1j0uwka	ok	the personality {0}	性格「{0}」	src/core/packages.js:669	{0} = p.name
-14wn58m	ok	a provider that sends keys to {0}	キーを{0}に送信するプロバイダー	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
-tqmba2	ok	an address your searches are sent to: {0}	検索内容の送信先（{0}）	src/core/packages.js:670	{0} = o; Note: one of a list of what an update adds.
+13j5338	ok	For a folder on GitHub, use the address of its SKILL.md or annai-plugin.json.	GitHubのフォルダーの場合は、その中のSKILL.mdかannai-plugin.jsonのアドレスを使ってください。	src/core/packages.js:497	
+1xovhb	ok	annai couldn't reach {0}. Check the address, and that the site lets web apps read it.	{0}に接続できませんでした。アドレスが正しいか、そのサイトがWebアプリからの読み込みを許可しているかを確認してください。	src/core/packages.js:508	{0} = u.host
+4lh0yw	ok	{0} sent a zip annai can't open: {1}	{0}から届いたzipを開けません：{1}	src/core/packages.js:522	{0} = url.host; {1} = why; Note: {1} is a developer's detail, in English.
+hm96ty	ok	That package has more than {0} files; annai installs packages of up to {1} from an address. Use a zip instead.	そのパッケージには{0}件を超えるファイルがあります。アドレスからインストールできるパッケージは、ファイル{1}件までです。代わりにzipを使ってください。	src/core/packages.js:538	{0} = ADDRESS_MAX_FILES; {1} = ADDRESS_MAX_FILES
+pft16a	ok	{0} answered {1} for {2}, a file its {3} names.	{3}に記載された{2}を取得しようとしたところ、{0}から{1}が返されました。	src/core/packages.js:551	{0} = u.host; {1} = status; {2} = name; {3} = from
+apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it is there, and that the site lets web apps read it.	{2}に記載された{0}を{1}から読み込めませんでした。ファイルがあるか、そのサイトがWebアプリからの読み込みを許可しているかを確認してください。	src/core/packages.js:553	{0} = name; {1} = u.host; {2} = from
+1iuga68	ok	There's no annai plugin or skill at that address. annai looks for a zip file, an annai-plugin.json or a SKILL.md.	そのアドレスにannaiのプラグインやスキルが見つかりません。annaiが読み込めるのは、zipファイル、annai-plugin.json、SKILL.mdです。	src/core/packages.js:621	
+1toghwz	ok	The {0} at {1} isn't valid JSON.	{1}の{0}は正しいJSONではありません。	src/core/packages.js:631	{0} = MANIFEST_FILE; {1} = url.host
+1rp7aut	ok	code that runs in annai	annai内で動作するコード	src/core/packages.js:671	Note: one of a list of what an update adds.
+1tdxuf	ok	the skill {0}	スキル「{0}」	src/core/packages.js:672	{0} = s.name
+1j0uwka	ok	the personality {0}	性格「{0}」	src/core/packages.js:673	{0} = p.name
+14wn58m	ok	a provider that sends keys to {0}	キーを{0}に送信するプロバイダー	src/core/packages.js:674	{0} = o; Note: one of a list of what an update adds.
+tqmba2	ok	an address your searches are sent to: {0}	検索内容の送信先（{0}）	src/core/packages.js:674	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	このブラウザでは{0}を変換できないため、元の形式のまま保存しました。Safariでしか表示されない場合があります。	src/core/photos.js:140	{0} = name
 1009iza	ok	Restaurant	レストラン	src/core/plan.js:82	
 1cyh7n5	draft	Coach	長距離バス	src/core/plan.js:82	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
@@ -2071,6 +2071,7 @@ almzup	ok	live voice	ライブ音声	src/ui/screens/plugin-install.js:133	Note: 
 j73cn3	ok	transcription	文字起こし	src/ui/screens/plugin-install.js:133	
 zen9ix	ok	voice	声	src/ui/screens/plugin-install.js:133	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
 w2ndgc	ok	nothing yet	まだ何もありません	src/ui/screens/plugin-install.js:137	
+xjdn08	ok	From {0}, which passed annai on to {1}	{0}から（{1}に転送されました）	src/ui/screens/plugin-install.js:172	{0} = value; {1} = list(from.sentFrom, 'plain'); Note: the address the user gave, then the other sites its redirect led to, where the files came from
 1vmhfh0	ok	From a file: {0}	ファイルから：{0}	src/ui/screens/plugin-install.js:174	{0} = value
 62wi84	ok	From annai	annaiから	src/ui/screens/plugin-install.js:175	
 17ahsv6	ok	Version {0} is installed now. Installing replaces it.	現在バージョン{0}がインストールされています。インストールすると置き換わります。	src/ui/screens/plugin-install.js:187	{0} = v

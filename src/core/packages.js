@@ -477,12 +477,13 @@ const MISSING = new Set([403, 404, 410]);
  * the files it links to inside its folder, one file at a time. Nothing is stored. Every error is a plain Error that says what to do; a
  * request its site has sent nothing for in QUIET_MS (answer.js) ends, saying the site stopped answering. Each file is asked for
  * with the browser's cache revalidated, so an update check downloads only what changed, never a stale copy. annai sends no such header
- * itself: GitHub's raw files refuse the CORS preflight one would need.
+ * itself: GitHub's raw files refuse the CORS preflight one would need. A redirect is followed, as a site that moved, a page's own domain and a
+ * "latest" address answer with one: sentFrom gets each other site (host) a file then came from, for the install screen to name.
  * @param {string} address
- * @param {{ fetch: (url: string, init?: RequestInit) => Promise<Response>, max?: number }} o
+ * @param {{ fetch: (url: string, init?: RequestInit) => Promise<Response>, max?: number, sentFrom?: Set<string> }} o
  * @returns {Promise<Map<string, Uint8Array>>} files by name inside the package (a zip's as it has them)
  */
-export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES }) {
+export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES, sentFrom }) {
   /** @type {URL} */
   let url;
   try {
@@ -499,7 +500,10 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
   const download = async (u) => {
     const reach = async (/** @type {string} */ href, /** @type {RequestInit} */ init) => {
       try {
-        return await get(href, init);
+        const res = await get(href, init);
+        const { host } = new URL(res.url || href);
+        if (host !== u.host) sentFrom?.add(host);
+        return res;
       } catch {
         throw Object.assign(new Error(sentences(t`annai couldn't reach ${u.host}. Check the address, and that the site lets web apps read it.`, hint)), { unreachable: true });
       }
