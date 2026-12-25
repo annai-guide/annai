@@ -1407,6 +1407,8 @@ test("prepares and lacks: Prepare this day asks a plan item for its piece, and f
     ['a flight with no kind, on its flight booking', { ...stop, kind: undefined, ...flight.item }, flight.booking, false, null],
     ['a flight written "transport", on its flight booking', { ...stop, kind: 'transport', ...flight.item }, flight.booking, false, null],
     ['a car pick-up with no kind, on a flight booking: the flight is its kind', { ...stop, kind: undefined, title: 'Pick up the car', ...flight.item }, flight.booking, false, null],
+    ['a bag drop with no kind and an end, before its flight leaves: an ordinary stop, asked for its piece alone', { ...stop, kind: undefined, title: 'Bag drop', ...flight.item }, { kind: 'flight', start: t('15:01') }, true, { piece: true, others: false }],
+    ['a flight with no kind, at its booked time', { ...stop, kind: undefined, ...flight.item }, { kind: 'flight', start: t('15:00') }, false, null],
     ['a check-out with no kind, on a stay booking', { ...stop, kind: undefined, title: 'Check out', ...stay.item }, stay.booking, false, null],
     ['a car written "car", on a flight booking: its own word decides', { ...stop, kind: 'car', ...flight.item }, flight.booking, false, null],
     ['a dinner with no kind and no end, on a restaurant booking: a meal, asked for its piece alone', { ...meal, kind: undefined, ...restaurant.item }, restaurant.booking, true, { piece: true, others: false }],
