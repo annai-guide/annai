@@ -101,6 +101,23 @@ test("a headset's or a car's key out of view: it cuts her voice, as in view, and
   assert.deepEqual([micOpens(k), k.platform.mic.isOpen(), k.agent.state.name, k.notices], [0, false, 'sleeping', []], 'and one while she rests opens nothing');
 });
 
+test('they leave while a tap reads how to listen, before the microphone: none opens', async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { halves: true, voice: { speechIn: ['m-hear'] } });
+  const { leave } = page(t, k);
+  const how = k.voice.howToListen.bind(k.voice);
+  let asked = false;
+  let go = () => {};
+  const door = new Promise((r) => { go = () => r(undefined); });
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { asked = true; await door; return how(...a); };
+  k.agent.tap();
+  await until(() => asked);
+  leave();
+  go();
+  await pause(20); // two seconds of hers, inside a tap's 8 s
+  assert.deepEqual([micOpens(k), k.platform.mic.isOpen(), k.agent.state.name], [0, false, 'sleeping']);
+});
+
 test('they leave as a tap’s microphone opens: none is left open', async (t) => {
   useClock(t);
   const k = await agentKit([[sleep]], { halves: true, voice: { speechIn: ['m-hear'] } });
