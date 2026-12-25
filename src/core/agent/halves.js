@@ -1,4 +1,4 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
+import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
@@ -524,7 +524,7 @@ export class Halves {
   get atWork() {
     return [this.kokoro, this.koe].some((a) => a.runs && !(a.state.name === 'waiting' && a.state.wait === 'ask')) || this.sessionOpen;
   }
-  #visible() { return globalThis.document?.visibilityState !== 'hidden'; }
+  #visible() { return inView(); }
   /** Koe talks with the user: through the loop, or live. */
   #works() { return this.koeState === 'text' || this.koeState === 'live'; }
   /** Koe talks, with voice off. */
@@ -1338,13 +1338,13 @@ export class Halves {
   }
 
   /**
-   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on goes (Agent.away).
-   * Erase forgets what waited too. @param {'away' | 'erase'} why
+   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it; the page gone, the classic voice's
+   * microphone closes too and her add-on goes (Agent.away). Erase forgets what waited too. @param {'away' | 'erase'} why
    */
   hush(why) {
     this.#backAway ||= this.#back !== undefined && why === 'away';
     this.#stopBack();
-    if (why === 'away') this.kokoro.away();
+    if (why === 'away') for (const a of [this.kokoro, this.koe]) a.away();
     this.live.close(why, { forget: why === 'erase' });
     if (why === 'erase') {
       for (const a of [this.kokoro, this.koe]) a.forgetTold();

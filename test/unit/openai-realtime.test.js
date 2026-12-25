@@ -680,3 +680,32 @@ test("a card's call that comes only in the cancelled answer's response.done (not
   assert.deepEqual(seen(), ['audio', 'tool:call_1', 'turn:interrupted'], 'the call comes in her cut turn (where Koe lets it pass nothing on); the turn ends after it');
   driver.close();
 });
+
+// The events are the ones OpenAI's server events reference gives, in its words (developers.openai.com, read 2026-12-24): response.function_call_arguments.done and
+// response.output_item.done are "Also emitted when a Response is interrupted, incomplete, or cancelled", and response.done holds "all output Items". No key was at
+// hand, so none of this has been seen on the real service.
+test('a call the cancel cut off half written, or before its first argument, is none: nothing of it is told, and the turn ends as cut; one written badly with no cancel is told, for the tool to say what it needs', async () => {
+  for (const written of ['{"card":{"title":"Bix', '']) {
+    const { driver, sent, events, say } = await bare();
+    driver.text('Show me the bridge.');
+    say({ type: 'response.created', response: { id: 'r1', status: 'in_progress' } });
+    const at = { response_id: 'r1', item_id: 'i1', output_index: 0, call_id: 'call_1' };
+    const item = { id: 'i1', type: 'function_call', call_id: 'call_1', name: 'show' };
+    say({ type: 'response.output_item.added', response_id: 'r1', output_index: 0, item: { ...item, status: 'in_progress', arguments: '' } });
+    if (written) say({ type: 'response.function_call_arguments.delta', ...at, delta: written });
+    driver.cut(); // a tap, with nothing of hers sounded
+    assert.deepEqual(sent.slice(3).map((m) => m.type), ['response.cancel'], 'no sound, so nothing to truncate');
+    const left = { ...item, status: 'incomplete', arguments: written };
+    say({ type: 'response.function_call_arguments.done', ...at, name: 'show', arguments: written });
+    say({ type: 'response.output_item.done', response_id: 'r1', output_index: 0, item: left });
+    say({ type: 'response.done', response: { id: 'r1', status: 'cancelled', status_details: { type: 'cancelled', reason: 'client_cancelled' }, output: [left] } });
+    assert.deepEqual(events.map((e) => (e.type === 'turn' ? `turn:${e.end}` : e.type)), ['turn:interrupted'], `cut at ${JSON.stringify(written)}`);
+    driver.close();
+  }
+  const { driver, events, say } = await bare();
+  driver.text('Show me the bridge.');
+  say({ type: 'response.created', response: { id: 'r1' } });
+  say({ type: 'response.function_call_arguments.done', response_id: 'r1', item_id: 'i1', call_id: 'call_1', name: 'show', arguments: '{"card":' });
+  assert.deepEqual(events.map((e) => [e.type, e.name, e.input]), [['tool', 'show', {}]]);
+  driver.close();
+});

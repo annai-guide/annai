@@ -552,8 +552,8 @@ export function safeId(id) {
  *   image(i: { mediaType: string, data: string }): void, answer(id: string, name: string, output: string, o?: { silent?: boolean }): void,
  *   cancel?(): void, cut?(playedMs?: number): void, close?(): void }} LiveDriver
  *   ready: the setup was taken; audio: 16-bit PCM in audioIn; image: base64; silent: no more speech for that answer; playedMs: when the user or a
- *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap stopped Koe's voice there,
- *   with nothing else said (K5)
+ *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap, the Stop or a piece annai says itself cut her there,
+ *   with nothing else said (K5): playedMs 0 where her newest reply's sound came and none of it was played, none where nothing of her reply has come (a protocol that can stop a reply being made does)
  * @typedef {{ type: 'audio', data: Uint8Array } | { type: 'heard' | 'said', text: string, final?: boolean } | { type: 'tool', id: string, name: string, input: any }
  *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> }
  *   | { type: 'goaway', ms: number } | { type: 'made' } | { type: 'echo', edge: 'start' | 'end' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; echo: the server's answer to that edge of the user's (a type with echoes; annai's own, told to no listener); made: the turn being

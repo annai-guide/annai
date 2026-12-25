@@ -997,7 +997,7 @@ export class LiveKoe {
   }
 
   /**
-   * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there); the session stays. The user stopped her
+   * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there, and stops making the reply, one with nothing of it heard or come yet too; Gemini has none, and makes it to its end); the session stays. The user stopped her
    * knowing, so what she was saying isn't said again, nor what waits behind it, nor what she makes before the next input (#stopped): written as
    * her answer, after her line, shown, not spoken; of a note for them, what they didn't hear is shown, silently, never lost. A turn of hers still being
    * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete),
@@ -1021,7 +1021,7 @@ export class LiveKoe {
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
     this.#input?.tapped();
-    if (t) this.#s?.cut?.(playedMs);
+    this.#s?.cut?.([making, ...behind].some((x) => x?.bytes && !x.stream) ? 0 : playedMs); // 0: a reply of hers has sound that never started, behind the one playing too: a provider takes playedMs for its newest
   }
 
   /**
@@ -1584,6 +1584,16 @@ export class LiveKoe {
   /** @param {LiveSession} s @param {import('../llm/contract.js').LiveEvent} e */
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
+    // The provider's end of the reply a tap cut (one that takes the cut: OpenAI): what that reply was to answer, or to say after a look-up, waits for it no longer, and is no line she let go.
+    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai has ended it ahead of this end (#endedEarly).
+    if (e.type === 'turn' && e.end === 'interrupted' && this.#stopped) {
+      if (this.#due && (this.#t ? !this.#t.before && !this.#t.goesOn : this.#due.more && !(this.#endedEarly && this.#trail?.goesOn))) {
+        this.#answer(undefined);
+        this.#answered(false, false);
+        this.#changed();
+      }
+      queueMicrotask(() => this.#idle()); // past this event, which lets the turn go: nothing else is left to send in what waited behind the reply
+    }
     if (e.type === 'turn' && this.#endedEarly) {
       this.#endedEarly = false;
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
@@ -1968,7 +1978,8 @@ export class LiveKoe {
       t.cut = true;
       this.#said(t, shown ? null : 0);
     }
-    return playedMs === undefined ? {} : { playedMs };
+    // As at a tap (interrupt): a reply of hers that never started to sound, behind the one playing, is not told as partly heard.
+    return playedMs === undefined ? {} : { playedMs: [this.#t, ...waiting].some((x) => x?.bytes && !x.stream) ? 0 : playedMs };
   }
 
   /**
