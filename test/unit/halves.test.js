@@ -1040,9 +1040,10 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
     assert.equal(k.agent.kokoro.owed, false, where);
     assert.equal((k.sent['model-0'] ?? []).length, kokoroCalls, `${where}: no restart turn`);
     assert.deepEqual((await shown(k)).slice(said), [], `${where}: nothing said again`);
-    // What the Trace keeps: one quiet line, which the conversation doesn't show.
-    const errors = (await k.events(['error'])).map((e) => [e.data.kind, e.data.quiet, Boolean(e.data.wake)]);
-    assert.deepEqual(errors.at(-1), [where === 'stopped' ? 'stopped' : 'answered', true, true], `${where}: ${JSON.stringify(errors)}`);
+    // What the Trace keeps: one quiet line, which the conversation doesn't show, and which names Koe's note.
+    const errors = (await k.events(['error'])).map((e) => [e.data.kind, e.data.quiet, Boolean(e.data.wake), e.data.to]);
+    const asked = (await k.events(['note'])).findLast((e) => e.data.from === 'koe');
+    assert.deepEqual(errors.at(-1), [where === 'stopped' ? 'stopped' : 'answered', true, true, asked?.seq], `${where}: ${JSON.stringify(errors)}`);
   }
 });
 
