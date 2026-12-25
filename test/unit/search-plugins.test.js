@@ -218,7 +218,7 @@ test('S6: a manifest with both a provider and a search block: both sets of origi
   assert.deepEqual(added.origins, ['https://search.example']);
   assert.equal(addedWords(added), 'an address your searches are sent to: https://search.example');
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: added.origins, searchOrigins: added.searchOrigins }), ['Its searches now go to https://search.example']);
-  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'], searchOrigins: [] }), ['Its provider now sends keys you give it to https://api.b.test']);
+  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'], searchOrigins: [] }), ["Its provider now sends what you and Shiori say, your trips' details and any key you give it to https://api.b.test"]);
 });
 
 test('the install screen shows where to get a search plugin\'s key and its free-tier line; a search block holds no credit that nothing shows', async () => {

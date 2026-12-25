@@ -1160,7 +1160,7 @@ test('the install screen says what a package brings and where it came from', asy
   assert.deepEqual(whatItBrings({ code: true, skills: [{ name: 'trail-safety', description: 'Before a hike.' }], personalities: [{ name: 'ranger' }],
     provider: { abilities: { chat: { kind: 'chat' }, ears: { kind: 'transcription' }, voice: { kind: 'voice' } } } }),
   ['Code that runs in annai', 'A model provider: chat, transcription, and voice', 'Skill "trail-safety": Before a hike.', 'Personality "ranger"']);
-  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ['Its provider now sends keys you give it to https://api.b.test']);
+  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ["Its provider now sends what you and Shiori say, your trips' details and any key you give it to https://api.b.test"]);
   // Security review: a fresh install of a provider says where keys go, with each origin's scheme.
   assert.equal(keysNote({ provider: { baseUrl: 'https://api.openai.test/v1', abilities: { voice: { kind: 'voice', baseUrl: 'http://localhost:8880/v1' } } } }),
     "What you and Shiori say, your trips' details and any key you give this provider are sent to http://localhost:8880 and https://api.openai.test. Its author decides what goes with each request.");

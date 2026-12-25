@@ -76,7 +76,7 @@ export function whatItBrings(pkg) {
   if (pkg.search) out.push(t`A search provider for web_search`);
   const searches = pkg.searchOrigins ?? [];
   const keys = (pkg.origins ?? []).filter((o) => !searches.includes(o));
-  if (keys.length) out.push(t`Its provider now sends keys you give it to ${list(keys, 'plain')}`);
+  if (keys.length) out.push(t`Its provider now sends what you and Shiori say, your trips' details and any key you give it to ${list(keys, 'plain')}`);
   if (searches.length) out.push(t`Its searches now go to ${list(searches, 'plain')}`);
   for (const s of pkg.skills ?? []) out.push(t`Skill "${s.name}": ${s.description}`);
   for (const p of pkg.personalities ?? []) out.push(t`Personality "${p.name}"`);
