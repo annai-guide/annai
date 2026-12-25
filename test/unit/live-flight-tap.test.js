@@ -245,6 +245,7 @@ test('a tap in the middle of a long reply, a note half a second later: it goes i
     const went = w.at(/pass closes/) - tapped;
     assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap`);
     assert.match(textsIn(k).at(-1) ?? '', new RegExp(`${OVER.source}[^\\n]*\\n<from_kokoro [^\\n]*pass closes`), "annai's line, then the note, as one text");
+    assert.ok((await k.agent.live.sees()).told.some((/** @type {any} */ x) => OVER.test(x.text)), 'What each half sees shows it');
     const all = await lines(k);
     assert.deepEqual(all.map((l) => [l.voice, l.cut]), [[true, true], [true, false]], 'the cut line, and the note, said aloud, whole, once');
     assert.equal(all[1].text, PASS);
