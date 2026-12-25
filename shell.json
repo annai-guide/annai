@@ -1,5 +1,5 @@
 {
-  "build": "a1ee9146f273",
+  "build": "a606a5a3cec7",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -54,7 +54,7 @@
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "fa2cc838cfc2",
-    "/src/core/agent/trip-tools.js": "1ab3083ada59",
+    "/src/core/agent/trip-tools.js": "b664a9a61a96",
     "/src/core/agent/transcript.js": "963701eaab75",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",

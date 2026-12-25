@@ -522,7 +522,7 @@ export function tripTools(app) {
     },
     {
       name: 'move_file', pluginId: 'core', group: 'Trips',
-      description: "Move a file the user handed you into another trip's Files, when it belongs there (a booking for another trip). That trip's Shiori reads it the next time it is opened. Say where it went.",
+      description: "Move a file the user handed you into another trip's Files, when it belongs there (a booking for another trip); a mail takes what was attached to it with it. That trip's Shiori reads it the next time it is opened. Say where it went.",
       input: MOVE,
       run: async (/** @type {any} */ i, /** @type {ToolCall} */ call) => {
         check(MOVE, i);
