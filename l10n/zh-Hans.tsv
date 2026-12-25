@@ -334,19 +334,19 @@ storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自动填入所有�
 storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	这是该令牌唯一能修改的私有仓库，已自动填入。	plugins-official/storage-forgejo/index.js:367	
 storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的文件数量超出了 annai 能读取的上限，无法使用。请选择一个新的私有仓库。	plugins-official/storage-forgejo/index.js:390	{0} = named(g)
 storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 里已有其他文件（{1}），不能用来备份。请为 annai 的备份新建一个私有仓库。	plugins-official/storage-forgejo/index.js:483	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-forgejo/index.js:509	{0} = repo.full_name
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 发送到这类备份位置的文件最大为 {0}，而 {1} 有 {2}。请把它从 annai 中移除，或改用其他类型的备份位置。	plugins-official/storage-forgejo/index.js:521	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:550	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:558	{0} = format.size(bytes)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:601	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:609	{0} = repo.full_name
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:610	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:614	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:643	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:648	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:657	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:674	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:696	{0} = shown(name); {1} = named(g)
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-forgejo/index.js:511	{0} = repo.full_name
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 发送到这类备份位置的文件最大为 {0}，而 {1} 有 {2}。请把它从 annai 中移除，或改用其他类型的备份位置。	plugins-official/storage-forgejo/index.js:523	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:552	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:560	{0} = format.size(bytes)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:603	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:611	{0} = repo.full_name
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:612	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:616	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:645	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:650	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:659	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:676	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:698	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有内容备份到 GitHub 私有仓库。每次备份是一次提交，只上传有改动的文件。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	“{0}”无法存入 git，因为路径中有空的部分，或有名为“.”或“..”的部分。请在 annai 中重命名后再备份。	plugins-official/storage-github/git.js:28	{0} = e.path
@@ -374,16 +374,16 @@ storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give i
 storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	测试通过：可以访问私有仓库 {0}。	plugins-official/storage-github/index.js:224	{0} = r.full_name
 storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 里已有其他文件（{1}），不能用来备份。请为 annai 的备份新建一个私有仓库。	plugins-official/storage-github/index.js:240	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
 storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 里的文件数量超过了 GitHub 一次能列出的上限，无法使用。请改用一个新的私有仓库。	plugins-official/storage-github/index.js:249	{0} = g.repo
-storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-github/index.js:299	{0} = g.repo
-storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 无法存放超过 {0} 的文件，而 {1} 有 {2}。请在 annai 中移除它，或改用其他类型的备份位置。	plugins-official/storage-github/index.js:310	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-github:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-github/index.js:329	{0} = format.size(bytes)
-storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上保存的内容与发送的不一致，所以没有保留这次备份。稍后会自动重试。	plugins-official/storage-github/index.js:351	
-storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时间也备份到了 {0}。	plugins-official/storage-github/index.js:360	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:373	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:396	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:410	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:412	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:433	{0} = shown(name)
+storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有较新的备份。	plugins-official/storage-github/index.js:301	{0} = g.repo
+storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 无法存放超过 {0} 的文件，而 {1} 有 {2}。请在 annai 中移除它，或改用其他类型的备份位置。	plugins-official/storage-github/index.js:312	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-github:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-github/index.js:331	{0} = format.size(bytes)
+storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上保存的内容与发送的不一致，所以没有保留这次备份。稍后会自动重试。	plugins-official/storage-github/index.js:353	
+storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时间也备份到了 {0}。	plugins-official/storage-github/index.js:362	{0} = g.repo
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:375	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:398	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:412	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:414	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:435	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	项目地址	plugins-official/storage-gitlab/index.js:43	
@@ -522,15 +522,15 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:134	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花费已达上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	这次唤醒最多可以做 {0} 步（设置 → Shiori → 她主动行动的频率），她已经做完了。想让她继续，告诉她就行。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告诉她), not the glossary's Ask, Safari's 询问 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步数已达上限	src/core/agent/budgets.js:142	
-8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:507	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:750	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:851	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:857	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:1098	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1098	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1270	
-13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1504	Note: 对话 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/halves.js:1704	
+8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:509	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:752	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:853	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:859	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:1100	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1100	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1272	
+13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1506	Note: 对话 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/halves.js:1706	
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:173	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:173	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:173	
@@ -548,46 +548,46 @@ guullf	ok	Tap the screen so Shiori can speak	轻点屏幕，让 Shiori 能说话
 1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:226	
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:226	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:227	
-vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:866	
-19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1580	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:1986	
-oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:1986	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2222	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2444	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2444	
-h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2444	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	朗读	src/core/agent/loop.js:2451	
-e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2662	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
-nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2689	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2689	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2689	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2788	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3239	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以让她继续，或者换个说法再问。	src/core/agent/loop.js:3239	Note: "Ask" is the verb (让, 问), not the glossary's Ask, Safari's 询问 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3284	
-2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3288	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3443	{0} = names
-plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3512	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3513	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3513	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3514	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3515	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3522	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4462	
-8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4726	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4993	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4994	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4995	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4996	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4997	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4998	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:5008	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5016	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5016	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5026	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5027	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5028	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5029	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:864	
+19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1578	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:1984	
+oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:1984	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2220	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2442	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2442	
+h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2442	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	朗读	src/core/agent/loop.js:2449	
+e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2659	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
+nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2686	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2686	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2686	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2785	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3235	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以让她继续，或者换个说法再问。	src/core/agent/loop.js:3235	Note: "Ask" is the verb (让, 问), not the glossary's Ask, Safari's 询问 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3280	
+2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3284	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3439	{0} = names
+plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3508	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3509	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3509	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3510	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3511	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3518	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4458	
+8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4722	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4989	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4990	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4991	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4992	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4993	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4994	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:5004	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5012	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5012	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5022	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5023	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5024	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5025	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:132	
@@ -616,28 +616,28 @@ n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:496
 1bw0b6k	ok	This file is not encrypted.	这个文件没有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	这个文件已损坏。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	密码短语错误，或文件已损坏。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:77	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:78	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:79	
-13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:80	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:80	
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:100	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:507	
-q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:511	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:514	{0} = path
-1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	这个链接带有密钥，但链接中的文件没有加密，不是对方分享的那个文件。请让对方重新发一个链接。	src/core/archive.js:534	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:542	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:544	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:551	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:557	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:573	
-1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:585	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:590	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:616	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:620	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:912	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:960	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:961	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:79	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:80	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:81	
+13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:82	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:82	
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:102	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:522	
+q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:526	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:529	{0} = path
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	这个链接带有密钥，但链接中的文件没有加密，不是对方分享的那个文件。请让对方重新发一个链接。	src/core/archive.js:549	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:557	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:559	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:566	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:572	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:588	
+1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:600	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:605	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:631	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:635	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:926	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:974	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:975	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:47	{0} = name
@@ -696,7 +696,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:342	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:354	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:354	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:355	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -952,11 +952,11 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}。请等 annai 提供合适的版本后再试。	src/core/requires.js:77	{0} = shown; {1} = r.version; {2} = e.version
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:208	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:210	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:151	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系统日志	src/core/scopes.js:152	
-ktdb8o	ok	Settings	设置	src/core/scopes.js:153	
-13w3r95	ok	This device	这台设备	src/core/scopes.js:155	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:156	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+stkvyf	ok	Me	我	src/core/scopes.js:161	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系统日志	src/core/scopes.js:162	
+ktdb8o	ok	Settings	设置	src/core/scopes.js:163	
+13w3r95	ok	This device	这台设备	src/core/scopes.js:165	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:166	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
 17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	这不是 GitHub 令牌。请重新完整复制。	src/core/share-link.js:70	
 436oi1	ok	That was already removed.	已经移除过了。	src/core/share-link.js:76	
 1t1175d	draft	This needs a GitHub token first.	需要先设置 GitHub 令牌。	src/core/share-link.js:89	
@@ -1036,7 +1036,7 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 服务器“{0}”返回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 服务器“{0}”已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 服务器“{0}”回复：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 服务器“{0}”返回了错误。	src/plugins/mcp/client.js:226	{0} = this.server
-116qlr6	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。如果它的地址变了，请先移除，再用新地址重新添加。	src/plugins/mcp/client.js:248	{0} = this.server
+jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCP 服务器“{0}”返回了重定向，annai 不会带着你的密钥或数据跳转。请检查它的地址：已添加的服务器要更改地址，须先移除再重新添加。	src/plugins/mcp/client.js:248	{0} = this.server
 3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	这台设备已离线，无法连接 MCP 服务器“{0}”。请联网后重试。	src/plugins/mcp/client.js:253	{0} = this.server
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	无法连接 MCP 服务器“{0}”。请检查地址是否正确、服务器是否在运行，以及是否允许网页应用调用（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受 {1} 上的 annai 发出的请求。请把 {2} 加入它允许的来源列表。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
@@ -1846,62 +1846,62 @@ s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:74
 1izhl51	draft	Downloading from {0}…	正在从 {0} 下载…	src/ui/screens/import.js:121	{0} = url.host
 12zohic	draft	{0} so far	已下载 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
 1bf856r	ok	file	文件	src/ui/screens/import.js:130	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:150	{0} = source.name
-sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:158	
-9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:163	
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:197	
-t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:209	{0} = source.name
-17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:212	
-cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:229	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此文件中的内容替换我的个人资料、记忆和给 Shiori 的指示	src/ui/screens/import.js:230	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:231	Note: profile → 个人资料, as elsewhere.
-rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:232	
-1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:233	
-z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:234	
-bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:253	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:256	
-voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:256	
-w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:256	
-1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:266	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	含历史	src/ui/screens/import.js:266	
-1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:273	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:273	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:273	Note: "yours" is the trip already here: it is archived, not lost.
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:275	
-1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:285	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:296	
-jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:310	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:338	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:340	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
-3wbwnq	ok	Open it	打开	src/ui/screens/import.js:344	
-1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:345	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	以下插件以关闭状态加入：{0}。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:347	{0} = list(result.pluginsOff, 'plain')
-3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:352	
-o7fto4	ok	Import	导入	src/ui/screens/import.js:360	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:363	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:363	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:364	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:364	{0} = ago; {1} = app
-120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	此备份未加密，而此设备存到该位置的备份是加密的。请仅在知道由谁制作时导入。	src/ui/screens/import.js:367	Note: "there" is the backup place it was opened from.
-7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:368	
-1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:385	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:390	
-1j826dg	ok	Installing plugins…	正在安装插件…	src/ui/screens/import.js:403	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:406	{0} = list(g.installed, 'plain')
-183tjit	ok	Installed from annai's catalog: {0}.	已从 annai 的目录安装：{0}。	src/ui/screens/import.js:407	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
-1uprd3k	ok	annai tries again by itself once it has a connection.	恢复联网后，annai 会自动重试。	src/ui/screens/import.js:408	Note: plugins that couldn't be had at a restore.
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:417	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:418	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-1xx6ahc	ok	The servers in these settings are at {0}.	这些设置中的服务器地址是 {0}。	src/ui/screens/import.js:422	{0} = list(at); Note: {0} is one or more web addresses.
-1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0} 的密钥是为其他地址填写的，与此文件中的地址不同，因此未保留。如果新地址正确，请重新输入。	src/ui/screens/import.js:427	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
-enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0} 的密钥未恢复。请重新输入。	src/ui/screens/import.js:429	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
-ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:478	{0} = trip.title
-f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:495	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:508	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:519	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:538	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:558	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:562	{0} = a.file.name
+1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:153	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:161	
+9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:166	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:200	
+t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:212	{0} = source.name
+17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:215	
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:232	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此文件中的内容替换我的个人资料、记忆和给 Shiori 的指示	src/ui/screens/import.js:233	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:234	Note: profile → 个人资料, as elsewhere.
+rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:235	
+1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:236	
+z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:237	
+bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:261	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:264	
+voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:264	
+w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:264	
+1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:275	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	含历史	src/ui/screens/import.js:275	
+1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:282	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:282	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:282	Note: "yours" is the trip already here: it is archived, not lost.
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:284	
+1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:294	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:305	
+jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:319	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:347	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+1fgbtzx#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again and tick My own backup.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，并勾选“我自己的备份”。	src/ui/screens/import.js:349	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again and tick My own backup." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again and tick My own backup." (other)
+3wbwnq	ok	Open it	打开	src/ui/screens/import.js:353	
+1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:354	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	以下插件以关闭状态加入：{0}。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:356	{0} = list(result.pluginsOff, 'plain')
+3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:361	
+o7fto4	ok	Import	导入	src/ui/screens/import.js:369	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:372	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:372	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:373	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:373	{0} = ago; {1} = app
+120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	此备份未加密，而此设备存到该位置的备份是加密的。请仅在知道由谁制作时导入。	src/ui/screens/import.js:376	Note: "there" is the backup place it was opened from.
+7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:377	
+1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:394	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:399	
+1j826dg	ok	Installing plugins…	正在安装插件…	src/ui/screens/import.js:412	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:415	{0} = list(g.installed, 'plain')
+183tjit	ok	Installed from annai's catalog: {0}.	已从 annai 的目录安装：{0}。	src/ui/screens/import.js:416	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
+1uprd3k	ok	annai tries again by itself once it has a connection.	恢复联网后，annai 会自动重试。	src/ui/screens/import.js:417	Note: plugins that couldn't be had at a restore.
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:426	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:427	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+1xx6ahc	ok	The servers in these settings are at {0}.	这些设置中的服务器地址是 {0}。	src/ui/screens/import.js:431	{0} = list(at); Note: {0} is one or more web addresses.
+1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0} 的密钥是为其他地址填写的，与此文件中的地址不同，因此未保留。如果新地址正确，请重新输入。	src/ui/screens/import.js:436	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
+enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0} 的密钥未恢复。请重新输入。	src/ui/screens/import.js:438	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
+ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:487	{0} = trip.title
+f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:504	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:517	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:528	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:547	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:567	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:571	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: a link to the trip's Plan.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.

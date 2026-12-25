@@ -1068,7 +1068,7 @@ test("an address and its key are saved in one write, and read as one moment has 
   const { store, ws } = await setup();
   const id = await addProvider({ store, ws }, ANOTHER_SRC, { key: 'old-key-1234', baseUrl: 'https://old.example/v1' });
   const rec = (await readConfig(ws)).providers[id];
-  const save = (/** @type {string} */ which) => saveProvider(ws, { ...rec, user: { ...rec.user, baseUrl: `https://${which}.example/v1` } }, [], null, { key: `${which}-key-1234` });
+  const save = (/** @type {string} */ which) => saveProvider(ws, { ...rec, user: { ...rec.user, baseUrl: `https://${which}.example/v1`, headers: { 'X-Gate': `${which}-gate-1234` } } }, [], null, { key: `${which}-key-1234` });
   const tx = store.tx.bind(store);
   const seen = new Set();
   for (let step = 1; ; step++) {
@@ -1084,8 +1084,9 @@ test("an address and its key are saved in one write, and read as one moment has 
     const cfg = await readConfig(ws, keys);
     const over = store.tx === tx;
     store.tx = tx;
-    const which = providerOf(cfg.providers[id]).baseUrl === 'https://new.example/v1' ? 'new' : 'old';
-    assert.equal(keys.get(id), `${which}-key-1234`, `saved before transaction ${step}`);
+    const p = providerOf(cfg.providers[id]);
+    const which = p.baseUrl === 'https://new.example/v1' ? 'new' : 'old';
+    assert.deepEqual([keys.get(id), p.headers['X-Gate']], [`${which}-key-1234`, `${which}-gate-1234`], `saved before transaction ${step}`);
     seen.add(which);
     if (!over) break; // the read took fewer transactions than that
   }

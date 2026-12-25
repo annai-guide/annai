@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, talks } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, usedSince, staysStill } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -13,6 +13,8 @@ import { dayIn, deviceZone } from './time.js';
 import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
+import { BREAKS } from './tsv.js';
+import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
 import { keyAddresses, keyOwner, noteAddresses, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
@@ -188,7 +190,7 @@ const EVENT_SCHEMA = {
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
  *   where no offline pack goes, Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
- *   skipped: photos left out of a Share because their location couldn't be removed;
+ *   skipped: photos left out of a Share because their location couldn't be removed, and without places a mail with a picture or a video in it;
  *   seqs: scope id → the last history entry the archive holds (empty without history)
  */
 export async function exportArchive(store, opts) {
@@ -276,6 +278,10 @@ async function buildArchive(store, opts) {
           continue;
         }
         out = { ...shared, hash: shared.bytes === out.bytes ? hash : await sha256Hex(shared.bytes) };
+      } else if (noPlaces && f.type === MAIL && holdsPicture(bytes)) {
+        // It goes as it was sent or not at all: annai writes no mail anew, and what is attached to one says where it was taken.
+        skipped.push(f.path);
+        continue;
       } else if (opts.share && !opts.share.places && (sniffMediaType(bytes) !== null || /^(image|video)\//.test(f.type))) {
         // Other images (GIF, TIFF and raw photos, SVG…) and videos can hold a location too: cleaned without re-encoding, or left out.
         const stripped = stripMetadata(bytes, sniffed ?? f.type);
@@ -447,6 +453,15 @@ function validMeta(meta) {
     if (validate(PHOTO_META, one).length === 0) kept[key] = value;
   }
   return Object.keys(kept).length ? { meta: kept } : {};
+}
+
+/**
+ * Whether a mail has a picture or a video attached, a mail in it too, or draws in its page a picture that says where it was taken. A drawn one that
+ * says nothing, a logo, is the page's: a booking mail has several. @param {Uint8Array} bytes
+ */
+function holdsPicture(bytes) {
+  const { attached, pictures } = readMail(bytes);
+  return attached.some((a) => /^(image|video)\//.test(a.type) || sniffMediaType(a.bytes) !== null) || pictures.some((p) => readPhotoMeta(p.bytes).place !== undefined);
 }
 
 /**
@@ -679,6 +694,8 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
       existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: await dated(s.record.id),
       // Any of them: "Replace mine" archives every one.
       changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
+      // Every copy here came in a file and was never used (staysStill).
+      unused: mine.length > 0 && (await Promise.all(mine.map((l) => staysStill(store, l)))).every(Boolean),
     });
   }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
@@ -693,15 +710,12 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
 }
 
 /**
- * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, a place walked in it, or a file written or deleted by the
- * user or Shiori (not by annai itself), since it last came in by a link; always, for one whose last import wasn't by a link (their own, or a file's,
- * which may hold the photos a link leaves out). @param {Store} store @param {string} id
+ * Whether a trip holds what a new copy of it from its sender wouldn't: it was used here (usedSince) since it last came in by a link; always, for one
+ * whose last import wasn't by a link (their own, or a file's, which may hold the photos a link leaves out). @param {Store} store @param {string} id
  */
 const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) => {
   const [came] = await t.listEvents(id, { types: ['import'], reverse: true, limit: 1 });
-  if (!came?.data?.link) return true;
-  const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'location', 'file.write', 'file.delete'] });
-  return since.some((e) => talks(e) || e.type === 'location' || (e.type.startsWith('file.') && e.actor !== 'system'));
+  return !came?.data?.link || usedSince(t, id, came.seq);
 });
 
 /**
@@ -711,7 +725,7 @@ const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) =>
 function theirKeeps(path, words) {
   /* en */ const heading = '# Trip memory'; // as a new trip's file begins (createTrip)
   const said = (words.startsWith(heading) ? words.slice(heading.length) : words).trim();
-  /* en */ return said && `${path === '/memory.md' ? `${heading}\n\n` : ''}From the file this trip came in, someone else's words:\n${said.split(/\r\n|[\n\r\v\f\x85\p{Zl}\p{Zp}]/u).map((l) => `> ${l}`).join('\n')}\n`;
+  /* en */ return said && `${path === '/memory.md' ? `${heading}\n\n` : ''}From the file this trip came in, someone else's words:\n${said.split(BREAKS).map((l) => `> ${l}`).join('\n')}\n`;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { CORE, DEFAULT_PERSONALITY } from './instructions.js';
 import { editedInstructions } from './her-instructions.js';
-import { ME, DRAFT_TITLE, TODO_FILE, listTrips, fileEnd } from '../scopes.js';
+import { ME, DRAFT_TITLE, TODO_FILE, listTrips, fileEnd, staysStill } from '../scopes.js';
 import { phaseOf, talkedAt } from '../timeline.js';
 import { deviceZone, instantAt, isoInZone, validZone } from '../time.js';
 import { quote } from './blocks.js';
@@ -93,7 +93,9 @@ const TITLE_MAX = 200;
 /** @param {import('../workspace.js').Workspace} ws @param {string} trip */
 async function elsewhere(ws, trip) {
   const others = (await listTrips(ws.store)).active.filter((s) => s.id !== trip);
-  const happening = others.filter((s) => phaseOf(s, Date.now(), deviceZone()) === 'happening'); // as home's now line has them
+  const now = others.filter((s) => phaseOf(s, Date.now(), deviceZone()) === 'happening'); // as home's now line has them,
+  const still = await Promise.all(now.map((s) => staysStill(ws.store, s))); // but one someone sent, not used here, gives way to one of the user's own
+  const happening = still.every(Boolean) ? now : now.filter((_s, i) => !still[i]);
   // The spec's "last few": five (the plan's call), placed as home places a chat.
   const latest = others.filter((s) => !happening.includes(s)).sort((a, b) => talkedAt(b) - talkedAt(a)).slice(0, 5);
   const named = (/** @type {import('../types.js').ScopeRecord} */ s) => `${quote([...s.title].slice(0, TITLE_MAX).join(''))} (${s.id})`;

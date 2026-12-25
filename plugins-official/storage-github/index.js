@@ -284,7 +284,9 @@ async function start(g) {
 async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, signal, maxFile = MAX_FILE } = {}) {
   const { both, format } = g.l10n;
   const repo = await repoInfo(g);
-  // Under its name as it is now: a renamed one's old name is answered with a redirect, which a read follows and an upload doesn't.
+  // Under its name as it is now: a renamed one's old name is answered with a redirect, which an upload doesn't follow. A read does, in Chromium;
+  // Linux WebKit leaves the token behind within one address too (test/e2e/redirect.spec.js), so such a read of a private one is refused there and
+  // the name has to be corrected. Not measured on an iPhone.
   if (NAME.test(repo.full_name)) g.repo = repo.full_name;
   const branch = repo.default_branch;
   let parent = await headOf(g, branch);
