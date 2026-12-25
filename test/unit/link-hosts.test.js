@@ -92,7 +92,7 @@ test("the install screen's and a plugin's page's homepage, and a backup place's 
   const { renderBackups } = await import('../../src/ui/screens/backups.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
   const { host, registry } = await hostKit();
-  for (const [id, homepage, drawn] of [['harbor-a', 'https://harbor.example/kit', true], ['harbor-b', 'https://harbor.example@maps.example/kit', false]]) {
+  for (const [id, homepage, drawn] of /** @type {[string, string, boolean][]} */ ([['harbor-a', 'https://harbor.example/kit', true], ['harbor-b', 'https://harbor.example@maps.example/kit', false]])) {
     const manifest = { id, name: id, version: '1.0.0', api: 1, entry: 'index.js', homepage };
     const kit = files({ 'annai-plugin.json': JSON.stringify(manifest), 'index.js': 'export function activate() {}' });
     // The package on the install screen says where a key is got, too.
