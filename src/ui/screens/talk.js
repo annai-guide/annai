@@ -19,7 +19,7 @@ import { upcoming, over } from '../../core/now.js';
 import { tripPlan } from '../../core/trip-files.js';
 import { nowOf, todayOf } from '../today.js';
 import { ask } from '../ask.js';
-import { ME, scopeTitle, talks, tripMirror, kindOf } from '../../core/scopes.js';
+import { ME, scopeTitle, talks, tripMirror, kindOf, cameInFile } from '../../core/scopes.js';
 import { readNames } from '../../core/names.js';
 import { FILES_ONLY, PHOTO_ONLY, undoable, undoEverywhere } from '../../core/handover.js';
 import { removeTripNow } from './trip.js';
@@ -581,7 +581,9 @@ export async function renderTalk(ctx, route) {
     // Made from its type: the words stored with it are the card's English. Not in `me`, which takes no more turns: nothing picks it up.
     if (e.type === 'paused') return readOnly ? null : h('li', { class: 'system-line', text: t`Shiori was in the middle of something. She picks it up when you come back.` });
     // "Start fresh" leaves a divider: everything above stays to read, search and recall; she no longer carries it in mind.
-    if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: t`Started fresh` }); // a list item with its words: a separator has no name
+    // What came in someone else's file ends in one too: its questions were put to them, so their buttons end there.
+    if (cameInFile(e)) for (const b of list.querySelectorAll('.acts button, .claim')) /** @type {HTMLButtonElement} */ (b).disabled = true;
+    if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: d.file ? t`This came in a file. Shiori starts fresh here.` : t`Started fresh` }); // a list item with its words: a separator has no name
     if (e.type === 'compaction') return h('li', { class: 'system-line', text: t`Earlier conversation summarized. The full log is in Trace.` });
     // The other half told the user, in its own words, or Kokoro's while Koe talks (a card still says it). A turn or a tidy-up every
     // model failed shows all the same, Kokoro's too; not Koe's, which Kokoro took over.

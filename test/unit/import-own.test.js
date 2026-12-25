@@ -1,0 +1,98 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryStore } from '../fakes/store-memory.js';
+import { Workspace } from '../../src/core/workspace.js';
+import { ensureBaseScopes, createTrip, listTrips } from '../../src/core/scopes.js';
+import { exportArchive, PRESETS } from '../../src/core/archive.js';
+import { setPendingImport } from '../../src/ui/import-state.js';
+
+// Whose a file is (spec §12.3): the import screen asks it of a file that could be the user's own backup, says nothing of one from their backup place, which
+// is theirs, and doesn't ask of a plain Share. The least DOM the preview touches.
+class Node {}
+class El extends Node {
+  /** @param {string} tag */
+  constructor(tag) {
+    super();
+    this.tag = tag;
+    /** @type {any[]} */ this.children = [];
+    /** @type {Record<string, (e?: any) => any>} */ this.on = {};
+    this.dataset = {};
+    this.style = { setProperty() {} };
+    this.checked = false;
+  }
+  setAttribute() {}
+  /** @param {string} type @param {(e?: any) => any} fn */
+  addEventListener(type, fn) { this.on[type] = fn; }
+  /** @param {...any} cs */
+  append(...cs) { this.children.push(...cs); }
+  /** @param {...any} cs */
+  replaceChildren(...cs) { this.children = cs.filter((c) => c !== null && c !== undefined); }
+  set textContent(v) { this.children = [{ text: String(v) }]; }
+  /** @returns {string} */
+  get textContent() { return this.children.map((c) => c.text ?? c.textContent).join(''); }
+  /** @returns {any[]} */
+  get all() { return this.children.flatMap((c) => (c instanceof El ? [c, ...c.all] : [])); }
+}
+const env = /** @type {any} */ (globalThis);
+const was = Object.fromEntries(['Node', 'location', 'document', 'addEventListener', 'removeEventListener'].map((k) => [k, env[k]]));
+Object.assign(env, {
+  Node, location: { href: 'https://annai.example.test/#/import', hash: '#/import' }, addEventListener() {}, removeEventListener() {},
+  document: { createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }) },
+});
+after(() => {
+  for (const [k, v] of Object.entries(was)) if (v === undefined) delete env[k]; else env[k] = v;
+});
+const { renderImport } = await import('../../src/ui/screens/import.js');
+
+const TICK = /^This is my own backup: Shiori carries on where we left off, and its reminders come back$/;
+
+/** A trip's file, or a backup's. @param {any} o */
+async function fileOf(o) {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const id = await createTrip(ws, { title: 'Ferry week' });
+  const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id] } : {}), app: 'test', ...o });
+  return new File([blob], 'ferry.annai.zip');
+}
+
+/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean }} [o] */
+async function imported(file, { from = null, tick = false } = {}) {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  setPendingImport([file], { archive: true, from });
+  const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
+  const until = async (/** @type {() => any} */ ready) => {
+    for (let i = 0; i < 300 && !ready(); i++) await new Promise((done) => setTimeout(done, 10));
+    return ready();
+  };
+  const go = await until(() => screen.all.find((/** @type {any} */ e) => e.tag === 'button' && e.textContent === 'Import'));
+  assert.ok(go, screen.textContent);
+  const label = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && TICK.test(e.textContent));
+  const box = label?.all.find((/** @type {any} */ e) => e.tag === 'input');
+  if (box) assert.equal(box.checked, false, 'off until they say so');
+  if (tick) box.checked = true;
+  await go.on.click();
+  const [trip] = (await listTrips(store)).active;
+  assert.ok(trip, screen.textContent);
+  return { asked: Boolean(label), imported: trip.imported };
+}
+
+test("a file that could be the user's own backup asks whose it is: ticked, its trips are theirs; left off, someone else's", async () => {
+  for (const o of [{ kind: 'trip', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.share },
+    { kind: 'trip', include: { ...PRESETS.share, history: true }, share: { places: true } }, { kind: 'trip', include: { ...PRESETS.share, memory: true }, share: { places: false } }]) {
+    const file = await fileOf(o);
+    assert.deepEqual(await imported(file), { asked: true, imported: true });
+    assert.deepEqual(await imported(file, { tick: true }), { asked: true, imported: undefined });
+  }
+});
+
+test("a plain Share isn't asked about: it is someone else's", async () => {
+  assert.deepEqual(await imported(await fileOf({ kind: 'trip', include: PRESETS.share, share: { places: false } })), { asked: false, imported: true });
+});
+
+test("a backup opened from the user's backup place is their own, with nothing asked", async () => {
+  const from = { target: 'bt-1', remote: { id: 'r-1' } };
+  assert.deepEqual(await imported(await fileOf({ kind: 'everything', include: PRESETS.backup }), { from }), { asked: false, imported: undefined });
+});

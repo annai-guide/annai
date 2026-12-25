@@ -831,7 +831,7 @@ test("a restore from a git backup keeps a trip's imported mark (someone else's t
     const put = await type.put(ctx(fj), await archive(d), opts());
     const fresh = createMemoryStore();
     await ensureBaseScopes(new Workspace(fresh));
-    const { trips } = await importArchive(fresh, await peekArchive(await type.get(ctx(fj), put.id, { onProgress: () => {} })));
+    const { trips } = await importArchive(fresh, await peekArchive(await type.get(ctx(fj), put.id, { onProgress: () => {} })), { mine: true }); // as the import screen says of a backup place's
     const recs = await fresh.tx(['scopes'], 'readonly', (/** @type {any} */ t) => Promise.all(trips.map((id) => t.getScope(id))));
     assert.deepEqual(recs.map((/** @type {any} */ r) => [r.title, r.imported]).sort(), [['Big Sur', true], ['Lake week', undefined]]);
   } finally {

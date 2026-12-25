@@ -35,6 +35,9 @@ export function kindOf(scope) {
 /** A line the user said: typed (a tap on her choices and files sent too: every msg.user), or heard and not dismissed; a hand-over's copy in another trip (data.from) counts too. What "last talked in" counts. @param {{ type: string, data?: any }} e */
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
+/** Where what came in someone else's file ends in a trip's log (archive.js commitImport): what stands before it was said and done elsewhere, and is read, never acted on. @param {{ type: string, data?: any }} e */
+export const cameInFile = (e) => e.type === 'compaction' && e.data?.file === true;
+
 /** Whether a log entry asked her for something: a line of theirs (talks), or a wake of annai's own (a reminder, new files), never one that only carries a line or her work on. recall cuts the conversation here (except at what came while she worked), and Undo takes back what she changed since the last (plan.js). @param {{ type: string, data?: any }} e */
 export const asks = (e) => talks(e) || (e.type === 'wake' && Boolean(e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
 
@@ -356,10 +359,11 @@ function mirrored(rec, trip) {
 /** The types of the user's lines, typed or heard (talks), as the log's type index is asked for them. */
 const SAID = Object.freeze(['msg.user', 'heard']);
 
-/** When the user last talked in a trip, or in `me`, from its log; null when nobody has. @param {Store} store @param {string} scope @returns {Promise<number | null>} */
+/** When the user last talked in a trip, or in `me`, from its log; null when nobody has (what came in someone else's file isn't theirs). @param {Store} store @param {string} scope @returns {Promise<number | null>} */
 export async function lastTalked(store, scope) {
-  const lines = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...SAID], reverse: true }));
-  return lines.find(talks)?.ts ?? null;
+  const lines = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...SAID, 'compaction'], reverse: true }));
+  const last = lines.find((e) => talks(e) || cameInFile(e));
+  return last && talks(last) ? last.ts : null;
 }
 
 /**

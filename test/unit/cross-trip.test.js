@@ -396,7 +396,8 @@ test("a refused photo copy its maker removed still maps to its replacement after
   await x.store.tx(['blobs'], 'readwrite', (t) => t.deleteBlob(h1));
   const { blob } = await exportArchive(x.store, { kind: 'trip', scopes: [x.a], include: PRESETS.backup, app: '0.1.0' });
   const d = await freshDevice();
-  const [mine] = (await importArchive(d.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())))).trips;
+  // The user's own backup: her conversation goes on, so the photo is still in it (someone else's starts fresh: import-theirs.test.js).
+  const [mine] = (await importArchive(d.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())), { mine: true })).trips;
   const t = await Transcript.load(d.store, mine);
   const sent = t.messages.flatMap((m) => m.parts).filter((/** @type {any} */ p) => p.type === 'image');
   assert.deepEqual(sent.map((/** @type {any} */ p) => p.data), [toBase64(c2)]);
@@ -456,7 +457,8 @@ test('"Replace mine" reads none of the content the copy it replaces already has 
   const read = [];
   const was = opened.zip.read.bind(opened.zip);
   opened.zip.read = async (/** @type {string} */ name) => { read.push(name); return was(name); };
-  const { trips, archived } = await importArchive(v.store, opened, { trips: { [opened.manifest.scopes[0].record.id]: 'replace' } });
+  // The user's own backup: in someone else's, her memory of the trip is read, to be quoted (import-theirs.test.js).
+  const { trips, archived } = await importArchive(v.store, opened, { mine: true, trips: { [opened.manifest.scopes[0].record.id]: 'replace' } });
   assert.deepEqual(archived, [v.a]);
   assert.deepEqual(read.filter((n) => !n.endsWith('events.jsonl')), []);
   assert.equal(await v.ws.readText(trips[0], '/files/p2.jpg'), 'photo 2');
