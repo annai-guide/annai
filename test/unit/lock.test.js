@@ -17,7 +17,7 @@ test('a tab another took annai over from, loaded again, asks and never takes it 
         }),
         onStolen: () => {
           log.push(`${name} loads again`);
-          load();
+          if (log.length < 20) load(); // taking it from each other in turn would never end
         },
       });
       if (held) log.push(`${name} runs`);
