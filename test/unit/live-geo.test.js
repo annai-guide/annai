@@ -165,6 +165,29 @@ test('a last speed of 3 to 5 m/s while moving fast (slow traffic before a tunnel
   assert.deepEqual(u.tick(T0 + 65_000 + 120_000)?.to, 'still');
 });
 
+test('ten minutes of stop-and-go that reaches 7 to 11 mph stay one drive, and parking then ends it in a minute; one that peaks at 6 mph ends as parking does', () => {
+  /** 20 s standing, 20 s rolling. @param {number} mps the peak @param {number} every seconds between readings @param {number} secs */
+  const jam = (mps, every, secs) => {
+    const t = driving();
+    let p = BIXBY;
+    for (let s = 0; s < secs; s += every) {
+      const speed = s % 40 < 20 ? 0 : mps;
+      const change = t.feed(at((p = off(p, 0, -speed * every)), s, { speed })) ?? t.tick(T0 + s * 1000);
+      if (change) return { t, p, ended: s };
+    }
+    return { t, p, ended: null };
+  };
+  for (const every of [1, 5]) {
+    for (const mps of [3.15, 3.6, 4.9]) { // 7, 8 and 11 mph
+      const { t, p, ended } = jam(mps, every, 600);
+      assert.equal(ended, null, `a peak of ${mps} m/s, every ${every} s`);
+      for (let s = 600; s < 660; s += every) assert.equal(t.feed(at(p, s, { speed: 0 })), null, `parked for ${s - 600} s`);
+      assert.deepEqual(bare(t.feed(at(p, 660, { speed: 0 }))), { from: 'moving-fast', to: 'still', at: T0 + 660_000 });
+    }
+    assert.equal(jam(2.7, every, 600).ended, 60, 'a crawl under WALK_BELOW reads as leaving the car on foot');
+  }
+});
+
 /** A drive at 14 m/s up to T0, then the second drive's points after it (seconds after T0; speed; accuracy). */
 const PARKING = /** @type {const} */ ([[0, 8.6, 8], [62, 3.2, 8], [136, 0.8, 8], [233, null, 13], [294, 0.3, 8], [354, null, 8]]);
 /** @returns {ActivityTracker} moving fast, up to just before T0 */
@@ -330,17 +353,18 @@ test('a hold is kept only for the activity the speeds say: another one starts it
 
 test('what the last change rested on: readings since the one before, the hold, the gap and the unlocks', () => {
   const t = driving();
-  t.feed(at(BIXBY, 0, { speed: 0.8 })); // walking: the hold begins
+  t.feed(at(BIXBY, 0, { speed: 4 })); // slowing: between, no hold yet
+  t.feed(at(BIXBY, 2, { speed: 0.8 })); // walking: the hold begins
   t.heard(T0 + 5000);
   t.feed(at(BIXBY, 10)); // nothing to read a speed from yet
   t.feed(at(BIXBY, 20, { speed: 0 }));
-  t.feed(at(BIXBY, 40, { speed: 4 }));
+  t.feed(at(BIXBY, 40, { speed: 0 }));
   assert.equal(t.activity, 'moving-fast');
-  const c = t.feed(at(BIXBY, 62, { speed: 0.3 }));
+  const c = t.feed(at(BIXBY, 64, { speed: 0.3 }));
   assert.equal(t.activity, 'still');
-  assert.deepEqual(c?.why, { heldS: 62, gapS: 22, readings: { still: 2, walking: 1, between: 1, fast: 5, none: 1 }, heards: 1 }); // fast: the drive's last fixes, since it began
+  assert.deepEqual(c?.why, { heldS: 62, gapS: 24, readings: { still: 3, walking: 1, between: 1, fast: 5, none: 1 }, heards: 1 }); // fast: the drive's last fixes, since it began
   t.feed(at(BIXBY, 70, { speed: 0 }));
-  assert.equal(c?.why.readings.still, 2, 'the counts stay with the change they explain');
+  assert.equal(c?.why.readings.still, 3, 'the counts stay with the change they explain');
 });
 
 test('after an unlock or a reload one fix without a speed and then silence ends moving fast in 2 min, not 15 (fix pass 2); a fast fix, at the 330 s bound from it', () => {
