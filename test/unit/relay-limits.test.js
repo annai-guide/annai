@@ -96,6 +96,21 @@ test('made-up endpoints cost little, briefly: their push service refuses each at
   for (const o of k.env.RELAY.objects.values()) assert.deepEqual(o.storage.keys(), []);
 });
 
+test('one address with made-up endpoints whose push service never answers: at most 1,080 reminders wait, 18 minutes of them (relay/README.md)', async () => {
+  const k = await relayKit({ limit: null, send: async () => { throw new TypeError('fetch failed'); } });
+  let most = 0;
+  let n = 0;
+  for (let minute = 0; minute < 40; minute++) {
+    for (let i = 0; i < 60; i++, n++) {
+      const endpoint = `https://a${Math.floor(n / UNCONFIRMED.pending)}.push.apple.com/x`;
+      assert.equal((await k.call('POST', '/v1/schedule', { body: k.reminder({ endpoint, sendAt: k.now() + UNCONFIRMED.within, payload: 'A'.repeat(200) }), token: token() })).status, 201);
+    }
+    most = Math.max(most, (await k.waiting()).length);
+    await k.after(MIN);
+  }
+  assert.ok(most > 600 && most <= 1080, `${most} waiting`);
+});
+
 test('a confirmation is kept 60 days after the last push, then forgotten', async () => {
   const k = await relayKit();
   await k.call('POST', '/v1/schedule', { body: k.reminder({ sendAt: k.now() + MIN }), token: token() });
@@ -201,6 +216,18 @@ test("endpoints must have each push service's own shape, not just its host: othe
     'https://api.push.apple.com/3/device/abc', 'https://web.push.apple.com/a/b', 'https://web.push.apple.com/abc?x=1',
     // WNS answers on one regional label, such as wns2-par02p.
     'https://a.b.notify.windows.com/w/?token=BQYAAA']) assert.equal(pushEndpointAllowed(no), false, no);
+});
+
+test('an endpoint is taken only as the browser writes it: one phone, one list of 200', async () => {
+  const { pushEndpointAllowed } = await import('../../relay/src/relay.js');
+  for (const own of ['https://fcm.googleapis.com/fcm/send/dXk3:APA91b', 'https://android.googleapis.com/gcm/send/abc', 'https://web.push.apple.com/QGuQyavXutnMei7Ldr5a6zf',
+    'https://updates.push.services.mozilla.com/wpush/v2/gAAAA', 'https://wns2-par02p.notify.windows.com/w/?token=BQYAAA%2bx%3d']) {
+    assert.equal(pushEndpointAllowed(own), true, own);
+    const more = own.includes('?') ? '&' : '?';
+    for (const other of [`${own}#1`, `${own}#`, `${own}${more}x=1`, ` ${own}`, own.replace('https:', 'HTTPS:'), own.replace('.com/', '.com:443/'), own.replace('.com/', '.COM/'), own.replace('https://', 'https://me@'),
+      own.replace('.com/', '.com/x/../'), ...(own.includes('?') ? [] : [own.replace(/.$/, (c) => `%${c.charCodeAt(0).toString(16)}`)])]) assert.equal(pushEndpointAllowed(other), false, other);
+  }
+  assert.equal(pushEndpointAllowed('http://127.0.0.1:4000/push/x#1', ['http://127.0.0.1:4000']), false, 'an origin the operator adds too');
 });
 
 test('only a 201 confirms a subscription (RFC 8030 §5): another 2xx from its host takes the reminder, but confirms nothing', async () => {
