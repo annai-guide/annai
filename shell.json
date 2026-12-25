@@ -1,5 +1,5 @@
 {
-  "build": "415b4838aafd",
+  "build": "08619386f6e3",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -75,7 +75,7 @@
     "/src/core/handover.js": "79a70ea307e2",
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "b340de3a5102",
-    "/src/core/html-text.js": "50f29da18d38",
+    "/src/core/html-text.js": "7f429dd2ab9c",
     "/src/core/llm/call.js": "9932c3439750",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "18e92d4dc09c",
@@ -121,7 +121,7 @@
     "/src/core/languages.js": "ff0e3f00a1e2",
     "/src/core/links.js": "636b0aeadab9",
     "/src/core/lock.js": "dd40df3552c7",
-    "/src/core/mail.js": "7bb5d083768d",
+    "/src/core/mail.js": "f4dce9a792d3",
     "/src/core/markdown.js": "f38ec8fa407a",
     "/src/core/now.js": "819606ac4c4c",
     "/src/core/names.js": "0d8fc0903f5c",
@@ -261,7 +261,7 @@
     "/src/ui/screens/drive.js": "d54207f77066",
     "/src/ui/screens/experimental.js": "48f75a37ecf3",
     "/src/ui/screens/ext.js": "2bf551b1f41f",
-    "/src/ui/screens/file.js": "e2cec89c26dc",
+    "/src/ui/screens/file.js": "6b801231ca90",
     "/src/ui/screens/import.js": "ea4e462b40d7",
     "/src/ui/screens/item.js": "9f5fbe864bcb",
     "/src/ui/screens/mcp.js": "8594db2419e8",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "179631708983",
-    "/l10n/zh-Hans.json": "f9262ed58118",
-    "/l10n/zh-Hant.json": "bb0a98536dce"
+    "/l10n/ja.json": "ff934f43b7dc",
+    "/l10n/zh-Hans.json": "acbc79b569ab",
+    "/l10n/zh-Hant.json": "9f9406929144"
   }
 }

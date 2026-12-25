@@ -202,12 +202,17 @@ async function pdfView(entry, content) {
   return h('div', { class: 'original' }, fileCard({ name, type: entry.type, pages: pdfPages(content) }), acts);
 }
 
-/** A mail as Shiori reads it (mail.js), as words: its links aren't links and none of its pictures is fetched. What is attached is named; the mail itself to save. @param {any} entry @param {Uint8Array} content */
+/**
+ * A mail as Shiori reads it (mail.js), as words: its links aren't links and none of its pictures is fetched, so a link's address, often hundreds of characters of
+ * a mailer's counting, is left out here. What is attached is named, and so is a picture in its text that isn't kept; the mail itself to save. @param {any} entry @param {Uint8Array} content
+ */
 function mailView(entry, content) {
-  const { head, text: words, attached } = readMail(content);
+  const { head, text: words, attached, pictures } = readMail(content, { addresses: false });
+  const sized = (/** @type {{ name: string, bytes: Uint8Array }[]} */ files) => list(files.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain');
   return h('div', { class: 'panel' },
     head ? h('p', { class: 'wrap-text', dir: 'auto', text: head }) : null,
-    attached.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Attached: ${list(attached.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain')}` }) : null,
+    attached.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Attached: ${sized(attached)}` }) : null,
+    pictures.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Pictures in its text, not kept as files: ${sized(pictures)}` }) : null,
     h('p', { class: 'wrap-text', dir: 'auto', text: words || t`annai found no text in this mail.` }),
     download(entry, content));
 }

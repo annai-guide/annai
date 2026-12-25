@@ -17,10 +17,10 @@ test('a page without main or article keeps its body', () => {
   assert.equal(htmlToText('<body><div>One</div><div>Two</div></body>').text, 'One\n\nTwo');
 });
 
-test("a table's cells are apart, and what a page says to its reader is left out: a doctype, Word's marks, invisible fillers' names", () => {
+test("a table's cells are apart, and what a page says to its reader is left out: a doctype, Word's marks, the invisible fillers", () => {
   assert.equal(htmlToText('<table><tr><th>Check-in</th><td>15:00</td></tr><tr><td>PIN</td><td><b>4471</b></td></tr></table>').text, 'Check-in 15:00\n\nPIN 4471');
   assert.equal(htmlToText('<!DOCTYPE html><?xml version="1.0"?><p><![if !supportLists]>· <![endif]>Papers &lt; 3 < 4</p>').text, '· Papers < 3 < 4');
-  assert.equal(htmlToText('Hi&zwnj;&shy;').text, 'Hi\u200c\u00ad');
+  assert.equal(htmlToText('Reservierungs&shy;best&auml;tigung&zwnj; &zwnj;').text, 'Reservierungsbestätigung');
 });
 
 test('whole: every part of the body, to the end of the text; otherwise the first article alone', () => {
@@ -43,4 +43,9 @@ test('a hostile or huge page is read in linear time: unclosed links, scripts and
   assert.ok(cpuMs() - started < 1500, `took ${Math.round(cpuMs() - started)} ms of CPU`);
   assert.equal(htmlToText('<p>a</p><script>never closed <p>b</p>').text, 'a');
   assert.equal(htmlToText('<p>One</p><!-- never closed <p>Two</p>').text, 'One');
+});
+
+test("addresses: false leaves out the address after a link's words, and only that", () => {
+  const page = '<p>See <a href="https://x.test/menu">the menu</a> or <a href="https://x.test/map">https://x.test/map</a></p>';
+  assert.equal(htmlToText(page, undefined, { addresses: false }).text, 'See the menu or https://x.test/map');
 });

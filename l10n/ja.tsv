@@ -1761,26 +1761,27 @@ uvd0vy	ok	Delete for good	完全に削除	src/ui/screens/file.js:109	Note: the b
 18t12gi	ok	File name: {0}	ファイル名：{0}	src/ui/screens/file.js:147	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
 1hnv6ua	ok	Content	内容	src/ui/screens/file.js:183	
 lewgh4	ok	Save	保存	src/ui/screens/file.js:183	
-1t49ieg	draft	Attached: {0}	添付ファイル：{0}	src/ui/screens/file.js:210	context: files of a mail; {0} = list(attached.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain')
-s091e	draft	annai found no text in this mail.	このメールには、読み取れる本文がありません。	src/ui/screens/file.js:211	
-1m183es	ok	Open the photo full size	写真を大きく表示	src/ui/screens/file.js:222	
-wbyn1d	ok	Look at this part of {0}.	{0}のこの部分を見てください。	src/ui/screens/file.js:227	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
-129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	このブラウザではこの写真を表示できません。Safariなら表示できます。「共有」でエクスポートすると、可能な場合は変換されます。	src/ui/screens/file.js:234	
-4g2gbm	ok	Taken {0}	撮影：{0}	src/ui/screens/file.js:253	{0} = takenText(m.taken)
-z4tcw5	ok	Stored as taken	撮影時のまま保存	src/ui/screens/file.js:254	
-1v3hapr	ok	Where it was taken	撮影場所	src/ui/screens/file.js:257	
-1ooqziz	ok	No earlier versions.	以前のバージョンはありません。	src/ui/screens/file.js:267	
-yugfpb	ok	History	履歴	src/ui/screens/file.js:268	
-q1nl48	ok	Not kept in this copy	このコピーには含まれていません	src/ui/screens/file.js:273	
-twulcv	ok	Version restored	バージョンを戻しました	src/ui/screens/file.js:283	
-16qw3bf	ok	Restore this version	このバージョンに戻す	src/ui/screens/file.js:284	
-1dw4k8q	ok	Current	現在	src/ui/screens/file.js:285	
-3g3rkl	ok	changed by you {0}	自分が変更（{0}）	src/ui/screens/file.js:291	{0} = ago; Note: {0} is a relative time ("5 min ago").
-8zkwit	ok	changed by {0} {1}	{0}が変更（{1}）	src/ui/screens/file.js:291	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
-1k32hzi	ok	Deleted by you {0}	自分が削除（{0}）	src/ui/screens/file.js:297	{0} = ago
-w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:297	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
-1cdkli8	ok	Saved by you {0}	自分が保存（{0}）	src/ui/screens/file.js:298	{0} = ago
-1xtgqpw	ok	Saved by {0} {1}	{0}が保存（{1}）	src/ui/screens/file.js:298	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
+1t49ieg	draft	Attached: {0}	添付ファイル：{0}	src/ui/screens/file.js:214	context: files of a mail; {0} = sized(attached)
+1ewqa4d	draft	Pictures in its text, not kept as files: {0}	本文中の画像（ファイルとしては保存していません）：{0}	src/ui/screens/file.js:215	context: files of a mail; {0} = sized(pictures)
+s091e	draft	annai found no text in this mail.	このメールには、読み取れる本文がありません。	src/ui/screens/file.js:216	
+1m183es	ok	Open the photo full size	写真を大きく表示	src/ui/screens/file.js:227	
+wbyn1d	ok	Look at this part of {0}.	{0}のこの部分を見てください。	src/ui/screens/file.js:232	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
+129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	このブラウザではこの写真を表示できません。Safariなら表示できます。「共有」でエクスポートすると、可能な場合は変換されます。	src/ui/screens/file.js:239	
+4g2gbm	ok	Taken {0}	撮影：{0}	src/ui/screens/file.js:258	{0} = takenText(m.taken)
+z4tcw5	ok	Stored as taken	撮影時のまま保存	src/ui/screens/file.js:259	
+1v3hapr	ok	Where it was taken	撮影場所	src/ui/screens/file.js:262	
+1ooqziz	ok	No earlier versions.	以前のバージョンはありません。	src/ui/screens/file.js:272	
+yugfpb	ok	History	履歴	src/ui/screens/file.js:273	
+q1nl48	ok	Not kept in this copy	このコピーには含まれていません	src/ui/screens/file.js:278	
+twulcv	ok	Version restored	バージョンを戻しました	src/ui/screens/file.js:288	
+16qw3bf	ok	Restore this version	このバージョンに戻す	src/ui/screens/file.js:289	
+1dw4k8q	ok	Current	現在	src/ui/screens/file.js:290	
+3g3rkl	ok	changed by you {0}	自分が変更（{0}）	src/ui/screens/file.js:296	{0} = ago; Note: {0} is a relative time ("5 min ago").
+8zkwit	ok	changed by {0} {1}	{0}が変更（{1}）	src/ui/screens/file.js:296	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
+1k32hzi	ok	Deleted by you {0}	自分が削除（{0}）	src/ui/screens/file.js:302	{0} = ago
+w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:302	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
+1cdkli8	ok	Saved by you {0}	自分が保存（{0}）	src/ui/screens/file.js:303	{0} = ago
+1xtgqpw	ok	Saved by {0} {1}	{0}が保存（{1}）	src/ui/screens/file.js:303	{0} = who; {1} = ago; Note: {0} is Shiori or annai.
 1azyvjt	ok	Choose a file instead	代わりにファイルを選ぶ	src/ui/screens/import.js:53	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	開くには、annaiのファイル（.annai.zip または .annai）を選んでください。	src/ui/screens/import.js:66	
 s6np2n	ok	Choose a file	ファイルを選ぶ	src/ui/screens/import.js:66	

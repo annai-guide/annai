@@ -151,10 +151,10 @@ function wordsOf(p) {
  * A mail read: its first lines (From, To, Subject, Date), what it says, and what is attached to it, the mails in it too. A PDF, a calendar file, a Wallet pass
  * or a photo attached is `kept`, but not a picture its page draws itself (its Content-ID is in the page: a logo, a signature's, one pasted into the text), nor a
  * calendar sent as another form of the mail's words when one is attached too (an invitation carries the same one twice).
- * @param {Uint8Array} bytes
+ * @param {Uint8Array} bytes @param {{ addresses?: boolean }} [o] addresses: false leaves out the address after a page's link
  * @returns {{ head: string, text: string, attached: Attached[], pictures: Attached[] }}
  */
-export function readMail(bytes) {
+export function readMail(bytes, { addresses = true } = {}) {
   const mail = parse(toBinary(bytes).trimStart(), { parts: PARTS_MAX });
   /** @type {Set<string>} */
   const drawn = new Set();
@@ -173,7 +173,7 @@ export function readMail(bytes) {
     // format=flowed (RFC 3676): a line that ends in a space runs on into the next, with delsp without that space; not a quoted line, nor the signature's "-- ".
     else if (/^flowed$/i.test(p.params.format ?? '')) s = s.replace(/^(?!>|-- \r?$)(.*) \r?\n(?!>|-- \r?$)/gm, /^yes$/i.test(p.params.delsp ?? '') ? '$1' : '$1 ');
     // A picture's place as Outlook writes it in a plain text, "[cid:…]", says nothing.
-    const text = page ? htmlToText(s, undefined, { whole: true }).text : s.replace(/\[cid:[^[\]\n]*\]/g, '').replace(/\r+\n?/g, '\n').trim();
+    const text = page ? htmlToText(s, undefined, { whole: true, addresses }).text : s.replace(/\[cid:[^[\]\n]*\]/g, '').replace(/\r+\n?/g, '\n').trim();
     p.text = text && p.name ? `[${p.name}]\n${text}` : text;
   }
   const form = (/** @type {Part} */ p) => p.up === 'multipart/alternative' && p.type.startsWith('text/');

@@ -15,7 +15,7 @@ const TAG_MAX = 4000;
 /* en */ const NAMED = /** @type {Record<string, string>} */ ({
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘',
   rdquo: '”', ldquo: '“', copy: '©', reg: '®', trade: '™', deg: '°', middot: '·', bull: '•', euro: '€', pound: '£', yen: '¥',
-  zwnj: '\u200c', shy: '\u00ad', eacute: 'é', egrave: 'è', agrave: 'à', uuml: 'ü', ouml: 'ö', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', times: '×',
+  zwnj: '', shy: '', eacute: 'é', egrave: 'è', agrave: 'à', uuml: 'ü', ouml: 'ö', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', times: '×',
 });
 
 /** @param {string} s */
@@ -70,10 +70,11 @@ function hrefOf(attrs, baseUrl) {
 }
 
 /**
- * @param {string} html @param {string} [baseUrl] @param {{ whole?: boolean }} [o] whole: nothing of the body is left out as a site's frame (a mail's page is all
- *   its sender's, and one passed on can hold several) @returns {{ title: string, text: string }}
+ * @param {string} html @param {string} [baseUrl] @param {{ whole?: boolean, addresses?: boolean }} [o] whole: nothing of the body is left out as a site's frame (a mail's page is all
+ *   its sender's, and one passed on can hold several); addresses: false leaves out the address after a link's words (a screen, where none can be tapped)
+ * @returns {{ title: string, text: string }}
  */
-export function htmlToText(html, baseUrl, { whole = false } = {}) {
+export function htmlToText(html, baseUrl, { whole = false, addresses = true } = {}) {
   const page = String(html).slice(0, HTML_MAX);
   const t = /<title\b[^<>]{0,200}>([^<]{0,500})/i.exec(page);
   const title = decodeEntities((t?.[1] ?? '').replace(/\s+/g, ' ').trim());
@@ -122,7 +123,7 @@ export function htmlToText(html, baseUrl, { whole = false } = {}) {
         link = href ? { href, at: out.length } : null;
       } else if (link) {
         const text = out.slice(link.at).join('').trim();
-        if (text && decodeEntities(text) !== link.href) out.push(` (${link.href})`);
+        if (addresses && text && decodeEntities(text) !== link.href) out.push(` (${link.href})`);
         link = null;
       }
     } else if (name === 'br') out.push('\n');

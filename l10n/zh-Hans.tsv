@@ -1761,26 +1761,27 @@ uvd0vy	ok	Delete for good	永久删除	src/ui/screens/file.js:109	Note: the butt
 18t12gi	ok	File name: {0}	文件名：{0}	src/ui/screens/file.js:147	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
 1hnv6ua	ok	Content	内容	src/ui/screens/file.js:183	
 lewgh4	ok	Save	保存	src/ui/screens/file.js:183	
-1t49ieg	draft	Attached: {0}	附件：{0}	src/ui/screens/file.js:210	context: files of a mail; {0} = list(attached.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain')
-s091e	draft	annai found no text in this mail.	这封邮件里没有可读取的文字。	src/ui/screens/file.js:211	
-1m183es	ok	Open the photo full size	放大查看照片	src/ui/screens/file.js:222	
-wbyn1d	ok	Look at this part of {0}.	看看 {0} 的这一部分。	src/ui/screens/file.js:227	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
-129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此浏览器无法显示这张照片。在 Safari 浏览器中可以正常显示；用“分享”导出时，也会尽量转换格式。	src/ui/screens/file.js:234	Note: A Share export is the export panel's "Share" choice (分享), not the platform's Share button (共享).
-4g2gbm	ok	Taken {0}	拍摄于 {0}	src/ui/screens/file.js:253	{0} = takenText(m.taken)
-z4tcw5	ok	Stored as taken	已按原图保存	src/ui/screens/file.js:254	
-1v3hapr	ok	Where it was taken	拍摄地点	src/ui/screens/file.js:257	
-1ooqziz	ok	No earlier versions.	没有更早的版本。	src/ui/screens/file.js:267	
-yugfpb	ok	History	历史	src/ui/screens/file.js:268	
-q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:273	
-twulcv	ok	Version restored	版本已恢复	src/ui/screens/file.js:283	
-16qw3bf	ok	Restore this version	恢复此版本	src/ui/screens/file.js:284	
-1dw4k8q	ok	Current	当前	src/ui/screens/file.js:285	
-3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:291	{0} = ago; Note: {0} is a relative time ("5 min ago").
-8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:291	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
-1k32hzi	ok	Deleted by you {0}	{0}由你删除	src/ui/screens/file.js:297	{0} = ago
-w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:297	{0} = who; {1} = ago
-1cdkli8	ok	Saved by you {0}	{0}由你保存	src/ui/screens/file.js:298	{0} = ago
-1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 保存	src/ui/screens/file.js:298	{0} = who; {1} = ago
+1t49ieg	draft	Attached: {0}	附件：{0}	src/ui/screens/file.js:214	context: files of a mail; {0} = sized(attached)
+1ewqa4d	draft	Pictures in its text, not kept as files: {0}	正文里的图片（未另存为文件）：{0}	src/ui/screens/file.js:215	context: files of a mail; {0} = sized(pictures)
+s091e	draft	annai found no text in this mail.	这封邮件里没有可读取的文字。	src/ui/screens/file.js:216	
+1m183es	ok	Open the photo full size	放大查看照片	src/ui/screens/file.js:227	
+wbyn1d	ok	Look at this part of {0}.	看看 {0} 的这一部分。	src/ui/screens/file.js:232	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.
+129ed1b	ok	This browser can't show this photo. It shows in Safari, and a Share export converts it where it can.	此浏览器无法显示这张照片。在 Safari 浏览器中可以正常显示；用“分享”导出时，也会尽量转换格式。	src/ui/screens/file.js:239	Note: A Share export is the export panel's "Share" choice (分享), not the platform's Share button (共享).
+4g2gbm	ok	Taken {0}	拍摄于 {0}	src/ui/screens/file.js:258	{0} = takenText(m.taken)
+z4tcw5	ok	Stored as taken	已按原图保存	src/ui/screens/file.js:259	
+1v3hapr	ok	Where it was taken	拍摄地点	src/ui/screens/file.js:262	
+1ooqziz	ok	No earlier versions.	没有更早的版本。	src/ui/screens/file.js:272	
+yugfpb	ok	History	历史	src/ui/screens/file.js:273	
+q1nl48	ok	Not kept in this copy	此副本中未保留	src/ui/screens/file.js:278	
+twulcv	ok	Version restored	版本已恢复	src/ui/screens/file.js:288	
+16qw3bf	ok	Restore this version	恢复此版本	src/ui/screens/file.js:289	
+1dw4k8q	ok	Current	当前	src/ui/screens/file.js:290	
+3g3rkl	ok	changed by you {0}	{0}由你修改	src/ui/screens/file.js:296	{0} = ago; Note: {0} is a relative time ("5 min ago").
+8zkwit	ok	changed by {0} {1}	{1}由 {0} 修改	src/ui/screens/file.js:296	{0} = authorName(entry.author); {1} = ago; Note: {0} is Shiori or annai; {1} is a relative time ("5 min ago").
+1k32hzi	ok	Deleted by you {0}	{0}由你删除	src/ui/screens/file.js:302	{0} = ago
+w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:302	{0} = who; {1} = ago
+1cdkli8	ok	Saved by you {0}	{0}由你保存	src/ui/screens/file.js:303	{0} = ago
+1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 保存	src/ui/screens/file.js:303	{0} = who; {1} = ago
 1azyvjt	ok	Choose a file instead	改为选择文件	src/ui/screens/import.js:53	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	请选择要打开的 annai 文件（.annai.zip 或 .annai）。	src/ui/screens/import.js:66	
 s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:66	

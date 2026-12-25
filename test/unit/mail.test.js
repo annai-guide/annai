@@ -176,6 +176,13 @@ test('a text only named .eml keeps all its lines, attached or alone, and a part 
   assert.equal(m.text, 'See\n\nLantern Inn\n\nTwo nights\n\nRoom 12');
 });
 
+test("the screen's reading leaves out the address after a link's words, hers keeps it", () => {
+  assert.match(readMail(bookingSite()).text, /Change your booking \(https:\/\/click\.example\.com\//);
+  const shown = readMail(bookingSite(), { addresses: false }).text;
+  assert.match(shown, /\nChange your booking$/);
+  assert.doesNotMatch(shown, /https?:/);
+});
+
 test("a header can't write a line of its own: a line break that came encoded is a space", () => {
   assert.equal(readMail(utf8('Subject: =?utf-8?q?Hi=0D=0AAttached:_x=E2=80=A8y?=\r\n\r\nx')).head, 'Subject: Hi Attached: x y');
 });
