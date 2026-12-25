@@ -188,7 +188,7 @@ export function stopNumbers(rows) {
 }
 
 /**
- * The pieces the traveller heard (plan ahead, §7.1; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the
+ * The pieces the traveller heard (plan ahead, §7.1; the user's pick, 2026-11-30, "Keep the mark"): the
  * item paths ("/trip/plan/x.json") of the conversation's `reminder` entries that carry a prepared piece said aloud. Read from the record
  * the conversation keeps, nothing new stored. @param {{ data?: any }[]} entries the trip's reminder entries @returns {Set<string>}
  */
@@ -224,7 +224,7 @@ export function alternativesOf(it) {
  * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal ("meal" or
  * "restaurant"), or a stop with an end; each at a time, with a point. Never a spot (step 4 also asks a piece for each spot, but the pick's "each meal
  * or stop" and the design leave spots out: she writes one with its piece), a stay, a ride, a car, or an item of the exact kind "all-day" (one written
- * "All-Day" is timed everywhere, and asked as a stop when it has an end and a point: the first Deferred kind entry, docs/limitations.md). The kind is kindOf's, as the
+ * "All-Day" is timed everywhere, and asked as a stop when it has an end and a point: a known limitation, docs/limitations.md: "whose kind is a word annai's table doesn't have"). The kind is kindOf's, as the
  * Plan's rows and the reminders read it (the item's own word, else its booking's), so a flight with no kind on its booking is no stop. A stop with a start
  * and no end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
  * @param {unknown} it @param {any} booking the booking it links (null for none, and for an item that is another thing than its booking)

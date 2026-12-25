@@ -2420,8 +2420,8 @@ export class Agent {
       if (!kept) continue;
       // annai's own line (a piece Shiori wrote ahead, plan ahead §5, or the line at an item's end, part 2 §3.4: asWritten) is said only when sound may play (a tap in
       // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`. For a piece that is the record of what was heard
-      // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (Q-BF 2 and 3: pending the user's or chief's
-      // answer; the recommended form is written here). Any other reminder is said with voice on.
+      // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (the user's picks,
+      // 2026-11-30: "Keep the mark", "Accept it"). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
       const sent = this.#sentLate(r.sent, scope); // Kokoro's answer, shown long after she wrote it, says when she did

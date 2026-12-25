@@ -459,7 +459,7 @@ test("a cut turn that did carry a hand-over still restarts with it: the user's h
 });
 
 // A log the version before this one wrote has no turn.end and no endLogged key: each of its replies is read as the end of its turn (the approved
-// known limitation "Turns the version before this update left unfinished are read as finished"). A user's line she never replied to is still owed.
+// known limitation "What an annai from before mid-November 2026 wrote is read as it stands"). A user's line she never replied to is still owed.
 /** A turn the older version logged: the user's line with a hand-over (h-1), then her replies without the key. @param {any} k @param {any[][]} replies tool calls or [] for words */
 const older = async (k, replies) => {
   await record(k.store, k.trip, { type: 'wake', actor: 'system', data: { id: 'w-0', reasons: [{ kind: 'user', text: 'typed', handover: 'h-1' }] } });
