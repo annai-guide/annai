@@ -1667,7 +1667,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A phone language annai doesn't list reads English Wikipedia only
 - **Kind:** known limitation.
-- **What the traveller sees:** with nothing chosen in Settings → Languages and a phone set to a language annai doesn't list (Estonian, say), the places tools and the offline pack read, of the traveller's own languages, English Wikipedia only, as before this change, and English Wikivoyage only, as for a listed language with no Wikivoyage edition (Korean, say). The languages official around a place are read beside it as for anyone, that one among them where it is official (Italian in Italy, Estonian in Estonia).
+- **What the traveller sees:** with nothing chosen in Settings → Languages and a phone set to a language annai doesn't list (Estonian, say), the places tools and the offline pack read, of the traveller's own languages, English Wikipedia only, as before this change, and English Wikivoyage only, as for a listed language with no Wikivoyage edition (Korean, say). The place's main languages, picked by hand, are read beside it as for anyone, that one among them in a place where it is one (Italian in Italy, Estonian in Estonia).
 - **Why:** nothing gets worse than before; asking an edition for any phone language would cost a failed request per call where no such edition exists (the answer is a 95 KB page). Choosing the language in Settings → Languages, where annai lists it, reads that edition.
 - **Revisit when:** annai's language list grows, or a traveller of such a language asks.
 - **Approved:** 2026-11-19, chief's decision C129 (not the user's words), "Accept (Recommended)".
