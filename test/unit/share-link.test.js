@@ -278,7 +278,7 @@ test('a trip removed while its gist is made leaves nothing behind, here or there
   const d = await device(ctx);
   const file = await d.share();
   await removeTrip(d.store, d.trip);
-  assert.equal((await failure(sendLink(d.store, d.trip, file, d.way))).words, 'This trip was removed.');
+  assert.equal((await failure(sendLink(d.store, d.trip, file, d.way))).words, 'That was already removed.');
   assert.deepEqual(await secretIds(d.store), [TOKEN]);
   assert.equal(d.gh.gists.size, 0);
 });

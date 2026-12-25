@@ -96,7 +96,6 @@ async function panel(ctx, { token = true } = {}) {
   const said = () => all().filter((x) => x.attrs.role === 'status').map((x) => x.textContent).join('');
   choose('Link: the same as Share, without photos');
   await until(() => button('Get a link'), 'the panel is drawn');
-  ctx.after(() => { if (!ctx.passed) console.log(/* what the panel says, to see why */ said()); });
   return { gh, store, trip, el, open, all, button, box, choose, said, toasts, form: () => all().find((x) => x.tag === 'form') };
 }
 
@@ -182,6 +181,7 @@ test('a refused token opens the form and goes on once there is a new one; a trip
   page.dispatchEvent(new Event('hashchange'));
   await until(() => p.button('Get a link')?.disabled === false, 'the button is back');
   assert.ok(!p.button('Copy link'));
+  assert.equal(p.said(), '');
   p.gh.drop('PATCH');
   p.button('Get a link')?.click();
   await until(() => /couldn't reach GitHub/.test(p.said()), 'the words');

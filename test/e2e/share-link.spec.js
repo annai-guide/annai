@@ -73,7 +73,7 @@ test('the signal goes half way, and the screen is left half way: the words say s
   try {
     await toStandIn(page, gh.origin);
     await openApp(page);
-    const id = await startTrip(page, 'Harbour weekend', { start: '2027-04-02' });
+    const id = await startTrip(page, 'Harbour weekend', { start: '2027-04-02', end: '2027-04-04' });
     let panel = await chooseLink(page);
     await panel.getByRole('button', { name: 'Get a link' }).click();
     await panel.getByRole('textbox', { name: 'GitHub token' }).fill(TOKEN);

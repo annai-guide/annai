@@ -64,7 +64,7 @@ export async function saveToken(store, text) {
 
 /** Notes a trip's link, unless the trip was removed meanwhile. @param {Store} store @param {string} scope @param {Link} link */
 const keep = (store, scope, link) => store.tx(['scopes', 'secrets'], 'readwrite', async (tx) => {
-  if (!(await tx.getScope(scope))) throw refuse(/* en */ 'the trip is gone', t`This trip was removed.`);
+  if (!(await tx.getScope(scope))) throw refuse(/* en */ 'the trip is gone', t`That was already removed.`);
   await tx.putSecret(linkSecret(scope), link);
 });
 /** @param {Store} store @param {string} scope */

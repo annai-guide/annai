@@ -89,7 +89,7 @@ export function linkPart(ctx, { scope, title, make, hold }) {
   const draw = async () => {
     const has = Boolean(link?.at);
     about.textContent = has ? t`It has a link, updated ${relTime(Number(link?.at))}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.`
-      : t`annai encrypts it and keeps it as a secret gist on your GitHub account. Anyone who has the link can open it, bookings and their codes included.`;
+      : t`What you send is encrypted and kept as a secret gist on your GitHub account. Anyone who has the link can open it, bookings and their codes included.`;
     get.textContent = has ? t`Update the link` : t`Get a link`;
     get.classList.toggle('pri', !has);
     share.hidden = !has || !('share' in navigator);
@@ -110,9 +110,9 @@ export function linkPart(ctx, { scope, title, make, hold }) {
       await work({ net: tracedFetch(ctx.store, SYS, { tool: /* en */ 'trip link' }), signal: leaving.signal, onSend: (bytes) => { status.textContent = t`Sending ${size(bytes)} to GitHub… Stay on this screen until it's done.`; } });
       return true;
     } catch (e) {
+      status.textContent = leaving.signal.aborted ? '' : messageOf(e);
       if (leaving.signal.aborted) return false;
       explainStorageFull(ctx, e);
-      status.textContent = messageOf(e);
       if (/** @type {any} */ (e)?.token) await askToken(again ?? then);
       link = await linkOf(ctx.store, scope).catch(() => link); // a gist that was gone took its link with it
       return false;

@@ -593,27 +593,27 @@ n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:491
 1bw0b6k	ok	This file is not encrypted.	这个文件没有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	这个文件已损坏。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	密码短语错误，或文件已损坏。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:67	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:68	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:69	
-13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:70	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:70	
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:90	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:477	
-q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:481	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:484	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:507	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:509	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:516	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:522	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:538	
-1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:550	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:555	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:581	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:585	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:681	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:783	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:784	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	无法生成可以重新打开的文件：{0}	src/core/archive.js:68	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	存储空间中找不到 {0} 的内容，因此无法导出。	src/core/archive.js:69	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	导出期间，本设备上的内容发生了变化，因此没有导出任何内容。请重试。	src/core/archive.js:70	
+13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:71	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:71	
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:91	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:478	
+q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:482	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:485	{0} = path
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:508	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:510	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:517	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:523	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:539	
+1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:551	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:556	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:582	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:586	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:682	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:784	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:785	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:46	{0} = name
@@ -926,11 +926,19 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目录中。	src/core/requires.js:224	
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:227	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:229	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:120	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系统日志	src/core/scopes.js:121	
-ktdb8o	ok	Settings	设置	src/core/scopes.js:122	
-13w3r95	ok	This device	这台设备	src/core/scopes.js:124	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:125	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+stkvyf	ok	Me	我	src/core/scopes.js:122	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系统日志	src/core/scopes.js:123	
+ktdb8o	ok	Settings	设置	src/core/scopes.js:124	
+13w3r95	ok	This device	这台设备	src/core/scopes.js:126	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:127	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	这不是 GitHub 令牌。请重新完整复制。	src/core/share-link.js:61	
+436oi1	ok	That was already removed.	已经移除过了。	src/core/share-link.js:67	
+1t1175d	draft	This needs a GitHub token first.	需要先设置 GitHub 令牌。	src/core/share-link.js:80	
+1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHub 没有接受这个令牌，它可能已过期。请新建一个令牌，粘贴到这里。	src/core/share-link.js:97	
+83yqx2#other	draft	GitHub asked annai to slow down. Try again in # minutes.	GitHub 暂时限制了访问。请在 # 分钟后重试。	src/core/share-link.js:103	plural; # = Math.max(1, Math.ceil((wait || 60) / 60)); English: "GitHub asked annai to slow down. Try again in # minute." (one), "GitHub asked annai to slow down. Try again in # minutes." (other)
+ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	这个令牌没有保存 Gist 的权限。请新建一个令牌，粘贴到这里。	src/core/share-link.js:107	
+x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	链接属于另一个 GitHub 账户，或者这个令牌没有更改它的权限。请粘贴创建该链接的账户的令牌。	src/core/share-link.js:119	
+ytoefy	draft	This is {0}, and a link holds up to {1}.	大小为 {0}，链接最多只能发送 {1}。	src/core/share-link.js:158	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
 ulzb3n	ok	Midnight sun	极昼	src/core/sun.js:78	
 1fjho8h	ok	Polar night	极夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1105,34 +1113,38 @@ snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:356	{0} = scopeTitle(typeo
 1a791in	ok	{0} has to be an object: { … }.	“{0}”必须是对象：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在保存…	src/ui/dom.js:268	
 12ek4is	ok	Saved	已保存	src/ui/dom.js:316	
-fj0t7x	ok	History (every version and the log)	历史（所有版本和日志）	src/ui/export-panel.js:21	
-oopaku	ok	Memory	记忆	src/ui/export-panel.js:22	Note: What Shiori remembers about you (her memory), not the device's.
-1l4mw9c	ok	Photos	照片	src/ui/export-panel.js:23	
-fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码短语）	src/ui/export-panel.js:24	
-lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:25	
-1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
-18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:31	
-1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:42	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
-40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:42	
-e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:42	
-1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:63	
-li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:63	
-1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:72	
-e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:83	
-10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:84	
-1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:88	
-ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:88	
-9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:100	{0} = list(result.skipped, 'plain')
-1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:102	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
-fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:102	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
-mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:103	{0} = result.filename; {1} = size(result.blob.size)
-vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:112	
-1sh99lf	ok	Export	导出	src/ui/export-panel.js:113	
-laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:114	{0} = what.title
-xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:114	
-sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:117	
-xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:117	
-kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:118	
+fj0t7x	ok	History (every version and the log)	历史（所有版本和日志）	src/ui/export-panel.js:26	
+oopaku	ok	Memory	记忆	src/ui/export-panel.js:27	Note: What Shiori remembers about you (her memory), not the device's.
+1l4mw9c	ok	Photos	照片	src/ui/export-panel.js:28	
+fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码短语）	src/ui/export-panel.js:29	
+lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:30	
+1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:32	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
+18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:44	
+1kg5on8	draft	Photos don't go with a link: choose Share, then Save file, to send them.	链接不能附带照片。要发送照片，请选择“分享”，然后轻点“保存文件”。	src/ui/export-panel.js:46	
+1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:49	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
+1univj2	draft	Link: the same as Share, without photos	链接：内容与“分享”相同，不含照片	src/ui/export-panel.js:49	
+40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:49	
+e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:49	
+1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:74	
+li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:74	
+1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:83	
+9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:98	{0} = list(result.skipped, 'plain')
+1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:100	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
+fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:100	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
+e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:106	
+10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:107	
+1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:111	
+ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:111	
+mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:116	{0} = result.filename; {1} = size(result.blob.size)
+vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:125	
+sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:129	
+xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:129	
+kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:130	
+1iuksn7	draft	Choose Share, then Save file, to send it.	要发送，请选择“分享”，然后轻点“保存文件”。	src/ui/export-panel.js:138	
+ac72qs	draft	Untick History, or choose Share, then Save file.	请取消勾选“历史”，或选择“分享”后轻点“保存文件”。	src/ui/export-panel.js:138	
+1sh99lf	ok	Export	导出	src/ui/export-panel.js:144	
+laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:145	{0} = what.title
+xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:145	
 141racs#other	ok	# bookings	# 笔预订	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	# 个行程项目	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	同时删除 Shiori 从中读取的 {0}。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"
@@ -2701,36 +2713,36 @@ scekw#other	ok	# settings	# 项设置	src/ui/screens/trace.js:344	plural; # = (d
 mp7j1w#other	ok	({0}, # bytes)	（{0}，# 字节）	src/ui/screens/trace.js:367	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
 tqj8t3	ok	(no longer stored)	（已不再保存）	src/ui/screens/trace.js:367	
 1kfziuy	ok	Show what was stored	显示保存的内容	src/ui/screens/trace.js:384	
-1cnmmj7	ok	Archived	已归档	src/ui/screens/trip.js:45	
-jz8mjk	ok	Unarchive	取消归档	src/ui/screens/trip.js:57	
-qeuftp	ok	Tap again to archive	再点一次以归档	src/ui/screens/trip.js:59	
-w0suw5	ok	Archive	归档	src/ui/screens/trip.js:59	Note: 归档 as Archive trip (归档旅行) and Unarchive (取消归档).
-1orcmjh	ok	Give it a name.	请输入名称。	src/ui/screens/trip.js:98	
-1cageta	ok	Saved.	已保存。	src/ui/screens/trip.js:114	
-cymegm	ok	The trip can't end before it starts.	结束日期不能早于开始日期。	src/ui/screens/trip.js:118	
-1yii6kb	ok	Ends	结束日期	src/ui/screens/trip.js:125	
-fc4c10	ok	Starts	开始日期	src/ui/screens/trip.js:125	
-8jz3l7	ok	All files	所有文件	src/ui/screens/trip.js:134	Note: a fold below Files on the trip screen: every file by folder.
-1s4j38w	ok	Files	文件	src/ui/screens/trip.js:160	
-deqm9f	ok	No files yet.	还没有文件。	src/ui/screens/trip.js:166	
-oib8wn	ok	Deleted ({0})	已删除（{0}）	src/ui/screens/trip.js:168	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
-se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了这段对话的 # 轮内容。恢复联网后，annai 会请求删除这些内容。	src/ui/screens/trip.js:233	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
-1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了这段对话的 # 轮内容。annai 会请求删除这些内容。	src/ui/screens/trip.js:234	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
-1af3bj3	ok	Remove it?	要移除吗？	src/ui/screens/trip.js:239	
-nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	这会从此设备上移除其中的所有内容，包括文件、照片、笔记和历史。	src/ui/screens/trip.js:239	
-ty94lb	ok	It hasn't been backed up since it last changed.	最近的更改还没有备份。	src/ui/screens/trip.js:239	
-1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，释放了 {1}。	src/ui/screens/trip.js:245	{0} = scopeTitle(scope); {1} = size(freed)
-436oi1	ok	That was already removed.	已经移除过了。	src/ui/screens/trip.js:249	
-35850f	draft	Nothing was removed.	没有移除任何内容。	src/ui/screens/trip.js:251	Note: the first words of the storage card when a removal was refused (the full Remove card says 没有移除任何内容。请重试。).
-1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:252	
-1pzhsw4	ok	Nothing was removed. Try again.	没有移除任何内容。请重试。	src/ui/screens/trip.js:252	
-knyqwh	ok	Add photos or files	添加照片或文件	src/ui/screens/trip.js:326	
-12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:327	
-1kuasfa	ok	That file doesn't match its format: {0}	文件格式不符：{0}	src/ui/screens/trip.js:339	{0} = why; Note: {0} is the format check's own words, in English.
-1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需编辑，请从列表中打开。	src/ui/screens/trip.js:349	{0} = p
-ecy82r	ok	Add a file	添加文件	src/ui/screens/trip.js:357	
-1bmm5eq	ok	File path	文件路径	src/ui/screens/trip.js:358	
-16gte2l	ok	Create	创建	src/ui/screens/trip.js:360	
+1cnmmj7	ok	Archived	已归档	src/ui/screens/trip.js:46	
+jz8mjk	ok	Unarchive	取消归档	src/ui/screens/trip.js:58	
+qeuftp	ok	Tap again to archive	再点一次以归档	src/ui/screens/trip.js:60	
+w0suw5	ok	Archive	归档	src/ui/screens/trip.js:60	Note: 归档 as Archive trip (归档旅行) and Unarchive (取消归档).
+1orcmjh	ok	Give it a name.	请输入名称。	src/ui/screens/trip.js:99	
+1cageta	ok	Saved.	已保存。	src/ui/screens/trip.js:115	
+cymegm	ok	The trip can't end before it starts.	结束日期不能早于开始日期。	src/ui/screens/trip.js:119	
+1yii6kb	ok	Ends	结束日期	src/ui/screens/trip.js:126	
+fc4c10	ok	Starts	开始日期	src/ui/screens/trip.js:126	
+8jz3l7	ok	All files	所有文件	src/ui/screens/trip.js:135	Note: a fold below Files on the trip screen: every file by folder.
+1s4j38w	ok	Files	文件	src/ui/screens/trip.js:161	
+deqm9f	ok	No files yet.	还没有文件。	src/ui/screens/trip.js:167	
+oib8wn	ok	Deleted ({0})	已删除（{0}）	src/ui/screens/trip.js:169	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
+se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了这段对话的 # 轮内容。恢复联网后，annai 会请求删除这些内容。	src/ui/screens/trip.js:234	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
+1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了这段对话的 # 轮内容。annai 会请求删除这些内容。	src/ui/screens/trip.js:235	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
+nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	这会从此设备上移除其中的所有内容，包括文件、照片、笔记和历史。	src/ui/screens/trip.js:241	
+ty94lb	ok	It hasn't been backed up since it last changed.	最近的更改还没有备份。	src/ui/screens/trip.js:241	
+1af3bj3	ok	Remove it?	要移除吗？	src/ui/screens/trip.js:242	
+nn8t93	draft	Its link goes on working: to end it, take it back first, under Export.	已分享的链接仍然有效。要让它失效，请先在“导出”中收回链接。	src/ui/screens/trip.js:242	
+1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，释放了 {1}。	src/ui/screens/trip.js:248	{0} = scopeTitle(scope); {1} = size(freed)
+35850f	draft	Nothing was removed.	没有移除任何内容。	src/ui/screens/trip.js:254	Note: the first words of the storage card when a removal was refused (the full Remove card says 没有移除任何内容。请重试。).
+1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:255	
+1pzhsw4	ok	Nothing was removed. Try again.	没有移除任何内容。请重试。	src/ui/screens/trip.js:255	
+knyqwh	ok	Add photos or files	添加照片或文件	src/ui/screens/trip.js:329	
+12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:330	
+1kuasfa	ok	That file doesn't match its format: {0}	文件格式不符：{0}	src/ui/screens/trip.js:342	{0} = why; Note: {0} is the format check's own words, in English.
+1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需编辑，请从列表中打开。	src/ui/screens/trip.js:352	{0} = p
+ecy82r	ok	Add a file	添加文件	src/ui/screens/trip.js:360	
+1bmm5eq	ok	File path	文件路径	src/ui/screens/trip.js:361	
+16gte2l	ok	Create	创建	src/ui/screens/trip.js:363	
 aoc0k0#other	ok	{0}: # chats	{0}：# 个对话	src/ui/screens/trips.js:70	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
 33pqd9	ok	Last backup {0}, to {1}.	上次备份：{0}，备份到 {1}。	src/ui/screens/trips.js:77	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
 12mubvb	ok	Now	现在	src/ui/screens/trips.js:83	
@@ -2884,6 +2896,28 @@ f2eaqi	ok	Find a search plugin	查找搜索插件	src/ui/search-panel.js:95
 do1m5o	ok	{0}: annai can't show this setting.	{0}：annai 无法显示此设置。	src/ui/settings-form.js:116	{0} = f.label
 1qrgqx0	ok	saved	已保存	src/ui/settings-form.js:121	
 phutrz	ok	{0} wasn't saved: {1}	“{0}”未能保存：{1}	src/ui/settings-form.js:130	{0} = f.label; {1} = messageOf(e)
+mxass8	draft	The token is forgotten. Delete it on GitHub too, so nobody can use it.	已从这台设备移除令牌。请在 GitHub 上也删除它，以免被他人使用。	src/ui/share-link.js:34	
+bn2e3m	draft	Forget the token	移除令牌	src/ui/share-link.js:36	
+1nfsfvn	draft	GitHub token	GitHub 令牌	src/ui/share-link.js:38	
+m3g3k7	draft	annai needs a token to keep files on your GitHub account. GitHub's page comes filled in: sign in, tap Generate token, copy the token and paste it here.	要在 GitHub 账户中保存文件，annai 需要一个令牌。GitHub 的页面打开时已填好：登录后轻点“Generate token”，复制令牌，粘贴到这里。	src/ui/share-link.js:49	
+1jsrg21	draft	Make a token on GitHub	在 GitHub 上创建令牌	src/ui/share-link.js:50	
+162mfq2	draft	The token stays on this device; it is never in a backup. It can make, change and delete gists on your account.	令牌只保存在这台设备上，绝不会包含在备份中。它可以在你的账户中创建、更改和删除 Gist。	src/ui/share-link.js:52	
+nitd0h	draft	Send link	发送链接	src/ui/share-link.js:65	
+13equ89	draft	Link	链接	src/ui/share-link.js:66	
+9zccf0	draft	Copy link	复制链接	src/ui/share-link.js:78	
+1hjq282	draft	annai deletes its file on GitHub, and the link stops working within about 5 minutes. Whoever opened it before keeps their copy.	annai 会删除 GitHub 上的文件，链接会在大约 5 分钟内失效。之前打开过链接的人仍会保留自己的副本。	src/ui/share-link.js:82	
+1v1qg5z	draft	Take the link back?	要收回链接吗？	src/ui/share-link.js:83	
+onos62	draft	Take it back	收回链接	src/ui/share-link.js:83	
+1s9b0d2	draft	It has a link, updated {0}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.	已有链接，{0}更新。更新后链接不变；拿到链接的人仍能在 GitHub 上找到之前的版本。	src/ui/share-link.js:91	{0} = relTime(Number(link?.at))
+1kjdvuw	draft	What you send is encrypted and kept as a secret gist on your GitHub account. Anyone who has the link can open it, bookings and their codes included.	发送的内容会加密，并以机密 Gist 的形式保存在你的 GitHub 账户中。任何拿到链接的人都能打开，并看到预订及其确认号。	src/ui/share-link.js:92	
+1x5r4p0	draft	Get a link	获取链接	src/ui/share-link.js:93	
+t18p0h	draft	Update the link	更新链接	src/ui/share-link.js:93	
+1q2vnhw	draft	Sending {0} to GitHub… Stay on this screen until it's done.	正在向 GitHub 发送 {0}… 完成前请停留在这个屏幕。	src/ui/share-link.js:110	{0} = size(bytes)
+5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	已更新。大约 5 分钟内，链接就会打开这个版本。	src/ui/share-link.js:136	
+1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	旧链接的文件已不在 GitHub 上，所以这是一个新链接，请重新发送。	src/ui/share-link.js:137	
+1oyxjlb	draft	The link is ready.	链接已准备好。	src/ui/share-link.js:137	
+1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	无法在这台设备上保存这个链接，请现在就发送或复制。	src/ui/share-link.js:139	
+le7jzc	draft	The link is taken back.	已收回链接。	src/ui/share-link.js:149	
 1skw031	ok	This screen couldn't open	无法打开此页面	src/ui/shell.js:441	
 1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:528	
 gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:528	

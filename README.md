@@ -115,6 +115,11 @@ memories afterwards.
 - Replay: the trip's timeline, the route drawn on a flat map with no map tiles, playback at a minute, ten minutes or an hour a second, a scrubber, and a day at a time.
 - Settings → Developer → Simulate a trip: the Big Sur sample, an itinerary file, or a trip's recorded track, played through live mode and Shiori in a new trip of its own, so the replay and the recap can be tried before a real trip.
 
+## Sharing a trip
+
+- As a file: a trip's Details → Export → Share: its itinerary, bookings, files, notes and photos, without your talks with Shiori, and without places if you like.
+- As a link: Details → Export → Link: the same without photos, up to about 7 MB, encrypted and kept as a secret gist on your own GitHub account. The key is only in the link, so GitHub can't read the trip; anyone who has the link can, bookings and their codes included. You need a GitHub account and, once, a token that may write gists and nothing else: annai opens GitHub's page for it filled in. Update the link sends a newer version to the same link; Take it back ends it.
+
 ## Backups
 
 - Back up everything automatically to a private GitHub repository, a private repository on a Forgejo or Gitea server (your own, or Codeberg), an S3-compatible bucket (AWS, Cloudflare R2, Backblaze B2 …) or a WebDAV folder: after changes or once a day, while annai is open (each place's page says which connections it uses and what waits for your OK). On GitHub, Forgejo and Gitea each backup is one commit of your files, and only what changed is uploaded; a bucket or a folder keeps each backup as one file, encrypted if you like.
