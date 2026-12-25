@@ -134,6 +134,8 @@ test('an older backup, then the newest again: no key whose address never changed
   const newest = await p.backup();
   const had = await p.secrets();
   assert.deepEqual(await restore(p, await before(newest)), NONE);
+  // annai starts again between the two, as the screen asks: a key whose server the older backup lacks waits for it.
+  await p.relaunch().addBuiltin(MCP);
   assert.deepEqual(await restore(p, newest), NONE);
   assert.deepEqual(await p.secrets(), had);
   assert.deepEqual(await p.ask(), [{ to: 'api.deepseek.com', key: true }]);
@@ -144,6 +146,7 @@ test('an older backup, then the newest again: no key whose address never changed
     'system/settings/plugin-settings/remote-trace.json': (v) => ({ ...v, server: 'https://other.example/in' }),
   });
   assert.deepEqual(await restore(q, await before(await q.backup())), NONE);
+  await q.relaunch().addBuiltin(MCP);
   assert.deepEqual((await restore(q, moved)).droppedSecrets, [q.key, 'plugin:mcp:trail', 'plugin:remote-trace:token'].sort());
   // What is noted stays on the device.
   assert.equal((await peekArchive(await q.backup())).manifest.files.some((/** @type {any} */ f) => f.path === '/key-addresses.json'), false);

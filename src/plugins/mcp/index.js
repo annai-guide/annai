@@ -155,6 +155,8 @@ export async function activate(annai) {
   const servers = new Map();
   /** @type {Set<string>} names being added now: a second add of one waits for nothing and is refused */
   const adding = new Set();
+  /** @type {Set<string>} names being removed now: off the list at once, on it again if the removal is cut short */
+  const leaving = new Set();
   /** A failure's words, every secret blanked, the ones being added too: Shiori's, or the screen's (shown). @param {unknown} e @param {string[]} [own] @param {boolean} [shown] */
   const words = async (e, own = [], shown = false) => {
     let text = String((shown ? /** @type {any} */ (e)?.shown : undefined) ?? thrownWords(e));
@@ -317,7 +319,7 @@ export async function activate(annai) {
 
   const service = Object.freeze({
     /** The servers, as the screen shows them: the address as the trace keeps it, never a key. */
-    list: async () => Promise.all([...servers.values()].map(async ({ config, names }) => ({
+    list: async () => Promise.all([...servers.values()].filter(({ config }) => !leaving.has(config.name)).map(async ({ config, names }) => ({
       // 'gone': the key it was added with isn't on this device (a restore brought the server without it, or let it go), and there is no field to type it into.
       name: config.name, url: config.shown, auth: (config.auth !== 'none' || config.shown.includes(KEY_BLANK)) && !(await annai.secrets.get(config.name)) ? 'gone' : config.auth, refreshed: config.refreshed, more: config.more ?? 0,
       tools: config.tools.slice(0, MAX_TOOLS).map((t, i) => ({ name: names[i], mcp: String(t.name) })),
@@ -377,9 +379,9 @@ export async function activate(annai) {
     },
     refresh,
     /**
-     * Removes a server and everything it stored. Its secret goes last, after its session is ended on the server (best-effort,
-     * 5 seconds at most), so the trace still blanks the address's keys in that request. A remove that failed partway can be
-     * done again, and a secret left by one is forgotten at the next start.
+     * Removes a server and everything it stored: its session ended on the server first (best-effort, 5 seconds at most), while
+     * its secret is still here for the trace to blank the address's keys in that request; then the secret; then its file. Its
+     * tools and its card go at once. A removal cut short leaves the server, which can be removed again.
      * @param {string} name
      */
     remove: async (name) => {
@@ -392,17 +394,22 @@ export async function activate(annai) {
         }
         return;
       }
-      s.life.removed = true; // first: a refresh waiting on the server now stops
-      s.offs.forEach((off) => off());
-      const end = await s.client.ending().catch(() => null);
-      await forgetFile(name);
-      const switches = (await readAppSettings(ws)).tools ?? {};
-      const off = s.names.filter((t) => Object.hasOwn(switches, t));
-      if (off.length) await updateAppSettings(ws, { tools: Object.fromEntries(off.map((t) => [t, null])) });
-      servers.delete(name);
-      await annai.events.append('sys', 'mcp.remove', { server: name });
-      await end?.({ fetch: annai.net.fetch, signal: AbortSignal.timeout(END_MS) });
-      await annai.secrets.set(name, null);
+      leaving.add(name);
+      try {
+        s.life.removed = true; // first: a refresh waiting on the server now stops
+        s.offs.forEach((off) => off());
+        const end = await s.client.ending().catch(() => null);
+        await end?.({ fetch: annai.net.fetch, signal: AbortSignal.timeout(END_MS) });
+        await annai.secrets.set(name, null);
+        await forgetFile(name);
+        const switches = (await readAppSettings(ws)).tools ?? {};
+        const off = s.names.filter((t) => Object.hasOwn(switches, t));
+        if (off.length) await updateAppSettings(ws, { tools: Object.fromEntries(off.map((t) => [t, null])) });
+        servers.delete(name);
+        await annai.events.append('sys', 'mcp.remove', { server: name });
+      } finally {
+        leaving.delete(name);
+      }
     },
   });
 
@@ -411,13 +418,6 @@ export async function activate(annai) {
     if (!f.path.endsWith('.json')) continue;
     const config = await ws.readJSON(SYS_SETTINGS, f.path).catch(() => null);
     if (config && typeof config.name === 'string' && NAME.test(config.name) && typeof config.shown === 'string' && Array.isArray(config.tools)) register(config);
-  }
-  // A secret whose server has no file: what a remove that failed at its end left.
-  const files = new Set(stored.map((f) => f.path));
-  const ids = await store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.listSecretIds()).catch(() => []);
-  for (const id of ids) {
-    const name = String(id).startsWith('plugin:mcp:') ? String(id).slice('plugin:mcp:'.length) : null;
-    if (name && !files.has(fileOf(name))) await annai.secrets.set(name, null).catch(() => {});
   }
   const offService = annai.register('mcp-servers', service);
   return () => {
