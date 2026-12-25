@@ -567,8 +567,8 @@ vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Che
 1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5002	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
 1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5003	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
 pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5004	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
-1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:161	
-1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:162	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
+1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:175	
+1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:131	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:132	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:132	
@@ -1665,7 +1665,7 @@ lqkwe8	ok	How to set it up	如何設定	src/ui/screens/backups.js:228
 15pm71a	ok	More	進階設定	src/ui/screens/backups.js:235	context: advanced fields; Note: A backup place's advanced fields, folded under this summary; not the long card's 展開.
 6yqmdh	ok	Passphrase	密碼片語	src/ui/screens/backups.js:239	
 bdzmld	ok	Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.	請妥善保管密碼片語，沒有它就無法開啟這些備份。annai 會把它儲存在此裝置上，以便自動備份。	src/ui/screens/backups.js:240	
-cc72ga	draft	Unencrypted backups already here stay until newer ones take their place.	這裡已有的未加密備份會一直保留，直到被較新的備份取代。	src/ui/screens/backups.js:241	
+b3bgi9	draft	This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.	此裝置在這裡已有的未加密備份會一直保留，直到被較新的備份取代；其他備份會一直保留，直到你刪除。	src/ui/screens/backups.js:241	
 1l5dtm7	ok	Keep this many of this device's backups here	此裝置在這裡保留的備份數	src/ui/screens/backups.js:243	
 552cet	ok	After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.	每次備份後，會刪除此裝置在這裡的較舊備份。其他裝置的備份絕不會被刪除。	src/ui/screens/backups.js:244	
 1s1rj6y	draft	Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.	這裡的備份沒有加密，能開啟此儲存庫的人都可以讀取。API 金鑰不會包含在內。	src/ui/screens/backups.js:245	

@@ -1179,7 +1179,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
   - **Cancel, and leaving the import screen any way** (the crumb, Back, the dock, a swipe), stop the download, wherever it is: under way, or still waiting for a backup in flight. Nothing is imported after that, what the import had stored goes again (§4.9), and the place's next backup does not build on a backup that was not taken in.
 - **Automatic backup:** daily or after changes, while on Wi-Fi with the app open. It runs alongside the install nudge, not instead of it.
   - **The pace after changes:** git targets (GitHub, Forgejo / Gitea) back up within the hour, since each backup sends only what changed. Targets that keep the whole archive file (S3, WebDAV) back up at most every 6 hours.
-- **Git targets store the unpacked tree, not a zip.** One backup is one commit, and only changed files are uploaded. They are unencrypted, which each such place's page says, so public repositories are refused. A place that keeps whole files says, where encryption is switched on, that unencrypted backups already there stay until newer ones take their place.
+- **Git targets store the unpacked tree, not a zip.** One backup is one commit, and only changed files are uploaded. They are unencrypted, which each such place's page says, so public repositories are refused. A place that keeps whole files says, where encryption is switched on: "This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them."
 - **Single writer.** A newer remote backup from another device triggers a warning and an offer to import it as a copy.
 - **First targets:**
   - **GitHub:** through its web API (the Git Data API), which accepts browser calls.
