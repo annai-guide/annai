@@ -22,6 +22,7 @@ const NOT_SOURCES = {
   'codeberg.org': 'a Forgejo server the user may back up to',
   'gitlab.com': 'a GitLab project the user backs up to, and the page where its token is made',
   'git-lfs.github.com': "the Git LFS pointer format's name, which a Forgejo place compares files by; nothing is fetched from it",
+  'base.invalid': "a stand-in base for reading a relative address; no request goes to it",
   'maps.apple.com': 'a link the user opens in their maps app',
   'www.google.com': 'a link the user opens in their maps app',
   'www.openstreetmap.org': 'links to OpenStreetMap: its copyright page, and where a photo was taken',
