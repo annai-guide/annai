@@ -1,5 +1,5 @@
 {
-  "build": "21a7d22901c7",
+  "build": "ab1783b9b165",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -124,7 +124,7 @@
     "/src/core/markdown.js": "f38ec8fa407a",
     "/src/core/now.js": "f6e964e8b49b",
     "/src/core/names.js": "0d8fc0903f5c",
-    "/src/core/official-names.js": "13fd35baa42b",
+    "/src/core/official-names.js": "0a3a80676dae",
     "/src/core/package-updates.js": "8f89ad67d762",
     "/src/core/packages.js": "08f2978c336f",
     "/src/core/requires.js": "c12b79d45657",
@@ -286,7 +286,7 @@
     "/src/ui/screens/trips.js": "b0f669913425",
     "/src/ui/screens/updates.js": "663857e51861",
     "/src/ui/screens/voice.js": "c4ce8ca7e771",
-    "/src/ui/screens/welcome.js": "fc3765728c9a",
+    "/src/ui/screens/welcome.js": "00df6bb749f7",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/shell.js": "9301cc23a3b7",
     "/src/ui/slots.js": "e31a463cce4d",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "f37e283af197",
-    "/l10n/zh-Hans.json": "f1834e68bc2a",
-    "/l10n/zh-Hant.json": "f12c2cfbdb20"
+    "/l10n/ja.json": "7bc2f66f9671",
+    "/l10n/zh-Hans.json": "e007b05f8a91",
+    "/l10n/zh-Hant.json": "a9c88a9356af"
   }
 }
