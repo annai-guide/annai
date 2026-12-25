@@ -266,7 +266,7 @@ test('Erase everything starts annai again as on a new device, the welcome then a
   expect(await page.evaluate(() => sessionStorage.getItem('erase-error'))).toBeNull();
 });
 
-test("Erase with no connection says that annai's own files stay, and annai still opens; with one they go too, every cache with them", async ({ page, context, browserName }) => {
+test("Erase with no connection keeps annai's own files, so that annai still opens; with one they go too, every cache with them", async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', "Playwright's WebKit doesn't load a page through its worker offline");
   await openApp(page);
   await waitForServiceWorker(page);
@@ -278,20 +278,18 @@ test("Erase with no connection says that annai's own files stay, and annai still
     await page.getByRole('button', { name: 'Erase now' }).click();
   };
   const welcome = page.getByRole('heading', { level: 1, name: 'Welcome to annai' });
+  // Live mode's first catch-up opens the cache of what a push brought (push.js takeNews): it is the new annai's, not one that stayed.
+  const left = async () => (await names()).filter((n) => n !== 'annai-push');
   await context.setOffline(true);
   await erase();
-  await expect(page.getByRole('heading', { level: 1, name: 'Erased' })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("annai's own program files are still here")).toBeVisible();
-  expect(await names()).toEqual(['annai-shell']);
-  await page.getByRole('button', { name: 'Restart annai' }).click();
-  await expect(welcome).toBeVisible();
+  await expect(welcome).toBeVisible({ timeout: 15_000 }); // nothing of the traveller's stays, so nothing is said
+  expect(await left()).toEqual(['annai-shell']);
   await context.setOffline(false);
   await page.evaluate(async () => { await (await caches.open('annai-shell-older')).put('/x', new Response('x')); });
   await erase();
   await expect(welcome).toBeVisible();
   await waitForServiceWorker(page); // a new worker, with this version's files again
-  // Live mode's first catch-up opens the cache of what a push brought (push.js takeNews): it is this new annai's, not one that stayed.
-  expect((await names()).filter((n) => n !== 'annai-push')).toEqual(['annai-shell']);
+  expect(await left()).toEqual(['annai-shell']);
 });
 
 test("minors 26: a field in a column keeps its own height: no empty gap between a trip's name and its dates (in Details, since the Start a trip form went in timeline stage 8)", async ({ page }) => {

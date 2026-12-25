@@ -190,7 +190,7 @@ test("a worker the browser won't take away keeps none of the caches here", async
   const p = phone();
   try {
     /** @type {any} */ (navigator).serviceWorker.getRegistrations = async () => { throw new Error('not now'); };
-    assert.deepEqual(await eraseAll(p.ctx), { reminders: false, files: false });
+    assert.deepEqual(await eraseAll(p.ctx), { reminders: false });
     assert.deepEqual([...p.held], []);
   } finally {
     p.done();
@@ -201,14 +201,14 @@ for (const [what, site] of /** @type {[string, () => Promise<Response>][]} */ ([
   ['with no connection', async () => { throw new TypeError('Failed to fetch'); }],
   ["behind a Wi-Fi's sign-in page", async () => new Response('<!doctype html><title>Sign in</title>', { headers: { 'Content-Type': 'text/html' } })],
 ])) {
-  test(`Erase ${what} takes everything of the traveller's, keeps annai's own files so that it still opens, and says so`, async () => {
+  test(`Erase ${what} takes everything of the traveller's, keeps annai's own files so that it still opens, and has nothing to say`, async () => {
     const p = phone({ site });
     try {
       const left = await eraseAll(p.ctx);
       assert.deepEqual([...p.held], ['annai-shell-0.1.0-aaa', 'annai-shell-0.1.0-bbb']);
       assert.deepEqual([p.did.unregistered, p.did.closed, p.did.store, p.did.database], [0, 2, true, 'annai']);
-      assert.deepEqual(left, { reminders: false, files: true });
-      assert.equal(leftWords(left), "Your trips, files, settings and keys are gone from this device. annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.");
+      assert.deepEqual(left, { reminders: false });
+      assert.equal(leftWords(left), '');
     } finally {
       p.done();
     }
@@ -220,7 +220,7 @@ test("a push subscription that couldn't be ended is said, with how long reminder
     const p = phone({ on, erase: async () => { throw new Error('no push service'); } });
     try {
       const left = await eraseAll(p.ctx);
-      assert.deepEqual(left, { reminders: on, files: false });
+      assert.deepEqual(left, { reminders: on });
       assert.equal(p.did.closed, 2, 'what shows now is closed all the same');
       assert.equal(p.did.database, 'annai');
       assert.equal(leftWords(left), on ? "Your trips, files, settings and keys are gone from this device. Reminders set before may still show here for up to 29 days: to stop them, turn off annai's notifications in this device's settings." : '');
@@ -245,7 +245,7 @@ test('Erase waits 10 seconds at most for what never answers, all of it side by s
     assert.equal(p.did.store, false, 'still waiting');
     mock.timers.tick(1);
     for (let i = 0; i < 5; i++) await turn();
-    assert.deepEqual(left, { reminders: true, files: true });
+    assert.deepEqual(left, { reminders: true });
     assert.deepEqual([p.did.closed, p.did.database], [2, 'annai']);
   } finally {
     p.done();

@@ -190,9 +190,10 @@ async function inTime(p) {
 }
 
 /**
- * Erases what annai keeps on this device, and says what may be left. reminders: this phone's push subscription couldn't be ended, so those
- * waiting at the relay may still show; files: annai's own, with the worker that opens annai offline, as its site didn't answer to give them again.
- * @param {any} ctx @returns {Promise<{ reminders: boolean, files: boolean }>}
+ * Erases what annai keeps on this device, and says what of the traveller's may be left. reminders: this phone's push subscription couldn't be ended,
+ * so those waiting at the relay may still show. annai's own program files, with the worker that opens annai offline, stay where its site didn't
+ * answer to give them again: they hold nothing of the traveller's, so nothing is said of them.
+ * @param {any} ctx @returns {Promise<{ reminders: boolean }>}
  */
 export async function eraseAll(ctx) {
   // A live session closes and is forgotten first: its microphone with it.
@@ -213,29 +214,26 @@ export async function eraseAll(ctx) {
   await inTime(closeNotifications());
   ctx.store.close();
   await eraseDatabase();
-  let files = false;
   try {
     if (online) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
   } catch { /* no worker */ }
   try {
     for (const name of await caches.keys()) if (online || !name.startsWith('annai-shell-')) await caches.delete(name);
-    files = (await caches.keys()).length > 0;
   } catch { /* no caches */ }
   // What annai keeps in the browser goes too, a sign-in waiting among it (its verifier), as on a new device; this
   // tab's scroll positions as it goes, after the shell has kept them.
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith('annai.')) localStorage.removeItem(k);
   } catch { /* storage blocked */ }
-  return { reminders: Boolean(notified) && !silent, files };
+  return { reminders: Boolean(notified) && !silent };
 }
 
-/** What Erase couldn't end, in words; '' when nothing is left. @param {{ reminders: boolean, files: boolean }} left */
-export function leftWords({ reminders, files }) {
-  if (!reminders && !files) return '';
+/** What Erase couldn't end of the traveller's, in words; '' when nothing is left. @param {{ reminders: boolean }} left */
+export function leftWords({ reminders }) {
+  if (!reminders) return '';
   const days = num(AHEAD_MS / 86_400_000, { style: 'unit', unit: 'day', unitDisplay: 'long' });
   return sentences(t`Your trips, files, settings and keys are gone from this device.`,
-    reminders ? t`Reminders set before may still show here for up to ${days}: to stop them, turn off annai's notifications in this device's settings.` : '',
-    files ? t`annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.` : '');
+    t`Reminders set before may still show here for up to ${days}: to stop them, turn off annai's notifications in this device's settings.`);
 }
 
 /** @param {any} ctx */

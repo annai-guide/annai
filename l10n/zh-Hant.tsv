@@ -2366,15 +2366,14 @@ awxg9v	ok	The copies she is sent, made once and kept with the conversation. A cl
 1kotxez	ok	Quality sent ({0} to {1})	傳送品質（{0} 到 {1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
 8ruaox	ok	Diagnostics copied.	診斷資訊已複製。	src/ui/screens/settings.js:172	
 jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複製。請手動選取並複製以下報告：	src/ui/screens/settings.js:174	
-10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:241	
-pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前設定的提醒可能仍會出現在此裝置上，最長 {0}。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:242	{0} = days
-47u1bs	draft	annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.	annai 本身的程式檔案仍留在此裝置上，因為無法連線到它的網站重新下載。如要一併移除，請在連上網路後再清除一次。	src/ui/screens/settings.js:243	
-ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:255	
-xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:266	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:269	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:275	
-1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:277	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:287	
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:235	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前設定的提醒可能仍會出現在此裝置上，最長 {0}。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:236	{0} = days
+ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:248	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:259	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:262	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:268	
+1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:270	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:280	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在聽你說	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在準備聆聽	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆聽	src/ui/screens/shiori.js:19	
