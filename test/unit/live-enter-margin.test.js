@@ -87,6 +87,7 @@ test('an enter set before any fix, the page reloaded with no point kept, the fir
   await walk(k, at('10:00'), [225, 190]);
   const told = k.agent.wakes.filter((x) => x.text.includes(w.id)).map((x) => String(x.text).replace(/^.* fired: (.*?)\. Its reminder: .*$/s, '$1'));
   assert.deepEqual(told, ['you entered Cafe A'], 'on main: never told');
+  assert.deepEqual(await k.events(['error']), [], 'a page start with no point kept is no error in the watch');
 });
 
 test('a repeat enter set from 300 m out, then fixes jittering across the edge (190, 215 m): told once', async () => {
@@ -137,14 +138,27 @@ test('a repeat enter whose place was left before the reload is told on coming ba
   assert.deepEqual(told(), ['you entered Cafe A', 'you entered Cafe A']);
 });
 
-test('a repeat enter told at one place, moved to another, then the page reloaded: told at the other, their first fix already in it', async () => {
+// Due east keeps the latitude and due north the longitude: each pins one half of "told at this place".
+for (const [way, x, y] of [['east', 1, 0], ['north', 0, 1]]) {
+  test(`a repeat enter told at one place, moved due ${way} to another, then the page reloaded: told at the other, their first fix already in it`, async () => {
+    const { k, w, told } = await setFrom({ type: 'enter', ...circle }, 330, true);
+    await walk(k, at('10:00'), [215, 190]);
+    await k.ws.patch(k.trip, `/watches/${w.id}.json`, { when: { type: 'enter', ...off(A, 1000 * x, 1000 * y), name: 'Cafe B' } }, { author: 'shiori', append: true });
+    await k.settle();
+    await restarted(k);
+    await k.fix(at('10:20'), off(A, 1050 * x, 1050 * y));
+    assert.deepEqual(told(), ['you entered Cafe A', 'you entered Cafe B']);
+  });
+}
+
+// No page start here: a circle made smaller is seen anew from where they are, not from the telling before it (startTold's m.past).
+test('a repeat enter told, its circle then made smaller around the same place with the page open: told again on coming into the smaller one', async () => {
   const { k, w, told } = await setFrom({ type: 'enter', ...circle }, 330, true);
   await walk(k, at('10:00'), [215, 190]);
-  await k.ws.patch(k.trip, `/watches/${w.id}.json`, { when: { type: 'enter', ...off(A, 1000, 0), name: 'Cafe B' } }, { author: 'shiori', append: true });
+  await k.ws.patch(k.trip, `/watches/${w.id}.json`, { when: { radius: 160 } }, { author: 'shiori' });
   await k.settle();
-  await restarted(k);
-  await walk(k, at('10:20'), [1050]);
-  assert.deepEqual(told(), ['you entered Cafe A', 'you entered Cafe B']);
+  await walk(k, at('10:05'), [100]);
+  assert.deepEqual(told(), ['you entered Cafe A', 'you entered Cafe A']);
 });
 
 test('a repeat leave told as they went out, the page reloaded with its kept point from inside: not told again until they have been back', async () => {

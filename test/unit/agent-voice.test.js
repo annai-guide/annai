@@ -357,14 +357,15 @@ function offAsWritten(k, type, n) {
 
 test('voice goes off between a line\'s write and her voice: the second line of a reply is shown, not said, and no microphone opens (spec §10.5)', async (t) => {
   useClock(t);
-  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Line one.' } }, { name: 'speak', input: { text: 'There is a taco stand ahead.' } }, { name: 'sleep', input: {} }] }]], { voice: { mode: 'on' } });
+  // sleep is a reply of its own: she listens after the first line, and would after the second.
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Line one.' } }, { name: 'speak', input: { text: 'There is a taco stand ahead.' } }] }, sleep]], { voice: { mode: 'on' } });
   offAsWritten(k, 'out.speak', 2);
   k.agent.send('Hi');
   await idleAtOnce(k);
   assert.equal(k.voice.mode.on, false);
   assert.deepEqual(plays(k), ['Line one.'], 'before 2026-12-24 the second was said aloud with voice off');
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['Line one.', 'There is a taco stand ahead.']);
-  assert.deepEqual(mics(k), []);
+  assert.deepEqual(mics(k), ['mic open', 'mic close'], 'the first line\'s window only: none opens once voice is off');
 });
 
 test('voice goes off between a question\'s write and her voice: it isn\'t said, and its buttons wait and answer (spec §10.5)', async (t) => {

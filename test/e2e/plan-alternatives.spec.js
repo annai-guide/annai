@@ -135,6 +135,8 @@ test("a booked lunch switched to another place: its details' Booked line names t
     '/bookings/lunch.json': { id: 'lunch', kind: 'restaurant', status: 'unverified', title: 'Lunch for two', unsure: [], start: at('12:00'), place: { name: 'Cliffside Diner' } },
   });
   await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
+  // A booked item's row opens its booking: the item's details are one tap further, from "On the itinerary".
+  await page.getByRole('region', { name: 'On the itinerary' }).getByRole('link', { name: /^Lunch at Cliffside Diner/ }).click();
   const booked = page.getByRole('main').getByRole('link', { name: /^Booked: / });
   await expect(booked).toHaveText('Booked: Lunch for two');
   const instead = page.getByRole('region', { name: 'Other places' }).getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' });

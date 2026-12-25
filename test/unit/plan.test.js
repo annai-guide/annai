@@ -1605,6 +1605,7 @@ test("bookedAt: a booked meal switched to another place, or changed to one, name
   }
   // A ride or a car ends at another place than its booking's.
   for (const kind of ['flight', 'rail', 'ferry', 'car']) assert.equal(bookedAt({ kind, place: { name: 'Pier Hut' } }, { ...booking, kind }), '');
+  assert.equal(bookedAt({ place: { name: 'Pier Hut' } }, { ...booking, kind: 'ferry' }), '', 'an item with no kind of its own is its booking\'s');
 });
 
 test("the traveller's Change it of a plan item, in its text, through a workspace built as main.js builds it, is stored as typed, byte for byte: another name typed over its place's, with the old place's why, hours, piece, other places, address and point left beside it; its place taken out (place-change-next: a whole text can't say which values it means for the new place, so nothing is taken off it; docs/limitations.md)", async () => {
