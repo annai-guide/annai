@@ -209,7 +209,7 @@ test("the halves' notes are notes of their own, set apart from her reminders; an
     await expect(notes.locator('.by')).toHaveCount(1);
     expect(await notes.first().evaluate((el) => [el.classList.contains('system-line'), getComputedStyle(el).borderTopStyle])).toEqual([false, 'dashed']);
     await expect(page.locator('.convo li', { hasText: /^annai to / })).toHaveCount(0);
-    expect(await page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori: I'm checking.", 'Shiori: Nepenthe Open till 10 tonight. Its page', `Shiori: ${ANSWER}`]);
+    expect(await page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori: I'm checking.", 'Shiori: Nepenthe Open till 10 tonight. Its page (nepenthe.example.test)', `Shiori: ${ANSWER}`]);
   } finally {
     await llm.stop();
   }

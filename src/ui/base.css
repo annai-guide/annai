@@ -51,6 +51,9 @@ a { color: var(--ai); }
 .btn.two-step { display: inline-grid; place-items: center; }
 .two-step > span { grid-area: 1 / 1; }
 .two-step > .off { visibility: hidden; }
+/* Where a link leads, after its name (markdown.js webLink): small, and under the name in a button, so two still share a row at 360 px. */
+.leads { font-size: 12px; font-weight: 400; color: var(--ink-2); overflow-wrap: anywhere; }
+.btn:has(> .leads) { flex-direction: column; line-height: 1.3; text-align: center; }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--ai); }
 .btn.danger { color: var(--risk); border-color: var(--risk); }
 .btn:disabled { opacity: 0.55; cursor: default; }

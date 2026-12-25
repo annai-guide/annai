@@ -39,6 +39,7 @@ import { readFile, readerRoles } from './reading.js';
 import { runningPdfPages } from '../pdf-pages.js';
 import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
 import { thrownWords } from '../errors.js';
+import { safeHref } from '../markdown.js';
 
 /**
  * Shiori's loop (spec §6). Wakes go into one queue. A turn builds the context, calls the main
@@ -337,14 +338,8 @@ const NOTES = ['speak', 'ask', 'tell_koe'];
 
 /** The card types running plugins add (spec §16.4). @param {import('../registry.js').Registry} registry @returns {any[]} */
 const cardTypes = (registry) => registry.list('ui:card-type').filter((t) => typeof t?.type === 'string');
-/** A link the screen may open: http(s) only. @param {any} l */
-const webLink = (l) => {
-  try {
-    return typeof l?.url === 'string' && ['http:', 'https:'].includes(new URL(l.url).protocol);
-  } catch {
-    return false;
-  }
-};
+/** A link the screen draws (safeHref). @param {any} l */
+const webLink = (l) => typeof l?.url === 'string' && safeHref(l.url) !== null;
 /** A path under one of the roots, with no step out of it. @param {unknown} p @param {RegExp} root */
 const inside = (p, root) => typeof p === 'string' && root.test(p) && !p.split('/').some((x) => x === '..' || x === '.');
 /** Words: a string with something in it. @param {unknown} x @returns {x is string} */

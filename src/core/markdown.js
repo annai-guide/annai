@@ -37,14 +37,23 @@ const INLINE = new RegExp([
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');
 
-/** An http(s) address, or null. @param {string} href */
-function safeHref(href) {
+/** An http(s) address, or null: one with a name before its host (`https://inn.example@maps.example/`) is none, as the fetch tool has it. @param {string} href */
+export function safeHref(href) {
   try {
     const u = new URL(href);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+    return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password ? u.href : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Where a web link leads, to be shown beside its name: its host as the browser reads it (letters outside ASCII as `xn--…`), whole, `www.` too; '' only when
+ * the name is an address there itself (`inn.example/menu`, with its scheme or without). @param {string} name @param {string} href safeHref's
+ */
+export function leadsTo(name, href) {
+  const { host } = new URL(href);
+  return name.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase() === host ? '' : host;
 }
 
 /**
