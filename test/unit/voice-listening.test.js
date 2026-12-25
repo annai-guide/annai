@@ -126,21 +126,22 @@ async function failDictation(k, code) {
   s.stop();
 }
 
-test('dictation that failed rests 3 minutes where something else hears; a failure of the connection rests nothing (spec §10.3)', async (t) => {
+test('dictation that failed rests 3 minutes where something else hears, whatever the browser says went wrong (spec §10.3)', async (t) => {
   const k = await voiceKit({ speechIn: ['dictation', 't1'] }, { dictation: true });
   k.voice.where = 'android';
   let now = Date.now();
   k.voice.now = () => now;
-  await failDictation(k, 'network');
-  assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the connection: asked again at once');
-  const online = offline(t);
+  const next = async () => (await k.voice.howToListen()).kind;
+  for (const code of ['network', 'audio-capture']) {
+    await failDictation(k, code);
+    assert.equal(await next(), 'record', `${code}: the transcription model hears meanwhile`);
+    now += 3 * 60_000;
+  }
+  offline(t);
   await failDictation(k, 'service-not-allowed');
-  assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the phone says it is offline: whatever the code');
-  online();
-  await failDictation(k, 'audio-capture');
-  assert.equal((await k.voice.howToListen()).kind, 'record', 'the transcription model hears meanwhile');
+  assert.equal(await next(), 'record', 'the phone says it is offline: it rests all the same');
   now += 3 * 60_000;
-  assert.equal((await k.voice.howToListen()).kind, 'dictation');
+  assert.equal(await next(), 'dictation');
 });
 
 test('dictation that failed is asked again at once where nothing else hears (spec §10.3)', async () => {

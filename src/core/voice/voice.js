@@ -913,8 +913,8 @@ export class Voice {
         },
         onSwitch: (e) => {
           const code = String(/** @type {any} */ (e).code);
-          // The connection's failure rests nothing, as a model's with no link: the next listening asks dictation again.
-          if (code !== 'network' && deviceOnline()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now());
+          // Whatever the code: what is said before it fails is lost, so the next tap records where something else hears.
+          this.llm.bench.bench('dictation', COOLDOWN_MS, this.now());
           this.#trace(scope, { kind: 'dictation', failed: code, message: /* en */ `Phone dictation failed (${code}).` });
         },
       });
