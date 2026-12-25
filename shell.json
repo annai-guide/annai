@@ -1,5 +1,5 @@
 {
-  "build": "830fe6807ac7",
+  "build": "78d46455f603",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -78,7 +78,7 @@
     "/src/core/html-text.js": "ad9b5709befa",
     "/src/core/llm/call.js": "b54df49f2a82",
     "/src/core/llm/check.js": "5a581d686cbf",
-    "/src/core/llm/config.js": "172dee80506c",
+    "/src/core/llm/config.js": "3e41504dcfc0",
     "/src/core/llm/contract.js": "b3a51ecb0ad5",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "fdc8efd97d8f",
@@ -142,7 +142,7 @@
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/plan.js": "87a8167a0e01",
-    "/src/core/plugins.js": "b80687b97bd9",
+    "/src/core/plugins.js": "33449ab32879",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
     "/src/core/push/webpush.js": "7273918284c6",

@@ -235,9 +235,9 @@ function build(rec, tunablesFor, withUser) {
   const tpl = rec.template?.values ?? {};
   const usr = withUser ? rec.user ?? {} : {};
   // A description holds no credential (checkProviderDesc): a header of one kept from before that check is left out. The user's own stay.
-  const headersOf = Object.fromEntries(Object.entries(tpl.headers ?? {}).filter(([name]) => !CREDENTIAL_HEADER.test(name)));
+  const given = Object.fromEntries(Object.entries(tpl.headers ?? {}).filter(([name]) => !CREDENTIAL_HEADER.test(name)));
   /** @type {ProviderValues} */
-  const v = mergePatch({ ...tpl, headers: headersOf }, usr);
+  const v = mergePatch({ ...tpl, headers: given }, usr);
   /** @type {Record<string, Ability>} */
   const abilities = {};
   for (const [id, a] of Object.entries(v.abilities ?? {})) {

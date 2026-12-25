@@ -355,8 +355,8 @@ export class PluginHost {
   }
 
   /**
-   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost): the one kept in its secret only where
-   * it is the one the screens show, its keys aside, as a restored file's secrets can hold another. One an older annai kept raw in
+   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost): the one kept in its secret where
+   * it is the one the screens show, its keys aside. One an older annai kept raw in
    * installed.json moves into its secret now, and the old versions of installed.json, which held it, are forgotten.
    * @param {string} id @returns {Promise<string | null>}
    */
