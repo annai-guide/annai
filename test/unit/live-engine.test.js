@@ -312,7 +312,7 @@ test("watch_set's checks, in plain words; the list shows hers and the plan's; th
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches, []);
   assert.equal(await k.live.listWatches(ME), 'No watches.');
   // A model may write a boolean as a string: only true asks to repeat.
-  await watchTools(k.live)[0].run({ when: { type: 'leave', lat: 36.3, lng: -121.8 }, fallback: 'Left.', repeat: 'false' }, { scope: k.trip });
+  await watchTools(k.live)[0].run({ when: { type: 'leave', lat: 36.3, lng: -121.8 }, fallback: 'Left.', repeat: 'false' }, /** @type {any} */ ({ scope: k.trip }));
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((w) => w.repeat), [false]);
 });
 
