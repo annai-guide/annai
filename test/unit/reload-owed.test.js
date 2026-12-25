@@ -674,7 +674,7 @@ test("Koe · Chat, voice off: her model refuses as a watch fires, and answers ag
   assert.deepEqual((await shown(k)).filter((x) => !x.startsWith('error')), ['out.speak A1']);
 });
 
-/** Each way Kokoro puts an answer up with no `speak`, Koe down: [what it is called, the entry it leaves, her reply's events, what they tap on it]. @type {[string, string, any[], string?][]} */
+/** A card or a question of Kokoro's with no `speak`, Koe down: [what it is called, the entry it leaves, her reply's events, what they tap on it]. @type {[string, string, any[], string?][]} */
 const UNSPOKEN = [
   ['on a card', 'out.show', [{ type: 'tool_call', id: 'p', name: 'show', input: { card: { title: 'Ramen Nagi', text: RAMEN } } }, { type: 'tool_call', id: 's', name: 'sleep', input: {} }, { type: 'stop', reason: 'tool' }]],
   ['in a question with buttons', 'out.ask', [{ type: 'tool_call', id: 'p', name: 'ask', input: { question: `${RAMEN} Shall I add it?`, options: ['Yes', 'No'] } }, { type: 'stop', reason: 'tool' }], 'No'],
