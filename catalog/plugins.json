@@ -758,7 +758,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.6",
+      "version": "0.4.7",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -766,7 +766,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 48641,
+      "size": 48864,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -774,15 +774,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "8259ad31e0b553befb44e8bc7b025404ee4e42e37f0885f492d82abe212d3719",
+        "annai-plugin.json": "f7d2fea07659a27c6fef04e1940019ad15b8fa1d9f0ea21e21507650aa98d8a3",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "c34dbcd18de2c42c0378b307e07a429abd583c20f891116440d0a9dac9ff7a13"
+        "index.js": "ebb4e0c597575e661744542772bba931cfe082b3430937547538112ff2acebb6"
       }
     },
     {
       "id": "storage-github",
       "name": "GitHub",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "description": "Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -790,7 +790,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 31461,
+      "size": 31684,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -798,9 +798,9 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "e224c7dd81673fe56f04e7529aeb96637ab0f009d6f3837b3b5d123aab1bb6d7",
+        "annai-plugin.json": "db4dfff966310220a0f93e967910188383c86b510ef2d88dcbddb659b00b9d73",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "79f4eb6f7d69a8988bcce099d324ee677bba9d328e3324a97e8a57f5bb82abba"
+        "index.js": "cf497d4c30cce8859117227fa45d822eec69ae5650517e93df447a2932258224"
       }
     },
     {

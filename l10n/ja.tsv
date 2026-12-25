@@ -334,19 +334,19 @@ storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	所有者（{0}）を�
 storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	このトークンで変更できる非公開リポジトリはこれだけなので、自動で入力しました。	plugins-official/storage-forgejo/index.js:367	
 storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0}にはannaiが読み込める数を超えるファイルがあるため、使用できません。新しい非公開リポジトリを選んでください。	plugins-official/storage-forgejo/index.js:390	{0} = named(g)
 storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0}にはほかのファイル（{1}）があるため、このリポジトリにはバックアップしません。annaiのバックアップ用に新しい非公開リポジトリを作成してください。	plugins-official/storage-forgejo/index.js:483	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0}に新しいバックアップがあります。	plugins-official/storage-forgejo/index.js:509	{0} = repo.full_name; Note: 新しいバックアップ as annai's own rows say "a newer backup".
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	この種類のバックアップ先に送れるファイルは{0}までですが、{1}のサイズは{2}です。annaiから削除するか、別の種類のバックアップ先を使ってください。	plugins-official/storage-forgejo/index.js:521	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n)
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	このバックアップにはannai-archive.jsonがないため、送信しませんでした。あとで自動的に再試行します。	plugins-official/storage-forgejo/index.js:550	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	このバックアップでは{0}をアップロードします。	plugins-official/storage-forgejo/index.js:558	{0} = format.size(bytes)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0}が{1}（{2}）を受け取りませんでした。サーバーまたはその前段のプロキシが、このサイズのアップロードを受け付けていません。上限を上げてから（nginxの場合は client_max_body_size）、もう一度バックアップしてください。	plugins-official/storage-forgejo/index.js:601	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	別の端末が同時に{0}へバックアップしました。	plugins-official/storage-forgejo/index.js:609	{0} = repo.full_name
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	バックアップ中に{0}が変更されました。あとで自動的に再試行します。	plugins-official/storage-forgejo/index.js:610	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	バックアップ中に{1}のブランチ{0}が削除されたため、バックアップを中止しました。{2}でブランチを作り直すか、「ブランチ」を空欄にして{3}にバックアップするよう設定してから、もう一度バックアップしてください。	plugins-official/storage-forgejo/index.js:614	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	そのバックアップは{1}の{0}にありません。	plugins-official/storage-forgejo/index.js:643	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	そのコミットは途中で中断されたバックアップの一部のため、開けません。完了したバックアップを開いてください。	plugins-official/storage-forgejo/index.js:648	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	このバックアップは壊れています。annai-archive.jsonを読み取れません。	plugins-official/storage-forgejo/index.js:657	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	そのコミットはannaiのバックアップではありません。	plugins-official/storage-forgejo/index.js:674	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	このバックアップは壊れています。{1}に{0}がありません。	plugins-official/storage-forgejo/index.js:696	{0} = shown(name); {1} = named(g)
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0}に新しいバックアップがあります。	plugins-official/storage-forgejo/index.js:511	{0} = repo.full_name; Note: 新しいバックアップ as annai's own rows say "a newer backup".
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	この種類のバックアップ先に送れるファイルは{0}までですが、{1}のサイズは{2}です。annaiから削除するか、別の種類のバックアップ先を使ってください。	plugins-official/storage-forgejo/index.js:523	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n)
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	このバックアップにはannai-archive.jsonがないため、送信しませんでした。あとで自動的に再試行します。	plugins-official/storage-forgejo/index.js:552	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	このバックアップでは{0}をアップロードします。	plugins-official/storage-forgejo/index.js:560	{0} = format.size(bytes)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0}が{1}（{2}）を受け取りませんでした。サーバーまたはその前段のプロキシが、このサイズのアップロードを受け付けていません。上限を上げてから（nginxの場合は client_max_body_size）、もう一度バックアップしてください。	plugins-official/storage-forgejo/index.js:603	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	別の端末が同時に{0}へバックアップしました。	plugins-official/storage-forgejo/index.js:611	{0} = repo.full_name
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	バックアップ中に{0}が変更されました。あとで自動的に再試行します。	plugins-official/storage-forgejo/index.js:612	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	バックアップ中に{1}のブランチ{0}が削除されたため、バックアップを中止しました。{2}でブランチを作り直すか、「ブランチ」を空欄にして{3}にバックアップするよう設定してから、もう一度バックアップしてください。	plugins-official/storage-forgejo/index.js:616	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	そのバックアップは{1}の{0}にありません。	plugins-official/storage-forgejo/index.js:645	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	そのコミットは途中で中断されたバックアップの一部のため、開けません。完了したバックアップを開いてください。	plugins-official/storage-forgejo/index.js:650	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	このバックアップは壊れています。annai-archive.jsonを読み取れません。	plugins-official/storage-forgejo/index.js:659	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	そのコミットはannaiのバックアップではありません。	plugins-official/storage-forgejo/index.js:676	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	このバックアップは壊れています。{1}に{0}がありません。	plugins-official/storage-forgejo/index.js:698	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	GitHubの非公開リポジトリにすべてをバックアップします。バックアップごとに1コミットを作成し、変更されたファイルだけをアップロードします。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	「{0}」はgitに保存できません。パスに空の部分、「.」、「..」のいずれかが含まれています。annaiで名前を変更してから、もう一度バックアップしてください。	plugins-official/storage-github/git.js:28	{0} = e.path
@@ -374,16 +374,16 @@ storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give i
 storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	正常に動作しています。非公開リポジトリ「{0}」に接続できます。	plugins-official/storage-github/index.js:224	{0} = r.full_name
 storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0}にはほかのファイル（{1}）があるため、このリポジトリにはバックアップしません。annaiのバックアップ用に新しい非公開リポジトリを作成してください。	plugins-official/storage-github/index.js:240	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
 storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0}にはGitHubが一度に一覧表示できる数を超えるファイルがあるため、使用できません。新しい非公開リポジトリを選んでください。	plugins-official/storage-github/index.js:249	{0} = g.repo
-storage-github:998w7o	ok	There is a newer backup in {0}.	{0}に新しいバックアップがあります。	plugins-official/storage-github/index.js:299	{0} = g.repo; Note: 新しいバックアップ as annai's own rows say "a newer backup".
-storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHubには{0}を超えるファイルを保存できません（{1}のサイズは{2}）。annaiから削除するか、別の種類のバックアップ先を使ってください。	plugins-official/storage-github/index.js:310	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n)
-storage-github:1cm4kmv	ok	This backup would upload {0}.	このバックアップでは{0}をアップロードします。	plugins-official/storage-github/index.js:329	{0} = format.size(bytes)
-storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHubに保存された内容がannaiの送信したものと異なるため、このバックアップは残しませんでした。あとで自動的に再試行します。	plugins-official/storage-github/index.js:351	
-storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	別の端末が同時に{0}へバックアップしました。	plugins-official/storage-github/index.js:360	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHubに保存された{0}が、annaiの送信したものと異なります。あとで自動的に再試行します。	plugins-official/storage-github/index.js:373	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	このバックアップは壊れています。annai-archive.jsonを読み取れません。	plugins-official/storage-github/index.js:396	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	そのバックアップはGitHubの{0}にありません。	plugins-official/storage-github/index.js:410	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	そのコミットはannaiのバックアップではありません。	plugins-official/storage-github/index.js:412	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	このバックアップは壊れています。GitHubに{0}がありません。	plugins-official/storage-github/index.js:433	{0} = shown(name)
+storage-github:998w7o	ok	There is a newer backup in {0}.	{0}に新しいバックアップがあります。	plugins-official/storage-github/index.js:301	{0} = g.repo; Note: 新しいバックアップ as annai's own rows say "a newer backup".
+storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHubには{0}を超えるファイルを保存できません（{1}のサイズは{2}）。annaiから削除するか、別の種類のバックアップ先を使ってください。	plugins-official/storage-github/index.js:312	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n)
+storage-github:1cm4kmv	ok	This backup would upload {0}.	このバックアップでは{0}をアップロードします。	plugins-official/storage-github/index.js:331	{0} = format.size(bytes)
+storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHubに保存された内容がannaiの送信したものと異なるため、このバックアップは残しませんでした。あとで自動的に再試行します。	plugins-official/storage-github/index.js:353	
+storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	別の端末が同時に{0}へバックアップしました。	plugins-official/storage-github/index.js:362	{0} = g.repo
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHubに保存された{0}が、annaiの送信したものと異なります。あとで自動的に再試行します。	plugins-official/storage-github/index.js:375	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	このバックアップは壊れています。annai-archive.jsonを読み取れません。	plugins-official/storage-github/index.js:398	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	そのバックアップはGitHubの{0}にありません。	plugins-official/storage-github/index.js:412	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	そのコミットはannaiのバックアップではありません。	plugins-official/storage-github/index.js:414	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	このバックアップは壊れています。GitHubに{0}がありません。	plugins-official/storage-github/index.js:435	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	gitlab.comまたは自分のGitLabサーバーにある非公開プロジェクトに、すべてをバックアップします。バックアップは1回につき1つのアーカイブファイルとして、プロジェクトのパッケージレジストリに保存されます。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	プロジェクトのアドレス	plugins-official/storage-gitlab/index.js:43	
@@ -616,28 +616,28 @@ n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:496
 1bw0b6k	ok	This file is not encrypted.	このファイルは暗号化されていません。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	このファイルは壊れています。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	パスフレーズが違うか、ファイルが壊れています。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:77	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:78	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:79	
-13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:80	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:80	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:100	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:507	
-q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:511	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:514	{0} = path
-1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていません。送られてきたものとは別のファイルです。送った人に新しいリンクをもらってください。	src/core/archive.js:534	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:542	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:544	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:551	
-lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:557	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:573	
-1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:585	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:590	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:616	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:620	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:912	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:960	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:961	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:79	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:80	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:81	
+13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:82	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:82	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:102	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:522	
+q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:526	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:529	{0} = path
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていません。送られてきたものとは別のファイルです。送った人に新しいリンクをもらってください。	src/core/archive.js:549	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:557	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:559	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:566	
+lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:572	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:588	
+1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:600	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:605	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:631	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:635	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:927	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:975	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:976	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:46	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:47	{0} = name
@@ -1036,7 +1036,7 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCPサーバー「{0}」が{1}を返�
 g27u66	ok	The MCP server {0} was removed.	MCPサーバー「{0}」は削除されました。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCPサーバー「{0}」からのメッセージ：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCPサーバー「{0}」がエラーを返しました。	src/plugins/mcp/client.js:226	{0} = this.server
-116qlr6	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.	MCPサーバー「{0}」からリダイレクトが返されました。キーやデータを付けたままリダイレクト先にはアクセスしません。アドレスが変わった場合は、削除してから新しいアドレスで追加し直してください。	src/plugins/mcp/client.js:248	{0} = this.server
+jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCPサーバー「{0}」からリダイレクトが返されました。キーやデータを付けたままリダイレクト先にはアクセスしません。アドレスを確認してください。追加済みのサーバーのアドレスを変えるには、削除してから追加し直す必要があります。	src/plugins/mcp/client.js:248	{0} = this.server
 3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	この端末がオフラインのため、MCPサーバー「{0}」に接続できませんでした。オンラインになってから、もう一度お試しください。	src/plugins/mcp/client.js:253	{0} = this.server
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	MCPサーバー「{0}」に接続できませんでした。アドレス、サーバーが動作しているか、Webアプリからのアクセスを許可しているか（CORS）を確認してください。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCPサーバー「{0}」はリクエストの送信元（Origin）を確認しているため、{1} のannaiからのリクエストを受け付けません。許可する送信元に {2} を追加してください。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
