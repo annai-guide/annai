@@ -133,6 +133,7 @@ test("the move blanks the Trace's lines from before as the Trace does now, and n
   const trip = await createTrip(ws, { title: 'Harbour towns', start: '2027-04-01', end: '2027-04-02' });
   await logEvent(store, trip, { type: 'msg.user', actor: 'user', data: { text: `is ${GATE} the right word?` } });
   await logEvent(store, trip, { type: 'error', actor: 'system', data: { kind: 'model', message: `gate.example said ${GATE}.` } });
+  await logEvent(store, trip, { type: 'net.request', actor: 'system', data: { kind: 'model', providerModel: PART, url: 'https://gate.example/v1', status: 200 } }); // a model named so
   const all = async (/** @type {string} */ scope) => store.tx(['events'], 'readonly', (t) => t.listEvents(scope));
   const [sys, was] = [await all(SYS), await all(trip)];
   await keepConnections(ws);

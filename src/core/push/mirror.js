@@ -241,9 +241,8 @@ export class PushMirror {
    * first one the push service refuses, and each an hour after its time at the latest. Rejects when the subscription couldn't be ended.
    */
   async erase() {
-    this.#erased = true;
-    this.#dirty = true; // a sync that is sending stops
-    this.dispose();
+    this.#erased = true; // no sync begins any more, whatever asks for one
+    this.#dirty = true; // one that is sending stops
     await this.source.unsubscribe();
   }
 

@@ -57,6 +57,35 @@ test('after Erase nothing subscribes again: not a sync that was under way, not o
   }
 });
 
+test('after Erase nothing more goes to the relay: the rest of a sync that was sending stays, and so does what waited to be tried again', async () => {
+  const k = await reminded();
+  try {
+    // One called off that the relay couldn't take: it waits, and is tried again by itself.
+    k.net.failDeletes = true;
+    const [first] = await k.live.reminders();
+    await k.live.cancelWatch(k.trip, first.watch);
+    await k.flush();
+    k.net.failDeletes = false;
+    // Three more, the first of them on its way as Erase comes.
+    /** @type {(v?: unknown) => void} */
+    let go = () => {};
+    k.net.gate = new Promise((r) => { go = r; });
+    for (const time of ['12:00', '13:00', '14:00']) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(time) }, fallback: `At ${time}.` });
+    const sending = k.mirror.sync();
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    const calls = k.net.calls.length;
+    assert.equal(k.net.calls.at(-1)?.method, 'POST', 'one is on its way');
+    await k.mirror.erase();
+    go();
+    await sending;
+    await k.mirror.sync(); // as the connection coming back asks for one
+    await k.flush(10 * 60_000);
+    assert.equal(k.net.calls.length, calls);
+  } finally {
+    await k.stop();
+  }
+});
+
 test('a subscription asked for just before Erase is let go as it comes, with nothing sent for it', async () => {
   const k = await pushKit({ live: false });
   try {
@@ -114,7 +143,11 @@ function phone({ site = async () => Response.json({ build: 'abc', files: {} }), 
 test("Erase with a connection leaves nothing: every cache, the worker, the notifications showing, the database and annai's local storage go, and there is nothing to say", async () => {
   const p = phone();
   try {
-    const left = await eraseAll(p.ctx);
+    /** @type {string[]} */
+    const asked = [];
+    const agent = Object.fromEntries(['hush', 'leaving', 'stop', 'stopKokoro'].map((name) => [name, () => { asked.push(name); assert.equal(p.did.store, false); }]));
+    const left = await eraseAll({ ...p.ctx, agent });
+    assert.deepEqual(asked, ['hush', 'leaving', 'stop', 'stopKokoro'], "all of her stops first, a tap's microphone with her (the Stop's own pins: halves.test.js)");
     assert.deepEqual([...p.held], []);
     assert.deepEqual(p.did, { closed: 2, unregistered: 1, store: true, database: 'annai', asked: ['/shell.json'] });
     assert.deepEqual([...p.local.keys()], ['elsewhere']);

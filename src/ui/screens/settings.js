@@ -199,6 +199,10 @@ export async function eraseAll(ctx) {
   ctx.agent?.hush?.('erase');
   // Live mode stops: as the page goes it would write its record again.
   ctx.live?.dispose?.();
+  // Shiori's turns stop, and any microphone closes (a tap's too, as at the Stop); what providers keep is deleted while the keys are here (spec §4.9).
+  ctx.agent?.leaving?.();
+  ctx.agent?.stop?.();
+  ctx.agent?.stopKokoro?.();
   const notified = await ctx.push?.status().then((/** @type {any} */ s) => s.on, () => true);
   const silence = async () => {
     try {
@@ -207,10 +211,6 @@ export async function eraseAll(ctx) {
       await closeNotifications();
     }
   };
-  // Shiori's turns stop; what providers keep is deleted while the keys are here (spec §4.9).
-  ctx.agent?.leaving?.();
-  ctx.agent?.interrupt?.();
-  ctx.agent?.stopKokoro?.();
   const [silent, online] = await Promise.all([
     inTime(silence()),
     inTime(fetch('/shell.json', { cache: 'no-store' }).then((r) => r.json())), // past the worker (sw.js); a page in its place is no JSON
