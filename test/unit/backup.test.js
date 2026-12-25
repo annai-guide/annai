@@ -564,16 +564,18 @@ test("a backup goes where the place was as it began, with the token of there, th
   assert.equal(put.at(-1), 'new new-token');
 });
 
-test("a place's address and its token are saved in one write: one that fails keeps both as they were", async () => {
+test("a place's address and its token are saved in one write: one that fails keeps both as they were, whichever of the two the phone refuses", async () => {
   const place = memoryPlace();
   const phone = await device(place);
   const id = await placeOn(phone);
   const tx = phone.store.tx.bind(phone.store);
-  phone.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn(mode === 'readonly' ? t : { ...t, putSecret: async () => { throw new Error('the phone is full'); } })));
-  await assert.rejects(phone.backups.update(id, { config: { where: 'elsewhere' }, secret: { token: 'another' } }), /the phone is full/);
-  phone.store.tx = tx;
-  assert.equal((await phone.backups.get(id))?.config.where, 'here');
-  assert.deepEqual(await phone.store.tx(['secrets'], 'readonly', (t) => t.getSecret(`backup:${id}`)), { token: TOKEN });
+  for (const refused of ['putSecret', 'putFile']) {
+    phone.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn(mode === 'readonly' ? t : { ...t, [refused]: async () => { throw new Error('the phone is full'); } })));
+    await assert.rejects(phone.backups.update(id, { config: { where: 'elsewhere' }, secret: { token: 'another' } }), /the phone is full/);
+    phone.store.tx = tx;
+    assert.equal((await phone.backups.get(id))?.config.where, 'here', refused);
+    assert.deepEqual(await phone.store.tx(['secrets'], 'readonly', (t) => t.getSecret(`backup:${id}`)), { token: TOKEN }, refused);
+  }
 });
 
 test('a place that answers a backup with a redirect needs the traveller: held with its words, which name the address to check', async () => {

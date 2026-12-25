@@ -1090,13 +1090,15 @@ test("an address and its key are saved in one write, and read as one moment has 
     if (!over) break; // the read took fewer transactions than that
   }
   assert.deepEqual([...seen].sort(), ['new', 'old']);
-  // One that fails leaves both as they were.
-  store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, putSecret: async () => { throw new Error('the phone is full'); } })));
-  await save('old').catch(() => {});
-  await assert.rejects(save('new'), /the phone is full/);
-  store.tx = tx;
-  const keys = new Map();
-  assert.equal(providerOf((await readConfig(ws, keys)).providers[id]).baseUrl.slice(8, 11), String(keys.get(id)).slice(0, 3));
+  // One that fails leaves both as they were, whichever of the two the phone refuses.
+  for (const refused of ['putSecret', 'putFile']) {
+    await save('old');
+    store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [refused]: async () => { throw new Error('the phone is full'); } })));
+    await assert.rejects(save('new'), /the phone is full/);
+    store.tx = tx;
+    const keys = new Map();
+    assert.deepEqual([providerOf((await readConfig(ws, keys)).providers[id]).baseUrl, keys.get(id)], ['https://old.example/v1', 'old-key-1234'], refused);
+  }
 });
 
 /**
