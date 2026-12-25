@@ -235,6 +235,11 @@ too. What goes up is what annai fetches (`.assetsignore`), and Cloudflare answer
 `_redirects` for `/` and `/share-target`. The upload tool, Cloudflare's wrangler, is pinned in
 `scripts/wrangler/` and installed there by the first upload; annai, its tests and CI don't use it.
 
+Before an upload, the release asks annai.guide whether it still serves the release before. When it serves
+something else, the release lists what differs, goes on (the upload puts the site right), and says so again as
+its last line: if no release of yours explains it, make a new token and see who can sign in at Cloudflare.
+With no answer, after a second look 5 seconds later, it says that this wasn't checked and goes on.
+
 With an upload, the release ends by asking annai.guide itself for every file, and when all is right says so:
 `annai.guide now serves <commit>, checked`. While an answer differs or isn't Cloudflare's, it looks again,
 waiting a minute in all, since for some seconds after an upload one of Cloudflare's locations can still serve
