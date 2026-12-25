@@ -2647,3 +2647,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they type a line and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
 - **Why:** the type box keeps its words in memory only, and on Plugins it is out of sight.
 - **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start.
+
+### Places' names in annai's own lines have no quotes
+- **Kind:** deferred.
+- **What the traveller sees:** nothing on screen. In what Shiori reads, a place's name stands without quotes in annai's own lines: the plan's arrived, nearby and off-plan reasons and the two watch descriptions that name a place, the now block's place row, and the words of a watch of hers that names a place. Each stays one line.
+- **Why:** titles and reminders, the longer and freer words, are quoted; quoting the names too moves about 21 pinned lines (the reviewer's count).
+- **Revisit when:** those lines are next reworked, or a place's name is read as annai's words.
