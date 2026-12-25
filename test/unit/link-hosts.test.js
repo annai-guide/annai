@@ -60,3 +60,10 @@ test("a card's buttons and its text, and a reminder's, say where each link leads
   assert.deepEqual(links(h('p', {}, ...inlineMarkdown('Book at [the inn](https://harbor-inn.example/r).'))), [['the inn (harbor-inn.example)', 'https://harbor-inn.example/r']]);
   assert.deepEqual(links(h('p', {}, ...linkedAddresses('The menu: https://harbor-inn.example/menu.'))), [['https://harbor-inn.example/menu', 'https://harbor-inn.example/menu']]);
 });
+
+test('a line of hers holding tens of thousands of addresses is read in one go', () => {
+  const [one, n] = ['https://a.test/x`', 40_000];
+  const read = addressLinks(one.repeat(n));
+  assert.equal(read.length, 2 * n);
+  assert.deepEqual(read.slice(-2), [{ t: 'a', href: 'https://a.test/x', c: [{ t: 'text', v: 'https://a.test/x' }] }, { t: 'text', v: '`' }]);
+});
