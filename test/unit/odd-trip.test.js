@@ -51,6 +51,7 @@ async function withOdd({ files = {}, events = [], dates = { start: '2026-11-27',
   return {
     k, id, problems, record: tripScope,
     home: async () => (await renderTrips({ ...ctx, agent: k.agent })).querySelectorAll('li').map((/** @type {any} */ li) => li.textContent),
+    page: () => renderTrip(ctx, trip()),
     details: async () => (await renderTrip(ctx, trip())).textContent,
     itinerary: async () => (await renderPlan(ctx, trip('plan'))).textContent,
     next: () => nextLine(ctx, id),
@@ -89,6 +90,19 @@ test("a trip whose plan can't be read still opens its conversation, the way to i
     const o = await withOdd({ files: { '/plan/lunch.json': odd } });
     const screen = await o.talk();
     assert.ok(screen.querySelectorAll('a').some((/** @type {any} */ a) => a.getAttribute('href') === `#/trip/${encodeURIComponent(o.id)}`));
+    o.k.live.dispose();
+  }
+});
+
+test("a part of Details that can't be made of the trip's files says why under its own heading", async () => {
+  for (const [name, files] of /** @type {[string, Record<string, any>][]} */ ([
+    ['Files', { '/files/x.pdf': '%PDF', '/bookings/b.json': { id: 'b', kind: NOT_TEXT, title: 'NH 7', source: '/files/x.pdf' } }],
+    ['Offline pack', { '/plan/lunch.json': { ...LUNCH, place: { ...LUNCH.place, name: NOT_TEXT } } }],
+  ])) {
+    const o = await withOdd({ files });
+    const part = (await o.page()).querySelectorAll('section').find((/** @type {any} */ s) => s.getAttribute('aria-label') === name);
+    assert.equal(part?.querySelector('h2')?.textContent, name);
+    assert.match(String(part?.querySelector('.error')?.textContent), /./, name);
     o.k.live.dispose();
   }
 });
