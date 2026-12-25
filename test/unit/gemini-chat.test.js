@@ -547,7 +547,7 @@ for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text
 
 test("a summary cut at the wake of a turn that failed, before the one Google refused: the line they answer together is not sent, whatever the failed try logged", async () => {
   let fails = true;
-  const { s, k, asked, say } = await shiori((input, down, who) => input.includes(SIGN) && (who === 'kokoro' && fails ? 'fail' : true), { koe: true });
+  const { s, k, asked, say } = await shiori((input, _down, who) => (!input.includes(SIGN) ? false : who === 'kokoro' && fails ? 'fail' : true), { koe: true });
   try {
     await say('Dinner at Nepenthe tonight.');
     await say(SIGN);
