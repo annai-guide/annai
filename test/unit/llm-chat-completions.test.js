@@ -439,7 +439,7 @@ test('read: a call with no id has one of ours from its first piece to the call i
     all.push(...calls.map((c) => c.id));
   }
   assert.equal(new Set(all).size, all.length);
-  assert.ok(all.every((id) => /^[\w-]{1,40}$/.test(id)), "as every provider takes one: OpenAI's Chat Completions 40 at most");
+  assert.ok(all.every((id) => /^[\w-]{1,40}$/.test(id)), "as every provider takes one: OpenAI's Chat Completions is reported to take 40 at most");
 });
 
 test("classify: Gemini's RESOURCE_EXHAUSTED (its free tier's limit a minute, in an error list) is too many requests, not an account out of credit", () => {

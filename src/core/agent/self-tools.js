@@ -47,7 +47,7 @@ export function selfTools(agent) {
         const messages = [{ role: 'user', parts: [{ type: 'text', text: i.prompt }] }];
         agent.working(i.prompt.length > 40 ? `${i.prompt.slice(0, 40)}…` : i.prompt);
         let said = '';
-        // Three identical calls with identical results end it (§6.6), and a telling that failed is not sent again in this task.
+        // The stuck check ends it (§6.6), and a telling that failed is not sent again in this task.
         const stuck = new Stuck();
         /** @type {Map<string, string>} */
         const failed = new Map();

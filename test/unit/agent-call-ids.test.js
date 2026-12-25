@@ -1,4 +1,4 @@
-// A call is one call from its first streamed piece to its result, whatever ids its server gives (spec §10.1): servers that end a reply inside a call and never
+// A call is one call from its first streamed piece to its result, whether or not its server gives an id or a place (spec §10.1): servers that end a reply inside a call and never
 // give it, that give no id at all, or that give a call no place, through annai's own protocols. vLLM's and mlx_lm's streams are as their public
 // source writes them; where a shape is not verified, it says so.
 import { test } from 'node:test';
@@ -29,18 +29,18 @@ const slowly = (text) => {
 };
 
 /** OpenAI Responses, as vLLM's gpt-oss path writes it up to 0.24.0: a call the reply ends inside gets no output_item.done, and the reply ends response.completed with status
- * incomplete (from 0.25.0 it is given, its arguments cut). ids: a call's id as begun and as done. @param {(n: string) => [string, string]} ids */
-const viaResponses = (ids) => (/** @type {Call[]} */ calls, /** @type {number} */ n) => {
+ * incomplete (from 0.25.0 it is given, its arguments cut). @param {(n: string) => string} idOf a call's id */
+const viaResponses = (idOf) => (/** @type {Call[]} */ calls, /** @type {number} */ n) => {
   const cut = calls.some((c) => c.cut);
   return eventStream([
     { type: 'response.created', response: { id: `resp_${n}`, store: false } },
     ...calls.flatMap((c, i) => {
-      const [begun, done] = ids(`${n}_${i}`);
+      const call_id = idOf(`${n}_${i}`);
       const item = { type: 'function_call', id: `fc_item_${n}_${i}`, name: c.name };
       return [
-        { type: 'response.output_item.added', output_index: i, item: { ...item, call_id: begun, arguments: '', status: 'in_progress' } },
+        { type: 'response.output_item.added', output_index: i, item: { ...item, call_id, arguments: '', status: 'in_progress' } },
         ...inPieces(argsOf(c)).map((delta) => ({ type: 'response.function_call_arguments.delta', item_id: item.id, output_index: i, delta })),
-        ...(c.cut ? [] : [{ type: 'response.output_item.done', output_index: i, item: { ...item, call_id: done, arguments: argsOf(c), status: 'completed' } }]),
+        ...(c.cut ? [] : [{ type: 'response.output_item.done', output_index: i, item: { ...item, call_id, arguments: argsOf(c), status: 'completed' } }]),
       ];
     }),
     { type: 'response.completed', response: { id: `resp_${n}`, status: cut ? 'incomplete' : 'completed', ...(cut ? { incomplete_details: { reason: 'max_output_tokens' } } : {}), usage: { input_tokens: 10, output_tokens: 5 } } },
@@ -149,7 +149,7 @@ function assertPaired(has, plan) {
 
 /** @type {[string, string, (calls: Call[], n: number) => string][]} */
 const SERVERS = [
-  ['its own ids (vLLM now)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`])],
+  ['its own ids (vLLM now)', 'openai-responses', viaResponses((n) => `call_a${n}`)],
   ['no place on a call, all given at the end (llama.cpp to 2026-10-20)', 'openai-responses', viaLlama],
   ['neither an id nor an index (mlx_lm.server to 0.30.0)', 'chat-completions', viaChat(() => ({ id: null }), true)],
   ['no ids, in pieces (no server known)', 'chat-completions', viaChat((n) => ({ index: own(n).index }))],
@@ -175,7 +175,7 @@ for (const [who, o] of WHO) {
   test(`${who}, a reply that ends inside a call it never gives (vLLM's gpt-oss at the output limit, up to 0.24.0): told once each time, she goes on with no tap; the call before it runs`, async (t) => {
     useClock(t);
     const plan = [[speak(CUT, true)], [CARD, speak(CUT, true)], [speak('It opens at nine.'), SLEEP]];
-    const s = server('openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), plan);
+    const s = server('openai-responses', viaResponses((n) => `call_a${n}`), plan);
     const k = await kitOf(s, o);
     k.agent.send('Plan the day');
     await idleAtOnce(k, 120_000);
@@ -194,7 +194,7 @@ for (const [who, o] of WHO) {
 }
 
 for (const [type, write] of /** @type {[string, (calls: Call[], n: number) => string][]} */ ([
-  ['anthropic-messages', viaMessages], ['openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`])], ['gemini', viaGemini], ['chat-completions', viaChat(own)],
+  ['anthropic-messages', viaMessages], ['openai-responses', viaResponses((n) => `call_a${n}`)], ['gemini', viaGemini], ['chat-completions', viaChat(own)],
 ])) {
   test(`${type}: a write the reply ends inside isn't run; the next request holds it with an empty input and why, after the whole one before it, and she writes it`, async (t) => {
     useClock(t);
@@ -222,8 +222,8 @@ const viaBlocked = (calls, n) => eventStream([
 // Each try differs, as a model's does, so no three calls are identical: a server that cuts or blocks every reply inside a call was asked again without end.
 for (const [who, o] of WHO) {
   for (const [what, type, write, before] of /** @type {[string, string, (calls: Call[], n: number) => string, Call[]][]} */ ([
-    ['is cut inside a call it never gives', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), []],
-    ['is cut so, after a whole card', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), [CARD]],
+    ['is cut inside a call it never gives', 'openai-responses', viaResponses((n) => `call_a${n}`), []],
+    ['is cut so, after a whole card', 'openai-responses', viaResponses((n) => `call_a${n}`), [CARD]],
     ['is blocked for safety inside a call', 'gemini', viaBlocked, []],
     ['is cut inside a call it gives as text', 'chat-completions', viaChat(own), []],
   ])) {
@@ -244,7 +244,7 @@ test('cut replies are counted in a row: two, a whole one, two more, and the turn
   useClock(t);
   const cut = (/** @type {string} */ first) => [speak(`${first} ${CUT}`, true)];
   const plan = [cut('One.'), cut('Two.'), [{ name: 'write', input: { path: '/trip/notes/a.md', content: 'The cafe opens at nine.' } }], cut('Three.'), cut('Four.'), [speak('Saved.'), SLEEP]];
-  const s = server('openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`]), plan);
+  const s = server('openai-responses', viaResponses((n) => `call_a${n}`), plan);
   const k = await kitOf(s, null);
   k.agent.send('Save it');
   await idleAtOnce(k, 120_000);
