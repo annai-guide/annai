@@ -1936,3 +1936,26 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it spoke of the newcomer in the newcomer's words, and of what a yes allows last.
 - Lesson: say which of their things a question is about by what is stored here. Put what a yes gives away before everything else, and don't fold it.
 - API changes: none.
+
+## 2026-12-25 A key stays with the address it was given for
+- Changed: after an import that replaces the settings, a key goes on only where its owner (a provider, an MCP server, a plugin) still names an address it named before. Where it doesn't, the key is let go, and the result says whose it was and to type it again if the address is right. A backup of everything lists whose keys the device had, by their ids alone, so a new phone says which to type (src/core/key-addresses.js).
+- Why we had to change: a key is kept by its owner's name, and the address stands in the owner's record. An import puts another record there, so the two no longer belonged together, and nothing said so.
+- Original design was wrong because: it took a name for the whole of what the key had been given for.
+- The route not taken: the address inside each stored key. Every key would have changed its form, an older annai would have lost them, and each writer would have had to remember it.
+- What the first build lacked: an older backup restored first, and then the newest, lost a key whose address had never changed, since its owner was gone in between.
+- Lesson: when one record holds a thing by name and another says where it goes, whatever replaces the second whole compares it before and after, in the same transaction. To compare it with an owner that isn't there now, write the address down before the step that can take owners away.
+- API changes: the manifest's `keys` (ids, never values); `/key-addresses.json` in this device's own scope, which no file carries. For a plugin: keep the whole address (`https://…`) in the setting that names where a secret goes (docs/plugins.md).
+
+## 2026-12-25 annai's own plugins come back by name, from annai's catalog
+- Changed: "Replace my plugins" replaces the third parties' plugins. Of annai's own, a file gives the names alone, and annai's catalog brings them, each file checked. Those on the device stay as they are. The names still to come are written in the import's one transaction (`/coming.json`) and fetched at the next start, or as the connection comes back.
+- Why we had to change: a restore with no connection brought the settings back without the plugins they need, and nothing finished it later.
+- Original design was wrong because: it carried a copy of what annai can fetch again and check, and took the fetching for part of the tap.
+- Lesson: carry by name what can be fetched again and checked. Write down what is still to come in the same step that needs it, so that work cut short is finished by the next start. A name leaves that list only when the thing is here, or surely never will be: a failure of any other kind keeps it.
+- API changes: `/coming.json` in `sys:plugins`, gone with its last name. A backup made meanwhile names what is still to come. An older annai ignores the file.
+
+## 2026-12-25 "Encrypted" is what annai found
+- Changed: before an import, annai says of a backup that it is encrypted only when it found it so as it opened the file. The list of a place's backups, which opens none, marks only those whose name says that they aren't.
+- Why we had to change: the preview repeated the manifest's word, which is only what was true, or meant, when it was written.
+- Original design was wrong because: it showed a claim as if it were a finding.
+- Lesson: what a program can see for itself, it looks at. Where it can't look, a file's word about itself is shown only when it speaks against the file.
+- API changes: `peekArchive`'s `encrypted` is annai's own finding. The manifest's field is as it was.
