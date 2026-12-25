@@ -481,7 +481,7 @@ for (const [how, cuts] of CUTS) {
   });
 }
 
-test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait:the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
+test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait: the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
   const URGENT = 'Tell the user the fuel station ahead is open until ten tonight.';
   const k = await liveKit([{ tool: { name: 'watch_list', args: {} }, noEnd: true }, { silent: true }, { said: FOR_USER, audio: tone(0.3) }], { agent: { secondMs: 125 } });
   try {

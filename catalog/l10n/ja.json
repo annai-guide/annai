@@ -153,6 +153,10 @@
       "name": "GitHub",
       "description": "GitHubの非公開リポジトリにすべてをバックアップします。バックアップごとに1コミットを作成し、変更されたファイルだけをアップロードします。"
     },
+    "storage-gitlab": {
+      "name": "GitLab",
+      "description": "gitlab.comまたは自分のGitLabサーバーにある非公開プロジェクトに、すべてをバックアップします。バックアップは1回につき1つのアーカイブファイルとして、プロジェクトのパッケージレジストリに保存されます。"
+    },
     "storage-s3": {
       "name": "S3互換ストレージ",
       "description": "AWS S3、Cloudflare R2、Backblaze B2などのS3互換ストレージのバケットに、すべてをバックアップします。バックアップ1回につき、アーカイブファイルを1つ作成します。"
@@ -193,7 +197,7 @@
     "speech-openai": "c61baa772b5da584864d9e22ee0670ea494c80b76edae0a0fbbbe688a2d04299",
     "storage-forgejo": "6f86e2f3d9727e991dc4e6651133f0081a092a2ef924827ef552b33b8f81e8d2",
     "storage-github": "818bbed0af164e5656440f2548a912a46a4936215be6c7fa48d1ad109feaac46",
-    "storage-gitlab": "50baff01df457b386ff3152fc26b0e6b5e054ef8fe8b4b0fe4b9d038447af2b2",
+    "storage-gitlab": "49ea8c9e8a8d51a73d80046fef59101124b23ae2a6e7489d727d6e29a4fc948d",
     "storage-s3": "19da152066fdcfed4c75c66753b304441b342554f3ac3c1854db7afe22fdd8a2",
     "storage-webdav": "a8d5b5dcb2808955ee1b46d766d1db973ea926732d3c17d624903cdcb64864f1"
   }

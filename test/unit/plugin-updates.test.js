@@ -516,6 +516,25 @@ test("the connection is lost for good right after the protocol's files came, in 
   assert.equal(notices.cards[0].body, "Provider p-two: The plugin couldn't be downloaded. Check the connection and try again.");
 });
 
+// A provider has no code of its own: written under the protocol that still runs, it counts as started, and the restart card left it out.
+test("a minor update of a protocol and of the two providers that need it: the protocol goes first, and the restart card names all three as not usable until then (limits-1)", async () => {
+  const { host } = await hostKit();
+  const release = (/** @type {string} */ minor, /** @type {string} */ version) => catalogOf({
+    'a-proto': PROTO('a-proto', 'type-a', `0.${minor}.0`),
+    'p-one': PROVIDER('p-one', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+    'p-two': PROVIDER('p-two', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+  });
+  const now = await release('3', '1.0.0');
+  for (const id of ['p-one', 'p-two']) await addFromCatalog(host, id, { fetch: now.fetch });
+  const next = await release('4', '1.1.0');
+  const { found } = await checkPlugins(host, { fetch: next.fetch }, { address: false });
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: host, notices }, found, { fetch: next.fetch, reload: () => {} }), 3);
+  assert.deepEqual(notices.cards.map((c) => [c.title, c.body]), [
+    ['Restart annai to use the new versions', "The update is installed and runs the next time annai starts. Until then, Proto type-a, Provider p-one, and Provider p-two can't be used."],
+  ]);
+});
+
 test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {
   const p = await kitAndTrail();
   p.serve({ version: '2.0.0' }, { version: '2.0.0', requires: [{ id: 'kit', version: '^2' }] });

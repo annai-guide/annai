@@ -1624,7 +1624,7 @@ entries go last, in the same commit as the change:
 - API changes: for a provider plugin, `modelDefaults` no longer reach a chat model its `models` lists, added by id or from a list: a key such a model needs goes in its own entry. In annai's own descriptions every `modelDefaults` key is already in every described chat model (the sa review checked).
 
 ## 2026-12-24 No update is refused for what needs the old version
-- Changed: `refuseBreaking` is gone (src/core/requires.js): an update of one of annai's own goes in though an installed plugin needs the old major, as a third party's always did; Settings → Plugins then says whose need isn't met. The updates card applies first those that require something, and one already the catalog's is not downloaded again.
+- Changed: `refuseBreaking` is gone (src/core/requires.js): an update of one of annai's own goes in though an installed plugin needs the old major, as a third party's always did; Settings → Plugins then says whose need isn't met. The updates card applies first those that require a newer major than the one installed, and one already the catalog's is not downloaded again.
 - Why we had to change: a protocol's next major and the two providers that need it refused one another, so none of the three could update.
 - Original design was wrong because: a check at each door sees one package at a time, and updates that belong together have no order that passes it.
 - Lesson: don't refuse at a door what only the whole batch can judge: let it in, put first what brings its requirements with it, and say afterwards what doesn't fit.

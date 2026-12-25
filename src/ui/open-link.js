@@ -151,7 +151,7 @@ export async function download(url, { signal, onProgress }) {
     if (/** @type {any} */ (e)?.said) throw e; // nothing came for a while (quietly)
     if (answered) throw new Error(t`The download from ${host} broke off after ${size(came)}.`);
     // A browser doesn't say whether the site refused other pages or never answered.
-    throw new Error(t`annai couldn't download it from ${host}: the site can't be reached, or it doesn't let other web apps download its files.`);
+    throw new Error(t`annai couldn't download it from ${host}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.`);
   }
   if (got instanceof Error) throw got;
   return got;

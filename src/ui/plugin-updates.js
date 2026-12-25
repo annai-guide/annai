@@ -1,6 +1,7 @@
 import { officialUpdates, updateOfficial, officialName, fetchTranslations } from '../core/llm/official.js';
 import { addressUpdates, updateFromAddress } from '../core/package-updates.js';
 import { addsAnything } from '../core/packages.js';
+import { satisfies } from '../core/requires.js';
 import { whatItBrings, FULL_ACCESS, keyNames, keysRisk, semicolons, sourceHost, unstartedCard } from './screens/plugin-install.js';
 import { t, messageOf } from './dom.js';
 import { list, sentences, asSentence } from './format.js';
@@ -114,9 +115,10 @@ export async function applyUpdates(ctx, updates, env) {
   const errors = [];
   let applied = 0;
   let unstarted = 0;
-  // Those that require another go first: each downloads itself and what it requires before writing either, so a connection lost after a
-  // protocol's next major doesn't leave every provider of it needing the old one.
-  const needs = (/** @type {Update} */ u) => (u.entry?.requires?.length ? 1 : 0);
+  // Those that require a newer major than the one installed go first: each downloads itself and what it requires before writing either, so a
+  // connection lost after a protocol's next major doesn't leave every provider of it needing the old one. The rest keep their order: a
+  // provider written under the protocol that still runs counts as started, and the restart card would leave it out.
+  const needs = (/** @type {Update} */ u) => (u.entry?.requires?.some((/** @type {any} */ r) => updates.some((x) => x.id === r.id && !satisfies(x.installed, r.version))) ? 1 : 0);
   for (const u of [...updates].sort((a, b) => needs(b) - needs(a))) {
     // Official plugins are annai's own, checked against its catalog's hashes: they update as they are (ruling).
     if (u.url && addsAnything(u.added) && !u.agreed) {
