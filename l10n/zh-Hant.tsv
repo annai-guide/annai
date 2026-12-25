@@ -1792,56 +1792,56 @@ w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 刪除	src/ui/screens/file.js:285	{0} = 
 1cdkli8	ok	Saved by you {0}	{0}由你儲存	src/ui/screens/file.js:286	{0} = ago
 1xtgqpw	ok	Saved by {0} {1}	{1}由 {0} 儲存	src/ui/screens/file.js:286	{0} = who; {1} = ago
 1azyvjt	ok	Choose a file instead	改為選擇檔案	src/ui/screens/import.js:56	
-18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	請選擇要開啟的 annai 檔案（.annai.zip 或 .annai）。	src/ui/screens/import.js:69	
-s6np2n	ok	Choose a file	選擇檔案	src/ui/screens/import.js:69	
-1izhl51	draft	Downloading from {0}…	正在從 {0} 下載…	src/ui/screens/import.js:116	{0} = url.host
-12zohic	draft	{0} so far	已下載 {0}	src/ui/screens/import.js:122	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
-1bf856r	ok	file	檔案	src/ui/screens/import.js:125	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	正在讀取 {0}…	src/ui/screens/import.js:145	{0} = source.name
-sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	這個連結的金鑰打不開檔案，或者檔案已損壞。請對方重新傳一個連結。	src/ui/screens/import.js:153	
-9pczbj	ok	Choose another file	選擇其他檔案	src/ui/screens/import.js:158	
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得備份期間，伺服器上的這個備份有了變動。請從備份清單中重新開啟。	src/ui/screens/import.js:192	
-t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:204	{0} = source.name
-17ezgqd	ok	Unlock	解鎖	src/ui/screens/import.js:207	
-bqwneo#other	ok	# conversations	# 個對話	src/ui/screens/import.js:227	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	新增為新對話	src/ui/screens/import.js:230	
-voh4dn	ok	You already have some of them	其中有一些已經存在	src/ui/screens/import.js:230	
-w63stp	ok	Replace mine (yours move to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:230	
-mp7avp	ok	with history	含歷史	src/ui/screens/import.js:241	
-1z02pm0	ok	You already have "{0}"	「{0}」已存在	src/ui/screens/import.js:243	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:243	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:243	Note: "yours" is the trip already here: it is archived, not lost.
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	現有的這份可能有這個檔案中沒有的照片、變更，或與 Shiori 的對話。替換後，這些內容會隨原有的一份留在「已封存」中。	src/ui/screens/import.js:245	
-1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:255	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此檔案中的內容替換我的個人資料和記憶	src/ui/screens/import.js:258	Note: profile → 個人資料, as elsewhere.
-rfnd00	ok	Replace my settings	替換我的設定	src/ui/screens/import.js:259	
-1ai6503	ok	Replace my plugins	替換我的外掛程式	src/ui/screens/import.js:260	
-z9765v	ok	Restore API keys (keys already on this device are kept)	還原 API 金鑰（此裝置上已有的金鑰會保留）	src/ui/screens/import.js:261	
-tlkozp	ok	Reading…	正在讀取…	src/ui/screens/import.js:270	
-jbong3	ok	Reading {0} of {1}…	正在讀取（{0}/{1}）…	src/ui/screens/import.js:283	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	正在安裝供應商所需的外掛程式…	src/ui/screens/import.js:298	
-3wbwnq	ok	Open it	開啟	src/ui/screens/import.js:309	
-1xgy3zf#other	ok	# older copies moved to Archived.	已將 # 個較早的副本移到「已封存」。	src/ui/screens/import.js:310	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	匯入的外掛程式預設為關閉。請在「外掛程式」中開啟你信任的外掛程式。	src/ui/screens/import.js:313	
-3qem9k	ok	annai's next backup to that place builds on this one.	下次備份到那裡時會以此為基礎。	src/ui/screens/import.js:315	
-o7fto4	ok	Import	匯入	src/ui/screens/import.js:323	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}從 annai {1} 匯出的完整備份。	src/ui/screens/import.js:326	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出的完整備份，已加密。	src/ui/screens/import.js:326	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出，已加密。	src/ui/screens/import.js:327	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}從 annai {1} 匯出。	src/ui/screens/import.js:327	{0} = ago; {1} = app
-7itrym	ok	There are no trips or conversations in this file.	此檔案中沒有旅行或對話。	src/ui/screens/import.js:330	
-1y35b48	ok	Restarting…	正在重新啟動…	src/ui/screens/import.js:346	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重新啟動 annai 後即可使用匯入的設定和外掛程式。	src/ui/screens/import.js:351	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安裝供應商所需的外掛程式：{0}。	src/ui/screens/import.js:361	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:370	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:371	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	新增到「{0}」	src/ui/screens/import.js:419	{0} = trip.title
-f30m7u#other	ok	and # more photos	還有 # 張照片	src/ui/screens/import.js:436	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在新增（{0}/{1}）…	src/ui/screens/import.js:449	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已新增 {0}，行事曆中的 # 個項目已加入行程	src/ui/screens/import.js:460	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 個檔案", "3 個檔案", "2 張照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能新增 {0}	src/ui/screens/import.js:479	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只新增你自己剛剛分享的內容。	src/ui/screens/import.js:499	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	這裡還有 {0}，是 annai 的備份或匯出檔案。它不會和其他內容一起新增，請單獨開啟。	src/ui/screens/import.js:503	{0} = a.file.name
+18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	請選擇要開啟的 annai 檔案（.annai.zip 或 .annai）。	src/ui/screens/import.js:70	
+s6np2n	ok	Choose a file	選擇檔案	src/ui/screens/import.js:70	
+1izhl51	draft	Downloading from {0}…	正在從 {0} 下載…	src/ui/screens/import.js:117	{0} = url.host
+12zohic	draft	{0} so far	已下載 {0}	src/ui/screens/import.js:123	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+1bf856r	ok	file	檔案	src/ui/screens/import.js:126	Note: A file's name when its address has none.
+1i00iqj	ok	Reading {0}…	正在讀取 {0}…	src/ui/screens/import.js:146	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	這個連結的金鑰打不開檔案，或者檔案已損壞。請對方重新傳一個連結。	src/ui/screens/import.js:154	
+9pczbj	ok	Choose another file	選擇其他檔案	src/ui/screens/import.js:159	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得備份期間，伺服器上的這個備份有了變動。請從備份清單中重新開啟。	src/ui/screens/import.js:193	
+t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:205	{0} = source.name
+17ezgqd	ok	Unlock	解鎖	src/ui/screens/import.js:208	
+bqwneo#other	ok	# conversations	# 個對話	src/ui/screens/import.js:228	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	新增為新對話	src/ui/screens/import.js:231	
+voh4dn	ok	You already have some of them	其中有一些已經存在	src/ui/screens/import.js:231	
+w63stp	ok	Replace mine (yours move to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:231	
+mp7avp	ok	with history	含歷史	src/ui/screens/import.js:242	
+1z02pm0	ok	You already have "{0}"	「{0}」已存在	src/ui/screens/import.js:244	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:244	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:244	Note: "yours" is the trip already here: it is archived, not lost.
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	現有的這份可能有這個檔案中沒有的照片、變更，或與 Shiori 的對話。替換後，這些內容會隨原有的一份留在「已封存」中。	src/ui/screens/import.js:246	
+1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:256	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此檔案中的內容替換我的個人資料和記憶	src/ui/screens/import.js:259	Note: profile → 個人資料, as elsewhere.
+rfnd00	ok	Replace my settings	替換我的設定	src/ui/screens/import.js:260	
+1ai6503	ok	Replace my plugins	替換我的外掛程式	src/ui/screens/import.js:261	
+z9765v	ok	Restore API keys (keys already on this device are kept)	還原 API 金鑰（此裝置上已有的金鑰會保留）	src/ui/screens/import.js:262	
+tlkozp	ok	Reading…	正在讀取…	src/ui/screens/import.js:271	
+jbong3	ok	Reading {0} of {1}…	正在讀取（{0}/{1}）…	src/ui/screens/import.js:284	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+i4v1g5	ok	Installing the plugins your providers use…	正在安裝供應商所需的外掛程式…	src/ui/screens/import.js:299	
+3wbwnq	ok	Open it	開啟	src/ui/screens/import.js:310	
+1xgy3zf#other	ok	# older copies moved to Archived.	已將 # 個較早的副本移到「已封存」。	src/ui/screens/import.js:311	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	匯入的外掛程式預設為關閉。請在「外掛程式」中開啟你信任的外掛程式。	src/ui/screens/import.js:314	
+3qem9k	ok	annai's next backup to that place builds on this one.	下次備份到那裡時會以此為基礎。	src/ui/screens/import.js:316	
+o7fto4	ok	Import	匯入	src/ui/screens/import.js:324	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}從 annai {1} 匯出的完整備份。	src/ui/screens/import.js:327	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出的完整備份，已加密。	src/ui/screens/import.js:327	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}從 annai {1} 匯出，已加密。	src/ui/screens/import.js:328	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}從 annai {1} 匯出。	src/ui/screens/import.js:328	{0} = ago; {1} = app
+7itrym	ok	There are no trips or conversations in this file.	此檔案中沒有旅行或對話。	src/ui/screens/import.js:331	
+1y35b48	ok	Restarting…	正在重新啟動…	src/ui/screens/import.js:347	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重新啟動 annai 後即可使用匯入的設定和外掛程式。	src/ui/screens/import.js:352	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安裝供應商所需的外掛程式：{0}。	src/ui/screens/import.js:362	{0} = list(g.installed, 'plain')
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:371	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 金鑰，未使用檔案中的金鑰。	src/ui/screens/import.js:372	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+ci7mt7	ok	Add to {0}	新增到「{0}」	src/ui/screens/import.js:420	{0} = trip.title
+f30m7u#other	ok	and # more photos	還有 # 張照片	src/ui/screens/import.js:437	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在新增（{0}/{1}）…	src/ui/screens/import.js:450	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已新增 {0}，行事曆中的 # 個項目已加入行程	src/ui/screens/import.js:461	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 個檔案", "3 個檔案", "2 張照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能新增 {0}	src/ui/screens/import.js:480	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只新增你自己剛剛分享的內容。	src/ui/screens/import.js:500	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	這裡還有 {0}，是 annai 的備份或匯出檔案。它不會和其他內容一起新增，請單獨開啟。	src/ui/screens/import.js:504	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	這不在行程中	src/ui/screens/item.js:35	Note: Taiwan wording; Plan is 行程.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: Taiwan wording; Plan is 行程.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: Taiwan wording; {0} is the day.

@@ -384,7 +384,7 @@ test('Trips has Open a link beside Open an annai file; it leads to the import sc
   assert.equal(link?.attrs.href, '#/import');
   const empty = /** @type {any} */ (await renderImport(ctx, { params: {} }));
   assert.ok(empty.all.some((/** @type {El} */ e) => e.tag === 'textarea'));
-  assert.match(empty.textContent, /An annai link, or the address of an annai file/);
+  assert.match(empty.textContent, /An annai link, or the address of an annai file[^]*Choose an annai file/, 'the field first');
 });
 
 /** What this browser says it is, for one test. @param {import('node:test').TestContext} t @param {Record<string, unknown>} says */
@@ -410,6 +410,7 @@ test("on a phone whose browser it is, not annai's own window, a line says that a
     const s = await at(ctx, file);
     assert.equal(HOME.test(s.words()), line, `${userAgent}, ${own ? 'installed' : 'in a browser'}`);
     assert.equal(Boolean(s.button('Copy link')), line);
+    if (line) assert.match(s.words(), /Downloading from[^]*Have annai on your Home Screen\?/, 'under the download');
     leave();
   }
   browserSays(t, { userAgent: IPHONE });

@@ -66,7 +66,8 @@ export async function renderImport(ctx, route) {
     return screen;
   }
   if (!source) {
-    body.append(h('p', { class: 'empty', text: t`Choose an annai file (.annai.zip or .annai) to open it.` }), openFileButton(ctx, t`Choose a file`), linkForm(ctx));
+    // The link's field first: Open a link on Trips leads here.
+    body.append(linkForm(ctx), h('p', { class: 'empty', text: t`Choose an annai file (.annai.zip or .annai) to open it.` }), openFileButton(ctx, t`Choose a file`));
     return screen;
   }
   // The screen draws at once, saying what it is reading; the preview replaces that when the file's manifest is read.
@@ -91,8 +92,8 @@ function linkScreen(ctx, address) {
   // By the address as it stands: written another way, it decodes the same, but the screen on show is being left.
   if (onShow?.hash === location.hash) return onShow.screen;
   const body = h('div', { class: 'screen' });
-  const screen = (/** @type {any[]} */ ...above) => h('div', { class: 'screen' },
-    h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), ...above, body);
+  const screen = (/** @type {any[]} */ ...below) => h('div', { class: 'screen' },
+    h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), body, ...below);
   /** @type {ReturnType<typeof linkedFile>} */
   let file;
   try {
