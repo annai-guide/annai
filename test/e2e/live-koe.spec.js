@@ -149,6 +149,19 @@ test('Shiori tapped the moment the voice chip reads "Voice on", or as the Live c
   }
 });
 
+test('Settings → Voice says where what you say goes while a live session listens (spec §11.7)', async ({ page }) => {
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [] });
+  const kokoro = await startModelServer({});
+  try {
+    await liveSetUp(page, kokoro.origin, s.origin);
+    await page.goto('/#/voice');
+    await expect(page.getByRole('region', { name: 'Where your voice goes' }).getByText('While a live session listens, what you say goes to Google Gemini instead, as sound.')).toBeVisible();
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
 test("a quick ask from Driving over a live session goes to the open conversation, and the session stays open", async ({ page }) => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'The next fuel is in Carmel.', audio: voice(0.6), usage }] });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep]), sse([sleep])] });

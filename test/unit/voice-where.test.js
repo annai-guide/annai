@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { whereHeard, whereSaid, browserVoiceFor } from '../../src/core/voice/where.js';
+import { whereHeard, whereSaid, browserVoiceFor, liveProviders } from '../../src/core/voice/where.js';
 import { languageSettings } from '../../src/core/languages.js';
 import { saveRoles, readConfig } from '../../src/core/llm/config.js';
 import { agentKit, until, idleAtOnce } from './agent-kit.js';
@@ -40,6 +40,15 @@ test("Koe · Chat's models hear what you say too: \"Send audio to the model\" na
   cfg.models.koe = { id: 'koe', provider: 'go', ability: 'chat', template: null, user: { providerId: 'gemini-3.8-flash', input: ['text', 'audio'] } };
   cfg.roles['koe-classic'] = { models: ['koe'], level: 'low' };
   assert.equal(whereHeard(cfg, { dictation: true })[0].where, 'As sound, to the model that hears it: Google (generativelanguage.googleapis.com).');
+});
+
+test("while a live session listens, what you say goes to Koe · Live's providers, each named once (spec §11.7)", () => {
+  const cfg = config();
+  assert.deepEqual(liveProviders(cfg), [], 'no live model: nothing to say');
+  cfg.providers.go = { id: 'go', plugin: 'provider-gemini', template: null, user: { name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', abilities: { live: { kind: 'realtime', type: 'gemini-live' } } } };
+  for (const id of ['l1', 'l2']) cfg.models[id] = { id, provider: 'go', ability: 'live', template: null, user: { providerId: id } };
+  cfg.roles['koe-realtime'] = { models: ['l1', 'l2', 'gone', 'main'], level: 'low' };
+  assert.deepEqual(liveProviders(cfg), ['Google']);
 });
 
 test('where what she says goes: a voice service, or the browser voice on this phone or not (spec §11.7)', () => {

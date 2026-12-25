@@ -3,10 +3,10 @@ import { seconds, numField, list, sentences, asSentence, speaksScreens } from '.
 import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { voiceSettings } from '../../core/voice/settings.js';
-import { modelOf, modelNames, abilityOf, providerOf, KOE_REALTIME } from '../../core/llm/config.js';
+import { modelOf, modelNames } from '../../core/llm/config.js';
 import { sample, speechProblem } from '../speech-check.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
-import { whereHeard, whereSaid } from '../../core/voice/where.js';
+import { whereHeard, whereSaid, liveProviders } from '../../core/voice/where.js';
 import { PROVIDERS_KEEP } from '../privacy.js';
 
 /** @param {string} title @param {...any} children */
@@ -55,8 +55,7 @@ export async function renderVoice(ctx) {
   const showWords = savedCheck(t`Show what she says`, shownSettings(app).showWords, (on) => updateAppSettings(ctx.ws, { shiori: { showWords: on } }));
   const clips = savedCheck(t`Keep voice clips`, s.keepClips, (on) => save({ keepClips: on }));
   // Koe live (K5): where a live session's audio goes, said plainly; its quiet spell, and whether speaking cuts her off.
-  const live = [...new Set((cfg.roles[KOE_REALTIME]?.models ?? []).filter((/** @type {string} */ id) => abilityOf(cfg, id)?.kind === 'realtime')
-    .map((/** @type {string} */ id) => providerOf(cfg.providers[cfg.models[id].provider]).name))];
+  const live = liveProviders(cfg);
   const closeAfter = h('input', { id: 'voice-close-after', inputmode: 'numeric', value: numField(s.closeAfterSeconds) });
   // One setting, on by default: on a phone that can keep its screen on.
   const awake = ctx.awake?.available ? savedCheck(t`Keep the screen on while GPS is on or Shiori is working`, ctx.awake.chosen, (on) => ctx.awake.choose(on)) : null;
@@ -187,6 +186,7 @@ export async function renderVoice(ctx) {
     section(t`Where your voice goes`,
       h('p', { class: 'sub' }, ...linkIn(t`What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to ${models}.`, h('a', { href: '#/models' }, models))),
       h('h3', { class: 'section', text: t`What you say` }), heardWhere,
+      live.length ? h('p', { class: 'sub', text: t`While a live session listens, what you say goes to ${list(live, 'or')} instead, as sound.` }) : null,
       // A page can't start keyboard dictation, but what it types arrives as a typed message.
       h('p', { class: 'sub', text: t`To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.` }),
       h('h3', { class: 'section', text: t`What she says` }), saidWhere));

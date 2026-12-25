@@ -1,4 +1,4 @@
-import { modelOf, modelNames, providerOf, KOE_CLASSIC, SPEECH_DEFAULTS } from '../llm/config.js';
+import { modelOf, modelNames, providerOf, abilityOf, KOE_CLASSIC, KOE_REALTIME, SPEECH_DEFAULTS } from '../llm/config.js';
 import { t } from '../l10n.js';
 import { list, sentences, languageName } from '../intl.js';
 
@@ -37,6 +37,13 @@ function placeOf(cfg, modelId) {
 
 /** The entry's name for a heading: a stand-in's, else the model's, after its provider's name as every screen has it. @param {ModelConfig} cfg @param {string} id @param {(name: string) => string} names */
 const nameOf = (cfg, id, names) => STAND_IN_NAMES[id] ?? (cfg.models[id] ? names(modelOf(cfg.models[id]).name) : id);
+
+/**
+ * The providers of Koe · Live's models, by name: while a live session listens, what you say goes there as sound, not to a speech-in entry.
+ * @param {ModelConfig} cfg @returns {string[]}
+ */
+export const liveProviders = (cfg) => [...new Set((cfg.roles?.[KOE_REALTIME]?.models ?? []).filter((id) => abilityOf(cfg, id)?.kind === 'realtime')
+  .map((id) => providerOf(cfg.providers[cfg.models[id].provider]).name))];
 
 /**
  * Where what you say goes, for each speech-in entry in order. "Send audio to the model" goes to

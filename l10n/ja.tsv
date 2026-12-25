@@ -975,18 +975,18 @@ ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは�
 1vi25zs	ok	Send audio to the model	音声をモデルに送る	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:16	
 2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:35	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
-jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:54	{0} = list(places, 'or')
-l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いま声を聞くモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:54	
-ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:57	
-y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	ブラウザの音声入力が聞き取ります。iPhoneでは多くの言語が端末上で認識され、それ以外の言語はAppleに送られます。ChromeはGoogleの音声サービスを使います。どちらで処理されたかはannaiにはわからず、「記録」にも表示されません。	src/core/voice/where.js:57	
-1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:59	
-1y3s50o	ok	As sound, to {0}, to be written down.	音声のまま{0}に送られ、文字に起こされます。	src/core/voice/where.js:59	{0} = placeOf(cfg, id)
-vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}の言葉は、この端末上で読み上げます（{1}）。端末の外には出ません。	src/core/voice/where.js:80	{0} = names; {1} = voices
-1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}の言葉は、{1}を提供するオンラインサービスに送られます。	src/core/voice/where.js:81	{0} = names; {1} = voices
-exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}の声は、ブラウザが選びます。この端末上で読み上げるのか、オンラインのサービスを使うのかは、annaiからはわかりません。	src/core/voice/where.js:82	{0} = names
-2o1a5s	ok	This browser has no voice of its own: it is skipped.	このブラウザには独自の声がないため、スキップされます。	src/core/voice/where.js:97	
-i7rrx1	ok	This voice is gone: it is skipped.	この声はもうないため、スキップされます。	src/core/voice/where.js:100	
-mf44l1	ok	Her words go to {0}, which sends back the sound.	言葉は{0}に送られ、音声になって返ってきます。	src/core/voice/where.js:100	{0} = placeOf(cfg, id)
+jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:61	{0} = list(places, 'or')
+l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いま声を聞くモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:61	
+ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:64	
+y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	ブラウザの音声入力が聞き取ります。iPhoneでは多くの言語が端末上で認識され、それ以外の言語はAppleに送られます。ChromeはGoogleの音声サービスを使います。どちらで処理されたかはannaiにはわからず、「記録」にも表示されません。	src/core/voice/where.js:64	
+1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:66	
+1y3s50o	ok	As sound, to {0}, to be written down.	音声のまま{0}に送られ、文字に起こされます。	src/core/voice/where.js:66	{0} = placeOf(cfg, id)
+vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}の言葉は、この端末上で読み上げます（{1}）。端末の外には出ません。	src/core/voice/where.js:87	{0} = names; {1} = voices
+1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}の言葉は、{1}を提供するオンラインサービスに送られます。	src/core/voice/where.js:88	{0} = names; {1} = voices
+exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}の声は、ブラウザが選びます。この端末上で読み上げるのか、オンラインのサービスを使うのかは、annaiからはわかりません。	src/core/voice/where.js:89	{0} = names
+2o1a5s	ok	This browser has no voice of its own: it is skipped.	このブラウザには独自の声がないため、スキップされます。	src/core/voice/where.js:104	
+i7rrx1	ok	This voice is gone: it is skipped.	この声はもうないため、スキップされます。	src/core/voice/where.js:107	
+mf44l1	ok	Her words go to {0}, which sends back the sound.	言葉は{0}に送られ、音声になって返ってきます。	src/core/voice/where.js:107	{0} = placeOf(cfg, id)
 jy2arc	draft	Waiting with Shiori	Shioriに預けたファイル	src/core/waiting.js:46	context: a conversation's name; Note: the name annai gives the conversation the files handed to Shiori while no trip was open move into (timeline stage 7); a chat's name, so no です・ます; 預けた (handed to her to keep), as 預かる names the old list.
 1izzjz4	ok	Trip record checks	旅データのチェック	src/plugins/core-schemas/index.js:7	
 19upcdj	ok	Checks trip.json, itinerary items, bookings and watches when they are saved.	trip.json、旅程の項目、予約、見守りを保存するときにチェックします。	src/plugins/core-schemas/index.js:10	Note: A watch is what live mode watches for (a time, a place, a change); no screen names one yet, so ja ウォッチ and zh 监测项 are a first pick.
@@ -2776,61 +2776,62 @@ sns8o2	ok	Voice is on.	音声はオンです。	src/ui/screens/voice.js:47
 fceyoz	ok	Voice	音声	src/ui/screens/voice.js:48	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
 12k3pw4	ok	Show what she says	話した言葉を表示	src/ui/screens/voice.js:55	
 3gprw9	ok	Keep voice clips	音声クリップを保存	src/ui/screens/voice.js:56	
-1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPSがオンの間とShioriの作業中は、画面を消さない	src/ui/screens/voice.js:62	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 作業中 as the dock's Working on … (作業中…); the comma after both conditions (the native re-read, 2026-12-06); the plain switch form 画面を消さない
-o7g54g	ok	Cut her off by speaking	話しかけて割り込む	src/ui/screens/voice.js:63	
-mylzwr	draft	Keep my music playing	音楽を流したままにする	src/ui/screens/voice.js:65	Note: a switch, so a plain verb phrase (ja-style.md rule 4); 流したまま: the music the phone already plays keeps going.
-1maeag1	ok	Speaking…	話しています…	src/ui/screens/voice.js:73	
-m6lqjc	ok	{0} couldn't speak: {1}	{0}は話せませんでした：{1}	src/ui/screens/voice.js:79	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
-1v88hol	ok	{0}, then {1}	{0}、次に{1}	src/ui/screens/voice.js:81	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
-1w6xnpw	ok	Spoken by {0}.	話した声：{0}。	src/ui/screens/voice.js:81	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
-1l6oe5c	ok	Test the voice	声をテスト	src/ui/screens/voice.js:88	
-1bbvn6f	ok	Automatic: one on this phone when there is one	自動（この端末の声があればそれを使用）	src/ui/screens/voice.js:95	
-1swzhj6	ok	{0} ({1}, online)	{0}（{1}、オンライン）	src/ui/screens/voice.js:96	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
-1er0uz6	ok	How loud the microphone hears you	マイクの入力レベル	src/ui/screens/voice.js:106	
-1v58i1s	ok	Say something…	何か話してください…	src/ui/screens/voice.js:112	
-bjwya4	ok	Hearing you…	聞き取り中…	src/ui/screens/voice.js:116	
-1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15秒間、音声が聞き取れませんでした。マイクがオンになっていて、ほかのアプリが使っていないことを確認してから、もう一度お試しください。	src/ui/screens/voice.js:118	
-1plbhzy	ok	Heard {0} of speech.	{0}の音声を聞き取りました。	src/ui/screens/voice.js:121	{0} = seconds(seg.ms, 'long')
-u495xc	ok	Writing it down…	文字起こし中…	src/ui/screens/voice.js:124	
-1fnqjaw	ok	{0} heard: "{1}"	{0}の文字起こし：「{1}」	src/ui/screens/voice.js:128	{0} = name; {1} = text
-1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0}は音声を受け取りましたが、文字起こしの結果は空でした。	src/ui/screens/voice.js:128	{0} = name; Note: "wrote nothing down" is the transcription: 文字にする, not 書き出す (export).
-1rec7os	ok	Add a transcription model in Settings → Models to see the words.	言葉を表示するには、「設定 → モデル」で文字起こしモデルを追加してください。	src/ui/screens/voice.js:130	
-5uf1sa	ok	Test the microphone	マイクをテスト	src/ui/screens/voice.js:141	
-1du6nik	ok	Settings → Models	設定 → モデル	src/ui/screens/voice.js:143	
-1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shioriの話し方と聞き取り方の設定です。使う声と文字起こしモデル、その順番は、「設定 → モデル」で決められます。	src/ui/screens/voice.js:147	
-1nt5zac	ok	On or off	オン/オフ	src/ui/screens/voice.js:148	
-u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	オン：Shioriが声に出して話し、返事を聞き取ります。オフ：文字で答えます。Shioriをタップすると、どちらの設定でもそのやり取りが終わるまで音声がオンになります。文字で入力するときはキーボードのボタンを使います。GPSがオンなら、運転中は音声がオンになります。運転が終わったときやヘッドホンの接続が切れたときは、自動でオフになります。ドックの音声ボタンでも切り替えられます。	src/ui/screens/voice.js:149	
-1hwskdv	ok	Listen for 2 to 60 seconds.	2〜60秒にしてください。	src/ui/screens/voice.js:152	
-qyfmia	ok	Listen for an answer (seconds)	返事を待つ時間（秒）	src/ui/screens/voice.js:152	
-1f9vvmr	ok	Wait for her first words (seconds)	Shioriの最初の言葉を待つ時間（秒）	src/ui/screens/voice.js:153	
-1sz04rq	ok	Wait 5 to 120 seconds.	5〜120秒にしてください。	src/ui/screens/voice.js:153	
-nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	オン：Shioriが話している間も、音楽は音量を下げずに流れ続けます。消音モード中はShioriの声は聞こえず、話し終えたあとに自動で聞き取ることもありません。答えるときはShioriをタップしてください（音楽は止まります）。ライブ音声では、Shioriが自分から始めたセッションは聞き取りをせず、タップで始めたセッションは閉じるまで聞き取りを続けます（この場合も音楽は止まります）。	src/ui/screens/voice.js:155	Note: 消音モード for the phone's silent mode (not yet checked against the iPhone's own word); 音量を下げずに says the English's "at its own volume" (not lowered); 止まります says "stops" (the music doesn't start again by itself); 聞き取り is the one word for her listening in this line; 閉じるまで, "until it closes" (with music nothing goes quiet).
-17b2a79	ok	On the screen	画面での表示	src/ui/screens/voice.js:156	
-4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	オン：Shioriが声に出して話した言葉が、「読み上げ」の印付きで会話に表示され、話している間はShioriの上に吹き出しでも表示されます。オフ：画面は静かなままです。読み上げた言葉は、「話した言葉を見る」をタップするまで会話の中でたたまれます。	src/ui/screens/voice.js:158	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
-y61lbz	ok	Shiori's voice	Shioriの声	src/ui/screens/voice.js:159	
-1879vb9	ok	Voices, tried in order: none.	声（この順に試します）：なし。	src/ui/screens/voice.js:160	
-1su08w7	ok	Voices, tried in order: {0}.	声（この順に試します）：{0}。	src/ui/screens/voice.js:160	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
-1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	ブラウザに内蔵の声です。端末内で話す声もあります。「オンライン」と表示された声は、Shioriの言葉をそのサービスに送ります。	src/ui/screens/voice.js:163	
-t9jotl	ok	This browser has no voice of its own.	このブラウザには内蔵の声がありません。	src/ui/screens/voice.js:163	
-154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速さは0.5（ゆっくり）から2（速い）までです。1が標準です。	src/ui/screens/voice.js:166	
-1r7xlh3	ok	Speed (0.5 to 2)	速さ（0.5〜2）	src/ui/screens/voice.js:166	
-1hnhxk8	ok	Listening	聞き取り	src/ui/screens/voice.js:167	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
-rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	少し間を置くと、annaiは文が終わったと判断します。長めにすると文の途中で考える余裕ができ、短めにすると早く答えが返ってきます。	src/ui/screens/voice.js:168	
-11q2yij	ok	Pause that ends a sentence (ms)	文の終わりとみなす間（ミリ秒）	src/ui/screens/voice.js:169	
-mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	間は300〜3000ミリ秒です。標準は700です。	src/ui/screens/voice.js:169	
-1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	オフ：この端末には話した言葉だけが残り、音声は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:172	
-1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	ライブオン：Shioriがライブモデルを使い、1つのストリームで聞きながら答えます。ライブオフ：話した言葉を文字にしてから答えます。ドックのライブボタンで切り替えられます。	src/ui/screens/voice.js:175	
-byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のまま{0}に直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:177	{0} = list(live, 'or')
-8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のままそのプロバイダーに直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:178	
-lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	Shioriが聞いている間に、iPhoneの音量ボタンで声の音量を調整してください。iPhoneでは、この音量が音楽やビデオの音量と別に設定されることがあります。	src/ui/screens/voice.js:180	
-18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	やり取りがないまま閉じるまでの時間を、10〜300秒の範囲で入力してください。	src/ui/screens/voice.js:181	
-csv386	ok	Close a live session after (seconds with no exchange)	やり取りがないときにライブセッションを閉じるまでの時間（秒）	src/ui/screens/voice.js:181	
-w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	ヘッドホンかカーオーディオのときだけ使えます。端末のスピーカーではマイクがShioriの声を拾ってしまうため、タップでしか割り込めません。オフ：どこでもタップだけで割り込みます。スピーカーの音がマイクに戻ってしまう車向けです。	src/ui/screens/voice.js:183	Note: car audio is the glossary's カーオーディオ, as on the voice chip.
-10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:184	
-rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	ドックのGPSボタンでGPSのオン/オフを切り替えられます。画面をつけたままにするとバッテリーの消費が増えます。数分ごとに繰り返すリマインダーがあると、annaiが画面に表示されている間、ずっと自動ロックがかからないことがあります。この設定で防げるのは自動ロックだけです。サイドボタンでロックしたり、ほかのアプリに切り替えたりすると、オフでロックしたときと同じく、現在地を追えなくなり、Shioriの作業も一時停止します。	src/ui/screens/voice.js:186	Note: the note under that switch; リマインダー as the glossary's reminder; 自動ロック as iOS names auto-lock; annaiが画面に表示されている as the app's "on screen"; 一時停止 for pauses (paused, not ended); "This only keeps auto-lock away" as この設定で防げるのは自動ロックだけ, the setting named (オンでも could read as GPS on), as do1m5o's この設定; what still stops her in the 〜たり form, then オフでロックしたときと同じく (the native re-read, 2026-12-06)
-ph6h35	ok	Where your voice goes	声の送り先	src/ui/screens/voice.js:187	
-rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	話した言葉は、この中で聞き取れる最初のものに送られます。Shioriの言葉は、使える最初の声で読み上げられます。順番は「{0}」で変更できます。	src/ui/screens/voice.js:188	{0} = models
-283rev	ok	What you say	話した言葉	src/ui/screens/voice.js:189	
+1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPSがオンの間とShioriの作業中は、画面を消さない	src/ui/screens/voice.js:61	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 作業中 as the dock's Working on … (作業中…); the comma after both conditions (the native re-read, 2026-12-06); the plain switch form 画面を消さない
+o7g54g	ok	Cut her off by speaking	話しかけて割り込む	src/ui/screens/voice.js:62	
+mylzwr	draft	Keep my music playing	音楽を流したままにする	src/ui/screens/voice.js:64	Note: a switch, so a plain verb phrase (ja-style.md rule 4); 流したまま: the music the phone already plays keeps going.
+1maeag1	ok	Speaking…	話しています…	src/ui/screens/voice.js:72	
+m6lqjc	ok	{0} couldn't speak: {1}	{0}は話せませんでした：{1}	src/ui/screens/voice.js:78	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
+1v88hol	ok	{0}, then {1}	{0}、次に{1}	src/ui/screens/voice.js:80	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
+1w6xnpw	ok	Spoken by {0}.	話した声：{0}。	src/ui/screens/voice.js:80	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
+1l6oe5c	ok	Test the voice	声をテスト	src/ui/screens/voice.js:87	
+1bbvn6f	ok	Automatic: one on this phone when there is one	自動（この端末の声があればそれを使用）	src/ui/screens/voice.js:94	
+1swzhj6	ok	{0} ({1}, online)	{0}（{1}、オンライン）	src/ui/screens/voice.js:95	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
+1er0uz6	ok	How loud the microphone hears you	マイクの入力レベル	src/ui/screens/voice.js:105	
+1v58i1s	ok	Say something…	何か話してください…	src/ui/screens/voice.js:111	
+bjwya4	ok	Hearing you…	聞き取り中…	src/ui/screens/voice.js:115	
+1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15秒間、音声が聞き取れませんでした。マイクがオンになっていて、ほかのアプリが使っていないことを確認してから、もう一度お試しください。	src/ui/screens/voice.js:117	
+1plbhzy	ok	Heard {0} of speech.	{0}の音声を聞き取りました。	src/ui/screens/voice.js:120	{0} = seconds(seg.ms, 'long')
+u495xc	ok	Writing it down…	文字起こし中…	src/ui/screens/voice.js:123	
+1fnqjaw	ok	{0} heard: "{1}"	{0}の文字起こし：「{1}」	src/ui/screens/voice.js:127	{0} = name; {1} = text
+1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0}は音声を受け取りましたが、文字起こしの結果は空でした。	src/ui/screens/voice.js:127	{0} = name; Note: "wrote nothing down" is the transcription: 文字にする, not 書き出す (export).
+1rec7os	ok	Add a transcription model in Settings → Models to see the words.	言葉を表示するには、「設定 → モデル」で文字起こしモデルを追加してください。	src/ui/screens/voice.js:129	
+5uf1sa	ok	Test the microphone	マイクをテスト	src/ui/screens/voice.js:140	
+1du6nik	ok	Settings → Models	設定 → モデル	src/ui/screens/voice.js:142	
+1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shioriの話し方と聞き取り方の設定です。使う声と文字起こしモデル、その順番は、「設定 → モデル」で決められます。	src/ui/screens/voice.js:146	
+1nt5zac	ok	On or off	オン/オフ	src/ui/screens/voice.js:147	
+u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	オン：Shioriが声に出して話し、返事を聞き取ります。オフ：文字で答えます。Shioriをタップすると、どちらの設定でもそのやり取りが終わるまで音声がオンになります。文字で入力するときはキーボードのボタンを使います。GPSがオンなら、運転中は音声がオンになります。運転が終わったときやヘッドホンの接続が切れたときは、自動でオフになります。ドックの音声ボタンでも切り替えられます。	src/ui/screens/voice.js:148	
+1hwskdv	ok	Listen for 2 to 60 seconds.	2〜60秒にしてください。	src/ui/screens/voice.js:151	
+qyfmia	ok	Listen for an answer (seconds)	返事を待つ時間（秒）	src/ui/screens/voice.js:151	
+1f9vvmr	ok	Wait for her first words (seconds)	Shioriの最初の言葉を待つ時間（秒）	src/ui/screens/voice.js:152	
+1sz04rq	ok	Wait 5 to 120 seconds.	5〜120秒にしてください。	src/ui/screens/voice.js:152	
+nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	オン：Shioriが話している間も、音楽は音量を下げずに流れ続けます。消音モード中はShioriの声は聞こえず、話し終えたあとに自動で聞き取ることもありません。答えるときはShioriをタップしてください（音楽は止まります）。ライブ音声では、Shioriが自分から始めたセッションは聞き取りをせず、タップで始めたセッションは閉じるまで聞き取りを続けます（この場合も音楽は止まります）。	src/ui/screens/voice.js:154	Note: 消音モード for the phone's silent mode (not yet checked against the iPhone's own word); 音量を下げずに says the English's "at its own volume" (not lowered); 止まります says "stops" (the music doesn't start again by itself); 聞き取り is the one word for her listening in this line; 閉じるまで, "until it closes" (with music nothing goes quiet).
+17b2a79	ok	On the screen	画面での表示	src/ui/screens/voice.js:155	
+4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	オン：Shioriが声に出して話した言葉が、「読み上げ」の印付きで会話に表示され、話している間はShioriの上に吹き出しでも表示されます。オフ：画面は静かなままです。読み上げた言葉は、「話した言葉を見る」をタップするまで会話の中でたたまれます。	src/ui/screens/voice.js:157	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
+y61lbz	ok	Shiori's voice	Shioriの声	src/ui/screens/voice.js:158	
+1879vb9	ok	Voices, tried in order: none.	声（この順に試します）：なし。	src/ui/screens/voice.js:159	
+1su08w7	ok	Voices, tried in order: {0}.	声（この順に試します）：{0}。	src/ui/screens/voice.js:159	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
+1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	ブラウザに内蔵の声です。端末内で話す声もあります。「オンライン」と表示された声は、Shioriの言葉をそのサービスに送ります。	src/ui/screens/voice.js:162	
+t9jotl	ok	This browser has no voice of its own.	このブラウザには内蔵の声がありません。	src/ui/screens/voice.js:162	
+154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速さは0.5（ゆっくり）から2（速い）までです。1が標準です。	src/ui/screens/voice.js:165	
+1r7xlh3	ok	Speed (0.5 to 2)	速さ（0.5〜2）	src/ui/screens/voice.js:165	
+1hnhxk8	ok	Listening	聞き取り	src/ui/screens/voice.js:166	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
+rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	少し間を置くと、annaiは文が終わったと判断します。長めにすると文の途中で考える余裕ができ、短めにすると早く答えが返ってきます。	src/ui/screens/voice.js:167	
+11q2yij	ok	Pause that ends a sentence (ms)	文の終わりとみなす間（ミリ秒）	src/ui/screens/voice.js:168	
+mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	間は300〜3000ミリ秒です。標準は700です。	src/ui/screens/voice.js:168	
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	オフ：この端末には話した言葉だけが残り、音声は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:171	
+1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	ライブオン：Shioriがライブモデルを使い、1つのストリームで聞きながら答えます。ライブオフ：話した言葉を文字にしてから答えます。ドックのライブボタンで切り替えられます。	src/ui/screens/voice.js:174	
+byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のまま{0}に直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:176	{0} = list(live, 'or')
+8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のままそのプロバイダーに直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:177	
+lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	Shioriが聞いている間に、iPhoneの音量ボタンで声の音量を調整してください。iPhoneでは、この音量が音楽やビデオの音量と別に設定されることがあります。	src/ui/screens/voice.js:179	
+18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	やり取りがないまま閉じるまでの時間を、10〜300秒の範囲で入力してください。	src/ui/screens/voice.js:180	
+csv386	ok	Close a live session after (seconds with no exchange)	やり取りがないときにライブセッションを閉じるまでの時間（秒）	src/ui/screens/voice.js:180	
+w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	ヘッドホンかカーオーディオのときだけ使えます。端末のスピーカーではマイクがShioriの声を拾ってしまうため、タップでしか割り込めません。オフ：どこでもタップだけで割り込みます。スピーカーの音がマイクに戻ってしまう車向けです。	src/ui/screens/voice.js:182	Note: car audio is the glossary's カーオーディオ, as on the voice chip.
+10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
+rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	ドックのGPSボタンでGPSのオン/オフを切り替えられます。画面をつけたままにするとバッテリーの消費が増えます。数分ごとに繰り返すリマインダーがあると、annaiが画面に表示されている間、ずっと自動ロックがかからないことがあります。この設定で防げるのは自動ロックだけです。サイドボタンでロックしたり、ほかのアプリに切り替えたりすると、オフでロックしたときと同じく、現在地を追えなくなり、Shioriの作業も一時停止します。	src/ui/screens/voice.js:185	Note: the note under that switch; リマインダー as the glossary's reminder; 自動ロック as iOS names auto-lock; annaiが画面に表示されている as the app's "on screen"; 一時停止 for pauses (paused, not ended); "This only keeps auto-lock away" as この設定で防げるのは自動ロックだけ, the setting named (オンでも could read as GPS on), as do1m5o's この設定; what still stops her in the 〜たり form, then オフでロックしたときと同じく (the native re-read, 2026-12-06)
+ph6h35	ok	Where your voice goes	声の送り先	src/ui/screens/voice.js:186	
+rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	話した言葉は、この中で聞き取れる最初のものに送られます。Shioriの言葉は、使える最初の声で読み上げられます。順番は「{0}」で変更できます。	src/ui/screens/voice.js:187	{0} = models
+283rev	ok	What you say	話した言葉	src/ui/screens/voice.js:188	
+qkibzn	ok	While a live session listens, what you say goes to {0} instead, as sound.	ライブセッションが聞いている間は、上の一覧ではなく、話した言葉が音声のまま{0}に送られます。	src/ui/screens/voice.js:189	{0} = list(live, 'or')
 127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	声を端末の外に出したくないときは、キーボードのマイクキーで音声入力してください。iPhoneと多くのAndroidのキーボードは、端末上で音声入力できます。	src/ui/screens/voice.js:191	
 bewa4v	ok	What she says	Shioriの言葉	src/ui/screens/voice.js:192	
 12fg67m	ok	Searching the web	Web検索	src/ui/screens/welcome.js:20	
