@@ -189,6 +189,10 @@ test('the token goes to the address given and nowhere else: a renamed project an
   await withLab({ elsewhere: 'or proxy' }, async (lab) => {
     assert.match((await labType().type.check(ctx(lab))).note, /^Works/, 'where its owner lets a client choose, GitLab sends the file itself');
   });
+  await withLab({ elsewhere: true }, async (lab) => {
+    lab.answerNext({ method: 'DELETE', status: 500, body: '{"message":"500 Internal Server Error"}' });
+    await assert.rejects(labType().type.check(ctx(lab)), refused('setup', /keeps its files in another store/), 'the test file that could not be cleared away hides nothing');
+  });
   // As a browser shows a redirect that isn't followed: no status, no address.
   const opaque = /** @type {any} */ ({ type: 'opaqueredirect', status: 0, ok: false, headers: new Headers(), body: null });
   const { type } = labType(async () => opaque);

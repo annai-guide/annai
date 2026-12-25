@@ -153,9 +153,11 @@ async function check(g) {
   await send(g, name, new Blob(['annai']));
   try {
     if (await (await get(g, name)).text() !== 'annai') throw notGitLab(g);
-  } finally {
-    await remove(g, name);
+  } catch (e) {
+    await remove(g, name).catch(() => {}); // what went wrong first is what the traveller hears
+    throw e;
   }
+  await remove(g, name);
   return { note: g.l10n.t`Works: annai can keep its backups in ${g.path}, a private project.` };
 }
 
