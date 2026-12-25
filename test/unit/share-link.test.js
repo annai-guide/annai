@@ -182,6 +182,26 @@ test('a token that expired, one without the right (two kinds) and none each ask 
   }
 });
 
+test('no request with the token follows a redirect, and none is answered from a cache', async (ctx) => {
+  const d = await device(ctx);
+  const other = await startGists();
+  ctx.after(() => other.stop());
+  d.gh.refuse('POST', 307, { headers: { location: `${other.origin}/gists` } });
+  assert.equal((await failure(d.send())).words, 'GitHub answered 307.');
+  assert.deepEqual(other.seen, []);
+  // A browser gives a redirect it doesn't follow as an answer with no status.
+  const none = { ...d.way, net: async () => /** @type {any} */ ({ status: 0, ok: false, type: 'opaqueredirect', headers: new Headers() }) };
+  assert.equal((await failure(sendLink(d.store, d.trip, await d.share(), none))).words, "GitHub sent an answer annai can't read.");
+  /** @type {any[]} */
+  const inits = [];
+  const way = { ...d.way, net: (/** @type {string} */ url, /** @type {RequestInit} */ init) => { inits.push(init); return d.way.net(url, init); } };
+  const { link } = await sendLink(d.store, d.trip, await d.share(), way);
+  d.gh.gists.clear();
+  await takeBack(d.store, d.trip, link, way);
+  assert.deepEqual(inits.map((i) => i.method), ['POST', 'PATCH', 'DELETE', 'HEAD']);
+  assert.ok(inits.every((i) => i.redirect === 'manual' && i.cache === 'no-store' && i.headers.authorization === `Bearer ${MIA}`));
+});
+
 test('GitHub asking to slow down says for how long, by its documentation, and is never taken for a wrong token', async (ctx) => {
   const d = await device(ctx);
   const words = async (/** @type {number} */ status, /** @type {any} */ o) => {
