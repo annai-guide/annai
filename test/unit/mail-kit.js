@@ -27,8 +27,8 @@ export const qp = (s, nl = '\r\n') => s.split('\n').map((l) => {
 export const PDF = new Uint8Array([...utf8('%PDF-1.4\n%'), 0xe2, 0xe3, 0xcf, 0xd3, 10, ...utf8('1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< >>\n%%EOF\n')]);
 /** A PNG of one pixel. */
 export const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
-/** @param {string} uid @param {string} summary @param {string} [more] */
-export const ics = (uid, summary, more = '') => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${more}BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:20261203T090000Z\r\nDTEND:20261203T100000Z\r\nSUMMARY:${summary}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+/** A calendar of one event. @param {string} uid @param {string} summary @param {{ more?: string, start?: string, end?: string }} [o] */
+export const ics = (uid, summary, { more = '', start = '20261203T090000Z', end = '20261203T100000Z' } = {}) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${more}BEGIN:VEVENT\r\nUID:${uid}\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:${summary}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
 
 /** Apple Mail's "Raw Message Source": a stay passed on by a friend, the PDF between two halves of the page. */
 export const appleMail = () => utf8([
@@ -82,7 +82,7 @@ export const appleMail = () => utf8([
   '',
 ].join('\n'));
 
-const INVITE = ics('tasting@example.com', 'Tea tasting', 'METHOD:REQUEST\r\n');
+const INVITE = ics('tasting@example.com', 'Tea tasting', { more: 'METHOD:REQUEST\r\n' });
 /** Gmail's "Download message": a tea tasting's invitation, its calendar both a form of the mail and a file, a photo of the voucher attached, a logo in the page. */
 export const gmail = () => utf8([
   'Delivered-To: ren@example.com',
@@ -291,7 +291,7 @@ export const bookingSite = () => utf8([
   'Content-Transfer-Encoding: base64',
   'Content-Type: text/calendar; charset=utf-8; method=PUBLISH; name="stay.ics"',
   '',
-  b64(ics('9031447208@example.com', 'Harbour Row Rooms')),
+  b64(ics('9031447208@example.com', 'Harbour Row Rooms', { start: '20261207T150000Z', end: '20261209T103000Z' })),
   '--a1b2c3d4e5f60718293a4b5c6d7e8f90--',
   '',
 ].join('\r\n'));

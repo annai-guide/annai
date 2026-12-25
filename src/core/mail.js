@@ -19,7 +19,7 @@ const DEEP = 10;
 const MAILS_DEEP = 3;
 /** The most parts read, the mails in a mail among them; the last takes the rest. A mail has tens: 10,000 took 0.2 s, 30 MB of empty ones ended Node at 2 GB (2026-12-24). */
 const PARTS_MAX = 10_000;
-/** The most of a part's headers that is read: what Exchange takes of a whole mail's (Set-ReceiveConnector, MaxHeaderSize, 256 KB). */
+/** The most of a part's headers that is read: what Exchange takes of a whole mail's (Set-ReceiveConnector, MaxHeaderSize, 256 KB). With no bound, 8 MB of folded lines ran the regular expressions out of stack. */
 const HEADERS_MAX = 256 * 1024;
 
 /** The kinds kept as files besides photos, with the ending of one that has no name. @type {Record<string, string>} */
@@ -117,9 +117,9 @@ function paramsOf(value) {
   const out = {};
   /** @type {Map<string, { coded: boolean, s: string }[]>} in the order written, which is theirs */
   const pieces = new Map();
-  for (const [, given, n, star, quoted, bare] of value.matchAll(/;\s*([^\s=;*]+)(\*\d+)?(\*)?\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g)) {
+  for (const [, given, n, star, quoted, bare] of value.matchAll(/;\s*([^\s=;*]+)(\*\d+)?(\*)?\s*=\s*(?:"([^"\\]*(?:\\.[^"\\]*)*)"|([^;]*))/g)) {
     const name = given.toLowerCase();
-    const s = quoted?.replace(/\\(["\\])/g, '$1') ?? bare.trim();
+    const s = quoted ?? bare.trim(); // a quote escaped in it stays so: a name keeps neither (outsideName)
     if (!n && !star) {
       out[name] ??= s;
       continue;

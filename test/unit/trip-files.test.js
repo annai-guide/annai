@@ -134,6 +134,9 @@ test("fileRows: a mail and the files kept from it each say what came of any of t
     ['voucher.pdf', 'Harbour Row Rooms', true, ['Harbour Row Rooms']], ['other.pdf', 'other.pdf', false, ['nothing']],
     ['stay.ics', 'stay.ics', false, ['Harbour Row Rooms']], ['Your booking.eml', 'Your booking.eml', false, ['Harbour Row Rooms']]]);
   assert.deepEqual(rows({ ...t, toRead: ['/files/Your booking.eml'] }).at(-1)?.at(-1), ['waiting']);
+  // The booking names the mail instead: its files say so too.
+  assert.deepEqual(rows({ ...t, bookings: [{ path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/files/Your booking.eml' } }] }).map((r) => [r[0], r[3]]),
+    [['Your booking.eml', ['Harbour Row Rooms']], ['other.pdf', ['nothing']], ['stay.ics', ['Harbour Row Rooms']], ['voucher.pdf', ['Harbour Row Rooms']]]);
   assert.deepEqual(rows({ ...t, bookings: [] }).map((r) => r[3]), [['nothing'], ['nothing'], ['nothing'], ['nothing']]);
   const gif = (/** @type {string} */ p) => ({ ...f(p, 'image/gif'), source: 'image.gif' });
   assert.deepEqual(rows({ ...t, files: [gif('/files/a.gif'), gif('/files/b.gif')], bookings: [{ path: '/bookings/a.json', booking: { kind: 'other', title: 'A', source: '/files/a.gif' } }] }).map((r) => [r[0], r[3]]),

@@ -10,7 +10,7 @@ import { Workspace, StorageFullError } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { MAIL } from '../../src/core/mail.js';
-import { gmail, bookingSite, PDF } from './mail-kit.js';
+import { gmail, outlook, bookingSite, PDF } from './mail-kit.js';
 
 const ICS = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:dinner@example.com', 'SUMMARY:Thanksgiving dinner', 'DTSTART;TZID=America/New_York:20261126T170000', 'END:VEVENT',
   'BEGIN:VEVENT', 'UID:museum', 'SUMMARY:Museum day', 'DTSTART;VALUE=DATE:20261127', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -210,4 +210,27 @@ test('the same mail added twice replaces nothing: its attachments take free name
   await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file, mail('a.eml', bookingSite()).file]);
   assert.deepEqual(await files(trip), ['/files/a (2).eml', '/files/a.eml', '/files/stay (2).ics', '/files/stay.ics', '/files/voucher-9031447208 (2).pdf', '/files/voucher-9031447208.pdf']);
   assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, '/files/a (2).eml');
+});
+
+test('of what is attached, only what Shiori can read is a file: a Word file stays in the mail, the PDF of the mail in it comes', async () => {
+  const { ctx, trip } = await phone();
+  assert.deepEqual((await bringIn(ctx, trip, [mail('ferry.eml', outlook()).file])).paths, ['/files/ferry.eml', '/files/boarding card.pdf']);
+});
+
+test('two tickets of one name in one mail are both kept', async () => {
+  const { ctx, real, trip } = await phone();
+  const ticket = (/** @type {string} */ who) => `--b\r\nContent-Type: application/pdf; name="ticket.pdf"\r\n\r\n%PDF ${who}\r\n`;
+  const both = new TextEncoder().encode(`Subject: Tickets\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n${ticket('Ren')}${ticket('Mika')}--b--\r\n`);
+  await addFiles(ctx, trip, [mail('tickets.eml', both).file]);
+  assert.deepEqual([await real.readText(trip, '/files/ticket.pdf'), await real.readText(trip, '/files/ticket (2).pdf')], ['%PDF Ren', '%PDF Mika']);
+});
+
+test("a mail and its attachments count as the one file shared: when the next one can't be kept, only that one is left to add", async () => {
+  const { ctx, trip, inbox, files } = await phone({ fail: '/files/one.pdf' });
+  const items = [mail('Your booking.eml', bookingSite()), shared('one.pdf', 'application/pdf', '%PDF one'), shared('two.pdf', 'application/pdf', '%PDF two')];
+  for (const i of items) inbox.set(i.key, true);
+  assert.ok((await addLeft(ctx, trip, items)).failed instanceof StorageFullError);
+  assert.deepEqual([items.map((i) => i.file.name), [...inbox.keys()]], [['one.pdf', 'two.pdf'], ['/inbox/one.pdf', '/inbox/two.pdf']]);
+  await addLeft(ctx, trip, items);
+  assert.equal((await files(trip)).length, 5);
 });

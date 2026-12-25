@@ -36,6 +36,9 @@ test("Gmail's download: encoded words (one cut in two) and base64 read; an invit
 
 test("a calendar sent only as a form of the mail's words is attached all the same", () => {
   const cal = ics('a@example.com', 'Tea');
+  // Sent as plain text, it is a calendar by its name, not words of the mail.
+  const said = readMail(utf8(mixed([plain('Come along'), `Content-Type: text/plain; name="tea.ics"\r\n\r\n${cal}`])));
+  assert.deepEqual([said.text, files(said)], ['Come along', [['tea.ics', 'text/calendar', true]]]);
   const m = readMail(utf8(mixed([plain('Come along'), `Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n\r\n${cal}`], 'alternative')));
   assert.deepEqual(files(m), [['attachment.ics', 'text/calendar', true]]);
   assert.equal(m.text, 'Come along');
@@ -152,6 +155,9 @@ test('what breaks the format still reads: cut off part way, a boundary that neve
   assert.deepEqual(readMail(utf8(note)), { head: '', text: note, attached: [], pictures: [] });
   assert.equal(readMail(utf8('\r\n\r\nFrom - Tue Dec  1 09:14:22 2026\r\nSubject: x\r\n\r\nRoom 12')).head, 'Subject: x');
   assert.equal(readMail(new Uint8Array()).text, '');
+  // A boundary's line may end in spaces; a line that only begins as one is a line of the text.
+  const lines = `From: a@example.com\r\nContent-Type: multipart/mixed; boundary="b"\r\n\r\n--b \t\r\n${plain('Room 12\r\n--bxy\r\n--bed and breakfast--')}\r\n--b--  \r\nafter`;
+  assert.equal(readMail(utf8(lines)).text, 'Room 12\n--bxy\n--bed and breakfast--');
   assert.equal(readMail(utf8('Subject: only this')).head, 'Subject: only this');
 });
 
@@ -181,12 +187,16 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
     head + '--b\r\nContent-Type: application/pdf; name=a.pdf\r\n\r\n%PDF\r\n'.repeat(10_000), head + '--b\r\nContent-Type: text/html\r\n\r\n<p>x\r\n'.repeat(10_000),
     nest, mails, head + fill('--b\n\n'), head + fill('--\n'), `Subject: x\r\n\r\n${fill('\n')}`, `Subject: ${fill('=?utf-8?q?a_b?= ')}`, `Subject: ${fill('=?a?b?')}`,
     `To: a\r\n${fill(' b,\r\n')}`, `Content-Type: multipart/mixed${fill(';a*0=x')}`, `Content-Type: multipart/mixed;boundary="${fill('\\"a;b=')}`,
-    `Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${fill('= = ')}`,
+    `Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${fill('= = ')}`, `To: a\n${fill(' \n')}`, `Content-Type: a/b;name="${fill('\\"')}"`,
   ].map(utf8);
   assert.equal(readMail(utf8(`Subject: x\r\n\r\n${fill('word ')}`)).text.length, 1_999_999); // as much as is read of a page, its last space trimmed
+  // The parts of all the mails in it are counted together.
+  const crowd = `Content-Type: message/rfc822\r\n\r\nContent-Type: multipart/mixed; boundary=c\r\n\r\n${'--c\r\nContent-Type: x/y\r\n\r\n.\r\n'.repeat(6000)}`;
+  const { length } = readMail(utf8(mixed([crowd, crowd, crowd]))).attached;
+  assert.ok(length > 6000 && length <= 10_000, `${length} parts`);
   const started = cpuMs();
   for (const b of nasty) mailText(b);
-  // 1.1 s of CPU for the 13 on the build machine (2026-12-24); quadratic in any of them is minutes.
+  // 0.6 s of CPU for them all on the build machine (2026-12-24); quadratic in any of them is minutes.
   assert.ok(cpuMs() - started < 6000, `took ${Math.round(cpuMs() - started)} ms of CPU`);
 });
 
