@@ -71,8 +71,8 @@ const NOTE = '<from_kokoro';
  */
 /* en */ const LOOKS = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
 /**
- * annai's line before what goes in over a reply the tap cut. Real Gemini 3.8 Live, 2026-12-25: without it she went back to that reply before the note in 3 of 8 runs ("...and then lunch at Nepenthe at noon. Please note
- * that parking …"), with it in none of 16; asked to go on, she still does, and a note for her alone stays unsaid.
+ * annai's line before what goes in over a reply the tap cut. Real Gemini 3.8 Live, 2026-12-25: without it she went back to that reply before the note in 5 of 12 runs ("...and then lunch at Nepenthe at noon. Please note
+ * that parking …"), with it in none of 24, and a note for her alone stays unsaid. Asked to go on, she says more of it but may leave out what they never heard, with the line or without (without: 4 of 4 runs).
  */
 /* en */ const CUT_OFF = '[annai] The user stopped you there: that reply is over, never go back to it.';
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
