@@ -323,6 +323,7 @@ test('OpenAI Realtime: a tap once her first sound is in and before her first wor
     assert.equal(k.agent.tap(), 'cut');
     await wait(1500); // past the 8 s of a turn with no answer, 125 ms each here
     assert.equal(told(k, 'response.cancel').length, 1);
+    assert.deepEqual(told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms), [0], 'her sound came, and none of it was played');
     assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.dismissed)]), [['Where should we eat?', false]]);
     assert.deepEqual((await k.events(['error'])).map((/** @type {any} */ e) => e.data.kind), [], 'no silence is noted');
     assert.equal(k.agent.live.state, 'open');
@@ -364,7 +365,82 @@ test('OpenAI Realtime: a line typed before the tap, behind the reply the tap cut
   }
 });
 
-test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait: the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
+// The response.done of the reply a tap cancelled comes behind all of it that was already sent: on a slow link, later than the 2 s the user gets for a first word
+// (#holdForUser), after which nothing but that end is left to let what waits go in. The stand-in's cancelLagMs gives that late end.
+const LATE = { ...OPENAI, server: { cancelLagMs: 2600 } };
+const PIER = { said: 'The pier is open until nine tonight.', audio: tone(4) };
+
+for (const [what, o] of /** @type {[string, any][]} */ ([
+  ['a note that waits, the tap in the quiet after "Checking your notes."', { turns: [LOOKS, CONT, { said: PASS, audio: tone(0.8) }, OKAY], at: 1500, send: tell2, says: PASS, in: /pass closes/ }],
+  ['a line typed behind the look-up', { turns: [LOOKS, CONT, YES], at: 1200, before: (/** @type {any} */ k) => k.agent.send('Is the station open?'), says: YES.said, in: /Is the station open/ }],
+  ['a note that waits, the tap in the middle of her voice', { turns: [PIER, { said: PASS, audio: tone(0.8) }, OKAY], pace: 1, at: 800, send: tell2, says: PASS, in: /pass closes/ }],
+])) {
+  test(`OpenAI Realtime: the end of the reply a tap cut comes late: ${what} goes in when it does`, async () => {
+    const { k, t0, w } = await start({ ...LATE, ...(o.pace ? { pace: o.pace } : {}), note: false, turns: o.turns });
+    try {
+      await wait(o.at);
+      await o.before?.(k);
+      await wait(300);
+      assert.equal(k.agent.tap(), 'cut');
+      const tapped = Date.now() - t0;
+      await o.send?.(k);
+      await soon(async () => (await words(k)).includes(o.says), 10_000);
+      await idleAtOnce(k);
+      const went = w.at(o.in) - tapped;
+      assert.ok(went >= 2500 && went < 4500, `it went in ${went} ms after the tap; the end came 2600 ms after it`);
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+// The look-up's answer comes after the reply that called for it: the end of that reply, cut, is not the end of the wait for it.
+for (const [what, o] of /** @type {[string, any][]} */ ([
+  ['and ends at once', { turns: [{ ...LOOKS, audio: tone(4) }, CONT], at: 600 }],
+  // Her sound over, annai has ended that turn itself (TURN_END_S past it, for a provider whose own end never comes) before the provider's end comes.
+  ['and ends only after annai has ended that turn itself', { turns: [LOOKS, CONT], at: 200, server: { cancelLagMs: 3500 } }],
+])) {
+  test(`OpenAI Realtime: a tap while the reply that called a look-up is still being made, ${what}: the look-up's answer is written, not spoken, and a note that waits goes in after it`, async () => {
+    const { k, t0, w } = await start({ ...OPENAI, pace: 1, note: false, turns: [...o.turns, { said: PASS, audio: tone(0.8) }, OKAY], ...(o.server ? { server: o.server } : {}) });
+    try {
+      await wait(o.at);
+      assert.equal((await k.events(['tool.result'])).length, 1, 'the look-up is answered, its reply still being made');
+      assert.equal(k.agent.tap(), 'cut');
+      await tell2(k);
+      await soon(async () => (await words(k)).includes(PASS), 15_000);
+      await idleAtOnce(k);
+      const cont = (await lines(k)).find((l) => l.text === CONT.said);
+      assert.deepEqual([cont?.voice, cont?.cut], [false, false], 'written, not spoken');
+      assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, CONT.said)) - 100, 'one input at a time: the note waits for it');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+// OpenAI applies what was heard to the newest reply's audio: one that waits behind the voice playing was heard not at all.
+for (const [how, cuts] of /** @type {[string, (k: any) => unknown][]} */ ([['taps her', (k) => k.agent.tap()], ['speaks over her', speaks]])) {
+  test(`OpenAI Realtime: the user ${how} while the answer to a line typed meanwhile waits behind her voice: OpenAI is told none of that one was heard`, async () => {
+    const { k, w } = await start({ ...OPENAI, note: false, turns: [PIER, { said: 'Yes, the station is open until ten.', audio: tone(4) }, OKAY] });
+    try {
+      await wait(400);
+      await k.agent.send('Is the station open?');
+      await wait(600);
+      await cuts(k);
+      await soon(async () => told(k, 'conversation.item.truncate').length === 2, 8000);
+      const [playing, waiting] = told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms);
+      assert.ok(playing > 0, `the one playing was heard so far: ${playing} ms`);
+      assert.equal(waiting, 0, 'the one behind it was never played');
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+}
+
+test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait:the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
   const URGENT = 'Tell the user the fuel station ahead is open until ten tonight.';
   const k = await liveKit([{ tool: { name: 'watch_list', args: {} }, noEnd: true }, { silent: true }, { said: FOR_USER, audio: tone(0.3) }], { agent: { secondMs: 125 } });
   try {
