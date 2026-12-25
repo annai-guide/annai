@@ -11,7 +11,7 @@ export const REPO = 'https://github.com/annai-guide/annai';
 /** The licence names itself in English. */
 const LICENCE = /* en */ 'GNU Affero General Public License 3.0';
 /** Said beside Keep voice clips too (Settings → Voice). The ones whose endpoint type has `keeps`, each with its switch on its page (screens/provider.js). */
-export const PROVIDERS_KEEP = t`Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included. Their page in Settings → Models says how long, and has the switch.`;
+export const PROVIDERS_KEEP = t`Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.`;
 
 /** @param {string} lead @param {...any} rest */
 const fact = (lead, ...rest) => h('li', {}, h('strong', { text: lead }), sentenceGap(), ...rest);

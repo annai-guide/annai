@@ -1500,7 +1500,7 @@ zymqne	ok	Only update if you trust where it came from.	入手元を信頼でき�
 1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:170	
 15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:172	
 vq7cdg#other	ok	# pages	#ページ	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
-m5di7l	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included. Their page in Settings → Models says how long, and has the switch.	GoogleやOpenAIなど一部のプロバイダーは、次のやり取りのために会話を保持します（写真や話した音声も含みます）。保持期間とオン/オフの切り替えは、「設定 → モデル」のそのプロバイダーのページにあります。	src/ui/privacy.js:14	
+e33doy	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, with your photos and any voice sent to them. Their page in Settings → Models says how long, and has the switch.	GoogleやOpenAIなど一部のプロバイダーは、次のやり取りのために会話を保持します（写真や、送った音声も含みます）。保持期間とオン/オフの切り替えは、「設定 → モデル」のそのプロバイダーのページにあります。	src/ui/privacy.js:14	
 1cjjnaq	ok	Kept on this device.	この端末に保存。	src/ui/privacy.js:23	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅、ファイル、設定、キーは、この端末のこのブラウザに保存されます。annaiにはアカウントがなく、旅やキーを保存するannaiのサーバーもありません。	src/ui/privacy.js:23	
 14xwlem	ok	Sent only where it's needed.	必要な所にだけ送信。	src/ui/privacy.js:24	

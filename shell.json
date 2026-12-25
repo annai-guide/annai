@@ -1,5 +1,5 @@
 {
-  "build": "114f31d7cab7",
+  "build": "a8ad10a8dd1c",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -243,7 +243,7 @@
     "/src/ui/preview.js": "da6502865335",
     "/src/ui/photo-viewer.js": "e367a335bbda",
     "/src/ui/platform.js": "d92cd56df069",
-    "/src/ui/privacy.js": "fc8ba6595e07",
+    "/src/ui/privacy.js": "61b68e54f151",
     "/src/ui/plugin-cards.js": "a2525e4fbe63",
     "/src/ui/plugin-pending.js": "d0de6d23ce7b",
     "/src/ui/provider-setup.js": "d8eda799c01f",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "9b64fd96eb4b",
-    "/l10n/zh-Hans.json": "585a7e5a0af8",
-    "/l10n/zh-Hant.json": "b18ddd968c03"
+    "/l10n/ja.json": "4d210a978ecf",
+    "/l10n/zh-Hans.json": "1dad91959617",
+    "/l10n/zh-Hant.json": "4d9379414173"
   }
 }
