@@ -325,6 +325,18 @@ function refuseHeld(cfg, providerId, abilityId, providerModelId) {
   }
 }
 
+/**
+ * The template layer of a chat model the provider's running plugin describes, as addProvider gives it: one removed and added again, or described since it was
+ * first added by hand, is annai's own model again and follows its updates. A voice stays as its list gives it (inTheirLanguage).
+ * @param {import('./config.js').ModelConfig} cfg @param {string} providerId @param {string} abilityId @param {string} providerModelId @param {ProviderSource[]} [sources]
+ */
+function described(cfg, providerId, abilityId, providerModelId, sources = []) {
+  const src = sources.find((s) => s.plugin === cfg.providers[providerId].plugin);
+  if (src?.provider.abilities[abilityId]?.kind !== 'chat') return null;
+  const d = descModels(src).find((m) => m.key === `${abilityId}/${providerModelId}`);
+  return d ? { template: { id: `${src.plugin}/${d.key}`, version: src.version, values: d.values } } : null;
+}
+
 /** The language a voice's name says: Microsoft's cs-CZ-Grant, Mistral's fr_marie_neutral, Deepgram's aura-2-ama-ja; Kokoro's af_heart says none. */
 const VOICE_LANG = /^[a-z]{2,3}(?:-[A-Z]{2}(?=-)|(?=_[a-z]+_))|(?<=-)[a-z]{2}$/;
 /** A listed voice's tunables, its voice in the first of the traveller's languages (readingOrder) that a name says, by the rule for the phone's own voices: the list's own when it is in it, else one that is, a neutral one first; with none, the list's. @param {{ ws: Workspace, locale?: string }} c @param {Record<string, any>} tunables */
@@ -337,33 +349,36 @@ async function inTheirLanguage({ ws, locale }, tunables) {
 }
 
 /**
- * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer. It takes the first free name (named),
- * in takingNames (config.js); refused by refuseHeld.
- * @param {{ ws: Workspace, locale?: string }} c @param {string} providerId @param {string} abilityId
+ * Adds a model from an ability's list: what the list said, over modelDefaults, is its template layer, or the description's own record (described). It takes
+ * the first free name (named), in takingNames (config.js); refused by refuseHeld.
+ * @param {{ ws: Workspace, locale?: string, sources?: ProviderSource[] }} c @param {string} providerId @param {string} abilityId
  * @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
  */
-export async function addListedModel({ ws, locale }, providerId, abilityId, listed) {
+export async function addListedModel({ ws, locale, sources }, providerId, abilityId, listed) {
   const tunables = listed.tunables && { tunables: await inTheirLanguage({ ws, locale }, listed.tunables) };
   return takingNames(ws, async () => {
     const cfg = await readConfig(ws);
     const start = startFor(cfg, providerId, abilityId);
     refuseHeld(cfg, providerId, abilityId, listed.providerId);
-    const rec = named(newModel(providerId, abilityId, { template: { id: `list/${listed.providerId}`, version: '', values: { ...start, ...listed, ...tunables } } }), names(cfg));
+    const own = described(cfg, providerId, abilityId, listed.providerId, sources);
+    const rec = named(newModel(providerId, abilityId, own ?? { template: { id: `list/${listed.providerId}`, version: '', values: { ...start, ...listed, ...tunables } } }), names(cfg));
     await saveModel(ws, rec);
     return rec.id;
   });
 }
 
 /**
- * Adds a model to an ability by its provider id, named by it or the first free name (named), in takingNames (config.js); refused by refuseHeld.
- * @param {{ ws: Workspace }} c @param {string} providerId @param {string} abilityId @param {string} providerModelId @returns {Promise<string>} its id
+ * Adds a model to an ability by its provider id, as the description's own record (described) or named by its id, under the first free name (named), in
+ * takingNames (config.js); refused by refuseHeld.
+ * @param {{ ws: Workspace, sources?: ProviderSource[] }} c @param {string} providerId @param {string} abilityId @param {string} providerModelId @returns {Promise<string>} its id
  */
-export async function addModelById({ ws }, providerId, abilityId, providerModelId) {
+export async function addModelById({ ws, sources }, providerId, abilityId, providerModelId) {
   return takingNames(ws, async () => {
     const cfg = await readConfig(ws);
     const start = startFor(cfg, providerId, abilityId);
     refuseHeld(cfg, providerId, abilityId, providerModelId);
-    const rec = named(newModel(providerId, abilityId, { user: { ...start, providerId: providerModelId } }), names(cfg));
+    const own = described(cfg, providerId, abilityId, providerModelId, sources);
+    const rec = named(newModel(providerId, abilityId, own ?? { user: { ...start, providerId: providerModelId } }), names(cfg));
     await saveModel(ws, rec);
     return rec.id;
   });

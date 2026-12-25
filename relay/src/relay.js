@@ -29,7 +29,9 @@ export const LIMITS = Object.freeze({ payload: 4096, pending: 200, ahead: 30 * D
 export const RETRY_FOR = 60 * MIN;
 /**
  * Until a subscription has had a push through the relay, it keeps only this many reminders, due within this long
- * (choice 13): a made-up endpoint costs little, and only until its push service refuses it.
+ * (choice 13), and tries one its push service won't take for this long after its time, not RETRY_FOR. That is for the
+ * "notifications are on" one annai sends first, which it lets a push service hold for 10 minutes and sends again when a
+ * later reminder needs it; up to two reminders due as soon may wait beside it, and get the same tries.
  */
 export const UNCONFIRMED = Object.freeze({ pending: 3, within: 10 * MIN });
 /** A subscription's first push is remembered this long after its last one. */
@@ -46,25 +48,28 @@ const RAND = /^[A-Za-z0-9_-]{22}$/;
 const ID = /^([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{22})$/;
 const BEARER = /^Bearer ([A-Za-z0-9_-]{22,128})$/;
 /**
- * The push services browsers use (choice 3), each with the shape of its own endpoints, so no other
- * address at those hosts can stand in for one: Google's (Chrome, Android, Samsung, Edge on Android),
- * Apple's, Mozilla's and Microsoft's (Edge on Windows).
- * @type {[RegExp, (u: URL) => boolean][]}
+ * The push services browsers use (choice 3), each with the shape of its own endpoints (path and query), so no
+ * other address at those hosts can stand in for one: Google's (Chrome, Android, Samsung, Edge on Android),
+ * Apple's, Mozilla's and Microsoft's (Edge on Windows). All but Microsoft's are one token at the path's end.
+ * @type {[RegExp, RegExp][]}
  */
 const PUSH_SERVICES = [
-  [/^fcm\.googleapis\.com$/, (u) => /^\/(?:fcm\/send|wp)\/[^/]+$/.test(u.pathname)],
-  [/^android\.googleapis\.com$/, (u) => /^\/gcm\/send\/[^/]+$/.test(u.pathname)],
-  // Apple asks servers to allow any *.push.apple.com host; a web push endpoint there is one token, with no deeper path (APNs's /3/device/…) and no query.
-  [/(?:^|\.)push\.apple\.com$/, (u) => /^\/[^/]+$/.test(u.pathname) && !u.search],
-  [/(?:^|\.)push\.services\.mozilla\.com$/, (u) => /^\/wpush\/v\d+\/[^/]+$/.test(u.pathname)],
+  [/^fcm\.googleapis\.com$/, /^\/(?:fcm\/send|wp|preprod\/wp)\/[^/?%]+$/],
+  [/^jmt17\.google\.com$/, /^\/fcm\/send\/[^/?%]+$/],
+  [/^android\.googleapis\.com$/, /^\/gcm\/send\/[^/?%]+$/],
+  // Apple asks servers to allow any *.push.apple.com host; a web push endpoint there has no deeper path (APNs's /3/device/…).
+  [/(?:^|\.)push\.apple\.com$/, /^\/[^/?%]+$/],
+  [/(?:^|\.)push\.services\.mozilla\.com$/, /^\/wpush\/v\d+\/[^/?%]+$/],
   // WNS answers on one regional label, such as wns2-par02p.notify.windows.com.
-  [/^[a-z0-9-]+\.notify\.windows\.com$/, (u) => u.pathname === '/w/' && Boolean(u.searchParams.get('token'))],
+  [/^[a-z0-9-]+\.notify\.windows\.com$/, /^\/w\/\?token=[^&]+$/],
 ];
 const MISSING = 'There is no such reminder at the relay: it was sent, or cancelled.';
 
 /**
  * Whether the relay sends to this endpoint: https on the standard port at a push service browsers
- * use, or an origin the operator added (EXTRA_PUSH_ORIGINS: the tests' stand-in).
+ * use, or an origin the operator added (EXTRA_PUSH_ORIGINS: the tests' stand-in). Only as a browser
+ * writes it (no name or password, no fragment, no capitals in the host): a phone's reminders are kept
+ * under its endpoint's own text.
  * @param {string} endpoint @param {string[]} [extra]
  */
 export function pushEndpointAllowed(endpoint, extra = []) {
@@ -75,12 +80,13 @@ export function pushEndpointAllowed(endpoint, extra = []) {
   } catch {
     return false;
   }
-  if (u.username || u.password) return false;
+  const rest = u.pathname + u.search;
+  if (endpoint !== u.origin + rest) return false;
   if (extra.includes(u.origin)) return true;
-  return u.protocol === 'https:' && u.port === '' && PUSH_SERVICES.some(([host, shape]) => host.test(u.hostname) && shape(u));
+  return u.protocol === 'https:' && u.port === '' && PUSH_SERVICES.some(([host, shape]) => host.test(u.hostname) && shape.test(rest));
 }
 
-/** Requests a minute from one address (choice 5): 60 × 1,440 = 86,400 a day, under the Free plan's 100,000. */
+/** Requests a minute from one address (choice 5): annai keeps at most 150 of a phone's reminders here, so all of them called off and sent anew take 5 minutes. */
 export const PER_MINUTE = 60;
 
 /**
@@ -183,9 +189,10 @@ function vapid(env) {
 /**
  * A limit per address of the relay's own, for an isolate without Cloudflare's rate-limit binding:
  * the relay never runs without one (spec §11.6: "rate limits per IP"). It counts per isolate, as
- * the binding counts per Cloudflare location. @param {() => number} now
+ * the binding counts per Cloudflare location. In Node, relay/serve.mjs counts with it.
+ * @param {() => number} now
  */
-function ownLimiter(now, limit = PER_MINUTE, period = 60_000) {
+export function ownLimiter(now, limit = PER_MINUTE, period = 60_000) {
   /** @type {Map<string, number[]>} */
   const seen = new Map();
   return {
@@ -298,7 +305,12 @@ export function makeRelay({ now = () => Date.now(), send = (url, init) => fetch(
     async schedule(m) {
       /** @type {Waiting | undefined} */
       const had = await this.storage.get(`m:${m.id}`);
-      if (had) return same(had.token, m.token) ? reply(201, { id: m.id, sendAt: had.sendAt }) : fail(409, 'id', 'A reminder with that id is already waiting. annai picks another.');
+      if (had) {
+        if (!same(had.token, m.token)) return fail(409, 'id', 'A reminder with that id is already waiting. annai picks another.');
+        // An earlier try of this request may have kept it in memory and had its write refused (a full disk): it is written now, with its alarm.
+        await this.storage.setAlarm(Math.min((await this.storage.getAlarm()) ?? had.next, had.next));
+        return reply(201, { id: m.id, sendAt: had.sendAt });
+      }
       // Sent already, and asked again (the page never heard the answer): never sent twice.
       /** @type {Sent | undefined} */
       const sent = await this.storage.get(`s:${m.id}`);
@@ -390,12 +402,13 @@ export function makeRelay({ now = () => Date.now(), send = (url, init) => fetch(
         // Everything this subscription's object keeps, however much (a delete takes at most 128 keys).
         await this.storage.deleteAll();
       } else if (r === 'retry') {
+        const longest = (await this.storage.get('confirmed')) ? RETRY_FOR : UNCONFIRMED.within;
         /** @type {Waiting | undefined} */
         const still = await this.storage.get(`m:${w.id}`);
         if (still) {
           const tries = still.tries + 1;
           const next = t + Math.min(10 * MIN, 30_000 * 2 ** (tries - 1));
-          if (next > still.sendAt + RETRY_FOR) await this.storage.delete([`m:${w.id}`, `p:${w.id}`]);
+          if (next > still.sendAt + longest) await this.storage.delete([`m:${w.id}`, `p:${w.id}`]);
           else await this.storage.put(`m:${w.id}`, { ...still, tries, next });
         }
       } else {

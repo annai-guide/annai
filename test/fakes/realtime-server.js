@@ -34,8 +34,8 @@ import { createHash } from 'node:crypto';
  *   answers at all, not even turnComplete (Gemini on the user's iPhone, 2026-10-22, after a close with no activityEnd);
  *   heardAt: heard is sent this many ms after the user starts speaking, as Gemini's streams in (once a session); saidAt: its
  *   words come this many ms after its sound, before its end (a late first word); pieces: her words in these transcript pieces, as a real run's came, in place of said split at its spaces; saidFirst: its first words come before its first sound (not seen in a real run: a guard); andThen: the next turn follows this one's end at once, as
- *   Gemini goes on by itself after a tool call; delayMs (Gemini's): the answer begins this many ms after the turn that asks for it, as a slow
- *   model or network gives it (an activityStart meanwhile drops it; a text turn meanwhile is answered first, then it); noEnd (Gemini's): no turnComplete ever comes, as after a
+ *   Gemini goes on by itself after a tool call; delayMs: the answer begins this many ms after the turn that asks for it, as a slow
+ *   model or network gives it (Gemini: an activityStart meanwhile drops it; a text turn meanwhile is answered first, then it; openai: this long after its response.created, and a response.cancel meanwhile ends it with nothing made); noEnd (Gemini's): no turnComplete ever comes, as after a
  *   tool response in a real run (2026-11-05); endAt (Gemini's): its turnComplete comes only this many ms after its burst; a text turn that meets a turn
  *   with no end yet (noEnd, or endAt not yet due) ends it as Gemini does (19 of 19 real turns, 2026-11-12): interrupted, then its turnComplete 20 ms later;
  *   gap (Gemini's): the provider still making it, an audible pause in her sound (real Gemini, 2026-11-12: 9 of 234 replies, 0.10 to 1.23 s):
@@ -43,7 +43,8 @@ import { createHash } from 'node:crypto';
  *   (which never came inside such a pause, 0 of 107); an activityStart in the pause cuts it with no generationComplete, as in 2 of 5 real cuts
  * @typedef {{ flavour: 'gemini' | 'openai', turns: Turn[], key?: string, models?: string[], closeWith?: { code: number, reason: string },
  *   pace?: number, chunkBytes?: number, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn },
- *   holdSetup?: (n: number) => Promise<unknown> | undefined, endEchoMs?: number }} Options
+ *   holdSetup?: (n: number) => Promise<unknown> | undefined, endEchoMs?: number, cancelLagMs?: number }} Options
+ *   cancelLagMs (openai): the response.done of a reply a response.cancel stops comes this many ms after the cancel (0: at once), as a slow link's does, behind all that was sent before it;
  *   holdSetup (Gemini's): given each connection's index from 0, a promise its setupComplete waits for, as a slow link's handshake does;
  *   endEchoMs (Gemini's): its answer to an activityEnd comes this many ms after it, as it does while the turn is still going up on a slow link;
  *   onText (Gemini's): a text turn whose words match gets this answer, whatever turn is next: a test's answer to a note doesn't depend on when the note lands among heard turns;
@@ -204,7 +205,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', diesAtStart: next === 'dies-at-start', hold: o.holdSetup?.(connections.length - 1), endEchoMs: o.endEchoMs };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', diesAtStart: next === 'dies-at-start', hold: o.holdSetup?.(connections.length - 1), endEchoMs: o.endEchoMs, cancelLagMs: o.cancelLagMs };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     sessions.set(conn, session);
     /** @type {Buffer} */
@@ -288,7 +289,7 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, diesAtStart?: boolean, hold?: Promise<unknown>, endEchoMs?: number }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, diesAtStart?: boolean, hold?: Promise<unknown>, endEchoMs?: number, cancelLagMs?: number }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void, goOn(turn: Turn): void }} */
@@ -489,7 +490,7 @@ const bytesPerMs = (f) => (f?.type === 'audio/pcmu' || f?.type === 'audio/pcma' 
 
 /** OpenAI Realtime, as its docs describe it. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void }} */
 function openaiSession(c) {
-  const { conn, turns, turnAt, counter, key, given, models, closeWith, pace, chunkBytes, url, noLanguages } = c;
+  const { conn, turns, turnAt, counter, key, given, models, closeWith, pace, chunkBytes, url, noLanguages, cancelLagMs } = c;
   let n = 0;
   const id = (/** @type {string} */ prefix) => `${prefix}_${String(++counter.ids).padStart(3, '0')}`;
   /** @param {any} m */
@@ -542,6 +543,12 @@ function openaiSession(c) {
     const r = { id: id('resp'), timer: /** @type {NodeJS.Timeout | null} */ (null), output: /** @type {any[]} */ ([]), usage: turn?.usage };
     active = r;
     send({ type: 'response.created', response: { id: r.id, object: 'realtime.response', status: 'in_progress', output: [], usage: null } });
+    if (!turn?.delayMs) return make(r, turn);
+    r.timer = setTimeout(() => make(r, turn), turn.delayMs);
+    return undefined;
+  };
+  /** The response's output, in a burst; its response.done when generating it ends. @param {NonNullable<typeof active>} r @param {Turn | undefined} turn */
+  const make = (r, turn) => {
     const audio = turn?.audio ?? new Uint8Array(0);
     if (turn && (turn.said || audio.length)) {
       const item = { id: id('item'), object: 'realtime.item', type: 'message', role: 'assistant', status: 'in_progress', content: /** @type {any[]} */ ([]) };
@@ -648,7 +655,10 @@ function openaiSession(c) {
           return respond();
         case 'response.cancel':
           if (!active) return error('response_cancel_not_active', 'Cancellation failed: no active response found');
-          return finish('cancelled');
+          if (!cancelLagMs) return finish('cancelled');
+          if (active.timer) clearTimeout(active.timer); // it makes nothing more
+          active.timer = setTimeout(() => finish('cancelled'), cancelLagMs);
+          return undefined;
         default:
           return error('invalid_event', `Invalid event type: '${m?.type}'.`, 'type');
       }
