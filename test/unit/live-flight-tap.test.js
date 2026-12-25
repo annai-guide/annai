@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { tone, soon, liveKit, say } from './koe-live-kit.js';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
-import { RATE, PASS, FOR_USER, LOOKS, CONT, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros } from './live-flight-kit.js';
+import { RATE, PASS, FOR_USER, LOOKS, CONT, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
 
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
 
@@ -223,6 +223,99 @@ test('a note waiting when the user taps her goes in once 2 s pass with no speech
     const pass = (await lines(k)).find((l) => l.text === PASS);
     assert.ok(pass?.voice && !pass.cut, 'said aloud, whole');
     assert.deepEqual(await shown(k), [[FOR_USER, false]], 'the cut note alone is shown');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// The provider ends the reply a tap cut only when all of it would have played (real Gemini: 16 to 17 s after the tap, 2026-12-25), and nobody hears it: once its line is written it holds
+// nothing, and the note's own text ends it there. annai's line goes ahead of the note: without it she went back to that reply first in 3 of 8 real runs.
+const OVER = /^\[annai\] The user stopped you there: /;
+test('a tap in the middle of a long reply, a note half a second later: it goes in once their 2 s are up, not when the rest of that reply is made, told that the reply is over, and is said once', async () => {
+  const { k, t0, w } = await start({ note: false, turns: [{ said: 'It is a long story, told slowly, about the coast.', audio: tone(9) }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(800);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await wait(500);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 12_000);
+    await idleAtOnce(k);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap`);
+    assert.match(textsIn(k).at(-1) ?? '', new RegExp(`${OVER.source}[^\\n]*\\n<from_kokoro [^\\n]*pass closes`), "annai's line, then the note, as one text");
+    assert.ok((await k.agent.live.sees()).told.some((/** @type {any} */ x) => OVER.test(x.text)), 'What each half sees shows it');
+    const all = await lines(k);
+    assert.deepEqual(all.map((l) => [l.voice, l.cut]), [[true, true], [true, false]], 'the cut line, and the note, said aloud, whole, once');
+    assert.equal(all[1].text, PASS);
+    assert.deepEqual([await shown(k), cues(k), k.server.connections().length], [[], [], 1], 'no card, nothing asked once more, the same session');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('a tap in the quiet after "Checking your notes.", her unspoken continuation all made long before the provider would end it: written whole as it is made, and the note goes in at their 2 s', async () => {
+  const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
+  const { k, t0, w } = await start({ turns: [LOOKS, { said: LONG, audio: tone(12), delayMs: 1500 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await wait(500);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap; the provider would end the continuation some 12 s after it began`);
+    assert.match(textsIn(k).at(-1) ?? '', new RegExp(`${OVER.source}[^\\n]*\\n<from_kokoro [^\\n]*pass closes`), "annai's line, then the note, as one text");
+    const all = await lines(k);
+    assert.deepEqual(all.map((l) => [l.text, l.voice, l.cut]), [['Hello there.', true, false], ['Checking your notes.', true, false], [LONG, false, false], [PASS, true, false]]);
+    assert.deepEqual([await shown(k), cues(k), k.server.connections().length], [[[FOR_USER, false]], [], 1], 'the note she was answering on its silent card, nothing asked once more, the same session');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// A browser's player says late how much it played (its report comes back as a message), so all-made can come first: the stream's own end says what was heard.
+test('a tap as the last of her sounding reply is being made, her player late to say how much it played: the line is still cut where it was heard', async () => {
+  const LONG = 'It is a long story, told slowly, about the coast and the old road along it, and it ends at the pier.';
+  const { k, w } = await quietSession([{ said: LONG, audio: tone(6), gap: { at: 96_000, ms: 2000 } }, OKAY]);
+  try {
+    const open = k.platform.player.stream.bind(k.platform.player);
+    k.platform.player.stream = (/** @type {any} */ o) => {
+      const s = open(o);
+      return { ...s, done: s.done.then(async (/** @type {any} */ r) => { await wait(800); return r; }) };
+    };
+    await k.agent.send('Tell me about the coast.');
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await wait(1600);
+    assert.equal(k.agent.tap(), 'cut'); // the rest of it, and that it is all made, come 0.4 s on
+    await soon(async () => (await words(k)).length === 2, 8000);
+    const line = (await lines(k))[1];
+    assert.ok(line.cut && line.text.length < LONG.length / 2, line.text);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+test('a tap in the quiet after "Checking your notes.", her unspoken continuation half made when their 2 s are up: it is written whole, and the note goes in after it', async () => {
+  const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
+  const { k, t0, w } = await start({ turns: [LOOKS, { said: LONG, audio: tone(4), delayMs: 1500, gap: { at: 96_000, ms: 2500 } }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(500);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const all = await lines(k);
+    assert.deepEqual(all.map((l) => [l.text, l.voice, l.cut]), [['Hello there.', true, false], ['Checking your notes.', true, false], [LONG, false, false], [PASS, true, false]]);
+    assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, LONG)) - 100, 'after her unspoken continuation');
+    assert.ok(textsIn(k).some((x) => OVER.test(x)), 'the provider still has it to end, so annai\'s line goes ahead of the note');
   } finally {
     w.stop();
     await k.done();
@@ -480,6 +573,53 @@ for (const [how, cuts] of CUTS) {
     }
   });
 }
+
+test('OpenAI Realtime: the user speaks over her while the next reply has sound and no word yet: OpenAI is told none of that one was heard', async () => {
+  // A quarter of the pace: her first reply is all made 1 s in, with 3 s of its voice to go, and the typed line's answer is being made behind it.
+  const { k, w } = await start({ ...OPENAI, pace: 0.25, note: false, turns: [PIER, { audio: tone(4) }, OKAY] });
+  try {
+    await wait(400);
+    await k.agent.send('Is the station open?');
+    await wait(900);
+    speaks(k);
+    await soon(async () => told(k, 'conversation.item.truncate').length === 2, 8000);
+    const [playing, unheard] = told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms);
+    assert.ok(playing > 0, `the one playing was heard so far: ${playing} ms`);
+    assert.equal(unheard, 0, 'the one behind it was never played');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// Her turn with a call, which annai has ended itself, is still sounding; the typed line interrupts it, and the tap comes before Gemini's `interrupted`.
+test('a tap before the `interrupted` a typed line brought is in: the line is still waited for, and a note that waits goes in after its answer', async () => {
+  const ASKS = { said: 'I will ask Kokoro about that.', audio: tone(4), tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, endAt: 6000 };
+  const { k, t0, w } = await start({ pace: 0.1, note: false, turns: [ASKS, { ...YES, delayMs: 3500 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  const send = WebSocket.prototype.send;
+  try {
+    await wait(1000);
+    let did = '';
+    // The tap as soon as the line has left, before anything can be read off the socket.
+    WebSocket.prototype.send = function (d) {
+      send.call(this, d);
+      if (!did && String(d).includes('Is the station open')) {
+        did = 'sent';
+        queueMicrotask(() => { did = String(k.agent.tap()); });
+      }
+    };
+    await k.agent.send('Is the station open?');
+    await soon(async () => did === 'cut', 5000);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 25_000);
+    await idleAtOnce(k);
+    assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, YES.said)) - 100, 'one input at a time: the note waits for the answer to their line');
+  } finally {
+    WebSocket.prototype.send = send;
+    w.stop();
+    await k.done();
+  }
+});
 
 test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait: the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
   const URGENT = 'Tell the user the fuel station ahead is open until ten tonight.';

@@ -226,6 +226,7 @@ const OWN = /** @type {Record<string, [string, string]>} */ ({
 /** @param {boolean} end whether the end is left out with it @returns {string} */
 const noStart = (end) => /* en */ `The first leg's departure isn't written as a date with a time (YYYY-MM-DDTHH:MM), so the booking has no start${end ? ' or end' : ''} now: when you know when it leaves${end ? ' and arrives' : ''}, write start${end ? ' and end' : ''} as ${WHEN}.`;
 /* en */ const NO_LEGS_TIMES = `The legs' times are kept as written and set no start or end for this booking (only a flight, train, ferry, bus or coach takes them from its legs): when it has no start or end of its own, write them as ${WHEN}.`;
+/* en */ const LONE_LEG = `The leg's times are kept in flights and moved no start or end of the booking (in a patch, only a list of legs does): if it has none, or they changed, write start and end as ${WHEN}.`;
 const AT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|([+-])(\d{2}):(\d{2}))?$/;
 
 /**
@@ -405,8 +406,10 @@ export function unalias(own, { zones = [], schema, kind, append = false, notes =
     }
   }
   const fk = keys.find((k) => base(k) === 'flights');
-  // A lone value is a leg under `flights+` only (the Deferred entry "a single flight given as `flights`"); a blank one is none (the end stays).
-  const legs = fk ? (Array.isArray(own[fk]) ? own[fk] : fk.endsWith('+') && there(own[fk]) ? [own[fk]] : []) : [];
+  // A lone value is a list of one leg: any under `flights+`, and in a whole write one that is text or has a time (one with no time sets nothing, and read as a leg it was
+  // refused). A patch's `flights` is merged into the stored leg, which isn't seen here, so it moves no time, and one with a time says so (docs/limitations.md). A blank one is none.
+  const legs = fk ? (Array.isArray(own[fk]) ? own[fk] : (fk.endsWith('+') || (!append && (timedLeg(own[fk]) || typeof own[fk] === 'string'))) && there(own[fk]) ? [own[fk]] : []) : [];
+  if (append && fk === 'flights' && far && timedLeg(own[fk]) && (out.start == null || out.end == null)) notes.push(LONE_LEG);
   // Only what carries the traveller (far) has its times from its legs: any other booking's are its own, so legs given to one are kept as
   // written and move nothing; a leg with a time says so (NO_LEGS_TIMES).
   if (fk && legs.length && !far && legs.some(timedLeg)) notes.push(NO_LEGS_TIMES);

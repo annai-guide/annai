@@ -24,6 +24,7 @@ import { speechCall } from './speech.js';
 import { withoutSecrets, withoutSecretsIn } from '../agent/net.js';
 import { openLive, testLive, restOnRefusal } from '../realtime/open.js';
 import { thrownWords } from '../errors.js';
+import { OFFICIAL_IDS } from '../official-names.js';
 
 /**
  * Everything the UI needs to talk to models (spec §9): providers and their settings, the protocol
@@ -428,7 +429,8 @@ export function createLlm({
         const entry = Array.isArray(catalog) ? catalog.find((x) => x.id === id) : undefined;
         if (entry) return makesProvider(entry);
         if (had[id]) return Boolean((await plugins.manifestOf(id).catch(() => null))?.provider);
-        if (!Array.isArray(catalog)) throw catalog;
+        // With no list, the names tell them apart: a third party's isn't brought by a later try.
+        if (!Array.isArray(catalog) && OFFICIAL_IDS.includes(id)) throw catalog;
         throw new PluginError(id, /* en */ "its plugin isn't annai's own. Install it again from where it came from.", { shown: t`Its plugin isn't annai's own. Install it again from where it came from.` });
       };
       /** @type {Map<string, string[]>} each reason, and the providers it holds back */
@@ -481,7 +483,9 @@ export function createLlm({
           fail(e, officialName(id, String(name ?? id)));
         }
       }
-      if (named && (again || Object.keys(left).length)) await ws.write(SYS_PLUGINS, COMING, left, { author: 'system' });
+      // By the list as it is now: another restore may have written its own while this one downloaded.
+      const still = Object.fromEntries(Object.entries(await ws.readJSON(SYS_PLUGINS, COMING).catch(() => null) ?? {}).filter(([id]) => !named?.[id] || left[id]));
+      if (named && (again || Object.keys(still).length)) await ws.write(SYS_PLUGINS, COMING, still, { author: 'system' });
       else if (named) await forget(store, SYS_PLUGINS, { files: (p) => p === COMING, history: (p) => p === COMING });
       const now = await plugins.installed();
       const names = (/** @type {(id: string) => boolean} */ which) => Object.keys(now).filter((id) => !had[id] && which(id)).map((id) => String(now[id].name ?? id));

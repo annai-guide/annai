@@ -8,6 +8,7 @@ import { ensureBaseScopes, createTrip, linkSecret, ME } from '../../src/core/sco
 import { peekArchive } from '../../src/core/archive.js';
 import { linkOf, linkAddress, saveToken, hasToken } from '../../src/core/share-link.js';
 import { StorageFullError } from '../../src/core/errors.js';
+import { MAIL } from '../../src/core/mail.js';
 
 // The Export panel's link (spec §12.2): what the boxes, the buttons and the words do, on the least DOM they touch. test/e2e/share-link.spec.js draws it.
 
@@ -167,6 +168,20 @@ test('Get a link sends the trip without its photo, a ticket\'s screenshot with i
   assert.ok(!p.el.textContent.includes(link.key));
 });
 
+test("a mail with a photo in it doesn't go with a link, which the Ready line names", async (ctx) => {
+  const p = await panel(ctx);
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const mail = ['From: a@example.com', 'Subject: Room', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=x', '',
+    '--x', 'Content-Type: text/plain', '', 'Our room.', '--x', 'Content-Type: image/png; name=room.png', 'Content-Transfer-Encoding: base64', '', png, '--x--', ''].join('\r\n');
+  await p.ws.write(p.trip, '/files/stay.eml', new TextEncoder().encode(mail), { author: 'user', type: MAIL });
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  assert.equal(p.said(), 'The link is ready. Left out, because they hold photos: /files/stay.eml.');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  const { manifest } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions.at(-1).text]), link.key);
+  assert.ok(!manifest.files.some((f) => f.path === '/files/stay.eml'));
+});
+
 test('with no token the form comes first, and nothing is built or sent; a saved one goes on to the link by itself; it can be forgotten', async (ctx) => {
   const p = await panel(ctx, { token: false });
   p.button('Get a link')?.click();
@@ -261,6 +276,7 @@ test('a link is built as a Share and keeps its four boxes: a panel opened later 
   // Changed and sent: the next panel has the new ones.
   q.tick(PLACES, true);
   q.tick(HISTORY, true);
+  assert.ok(q.all().some((x) => x.words.startsWith('History holds the whole conversation')), 'what History holds is said of a link, as of a Share');
   q.tick('Show who made it', false);
   q.button('Update the link')?.click();
   await until(() => p.gh.gists.get(link.id)?.versions.length === 4 && /^Updated/.test(q.said()), 'the second update');
@@ -280,6 +296,36 @@ test('History ticked alone and then unticked leaves Memory as it was: unticked, 
   await until(() => q.button('Update the link') && q.box(HISTORY).checked, 'the boxes as sent');
   q.tick(HISTORY, false);
   assert.equal(q.box('Memory').checked, false);
+  // Ticked before History, it is kept: History ticking the box chooses nothing, and takes nothing away.
+  const r = await panel(ctx);
+  r.tick('Memory', true);
+  r.tick(HISTORY, true);
+  r.button('Get a link')?.click();
+  await until(() => r.button('Copy link'), 'the link');
+  const s = r.again();
+  await until(() => s.button('Update the link') && s.box(HISTORY).checked, 'the boxes as asked');
+  s.tick(HISTORY, false);
+  assert.equal(s.box('Memory').checked, true);
+});
+
+test('places unticked under Share, then Link chosen again: the boxes are as asked, History too, and Update sends them', async (ctx) => {
+  const p = await panel(ctx);
+  const PLACES = 'Include where photos were taken and where you went';
+  const HISTORY = 'History (every version and the log)';
+  p.tick(HISTORY, true);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  const q = p.again();
+  await until(() => q.button('Update the link') && q.box(HISTORY).checked, 'the boxes as asked');
+  q.choose('Share: itinerary, bookings, files and notes');
+  q.tick(PLACES, false);
+  q.choose('Link: the same as Share, without photos');
+  await until(() => q.button('Update the link') && q.box(PLACES).checked && q.box(HISTORY).checked, 'as asked again');
+  q.button('Update the link')?.click();
+  await until(() => /^Updated/.test(q.said()), 'the update');
+  const { manifest } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions.at(-1).text]), link.key);
+  assert.equal(manifest.include.history, true);
 });
 
 test('a gist deleted by hand and a send that breaks off: the panel opened again still says the new link is to be sent', async (ctx) => {

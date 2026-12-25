@@ -70,6 +70,11 @@ const NOTE = '<from_kokoro';
  * which starts his look-up over. Two shorter forms were not enough.
  */
 /* en */ const LOOKS = '[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.';
+/**
+ * annai's line before what goes in over a reply the tap cut. Real Gemini 3.8 Live, 2026-12-25: without it she went back to that reply before the note in 5 of 12 runs ("...and then lunch at Nepenthe at noon. Please note
+ * that parking …"), with it in none of 24, and a note for her alone stays unsaid. Asked to go on, she says more of it but may leave out what they never heard, with the line or without (without: 4 of 4 runs).
+ */
+/* en */ const CUT_OFF = '[annai] The user stopped you there: that reply is over, never go back to it.';
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
 const REACH = ['show', 'ask', 'already_told'];
 /** Tools that did what they asked for: it is not asked of the session after a drop, which would do it twice. The others only look. */
@@ -1138,10 +1143,16 @@ export class LiveKoe {
   }
 
   /**
+   * #hers' `cut`, where what waits goes on (#idle, owesAnswer): a reply the tap cut, its line written, holds nothing, as the provider ends it only when all of it would
+   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is.
+   */
+  get #cutCounts() { return !(this.#stopped && this.#t?.logged); }
+
+  /**
    * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
    * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
    */
-  get owesAnswer() { return this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
+  get owesAnswer() { return this.#coming.size > 0 || this.#hers(this.#cutCounts, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -1650,6 +1661,8 @@ export class LiveKoe {
     else if (e.type === 'made' && this.#t && this.#makes) { // all made: never a turn of its own, as it comes after what it ends
       this.#t.made = true;
       if (this.#t.endBy && !this.#t.calls) this.#endNow(this.#t); // its calls answered: nothing more of it can come
+      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so it holds nothing (#cutCounts).
+      else if (this.#stopped && this.#t.cut && !this.#t.calls && !this.#t.stream && this.#t.spoken) { this.#t.done = true; this.#said(this.#t, null); }
     }
     else if (e.type === 'tool') this.#tool(s, (this.#t ??= this.#begin(due)), e, due);
     else if (e.type === 'audio') {
@@ -2210,11 +2223,12 @@ export class LiveKoe {
   #idle() {
     this.#sleepy();
     if (this.#rest()) this.#settled();
+    // What goes in over a reply the tap cut (#cutCounts) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
-    if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
+    if (this.#hers(this.#cutCounts) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
     // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
-    if (this.#rotate && !this.#due) return void this.#move('goaway');
+    if (this.#rotate && this.#rest()) return void this.#move('goaway');
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2237,7 +2251,8 @@ export class LiveKoe {
     o.cue = false;
     if (kept.length) this.#went(o.waiting.splice(0, 1));
     for (const n of notes) n.s = this.#s;
-    this.#text(text.join('\n'), undefined, false, told);
+    const over = this.#t ? [CUT_OFF] : []; // only a reply the tap cut can still be made here
+    this.#text([...over, ...text].join('\n'), undefined, false, [...over, ...told]);
     if (cue.length && this.#due) this.#due.cue = true; // its silence has annai say them (#silent)
     // Nobody is in a session a note or a trigger opened: sound at the microphone until she has said it is music, which would cut her.
     if (this.#brief) {

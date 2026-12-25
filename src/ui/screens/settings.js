@@ -241,8 +241,8 @@ export function leftWords({ reminders, kept }) {
   return stays.some(Boolean) ? sentences(t`Your trips, files, settings and keys are gone from this device.`, ...stays) : '';
 }
 
-/** @param {any} ctx */
-function eraseControls(ctx) {
+/** @param {{ block: (msg: Parameters<typeof import('../shell.js').showBlocking>[1]) => Promise<boolean>, [k: string]: any }} ctx */
+export function eraseControls(ctx) {
   const input = h('input', { id: 'erase-confirm', autocomplete: 'off', autocapitalize: 'characters' });
   const keptWarn = h('p', { class: 'sub' });
   const status = h('p', { class: 'sub', role: 'status' });
@@ -256,13 +256,10 @@ function eraseControls(ctx) {
       // No hashchange: nothing may render against the closed store before the reload. annai starts again at
       // its plain start, as on a new device, so the welcome shows again.
       history.replaceState(null, '', location.pathname);
-      const again = async () => {
-        // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
-        await ctx.voice?.settled();
-        location.reload();
-      };
-      if (left) ctx.block({ title: t`Erased`, body: left, action: t`Restart annai`, onAction: again });
-      else await again();
+      if (left) await ctx.block({ title: t`Erased`, body: left, action: t`Restart annai` });
+      // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
+      await ctx.voice?.settled();
+      location.reload();
     },
   }, t`Erase now`);
   input.addEventListener('input', () => {

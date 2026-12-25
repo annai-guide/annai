@@ -754,7 +754,7 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
     await put(e, 'out.speak', { id: 's2', half: 'koe', wake: 'w5' }, 'Filed it in your notes.');
     await stopped(e);
     store.close();
-    return [[a, "A watch can't be checked.", 'Filing it.'], [b, 'Thanks', 'Filing it.'], [c, 'It is on Main Street.', 'Let me look.'], [d, "Shiori couldn't tidy up the conversation", 'Filed.'], [e, 'Filed it in your notes.', 'Filed it in your notes.']];
+    return [[a, 'A watch was removed.', 'Filing it.'], [b, 'Thanks', 'Filing it.'], [c, 'It is on Main Street.', 'Let me look.'], [d, "Shiori couldn't tidy up the conversation", 'Filed.'], [e, 'Filed it in your notes.', 'Filed it in your notes.']];
   });
   for (const [trip, last, under] of logs) {
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);

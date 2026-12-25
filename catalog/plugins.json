@@ -88,7 +88,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 13077,
+      "size": 13120,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -97,13 +97,13 @@
       },
       "files": {
         "annai-plugin.json": "46c092ca779550ccbcd3d6a9efeb9a40c89739322622c9e27287e3c535f175d7",
-        "index.js": "d178e4c28116523458a1f9b11bd608106dfa9b03c4089656d51a0bda43a76e6d"
+        "index.js": "ce9b7b0939e45083c5fd0267d0bc951c82872e66408db1d1242c48a365811142"
       }
     },
     {
       "id": "openai-realtime",
       "name": "OpenAI Realtime",
-      "version": "0.6.7",
+      "version": "0.6.8",
       "description": "Talks to OpenAI's Realtime API: a voice conversation in one stream, both ways, for Koe. It hasn't been tried with OpenAI's service yet.",
       "category": "developer",
       "keywords": [],
@@ -111,7 +111,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25942,
+      "size": 26252,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -119,8 +119,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "ef460b767115593642b21798d0017879f2630e28ea820a16ef856b3fe26e0e74",
-        "index.js": "ca396f0ec53c12a61cd6acc4261c8d6975a1112e2022c2f45336b47765564e59"
+        "annai-plugin.json": "ad984b406493ec741a36a687445f351f7ff2836437333d5bd15b21782135cce6",
+        "index.js": "aa751bd7a2b26016370c2b8440a4593201f5f4ba145c490800ee3c0c99eb110b"
       }
     },
     {

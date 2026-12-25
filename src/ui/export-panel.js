@@ -62,12 +62,12 @@ export function exportPanel(ctx, what) {
   for (const box of [places, history]) box.input.addEventListener('change', syncHistory);
   memory.input.addEventListener('change', () => { memoryWanted = memory.input.checked; });
   syncHistory();
-  /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
+  /** Ticks the boxes as last asked for the trip's link, when it has one (spec §12.2). */
   const asSent = () => linkOf(ctx.store, scope).then((l) => {
     const was = mode === 'link' ? l?.choices : null;
     if (!was) return;
-    // Places last: its change greys History when it must.
-    for (const [{ input }, on] of /** @type {const} */ ([[memory, was.memory], [history, was.history], [madeBy, was.madeBy], [places, was.places]])) {
+    // Places first: its change greys History when it must, and History's box, set after it, stays as asked.
+    for (const [{ input }, on] of /** @type {const} */ ([[places, was.places], [memory, was.memory], [history, was.history], [madeBy, was.madeBy]])) {
       input.checked = on;
       input.dispatchEvent(new Event('change'));
     }
@@ -125,9 +125,10 @@ export function exportPanel(ctx, what) {
     const include = { history: history.input.checked, memory: memory.input.checked, photos: photos.input.checked };
     const result = await exportArchive(ctx.store, { kind: what.kind, scopes: what.scopes, include, secrets: keys?.input.checked ?? false, passphrase, app: ctx.version, share });
     const left = result.skipped.length ? t`Left out, because this browser can't remove where they were taken: ${list(result.skipped, 'plain')}.` : '';
+    const held = result.withPhotos.length ? t`Left out, because they hold photos: ${list(result.withPhotos, 'plain')}.` : '';
     // The name the file carries, or that it carries none, before it goes.
     const who = share && madeBy.input.checked ? (name ? t`It says it's from ${name}.` : t`It doesn't say who made it: Settings → Shiori has no name for you.`) : '';
-    return { ...result, full: isFullBackup(include, Boolean(share)), notes: sentences(left, who) };
+    return { ...result, full: isFullBackup(include, Boolean(share)), notes: sentences(left, held, who) };
   };
   const build = h('button', {
     class: 'btn pri', type: 'button',
@@ -167,8 +168,8 @@ export function exportPanel(ctx, what) {
     make: async () => ({
       ...(await make()),
       less: history.input.checked ? t`Untick History, or choose Share, then Build file.` : t`Choose Share, then Build file, to send it.`,
-      // A box that is ticked and greyed out (Memory, for History's sake) is not the sender's choice.
-      choices: { history: history.input.checked, memory: memory.input.checked && !memory.input.disabled, places: places.input.checked, madeBy: madeBy.input.checked },
+      // Memory's is the sender's own tick: History ticks its box and greys it, which chooses nothing.
+      choices: { history: history.input.checked, memory: memoryWanted, places: places.input.checked, madeBy: madeBy.input.checked },
     }),
     hold: (on) => {
       sending = on ? { scope, panel } : null;

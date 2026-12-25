@@ -96,6 +96,49 @@ test('row 4: silent twice, "Shiori didn\'t answer": its error is the end, and th
   }
 });
 
+test('row 4, with another line of theirs typed meanwhile: no card, as her next turn takes the line at once and answers both, carrying the hand-over', async (t) => {
+  useClock(t);
+  for (const reply of [{ text: 'Filing it.' }, { toolCalls: [sleep] }]) {
+    const k = await agentKit([[reply, { ...reply, delayMs: 200 }, say('Filed, and the cafe is open.')]]);
+    hand(k);
+    await until(() => k.requests.length === 2);
+    k.agent.send('And is the cafe open?');
+    await idleAtOnce(k);
+    assert.deepEqual(k.notices, []);
+    assert.equal(k.requests.length, 3);
+    assert.deepEqual(await ends(k), ['error:silent', 'turn.end:h-1']); // the silent turn still has its end in the log
+    assert.deepEqual((await k.events(['error'])).map((/** @type {any} */ e) => e.data.quiet), [true], 'which draws no line in the conversation');
+    assert.deepEqual(await reads(k), [false, '', null]);
+  }
+});
+
+test('row 4, with a reminder come meanwhile, no line of theirs: the card shows all the same, as nothing that waits answers them', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [sleep] }, { delayMs: 200, toolCalls: [sleep] }, say('Time for the ferry.')]]);
+  k.agent.send('Is the museum open?');
+  await until(() => k.requests.length === 2);
+  k.agent.wake({ kind: 'trigger', text: 'The ferry leaves soon', scope: k.trip });
+  await idleAtOnce(k);
+  assert.equal(k.requests.length, 3);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori didn't answer"]);
+});
+
+test('row 4 for a chat Koe: its last reply waits and sleeps, and their next line ends the wait: no card, and its next turn answers both', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  const waits = { toolCalls: [{ name: 'wait', input: { seconds: 5 } }, sleep] };
+  k = await agentKit([{ rules: [{ match: '.', reply: { toolCalls: [sleep] } }] }], {
+    voice: { mode: 'on', speechIn: ['m-hear'] }, koe: { type: [{ toolCalls: [sleep] }, { ...waits, delayMs: 200 }, say('Both are open.')] },
+  });
+  k.agent.send('Is the museum open?');
+  await until(() => k.sent['model-koe']?.length === 2);
+  k.agent.send('And the cafe?');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['Both are open.']);
+  assert.deepEqual(k.notices, []);
+});
+
 test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe's end is logged (annai's backstop shows the note), and reopening owes Koe nothing", async () => {
   const more = Array.from({ length: 40 }, (_, j) => ({ toolCalls: [{ name: 'tell_kokoro', input: { text: `More ${j}` } }] }));
   const CHECK = { toolCalls: [speak('Let me check.'), { name: 'tell_kokoro', input: { text: 'Is it open?' } }, { name: 'wait', input: { seconds: 600 } }] };

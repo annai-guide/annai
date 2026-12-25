@@ -524,6 +524,7 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     ["Kokoro's own words after a line of theirs", () => [heard(), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
     ["Kokoro's question after a line of theirs", () => [heard(), ev('out.ask', { half: 'kokoro', question: 'Which?', options: ['A'] })], '', false],
     ["a live Koe's card after a line of theirs", () => [heard(), live({}, 'out.show')], '', false],
+    ["one Shiori's card, with no half, after a line it heard: annai had one Shiori then", () => [ev('heard', { id: 'h1', text: 'x' }), ev('out.show', { card: { title: 'Map' } })], '', false],
     ["Kokoro's search card", () => [typed(), reply(1, 'wait'), note(1), ev('grounded', { half: 'kokoro', wake: 'w2', links: [] }, { text: 'x' })], 'A1', false],
     ["Kokoro's own words", () => [typed(), reply(1, 'wait'), note(1), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
     ["annai's own question", () => [typed(), reply(1, 'wait'), note(1), ev('out.ask', { half: 'kokoro', own: true, question: 'Remove it?', options: ['Yes'] }, {}, 'system')], 'A1', false],

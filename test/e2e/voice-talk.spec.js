@@ -341,7 +341,12 @@ test("the tests' fake microphone opens long after the last click, as a phone's d
 });
 
 test('the classic microphone closes out of view, and none opens until a tap back in view; Test the microphone ends with its screen and out of view, and claims no wait (spec §10.4)', async ({ page }) => {
-  const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([{ name: 'sleep', input: {} }])) });
+  const server = await startModelServer({
+    '/b/v1/messages': sse(anthropicToolReply([{ name: 'sleep', input: {} }])),
+    // Not asked here: there for Custom provider to find as they are added.
+    '/ears/audio/transcriptions': { status: 200, type: 'application/json', body: JSON.stringify({ text: '' }) },
+    '/voice/audio/speech': longWav(1),
+  });
   try {
     // A silent clip: only the close ends a listening before its own time (a tap's 8 s, the test's 15 s).
     const silent = test.info().outputPath('silent.wav');

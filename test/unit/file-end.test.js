@@ -94,29 +94,46 @@ async function imported(mine) {
   return { b, id };
 }
 
-/** What each reader makes of the log: of someone else's file nothing, of the user's own backup what was there. @type {[string, (b: any, id: string) => Promise<unknown>, unknown, unknown][]} */
+/** A turn of this phone's in a trip after its import, with the kinds of entry and file the file's maker left. @param {any} b @param {string} id */
+async function here(b, id) {
+  await record(b.store, id, { type: 'msg.user', actor: 'user', data: { wake: 'w-3' }, texts: [['text', 'and on Monday?']] });
+  await record(b.store, id, { type: 'model.turn', actor: 'shiori', data: { wake: 'w-3', role: 'main', answeredBy: 'A', cost: 7 } });
+  await record(b.store, id, { type: 'out.speak', actor: 'shiori', data: { wake: 'w-3' }, texts: [['text', 'MIA SAYS on Monday it sails at ten.']] });
+  await record(b.store, id, { type: 'turn.end', actor: 'system', data: { wake: 'w-3' } });
+  await b.ws.write(id, '/files/map.pdf', utf8('a map'), { author: 'user', type: 'application/pdf', handover: 'h-1' });
+  await b.ws.write(id, '/plan/pier.json', { id: 'pier', title: 'Quay' }, { author: 'shiori' });
+  await b.ws.write(id, '/notes/monday.md', 'The ferry sails at ten.', { author: 'shiori', handover: 'h-1' });
+  await record(b.store, id, { type: 'wake', actor: 'system', data: { id: 'w-4', reasons: [{ kind: 'trigger', text: 'new files', files: ['/files/map.pdf'] }] } });
+}
+
+/** What each reader makes of the log: of someone else's file nothing, of the user's own backup what was there, and in someone else's trip after a turn here, what this phone added. @type {[string, (b: any, id: string) => Promise<unknown>, unknown, unknown, unknown][]} */
 const READERS = [
-  ['Spend per day and Spending', async (b) => (await spentIn(b.store, Date.now(), 'UTC', [Infinity])).sums[0], 0, 5],
-  ["the conversation's cost so far", async (b, id) => (await costs(b.store, id)).total, 0, 5],
-  ['when they last talked there', async (b, id) => (await lastTalked(b.store, id)) !== null, false, true],
-  ['the lines that light its card', (b, id) => linesSaid(b.store, id, 80), 0, 1],
-  ['the files waiting to be read', (b, id) => filesToRead(b.store, id), [], ['/files/ticket.pdf']],
-  ["the Itinerary's Undo", async (b, id) => [...(await shioriUndos(b.ws, id, [{ path: '/plan/pier.json', author: 'shiori' }])).keys()], [], ['/plan/pier.json']],
-  ["a hand-over's Undo", (b, id) => undoable(b.store, id, 'h-1'), false, true],
-  ["home's card of a trip ahead, her last line", async (b) => /MIA SAYS/.test((await renderTrips(homeCtx(b))).textContent), false, true],
+  ['Spend per day and Spending', async (b) => (await spentIn(b.store, Date.now(), 'UTC', [Infinity])).sums[0], 0, 5, 7],
+  ["the conversation's cost so far", async (b, id) => (await costs(b.store, id)).total, 0, 5, 7],
+  ['when they last talked there', async (b, id) => (await lastTalked(b.store, id)) !== null, false, true, true],
+  ['the lines that light its card', (b, id) => linesSaid(b.store, id, 80), 0, 1, 1],
+  ['the files waiting to be read', (b, id) => filesToRead(b.store, id), [], ['/files/ticket.pdf'], ['/files/map.pdf']],
+  ["the Itinerary's Undo", async (b, id) => [...(await shioriUndos(b.ws, id, [{ path: '/plan/pier.json', author: 'shiori' }])).keys()], [], ['/plan/pier.json'], ['/plan/pier.json']],
+  ["a hand-over's Undo", (b, id) => undoable(b.store, id, 'h-1'), false, true, true],
+  ["home's card of a trip ahead, her last line", async (b) => /MIA SAYS/.test((await renderTrips(homeCtx(b))).textContent), false, true, true],
   ["Driving's latest card", async (b, id) => {
     const screen = await renderDrive({ store: b.store, ws: b.ws, agent: { opening: Promise.resolve(), on: () => () => {} }, live: { play: id, tripsRead: Promise.resolve(), onChange: () => () => {}, passed: () => new Set(), now: () => at('08:30') } });
     await new Promise((done) => setImmediate(done));
     return /MIA SAYS/.test(screen.textContent);
-  }, false, true],
+  }, false, true, true],
 ];
 
-for (const [what, read, theirs, own] of READERS) {
+for (const [what, read, theirs, own, added] of READERS) {
   test(`${what}: of someone else's file it takes nothing, of the user's own backup what was there`, async () => {
     for (const [mine, want] of /** @type {const} */ ([[false, theirs], [true, own]])) {
       const { b, id } = await imported(mine);
       assert.deepEqual(await read(b, id), want, mine ? 'their own' : "someone else's");
     }
+  });
+  test(`${what}: in someone else's trip it takes what this phone added after the file`, async () => {
+    const { b, id } = await imported(false);
+    await here(b, id);
+    assert.deepEqual(await read(b, id), added);
   });
 }
 
@@ -229,4 +246,18 @@ test("open_trip takes no line of a file's maker along as the user's", async (t) 
     const there = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(kyoto, { types: ['msg.user', 'wake'] }));
     assert.equal(/MIA/.test(JSON.stringify(there)), taken, mine ? 'their own' : "someone else's");
   }
+});
+
+test("read_trip marks as the file's only what its maker said: a line said here since the import is the user's", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  const { trips: [id] } = await importArchive(k.store, await opened(await mias()), { mine: false });
+  await record(k.store, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'We hated the soba place.']] });
+  await record(k.store, k.trip, { type: 'trip.grant', actor: 'user', data: { trip: id } });
+  const read = /** @type {any} */ (k.agent.kokoro.loopTools().find((/** @type {any} */ x) => x.name === 'read_trip'));
+  const out = String(await read.run({ trip: id }, { id: 'c', scope: k.trip, trip: k.trip, signal: new AbortController().signal, model: null, wake: 'w', author: 'shiori' }));
+  assert.match(out, /The file's user: "MIA: is the ferry on Sunday\?"/);
+  assert.match(out, /The user: "We hated the soba place\."/);
+  assert.match(out, /don't speak of its files, or of the lines marked as the file's, as yours or the user's/);
 });

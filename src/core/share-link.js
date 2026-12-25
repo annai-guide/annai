@@ -15,7 +15,7 @@ import { t } from './l10n.js';
  * @typedef {{ history: boolean, memory: boolean, places: boolean, madeBy: boolean }} Choices  what was ticked for a link's Share
  * @typedef {{ id: string, url: string, key: string, at: number | null, choices?: Choices, lost?: boolean }} Link
  *   id: the gist's; url: where its file is read, always as last sent; key: the file's passphrase; at: when the trip was last sent, null before it ever was;
- *   choices: the boxes as last sent (before that, as first asked), so that Update the link doesn't put back what was left out; lost: it takes the
+ *   choices: the boxes as last asked for a send, whether or not it arrived, so that Update the link doesn't put back what was left out; lost: it takes the
  *   place of a link whose gist was gone, and the trip has not reached it yet, so nobody has been told to send it again
  * @typedef {{ net: (url: string, init: RequestInit) => Promise<Response>, signal: AbortSignal, onSend?: (bytes: number) => void }} Way
  *   net: a traced fetch; signal: the traveller left; onSend: the trip itself goes up now, this much
@@ -161,6 +161,8 @@ export async function sendLink(store, scope, file, way, { choices, anew = false 
   const text = await toText(sealed);
   // What a link holds is said rounded down to a tenth of a megabyte, so a file just past it never reads as that size itself.
   if (text.size > TEXT_MAX) throw refuse(/* en */ 'too large for a gist', t`This is ${size(sealed.size)}, and a link holds up to ${size(Math.floor(TEXT_MAX * 0.75 / 1_048_576 * 10) / 10 * 1_048_576)}.`, { large: true });
+  // The boxes as asked for this send, noted before it: a send that breaks off, or whose answer is lost, puts nothing back.
+  if (had && choices) await keep(store, scope, { ...had, choices }).catch(() => {});
   const made = old ?? await make(store, scope, key, way, { ...(choices && { choices }), ...((had?.at || had?.lost) && { lost: true }) });
   const body = bodyOf(text);
   way.onSend?.(body.size);

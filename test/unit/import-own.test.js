@@ -50,13 +50,14 @@ const TICK = /^My own backup: Shiori carries on, and my reminders come back$/;
 const GOING = /^I'm going on (this trip: remind me of it|these trips: remind me of them)$/;
 
 /** A trip's file, or a backup's. @param {any} o */
-async function fileOf({ dates = {}, watch = false, ...o }) {
+async function fileOf({ dates = {}, watch = false, second = false, ...o }) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   const id = await createTrip(ws, { title: 'Ferry week', ...dates });
   if (watch) await ws.write(id, '/watches/w-1.json', { id: 'w-1', owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
-  const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id] } : {}), app: 'test', ...o });
+  const other = second ? [await createTrip(ws, { title: 'Kyoto days', ...dates })] : [];
+  const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id, ...other] } : {}), app: 'test', ...o });
   return new File([blob], 'ferry.annai.zip');
 }
 

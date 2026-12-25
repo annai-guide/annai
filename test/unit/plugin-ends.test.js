@@ -126,8 +126,11 @@ test("Remove provider restarts annai only where it takes the plugin with it: one
     await b.on();
     await b.on();
   };
+  const saysSo = async (/** @type {string} */ id) => (await renderProvider(ctx, id)).textContent.includes("annai then restarts: only that ends the plugin's code.");
+  assert.equal(await saysSo(two[0]), false, 'the other provider keeps the plugin');
   await remove(two[0]);
   assert.deepEqual(did.splice(0), ['#/models']);
+  assert.equal(await saysSo(two[1]), true, 'said before the tap');
   await remove(two[1]);
   assert.deepEqual([did, (await k.host.installed())['tide-llm']], [['#/models', 'restart'], undefined]);
 });
