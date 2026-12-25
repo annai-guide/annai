@@ -143,6 +143,9 @@ test("the strip waits for the rides the reminders wait for, and for as long: a r
   // A flight item that takes its kind from its booking is a ride too.
   const unkinded = road([{ ...FLY, item: { ...FLY.item, kind: undefined, booking: '/trip/bookings/fly.json' } }, ...THERE], [BOOKED]);
   assert.deepEqual([unkinded.strip('12:20', PLANE), unkinded.waits('12:20')], [[], true]);
+  // A bag drop with no kind on its booking, before it leaves, is none: its counter stays on the strip until it is over, and what comes after keeps its distance.
+  const bag = road([planned('bag', '09:00', '09:50', { booking: '/trip/bookings/fly.json', place: { name: 'Counter', ...PORT } }), planned('tea', '09:55', null, { place: { name: 'Tea', ...PORT } })], [BOOKED]);
+  assert.deepEqual([bag.strip('09:30', PORT), bag.rides.map((r) => r.path)], [['Counter', 'Tea', 'Port'], ['/bookings/fly.json']]);
   // Its end is on the end's own zone: 16:00 on New York's clock, written with no offset, is 13:00 here.
   const east = road([{ ...FLY, item: { ...FLY.item, end: { at: '2026-11-27T16:00', tz: 'America/New_York' } } }, ...THERE]);
   assert.deepEqual([east.strip('12:59', PLANE), east.strip('13:00', PLANE)], [[], ['Old Lighthouse', 'Pier']]);
