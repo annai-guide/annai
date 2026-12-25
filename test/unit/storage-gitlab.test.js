@@ -236,6 +236,19 @@ test('what GitLab refuses comes back in plain words, with what to do', async () 
   await assert.rejects(labType().type.check(ctx({ origin: 'http://127.0.0.1:9' })), refused('other', /^annai couldn't reach 127\.0\.0\.1:9\. .* open 127\.0\.0\.1:9 in its browser: it must open with no warning, and with no sign-in page but GitLab's own\.$/));
 });
 
+test("the upload's size is named for a backup only: Save and test's few bytes that get no answer, or a 413, are not told as too large", () => withLab({}, async (lab) => {
+  const { type } = labType();
+  /** @type {[{ status: number, body: string, type?: string, readable?: boolean }, RegExp][]} */
+  const cases = [
+    [{ status: 405, body: '', readable: false }, /^annai couldn't reach 127\.0\.0\.1:\d+\./], // a proxy that lets no upload through
+    [{ status: 413, body: '<html></html>', type: 'text/html' }, /refused this \(HTTP 413\)/],
+  ];
+  for (const [answer, words] of cases) {
+    lab.answerNext({ method: 'PUT', ...answer });
+    await assert.rejects(type.check(ctx(lab)), refused('other', words));
+  }
+}));
+
 test("an answer that isn't GitLab's, a sign-in page or a broken one, is told in words, never a crash in the plugin (spec §5.5)", () => withLab({}, async (lab) => {
   const { type } = labType();
   const signIn = { status: 200, body: '<!DOCTYPE html><title>Sign in</title>', type: 'text/html' };
@@ -283,6 +296,14 @@ test('a backup cut off halfway leaves nothing listed, one whose answer was lost 
   const put = type.put(ctx(lab), archive(named(3)), { ...opts, onProgress: () => stop.abort(), signal: stop.signal });
   await assert.rejects(put, (/** @type {any} */ e) => e?.name === 'AbortError');
   await assert.rejects(type.get(ctx(lab), named(2), { ...opts, signal: stop.signal }), (/** @type {any} */ e) => e?.name === 'AbortError');
+}));
+
+test('Stop reaches the request under way: the upload, the project check before it and the download carry it', () => withLab({}, async (lab) => {
+  const { type, sent } = labType();
+  const stop = new AbortController();
+  await type.put(ctx(lab), archive(named(1)), { ...opts, signal: stop.signal });
+  await type.get(ctx(lab), named(1), { ...opts, signal: stop.signal });
+  assert.deepEqual(sent.map((s) => [s.init.method, s.init.signal === stop.signal]), [['GET', true], ['PUT', true], ['GET', true]]);
 }));
 
 test('GitLab through annai: encrypted backups kept and pruned, a wiped phone restores one, every request traced, the token nowhere annai keeps or sends', () => withLab({}, async (lab) => {
