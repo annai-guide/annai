@@ -279,6 +279,29 @@ test('a tap in the quiet after "Checking your notes.", her unspoken continuation
   }
 });
 
+// A browser's player says late how much it played (its report comes back as a message), so all-made can come first: the stream's own end says what was heard.
+test('a tap as the last of her sounding reply is being made, her player late to say how much it played: the line is still cut where it was heard', async () => {
+  const LONG = 'It is a long story, told slowly, about the coast and the old road along it, and it ends at the pier.';
+  const { k, w } = await quietSession([{ said: LONG, audio: tone(6), gap: { at: 96_000, ms: 2000 } }, OKAY]);
+  try {
+    const open = k.platform.player.stream.bind(k.platform.player);
+    k.platform.player.stream = (/** @type {any} */ o) => {
+      const s = open(o);
+      return { ...s, done: s.done.then(async (/** @type {any} */ r) => { await wait(800); return r; }) };
+    };
+    await k.agent.send('Tell me about the coast.');
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await wait(1600);
+    assert.equal(k.agent.tap(), 'cut'); // the rest of it, and that it is all made, come 0.4 s on
+    await soon(async () => (await words(k)).length === 2, 8000);
+    const line = (await lines(k))[1];
+    assert.ok(line.cut && line.text.length < LONG.length / 2, line.text);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
 test('a tap in the quiet after "Checking your notes.", her unspoken continuation half made when their 2 s are up: it is written whole, and the note goes in after it', async () => {
   const LONG = 'Nothing there, but the station is open until ten, and the shop beside it until nine.';
   const { k, t0, w } = await start({ turns: [LOOKS, { said: LONG, audio: tone(4), delayMs: 1500, gap: { at: 96_000, ms: 2500 } }, { said: PASS, audio: tone(0.8) }, OKAY] });
