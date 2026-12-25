@@ -1,5 +1,5 @@
 import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
-import { ME, TODO_FILE, newId } from '../scopes.js';
+import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
 import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
@@ -18,7 +18,7 @@ import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
 import { tracedFetch, withoutSecrets, shownWithoutSecrets } from './net.js';
 import { webVia } from './via.js';
 import { inQuiet, quietEnds, spentToday, budgetStop, budgetWords } from './budgets.js';
-import { PhotoCopies, requestLimits, healRegion, photoLine, fits } from '../request-photos.js';
+import { PhotoCopies, requestLimits, healRegion, photoLine, fits, sourceOf } from '../request-photos.js';
 import { readRefusal, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
 import { photoSettings, MAX_CANVAS_PIXELS } from '../photos.js';
 import { parsePartialJSON } from '../llm/partial-json.js';
@@ -39,6 +39,7 @@ import { readFile, readerRoles } from './reading.js';
 import { runningPdfPages } from '../pdf-pages.js';
 import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
 import { thrownWords } from '../errors.js';
+import { safeHref } from '../markdown.js';
 
 /**
  * Shiori's loop (spec §6). Wakes go into one queue. A turn builds the context, calls the main
@@ -102,8 +103,8 @@ import { thrownWords } from '../errors.js';
  *   ask: annai's own card's (confirm): answer: its call's id, which its heard lines are written with; armed: the newest listed no
  * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string, mark?: number }} AskLine  heard while annai's card waits: her: begun over
  *   her voice; kept: the verdict, once it comes; h: this half's own segment; mark: its Began's (#settleAsk)
- * @typedef {{ at: number, over: boolean, tap: boolean, mark?: number }} Began  a line as its speech began: when, over her voice, in a tap's microphone, and that
- *   microphone's mark then (Ear.mark): a line takes it for her turn only if no tap has claimed it since (#route)
+ * @typedef {{ at: number, over: boolean, tap: boolean, mark?: number, gone?: boolean }} Began  a line as its speech began: when, over her voice, in a tap's microphone, and that
+ *   microphone's mark then (Ear.mark): a line takes it for her turn only if no tap has claimed it since (#route); gone: still being said as the Stop came
  * @typedef {{ name: StateName, label: string, work?: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  name: her look;
  *   label: the dock's words under her (LABELS), what a tap does; work: the sign's words while her turn works (Thinking…, Sending…, Waiting N s, Working on …), shown
  *   beside its Stop, absent when no turn works or she only speaks or listens for an answer (a tap's microphone while she works keeps it: name is then
@@ -207,6 +208,8 @@ export const isForUser = (w) => w.kind === 'note' && w.from === 'kokoro' && !NOT
 /** What Koe is asked when Kokoro's note for the user ended its turn unsaid, text or live: only what the note adds (§6.8), or already_told. */
 /** How long a tap's window and a question aloud listen: not silenceSeconds, which is for what she says listening for an answer (the second-drive design). */
 const LISTEN_S = 8;
+/** Whether annai is on screen: out of view nothing listens. */
+export const inView = () => globalThis.document?.visibilityState !== 'hidden';
 /** How long a streamed transcript must stand still to count as stopped, at least (review M3's rule): live.js ends a live turn on it. */
 export const STALL_MIN_MS = 3000;
 /**
@@ -340,14 +343,8 @@ const NOTES = ['speak', 'ask', 'tell_koe'];
 
 /** The card types running plugins add (spec §16.4). @param {import('../registry.js').Registry} registry @returns {any[]} */
 const cardTypes = (registry) => registry.list('ui:card-type').filter((t) => typeof t?.type === 'string');
-/** A link the screen may open: http(s) only. @param {any} l */
-const webLink = (l) => {
-  try {
-    return typeof l?.url === 'string' && ['http:', 'https:'].includes(new URL(l.url).protocol);
-  } catch {
-    return false;
-  }
-};
+/** A link the screen draws (safeHref). @param {any} l */
+const webLink = (l) => typeof l?.url === 'string' && safeHref(l.url) !== null;
 /** A path under one of the roots, with no step out of it. @param {unknown} p @param {RegExp} root */
 const inside = (p, root) => typeof p === 'string' && root.test(p) && !p.split('/').some((x) => x === '..' || x === '.');
 /** Words: a string with something in it. @param {unknown} x @returns {x is string} */
@@ -1728,8 +1725,13 @@ export class Agent {
     if (yes) this.#tidy?.abort();
   }
 
-  /** Out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2). */
+  /**
+   * Out of view: the microphone closes, what they were saying as they left heard so far when recording (#closeEar; phone dictation loses it), and none opens there
+   * (#openEarNow); she finishes what she is saying.
+   * Her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2).
+   */
   away() {
+    this.#closeEar();
     this.#queue = this.#queue.filter((w) => !w.fleeting);
     if (!this.#addOn || this.#userIn) return;
     this.#cutAway = true;
@@ -1737,7 +1739,7 @@ export class Agent {
   }
 
   /**
-   * The sign's Stop (spec §6.7): her voice (annai's own too), her turn or one still gathering, and her microphone; it opens nothing. A tap's microphone
+   * The sign's Stop (spec §6.7): her voice (annai's own too), her turn or one still gathering, and her microphone, what is being said into it let go; it opens nothing. A tap's microphone
    * (one still opening too) closes, and her turn ends with it, whatever it is doing, her question to the user (`ask`, or annai's own card) and her `wait` among
    * it: the Stop is for her, and the card that stands is the silent one of a reminder she owed, not her question (the user's pick, 2026-11-30: "it stops her
    * without opening the microphone, so the card stands and your music plays on"). With nothing running it only lets go of what sounds or listens.
@@ -1745,6 +1747,7 @@ export class Agent {
   stop() {
     this.#stops++;
     this.#tapping = null; // a tap's microphone still opening closes as it opens (#tapListen)
+    if (this.#start) this.#start.gone = true; // what they were saying is let go (#route); a line said whole before the Stop is theirs
     if (this.voice?.speaker.speaking) {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
@@ -2360,6 +2363,10 @@ export class Agent {
     const old = await this.#load(this.scope, { before: cut });
     // Words written down since (by housekeeping, just now) count for the part summarized.
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['heard.text'], after: cut - 1 }))) old.apply(e, { texts: {}, images: [] });
+    // A line can be logged before the wake that answers it (Koe's turn logs it first), so the cut can part a refused message from its reply. Only a
+    // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
+    const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
+    if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
     // Half the utility model's window, in characters, leaves room for the instructions and the summary.
     const window = (await this.#roleModel('utility'))?.contextWindow;
     const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
@@ -2672,7 +2679,7 @@ export class Agent {
         const got = await this.ws.read(scope, path);
         if (!got || !got.entry.type.startsWith('image/')) continue;
         const m = got.entry.meta ?? {};
-        const source = { hash: got.entry.hash, type: got.entry.type, width: m.width ?? null, height: m.height ?? null, size: got.entry.size };
+        const source = sourceOf(got.entry);
         const healed = p.region && m.width && m.height ? healRegion(p.region, m.width, m.height) : null;
         const sent = await this.#copy(source, healed?.crop, trip ?? ME);
         images.push({ hash: sent.hash, mediaType: sent.mediaType, path: p.path, ...(healed ? { region: healed.used } : {}), told: /* en */ `[annai] ${photoLine(quote(p.path), source, sent, healed)}.` });
@@ -3153,7 +3160,7 @@ export class Agent {
       // reply keeps the now block its request ended with and the reply as it came, until the turn ends or the requests have carried KEPT_SENT_MAX.
       if (result.reply.natives) stopThinking();
       const keep = thinking && result.reply.native ? { now: tail, native: result.reply.native } : null;
-      await this.#applyTurn(result.reply.parts, wakeId, keep);
+      await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
@@ -3479,7 +3486,7 @@ export class Agent {
       const got = await this.ws.read(scope, path);
       if (!got || !got.entry.type.startsWith('image/')) return null;
       const m = got.entry.meta ?? {};
-      const source = { hash: got.entry.hash, type: got.entry.type, width: m.width ?? null, height: m.height ?? null, size: got.entry.size };
+      const source = sourceOf(got.entry);
       return { source, crop: p.region && m.width && m.height ? healRegion(p.region, m.width, m.height).crop : undefined };
     } catch {
       return null;
@@ -3564,10 +3571,10 @@ export class Agent {
 
   /**
    * Adds the reply from the model.turn the trace just wrote (this half's, by tag and wake), or from the
-   * reply itself if that write failed; then the other half's events of the call. @param {any[]} parts @param {string} wakeId
+   * reply itself if that write failed; then the other half's events of the call. @param {import('../llm/call.js').Reply} reply @param {string} wakeId
    * @param {{ now: string, native: import('../llm/call.js').Native } | null} [keep] what the reply keeps for the rest of its turn (Transcript.carry)
    */
-  async #applyTurn(parts, wakeId, keep = null) {
+  async #applyTurn(reply, wakeId, keep = null) {
     await this.#serially(async () => {
       this.transcript.carry(keep);
       const recent = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], reverse: true, limit: 8 }));
@@ -3582,7 +3589,7 @@ export class Agent {
       } else {
         // Only when its write failed: the stored turn found is an earlier step's.
         this.#flush();
-        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true } }, { texts: { parts: JSON.stringify(parts) }, images: [] });
+        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true, stop: reply.stop } }, { texts: { parts: JSON.stringify(reply.parts) }, images: [] });
       }
       this.transcript.carry(null); // a reply read from the log already: it keeps nothing
       this.#calling = false;
@@ -3785,7 +3792,6 @@ export class Agent {
    */
   async #readFor(part, model, signal, wakeId, memo = new Map()) {
     const pdf = part.type === 'document';
-    const stub = fileWords(part);
     try {
       const bytes = part.data ? fromBase64(part.data) : part.type === 'image' && part.hash ? await blobBytes(this.store, this.scope, part.hash) : null;
       const key = part.hash || (bytes ? await sha256Hex(bytes) : '');
@@ -3809,12 +3815,12 @@ export class Agent {
       }
       const reading = await pending;
       /** @type {import('../llm/contract.js').Part[]} */
-      const parts = [{ type: 'text', text: `${stub} ${reading.text}` }, ...reading.images.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(/** @type {any} */ (i).hash ? { hash: /** @type {any} */ (i).hash } : {}), ...(/** @type {any} */ (i).page ? { page: /** @type {any} */ (i).page } : {}) }))];
+      const parts = [{ type: 'text', text: fileWords(part, reading.text) }, ...reading.images.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(/** @type {any} */ (i).hash ? { hash: /** @type {any} */ (i).hash } : {}), ...(/** @type {any} */ (i).page ? { page: /** @type {any} */ (i).page } : {}) }))];
       // A reading that read nothing says so, so callRole can ask a resting model that takes the file first.
       return reading.how === 'told' || reading.how === 'pages' ? parts : Object.assign(parts, { unread: true });
     } catch (e) {
       /* en */
-      return Object.assign([{ type: /** @type {const} */ ('text'), text: `${stub} It couldn't be described: ${await withoutSecrets(this.store, thrownWords(e ?? ''))}` }], { unread: true });
+      return Object.assign([{ type: /** @type {const} */ ('text'), text: fileWords(part, `It couldn't be described: ${await withoutSecrets(this.store, thrownWords(e ?? ''))}`) }], { unread: true });
     }
   }
 
@@ -4262,9 +4268,9 @@ export class Agent {
     if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type.`;
     const got = await this.#listenFor(call, 'wait', silenceSeconds);
     const answer = await this.#answer(before, got, call, /* en */ `Heard nothing (${silenceSeconds} seconds).`);
-    // Its window passed in silence, or with Keep my music playing nothing listened (a tap's microphone would have): she would only call sleep, so the turn
-    // ends here, for no model call.
-    const nothing = Object.keys(got).length === 0 || (got.deaf !== undefined && voice.keepMusic);
+    // Its window passed in silence, or nothing listened, with Keep my music playing (a tap's microphone would have) or out of view: she would only call
+    // sleep, so the turn ends here, for no model call.
+    const nothing = Object.keys(got).length === 0 || (got.deaf !== undefined && (voice.keepMusic || !inView()));
     return call.last && nothing && typeof answer === 'string' ? { content: answer, endTurn: true } : answer;
   }
 
@@ -4429,8 +4435,10 @@ export class Agent {
     const voice = this.voice;
     if (!voice) return /* en */ "voice isn't available here.";
     // The Stop, a newer tap or her words beginning (#begin) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
-    const gone = () => stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap);
-    if (gone()) return /* en */ 'Listening stopped.';
+    // Out of view nothing listens, whoever asked (a headset's key too), as with Live: the next tap in view does.
+    const gone = () => (!inView() ? /* en */ 'annai is out of view.' : stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap) ? /* en */ 'Listening stopped.' : null);
+    let why = gone();
+    if (why) return why;
     if (this.#ear) {
       // A tap makes any open microphone the tap's, with the tap's end: what is said next is for her, never judged (choice 3), and it outlives her turn's end.
       if (owner === 'tap') {
@@ -4448,7 +4456,7 @@ export class Agent {
     const how = await voice.howToListen(this.#half.role);
     if (!voice.on) return /* en */ 'voice mode is off.';
     if (moved()) return /* en */ 'another conversation is opening.';
-    if (gone()) return /* en */ 'Listening stopped.';
+    if ((why = gone())) return why;
     if ('why' in how) {
       // The mic button explains what to add (spec §10.3): on every tap, and once for her own listening.
       if (owner === 'tap' || !this.#toldDeaf) await this.#notice({ tone: 'warn', title: t`Shiori can't hear you yet`, body: how.words });
@@ -4560,7 +4568,7 @@ export class Agent {
   /**
    * Where a segment goes (spec §10.4): the answer she listens for; a tap's first words, which wake her; or, while she works,
    * her next call, which a new turn takes if this one ends first: nothing heard is lost, but a line still being said or judged as another conversation
-   * opens is let go, as the turn is. @param {Heard} h @param {Began} began @param {Ear} ear heard it
+   * opens is let go, as the turn is, and so is one still being said as the Stop comes. @param {Heard} h @param {Began} began @param {Ear} ear heard it
    */
   async #route(h, began, ear) {
     // The other half's card hears it first, as hers does below: one it takes reaches nothing here.
@@ -4568,9 +4576,9 @@ export class Agent {
       if (!this.#speaking) this.#speechStopped(false);
       return;
     }
-    // Heard in a conversation no longer the one open (an open closed its microphone, and the card above, stopped with it, took nothing): let go, as
-    // the turn waiting on it is; not judged, written nowhere.
-    const here = () => ear.scope === (this.#target ?? ME);
+    // Still being said as the Stop came, or heard in a conversation no longer the one open (an open closed its microphone, and the card above, stopped
+    // with it, took nothing): let go, as the turn waiting on it is; not judged, written nowhere.
+    const here = () => !began.gone && ear.scope === (this.#target ?? ME);
     const drop = () => void this.voice?.memory.drop(h.id);
     if (!here()) return drop();
     // A tap's line, by how it began, whatever happened since (the microphone closed, the listening ended, she got busy): for her, never gated.
@@ -4674,7 +4682,7 @@ export class Agent {
    * @param {string} scope @returns {Promise<string[]>}
    */
   async #lastLines(scope) {
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.speak', 'out.ask'], reverse: true, limit: GATE_LINES * 3 }));
+    const events = await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.speak', 'out.ask'], reverse: true, limit: GATE_LINES * 3, after: await fileEnd(t, scope) }));
     /* en */
     return (await conversationLines(this.store, events)).filter((l) => l.text).slice(-GATE_LINES).map(({ e, text }) => `${e.type === 'out.speak' || e.type === 'out.ask' ? 'She' : 'The user'}: ${quote(String(text).slice(0, 300))}`);
   }

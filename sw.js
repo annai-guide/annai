@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'dec6bf665c76';
+const BUILD = '23a8a2e8b642';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -90,6 +90,7 @@ const SHELL = [
   '/src/core/llm/call.js',
   '/src/core/llm/check.js',
   '/src/core/llm/config.js',
+  '/src/core/llm/connection.js',
   '/src/core/llm/contract.js',
   '/src/core/llm/decide.js',
   '/src/core/llm/fallback.js',

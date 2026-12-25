@@ -80,10 +80,25 @@ test('busy or down (429, 5xx, no connection): tried again with growing waits, an
   assert.equal(k.sent.length, 4);
   assert.deepEqual(await k.waiting(), [], 'sent at the fourth try');
   const g = await relayKit({ statuses: Array(40).fill(503) });
+  await g.confirm();
   await g.call('POST', '/v1/schedule', { body: g.reminder(), token: token() });
   for (let i = 0; i < 20; i++) await g.after(10 * MIN);
   assert.deepEqual(await g.waiting(), [], 'given up');
   assert.ok(g.sent.length >= 7 && g.sent.length <= 12, `${g.sent.length} tries in the hour`);
+});
+
+test('for a phone that has had no push yet, one its push service won\'t take is tried for 10 minutes, as long as annai\'s "notifications are on" is worth it; then nothing is left', async () => {
+  const k = await relayKit({ statuses: Array(40).fill(0) });
+  assert.equal((await k.call('POST', '/v1/schedule', { body: k.reminder({ sendAt: k.now() }), token: token() })).body.sent, false);
+  for (const wait of [30_000, MIN, 2 * MIN]) await k.after(wait);
+  assert.equal(k.sent.length, 4);
+  assert.equal((await k.waiting()).length, 1, 'three and a half minutes on: still tried');
+  await k.after(4 * MIN);
+  assert.equal(k.sent.length, 5);
+  assert.deepEqual(await k.stored(), [], 'its next try would come after the 10 minutes');
+  assert.equal(await k.alarm(), null);
+  await k.after(60 * MIN);
+  assert.equal(k.sent.length, 5);
 });
 
 test('refused for good (400, 413): dropped; 403 once: a new VAPID token, and one more try', async () => {

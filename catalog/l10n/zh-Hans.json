@@ -153,6 +153,10 @@
       "name": "GitHub",
       "description": "把所有内容备份到 GitHub 私有仓库。每次备份是一次提交，只上传有改动的文件。"
     },
+    "storage-gitlab": {
+      "name": "GitLab",
+      "description": "把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。"
+    },
     "storage-s3": {
       "name": "S3 兼容存储",
       "description": "将所有内容备份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 兼容存储的存储桶中，每次备份生成一个归档文件。"
@@ -193,6 +197,7 @@
     "speech-openai": "2af393bf24a95d8116b63ddf5c9f4b1e763a98ba60392da08b363c829d277667",
     "storage-forgejo": "11b45ea54cdca02a8b108ff34b08482baa53c64275c950dc6624d7f81988789c",
     "storage-github": "2cb674ba6819e4f46efc63d4083afe07b824485e1b3b87c19b381e491381d186",
+    "storage-gitlab": "dd0285c56aec6d22cf78a7cf6df780da418dbc5fef6fc3dda4dd6f6a9d2f5912",
     "storage-s3": "9791fdd7d0570e0a816f6b07a71db4b4d07c8cc07600a88da0a2944d62fc1652",
     "storage-webdav": "2ae0db72c0f1174b96a3893b05aaab31a43d3ddb26b7cb9f7712feefc719dc76"
   }

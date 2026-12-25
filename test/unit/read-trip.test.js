@@ -1094,14 +1094,14 @@ test("imported: a trip's file stamps the trip it makes, and an everything restor
   assert.equal((await recordOf(mine.store, got)).imported, true);
   assert.equal((await recordOf(mine.store, own)).imported, undefined);
   assert.equal((await recordOf(sam.store, shared)).imported, undefined, "on the phone it came from, it is that user's own");
-  // Replacing a trip of its own from a trip's file marks it too: annai can't tell whose file it was.
+  // Replacing a trip of its own from a file marks it too, unless the user says the file is their own: annai can't tell whose file it was.
   const opened = await peekArchive(new Uint8Array(await file.blob.arrayBuffer()));
   const [replaced] = (await importArchive(mine.store, opened, { trips: { [opened.manifest.scopes[0].record.id]: 'replace' } })).trips;
   assert.equal((await recordOf(mine.store, replaced)).imported, true);
   // Everything, backed up and restored on a new phone: each trip as it was.
   const backup = await exportArchive(mine.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
   const next = await device();
-  const back = (await importArchive(next.store, await peekArchive(new Uint8Array(await backup.blob.arrayBuffer())))).trips;
+  const back = (await importArchive(next.store, await peekArchive(new Uint8Array(await backup.blob.arrayBuffer())), { mine: true })).trips;
   const marks = new Map();
   for (const id of back) marks.set((await recordOf(next.store, id)).title, (await recordOf(next.store, id)).imported);
   assert.deepEqual([...marks.entries()].sort(), [['Lake week', undefined], ['Testville', true]]);
@@ -3951,7 +3951,7 @@ test("classic voice: a tap's microphone closes at its own 8 s while a line's wor
   assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => [e.data.text, e.data.answer]), [['Hmm, the ramen place', k.asks[0].data.id], ["What's on tomorrow?", k.asks[0].data.id]], "both lines, with the card's answer");
 });
 
-test("classic voice with a quick gate: a line said into the microphone a tap opened for annai's card, cut by a Stop before it ends, never goes to the gate: the Stop ended the card (Stopped by the user), and the line answers nothing", async (t) => {
+test("classic voice with a quick gate: a line said into the microphone a tap opened for annai's card, cut by a Stop before it ends, goes nowhere: the Stop ended the card (Stopped by the user), no gate judges the line and it is written nowhere", async (t) => {
   useClock(t);
   const k = await gatedKit(['Hmm, the ramen place'], ['B']); // the gate would set it aside
   k.agent.send('Where did we eat in Testville?');
@@ -3968,23 +3968,21 @@ test("classic voice with a quick gate: a line said into the microphone a tap ope
   assert.equal(read, 'Stopped by the user.', 'the card ended with her turn');
   assert.equal(k.agent.kokoro.pendingId, null, 'nothing waits');
   assert.equal(gated(k), 0, 'no gate call');
-  assert.deepEqual((await heardIn(k, k.agent.scope)).map((x) => [x.text, x.answer ?? null]), [['Hmm, the ramen place', null]], 'the line cut by the Stop is kept whole, and answers nothing');
-  assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => Boolean(e.data.dismissed)), [false], 'none set aside');
+  assert.deepEqual(await k.events(['heard']), [], 'the line cut by the Stop is let go');
 });
 
-test("classic voice with a quick gate, Shiori asleep: a line said into the microphone a tap opened, cut by a Stop before it ends, never goes to the gate (a tap's line): it wakes her, as the same line left to end does", async (t) => {
+test("classic voice with a quick gate, Shiori asleep: a line said into the microphone a tap opened, cut by a Stop before it ends, goes nowhere: no gate judges it, and it wakes nobody", async (t) => {
   useClock(t);
   const k = await gateKit([say('Ramen at the corner.')], { voice: { speechIn: ['m-hear'], hears: ['Hmm, the ramen place'], decide: gates(['B']) } }); // the gate would set it aside
   assert.equal(k.agent.tap(), 'listening');
   await until(() => micLog(k).at(-1) === 'mic open');
   await startsSpeaking(k);
   k.agent.stop(); // the Stop closes the microphone, and the line being said is cut there
-  await until(() => k.said.includes('Ramen at the corner.') || gated(k) > 0); // she answers it, or the gate judges it
+  await pause(300);
   await idleAtOnce(k);
   assert.equal(gated(k), 0, 'no gate call');
-  assert.equal((k.sent['model-0'] ?? []).length, 1, 'she woke for it');
-  assert.equal(sentTimes(k, 'Hmm, the ramen place'), 1, 'and her request has it');
-  assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => Boolean(e.data.dismissed)), [false], 'not set aside');
+  assert.deepEqual([(k.sent['model-0'] ?? []).length, k.said], [0, []], 'she isn\'t woken');
+  assert.deepEqual(await k.events(['heard']), [], 'the line cut by the Stop is let go');
 });
 
 // ---- Fix round 1 of tap-listen-next: no arm of a tap's 8 s runs while someone speaks, a second tap waits for a line still being said, and a timer closes
@@ -4041,7 +4039,7 @@ test("classic voice, no card and no question: speech that begins while a tap's m
   assert.deepEqual((await heardIn(k, k.agent.scope)).map((x) => x.text), ['Hmm, the ramen place'], 'their whole line, which woke her');
 });
 
-test("classic voice with a quick gate: speech that begins while a tap's microphone opens for annai's card, cut by a Stop while they still speak, never goes to the gate: the Stop ended the card, and no line answers it", async (t) => {
+test("classic voice with a quick gate: speech that begins while a tap's microphone opens for annai's card, cut by a Stop while they still speak, goes nowhere: the Stop ended the card, no gate judges the line and it is written nowhere", async (t) => {
   useClock(t);
   const k = await gatedKit(['Hmm, the ramen place'], ['B']); // the gate would set it aside
   k.agent.send('Where did we eat in Testville?');
@@ -4059,8 +4057,7 @@ test("classic voice with a quick gate: speech that begins while a tap's micropho
   assert.equal(read, 'Stopped by the user.', 'the card ended with her turn');
   assert.equal(k.agent.kokoro.pendingId, null, 'nothing waits');
   assert.equal(gated(k), 0, 'no gate call');
-  assert.deepEqual((await heardIn(k, k.agent.scope)).map((x) => [x.text, x.answer ?? null]), [['Hmm, the ramen place', null]], 'the line cut by the Stop is kept whole, and answers nothing');
-  assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => Boolean(e.data.dismissed)), [false], 'none set aside');
+  assert.deepEqual(await k.events(['heard']), [], 'the line cut by the Stop is let go');
 });
 
 test("classic voice with a quick gate: a Stop while a second line waits behind the first line's words, nobody speaking: the Stop ended the card, and neither line goes to the gate or answers it", async (t) => {
@@ -4782,7 +4779,7 @@ test("classic voice with a quick gate that sets every line aside: her question s
   assert.match(String((await resultsOf(k, 'ask'))[0]), /^The user (tapped|chose:?) Lunch/);
 });
 
-test("classic voice: her question waits for a tap, a tap's microphone listens for the answer, and a Stop cuts the answer being said: the question ends with her turn, and the line, kept whole, answers nothing (#closeEar, the door every close passes)", async (t) => {
+test("classic voice: her question waits for a tap, a tap's microphone listens for the answer, and a Stop cuts the answer being said: the question ends with her turn, and the line goes nowhere", async (t) => {
   useClock(t);
   const k = await gateKit([{ toolCalls: [{ name: 'ask', input: ASK_LUNCH }] }, say('Dinner it is.'), sleep], { voice: { speechIn: ['m-hear'], hears: ['Dinner please'] } });
   k.agent.send('Plan our day');
@@ -4796,7 +4793,7 @@ test("classic voice: her question waits for a tap, a tap's microphone listens fo
   await idleAtOnce(k);
   assert.equal(k.agent.kokoro.pendingId, null, 'the question ended with her turn');
   assert.deepEqual(await resultsOf(k, 'ask'), ['Stopped by the user.'], 'the Stop is its result');
-  assert.deepEqual((await heardIn(k, k.agent.scope)).map((x) => [x.text, x.answer ?? null]), [['Dinner please', null]], 'their line, kept whole, answers nothing');
+  assert.deepEqual(await k.events(['heard']), [], 'the line cut by the Stop is let go');
 });
 
 test("classic voice with a quick gate: a line that begins in the microphone a tap opened after the first line reached her is judged by the gate as any other: the microphone is her turn's from then on (tap false in #turnsEar), a passenger's line while she thinks is set aside", async (t) => {

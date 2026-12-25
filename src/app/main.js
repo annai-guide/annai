@@ -17,7 +17,7 @@ import { StorageFullError, thrownWords } from '../core/errors.js';
 import { sentences } from '../core/intl.js';
 import { createLlm } from '../core/llm/service.js';
 import { moveOver } from '../core/llm/move-over.js';
-import { splitOldKoe } from '../core/llm/config.js';
+import { splitOldKoe, keepConnections } from '../core/llm/config.js';
 import { finishReturn } from '../ui/provider-setup.js';
 import { secretFreeLog, withoutSecretsIn, tracedFetch, shownWithoutSecrets } from '../core/agent/net.js';
 import { disabledCard, reloadCard, startCards, NEEDS_RELOAD, pluginsHeld } from '../ui/plugin-cards.js';
@@ -98,7 +98,7 @@ async function boot() {
     onStolen: () => {
       stolen = true;
       running?.agent?.leaving(); // its failing turn says no more reminders: the other tab's open shows what this one held
-      running?.agent?.hush('away'); // and its live session closes, its microphone and voice with it, as when the page goes out of view
+      running?.agent?.hush('away'); // and its microphone and its live session close, as when the page goes out of view
       running?.store.close();
       reloadSettled(); // its timers, listeners and GPS end with the page; loaded again, it finds the lock held and asks (onHeldElsewhere), so no tab takes annai back by itself
     },
@@ -131,6 +131,8 @@ async function boot() {
   const moved = await moveOver(ws, store).catch((e) => { console.warn(/* en */ "the old endpoints couldn't be moved over", e); return null; });
   // Koe's one list from before Realtime and Classic is written split, once (spec §9.6).
   await splitOldKoe(ws).catch((e) => console.warn(/* en */ "Koe's old list couldn't be split", e));
+  // The extra headers an annai from before kept in a provider's record go to its secret, once (spec §9.9); if this fails, at the next start.
+  await keepConnections(ws).catch((e) => console.warn(/* en */ "the providers' records couldn't be brought up to date", e));
   syncTripTitles(ws); // before Live reads /trip.json
   syncNames(ws); // a deleted file's short name goes with it
   const plugins = new PluginHost({ registry, workspace: ws });
@@ -337,7 +339,7 @@ async function boot() {
     agent.leaving();
     agent.hush('away');
   });
-  // A live session closes when the page goes out of view: its microphone never runs unseen. What comes meanwhile waits for it.
+  // Every microphone closes when the page goes out of view, a live session with its own: none runs unseen. What comes meanwhile waits for that session.
   // Back in view, the sound's context goes in the Trace (voice.shown) first, before anything uses it.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') return void agent.hush('away');
