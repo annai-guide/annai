@@ -724,15 +724,16 @@ test("nearby reads Wikipedia in each of the traveller's languages and English: e
   const english = rowsOf(await run('nearby', KIYOMIZU, kiyomizuOnly));
   assert.deepEqual(english.find((r) => r[6].includes('Sannenzaka'))?.slice(0, 1).concat(english.find((r) => r[6].includes('Sannenzaka'))?.[6] ?? ''), ['Sannenzaka', 'https://en.wikipedia.org/wiki/Sannenzaka · https://ja.wikipedia.org/wiki/産寧坂']);
   assert.ok(english.some((r) => r[0] === 'Kiyomizu-dera') && !english.some((r) => r[0] === '清水寺'));
-  // Chinese (Traditional) and English: Chinese Wikipedia, whose 1 km has no 清水寺, so English's Kiyomizu-dera stands beside its own.
+  // Chinese (Traditional) and English: Chinese Wikipedia, whose 1 km has no 清水寺, so English's Kiyomizu-dera stands beside its own. Japanese, the
+  // place's own, is read after them.
   await speaks(ws, ['zh-Hant']);
   asked.length = 0;
   const zh = rowsOf(await run('nearby', KIYOMIZU, kiyomizuOnly));
-  assert.deepEqual(asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname), ['zh.wikipedia.org', 'en.wikipedia.org']);
-  assert.equal(new URL(asked.filter((a) => a.url.includes('wikidata.org'))[0].url).searchParams.get('sitefilter'), 'zhwiki|enwiki');
+  assert.deepEqual(asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname), ['zh.wikipedia.org', 'en.wikipedia.org', 'ja.wikipedia.org']);
+  assert.equal(new URL(asked.filter((a) => a.url.includes('wikidata.org'))[0].url).searchParams.get('sitefilter'), 'zhwiki|enwiki|jawiki');
   assert.ok(zh.some((r) => r[0] === '圓山公園 (京都府)') && !zh.some((r) => r[0] === 'Maruyama Park (Kyoto)'));
   assert.ok(zh.some((r) => r[0] === 'Kiyomizu-dera'));
-  assert.equal(zh.find((r) => r[0] === '产宁坂')?.[6], 'https://zh.wikipedia.org/wiki/产宁坂 · https://en.wikipedia.org/wiki/Sannenzaka');
+  assert.equal(zh.find((r) => r[0] === '产宁坂')?.[6], 'https://zh.wikipedia.org/wiki/产宁坂 · https://en.wikipedia.org/wiki/Sannenzaka · https://ja.wikipedia.org/wiki/産寧坂');
   // Three editions: Japanese, Chinese, English, each address in that order where Wikidata names it.
   await speaks(ws, ['ja', 'zh-Hant']);
   const three = rowsOf(await run('nearby', KIYOMIZU, kiyomizuOnly));
@@ -740,11 +741,10 @@ test("nearby reads Wikipedia in each of the traveller's languages and English: e
   assert.equal(three.find((r) => r[0] === '清閑寺')?.[6], 'https://ja.wikipedia.org/wiki/清閑寺 · https://zh.wikipedia.org/wiki/清閑寺');
 });
 
-test("English alone: nearby asks Wikidata nothing, and its rows are English's own", async () => {
+test("English alone, where the place has no other language: nearby asks Wikidata nothing, and its rows are English's own", async () => {
   const { run, asked } = await setup();
-  const rows = rowsOf(await run('nearby', KIYOMIZU, kiyomizuOnly));
-  assert.equal(rows.length, 14);
-  assert.equal(rows.find((r) => r[0] === 'Kiyomizu-dera')?.[6], 'https://en.wikipedia.org/wiki/Kiyomizu-dera');
+  const rows = rowsOf(await run('nearby', McWay, (url) => (url.includes('overpass') ? { elements: [] } : wikiRow)));
+  assert.deepEqual(rows.map((r) => [r[0], r[6]]), [['McWay Falls', 'https://en.wikipedia.org/wiki/McWay_Falls']]);
   assert.deepEqual(asked.filter((a) => a.url.includes('wikidata.org')), []);
   assert.deepEqual(asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname), ['en.wikipedia.org']);
   assert.equal(new URL(asked.filter((a) => a.url.includes('wikipedia.org'))[0].url).searchParams.get('ggslimit'), '50', 'its nearest 50');
@@ -919,10 +919,10 @@ test("from the pack, nearby says when a row may leave out an edition that has it
   };
   const whole = [FROM_PACK, HOLDS];
   const one = [FROM_PACK, HOLDS, ONE_SIDED];
-  // A whole pack (every part's stage for Japanese and English), and English alone (no stage is wanted, whatever the pack holds): nothing lacking.
+  // A whole pack (every part's stage for Japanese and English): nothing lacking, for an English reader too, as Japanese is read there as the place's own.
   assert.deepEqual(await said(['ja']), whole);
   assert.deepEqual(await said([]), whole);
-  assert.deepEqual(await said([], { stages: false }), whole);
+  assert.deepEqual(await said([], { stages: false }), one);
   // A pack from before the second stage, or one whose stage failed; one part with its stage and the other without.
   assert.deepEqual(await said(['ja'], { stages: false }), one);
   assert.deepEqual(await said(['ja'], { stages: ['w1'] }), one);
@@ -945,8 +945,8 @@ test("from the pack, nearby says when a row may leave out an edition that has it
   assert.deepEqual(await said(['ja'], { lists: ['en:w1', 'en:w2'] }), one);
   assert.deepEqual(await said(['ja'], { lists: ['ja:w1', 'en:w1', 'en:w2'] }), one);
   assert.deepEqual(await said(['ja'], { lists: ['ja:w1', 'ja:w2', 'en:w1'] }), one);
-  // English alone wants no other edition's list.
-  assert.deepEqual(await said([], { lists: ['en:w1', 'en:w2'] }), whole);
+  // A pack made before the place's own edition was read: English's lists alone.
+  assert.deepEqual(await said([], { lists: ['en:w1', 'en:w2'], stages: false }), one);
 });
 
 test("from the pack, with no Wikipedia list at all (Wikimedia down for the whole download): no article, the holds line as for any pack, and no line about a row", async () => {
@@ -1019,11 +1019,11 @@ test("nearby with the pack filling in for an edition that doesn't answer says wh
 
 test("a pack-fed answer stays whole, with its endings, at any number of editions: the farthest articles are left out until it fits a tool result, and the reach line says how far the rest reach", async () => {
   const { run, ws, trip } = await setup({ trip: true });
-  const at = [KIYOMIZU.lat, KIYOMIZU.lng];
+  const at = [McWay.lat, McWay.lng];
   const editions = ['de', 'fr', 'es', 'en'];
   // 50 articles in each of four Latin-script editions, every one in all four, each with a summary the pack cuts to about 200 characters: rows of
   // about 1,100 characters, 56,000 in all, past RESULT_MAX (40,000), which cuts the end, the endings included.
-  const pages = (/** @type {string} */ e) => Array.from({ length: 50 }, (_, k) => [`${e} article ${k}`, KIYOMIZU.lat - (100 + 5 * k) / 111_195, KIYOMIZU.lng, `${e} ${k} ${'a summary word '.repeat(30)}`, `Q${5000 + k}`]);
+  const pages = (/** @type {string} */ e) => Array.from({ length: 50 }, (_, k) => [`${e} article ${k}`, McWay.lat - (100 + 5 * k) / 111_195, McWay.lng, `${e} ${k} ${'a summary word '.repeat(30)}`, `Q${5000 + k}`]);
   const lists = editions.map((e) => ({ e, path: `/offline/wikipedia/w1${e === 'en' ? '' : `.${e}`}.json` }));
   for (const { e, path } of lists) await ws.write(/** @type {string} */ (trip), path, JSON.stringify({ at, radius: 10000, pages: pages(e) }), { author: 'system' });
   const stage = '/offline/wikipedia/w1.x.de.en.es.fr.json';
@@ -1035,7 +1035,7 @@ test("a pack-fed answer stays whole, with its endings, at any number of editions
   await speaks(ws, ['de', 'fr', 'es']);
   const offline = () => { throw new Error('asked'); };
   // The pack covers the circle (it asks nothing), or only touches it, as Koe's quick read has it (the pack's OpenStreetMap area is 5 km).
-  for (const [circle, input] of /** @type {[any, any][]} */ ([[KIYOMIZU, {}], [{ ...KIYOMIZU, radius: 6000 }, { offline: true }], [{ ...KIYOMIZU, radius: 6000 }, {}]])) {
+  for (const [circle, input] of /** @type {[any, any][]} */ ([[McWay, {}], [{ ...McWay, radius: 6000 }, { offline: true }], [{ ...McWay, radius: 6000 }, {}]])) {
     const out = await run('nearby', circle, offline, input);
     const rows = rowsOf(out);
     // Whole: inside a tool result, the endings there, the articles that fit kept (not one fewer than could), the nearest of them, each in four editions.
@@ -1052,7 +1052,7 @@ test("a pack-fed answer stays whole, with its endings, at any number of editions
   }
   // Fewer editions fit whole: English alone, 50 articles, nothing left out and nothing said.
   await speaks(ws, []);
-  const english = await run('nearby', KIYOMIZU, offline);
+  const english = await run('nearby', McWay, offline);
   assert.equal(rowsOf(english).length, 50);
   assert.equal(english.split('\n').at(-1), HOLDS);
 });
@@ -1061,10 +1061,10 @@ test("an online answer stays whole too, with its endings, at any number of editi
   const { run, ws } = await setup();
   await speaks(ws, ['de', 'fr', 'es', 'it', 'pt', 'ru', 'ko', 'nl', 'pl', 'sv', 'tr']);
   // 50 articles with long titles in each of 12 editions, one Wikidata item each: a row holds 12 addresses of about 80 characters.
-  const articles = (/** @type {string} */ e) => geo(...Array.from({ length: 50 }, (_, k) => /** @type {[string, number, number, string]} */ ([`${e} an article with a long title, number ${k}`, KIYOMIZU.lat - (100 + 5 * k) / 111_195, KIYOMIZU.lng, `Q${7000 + k}`])));
+  const articles = (/** @type {string} */ e) => geo(...Array.from({ length: 50 }, (_, k) => /** @type {[string, number, number, string]} */ ([`${e} an article with a long title, number ${k}`, McWay.lat - (100 + 5 * k) / 111_195, McWay.lng, `Q${7000 + k}`])));
   const answer = (/** @type {string} */ url, /** @type {boolean} */ osm) => (url.includes('overpass') ? (osm ? { elements: [] } : new Response('', { status: 503 })) : url.includes('wikidata.org') ? wikidata(url) : articles(new URL(url).hostname.split('.')[0]));
   for (const osm of [true, false]) {
-    const out = await run('nearby', KIYOMIZU, (url) => answer(url, osm));
+    const out = await run('nearby', McWay, (url) => answer(url, osm));
     const rows = rowsOf(out);
     assert.ok(out.length <= RESULT_MAX && out.length > RESULT_MAX - 2000, `${out.length} characters`);
     assert.ok(rows.length > 20 && rows.length < 50, `${rows.length} articles`);
@@ -1999,4 +1999,285 @@ test("guide: the editions English links to are read inside the same time limit: 
   } finally {
     mock.timers.reset();
   }
+});
+
+// The place's own language (docs/superpowers/specs, §8): its Wikipedia is read beside the traveller's, last, for that place alone.
+
+/**
+ * Two small towns' real answers for an English reader (2026-12-24; Wikipedia's titles and points, Wikidata's items, CC0): each edition's nearest 50
+ * within 10 km, and the editions of the 50 articles nearby then keeps. The stand-in gives the articles within the radius asked, as geosearch does.
+ */
+const TOWNS_OWN = Object.fromEntries(await Promise.all(/** @type {[string, string, number, number][]} */ ([['pitigliano', 'it', 42.6350, 11.6690], ['boseong', 'ko', 34.7714, 127.0800]]).map(async ([name, own, lat, lng]) => {
+  const saved = async (/** @type {string} */ file) => JSON.parse(await readFile(new URL(`../fixtures/places/${file}.json`, import.meta.url), 'utf8'));
+  const lists = { en: await saved(`wiki-nearby-${name}-en`), [own]: await saved(`wiki-nearby-${name}-${own}`) };
+  const items = wikidataOf((await saved(`wikidata-${name}`)).entities);
+  const answer = (/** @type {string} */ url) => {
+    if (url.includes('overpass')) return { elements: [] };
+    if (url.includes('wikidata.org')) return items(url);
+    const list = lists[new URL(url).hostname.split('.')[0]];
+    const radius = Number(new URL(url).searchParams.get('ggsradius'));
+    return { ...list, query: { pages: list.query.pages.filter((/** @type {any} */ p) => meters({ lat, lng }, { lat: p.coordinates[0].lat, lng: p.coordinates[0].lon }) <= radius) } };
+  };
+  return [name, { at: { lat, lng }, answer }];
+})));
+const wikiHostsOf = (/** @type {{ url: string }[]} */ asked) => asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname);
+/** The rows one of the traveller's editions has (English's, here), and those only the place's own have. @param {string[][]} rows */
+const byWhose = (rows) => ({ theirs: rows.filter((r) => r[6].includes('https://en.wikipedia.org/')), own: rows.filter((r) => !r[6].includes('https://en.wikipedia.org/')) });
+
+test("a town the traveller's languages barely know: its own Wikipedia is read beside them (real answers: 3 articles in English's list within a kilometre of Pitigliano, 29 in Italian's)", async () => {
+  const { run, asked } = await setup();
+  const { at, answer } = TOWNS_OWN.pitigliano;
+  const near = byWhose(rowsOf(await run('nearby', { ...at, radius: 1000 }, answer)));
+  // English's 3, a fourth English has with no point of its own (Italian's list holds it, Wikidata names it in English), and 26 only Italian has.
+  assert.deepEqual([near.theirs.length, near.own.length], [4, 26]);
+  // English first, then the place's own, last, and one Wikidata request naming both.
+  assert.deepEqual(wikiHostsOf(asked), ['en.wikipedia.org', 'it.wikipedia.org']);
+  assert.deepEqual(asked.filter((a) => a.url.includes('wikidata.org')).map((a) => new URL(a.url).searchParams.get('sitefilter')), ['enwiki|itwiki']);
+  // An article English has is named in English, with Italian's address after its own; one only Italian has, by its Italian title and address.
+  assert.deepEqual(near.theirs.find((r) => r[0] === 'Pitigliano Cathedral')?.[6], 'https://en.wikipedia.org/wiki/Pitigliano_Cathedral · https://it.wikipedia.org/wiki/Duomo_di_Pitigliano');
+  assert.ok(near.own.every((r) => /^https:\/\/it\.wikipedia\.org\/wiki\/\S+$/.test(r[6]) && r[1] === 'wikipedia article'));
+  // 10 km: all 17 of English's list, one more English has under Italian's (Wikidata names it), and the nearest 32 only Italian has: 50 in all, and the
+  // line says how far those reach, and nothing of English's, which are all there.
+  const wide = await run('nearby', { ...at, radius: 10000 }, answer);
+  const all = byWhose(rowsOf(wide));
+  assert.deepEqual([all.theirs.length, all.own.length], [18, 32]);
+  const farthest = Math.max(...all.own.map((r) => Number(r[2])));
+  assert.equal(wide.split('\n').at(-1), `These are the nearest 32 articles only a language spoken around there has (out to ${farthest} m); farther ones within 10000 m aren't listed.`);
+  assert.ok(Math.max(...all.theirs.map((r) => Number(r[2]))) > farthest, "English's reach farther, so one reach for both would be false");
+});
+
+test("a town English, Japanese and Chinese barely know: Korean's articles come too, for a reader of any of them (Boseong, real answers)", async () => {
+  const { run } = await setup();
+  const { at, answer } = TOWNS_OWN.boseong;
+  const { theirs, own } = byWhose(rowsOf(await run('nearby', { ...at, radius: 10000 }, answer)));
+  assert.deepEqual([theirs.length, own.length], [8, 26]);
+  assert.ok(own.every((r) => r[6].startsWith('https://ko.wikipedia.org/wiki/')));
+});
+
+/** n articles due south of a point, as south() makes them. @param {{ lat: number, lng: number }} at @param {string} prefix @param {number} n @param {number} from @param {number} step @param {number} [first] their first item's number */
+const southOf = (at, prefix, n, from, step, first = 1000) => geo(...Array.from({ length: n }, (_, k) => /** @type {[string, number, number, string]} */ ([`${prefix} ${k}`, at.lat - (from + k * step) / 111_195, at.lng, `Q${first + k}`])));
+
+for (const [name, at, own] of /** @type {[string, { lat: number, lng: number }, string][]} */ ([['Tokyo Station', Tokyo, 'ja'], ['Kyoto', KIYOMIZU, 'ja'], ['Paris', { lat: 48.8584, lng: 2.2945 }, 'fr']])) {
+  test(`theirs come first in the 50 at ${name}: an English reader keeps every English article they had, whatever nearer ones only the place's own edition has, and is told there are more`, async () => {
+    const { run, asked } = await setup();
+    // English's 50 from 100 m on, 5 m apart; the place's own 50, all nearer, none of them English's.
+    const answer = (/** @type {string} */ url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url) : url.includes('en.wikipedia.org') ? southOf(at, 'Article', 50, 100, 5) : southOf(at, 'Own', 50, 10, 1, 5000));
+    const out = await run('nearby', at, answer);
+    assert.deepEqual(wikiHostsOf(asked), ['en.wikipedia.org', `${own}.wikipedia.org`]);
+    assert.deepEqual(rowsOf(out).map((r) => [r[0], r[2], r[6]]), Array.from({ length: 50 }, (_, k) => [`Article ${k}`, String(100 + 5 * k), `https://en.wikipedia.org/wiki/Article_${k}`]), "English's 50, as before");
+    assert.deepEqual(endings(out), ["These are the nearest 50 Wikipedia articles in the user's languages (out to 345 m); farther ones within 1000 m aren't listed.",
+      'There may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.']);
+    // 20 of theirs: all of them, and the nearest 30 of the place's own in the room left, each list with its own reach.
+    const roomy = await run('nearby', at, (/** @type {string} */ url) => (url.includes('en.wikipedia.org') ? southOf(at, 'Article', 20, 100, 5) : answer(url)));
+    assert.deepEqual([rowsOf(roomy).filter((r) => r[0].startsWith('Article')).length, rowsOf(roomy).filter((r) => r[0].startsWith('Own')).map((r) => r[0])], [20, Array.from({ length: 30 }, (_, k) => `Own ${k}`)]);
+    assert.deepEqual(endings(roomy), ["These are the nearest 30 articles only a language spoken around there has (out to 39 m); farther ones within 1000 m aren't listed."]);
+    // The place's own are all farther than theirs' 50th: no smaller circle would bring one, so none is said to be missing for want of room.
+    const far = await run('nearby', at, (/** @type {string} */ url) => (url.includes(`${own}.wikipedia.org`) ? southOf(at, 'Own', 10, 400, 5, 5000) : answer(url)));
+    assert.deepEqual(endings(far), [reachLine(null, [50, 345])]);
+  });
+}
+
+test("a reader who lists the place's language is asked for nothing more, and nothing in the answer changes", async () => {
+  const { run, asked, ws } = await setup();
+  await speaks(ws, ['ja']);
+  await run('nearby', KIYOMIZU, kiyomizuOnly);
+  assert.deepEqual(wikiHostsOf(asked), ['ja.wikipedia.org', 'en.wikipedia.org']);
+});
+
+test("the place's own list full, with none of it only its own: nothing is said of articles nobody can vouch for", async () => {
+  const { run } = await setup();
+  // The same 50 articles in both lists.
+  const out = await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidata(url) : southOf(KIYOMIZU, url.includes('ja.wikipedia.org') ? '記事' : 'Article', url.includes('ja.wikipedia.org') ? 50 : 49, 100, 5, 1000)));
+  // Japanese has one farther than English's 49.
+  assert.deepEqual(endings(out), ["These are the nearest 1 articles only a language spoken around there has (out to 345 m); farther ones within 1000 m aren't listed."]);
+  const same = await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidata(url) : url.includes('ja.wikipedia.org') ? southOf(KIYOMIZU, '記事', 50, 100, 5, 1000) : southOf(KIYOMIZU, 'Article', 50, 100, 5, 1000)));
+  assert.deepEqual(endings(same), [reachLine(null, [50, 345])]);
+});
+
+const BAKHCHYSARAI = { lat: 44.7486, lng: 33.8814 };
+test("a contested place's article none of the traveller's languages has is named by each title it has there, each once, in alphabetical order of the editions; one edition's title stands alone only where no other has the article", async () => {
+  const { run, asked, ws } = await setup();
+  // The Khan's Palace in three editions, a spring only Ukrainian has, and Chufut-Kale, which English has too. (The titles are made for the test.)
+  const lists = /** @type {Record<string, any>} */ ({
+    en: geo(['Chufut-Kale', 44.7405, 33.9237, 'Q3']),
+    crh: geo(['Hansaray', 44.7487, 33.8821, 'Q1']),
+    ru: geo(['Ханский дворец', 44.7487, 33.8821, 'Q1'], ['Чуфут-Кале', 44.7405, 33.9237, 'Q3']),
+    uk: geo(['Ханський палац', 44.7487, 33.8821, 'Q1'], ['Джерело', 44.7490, 33.8830, 'Q2'], ['Чуфут-Кале', 44.7405, 33.9237, 'Q3']),
+  });
+  const answer = (/** @type {string} */ url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url) : lists[new URL(url).hostname.split('.')[0]]);
+  const named = async () => Object.fromEntries(rowsOf(await run('nearby', { ...BAKHCHYSARAI, radius: 5000 }, answer)).map((r) => [r[0], r[6]]));
+  assert.deepEqual(await named(), {
+    'Hansaray / Ханский дворец / Ханський палац': 'https://crh.wikipedia.org/wiki/Hansaray · https://ru.wikipedia.org/wiki/Ханский_дворец · https://uk.wikipedia.org/wiki/Ханський_палац',
+    Джерело: 'https://uk.wikipedia.org/wiki/Джерело',
+    'Chufut-Kale': 'https://en.wikipedia.org/wiki/Chufut-Kale · https://ru.wikipedia.org/wiki/Чуфут-Кале · https://uk.wikipedia.org/wiki/Чуфут-Кале',
+  });
+  assert.deepEqual(wikiHostsOf(asked), ['en.wikipedia.org', 'crh.wikipedia.org', 'ru.wikipedia.org', 'uk.wikipedia.org']);
+  // A Ukrainian reader: Ukrainian's titles, as for any listed language, and the other side's addresses beside them.
+  await speaks(ws, ['uk']);
+  assert.equal((await named())['Ханський палац'], 'https://uk.wikipedia.org/wiki/Ханський_палац · https://crh.wikipedia.org/wiki/Hansaray · https://ru.wikipedia.org/wiki/Ханский_дворец');
+  // Two editions that write it alike: once.
+  await speaks(ws, []);
+  const taiO = await run('nearby', { lat: 22.2540, lng: 113.8620 }, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url) : url.includes('zh') ? geo(['大澳', 22.2541, 113.8621, 'Q9']) : geo()));
+  assert.deepEqual(rowsOf(taiO).map((r) => [r[0], r[6]]), [['大澳', 'https://zh.wikipedia.org/wiki/大澳 · https://zh-yue.wikipedia.org/wiki/大澳']]);
+});
+
+test("the place's own edition refusing: the traveller's rows are as they were, and the line names it", async () => {
+  const { run } = await setup();
+  const { at, answer } = TOWNS_OWN.pitigliano;
+  const out = await run('nearby', { ...at, radius: 10000 }, (/** @type {string} */ url) => (url.includes('it.wikipedia.org') ? new Response('', { status: 503 }) : answer(url)));
+  const { theirs, own } = byWhose(rowsOf(out));
+  assert.deepEqual([theirs.length, own.length], [17, 0]);
+  assert.deepEqual(endings(out), ["it.wikipedia.org didn't answer, so its articles are missing from this list."]);
+});
+
+test("the place's own edition hanging: it is given up at half the limit, so Wikidata still has the other half to name the traveller's editions", async () => {
+  const { run, asked, ws } = await setup();
+  await speaks(ws, ['ja']);
+  const at = { lat: 42.635, lng: 11.669 };
+  // English's list has the article and Japanese's doesn't: its Japanese address comes from Wikidata alone. Italian's never answers.
+  const items = wikidataOf({ Q1: { sitelinks: { jawiki: { site: 'jawiki', title: '大聖堂' } } } });
+  /** @param {string} url @param {any} init */
+  const answer = (url, init) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? items(url)
+    : url.includes('it.wikipedia.org') ? new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
+      : url.includes('en.wikipedia.org') ? geo(['Cathedral', at.lat, at.lng, 'Q1']) : geo());
+  mock.timers.enable(FAKE_TIME);
+  try {
+    let out = '';
+    const done = run('nearby', at, answer).then((o) => { out = o; });
+    await until(() => asked.filter((a) => a.url.includes('wikipedia.org')).length === 3);
+    await turns();
+    mock.timers.tick(ASK_MS.ms / 2 - 1);
+    await turns();
+    assert.equal(asked.filter((a) => a.url.includes('wikidata.org')).length, 0, 'still waiting for it');
+    mock.timers.tick(1);
+    await done;
+    assert.equal(rowsOf(out).find((r) => r[0] === '大聖堂')?.[6], 'https://ja.wikipedia.org/wiki/大聖堂 · https://en.wikipedia.org/wiki/Cathedral', 'named in Japanese, which Wikidata alone gave');
+    assert.deepEqual(endings(out), ["it.wikipedia.org didn't answer, so its articles are missing from this list."]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a pack-fed answer too long for a tool result gives up the place's own part first: none of the traveller's articles goes for it", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await speaks(ws, ['de', 'fr']);
+  const at = [KIYOMIZU.lat, KIYOMIZU.lng];
+  // 45 articles in German, French, English and Japanese, and 10 only Japanese has, each with a summary the pack cuts to about 200 characters. The
+  // traveller's three editions' part fits (about 38,000 characters); the place's own part doesn't.
+  const editions = ['de', 'fr', 'en', 'ja'];
+  const pages = (/** @type {string} */ e) => Array.from({ length: e === 'ja' ? 55 : 45 }, (_, k) => [`${e} article ${k}`, KIYOMIZU.lat - (100 + 5 * k) / 111_195, KIYOMIZU.lng, `${e} ${k} ${'a summary word '.repeat(30)}`, `Q${5000 + k}`]);
+  const lists = editions.map((e) => ({ e, path: `/offline/wikipedia/w1${e === 'en' ? '' : `.${e}`}.json` }));
+  for (const { e, path } of lists) await ws.write(/** @type {string} */ (trip), path, JSON.stringify({ at, radius: 10000, pages: pages(e) }), { author: 'system' });
+  const stage = '/offline/wikipedia/w1.x.de.en.fr.ja.json';
+  await ws.write(/** @type {string} */ (trip), stage, JSON.stringify({ at, pages: [] }), { author: 'system' });
+  await ws.write(/** @type {string} */ (trip), '/offline/osm/o1.json', JSON.stringify({ area: { points: [at], radius: 5000 }, rows: [] }), { author: 'system' });
+  await ws.write(/** @type {string} */ (trip), '/offline/pack.json', JSON.stringify({ format: 1, key: 'k', at: '2026-11-19T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [],
+    files: [{ id: 'o1', kind: 'osm', path: '/offline/osm/o1.json', bytes: 1, items: 0 }, { id: 'w1', kind: 'wikipedia-editions', path: stage, bytes: 1, items: 0 },
+      ...lists.map(({ e, path }) => ({ id: 'w1', kind: 'wikipedia', path, bytes: 1, items: 45, edition: e }))] }), { author: 'system' });
+  const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
+  assert.ok(out.length <= RESULT_MAX && out.length > RESULT_MAX - 1500, `${out.length} characters: as many as fit`);
+  const rows = rowsOf(out);
+  assert.deepEqual(rows.map((r) => r[0]), Array.from({ length: 45 }, (_, k) => `de article ${k}`), "every one of the traveller's");
+  assert.ok(rows.every((r) => r[6].split(' · ').length >= 3), 'each in all three of their editions');
+  const beside = rows.filter((r) => r[6].includes('https://ja.wikipedia.org/')).length;
+  assert.ok(beside > 0 && beside < 45, `${beside} with the place's own beside them`);
+  assert.deepEqual(rows.map((r) => r[6].includes('https://ja.wikipedia.org/')), rows.map((_, k) => k < beside), 'the nearest keep it');
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, 'There may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.',
+    'For want of room, some rows leave out the edition in a language spoken around there.']);
+});
+
+test("from the pack too: theirs first in the 50, the place's own in the room left, each with its own reach; and a pack made before says a row may leave an edition out", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await kiyomizuPack(ws, /** @type {string} */ (trip));
+  const offline = () => { throw new Error('asked'); };
+  const { theirs, own } = byWhose(rowsOf(await run('nearby', KIYOMIZU, offline)));
+  // The 14 English articles near Kiyomizu-dera, and the 24 of Japanese's 30 that English's lists lack.
+  assert.deepEqual([theirs.length, own.length], [14, 24]);
+  assert.ok(theirs.some((r) => r[0] === 'Kiyomizu-dera' && r[6].includes('https://ja.wikipedia.org/wiki/清水寺')), "with Japanese's part beside English's");
+  assert.ok(own.some((r) => r[0] === '東山警察署'));
+  // Koe's quick read is the same.
+  assert.equal(rowsOf(await run('nearby', KIYOMIZU, offline, { offline: true })).length, 38);
+});
+
+test("nearby's description says whose an article none of the traveller's languages has is, that one edition alone is one side's telling, and what to write in the plan", async () => {
+  const { tools } = await setup();
+  assert.match(tools.nearby.description, /An article none of the user's languages has comes from the Wikipedia of a language spoken around there, named by each title it has there/);
+  assert.match(tools.nearby.description, /in the plan write a name they can read, with its title or titles there beside it/);
+  assert.match(tools.nearby.description, /in each of those editions that has it, and in a local one's where it has it/);
+  assert.match(tools.nearby.description, /One edition alone is one side's telling: where a place is disputed, say whose edition says so, and don't take its name or country as settled/);
+});
+
+/**
+ * A trip's pack at Kiyomizu-dera for an English reader: n articles English has, from 100 m, and more only Japanese has, from 10 m, 1 m apart, with short
+ * summaries; with OpenStreetMap's 5 km around, or no part of it. ownFrom: how far the nearest of Japanese's are. @param {any} ws @param {string} trip
+ * @param {{ english: number, own: number, osm: boolean, ownFrom?: number }} o
+ */
+async function ownPack(ws, trip, { english, own, osm, ownFrom = 10 }) {
+  const at = [KIYOMIZU.lat, KIYOMIZU.lng];
+  const pages = (/** @type {string} */ name, /** @type {number} */ n, /** @type {number} */ from, /** @type {number} */ first) => Array.from({ length: n }, (_, k) => [`${name} ${k}`, KIYOMIZU.lat - (from + k) / 111_195, KIYOMIZU.lng, 'Short.', `Q${first + k}`]);
+  const write = (/** @type {string} */ path, /** @type {any} */ v) => ws.write(trip, path, JSON.stringify(v), { author: 'system' });
+  await write('/offline/wikipedia/w1.json', { at, radius: 10000, pages: pages('Article', english, 100, 1000) });
+  await write('/offline/wikipedia/w1.ja.json', { at, radius: 10000, pages: pages('記事', own, ownFrom, 5000) });
+  await write('/offline/wikipedia/w1.x.en.ja.json', { at, pages: [] });
+  if (osm) await write('/offline/osm/o1.json', { area: { points: [at], radius: 5000 }, rows: [] });
+  await write('/offline/pack.json', { format: 1, key: 'k', at: '2026-11-19T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], files: [
+    ...(osm ? [{ id: 'o1', kind: 'osm', path: '/offline/osm/o1.json', bytes: 1, items: 0 }] : []),
+    { id: 'w1', kind: 'wikipedia', path: '/offline/wikipedia/w1.json', bytes: 1, items: english, edition: 'en' }, { id: 'w1', kind: 'wikipedia', path: '/offline/wikipedia/w1.ja.json', bytes: 1, items: own, edition: 'ja' },
+    { id: 'w1', kind: 'wikipedia-editions', path: '/offline/wikipedia/w1.x.en.ja.json', bytes: 1, items: 0 }] });
+}
+
+test("from the pack, 50 articles in all: every one of the traveller's, and the nearest of the place's own in the room left", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 45, own: 10, osm: true });
+  const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
+  const names = rowsOf(out).map((r) => r[0]);
+  assert.deepEqual([names.filter((n) => n.startsWith('Article')).length, names.filter((n) => n.startsWith('記事'))], [45, ['記事 0', '記事 1', '記事 2', '記事 3', '記事 4']]);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
+});
+
+test("from the pack too: the place's own farther than theirs' 50th are left out altogether, and no line says they have no room", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 50, own: 5, osm: true, ownFrom: 200 });
+  const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
+  assert.equal(rowsOf(out).length, 50);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS]);
+});
+
+test("more than 50 articles of the traveller's editions, with some of the place's own beside them: Wikidata is still asked about 50 at most", async () => {
+  const { run, asked, ws } = await setup();
+  await speaks(ws, ['ja']);
+  const at = { lat: 48.8584, lng: 2.2945 };
+  // English's 50 and 5 that only Japanese has, and 20 nearer ones only French has.
+  const lists = { en: southOf(at, 'Article', 50, 100, 5), ja: southOf(at, '記事', 5, 100, 5, 2000), fr: southOf(at, 'Propre', 20, 10, 1, 5000) };
+  await run('nearby', at, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url) : lists[/** @type {'en'} */ (new URL(url).hostname.split('.')[0])]));
+  const [wikidataAsk] = asked.filter((a) => a.url.includes('wikidata.org'));
+  assert.equal(String(new URL(wikidataAsk.url).searchParams.get('ids')).split('|').length, 50);
+});
+
+test("from a pack of two parts, in Japan and in the United States, asked in Japan: each part is wanted in its own place's editions, so nothing is said to be lacking", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 3, own: 2, osm: true });
+  await ws.write(/** @type {string} */ (trip), '/offline/wikipedia/w2.json', JSON.stringify({ at: [McWay.lat, McWay.lng], radius: 10000, pages: [] }), { author: 'system' });
+  const pack = /** @type {any} */ (await ws.readJSON(/** @type {string} */ (trip), '/offline/pack.json'));
+  pack.files.push({ id: 'w2', kind: 'wikipedia', path: '/offline/wikipedia/w2.json', bytes: 1, items: 0, edition: 'en' });
+  await ws.write(/** @type {string} */ (trip), '/offline/pack.json', JSON.stringify(pack), { author: 'system' });
+  assert.deepEqual(endings(await run('nearby', KIYOMIZU, () => { throw new Error('asked'); })), [FROM_PACK, HOLDS]);
+});
+
+test("a list filled from the pack keeps its summaries: English down while the place's own edition answers, and the place's own down while English answers", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 3, own: 2, osm: false });
+  /** nearby online, the pack's circle not covering it, with one edition refusing and the other listing one article of its own. @param {string} down */
+  const without = async (down) => rowsOf(await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url)
+    : url.includes(`${down}.wikipedia.org`) ? new Response('', { status: 503 }) : geo(['Online', KIYOMIZU.lat, KIYOMIZU.lng, 'Q77']))));
+  assert.equal((await without('en')).find((r) => r[0] === 'Article 0')?.[6], 'Short. https://en.wikipedia.org/wiki/Article_0');
+  assert.equal((await without('ja')).find((r) => r[0] === '記事 0')?.[6], 'Short. https://ja.wikipedia.org/wiki/記事_0');
+});
+
+test("a pack that holds only the place's own articles here, and no OpenStreetMap part, answers with them, for Koe and with no network", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 0, own: 3, osm: false });
+  const koe = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); }, { offline: true });
+  assert.deepEqual(rowsOf(koe).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
+  assert.deepEqual(rowsOf(await run('nearby', KIYOMIZU, () => { throw new TypeError('Failed to fetch'); })).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
 });

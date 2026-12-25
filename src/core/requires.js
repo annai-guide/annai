@@ -3,6 +3,7 @@ import { t } from './l10n.js';
 import { sentences } from './intl.js';
 import { officialPlugins, download, officialName, fetchTranslations } from './llm/official.js';
 import { SYS_PLUGINS } from './scopes.js';
+import { OFFICIAL_IDS } from './official-names.js';
 
 /**
  * What a plugin requires (spec §5.3): plugins by id and a range "^N", the same major. An
@@ -168,12 +169,12 @@ async function storedFiles(host, id) {
 }
 
 /**
- * Refuses a package from a file or an address whose id is annai's own: in its
- * catalog or, offline, installed from it. @param {PluginHost} host @param {string} id @param {string | undefined} source @param {Env} [env]
+ * Refuses a package from a file or an address whose id is annai's own: in the catalog this annai shipped with, in its
+ * catalog now or, offline, installed from it. @param {PluginHost} host @param {string} id @param {string | undefined} source @param {Env} [env]
  */
 export async function checkPackageId(host, id, source, env = {}) {
   if (source === 'official') return;
-  const own = (env.catalog ?? await officialPlugins(env).catch(() => null))?.find((p) => p.id === id);
+  const own = OFFICIAL_IDS.includes(id) || (env.catalog ?? await officialPlugins(env).catch(() => null))?.some((p) => p.id === id);
   if (own || (await host.installed())[id]?.source === 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
 }
 

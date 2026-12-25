@@ -797,10 +797,10 @@ test('killed around the update\'s one save: the roles and the provider go togeth
   /** @type {() => void} */
   let free = () => {};
   const killedAtFirstWrite = async (/** @type {any} */ ws) => {
-    const { write, writeMany } = ws;
+    const { write, writeMany, writeAcross } = ws;
     const kill = async () => { throw new Error('killed'); };
-    ws.write = ws.writeMany = kill;
-    free = () => { ws.write = write; ws.writeMany = writeMany; };
+    ws.write = ws.writeMany = ws.writeAcross = kill;
+    free = () => { Object.assign(ws, { write, writeMany, writeAcross }); };
   };
   const { k, id, next, ids, after, refreshed } = await updatedOverLive((m) => [m.live], undefined, swap, killedAtFirstWrite);
   assert.match(String(refreshed), /killed/);

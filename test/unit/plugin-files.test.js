@@ -15,6 +15,7 @@ import { checkOf, checkTimes } from '../../src/core/bookings.js';
 import { swapped, shioriUndos } from '../../src/core/plan.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { readTripFiles, fileDetails, fileRows } from '../../src/core/trip-files.js';
+import { outlook, bookingSite, b64 } from './mail-kit.js';
 
 async function setup() {
   const registry = new Registry();
@@ -278,7 +279,37 @@ test('read: a Wallet pass as what it says, and an email as its text', async () =
   await ws.write(trip, '/files/broken.pkpass', utf8('not a zip'), { author: 'user' });
   await assert.rejects(run('read', { path: '/trip/files/broken.pkpass' }), /couldn't open this Wallet pass/);
   await ws.write(trip, '/files/hotel.eml', utf8('Subject: Your stay\r\n\r\nConfirmation 7788'), { author: 'user' });
-  assert.match(await run('read', { path: '/trip/files/hotel.eml' }), /Confirmation 7788/);
+  assert.equal(await run('read', { path: '/trip/files/hotel.eml' }), 'Subject: Your stay\n\nConfirmation 7788');
+});
+
+test('read: a saved mail as its words, first who it is from and what is attached, with where that is', async () => {
+  const { ws, trip, run } = await setup();
+  await ws.write(trip, '/files/Your booking.eml', bookingSite(), { author: 'user', type: 'message/rfc822' });
+  const read = await run('read', { path: '/trip/files/Your booking.eml' });
+  assert.match(read, /^From: "Example Stays" <noreply@example\.com>\nTo: ren@example\.com\nSubject: 🛎 Your booking[^\n]*\nDate: [^\n]*\nAttached: "voucher-9031447208\.pdf" \(application\/pdf, 1 KB\), "stay\.ics" \(text\/calendar, 1 KB\)\. annai keeps an attached PDF, calendar file, Wallet pass or photo as a file of its own beside the mail; if one isn't there, ask the user for it\.\n\n/);
+  assert.match(read, /\nConfirmation number 9031\.447\.208\n/);
+});
+
+test('read: a long mail in pieces, each inside the limit, that together are its text; search finds a word a mail sent in base64, and none of its code', async () => {
+  const { ws, trip, run } = await setup();
+  const lines = Array.from({ length: 4000 }, (_, i) => `Clause ${i + 1}: 宿 rules`).join('\r\n');
+  await ws.write(trip, '/files/terms.eml', utf8(`Subject: Terms\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(lines)}`), { author: 'user' });
+  let [all, from, reads] = ['', 0, 0];
+  for (;;) {
+    const out = await run('read', { path: '/trip/files/terms.eml', from });
+    assert.ok(out.length <= RESULT_MAX);
+    const more = /\n… \d+ more characters; read again with from: (\d+)$/.exec(out);
+    all += more ? out.slice(0, more.index) : out;
+    reads++;
+    if (!more) break;
+    from = Number(more[1]);
+  }
+  assert.ok(reads > 1);
+  assert.equal(all, `Subject: Terms\n\n${lines.replaceAll('\r\n', '\n')}`);
+  await ws.write(trip, '/files/ferry.eml', outlook(), { author: 'user' });
+  assert.match(await run('search', { query: 'north pier' }), /\/trip\/files\/ferry\.eml\t\d+\tSailing 08:15/);
+  assert.match(await run('search', { query: 'clause 3999' }), /terms\.eml\t4001\tClause 3999: 宿 rules/);
+  assert.match(await run('search', { query: b64(lines).slice(0, 20) }), /^Nothing matches/);
 });
 
 test('bookings: Shiori writes them unverified and never confirms one; her change to a confirmed one keeps it confirmed', async () => {

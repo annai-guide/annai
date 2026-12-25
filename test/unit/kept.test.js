@@ -637,6 +637,46 @@ test('removing the provider deletes first, while its key is there; offline, what
   }
 });
 
+test("Install fresh over a provider's plugin deletes what its providers keep first, then does its work; one that fails leaves the provider keeping its turns as before", async () => {
+  const c = await serviceKit();
+  try {
+    await c.talk(c.tripA, 2);
+    await assert.rejects(c.llm.startingFresh('provider-gemini', async () => { throw new Error('refused'); }), /refused/);
+    c.order.length = 0;
+    await c.talk(c.tripA, 1);
+    assert.equal((await c.llm.keptCount({ provider: c.id })).turns, 1, 'the provider is not going: it keeps the next turn');
+    assert.equal(await c.llm.startingFresh('provider-gemini', async () => { c.order.push('work'); return 'done'; }), 'done');
+    assert.deepEqual(c.order.filter((x) => x === 'work' || x.startsWith('DELETE')), ['DELETE v1_stand-in-3', 'work']);
+    assert.deepEqual([c.s.stored(), await c.keptFile()], [[], { turns: [], forget: [], pending: [] }]);
+    // A plugin no provider comes from: the work alone.
+    assert.equal(await c.llm.startingFresh('another', async () => 'alone'), 'alone');
+  } finally {
+    await c.s.close();
+  }
+});
+
+test("Install fresh deletes what every provider of the plugin keeps, not the first one's alone, and each goes for good: a turn answered after it is not kept", async () => {
+  const c = await serviceKit();
+  try {
+    const other = await c.llm.addProvider('provider-gemini', { key: KEY, baseUrl: c.s.url, official: true });
+    const { readConfig, saveRoles } = await import('../../src/core/llm/config.js');
+    await c.talk(c.tripA, 1);
+    const cfg = await readConfig(c.ws);
+    const its = Object.values(cfg.models).find((m) => m.provider === other && m.ability === 'chat');
+    await saveRoles(c.ws, { ...cfg.roles, main: { ...cfg.roles.main, models: [its?.id ?? ''] } });
+    await c.talk(c.tripB, 1);
+    assert.deepEqual([(await c.llm.keptCount({ provider: c.id })).turns, (await c.llm.keptCount({ provider: other })).turns], [1, 1]);
+    c.order.length = 0;
+    await c.llm.startingFresh('provider-gemini', async () => { c.order.push('work'); });
+    assert.deepEqual([c.order.filter((x) => x.startsWith('DELETE')).length, c.order.at(-1), c.s.stored()], [2, 'work', []]);
+    // work stands for the install, whose write takes the providers: here they stay, so that a late answer can be asked for.
+    await c.talk(c.tripA, 1); // main is the second one's model
+    assert.equal((await c.llm.keptCount({ provider: other })).turns, 0);
+  } finally {
+    await c.s.close();
+  }
+});
+
 test("removing a trip, and Erase, forget the photos' hashes kept for uploads: removing means removing in memory too (re-verification, 3)", async () => {
   const { photoHash } = await import('../../src/core/llm/call.js');
   const c = await serviceKit();

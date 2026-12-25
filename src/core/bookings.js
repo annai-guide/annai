@@ -14,7 +14,7 @@ import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
  * What Shiori is told to do with a booking she reads (a hand-over, a photo from the camera button, and files added on the trip screen). The sentence on photos:
  * a date washed out by a fold was marked in 1 of 22 runs without it (wrong in 20, as fact), in 2 of 2 with it, still read wrong (Gemini 3.5 Flash-Lite, 2026-12-24).
  */
-/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. In a photo, name in unsure every date, time, name or code that could be read another way. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each.";
+/* en */ export const FILE_BOOKING = "If one is a booking (a confirmation, ticket, Wallet pass or reservation), read it, write a booking in /trip/bookings/ with source set to its path and unsure listing just the fields you are not sure of (an empty list when you are sure of them all), add the fixed plan items it implies with booking set to the booking's path, and ask only about the fields in unsure. In a photo, name in unsure every date, time, name or code that could be read another way. A confirmation of several flights, trains, ferries or other rides is a booking for each, with the confirmation code on each. Files that tell of the same booking, as a mail and what was attached to it, are one booking; a plan item annai made from its calendar gets that booking's path, not a second item.";
 
 /** A booking's own fields, besides those in its `fields` object, that `unsure` may name. */
 export const TOP = ['title', 'start', 'end', 'place', 'confirmation', 'cost'];
@@ -270,8 +270,8 @@ function timeOf(name, v, beside, zones, to, far) {
   const tz = [o?.tz, arrives ? '' : beside, !far && zones.length === 1 ? zones[0] : ''].find((z) => typeof z === 'string' && z) ?? '';
   /* en */ const how = `write ${to} as ${WHEN}${name.includes('[') || name === to ? '' : ` in place of ${name}`}`;
   const w = written(raw);
-  // "+25:00" and "-08:60" fit the pattern but are no instant (Date.parse: NaN).
-  /* en */ if (!w || !Number.isFinite(Date.parse(w.at))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
+  // "+25:00" and "-08:60" fit the pattern but are no instant (instantAt: NaN), as is a year before 1000.
+  /* en */ if (!w || !Number.isFinite(instantAt(w.at, 'UTC'))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
   const { at, m } = w;
   /* en */ if (tz && !validZone(tz)) throw new Error(`${name} ${JSON.stringify(raw)} is in ${JSON.stringify(tz)}, no time zone annai knows: write its IANA name (Area/City).`);
   if (!validZone(tz)) {

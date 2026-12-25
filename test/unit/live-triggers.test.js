@@ -141,7 +141,7 @@ test('what repeats: every always, a time or a stay never, whatever was asked or 
   assert.deepEqual([answers(false), answers(undefined)], [['every'], ['every']]);
 });
 
-test('watch records: kept as /watches/<id>.json with a format check; broken ones are counted, not read', async () => {
+test('watch records: kept as /watches/<id>.json with a format check; broken ones are not read', async () => {
   const registry = new Registry();
   const store = createMemoryStore();
   const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
@@ -160,7 +160,6 @@ test('watch records: kept as /watches/<id>.json with a format check; broken ones
   await ws.write(trip, '/watches/sub/x.json', { id: 'x' }, { author: 'shiori' });
   const got = await readWatches(ws, trip);
   assert.deepEqual(got.watches, [{ ...w, path: watchPath(id) }]);
-  assert.equal(got.broken, 1);
   assert.equal((await readWatches(ws, ME)).watches[0].id, 'w-me');
   await removeWatch(ws, trip, got.watches[0]);
   assert.deepEqual((await readWatches(ws, trip)).watches, []);

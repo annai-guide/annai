@@ -4,11 +4,12 @@ import { mergePatch } from '../../core/patch.js';
 import { officialPlugins, officialName, pluginName as shownPluginName } from '../../core/llm/official.js';
 import { testPanel } from '../model-check.js';
 import { speechTestPanel } from '../speech-check.js';
-import { sourceLine, sourceHost } from './plugin-install.js';
+import { sourceLine, sourceHost, ending } from './plugin-install.js';
 import { addressShown, localNote } from '../../core/llm/provider-desc.js';
 import { platform } from '../platform.js';
 import { pricesAt } from '../../core/llm/cost.js';
 import { list, money, num, sentences, asSentence } from '../format.js';
+import { webLink } from '../markdown.js';
 import { drawPanel, isProviderEntry, installMissing, sayFilled } from '../provider-setup.js';
 import { OFFICIAL_NAMES } from '../../core/official-names.js';
 import { setupOf } from '../../core/llm/setup.js';
@@ -153,6 +154,7 @@ export async function renderProvider(ctx, id) {
     : going.plugin ? t`Removes its key, its models and their places in roles, and the ${plugin} plugin.`
       : protocols.length ? t`Removes its key, its models and their places in roles, with ${list(protocols)}, which nothing else needs.`
         : t`Removes its key, its models and their places in roles.`];
+  if (going.plugin && ctx.plugins.outlives(rec.plugin)) removes.push(t`annai then restarts: only that ends the plugin's code.`);
   const host = installed ? sourceHost(installed) : null;
   if (!others && host) removes.push(t`To add it back, you'll need its address again: ${host}.`);
   if (!others && installed?.source === 'file') removes.push(installed.file ? t`To add it back, you'll need its file again (${installed.file}).` : t`To add it back, you'll need its file again.`);
@@ -190,7 +192,7 @@ export async function renderProvider(ctx, id) {
       panel,
       key ? field(t`API key`, key) : null,
       desc?.note || desc?.keyUrl
-        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? h('a', { href: desc.keyUrl, target: '_blank', rel: 'noopener' }, t`Get a key`) : null)
+        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? webLink(desc.keyUrl, [t`Get a key`]) : null)
         : null,
       serverNote.el,
       desc?.freeTier ? savedCheck(freeTierLabel(desc.freeTier, pluginName ?? p.name), p.free, async (on) => {
@@ -199,6 +201,7 @@ export async function renderProvider(ctx, id) {
       }).el : null,
       desc?.freeTier ? h('p', { class: 'sub', text: t`On, its calls show as free in the Trace, and count nothing toward Spend per day.` }) : null,
       headers.el,
+      h('p', { class: 'sub', text: t`Their values are kept like your API key: type them again after restoring a backup without keys.` }),
       h('div', { class: 'acts' }, save, saving,
         hasKey ? twoStep(t`Remove key`, t`Tap again to remove the key`, async () => {
           await asking(status, () => ctx.llm.reconnect(id, () => setKey(ctx.store, id, null)));
@@ -213,9 +216,13 @@ export async function renderProvider(ctx, id) {
     h('div', { class: 'panel' },
       h('p', { class: 'sub', text: sentences(...removes) }),
       h('div', { class: 'acts' }, twoStep(t`Remove provider`, t`Tap again to remove it`, async () => {
-        try {
+        const work = async () => {
           await asking(removing, () => ctx.llm.removeProvider(id));
           ctx.go('#/models');
+        };
+        try {
+          // Where the plugin stays, nothing of its code is to end: a restart would be unannounced.
+          await (going.plugin ? ending(ctx, rec.plugin, work) : work());
         } catch (e) {
           showError(status, e);
         }

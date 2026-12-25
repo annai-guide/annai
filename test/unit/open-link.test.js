@@ -133,7 +133,7 @@ test('a download that breaks off says after how much', async () => {
 
 test("a site that lets no other page read its file and one that can't be reached are told in one sentence, asked once; no connection apart", async (ctx) => {
   answer = (_req, res) => { res.writeHead(200); res.end('a file'); };
-  const either = `annai couldn't download it from ${new URL(site).host}: the site can't be reached, or it doesn't let other web apps download its files.`;
+  const either = `annai couldn't download it from ${new URL(site).host}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.`;
   assert.equal((await get()).words, either);
   answer = (req) => { req.socket.destroy(); };
   assert.equal((await get()).words, either);

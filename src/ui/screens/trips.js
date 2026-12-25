@@ -1,5 +1,7 @@
 import { h, t, plural, messageOf, whenGone, otherLang } from '../dom.js';
-import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME } from '../../core/scopes.js';
+import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, fileEnd, ME, SYS } from '../../core/scopes.js';
+import { secretFreeLog } from '../../core/agent/net.js';
+import { thrownWords } from '../../core/errors.js';
 import { waitingCount, tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { ValidationError } from '../../core/workspace.js';
@@ -7,7 +9,7 @@ import { relTime, relChange, dateRange, backupText, wording, replyBefore, talkHr
 import { openFileButton } from '../open-file.js';
 import { tripStamps, stampMarks, factsWords } from '../stamps.js';
 import { stampCount } from '../../core/after/stamps.js';
-import { timelineRows, dayOfTrip, recentFrom } from '../../core/timeline.js';
+import { timelineRows, dayOfTrip, recentFrom, talkedAt } from '../../core/timeline.js';
 import { upcoming, over } from '../../core/now.js';
 import { dayIn, deviceZone, nextDay } from '../../core/time.js';
 import { storedTexts } from '../../core/agent/log.js';
@@ -19,6 +21,9 @@ import { slotEntries } from '../slots.js';
 /** @typedef {import('../../core/timeline.js').Row} Row */
 /** Words saying how long ago (since): the node, its moment on the device's clock, its words at a moment. @typedef {{ node: Node, at: number, words: (now: number) => string }} Since */
 /** The cards' backups, by trip (backupState). @typedef {Map<string, { at: number | null, changed: boolean }>} Backups */
+
+/** The trips whose card couldn't be drawn since annai started: the Trace says each once, though home draws again and again. @type {Set<string>} */
+const undrawn = new Set();
 
 /**
  * Home: the timeline of trips and chats (the timeline design), old to new, the trips happening at the now line and only dated trips below it.
@@ -62,7 +67,13 @@ async function drawTrips(ctx, follow, stop) {
   const rows = meAt === null ? active : [...active, { id: ME, title: '', created: meAt, talked: meAt }];
   const { above, happening, below } = timelineRows(rows, o.now, o.zone);
   const byId = new Map(rows.map((s) => [s.id, s]));
-  const row = (/** @type {Row} */ r) => (r.card ? tripCard(ctx, byId.get(r.id), r, o) : chatLine(byId.get(r.id), r, o));
+  // A card reads its trip's files and log, which can hold anything where the trip came in a file: one that can't be drawn is its name and dates, and home opens.
+  const card = (/** @type {any} */ s, /** @type {Row | null} */ r) => tripCard(ctx, s, r, o).catch((e) => {
+    if (!undrawn.has(s.id)) secretFreeLog(ctx.store, SYS)({ type: 'error', data: { message: /* en */ `The card of "${s.title}" couldn't be drawn: ${thrownWords(e)}` } }).catch(() => {});
+    undrawn.add(s.id);
+    return chatLine(s, r ?? { at: talkedAt(s) }, o);
+  });
+  const row = (/** @type {Row} */ r) => (r.card ? card(byId.get(r.id), r) : chatLine(byId.get(r.id), r, o));
   const past = await Promise.all(above.map(async (e) => {
     if (e.heading) return h('li', { class: 'when' }, h('h2', { class: 'section', text: e.heading.kind === 'day' ? day(e.heading.key, true) : monthName(e.heading.key) }));
     if (e.fold) {
@@ -73,7 +84,7 @@ async function drawTrips(ctx, follow, stop) {
     return row(/** @type {Row} */ (e.row));
   }));
   const ahead = await Promise.all([...happening, ...below].map(row));
-  const archivedCards = await Promise.all(archived.map((s) => tripCard(ctx, s, null, o)));
+  const archivedCards = await Promise.all(archived.map((s) => card(s, null)));
   const saved = latest ? { at: latest.last.at, words: (/** @type {number} */ now) => t`Last backup ${relTime(latest.last.at, now)}, to ${latest.name}.` }
     : settings.lastExportAt ? { at: settings.lastExportAt, words: (/** @type {number} */ now) => t`Last export ${relTime(settings.lastExportAt, now)}.` } : null;
   const screen = h('div', { class: 'screen timeline' },
@@ -198,7 +209,8 @@ const monthName = (key) => when(Date.parse(`${key}-01T00:00:00Z`), 'UTC', { mont
 
 /**
  * A chat: one line, its name and its time (under a month's heading, its day too); a tap opens its conversation. `me`'s is "Shiori, no trip", opening its
- * lines to read. @param {any} s @param {Row} r @param {{ say: ReturnType<typeof wording>, now: number, zone: string }} o
+ * lines to read; a trip's, where its card couldn't be drawn, has its dates. @param {any} s @param {{ at: number }} r its row
+ * @param {{ say: ReturnType<typeof wording>, now: number, zone: string }} o
  */
 function chatLine(s, r, { say, now, zone }) {
   const me = s.id === ME;
@@ -207,8 +219,11 @@ function chatLine(s, r, { say, now, zone }) {
   return h('li', {}, h('a', { class: 'card trip-card line', href: me ? '#/talk/me' : talkHref(s.id) },
     h('span', { class: 'name', ...(me ? {} : say(name)), text: name }),
     madeByLine(s),
-    h('span', { class: 'sub', text: when(r.at, zone, { ...(monthly ? { month: 'short', day: 'numeric' } : {}), hour: '2-digit', minute: '2-digit' }) })));
+    h('span', { class: 'sub', text: s.start ? dateRange(s.start, s.end) : when(r.at, zone, { ...(monthly ? { month: 'short', day: 'numeric' } : {}), hour: '2-digit', minute: '2-digit' }) })));
 }
+
+/** How much of a trip's own words a card takes, in characters: a title's most (TRIP_SCHEMA). A plan item's name may take several lines; her last line shows one. */
+const SHOWN = 200;
 
 /**
  * A trip's card (spec §16.2, the timeline design): its name and dates, its stamps (spec §13), files waiting to be read there, and when it was last
@@ -232,7 +247,8 @@ async function tripCard(ctx, s, r, o) {
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const [next] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
     if (next) due.push(over(next));
-    if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${rowName(next)}` : t`Next: ${next.time} ${rowName(next)}` }));
+    const what = next ? rowName(next).slice(0, SHOWN) : '';
+    if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${what}` : t`Next: ${next.time} ${what}` }));
   } else if (r?.phase === 'future') {
     // In days, as its dates are: "tomorrow" all day, never "in 13 hours" the evening before. From today's date to its first day, so the words change at midnight, when home draws again.
     const utc = (/** @type {string} */ d) => Date.parse(`${d}T00:00:00Z`);
@@ -292,9 +308,9 @@ export function litOf(phase, step) {
 
 /** Her last line in a conversation, and her reply so far before it. @param {any} ctx @param {string} scope @returns {Promise<{ text: string, before: string[] }>} */
 async function herLast(ctx, scope) {
-  const [e] = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['out.speak'], reverse: true, limit: 1 }));
+  const [e] = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ x) => x.listEvents(scope, { types: ['out.speak'], reverse: true, limit: 1, after: await fileEnd(x, scope) }));
   if (!e) return { text: '', before: [] };
-  return { text: String({ ...e.data, ...(await storedTexts(ctx.store, e)) }.text ?? ''), before: await replyBefore(ctx.store, scope, e).catch(() => []) };
+  return { text: String({ ...e.data, ...(await storedTexts(ctx.store, e)) }.text ?? '').slice(0, SHOWN), before: await replyBefore(ctx.store, scope, e).catch(() => []) };
 }
 
 /** When the user last talked in `me`, read once a page load: it takes no more lines, but an import can replace it (forgetMeTalked). @type {Promise<number | null> | null} */

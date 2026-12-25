@@ -37,6 +37,19 @@ test('a SKILL.md address: the skill, and the files it links to inside its folder
   assert.equal(asked.length, 2);
 });
 
+test("a manifest's skill folders are read in a time that grows with its length alone: one listed often is read once, and a run of slashes is looked at once", async () => {
+  const manifest = (/** @type {string[]} */ skills) => JSON.stringify({ id: 'tides', name: 'Tides', version: '1.0.0', api: 1, skills });
+  const long = SKILL + 'words '.repeat(50_000);
+  for (const [skills, got] of /** @type {[string[], any][]} */ ([[Array(20_000).fill('.'), ['annai-plugin.json', 'SKILL.md', 'references/safety.md']], [['skills/tides///'], ['annai-plugin.json', 'skills/tides/SKILL.md', 'skills/tides/references/safety.md']], [[`a${'/'.repeat(100_000)}b`], /isn't allowed/]])) {
+    const { fetch } = web({ [`${T}/t/annai-plugin.json`]: manifest(skills), ...Object.fromEntries(['', 'skills/tides/'].flatMap((d) => [[`${T}/t/${d}SKILL.md`, long], [`${T}/t/${d}references/safety.md`, 'Watch the waves.']])) });
+    const t = performance.now();
+    const work = fetchPackage(`${T}/t/annai-plugin.json`, { fetch });
+    if (got instanceof RegExp) await assert.rejects(work, got);
+    else assert.deepEqual(names(await work), got);
+    assert.ok(performance.now() - t < 1000, `${Math.round(performance.now() - t)} ms (tens of ms when written; seconds where each was read again)`);
+  }
+});
+
 test('a file a SKILL.md links to that is missing is left out (choice 6)', async () => {
   const { fetch } = web({ [`${T}/tide-pools/SKILL.md`]: SKILL });
   assert.deepEqual(names(await fetchPackage(`${T}/tide-pools/SKILL.md`, { fetch })), ['SKILL.md']);

@@ -54,7 +54,7 @@ test('Settings → Notifications: what the relay learns, the address, on, a test
     const learns = page.getByRole('region', { name: 'What the relay learns' });
     await expect(learns).toContainText("can't read it");
     await expect(learns).toContainText('how many are waiting');
-    await expect(learns).toContainText('never leave the phone');
+    await expect(learns).toContainText('never go to the relay');
     await page.getByLabel('Relay address').fill('ftp://push.example');
     await page.getByRole('button', { name: 'Save address' }).click();
     await expect(page.getByRole('alert')).toContainText('must start with https://');

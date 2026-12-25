@@ -53,7 +53,9 @@ test("a plugin's slots, plan row, screen and theme appear, and go when it is tur
     await page.getByRole('checkbox', { name: 'fetch', exact: true }).uncheck();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__trailWrites ?? 0)).toBeGreaterThan(0);
     await page.goto('/#/plugins');
+    const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
     await page.locator('.card', { hasText: 'Trail UI' }).getByRole('button', { name: 'Turn off' }).click();
+    await restarted;
     await onTrip(page, () => expect(dock.getByText('Trail ok')).toHaveCount(0));
     await goHome(page);
     await expect(page.locator('main .home-links')).toHaveCount(0);
@@ -79,7 +81,9 @@ test("a plugin can replace the avatar, the Now card (the top of the Itinerary's 
     await page.goto('/#/plan');
     await expect(page.locator('.today-top').getByText('Trail Now card: Big Sur')).toBeVisible();
     await page.goto('/#/plugins');
+    const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
     await page.locator('.card', { hasText: 'Trail look' }).getByRole('button', { name: 'Turn off' }).click();
+    await restarted;
     await onTrip(page, async () => {
       await expect(dock.getByRole('button', { name: 'Type' })).toBeVisible();
       await expect(dock.getByRole('button', { name: 'Talk to Shiori' })).toHaveCount(0);

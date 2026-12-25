@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, watchConsole, pastWelcome, goToHash, startTrip, FIRST_DRAW } from './helpers.js';
+import { openApp, watchConsole, pastWelcome, goToHash, startTrip, waitForServiceWorker, FIRST_DRAW } from './helpers.js';
 
 test('starts without errors and shows Trips', async ({ page }) => {
   const errors = watchConsole(page);
@@ -52,6 +52,9 @@ async function heldLoad(page) {
   });
   return load;
 }
+
+/** How many of annai's screens the page has now, asked of the page itself: a locator waits as long as a held load is on its way. @param {import('@playwright/test').Page} page */
+const shells = (page) => page.evaluate(() => document.querySelectorAll('main.view').length);
 
 test('only one tab runs annai at a time: the one another took annai over from loads again and asks, never taking it back by itself; Use it here brings it back', async ({ page, context }) => {
   await openApp(page);
@@ -116,7 +119,7 @@ test('a tab that loses the lock while it is still opening the database stops the
     }).length };
   });
   expect(connections).toEqual({ opened: 1, open: 0 });
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
@@ -144,8 +147,8 @@ test('a tab taken over before it has read its settings does not say annai couldn
   await expect.poll(() => load.asked).toBe(true);
   release();
   await ended;
-  await expect(page.getByRole('heading', { name: "annai couldn't start" })).toHaveCount(0);
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.innerText)).not.toContain("annai couldn't start");
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
@@ -196,7 +199,7 @@ test('a tab taken over after its last start-up read draws no shell: it loads aga
   // The held transaction ends, and the rest of boot's steps, which fail at the closed store, follow in the same turn: one turn later boot has reached its last check.
   await page.waitForFunction(() => /** @type {any} */ (window).heldDone);
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
@@ -294,6 +297,34 @@ test('Erase everything starts annai again as on a new device, the welcome then a
   await pastWelcome(page);
   await expect(page.getByText('Tap + to talk to Shiori.')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('erase-error'))).toBeNull();
+});
+
+test("Erase with no connection keeps annai's own files, so that annai still opens; with one they go too, every cache with them", async ({ page, context, browserName }) => {
+  await openApp(page);
+  await waitForServiceWorker(page);
+  await page.evaluate(async () => { for (const n of ['annai-push', 'annai-inbox']) await (await caches.open(n)).put('/x', new Response('x')); });
+  const names = () => page.evaluate(async () => (await caches.keys()).map((n) => n.replace(/^annai-shell-(?!older).*/, 'annai-shell')).sort());
+  const erase = async () => {
+    await goToHash(page, '#/settings');
+    await page.getByLabel('Type ERASE to confirm').fill('ERASE');
+    await page.getByRole('button', { name: 'Erase now' }).click();
+  };
+  const welcome = page.getByRole('heading', { level: 1, name: 'Welcome to annai' });
+  // Live mode's first catch-up opens the cache of what a push brought (push.js takeNews): it is the new annai's, not one that stayed.
+  const left = async () => (await names()).filter((n) => n !== 'annai-push');
+  // Playwright's WebKit doesn't load a page through its worker offline: the half with no connection is Chromium's.
+  if (browserName !== 'webkit') {
+    await context.setOffline(true);
+    await erase();
+    await expect(welcome).toBeVisible({ timeout: 15_000 }); // nothing of the traveller's stays, so nothing is said
+    expect(await left()).toEqual(['annai-shell']);
+    await context.setOffline(false);
+  }
+  await page.evaluate(async () => { await (await caches.open('annai-shell-older')).put('/x', new Response('x')); });
+  await erase();
+  await expect(welcome).toBeVisible();
+  await waitForServiceWorker(page); // a new worker, with this version's files again
+  expect(await left()).toEqual(['annai-shell']);
 });
 
 test("minors 26: a field in a column keeps its own height: no empty gap between a trip's name and its dates (in Details, since the Start a trip form went in timeline stage 8)", async ({ page }) => {

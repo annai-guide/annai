@@ -1,6 +1,6 @@
 import { VERSION } from '../../app/version.js';
-import { McpClient, mcpToolName, toolOutput } from './client.js';
-import { addressParts, fullAddress } from '../../core/address.js';
+import { McpClient, McpError, mcpToolName, toolOutput } from './client.js';
+import { addressParts, fullAddress, KEY_BLANK } from '../../core/address.js';
 import { SYS_SETTINGS, ME } from '../../core/scopes.js';
 import { forget } from '../../core/forget.js';
 import { withoutSecrets } from '../../core/agent/net.js';
@@ -317,10 +317,11 @@ export async function activate(annai) {
 
   const service = Object.freeze({
     /** The servers, as the screen shows them: the address as the trace keeps it, never a key. */
-    list: async () => [...servers.values()].map(({ config, names }) => ({
-      name: config.name, url: config.shown, auth: config.auth, refreshed: config.refreshed, more: config.more ?? 0,
+    list: async () => Promise.all([...servers.values()].map(async ({ config, names }) => ({
+      // 'gone': the key it was added with isn't on this device (a restore brought the server without it, or let it go), and there is no field to type it into.
+      name: config.name, url: config.shown, auth: (config.auth !== 'none' || config.shown.includes(KEY_BLANK)) && !(await annai.secrets.get(config.name)) ? 'gone' : config.auth, refreshed: config.refreshed, more: config.more ?? 0,
       tools: config.tools.slice(0, MAX_TOOLS).map((t, i) => ({ name: names[i], mcp: String(t.name) })),
-    })),
+    }))),
     /**
      * Adds a server, after it answered: nothing is kept when it doesn't.
      * @param {{ name: string, url: string, token?: string, headers?: string }} o

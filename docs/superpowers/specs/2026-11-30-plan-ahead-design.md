@@ -120,7 +120,7 @@ piece; Gull Point's waits in the Itinerary, marked "Not heard" (Q-BF 2: the user
 
 Sound needs a tap in annai after each start of annai (an iPhone's rule): a piece due before that tap shows on its card, silent, and
 is not said by itself later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)"). With voice on, that card has **Say it**, and no
-other card has (the user, 2026-12-24, U641: "Yes, only on that card (Recommended)"): one tap lets annai play sound and says the piece.
+other card has (the user, 2026-12-24, U641: "Yes, only on that card (Recommended)"): one tap lets annai play sound and says the piece (several fold into one card: Show, then Say it).
 
 ## 2. The stored field: `piece`
 
@@ -422,9 +422,9 @@ The user's pick: annai says it as written; Live is told it was said.
   3.6 s after `already_told`, 2 of 2). What neither can stop: a reply of hers all still on its way when the told text goes in, or an
   urgent note between the told text and her `already_told`, can leave a note on a silent card (C213's shape; not lost).
 - **A session busy with something else, or none, is not told** (a known limitation proposed to chief, not yet approved): a live session reads the
-  conversation only as lines when it opens without a handle (heard, said, shown, asked), never a `reminder` entry, so a later session
-  doesn't know of the piece either. Asked about it, Koe says she is checking and asks Kokoro (`tell_kokoro`), whose transcript has the
-  entry: a few seconds slower than a session that was told.
+  conversation only as it opens. A later one has the piece among its last lines (`#recent`, since 2026-12-25). Asked about it in a
+  session that was not told, she names another place of the plan first (5 of 6 times, real Gemini 3.8 Live, 2026-12-25) or asks Kokoro
+  (`tell_kokoro`), whose transcript has the entry: the right answer comes a few seconds later, with his note.
 
 ### 6.3 Voice modes, music, no voice, no connection
 

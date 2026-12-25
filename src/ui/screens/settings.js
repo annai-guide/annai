@@ -3,14 +3,18 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { photoSettings } from '../../core/photos.js';
 import { canEncode } from '../photo-codec.js';
 import { eraseDatabase } from '../../core/store-idb.js';
+import { sleep } from '../../core/signals.js';
+import { AHEAD_MS } from '../../core/push/mirror.js';
+import { closeNotifications } from '../push.js';
 import { SYS } from '../../core/scopes.js';
 import { relTime, size, num, numField, list, sentences } from '../format.js';
 import { storageStatus, requestPersist, platform, isStandalone } from '../platform.js';
 import { exportPanel } from '../export-panel.js';
+import { hasLink } from '../../core/share-link.js';
 import { openFileButton } from '../open-file.js';
 import { slotEntries } from '../slots.js';
-import { warnKept } from './provider.js';
-import { nameOf as updateName } from '../plugin-updates.js';
+import { warnKept, keptWords } from './provider.js';
+import { offeredName } from '../plugin-updates.js';
 import { LANGUAGE_WORDS as W } from '../../core/languages.js';
 
 /** @param {string} title @param {...any} children */
@@ -28,7 +32,7 @@ export function sectionOrder({ waiting }) {
 
 /** What waits, in a line: a new version of annai, plugin updates (named as Updates names them); null when nothing does. @param {boolean} app @param {{ id: string, name: string, url?: string }[]} plugins */
 export function waitingWords(app, plugins) {
-  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(updateName), 'plain')}.` : '') || null;
+  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(offeredName), 'plain')}.` : '') || null;
 }
 
 /**
@@ -175,6 +179,68 @@ async function copyDiagnostics(ctx) {
 /** The word typed to erase: the same in every language, so it is never a translation's guess. */
 const ERASE = /* en */ 'ERASE';
 
+/** How long Erase waits for what takes a connection, all of it side by side: the providers' deletions, the end of the push subscription, annai's own site. */
+const ERASE_WAIT_MS = 10_000;
+
+/** Whether p worked within Erase's wait. @param {Promise<unknown>} p */
+async function inTime(p) {
+  const over = new AbortController();
+  const ok = await Promise.race([p.then(() => true, () => false), sleep(ERASE_WAIT_MS, over.signal).then(() => false)]);
+  over.abort();
+  return ok;
+}
+
+/**
+ * Erases what annai keeps on this device, and says what of the traveller's may be left. reminders: this phone's push subscription couldn't be ended,
+ * so those waiting at the relay may still show; kept: the turns providers still keep. annai's own program files, with the worker that opens annai
+ * offline, stay where its site didn't answer to give them again: they hold nothing of the traveller's, so nothing is said of them.
+ * @param {any} ctx @returns {Promise<{ reminders: boolean, kept: Parameters<typeof keptWords>[0] | null }>}
+ */
+export async function eraseAll(ctx) {
+  // A live session closes and is forgotten first: its microphone with it.
+  ctx.agent?.hush?.('erase');
+  // Live mode stops: as the page goes it would write its record again.
+  ctx.live?.dispose?.();
+  // Shiori's turns stop, and any microphone closes (a tap's too, as at the Stop); what providers keep is deleted while the keys are here (spec §4.9).
+  ctx.agent?.leaving?.();
+  ctx.agent?.stop?.();
+  ctx.agent?.stopKokoro?.();
+  const notified = await ctx.push?.status().then((/** @type {any} */ s) => s.on, () => true);
+  const [silent, online] = await Promise.all([
+    inTime(Promise.resolve(ctx.push?.erase())),
+    inTime(fetch('/shell.json', { cache: 'no-store' }).then((r) => r.json())), // past the worker (sw.js); a page in its place is no JSON
+    ctx.llm?.forgetAll?.({ timeoutMs: ERASE_WAIT_MS }).catch(() => {}),
+  ]);
+  // The ones showing are closed once the subscription has ended, or has been given up on, so that none comes after.
+  await inTime(closeNotifications());
+  // Counted while the store can still be read.
+  const kept = await ctx.llm?.keptCount?.().catch(() => null) ?? null;
+  ctx.store.close();
+  await eraseDatabase();
+  try {
+    if (online) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  } catch { /* no worker */ }
+  try {
+    for (const name of await caches.keys()) if (online || !name.startsWith('annai-shell-')) await caches.delete(name);
+  } catch { /* no caches */ }
+  // What annai keeps in the browser goes too, a sign-in waiting among it (its verifier), as on a new device; this
+  // tab's scroll positions as it goes, after the shell has kept them.
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('annai.')) localStorage.removeItem(k);
+  } catch { /* storage blocked */ }
+  return { reminders: Boolean(notified) && !silent, kept };
+}
+
+/** What Erase couldn't end of the traveller's, in words; '' when nothing is left. @param {Awaited<ReturnType<typeof eraseAll>>} left */
+export function leftWords({ reminders, kept }) {
+  const days = num(AHEAD_MS / 86_400_000, { style: 'unit', unit: 'day', unitDisplay: 'long' });
+  const stays = [
+    reminders ? t`Reminders set before may still show here for up to ${days}: to stop them, turn off annai's notifications in this device's settings.` : '',
+    kept ? keptWords(kept, false) : '',
+  ];
+  return stays.some(Boolean) ? sentences(t`Your trips, files, settings and keys are gone from this device.`, ...stays) : '';
+}
+
 /** @param {any} ctx */
 function eraseControls(ctx) {
   const input = h('input', { id: 'erase-confirm', autocomplete: 'off', autocapitalize: 'characters' });
@@ -184,39 +250,31 @@ function eraseControls(ctx) {
     class: 'btn danger', type: 'button', disabled: true,
     onclick: async () => {
       go.disabled = true;
-      // A live session closes and is forgotten first: its microphone with it.
-      ctx.agent?.hush?.('erase');
-      // Live mode stops: as the page goes it would write its record again.
-      ctx.live?.dispose?.();
-      // Shiori's turns stop; what providers keep is deleted while the keys are here (spec §4.9).
       status.textContent = t`Erasing…`;
-      ctx.agent?.leaving?.();
-      ctx.agent?.interrupt?.();
-      ctx.agent?.stopKokoro?.();
-      await ctx.llm?.forgetAll?.({ timeoutMs: 10_000 }).catch(() => {});
-      ctx.store.close();
-      await eraseDatabase();
-      try { await caches.delete('annai-inbox'); } catch { /* no caches */ }
-      // What annai keeps in the browser goes too, a sign-in waiting among it (its verifier), as on a new device; this
-      // tab's scroll positions as it goes, after the shell has kept them.
-      try {
-        for (const k of Object.keys(localStorage)) if (k.startsWith('annai.')) localStorage.removeItem(k);
-      } catch { /* storage blocked */ }
+      const left = leftWords(await eraseAll(ctx));
       addEventListener('pagehide', () => { try { sessionStorage.clear(); } catch { /* storage blocked */ } });
-      // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
-      await ctx.voice?.settled();
       // No hashchange: nothing may render against the closed store before the reload. annai starts again at
       // its plain start, as on a new device, so the welcome shows again.
       history.replaceState(null, '', location.pathname);
-      location.reload();
+      const again = async () => {
+        // Not while a tap's sound unlock starts its clip: that deadlocks WebKit on Linux (welcome.spec.js).
+        await ctx.voice?.settled();
+        location.reload();
+      };
+      if (left) ctx.block({ title: t`Erased`, body: left, action: t`Restart annai`, onAction: again });
+      else await again();
     },
   }, t`Erase now`);
   input.addEventListener('input', () => {
     go.disabled = input.value.trim() !== ERASE;
     warnKept(ctx, keptWarn); // what providers keep, counted as Erase is typed (G2)
   });
+  // Erase takes annai's note of a link with it, not the link: said first, where there is one.
+  const linked = h('p', { class: 'sub', hidden: true, text: t`Links you made go on working: take them back first, under each trip's Export → Link.` });
+  hasLink(ctx.store).then((has) => { linked.hidden = !has; }, () => {});
   return h('div', { class: 'screen' },
     h('p', { class: 'sub', text: t`Deletes every trip, file, setting and key on this device. Export a backup first.` }),
+    linked,
     keptWarn,
     field(t`Type ${ERASE} to confirm`, input),
     h('div', { class: 'acts' }, go),

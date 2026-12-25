@@ -257,7 +257,7 @@ async function restoredPack(blob, from, trip) {
   return { ws, trip: copy };
 }
 
-test("a Backup or Share that overlaps the end of a download is one moment: the pack as the download left it, whole, never part of one and part of the other", async () => {
+test("a Backup that overlaps the end of a download is one moment: the pack as the download left it, whole, never part of one and part of the other; a Share carries none of it", async () => {
   const share = { include: PRESETS.share, share: { places: false, convert: async () => null } };
   for (const how of [{ include: PRESETS.backup }, { include: { ...PRESETS.backup, history: false } }, share]) {
     // The download starts after the Backup listed the trip, which names the whole older pack; its forget frees every version it replaced.
@@ -278,8 +278,12 @@ test("a Backup or Share that overlaps the end of a download is one moment: the p
     const final = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
     assert.ok([...listed].some(([p, h]) => final.get(p) !== h), 'the download replaced parts the listing named');
     assert.ok([...listed.keys()].some((p) => !final.has(p)), 'and removed others');
-    assert.deepEqual(packedHashes(manifest), final);
-    await restoredPack(blob, ws, trip);
+    // A Share carries no pack at all (§12.2), whatever a download does meanwhile.
+    if ('share' in how) assert.equal(packedHashes(manifest).size, 0);
+    else {
+      assert.deepEqual(packedHashes(manifest), final);
+      await restoredPack(blob, ws, trip);
+    }
   }
 });
 

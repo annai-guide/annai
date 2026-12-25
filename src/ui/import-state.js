@@ -2,7 +2,8 @@ import { t, plural } from '../core/l10n.js';
 import { list } from '../core/intl.js';
 /**
  * Files picked or dropped on one screen and opened on the import screen (hash routes can't carry files).
- * @typedef {{ target: string, remote: import('../core/backup-targets.js').RemoteBackup }} From a backup opened from a backup place
+ * @typedef {{ target: string, remote: import('../core/backup-targets.js').RemoteBackup, encrypts?: boolean }} From a backup opened from a backup place;
+ *   encrypts: this device encrypts the ones it makes there
  */
 /** @type {{ files: File[], archive: boolean, from: From | null, peeked: any } | null} */
 let pending = null;

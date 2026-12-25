@@ -1,5 +1,5 @@
 import { h, crumb, t, plural, field, checkbox, radios, messageOf } from '../dom.js';
-import { peekArchive, describeArchive, importArchive, NeedsPassphraseError } from '../../core/archive.js';
+import { peekArchive, describeArchive, importArchive, serversAt, NeedsPassphraseError } from '../../core/archive.js';
 import { PassphraseError } from '../../core/archive-crypto.js';
 import { takePendingImport, setPendingImport, isArchiveName, leaveSignal, toldIfLeft } from '../import-state.js';
 import { openFileButton } from '../open-file.js';
@@ -215,13 +215,34 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trips yet: restoring onto it brings the profile and settings too
+ * @param {boolean} fresh this device has no trips yet: restoring the user's own backup onto it brings the profile, settings, plugins and keys too
  * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
  *   its sender may have made anew;
  *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
  *   the archive; its signal stops it when the user leaves
  */
 function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = null } = {}) {
+  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs, but not one that isn't encrypted where this device
+  // encrypts its own. Not asked of a plain Share, which is taken as someone else's.
+  const vouched = Boolean(from) && (desc.encrypted || !from?.encrypts);
+  const own = !vouched && (desc.trips.length || desc.waiting) && (desc.kind === 'everything' || desc.include.history || desc.include.memory || desc.trips.some((/** @type {any} */ trip) => trip.reminders))
+    ? checkbox(t`My own backup: Shiori carries on, and my reminders come back`, false) : null;
+  const me = desc.hasMe ? checkbox(desc.hasInstructions ? t`Replace my profile, memory and Shiori's instructions with the ones in this file`
+    : t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
+  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, vouched && fresh) : null;
+  const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, vouched && fresh) : null;
+  const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, vouched && fresh) : null;
+  /** The user's own backup: from their backup place, ticked, or taken for theirs with the profile and memory. */
+  const ownFile = () => vouched || (own?.input.checked ?? false) || (me?.input.checked ?? false);
+  /** The rows that name reminders, which come only with their own: said again at each tick that decides it. @type {(() => void)[]} */
+  const retold = [];
+  const retell = () => { for (const again of retold) again(); };
+  me?.input.addEventListener('change', retell);
+  // On a phone with no trips yet, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
+  own?.input.addEventListener('change', () => {
+    for (const box of fresh ? [me, settings, plugins, keys] : []) if (box) box.input.checked = own.input.checked;
+    retell();
+  });
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
@@ -241,9 +262,13 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
    */
   const card = (trip) => {
     if (link && trip.existing && !trip.changed) trips[trip.scope] = 'replace';
+    const facts = h('span', { class: 'sub' });
+    const tell = () => { facts.textContent = [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null, ownFile() && trip.reminders ? plural(trip.reminders, '# reminder', '# reminders') : null].filter(Boolean).join(' · '); };
+    tell();
+    if (trip.reminders) retold.push(tell);
     return h('li', { class: 'card' },
       h('span', { class: 'name', text: trip.title }),
-      h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null].filter(Boolean).join(' · ') }),
+      facts,
       trip.existing
         ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
         : null,
@@ -260,10 +285,6 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       h('span', { class: 'sub', text: [size(folded.reduce((n, /** @type {any} */ c) => n + c.bytes, 0)), mine ? plural(mine, 'you already have # of them', 'you already have # of them') : null].filter(Boolean).join(' · ') })),
     h('ul', { class: 'cards' }, ...folded.map(card))))] : [];
   const rows = desc.trips.filter((/** @type {any} */ trip) => !grouped.includes(trip) && !folded.includes(trip)).map(card);
-  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, Boolean(from) && fresh) : null;
-  const settings = desc.hasSettings ? checkbox(t`Replace my settings`, Boolean(from) && fresh) : null;
-  const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, false) : null;
-  const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, false) : null;
   const status = h('p', { class: 'sub', role: 'status' });
   // Leaving this screen any way (Cancel, the crumb, Back, the dock) is a Cancel: the download stops and nothing is imported.
   const leaving = leaveSignal();
@@ -278,8 +299,9 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         const archive = bring ? await bring((words) => { status.textContent = words; }, quit.signal) : opened;
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
+        const ownBackup = ownFile();
         const result = await importArchive(ctx.store, archive, {
-          trips, link, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, link, mine: ownBackup, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
@@ -299,24 +321,34 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         if (from) await ctx.backups?.accept(from.target, from.remote).catch(() => {});
         // Live mode takes in the trips that came and lets go of those archived (their reminders leave the relay).
         if (result.trips.length || result.archived.length) await ctx.live?.tripsChanged().catch(() => {});
-        // The plugins the providers that came use, in the same step (spec §12.3).
-        if (result.settings) status.textContent = t`Installing the plugins your providers use…`;
         // The screens' language came with the settings: its device copy is written before the restart.
         if (result.settings) await keepUiFrom(ctx.ws);
-        const plugged = result.settings && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
+        const plugged = (result.settings || result.plugins) && ctx.llm ? pluginsBrought(ctx, result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
+        // A preview from the manifest alone couldn't say it: said now, before a key is typed for one.
+        const at = result.settings && !desc.serversAt ? serversLine(await serversAt(archive)) : null;
+        const whose = async (/** @type {string[]} */ ids) => (ids.length ? keyNames(ctx.plugins, ids) : []);
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
         leaving.done();
         toldIfLeft(ctx, quit.signal, titles, from ? (await ctx.backups?.get(from.target).catch(() => null))?.name : null);
+        // Someone else's trips stay still till the user talks in them (live.js).
+        const still = ownBackup ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
+          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
+          // The box was there and left unticked: what was left out, and the way back.
+          own && !ownBackup && result.trips.length ? h('p', { class: 'sub', text: plural(result.trips.length,
+            "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.",
+            "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.") }) : null,
           h('div', { class: 'acts' }, ...(result.trips.length > MANY ? [h('a', { class: 'btn pri', href: '#/trips' }, t`Go to Trips`)]
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
           plugged,
-          result.settings || result.plugins ? restartPanel(ctx) : null,
-          result.plugins ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
-          result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await keyNames(ctx.plugins, result.keptSecrets)) }) : null,
+          result.pluginsOff.length ? h('p', { class: 'sub', text: t`Switched off as they arrive: ${list(result.pluginsOff, 'plain')}. Turn on the ones you trust in Plugins.` }) : null,
+          at,
+          result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
+          ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
+          result.settings || result.plugins ? restartPanel(ctx) : null, // below what is said: a tap on it leaves the screen
           from ? h('p', { class: 'sub', text: t`annai's next backup to that place builds on this one.` }) : null));
       } catch (e) {
         if (quit.signal.aborted) return; // the user is gone: nothing was imported, and there is no one to tell
@@ -332,8 +364,10 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
     : desc.encrypted ? t`Exported ${ago} from annai ${app}, encrypted.` : t`Exported ${ago} from annai ${app}.`;
   return h('div', { class: 'panel' },
     h('p', { text: what }),
+    from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.` }) : null,
     rows.length + group.length + fold.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
-    h('div', { class: 'checks' }, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
+    h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
+    settings ? serversLine(desc.serversAt) : null,
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),
     status);
 }
@@ -356,17 +390,25 @@ function restartPanel(ctx) {
   return h('div', {}, h('p', { class: 'sub', text: t`Restart annai to use the imported settings and plugins.` }), h('div', { class: 'acts' }, b));
 }
 
-/** imported: the plugins came with it, switched off. @param {any} ctx @param {boolean} imported @returns {Promise<{ installed: string[], failed: string[] }>} */
-const restorePlugins = (ctx, imported) => ctx.llm.restorePlugins({ imported }).catch((/** @type {any} */ e) => ({ installed: [], failed: [asSentence(messageOf(e))] }));
+/** imported: a third party's plugins came with it, switched off. @param {any} ctx @param {boolean} imported @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>} */
+const restorePlugins = (ctx, imported) => ctx.llm.restorePlugins({ imported }).catch((/** @type {any} */ e) => ({ installed: [], listed: [], failed: [asSentence(messageOf(e))], later: false }));
 
-/** What the restore installed for its providers, and Try again for what it couldn't. @param {any} ctx @param {{ installed: string[], failed: string[] }} got @param {boolean} imported */
-function pluginsBrought(ctx, got, imported) {
+/**
+ * Installs the plugins the providers that came use, and annai's own the file listed, in the same step (spec §12.3): beside the result, which the user reads
+ * meanwhile, as a download can be megabytes on a slow link. Then what came, and Try again for what couldn't. @param {any} ctx @param {boolean} imported
+ */
+function pluginsBrought(ctx, imported) {
   const el = h('div', {});
-  const draw = (/** @type {{ installed: string[], failed: string[] }} */ g) => el.replaceChildren(
-    ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
-    ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed) }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: async () => draw(await restorePlugins(ctx, imported)) }, t`Try again`))] : []));
-  draw(got);
+  const run = async () => {
+    el.replaceChildren(h('p', { class: 'sub', role: 'status', text: t`Installing plugins…` }));
+    const g = await restorePlugins(ctx, imported);
+    el.replaceChildren(
+      ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
+      ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog: ${list(g.listed, 'plain')}.` })] : []),
+      ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed, ...(g.later ? [t`annai tries again by itself once it has a connection.`] : [])) }),
+        h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: run }, t`Try again`))] : []));
+  };
+  run();
   return el;
 }
 
@@ -374,6 +416,18 @@ function pluginsBrought(ctx, got, imported) {
 function keptKeys(n, names) {
   return names.length ? plural(n, "Kept your own API key for {0}; the one in the file wasn't used.", "Kept your own API keys for {0}; the ones in the file weren't used.", list(names, 'plain'))
     : plural(n, "Kept your own API key; the one in the file wasn't used.", "Kept your own API keys; the ones in the file weren't used.");
+}
+
+/** Where a file's servers are, by their addresses. @param {string[] | null} at */
+const serversLine = (at) => (at?.length ? h('p', { class: 'sub', text: t`The servers in these settings are at ${list(at)}.` }) : null);
+
+/** Whose keys the user types again, by name: this device's that were for another address, and those that didn't come. @param {string[]} dropped @param {string[]} missing */
+export function keysToType(dropped, missing) {
+  return [
+    dropped.length ? plural(dropped.length, "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again.",
+      "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.", list(dropped)) : null,
+    missing.length ? plural(missing.length, "Your key for {0} wasn't restored. Type it again.", "Your keys for {0} weren't restored. Type them again.", list(missing)) : null,
+  ].filter((x) => x !== null);
 }
 
 /** Everything waiting in the share inbox. It stays there until it is added to a trip or opened. @returns {Promise<InboxFile[]>} */
@@ -401,8 +455,8 @@ async function inboxFiles() {
  * @returns {Promise<{ kept: InboxFile[], notes: string[], problems: string[], planned: string[], failed?: unknown }>} failed: why the rest wasn't added
  */
 export async function addLeft(ctx, id, items, progress) {
-  const { paths, notes, problems, planned, failed } = await bringIn(ctx, id, items.map((i) => i.file), progress);
-  const kept = items.splice(0, paths.length);
+  const { kept: count, notes, problems, planned, failed } = await bringIn(ctx, id, items.map((i) => i.file), progress);
+  const kept = items.splice(0, count);
   const inbox = await caches.open('annai-inbox');
   for (const i of kept) if (i.key) await inbox.delete(i.key);
   return { kept, notes, problems, planned, failed };

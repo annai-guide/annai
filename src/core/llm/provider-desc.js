@@ -31,6 +31,8 @@ export const ROLE_KINDS = Object.freeze({
 export const OLD_KOE = Object.freeze({ koe: Object.freeze(['chat', 'realtime']) });
 
 const ABILITY_ID = /^[a-z][a-z0-9-]{0,30}$/;
+/** A header's or a query value's name that says it carries a credential: never a package's own (credentialIn; config.js leaves one here from before out). */
+export const CREDENTIAL_HEADER = /auth|key|token|secret|cookie|session|password/i;
 /** The tunables protocols join onto an ability's address. */
 const PATH_TUNABLES = ['path', 'listPath'];
 const OBJECT = { type: 'object' };
@@ -91,17 +93,32 @@ export function checkProviderDesc(desc) {
       if (wrong) /* en */ errors.push(`$.abilities.${id}.models[${i}].prices: ${wrong}`);
     });
   }
+  /** The provider model ids of each kind's abilities, worked out once: a description may name any number of role lists. */
+  const have = new Map(ABILITY_KINDS.map((k) => [k, new Set(abilities.filter(([, a]) => a.kind === k).flatMap(([, a]) => (a.models ?? []).map((/** @type {any} */ m) => m.providerId)))]));
   for (const [which, roles] of Object.entries(desc.roles ?? {})) {
     for (const [role, ids] of Object.entries(/** @type {Record<string, string[]>} */ (roles))) {
       const kinds = ROLE_KINDS[role] ?? /** @type {Record<string, readonly string[]>} */ (OLD_KOE)[role];
       // A role this annai doesn't know (an old one of Koe's, or one a later version names) is skipped, never a
       // reason to refuse the whole description: an older tab can still offer an update that renames one.
       if (!kinds) continue;
-      const have = new Set(abilities.filter(([, a]) => kinds.includes(a.kind)).flatMap(([, a]) => (a.models ?? []).map((/** @type {any} */ m) => m.providerId)));
-      for (const p of ids) if (!have.has(p)) /* en */ errors.push(`$.roles.${which}.${role}: ${p} isn't a ${kinds.join(' or ')} model of this provider`);
+      for (const p of ids) if (!kinds.some((k) => have.get(k)?.has(p))) /* en */ errors.push(`$.roles.${which}.${role}: ${p} isn't a ${kinds.join(' or ')} model of this provider`);
     }
   }
   return errors;
+}
+
+/**
+ * Where a description holds a credential, as "$.where: what", or null: a header by its name, or a value of an address's query (an address, or a path a
+ * protocol joins onto it). A credential is the user's alone, so whose account a request is in is theirs to say. Asked of a package at its install and at
+ * each update, not of one already here. @param {any} desc a description checkProviderDesc passed @returns {string | null}
+ */
+export function credentialIn(desc) {
+  const header = Object.keys(desc.headers ?? {}).find((name) => CREDENTIAL_HEADER.test(name));
+  if (header) return /* en */ `$.headers.${header}: a header that carries a credential is the user's to give, never the package's (keyHeader names the one their key goes in)`;
+  const addresses = [['$.baseUrl', desc.baseUrl], ...Object.entries(desc.abilities).flatMap(([id, a]) => [[`$.abilities.${id}.baseUrl`, a.baseUrl],
+    ...[a.tunables, a.modelDefaults?.tunables, ...(a.models ?? []).map((/** @type {any} */ m) => m.tunables)].flatMap((t) => PATH_TUNABLES.map((k) => [`$.abilities.${id}: ${k}`, t?.[k]]))])];
+  const keyed = addresses.find(([, url]) => url?.includes('?') && [...new URL(url, 'https://base.invalid').searchParams.keys()].some((name) => CREDENTIAL_HEADER.test(name)));
+  return keyed ? /* en */ `${keyed[0]}: an address carries no credential: the user's key goes in a header (keyHeader names it)` : null;
 }
 
 /** The command both the note and the refusal give, for the port the server listens on. @param {string | number} port */

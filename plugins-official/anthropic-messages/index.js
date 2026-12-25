@@ -255,6 +255,7 @@ async function* read(res, sse, ProviderError, spec) {
     } catch {
       continue;
     }
+    if (!e || typeof e !== 'object') continue; // no event: a server's null
     const type = e.type ?? event;
     if (type === 'error') {
       throw new ProviderError(TYPES[e.error?.type] ?? 'server', String(e.error?.message ?? 'The provider reported an error.'));
