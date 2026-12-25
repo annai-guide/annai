@@ -105,7 +105,7 @@ export async function freePath(ws, scope, name) {
  * Adds a photo from the camera, the file picker or the share sheet.
  * @param {Workspace} ws @param {string} scope
  * @param {Blob & { name?: string }} file
- * @param {{ settings: PhotoSettings, codec: Codec, author?: string, source?: string }} opts source: the file it came from (a mail's path); its own name unless said
+ * @param {{ settings: PhotoSettings, codec: Codec, author?: string, source?: string }} opts source: the file it came from (a mail's hash); its own name unless said
  * @returns {Promise<{ entry: import('./types.js').FileEntry, note: string | null }>}
  *   note: something the user should know, for example that this browser couldn't convert the photo
  */

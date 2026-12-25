@@ -146,8 +146,10 @@ export function tripTools(app) {
     const moved = new Map();
     const handover = call.handover ? { handover: call.handover } : {};
     planned.clear();
-    /** One file, a calendar's events with it. @param {{ scope: string, path: string, shown: string }} f @param {string} [source] the mail it goes with, where that went */
-    const one = async (f, source) => {
+    // What a mail brought goes with it, named beside it or not: each of those files gives the mail's hash as its source (add-files.js).
+    const here = files.length ? await ws.list(files[0].scope, '/files/') : [];
+    const asked = here.filter((x) => files.some((f) => f.path === x.path));
+    for (const f of [...files, ...here.filter((x) => !asked.includes(x) && asked.some((m) => m.hash === x.source)).map((x) => ({ scope: files[0].scope, path: x.path, shown: `/trip${x.path}` }))]) {
       const entry = await store.tx(['files'], 'readonly', (t) => t.getFile(f.scope, f.path));
       const calendar = /\.ics$/i.test(f.path) || /^text\/calendar/i.test(entry?.type ?? '');
       // A calendar file's events annai put on the plan go with it, in the same move (each a plan item naming it as its source), but one anyone
@@ -159,21 +161,9 @@ export function tripTools(app) {
           if ((await ws.history(f.scope, item.path)).length === 1) along.push(item.path);
         }
       }
-      const there = await moveFile(ws, { scope: f.scope, path: f.path }, to, { ...handover, along, ...(source ? { source } : {}) });
+      const there = await moveFile(ws, { scope: f.scope, path: f.path }, to, { ...handover, along });
       moved.set(f.shown, `/trip${there}`);
       if (along.length) planned.set(`/trip${there}`, along.length);
-      return there;
-    };
-    // What a mail brought goes with it, named beside it or not: each of those files names the mail as its source, and names it where it went. Moved on its
-    // own it would name the old path, which in the other trip may be nothing, or another mail.
-    const here = files.length ? await ws.list(files[0].scope, '/files/') : [];
-    /** @param {{ scope: string, path: string }} f */
-    const broughtBy = (f) => here.filter((x) => x.source === f.path).map((x) => ({ scope: f.scope, path: x.path, shown: `/trip${x.path}` }));
-    const taken = new Set(files.flatMap((f) => broughtBy(f).map((x) => x.path)));
-    for (const f of files) {
-      if (taken.has(f.path)) continue;
-      const there = await one(f);
-      for (const x of broughtBy(f)) await one(x, there);
     }
     return moved;
   };

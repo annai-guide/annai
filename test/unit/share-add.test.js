@@ -175,8 +175,8 @@ test('a mail shared: its voucher and its calendar are files of their own beside 
   const at = async (/** @type {string} */ p) => /** @type {any} */ (await real.read(trip, p));
   const [m, pdf, cal] = [await at('/files/Your booking.eml'), await at('/files/voucher-9031447208.pdf'), await at('/files/stay.ics')];
   assert.deepEqual([m.entry.type, m.entry.source, m.bytes], [MAIL, undefined, bookingSite()]);
-  assert.deepEqual([pdf.entry.type, pdf.entry.source, pdf.entry.author, pdf.bytes], ['application/pdf', '/files/Your booking.eml', 'user', PDF]);
-  assert.deepEqual([cal.entry.type, cal.entry.source], ['text/calendar', '/files/Your booking.eml']);
+  assert.deepEqual([pdf.entry.type, pdf.entry.source, pdf.entry.author, pdf.bytes], ['application/pdf', m.entry.hash, 'user', PDF]);
+  assert.deepEqual([cal.entry.type, cal.entry.source], ['text/calendar', m.entry.hash]);
   assert.equal(got.planned.length, 1);
   assert.equal((await real.list(trip, '/plan/'))[0].source, '/files/stay.ics');
   assert.deepEqual(wakes.map((w) => w.files), [['/files/Your booking.eml', '/files/voucher-9031447208.pdf', '/files/stay.ics', '/files/one.pdf']]);
@@ -189,7 +189,7 @@ test('a photo attached to a mail comes in as photos do, from the mail; the logo 
   assert.deepEqual([got.kept, got.paths], [1, ['/files/茶.eml', '/files/invite.ics', '/files/引換券.png']]);
   assert.deepEqual(await files(trip), ['/files/invite.ics', '/files/引換券.png', '/files/茶.eml']);
   const photo = /** @type {any} */ (await real.read(trip, '/files/引換券.png')).entry;
-  assert.deepEqual([photo.type, photo.source, photo.meta.width], ['image/png', '/files/茶.eml', 1]);
+  assert.deepEqual([photo.type, photo.source, photo.meta.width], ['image/png', /** @type {any} */ (await real.read(trip, '/files/茶.eml')).entry.hash, 1]);
 });
 
 test('a mail that finds no room for its voucher keeps nothing, and an add again keeps one of each', async () => {
@@ -209,15 +209,7 @@ test('the same mail added twice replaces nothing: its attachments take free name
   const { ctx, real, trip, files } = await phone();
   await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file, mail('a.eml', bookingSite()).file]);
   assert.deepEqual(await files(trip), ['/files/a (2).eml', '/files/a.eml', '/files/stay (2).ics', '/files/stay.ics', '/files/voucher-9031447208 (2).pdf', '/files/voucher-9031447208.pdf']);
-  assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, '/files/a (2).eml');
-});
-
-test("a mail never takes a name a file still gives as its source: a deleted mail's attachments are not the next one's of that name", async () => {
-  const { ctx, real, trip, files } = await phone();
-  await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file]);
-  await real.delete(trip, '/files/a.eml', { author: 'user' });
-  await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file]);
-  assert.deepEqual(await files(trip), ['/files/a (2).eml', '/files/stay (2).ics', '/files/stay.ics', '/files/voucher-9031447208 (2).pdf', '/files/voucher-9031447208.pdf']);
+  assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, /** @type {any} */ (await real.read(trip, '/files/a (2).eml')).entry.hash);
 });
 
 test('an attachment whose name has no ending is stored by its kind', async () => {

@@ -124,9 +124,9 @@ test("an all-day item sorts by its own day in the trip's zone: west of UTC it co
 });
 
 test("fileRows: a file kept from a mail says what came of its mail, and the mail of its files, never of a sibling; one she hasn't read waits, and photos of one name are no mail's", () => {
-  const mail = f('/files/Your booking.eml', 'message/rfc822');
-  const pdf = { ...f('/files/voucher.pdf', 'application/pdf'), source: '/files/Your booking.eml' };
-  const cal = { ...f('/files/stay.ics', 'text/calendar'), source: '/files/Your booking.eml' };
+  const mail = { ...f('/files/Your booking.eml', 'message/rfc822'), hash: 'm1' };
+  const pdf = { ...f('/files/voucher.pdf', 'application/pdf'), source: 'm1' };
+  const cal = { ...f('/files/stay.ics', 'text/calendar'), source: 'm1' };
   const other = f('/files/other.pdf', 'application/pdf');
   const t = { files: [mail, pdf, cal, other], bookings: [{ path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/trip/files/voucher.pdf' } }], items: [], names: {}, toRead: [], fallbackTz: 'UTC' };
   const rows = (/** @type {any} */ x) => fileRows(x).map((r) => [r.real, r.name, r.titled, r.became.map((b) => ('title' in b ? b.title : b.kind))]);

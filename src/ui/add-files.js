@@ -3,6 +3,7 @@ import { sniffImageType } from '../core/photo-meta.js';
 import { readAppSettings } from '../core/settings.js';
 import { normPath, typeForPath, freeName, outsideName } from '../core/paths.js';
 import { MAIL, readMail } from '../core/mail.js';
+import { sha256Hex } from '../core/hash.js';
 import { codec } from './photo-codec.js';
 
 /**
@@ -11,7 +12,7 @@ import { codec } from './photo-codec.js';
  * was kept before it comes back with why (`failed`), so whatever follows a keep (a calendar read, Shiori's wake, the share inbox
  * let go of) is done for what was kept, and an add again takes only the rest. Every caller looks at `failed`.
  *
- * A mail (.eml) brings what is attached to it that Shiori can read (mail.js, `kept`), each a file of its own with the mail as its source, so every road
+ * A mail (.eml) brings what is attached to it that Shiori can read (mail.js, `kept`), each a file of its own with the mail's content hash as its source, so every road
  * for such a file works on it. The mail and its documents are one write, so a phone with no room for them keeps neither; its photos follow, one at a time through ingest, and
  * one that finds no room leaves the mail to add again, beside the copy already kept.
  * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files
@@ -25,7 +26,7 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
   /** @type {string[]} */ const paths = [];
   /** @type {Record<string, string>} */ const types = {};
   /** @type {string[]} */ const notes = [];
-  /** @param {Blob & { name?: string }} file @param {string} [source] the mail it was attached to */
+  /** @param {Blob & { name?: string }} file @param {string} [source] the mail it was attached to, by its hash */
   const photo = async (file, source) => {
     const { entry, note } = await ingestPhoto(ctx.ws, scope, file, { settings, codec, source });
     paths.push(entry.path);
@@ -41,9 +42,8 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
       const type = sniffImageType(head) ?? (typeForPath(name) === MAIL ? MAIL : file.type || typeForPath(name));
       if (isPhotoType(type)) await photo(file);
       else {
-        // An added file never replaces another, or a booking's source would point at the wrong one (spec §7.3); nor takes the name a file still gives as its source
-        // (a deleted mail's attachments), or those would be read as its own.
-        const taken = new Set((await ctx.ws.list(scope, '/files/')).flatMap((/** @type {any} */ f) => [f.path, f.source]));
+        // An added file never replaces another, or a booking's source would point at the wrong one (spec §7.3).
+        const taken = new Set((await ctx.ws.list(scope, '/files/')).map((/** @type {any} */ f) => f.path));
         const free = (/** @type {string} */ n) => {
           const path = freeName(normPath(`/files/${outsideName(n, 'file')}`), taken);
           taken.add(path);
@@ -52,14 +52,15 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const path = free(name);
         const attached = type === MAIL ? readMail(bytes).attached.filter((a) => a.kept) : [];
+        const mail = attached.length ? await sha256Hex(bytes) : undefined;
         const docs = attached.filter((a) => !isPhotoType(a.type)).map((a) => ({ path: free(a.name), content: a.bytes, type: a.type }));
-        if (docs.length) await ctx.ws.writeAcross([{ path, content: bytes, type }, ...docs].map((f) => ({ scope, path: f.path, content: f.content, opts: { author: 'user', type: f.type, ...(f.path === path ? {} : { source: path }) } })));
+        if (docs.length) await ctx.ws.writeAcross([{ path, content: bytes, type }, ...docs].map((f) => ({ scope, path: f.path, content: f.content, opts: { author: 'user', type: f.type, ...(f.path === path ? {} : { source: mail }) } })));
         else await ctx.ws.write(scope, path, bytes, { author: 'user', type });
         for (const f of [{ path, type }, ...docs]) {
           paths.push(f.path);
           types[f.path] = f.type;
         }
-        for (const a of attached) if (isPhotoType(a.type)) await photo(new File([/** @type {BlobPart} */ (a.bytes)], a.name, { type: a.type }), path);
+        for (const a of attached) if (isPhotoType(a.type)) await photo(new File([/** @type {BlobPart} */ (a.bytes)], a.name, { type: a.type }), mail);
       }
     } catch (e) {
       return { paths, kept: i, types, notes, failed: e };

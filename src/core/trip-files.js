@@ -131,7 +131,7 @@ const becameOf = (t, path) => [
  * she missed still says so. @param {TripFiles} t @param {import('./types.js').FileEntry} file
  */
 function fromItsMail(t, file) {
-  return t.files.filter((f) => f.path === file.source || f.source === file.path).flatMap((f) => becameOf(t, f.path));
+  return t.files.filter((f) => f.hash === file.source || f.source === file.hash).flatMap((f) => becameOf(t, f.path));
 }
 
 /** One file's row, photo or not. @param {TripFiles} t @param {import('./types.js').FileEntry} file @returns {FileRow} */

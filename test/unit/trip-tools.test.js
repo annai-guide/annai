@@ -8,14 +8,15 @@ import { Transcript, SAID } from '../../src/core/agent/transcript.js';
 import { createTrip, listTrips, removeTrip, setTripStatus } from '../../src/core/scopes.js';
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { readNames } from '../../src/core/names.js';
-import { utf8 } from '../../src/core/bytes.js';
+import { utf8, concat } from '../../src/core/bytes.js';
 import { storedTexts, record } from '../../src/core/agent/log.js';
 import { importCalendar } from '../../src/core/imports.js';
 import { undoHandover, handOverText } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { addFiles } from '../../src/ui/add-files.js';
-import { bookingSite } from './mail-kit.js';
+import { bookingSite, PNG } from './mail-kit.js';
+import { sha256Hex } from '../../src/core/hash.js';
 
 const say = (/** @type {string} */ text, /** @type {Record<string, any>} */ more = {}) => ({ ...more, toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -293,7 +294,7 @@ test("move_file takes what a mail brought with it, naming the mail where it went
   assert.deepEqual(await tripFiles(k), []);
   const there = [
     ['/files/Your booking (2).eml', undefined], ['/files/Your booking.eml', undefined],
-    ['/files/stay.ics', '/files/Your booking (2).eml'], ['/files/voucher-9031447208.pdf', '/files/Your booking (2).eml']];
+    ['/files/stay.ics', await sha256Hex(bookingSite())], ['/files/voucher-9031447208.pdf', await sha256Hex(bookingSite())]];
   assert.deepEqual(await sources(k, kyoto), there);
   assert.deepEqual((await k.ws.list(kyoto, '/plan/')).map((/** @type {any} */ f) => f.source), ['/files/stay.ics']);
   assert.deepEqual(await k.ws.list(k.trip, '/plan/'), []);
@@ -332,10 +333,42 @@ test("a mail and its files named together, a file first: each moves once, the ha
   await idleAtOnce(k);
   await run(k, 'start_trip', { title: 'Port Example', files: ['/trip/files/voucher-9031447208.pdf', '/trip/files/Your booking.eml'] }, 'h-1');
   const trip = await tripNamed(k, 'Port Example');
-  assert.deepEqual(await sources(k, trip.id), [['/files/Your booking.eml', undefined], ['/files/stay.ics', '/files/Your booking.eml'], ['/files/voucher-9031447208.pdf', '/files/Your booking.eml']]);
+  assert.deepEqual(await sources(k, trip.id), [['/files/Your booking.eml', undefined], ['/files/stay.ics', await sha256Hex(bookingSite())], ['/files/voucher-9031447208.pdf', await sha256Hex(bookingSite())]]);
   assert.deepEqual(await tripFiles(k), []);
   const [copy] = await eventsIn(k, trip.id, ['msg.user']);
   assert.deepEqual(copy.data.handed.map((/** @type {any} */ f) => [f.path, f.planned ?? 0]), [['/trip/files/Your booking.eml', 0], ['/trip/files/stay.ics', 1], ['/trip/files/voucher-9031447208.pdf', 0]]);
+});
+
+test("a mail's files go by its content, not its name: moved before their mail or with it, beside a deleted mail's files of the same name, on to a third trip, and back by Undo", async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  const [kyoto, osaka] = [await createTrip(k.ws, { title: 'Kyoto' }), await createTrip(k.ws, { title: 'Osaka' })];
+  // Kyoto had another booking's mail of this name, deleted since: its PDF and calendar are still there.
+  const older = concat([utf8('X-Older: yes\r\n'), bookingSite()]);
+  await addFiles({ ws: k.ws }, kyoto, [new File([/** @type {BlobPart} */ (older)], 'Your booking.eml', { type: 'message/rfc822' })]);
+  await k.ws.delete(kyoto, '/files/Your booking.eml', { author: 'user' });
+  await addMail(k);
+  await addFiles({ ws: k.ws }, k.trip, [new File([PNG], 'pin.png', { type: 'image/png' })]);
+  const [old, mine] = [await sha256Hex(older), await sha256Hex(bookingSite())];
+  const left = [['/files/stay.ics', old], ['/files/voucher-9031447208.pdf', old]];
+  const there = [['/files/Your booking.eml', undefined], ['/files/stay (2).ics', mine], left[0], ['/files/voucher-9031447208 (2).pdf', mine], left[1]];
+  const here = await sources(k, k.trip);
+  // The attachments first, then their mail.
+  for (const name of ['voucher-9031447208.pdf', 'stay.ics', 'Your booking.eml']) await run(k, 'move_file', { path: `/trip/files/${name}`, trip: kyoto }, 'h-1');
+  assert.deepEqual(await sources(k, kyoto), there);
+  await undoHandover(k.ws, k.trip, 'h-1');
+  assert.deepEqual([await sources(k, k.trip), await sources(k, kyoto)], [here, left]);
+  // The mail alone brings its own, and takes them on from there: never the deleted one's.
+  await run(k, 'move_file', { path: '/trip/files/Your booking.eml', trip: kyoto }, 'h-2');
+  assert.deepEqual(await sources(k, kyoto), there);
+  await k.agent.kokoro.loopTools().find((/** @type {any} */ x) => x.name === 'move_file').run({ path: '/trip/files/Your booking.eml', trip: osaka }, {
+    id: 'c', scope: kyoto, trip: kyoto, signal: new AbortController().signal, model: null, wake: 'w', author: 'shiori',
+  });
+  assert.deepEqual(await sources(k, osaka), there.filter(([, from]) => from !== old));
+  assert.deepEqual(await sources(k, kyoto), left);
+  // A photo of their own keeps its own name as its source, and stays.
+  assert.deepEqual(await sources(k, k.trip), [['/files/pin.png', 'pin.png']]);
 });
 
 test('start_trip is refused in an undated conversation, and says to patch /trip/trip.json', async (t) => {
