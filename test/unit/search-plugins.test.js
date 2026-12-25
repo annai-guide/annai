@@ -212,13 +212,13 @@ test('S6: a manifest with both a provider and a search block: both sets of origi
   const { addedParts, addedWords } = await import('../../src/core/packages.js');
   const m = { provider: { baseUrl: 'https://api.example.com/v1', abilities: {} }, search: { id: 's', kind: 'web', origins: ['https://search.example', 'https://api.example.com'] } };
   assert.deepEqual(originsOf(m), ['https://api.example.com', 'https://search.example']);
-  assert.deepEqual(keysNote({ provider: m.provider, search: m.search }), 'Keys you give this provider are sent to https://api.example.com. Your search words are sent to https://api.example.com and https://search.example.');
+  assert.deepEqual(keysNote({ provider: m.provider, search: m.search }), "What you and Shiori say, your trips' details and any key you give this provider are sent to https://api.example.com. Its author decides what goes with each request. Your search words are sent to https://api.example.com and https://search.example.");
   // Installed with the provider's origin alone; the update adds a search origin: that asks, and says it is searches that go there.
   const added = addedParts({ code: true, skills: [], personalities: [], origins: ['https://api.example.com'] }, /** @type {any} */ ({ skills: [], personalities: [], code: true, manifest: m }));
   assert.deepEqual(added.origins, ['https://search.example']);
   assert.equal(addedWords(added), 'an address your searches are sent to: https://search.example');
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: added.origins, searchOrigins: added.searchOrigins }), ['Its searches now go to https://search.example']);
-  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'], searchOrigins: [] }), ['Its provider now sends keys you give it to https://api.b.test']);
+  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'], searchOrigins: [] }), ["Its provider now sends what you and Shiori say, your trips' details and any key you give it to https://api.b.test"]);
 });
 
 test('the install screen shows where to get a search plugin\'s key and its free-tier line; a search block holds no credit that nothing shows', async () => {

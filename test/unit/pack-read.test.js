@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPack, toLine } from '../../src/core/pack/read.js';
+import { loadPack, packNamer, toLine } from '../../src/core/pack/read.js';
 import { downloadPack, MANIFEST, pathOf, morePath, guideFile } from '../../src/core/pack/download.js';
 import { planFor } from '../../src/core/pack/plan.js';
+import { meters } from '../../src/core/live/geo.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readingEditions } from '../../src/core/wiki.js';
-import { packTrip, services, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer } from './pack-kit.js';
+import { packTrip, services, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, INLAND, inlandAnswer } from './pack-kit.js';
 import { readFile } from 'node:fs/promises';
 
 test('meters from a point to a line, or to a point', () => {
@@ -159,15 +160,15 @@ test("a summary is cut to about as much as 200 characters of English say, after 
 });
 
 test("a language taken off the list is no more read, though its files stay until the next download, which removes them; put back, it is read again", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
-  const net = () => services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
+  const net = () => services({ overpass: () => ({ elements: [] }), wikipedia: (url) => inlandAnswer(url) });
   await updateAppSettings(ws, { languages: { spoken: ['ja'], answer: 'follow' } });
   // The editions as the app reads them from the settings, as the keeper hands them to the download.
   await downloadPack({ ws, scope: trip, ...net(), version: '1.0.0', editions: await readingEditions(ws, 'en-US'), gapMs: 0 });
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
   const wikipediaFiles = async () => (await ws.list(trip, '/offline/')).map((f) => f.path).filter((path) => path.includes('/wikipedia/')).sort();
   assert.deepEqual(await wikipediaFiles(), [pathOf(part, 'ja'), pathOf(part), morePath(part, ['ja', 'en'])].sort());
-  const town = { lat: 33.26442, lng: 131.35558 };
+  const town = { lat: 33.26442, lng: INLAND.lng + 0.00028 };
   const named = async () => {
     const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
     return { name: pack.name(town, await readingEditions(ws, 'en-US'))?.name, titles: pack.pages(town, 10_000, await readingEditions(ws, 'en-US')).map((r) => r[0]) };
@@ -330,4 +331,33 @@ test("what the pack lacks, from its manifest alone: whether a Wikipedia part hol
   // Under English alone, and with no Wikipedia list left, there is nothing to leave an edition out of.
   assert.equal(await lacks([list('ja', 'w1'), stage('w1', two)], ['en']), false);
   assert.equal(await lacks([stage('w1', two), stage('w2', two)], two), false);
+});
+
+test("a name annai shows is never the place's own edition's title: an English reader near an article only Japanese has is told no name, by the pack, by the journey's namer and by the keeper's, though nearby lists it", async () => {
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  await updateAppSettings(ws, { languages: { spoken: ['en'], answer: 'follow' } });
+  await downloadPack({ ws, scope: trip, ...services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) }), version: '1.0.0', editions: ['en'], gapMs: 0 });
+  const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  const point = (/** @type {any} */ p) => ({ lat: p.coordinates[0].lat, lng: p.coordinates[0].lon });
+  // A Japanese article with no English one within the 500 m a name reaches.
+  const alone = YUFUIN_WIKI.ja.query.pages.find((/** @type {any} */ j) => YUFUIN_WIKI.en.query.pages.every((/** @type {any} */ e) => meters(point(j), point(e)) > 1000));
+  assert.ok(alone, 'the saved answers hold one');
+  assert.equal(pack.pages(point(alone), 100, ['en'])[0][0], alone.title, 'nearby has it, by its own title');
+  assert.equal(pack.name(point(alone), ['en']), null);
+  assert.equal((await packNamer(ws, trip, 'en-US'))(point(alone)), null);
+  // Where English has an article too, English's.
+  assert.equal(pack.name({ lat: 33.2626, lng: 131.3551 }, ['en'])?.name, 'Yufuin Station');
+});
+
+test("what the pack lacks is asked by each part's own point, which its list's file holds: English alone in Japan lacks Japanese, and in the United States nothing", async () => {
+  const { ws, trip } = await packTrip();
+  /** A pack of English's list alone at a point. @param {[number, number] | undefined} at */
+  const lacks = async (at) => {
+    await ws.write(trip, '/offline/wikipedia/w1.json', JSON.stringify({ ...(at ? { at } : {}), radius: 10000, pages: [] }), { author: 'system' });
+    await ws.write(trip, MANIFEST, JSON.stringify({ format: 1, key: String(at), at: '2026-12-24T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], files: [{ id: 'w1', kind: 'wikipedia', path: '/offline/wikipedia/w1.json', bytes: 1, items: 0, edition: 'en' }] }), { author: 'system' });
+    return /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip)).lacks(['en']);
+  };
+  assert.equal(await lacks([YUFUIN.lat, YUFUIN.lng]), true);
+  assert.equal(await lacks([INLAND.lat, INLAND.lng]), false);
+  assert.equal(await lacks(undefined), false, "a file that says no point: the traveller's editions alone");
 });

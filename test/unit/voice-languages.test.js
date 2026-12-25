@@ -67,19 +67,6 @@ test('phone dictation listens in the first language listed (it takes one tag), w
   assert.equal(k.platform.dictationOpened.length, 4);
 });
 
-test('"on this phone only" is asked about the language dictation will listen in, not the browser\'s (Step S5)', async () => {
-  const k = await kit(undefined, 'en-GB');
-  await k.voice.dictationLocal();
-  assert.equal(k.platform.dictationAsked.at(-1), 'en-GB');
-  await updateAppSettings(k.ws, { languages: { spoken: ['ja', 'en'] } });
-  await k.voice.dictationLocal();
-  assert.equal(k.platform.dictationAsked.at(-1), 'ja-JP');
-  const s = await k.voice.open({ kind: 'dictation', onSegment: () => {}, onError: (e) => assert.fail(e) });
-  s.stop();
-  assert.equal(k.platform.dictationAsked.at(-1), 'ja-JP', 'and opening a session asks about the same one');
-  assert.equal(k.platform.dictationOpened.at(-1).lang, 'ja-JP');
-});
-
 test('the browser voice says each sentence in the language it is written in, among those listed; a fixed answer language wins', async () => {
   const k = await kit({ speechOut: ['browser-voice'] });
   await updateAppSettings(k.ws, { languages: { spoken: ['en', 'zh', 'ja'] } });

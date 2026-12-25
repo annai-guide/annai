@@ -364,6 +364,8 @@ test("what goes: never the offline pack, by its files or through History; in a l
     // Reminders and the travel party among the rest: a link holds of them what a Share does.
     assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png'));
     assert.deepEqual(link.party, share.party);
+    assert.ok(!link.files.some((p) => p.startsWith('/watches/')), 'no reminder goes');
+    assert.deepEqual(link.party, [], 'nobody is named as travelling');
   }
   assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
   const backup = await holds(PRESETS.backup);

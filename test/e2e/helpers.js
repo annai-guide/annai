@@ -488,7 +488,7 @@ export function responsesReply({ text = '', calls = [], reasoning } = {}) {
  * A fake microphone fed from WAV files (spec §18). Each time annai opens the microphone it hears
  * the next clip (the last one repeats), 0.4 s after opening, then silence. getUserMedia gives a
  * stream played by Web Audio, which works the same in Chromium and WebKit. window.__micOpens
- * counts the openings. loopback: the phone's speaker heard by its microphone; whatever the page plays (anything
+ * counts the openings, window.__micStops the tracks annai stopped. loopback: the phone's speaker heard by its microphone; whatever the page plays (anything
  * connected to an AudioContext's destination) goes into the microphone too, as loud as it was played.
  * One AudioContext feeds every opening, started at the page's first click. WebKit starts a new one only while the page captures or within 5 s of
  * a click, and a phone's microphone needs neither: a context made at each opening never started past that, and getUserMedia never answered.
@@ -499,6 +499,7 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
   await page.addInitScript(([wavs, loop]) => {
     const w = /** @type {any} */ (window);
     w.__micOpens = 0;
+    w.__micStops = 0;
     if (typeof MediaDevices === 'undefined') return;
     /** What each of the page's AudioContexts plays, as a stream, and the microphones that hear it. @type {MediaStream[]} */
     const played = [];
@@ -555,7 +556,7 @@ export async function fakeMicrophone(page, clips, { loopback = false } = {}) {
       }
       for (const t of out.stream.getTracks()) {
         const stop = t.stop.bind(t);
-        t.stop = () => { stop(); rustle.stop(); source.stop(); };
+        t.stop = () => { w.__micStops++; stop(); rustle.stop(); source.stop(); };
       }
       return out.stream;
     };

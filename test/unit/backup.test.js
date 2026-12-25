@@ -14,6 +14,7 @@ import { peekArchive, importArchive } from '../../src/core/archive.js';
 import { TargetError } from '../../src/core/storage-types.js';
 import { addTarget } from '../../src/core/backup-targets.js';
 import { createBackups, retryDelay, holdWords } from '../../src/core/backup.js';
+import { tracedFetch } from '../../src/core/agent/net.js';
 import { startGitHub } from '../fakes/github.js';
 import { TOKEN, memoryPlace, device, placeOn, everything, until } from './backup-kit.js';
 
@@ -498,11 +499,11 @@ test('a cancel that lands while the place is being read stops the download befor
   await phone.backups.backUp(id);
   const stop = new AbortController();
   // The user cancels at the moment the backup place's record is read, after the download's first look at the signal.
-  const read = /** @type {(...a: any[]) => Promise<any>} */ (phone.ws.readJSON.bind(phone.ws));
+  const tx = /** @type {(...a: any[]) => Promise<any>} */ (phone.store.tx.bind(phone.store));
   let armed = true;
-  phone.ws.readJSON = /** @type {any} */ (async (/** @type {any[]} */ ...args) => {
+  phone.store.tx = /** @type {any} */ (async (/** @type {any[]} */ ...args) => {
     if (armed) { armed = false; stop.abort(); }
-    return read(...args);
+    return tx(...args);
   });
   await assert.rejects(phone.backups.download(id, 'b1', { signal: stop.signal }), (e) => /** @type {any} */ (e).name === 'AbortError');
   assert.equal(place.gets(), 0, 'get never ran');
@@ -526,3 +527,66 @@ test('a cancel that lands as the download ends throws the backup away, and the t
   assert.deepEqual([line.data.backup, line.data.stopped, line.data.bytes > 0], ['b1', true, true]);
 });
 
+test("a backup goes where the place was as it began, with the token of there, though the place changes while it is built; the next one goes to the new place", async () => {
+  const place = memoryPlace();
+  /** @type {string[]} */
+  const put = [];
+  const own = place.type.put;
+  place.type.put = async (/** @type {any} */ c, /** @type {any} */ a, /** @type {any} */ o) => {
+    put.push(`${c.config.where} ${c.secret.token}`);
+    return own(c, a, o);
+  };
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  await phone.backups.backUp(id);
+  // The change falls before each transaction of the backup in turn, up to its put.
+  const tx = phone.store.tx.bind(phone.store);
+  for (let step = 1, changed = true; changed; step++) {
+    await phone.backups.update(id, { config: { where: 'old' }, secret: { token: 'old-token' } });
+    changed = false;
+    put.length = 0;
+    let n = 0;
+    phone.store.tx = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (++n === step && !put.length) {
+        phone.store.tx = tx;
+        changed = true;
+        await phone.backups.update(id, { config: { where: 'new' }, secret: { token: 'new-token' } });
+      }
+      return /** @type {any} */ (tx)(...a);
+    });
+    await phone.backups.backUp(id);
+    phone.store.tx = tx;
+    assert.equal(put[0], changed && step === 1 ? 'new new-token' : 'old old-token', `changed before transaction ${step}`);
+    if (!changed) assert.ok(step > 5, `the backup took ${step - 1} transactions up to its put`);
+  }
+  await phone.backups.update(id, { config: { where: 'new' }, secret: { token: 'new-token' } });
+  await phone.backups.backUp(id);
+  assert.equal(put.at(-1), 'new new-token');
+});
+
+test("a place's address and its token are saved in one write: one that fails keeps both as they were, whichever of the two the phone refuses", async () => {
+  const place = memoryPlace();
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  const tx = phone.store.tx.bind(phone.store);
+  for (const refused of ['putSecret', 'putFile']) {
+    phone.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn(mode === 'readonly' ? t : { ...t, [refused]: async () => { throw new Error('the phone is full'); } })));
+    await assert.rejects(phone.backups.update(id, { config: { where: 'elsewhere' }, secret: { token: 'another' } }), /the phone is full/);
+    phone.store.tx = tx;
+    assert.equal((await phone.backups.get(id))?.config.where, 'here', refused);
+    assert.deepEqual(await phone.store.tx(['secrets'], 'readonly', (t) => t.getSecret(`backup:${id}`)), { token: TOKEN }, refused);
+  }
+});
+
+test('a place that answers a backup with a redirect needs the traveller: held with its words, which name the address to check', async () => {
+  const place = memoryPlace();
+  const phone = await device(place);
+  const id = await placeOn(phone);
+  await phone.backups.backUp(id);
+  const moved = tracedFetch(phone.store, SYS, { tool: 'plugin:x' }, async () => new Response(null, { status: 308 }));
+  place.failNext(await moved('https://dav.example/annai/', { method: 'PUT', body: 'a backup' }).catch((e) => e));
+  await assert.rejects(phone.backups.backUp(id), (/** @type {any} */ e) => e.kind === 'setup' && /^dav\.example answered with a redirect/.test(e.message));
+  const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
+  assert.deepEqual([hold.needsYou, hold.said], [true, { code: 'redirect', where: 'dav.example' }]);
+  assert.equal(holdWords(hold), "dav.example answered with a redirect, which annai doesn't follow with your keys or data. Check its address. annai tries again later.");
+});

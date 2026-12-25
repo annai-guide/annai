@@ -1,10 +1,10 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
+import { checkOf, missingOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 import { mergePatch } from './patch.js';
-import { asks } from './scopes.js';
+import { asks, fileEnd } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -319,6 +319,17 @@ export function oldPlace(before, next) {
 }
 
 /**
+ * The name of the place a plan item's booking is at, when the item's own place has another (a switch or a change of the item's place leaves the booking
+ * at the first); '' when they are the same, either has none, or the booking's title says it. Compared as nameKey reads them, so one place written two ways
+ * is named as well, as the booking writes it. Not of a ride or a car, which can end at another place than its booking's. @param {any} item @param {any} booking
+ */
+export function bookedAt(item, booking) {
+  const kind = kindOf(item, booking);
+  const at = nameKey(record(item.place)?.name) && kind !== 'car' && !CARRIERS.has(kind) ? nameKey(oldPlace(booking, item)?.name) : '';
+  return at && !nameKey(booking.title).includes(at) ? booking.place.name.trim() : '';
+}
+
+/**
  * A plan item as her patch leaves it (next: merged; changes: the patch, which says what it gives): when its place becomes another or goes (oldPlace),
  * what was found is what the patch itself gives, and the place is as the patch gave it. A whole write is stored as written. Why: docs/lessons-full.md,
  * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
@@ -622,6 +633,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null, until: split ? untilOf(b, kind) : undefined };
+    if (missingOf(b).includes('start')) start.note = t`Its date or time is missing.`; // why it is "Not on a day"
     if (drawer.has(path) && !carries(start)) continue;
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;
@@ -713,10 +725,11 @@ export async function shioriUndos(ws, scope, files) {
   const hers = files.filter((f) => f.author === 'shiori');
   if (!hers.length) return out;
   const all = await ws.histories(scope);
+  const own = await ws.store.tx(['events'], 'readonly', (t) => fileEnd(t, scope)); // what came in someone else's file isn't hers to undo here
   const lines = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'wake'] })); // read after the writes, so none lacks what asked for it
   const asked = lines.filter(asks);
   for (const f of hers) {
-    const u = beforeShiori(all.get(f.path) ?? [], asked);
+    const u = beforeShiori((all.get(f.path) ?? []).filter((v) => v.seq > own), asked);
     if (u) out.set(f.path, u);
   }
   return out;

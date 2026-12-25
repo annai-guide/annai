@@ -237,20 +237,22 @@ let lone = 0;
   /**
    * Cards of one kind (the same title and tone) fold into one card, "Reminder (3)", that shows each when opened, with one
    * Dismiss all, and each can still be dismissed alone.
-   * @param {{ title: string, body?: string, en?: string, tone?: 'info'|'ok'|'warn'|'risk', actions?: { label: string, run: () => void, primary?: boolean }[], toast?: boolean, lang?: string, errors?: unknown[] }} n
+   * @param {{ title: string, body?: string, en?: string, tone?: 'info'|'ok'|'warn'|'risk', actions?: { label: string, run: () => void, primary?: boolean }[], folds?: boolean, whole?: boolean, toast?: boolean, lang?: string, errors?: unknown[] }} n
+   *   folds: it folds with its kind though it has something to do (a piece's silent card, its Say it), its buttons behind Show once folded;
+   *   whole: it comes open, all its words shown with no More: a question the user's tap brought up, whose words say what a second tap agrees to;
    *   en: English kept from before the screens spoke other languages, a line of its own marked so; lang: the language of a plugin's
    *   title and body, marked when it isn't the screens'; errors: those whose messageOf the body holds, so a developer's English in them
    *   is marked lang="en" where it stands (englishIn)
    * toast: said briefly, as a toast, with no card to dismiss
    * @returns {() => void} dismiss
    */
-  function card({ title, body, en, tone = 'info', actions = [], toast: brief, lang, errors = [] }) {
+  function card({ title, body, en, tone = 'info', actions = [], folds = false, whole = false, toast: brief, lang, errors = [] }) {
     if (brief) {
       toast(title, { lang });
       return () => {};
     }
-    // A card with anything to do but Dismiss (Try again, Open Trace, Install) is never folded away.
-    const kind = actions.length ? `${kindOf(title, tone)}\n${++lone}` : kindOf(title, tone);
+    // A card with anything to do but Dismiss (Try again, Open Trace, Install) is never folded away, unless it says it folds.
+    const kind = actions.length && !folds ? `${kindOf(title, tone)}\n${++lone}` : kindOf(title, tone);
     const more = h('button', { class: 'btn ghost more', type: 'button', hidden: true, 'aria-expanded': 'false', onclick: () => keep(() => {
       const open = node.classList.toggle('open');
       const focused = document.activeElement === more;
@@ -262,7 +264,7 @@ let lone = 0;
       more.textContent = open ? t`Less` : t`More`;
       more.setAttribute('aria-expanded', String(open));
     }) }, t`More`);
-    const node = h('section', { class: ['notice', `notice-${tone}`] },
+    const node = h('section', { class: ['notice', `notice-${tone}`, whole && 'open'] }, // open: fit() leaves it whole, and the box's cap is lifted (base.css)
       h('strong', { text: title, lang: otherLang(lang) }),
       body ? h('p', { lang: otherLang(lang) }, ...englishIn(body, ...errors)) : null,
       en ? h('p', { lang: 'en', text: en }) : null,

@@ -31,6 +31,11 @@ async function read(text, s = spec()) {
   return out;
 }
 
+test("read: an event that is no object (a server's null, a number) is passed over, and the rest of the reply is read", async () => {
+  const text = await fixture('text.sse');
+  assert.deepEqual(await read(`data: null\n\ndata: 5\n\n${text}`), await read(text));
+});
+
 test('build: annai’s request as an OpenAI-style chat completion', () => {
   const s = spec({
     request: {

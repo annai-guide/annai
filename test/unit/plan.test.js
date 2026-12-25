@@ -341,7 +341,7 @@ test("Koe live's words written after her call has written: one Undo takes back t
   }
 });
 
-test("the Plan's Undos come from two reads of the log, its writes and what asked her, however many items Shiori changed (B7)", async () => {
+test("the Plan's Undos come from three reads of the log, its writes, what asked her and where this phone's own log begins, however many items Shiori changed (B7)", async () => {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
@@ -359,7 +359,7 @@ test("the Plan's Undos come from two reads of the log, its writes and what asked
   for (let i = 0; i < 500; i++) await logEvent(store, trip, { type: 'location', actor: 'system', data: { lat: 36, lng: -121 } });
   const queries = noteQueries(store);
   const undo = await shioriUndos(ws, trip, files);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.length, 3);
   assert.equal(undo.size, 21);
   assert.ok(undo.get('/plan/stop-3.json') && 'restore' in /** @type {any} */ (undo.get('/plan/stop-3.json')));
   assert.deepEqual(undo.get('/plan/new.json'), { remove: true });
@@ -478,6 +478,21 @@ test('a booking with a time zone annai does not know, or an end before its start
   for (const b of [{ kind: 'lodging', start: 'soon', end: 7 }, { kind: 'lodging', start: { at: 3 }, end: { at: null } }, { kind: 7 }, {}]) {
     assert.equal(planRows([], [{ path: '/bookings/x.json', booking: /** @type {any} */ (b) }], { fallbackTz: 'UTC' }).filter((r) => r.from === 'booking').length, 1);
   }
+});
+
+test('a booking whose departure could not be read is Not on a day and says why there, with its mark; one with no time that Shiori did not name says nothing, nor one whose check-out is missing (unread-part-next)', () => {
+  const LA = 'America/Los_Angeles';
+  const pass = { id: 'oa482', kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: LA } };
+  const rowsOf = (/** @type {any} */ b) => planDays(planRows([], [{ path: '/bookings/x.json', booking: b }], { fallbackTz: LA }), {});
+  const at = { at: '2027-04-12T07:25:00-07:00', tz: LA };
+  assert.deepEqual(rowsOf(pass).notOnDay.map((r) => [r.item.title, r.note, r.checkFields]), [['Osprey Air OA 482', 'Its date or time is missing.', ['start']]]);
+  assert.deepEqual(rowsOf({ kind: 'restaurant', status: 'unverified', title: 'Testville Diner', unsure: ['start'] }).notOnDay.map((r) => [r.note, r.checkFields]), [['Its date or time is missing.', ['start']]], 'a dinner too');
+  assert.deepEqual(rowsOf({ ...pass, unsure: [] }).notOnDay.map((r) => [r.note, r.checkFields]), [['', []]]);
+  assert.deepEqual(rowsOf({ ...pass, start: at }).days[0].rows.map((r) => r.note), ['', ''], 'a departure she only doubts says nothing: it has its day');
+  const told = rowsOf({ ...pass, start: at, unsure: [] });
+  assert.deepEqual([told.notOnDay, told.days.map((d) => d.key), told.days[0].rows.map((r) => [r.time, r.note])], [[], ['2027-04-12'], [['07:25', ''], ['09:40', '']]]);
+  const stay = rowsOf({ id: 'inn', kind: 'lodging', status: 'unverified', title: 'Cedar Hollow Lodge', unsure: ['end'], start: at });
+  assert.deepEqual([stay.notOnDay, stay.days[0].rows.map((r) => [r.note, r.checkFields])], [[], [['', ['end']]]]);
 });
 
 test('checkFields comes from checkOf: an old unverified booking lists every part it has, a new one its unsure fields, an old confirmed one none; no row has a check of the booking as a whole (booking-say round 4)', () => {
@@ -1585,6 +1600,27 @@ test("withNewPlace, its place taken away by her patch (null): what was found for
   const { place: _, ...nowhere } = UNFOUND;
   assert.deepEqual(await patchedLunch({ place: null }), nowhere);
   assert.deepEqual(await patchedLunch({ place: null, piece: 'The sun sets behind the point.' }), { ...nowhere, piece: 'The sun sets behind the point.' });
+});
+
+test("bookedAt: a booked meal switched to another place, or changed to one, names the booking's own place; at that place, or where the booking's title says it, nothing", async () => {
+  const { bookedAt, swapped } = await part3();
+  const booking = { kind: 'restaurant', title: 'Lunch for two', place: { name: 'Cliffside Diner', address: '1 Cliff Road' } };
+  assert.equal(bookedAt(LUNCH, booking), '');
+  assert.equal(bookedAt({ ...LUNCH, place: { name: ' cliffside   DINER ' } }, booking), '', 'case and runs of spaces aside');
+  assert.equal(bookedAt(swapped(LUNCH, 0), booking), 'Cliffside Diner');
+  assert.equal(bookedAt(await patchedLunch({ place: NEPENTHE }), booking), 'Cliffside Diner');
+  assert.equal(bookedAt(swapped(swapped(LUNCH, 0), 0), booking), '', 'switched back');
+  assert.equal(bookedAt(swapped(LUNCH, 0), { ...booking, title: 'Table at Cliffside Diner, 12:00' }), '');
+  // One place written two ways, with its town or in another script: named as the booking writes it.
+  for (const name of ['Cliffside Diner, Test Bay', '崖の食堂']) assert.equal(bookedAt(LUNCH, { ...booking, place: { name } }), name);
+  // No place to compare, on either side.
+  for (const place of [undefined, null, {}, { name: ' ' }]) {
+    assert.equal(bookedAt({ ...LUNCH, place }, booking), '');
+    assert.equal(bookedAt(LUNCH, { ...booking, place }), '');
+  }
+  // A ride or a car ends at another place than its booking's.
+  for (const kind of ['flight', 'rail', 'ferry', 'car']) assert.equal(bookedAt({ kind, place: { name: 'Pier Hut' } }, { ...booking, kind }), '');
+  assert.equal(bookedAt({ place: { name: 'Pier Hut' } }, { ...booking, kind: 'ferry' }), '', 'an item with no kind of its own is its booking\'s');
 });
 
 test("the traveller's Change it of a plan item, in its text, through a workspace built as main.js builds it, is stored as typed, byte for byte: another name typed over its place's, with the old place's why, hours, piece, other places, address and point left beside it; its place taken out (place-change-next: a whole text can't say which values it means for the new place, so nothing is taken off it; docs/limitations.md)", async () => {

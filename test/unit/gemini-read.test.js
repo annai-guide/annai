@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { loadGemini, spec } from './gemini-kit.js';
+import { loadGemini, loadTypes, spec } from './gemini-kit.js';
 
 const type = loadGemini();
 const fixture = (/** @type {string} */ name) => readFile(new URL(`../fixtures/gemini/${name}`, import.meta.url), 'utf8');
@@ -27,6 +27,17 @@ test('read: the recorded call gives the thought with its signature, the call wit
     { type: 'stop', reason: 'tool' },
   ]);
   assert.deepEqual(events.filter((e) => e.type === 'tool_input').map((e) => e.partial), ['', '{"city":"Kyoto"}'], "the call's arguments as they arrive, to show progress");
+});
+
+test("read: an event that is no object (a server's null, a number) is passed over, in an answer and in a voice, and the rest is read", async () => {
+  const sse = (/** @type {string} */ text) => new Response(text, { headers: { 'content-type': 'text/event-stream' } });
+  const odd = 'data: null\n\ndata: 5\n\n';
+  const text = await fixture('lite-result-chained.sse');
+  assert.deepEqual(await read(sse(odd + text)), await read(sse(text)));
+  const say = loadTypes().get('gemini-speech');
+  const heard = async (/** @type {string} */ audio) => (await say.readSpeech(sse(audio), spec(say))).data;
+  const voice = await fixture('tts-stream-l16.sse');
+  assert.deepEqual(await heard(odd + voice), await heard(voice));
 });
 
 test('read: the recorded answer gives its words as they arrive, then stop "end"', async () => {

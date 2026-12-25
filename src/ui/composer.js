@@ -20,7 +20,7 @@ import { explainStorageFull } from './storage-full.js';
  */
 
 /** What the + picks: photos, PDFs, Wallet passes, texts, emails and calendar files. */
-const ACCEPT = 'image/*,application/pdf,.pdf,.pkpass,application/vnd.apple.pkpass,text/plain,.txt,.eml,.ics,text/calendar';
+const ACCEPT = 'image/*,application/pdf,.pdf,.pkpass,application/vnd.apple.pkpass,text/plain,.txt,.eml,message/rfc822,.ics,text/calendar';
 /** A paste longer than this, or of this many lines, is a confirmation to hand over, not words to type. */
 const PASTE_MAX = 280;
 const PASTE_LINES = 4;
@@ -76,10 +76,11 @@ export async function handOver(ctx, text, items, o = {}) {
     o.progress?.(i, files.length);
     try {
       const { paths, types, notes, problems, plannedBy, failed } = await keepFiles(ctx, scope, [file]);
-      if (failed) throw failed;
       for (const note of notes) ctx.notices.card({ tone: 'warn', title: t`A photo was kept as it is`, body: note });
       for (const problem of problems) ctx.notices.card({ tone: 'warn', title: t`A calendar file couldn't be read`, body: problem });
-      for (const p of paths) kept.push({ path: p, type: types[p], name: file.name || p.split('/').pop() || p, planned: plannedBy[p] ?? 0 });
+      // Its own name, and each of a mail's attachments its own; a mail that ran out of room among its photos goes with what was kept of it.
+      for (const p of paths) kept.push({ path: p, type: types[p], name: (p === paths[0] && file.name) || p.split('/').pop() || p, planned: plannedBy[p] ?? 0 });
+      if (failed) throw failed;
     } catch (e) {
       const left = files.length - i;
       const title = plural(left, "# file wasn't kept", "# files weren't kept");

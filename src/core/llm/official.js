@@ -1,6 +1,6 @@
 import { sha256Hex } from '../hash.js';
 import { PluginError, NOT_OWN, TURN_ON, notOwnShown, turnOnShown } from '../registry.js';
-import { refuseBreaking, installRequirements, startUpdated } from '../requires.js';
+import { installRequirements, startUpdated } from '../requires.js';
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
@@ -15,6 +15,9 @@ import { OFFICIAL_NAMES } from '../official-names.js';
  * @typedef {{ fetch?: (url: string, init?: RequestInit) => Promise<Response>, base?: string, keepOff?: boolean }} FetchOptions
  *   keepOff: ensureNow stops at a plugin the user switched off, before any write, saying how to turn it on
  */
+
+/** A failure of the connection or of annai's site, which the same try may get past later (restorePlugins). @param {PluginError} e */
+const passing = (e) => Object.assign(e, { again: true });
 
 const defaultFetch = (/** @type {string} */ url, /** @type {RequestInit | undefined} */ init) => fetch(url, init);
 
@@ -45,9 +48,9 @@ export async function officialPlugins({ fetch: get = defaultFetch, base = '', wo
   try {
     res = await fetchWhole(get, `${base}/catalog/plugins.json`);
   } catch {
-    throw new PluginError('catalog', /* en */ "annai's list of plugins couldn't be loaded. Check the connection and try again.", { shown: t`annai's list of plugins couldn't be loaded. Check the connection and try again.` });
+    throw passing(new PluginError('catalog', /* en */ "annai's list of plugins couldn't be loaded. Check the connection and try again.", { shown: t`annai's list of plugins couldn't be loaded. Check the connection and try again.` }));
   }
-  if (!res.bytes) throw new PluginError('catalog', /* en */ `annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.`, { shown: t`annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.` });
+  if (!res.bytes) throw passing(new PluginError('catalog', /* en */ `annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.`, { shown: t`annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.` }));
   await naming;
   const json = jsonOf(res.bytes);
   return Array.isArray(json?.plugins) ? json.plugins : [];
@@ -167,10 +170,10 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
     try {
       res = await fetchWhole(get, url);
     } catch {
-      throw new PluginError(entry.id, /* en */ "couldn't be downloaded. Check the connection and try again.", { shown: t`The plugin couldn't be downloaded. Check the connection and try again.` });
+      throw passing(new PluginError(entry.id, /* en */ "couldn't be downloaded. Check the connection and try again.", { shown: t`The plugin couldn't be downloaded. Check the connection and try again.` }));
     }
     const { bytes } = res;
-    if (!bytes) throw new PluginError(entry.id, /* en */ `couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.`, { shown: t`The plugin couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.` });
+    if (!bytes) throw passing(new PluginError(entry.id, /* en */ `couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.`, { shown: t`The plugin couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.` }));
     if ((await sha256Hex(bytes)) !== entry.files[name]) throw new PluginError(entry.id, /* en */ `wasn't installed: ${name} doesn't match annai's catalog`, { shown: t`The plugin wasn't installed: ${name} doesn't match annai's catalog.` });
     got.set(name, bytes);
   };
@@ -219,12 +222,12 @@ export async function officialUpdates(host, opts = {}) {
 
 /**
  * Installs the catalog's version of an official plugin the user chose to update, keeping their on/off choice. What it requires is installed
- * first (spec §5.3); a version another installed plugin doesn't accept is refused, naming it. New code that replaces code already running
- * starts with the next start of annai.
+ * first (spec §5.3). New code that replaces code already running starts with the next start of annai.
  * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateOfficial(host, entry, opts = {}) {
-  await refuseBreaking(host, entry.id, entry.version, entry.name);
+  // One that is the catalog's already, as what an earlier update in the same tap required is, needs no download that a lost connection could fail.
+  if (await host.verifyOfficial(entry.id, entry)) return startUpdated(host, entry.id, entry.requires);
   const files = await download(entry, opts);
   // Update is the user's tap: a requirement annai switched off after errors may start again (spec §5.5).
   if (entry.requires?.length) await installRequirements(host, entry.requires, { ...opts, tap: true }, { who: entry.name, id: entry.id });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { STALE_MS, guideFile, downloadPack, MANIFEST, pathOf } from '../../src/core/pack/download.js';
-import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
+import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, INLAND, inlandAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { SIZES, planFor } from '../../src/core/pack/plan.js';
 import { readFile } from 'node:fs/promises';
@@ -511,15 +511,15 @@ test('a plan change while an update annai began by itself runs: once it ends, th
 });
 
 test("a change of languages is noticed: on Wi-Fi the new edition's files come by themselves, Japanese moved before English brings nothing, and live mode's names follow the order and the files", async () => {
-  const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const agent = fakeAgent(t.trip);
-  const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+  const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => inlandAnswer(url) });
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'wifi', fetch: net.fetch, quietMs: 10, pokeMs: 5, autoMs: 30, gapMs: 0 });
   try {
     await keeper.download(t.trip); // by hand: the hour is 30 ms here
-    const station = { lat: 33.2626, lng: 131.3551 };
+    const station = { lat: 33.2626, lng: INLAND.lng - 0.0002 };
     // 湯布院町 is a Japanese article alone: English Wikipedia names another place at its point.
-    const town = { lat: 33.26442, lng: 131.35558 };
+    const town = { lat: 33.26442, lng: INLAND.lng + 0.00028 };
     await until(() => keeper.name(station)?.name === 'Yufuin Station');
     assert.equal(keeper.name(town)?.name, 'Yufuin Onsen');
     assert.equal((await keeper.status(t.trip)).why, null);
@@ -1725,6 +1725,34 @@ test('on a connection the phone doesn\'t name (every iPhone: Safari names none),
       }
     } finally {
       k.keeper.dispose();
+    }
+  }
+});
+
+test("a pack from before the place's own edition was read: the keeper finds its files missing and brings them by itself, by the rules it has (Wi-Fi, or a connection the browser doesn't name), and never on named mobile data", async () => {
+  for (const [connection, comes] of /** @type {[string, boolean][]} */ ([['unknown', true], ['cellular', false]])) {
+    const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+    const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+    const first = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(null), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
+    await first.download(t.trip);
+    first.dispose();
+    // As the version before left it: English's list alone.
+    const m = await t.ws.readJSON(t.trip, MANIFEST);
+    const own = m.files.filter((/** @type {any} */ f) => f.edition === 'ja' || f.kind === 'wikipedia-editions').map((/** @type {any} */ f) => f.path);
+    assert.equal(own.length, 2);
+    await t.ws.writeMany(t.trip, [...own.map((/** @type {string} */ path) => ({ path, content: null })), { path: MANIFEST, content: JSON.stringify({ ...m, files: m.files.filter((/** @type {any} */ f) => !own.includes(f.path)) }) }], { author: 'system' });
+    net.asked.length = 0;
+    const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => connection, fetch: net.fetch, quietMs: 5, pokeMs: 5, autoMs: 5, gapMs: 0 });
+    try {
+      const s = await keeper.status(t.trip);
+      assert.deepEqual([s.why, s.byItself], ['missing', true]);
+      assert.equal(s.estimate, SIZES.wikiEdition + SIZES.wikiMore + SIZES.guide, "Japanese's list and the second stage (and the guide such a pack has none of yet)");
+      keeper.poke();
+      if (comes) await until(async () => (await keeper.status(t.trip)).why === null, 3000);
+      else await new Promise((r) => setTimeout(r, 60));
+      assert.deepEqual(net.asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname), comes ? ['ja.wikipedia.org'] : []);
+    } finally {
+      keeper.dispose();
     }
   }
 });

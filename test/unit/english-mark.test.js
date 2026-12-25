@@ -149,6 +149,13 @@ test('the notice card marks an error\'s English where the body holds it, and a b
   assert.deepEqual(parts(second.children[1]), [['The server said no', null]]);
 });
 
+test('a card asked to come whole is open from the start, so none of its words go behind More; others are fitted', () => {
+  const notices = createNotices();
+  notices.card({ title: 'Update?', body: 'New words.', whole: true, actions: [{ label: 'Update', run() {} }] });
+  notices.card({ title: 'Other', body: 'More words.' });
+  assert.deepEqual(notices.el.children.map((/** @type {any} */ n) => String(n.className).split(' ').includes('open')), [true, false]);
+});
+
 test('englishIn: the same English twice is each marked where it stands, never added after; one inside another\'s is left out, not doubled', () => {
   const x = new EnglishError('its entry file x.js is missing');
   assert.deepEqual(parts({ children: englishIn('P1: its entry file x.js is missing. P2: its entry file x.js is missing.', x, x) }),
@@ -211,6 +218,19 @@ test('cards folded into a stack are announced from their title and words, copied
   const said = stack.children.find((/** @type {any} */ c) => c.className === 'visually-hidden');
   assert.deepEqual(parts(said.children[1]), [['Not installed: ', null], ['its entry file x.js is missing', 'en'], ['.', null]]);
   assert.ok(said.children.every((/** @type {any} */ c) => ['strong', 'p'].includes(c.tag)), 'no buttons');
+});
+
+test("a card with something to do stands by itself; one that says it folds (a piece's silent card, its Say it) folds with the others of its kind", () => {
+  const actions = [{ label: 'Say it', run() {} }];
+  const own = createNotices();
+  for (const body of ['One.', 'Two.']) own.card({ title: 'Prepared by Shiori', body, actions });
+  assert.deepEqual(own.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-info', 'notice notice-info']);
+  const folding = createNotices();
+  folding.card({ title: 'Prepared by Shiori', body: 'One.', actions, folds: true });
+  assert.deepEqual(folding.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-info'], 'one alone is a card');
+  folding.card({ title: 'Prepared by Shiori', body: 'Two.', actions, folds: true });
+  folding.card({ title: 'Prepared by Shiori', body: 'Said as it came.' });
+  assert.deepEqual(folding.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-stack']);
 });
 
 // words-next (the Deferred entry "Some plugin errors still start in lower case with no subject"): a screen shows a plugin's error without the

@@ -2,7 +2,7 @@ import { h, crumb, t, field, twoStep, messageOf as message, showError, plural } 
 import { explainStorageFull } from '../storage-full.js';
 import { num } from '../format.js';
 
-const AUTH = /** @type {Record<string, string>} */ ({ none: t`No key`, token: t`A bearer token, kept on this device`, headers: t`Headers, kept on this device` });
+const AUTH = /** @type {Record<string, string>} */ ({ none: t`No key`, token: t`A bearer token, kept on this device`, headers: t`Headers, kept on this device`, gone: t`Its key isn't on this device: remove the server and add it again.` });
 
 /**
  * Settings → Tools → MCP servers (spec §5.1): the servers whose tools Shiori has, and adding one with

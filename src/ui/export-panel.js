@@ -43,9 +43,25 @@ export function exportPanel(ctx, what) {
   };
   // A Share without places carries no History (archive.js).
   const whyNoHistory = h('p', { id: 'export-no-history', class: 'sub', hidden: true, text: t`History holds where you were, so it needs places.` });
-  const syncHistory = () => grey(history, whyNoHistory, mode !== 'backup' && !places.input.checked);
+  // History never goes without Memory (archive.js), so with it that box is ticked and greyed out; without it, it is as the traveller left it.
+  const whyMemory = h('p', { id: 'export-history-memory', class: 'sub' });
+  let memoryWanted = true;
+  const syncHistory = () => {
+    grey(history, whyNoHistory, mode !== 'backup' && !places.input.checked);
+    const all = history.input.checked;
+    memory.input.checked = all || memoryWanted;
+    memory.input.disabled = all;
+    whyMemory.hidden = !all;
+    // A Share or a link goes to someone else, who is told all History holds; a backup or an export of one's own only why Memory goes with it.
+    whyMemory.textContent = mode !== 'backup' ? t`History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.`
+      : t`History holds every version of her memory, so Memory goes with it.`;
+    if (all) memory.input.setAttribute('aria-describedby', whyMemory.id);
+    else memory.input.removeAttribute('aria-describedby');
+  };
   const whyNoPhotos = h('p', { id: 'export-no-photos', class: 'sub', hidden: true, text: t`Photos don't go with a link: choose Share, then Build file, to send them.` });
-  places.input.addEventListener('change', syncHistory);
+  for (const box of [places, history]) box.input.addEventListener('change', syncHistory);
+  memory.input.addEventListener('change', () => { memoryWanted = memory.input.checked; });
+  syncHistory();
   /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
   const asSent = () => linkOf(ctx.store, scope).then((l) => {
     const was = mode === 'link' ? l?.choices : null;
@@ -61,7 +77,7 @@ export function exportPanel(ctx, what) {
       mode = v;
       const p = PRESETS[/** @type {'backup'|'share'|'link'} */ (v)];
       history.input.checked = p.history;
-      memory.input.checked = p.memory;
+      memoryWanted = p.memory;
       photos.input.checked = p.photos;
       places.el.hidden = madeBy.el.hidden = v === 'backup';
       syncHistory();
@@ -136,7 +152,7 @@ export function exportPanel(ctx, what) {
       }
     },
   }, t`Build file`);
-  const checks = h('div', { class: 'checks' }, history.el, whyNoHistory, memory.el, photos.el, whyNoPhotos, places.el, madeBy.el, keys?.el ?? null);
+  const checks = h('div', { class: 'checks' }, history.el, whyNoHistory, whyMemory, memory.el, photos.el, whyNoPhotos, places.el, madeBy.el, keys?.el ?? null);
   // What a file has and a link hasn't: a passphrase of the traveller's own, and a file to save.
   const file = [
     h('div', { class: 'row' }, field(t`Passphrase (optional)`, pass1), field(t`Repeat passphrase`, pass2)),

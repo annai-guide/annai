@@ -17,7 +17,7 @@ import { StorageFullError, thrownWords } from '../core/errors.js';
 import { sentences } from '../core/intl.js';
 import { createLlm } from '../core/llm/service.js';
 import { moveOver } from '../core/llm/move-over.js';
-import { splitOldKoe } from '../core/llm/config.js';
+import { splitOldKoe, keepConnections } from '../core/llm/config.js';
 import { finishReturn } from '../ui/provider-setup.js';
 import { secretFreeLog, withoutSecretsIn, tracedFetch, shownWithoutSecrets } from '../core/agent/net.js';
 import { disabledCard, reloadCard, startCards, NEEDS_RELOAD, pluginsHeld } from '../ui/plugin-cards.js';
@@ -68,7 +68,7 @@ const driveKeep = {
 /** @type {Voice | null} */
 let voiceNow = null;
 /**
- * A tab that has stopped (another took annai over) or never started reloads once a tap's sound unlock has settled: no turn to wait
+ * A tab that has stopped (another took annai over: onStolen) or never started (Try again) reloads once a tap's sound unlock has settled: no turn to wait
  * for, its store is closed, and no new version is swapped in. A running annai restarts with Updates.restart.
  */
 const reloadSettled = async () => {
@@ -82,7 +82,7 @@ for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { ac
 const used = () => /** @type {any} */ (navigator).userActivation?.hasBeenActive ?? acted;
 /** @type {{ store: import('../core/types.js').Store, agent?: { leaving: () => void, hush: (why: 'away') => void } } | null} */
 let running = null;
-/** Another tab took annai over: this tab has stopped and keeps its blocking screen. Boot reads it after the store opens, before the shell and in its catch. */
+/** Another tab took annai over: this tab has stopped and is loading again. Boot reads it after the store opens, before the shell and in its catch. */
 let stolen = false;
 
 async function boot() {
@@ -98,14 +98,9 @@ async function boot() {
     onStolen: () => {
       stolen = true;
       running?.agent?.leaving(); // its failing turn says no more reminders: the other tab's open shows what this one held
-      running?.agent?.hush('away'); // and its live session closes, its microphone and voice with it, as when the page goes out of view
+      running?.agent?.hush('away'); // and its microphone and its live session close, as when the page goes out of view
       running?.store.close();
-      showBlocking(root, {
-        title: t`annai was opened in another tab`,
-        body: t`This tab has stopped, so your trips stay consistent.`,
-        action: t`Use it here instead`,
-        onAction: () => { reloadSettled(); },
-      });
+      reloadSettled(); // its timers, listeners and GPS end with the page; loaded again, it finds the lock held and asks (onHeldElsewhere), so no tab takes annai back by itself
     },
   });
   if (!held) return;
@@ -136,6 +131,8 @@ async function boot() {
   const moved = await moveOver(ws, store).catch((e) => { console.warn(/* en */ "the old endpoints couldn't be moved over", e); return null; });
   // Koe's one list from before Realtime and Classic is written split, once (spec §9.6).
   await splitOldKoe(ws).catch((e) => console.warn(/* en */ "Koe's old list couldn't be split", e));
+  // The extra headers an annai from before kept in a provider's record go to its secret, once (spec §9.9); if this fails, at the next start.
+  await keepConnections(ws).catch((e) => console.warn(/* en */ "the providers' records couldn't be brought up to date", e));
   syncTripTitles(ws); // before Live reads /trip.json
   syncNames(ws); // a deleted file's short name goes with it
   const plugins = new PluginHost({ registry, workspace: ws });
@@ -269,7 +266,7 @@ async function boot() {
     const back = await screenToResume({ ws, store }, location).catch(() => null);
     if (back) history.replaceState(history.state, '', back);
   }
-  if (stolen) return; // taken over since the last read that fails boot: no shell over the blocking screen
+  if (stolen) return; // taken over since the last read that fails boot: no shell while the page goes
   // Updates (spec §5.3, §17 rule 5): annai's own and its plugins'. Packages installed from an address are checked there.
   const updates = new Updates({ host: plugins, env: { addressFetch: tracedFetch(store, SYS, { tool: /* en */ 'plugin updates' }), next: nextScreens } });
   updates.agent = agent;
@@ -316,6 +313,7 @@ async function boot() {
   addEventListener('online', () => {
     llm.drainKept().catch(() => {});
     llm.sweepUploads().catch(() => {});
+    llm.finishRestore().catch(() => {}); // a restore made offline: its plugins
   });
   plugins.connect({ llm, agent, notices: shell.notices });
   // A card the agent names (key) is taken down when a later turn works, and replaced by a newer one of its name.
@@ -342,7 +340,7 @@ async function boot() {
     agent.leaving();
     agent.hush('away');
   });
-  // A live session closes when the page goes out of view: its microphone never runs unseen. What comes meanwhile waits for it.
+  // Every microphone closes when the page goes out of view, a live session with its own: none runs unseen. What comes meanwhile waits for that session.
   // Back in view, the sound's context goes in the Trace (voice.shown) first, before anything uses it.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') return void agent.hush('away');
@@ -481,7 +479,7 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
 
 boot().catch((e) => {
   console.error(e);
-  if (stolen) return; // taken over: the closed store failed a read
+  if (stolen) return; // taken over: the closed store failed a read as the page goes
   // A full phone can't open or write its database (Chromium's backing store writes as it opens; the builder's probe, 2026-11-19, Linux; not yet on a phone): the screen says so, and what to do.
   const full = e instanceof StorageFullError;
   root.replaceChildren(h('div', { class: 'blocking' },

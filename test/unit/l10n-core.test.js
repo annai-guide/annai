@@ -175,34 +175,23 @@ test("an error a model may read keeps annai's English in message; the screens sh
   assert.equal(whyWords(why, true), new StorageFullError().message);
 });
 
-test("a watch whose trigger hit an error is named by its reminder in the Conversation, never by its id or its trigger's code", () => {
-  const line = errorWords({ kind: 'trigger', type: 'place', watch: 'w-abc', reminder: 'Tea at the inn.', why: 'its place is not a place', message: 'x' });
-  assert.match(String(line), /Tea at the inn/);
-  assert.doesNotMatch(String(line), /w-abc|place\s*の/);
-});
-
-test("a plan watch whose trigger hit an error is named by its plan item's title, never by its English fallback; an older entry shows as stored", () => {
-  const line = String(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: 'Tea at the inn', why: 'x', message: 'x' }));
-  assert.match(line, /Tea at the inn/);
-  assert.doesNotMatch(line, /Leave soon/);
-  // One kept before it had the title: its English fallback is no name for a Japanese sentence; the stored English shows, marked.
-  assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', reminder: 'Leave soon: Tea at the inn at 16:00.', why: 'x', message: 'The plan watch plan:tea:leave can\'t be checked: x.' }), null);
-});
-
-test("a watch whose trigger hit an error is named briefly: its reminder's first sentence, about 80 characters at most", () => {
-  const long = `Time to stretch your legs and look at the sea before the bus. ${'Then walk on to the old harbour and the market. '.repeat(10)}`;
-  const line = String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-1', reminder: long, why: 'x', message: 'x' }));
-  assert.match(line, /Time to stretch your legs and look at the sea before the bus/);
-  assert.doesNotMatch(line, /harbour/);
-  const run = String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-1', reminder: 'a'.repeat(300), why: 'x', message: 'x' }));
+test("a reminder that was removed is named briefly in the Conversation, never by its id: its reminder's first sentence, about 80 characters at most; an older entry of a trigger's error shows as stored", () => {
+  /** @param {string} reminder */
+  const lineOf = (reminder) => String(errorWords({ kind: 'trigger', gone: true, watch: 'w-abc', reminder, message: 'x' }));
+  assert.match(lineOf('Tea at the inn.'), /「Tea at the inn」/);
+  assert.doesNotMatch(lineOf('Tea at the inn.'), /w-abc/);
+  const long = lineOf(`Time to stretch your legs and look at the sea before the bus. ${'Then walk on to the old harbour and the market. '.repeat(10)}`);
+  assert.match(long, /Time to stretch your legs and look at the sea before the bus/);
+  assert.doesNotMatch(long, /harbour/);
+  const run = lineOf('a'.repeat(300));
   assert.ok(run.length < 140, run);
-  assert.match(String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-2', reminder: 'お茶の時間です。そのあと港まで歩きます。', why: 'x', message: 'x' })), /「お茶の時間です」/);
+  assert.match(lineOf('お茶の時間です。そのあと港まで歩きます。'), /「お茶の時間です」/);
   // Cut by characters: an emoji at the cut is kept whole, never half a surrogate pair.
-  const emoji = String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-3', reminder: `${'a'.repeat(78)}🌊🌊🌊`, why: 'x', message: 'x' }));
+  const emoji = lineOf(`${'a'.repeat(78)}🌊🌊🌊`);
   assert.match(emoji, /a{78}🌊…/u);
   assert.doesNotMatch(emoji, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
-  const family = String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-4', reminder: `${'a'.repeat(78)}👨‍👩‍👧‍👦🇯🇵 and more`, why: 'x', message: 'x' }));
-  assert.match(family, /a{78}👨‍👩‍👧‍👦…/u, 'a family emoji at the cut is kept whole');
+  assert.match(lineOf(`${'a'.repeat(78)}👨‍👩‍👧‍👦🇯🇵 and more`), /a{78}👨‍👩‍👧‍👦…/u, 'a family emoji at the cut is kept whole');
+  assert.equal(errorWords({ kind: 'trigger', type: 'tide', watch: 'w-abc', reminder: 'Low tide.', why: 'no tide table', message: 'The tide watch w-abc hit an error in its trigger: no tide table.' }), null);
 });
 
 test("a wrong passphrase on Import, and an address with a name or password, say so in the screens' words", async () => {

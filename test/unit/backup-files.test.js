@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { peekArchive, NeedsPassphraseError } from '../../src/core/archive.js';
 import { SYS } from '../../src/core/scopes.js';
 import { backupFileName, parseBackupFileName, TargetError } from '../../src/core/storage-types.js';
+import { deviceId } from '../../src/core/backup-targets.js';
 import { memoryFilePlace, device, everything } from './backup-kit.js';
 
 /** Backups made a moment apart get names that sort apart. */
@@ -93,6 +94,17 @@ test('single writer, for whole files: a newer backup from another device pauses 
   assert.equal(place.files.size, 2);
 });
 
+test("where this device encrypts its backups, a newer backup another device made without encryption is offered all the same, and marked in the place's list", async () => {
+  const place = memoryFilePlace();
+  const lost = await device(place, 'iPhone');
+  await lost.backups.backUp(await filePlaceOn(lost));
+  const fresh = await device(place, 'Android phone');
+  const a = await filePlaceOn(fresh, { encrypt: true, passphrase: 'pine needle' });
+  const { newer } = await fresh.backups.check(a);
+  assert.deepEqual([newer?.label, newer?.encrypted, (await fresh.backups.get(a))?.hold?.kind], ['iPhone', false, 'newer']);
+  await assert.rejects(fresh.backups.backUp(a), (e) => e instanceof TargetError && e.kind === 'newer');
+});
+
 test("keeps the last few of this device's backups; another device's are never deleted; a failed deletion is no failed backup", async () => {
   const place = memoryFilePlace();
   const phone = await device(place);
@@ -115,6 +127,22 @@ test("keeps the last few of this device's backups; another device's are never de
   assert.deepEqual([errors.at(-1)?.data.kind, errors.at(-1)?.data.message], ['prune', 'The server said no.']);
   assert.ok((await phone.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.prune'] }))).length >= 2);
   assert.equal((await phone.backups.get(a))?.hold, null);
+});
+
+test('the backup just made is never the one deleted, whatever a clock that ran ahead dated an earlier one', async () => {
+  for (const keep of [1, 2]) {
+    const place = memoryFilePlace();
+    const phone = await device(place);
+    const id = await filePlaceOn(phone, { keep });
+    const ahead = backupFileName({ at: Date.now() + 86_400_000, label: 'iPhone', device: await deviceId(phone.ws), encrypted: false });
+    place.files.set(ahead, new Blob(['made while the clock ran a day ahead']));
+    const first = await phone.backups.backUp(id, { over: true });
+    assert.deepEqual([...place.files.keys()].sort(), (keep === 1 ? [first.id] : [first.id, ahead]).sort(), `keep ${keep}`);
+    await later();
+    const second = await phone.backups.backUp(id, { over: true });
+    assert.ok(place.files.has(second.id));
+    assert.equal(place.files.size, keep);
+  }
 });
 
 test('a whole file over the limit waits for the user, before anything is sent', async () => {
