@@ -2187,6 +2187,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a final text of Kokoro's for Koe.
 - **Approved:** 2026-11-28, chief's decision C280 (not the user's words), Q-AW option (1); to undo: "show a final text no session takes as Shiori's answer". The user didn't ask for it.
 
+### With OpenAI Realtime, a tap can cancel the answer to a line typed while she talked
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), they type a line while a reply of hers still plays and tap before the line's answer begins. The tap stops her voice and also cancels that answer, so the line isn't answered, and a waiting note of Kokoro's comes about 8 s later instead of 2 (7.7 s on the stand-in). annai did so before the tap's cut reached replies with no sound, too.
+- **Why:** the cut cancels whatever reply is being made, and by then that is the line's answer, the one playing being all made (the review of realtime-small-next, 2026-12-25, on the stand-in).
+- **Revisit when:** the next change to the tap or to the OpenAI plugin, or the OpenAI Realtime run (its row in docs/progress.md).
+
 ### The token rule counts a PDF's pages while it is in the window
 - **Kind:** known limitation.
 - **What the traveller sees:** a PDF whose pages come to about 100,000 tokens by the provider's own count makes the conversation due for a summary at a cold return during the two turns it is in the request, though a summary can't make it smaller (it leaves after two turns either way): at most one early summary ("Working on tidying up the conversation" for a few seconds) per such PDF after an hour's pause. Found by the forced-branch design check (2026-11-25); what is left of "What 'Largest request' still decides" after size-out-next (2026-11-26).
