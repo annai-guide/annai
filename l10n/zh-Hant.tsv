@@ -510,66 +510,67 @@ bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/
 o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1096	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
 9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1268	
 13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1502	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:172	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
-1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:172	
-1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:172	
-89yydm	ok	Listening	聆聽中	src/core/agent/loop.js:172	Note: one of Shiori's states, as the dock shows her.
-bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 點一下說話	src/core/agent/loop.js:172	
-g8840o	ok	Waiting for your OK	等你確認	src/core/agent/loop.js:172	
-yydchc	ok	Hearing you	正在聽你說	src/core/agent/loop.js:172	Note: one of Shiori's states: she hears you speaking.
-izy3tv	ok	Offline · reminders still work	離線 · 提醒照常	src/core/agent/loop.js:173	
-1sq4zpb	draft	Sending…	傳送中…	src/core/agent/loop.js:185	Note: the sign's words (beside its Stop) while Kokoro's request sends photos, a PDF or a recording behind Koe, until the model has them; then Thinking.
-7diu6n	draft	Waiting {0} s	正在等待 {0} 秒	src/core/agent/loop.js:188	{0} = seconds; Note: the sign's words (beside its Stop) while Kokoro's call waits out a provider's per-minute limit behind Koe ({0} the seconds it asked for); then Thinking. Neither the provider nor the cause is said: the sign's words are cut with an ellipsis inside the screen, and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
-1080xlr	ok	Working on {0}	處理中：{0}	src/core/agent/loop.js:190	{0} = w.detail; Note: label: value, {0} is what she works on, in her words.
-1h2c64o	ok	Working on tidying up the conversation	正在整理對話	src/core/agent/loop.js:190	
-gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的聲音卡住了，點一下即可恢復。她說的話都在對話裡。	src/core/agent/loop.js:221	
-guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說話	src/core/agent/loop.js:221	
-vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:866	
-19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1580	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1980	
-oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1980	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2216	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2434	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2434	
-h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2434	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2647	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
-nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2674	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2674	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2674	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2773	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3224	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3224	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3269	
-2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3273	
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/loop.js:3367	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3428	{0} = names
-plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3497	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3498	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3498	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3499	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3500	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3507	
-19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:4239	
-1h2ina6	ok	Shiori couldn't speak aloud	Shiori 無法朗讀	src/core/agent/loop.js:4240	
-1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:4240	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4447	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4708	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4973	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4974	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4975	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4976	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4977	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4978	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:4988	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4996	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:4996	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5006	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5007	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5008	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5009	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:173	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
+1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:173	
+1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:173	
+89yydm	ok	Listening	聆聽中	src/core/agent/loop.js:173	Note: one of Shiori's states, as the dock shows her.
+bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 點一下說話	src/core/agent/loop.js:173	
+g8840o	ok	Waiting for your OK	等你確認	src/core/agent/loop.js:173	
+yydchc	ok	Hearing you	正在聽你說	src/core/agent/loop.js:173	Note: one of Shiori's states: she hears you speaking.
+izy3tv	ok	Offline · reminders still work	離線 · 提醒照常	src/core/agent/loop.js:174	
+1sq4zpb	draft	Sending…	傳送中…	src/core/agent/loop.js:186	Note: the sign's words (beside its Stop) while Kokoro's request sends photos, a PDF or a recording behind Koe, until the model has them; then Thinking.
+7diu6n	draft	Waiting {0} s	正在等待 {0} 秒	src/core/agent/loop.js:189	{0} = seconds; Note: the sign's words (beside its Stop) while Kokoro's call waits out a provider's per-minute limit behind Koe ({0} the seconds it asked for); then Thinking. Neither the provider nor the cause is said: the sign's words are cut with an ellipsis inside the screen, and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
+1080xlr	ok	Working on {0}	處理中：{0}	src/core/agent/loop.js:191	{0} = w.detail; Note: label: value, {0} is what she works on, in her words.
+1h2c64o	ok	Working on tidying up the conversation	正在整理對話	src/core/agent/loop.js:191	
+gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的聲音卡住了，點一下即可恢復。她說的話都在對話裡。	src/core/agent/loop.js:222	
+guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說話	src/core/agent/loop.js:222	
+vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:861	
+19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1575	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1975	
+oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1975	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2211	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2429	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2429	
+h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2429	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2642	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
+nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2669	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2669	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2669	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2768	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3219	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3219	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3264	
+2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3268	
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/loop.js:3362	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3423	{0} = names
+plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3492	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3493	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3493	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3494	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3495	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3502	
+19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:4234	
+1h2ina6	ok	Shiori couldn't speak aloud	Shiori 無法朗讀	src/core/agent/loop.js:4235	
+1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:4235	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4442	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4703	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4968	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4969	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4970	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4971	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4972	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4973	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:4983	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4991	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:4991	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5001	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5002	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5003	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5004	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:131	
+e94bz4	draft	Her personality would be:	修改後的性格：	src/core/agent/personalities.js:131	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:132	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:132	
 1llchoj	ok	Read {0}, {1}?	允許 Shiori 讀取「{0}」（{1}）嗎？	src/core/agent/trip-tools.js:369	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
@@ -673,24 +674,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 會用你對她
 k4u05v	ok	The language you speak to her	你對她說的語言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選擇時，annai 使用瀏覽器的語言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:341	
-157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:345	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:345	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:346	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:346	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	開車約 {0} 分鐘。	src/core/live/plan-watches.js:350	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	步行約 {0} 分鐘。	src/core/live/plan-watches.js:350	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	接下來沒有其他行程了。	src/core/live/plan-watches.js:353	
-yc6345	ok	Next on the itinerary: {0} at {1}.	下一項行程：{0}（{1}）。	src/core/live/plan-watches.js:353	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	該出發了：{0}。	src/core/live/plan-watches.js:363	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	約 {0} 分鐘後出發：{1}。	src/core/live/plan-watches.js:364	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	要遲到了：{0}。	src/core/live/plan-watches.js:365	{0} = what
-3qig1w	ok	About {0} min away.	還有約 {0} 分鐘路程。	src/core/live/plan-watches.js:365	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	現在的行程：{0}（{1}）。	src/core/live/plan-watches.js:366	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:367	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	{0} 分鐘後：{1}。	src/core/live/plan-watches.js:368	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:369	
-1qviskq	ok	{0}: its planned time is over.	{0}：預定時間已結束。	src/core/live/plan-watches.js:372	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	請在 {0} 前出發。	src/core/live/plan-watches.js:373	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:351	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:351	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:352	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:352	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	開車約 {0} 分鐘。	src/core/live/plan-watches.js:356	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	步行約 {0} 分鐘。	src/core/live/plan-watches.js:356	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	接下來沒有其他行程了。	src/core/live/plan-watches.js:359	
+yc6345	ok	Next on the itinerary: {0} at {1}.	下一項行程：{0}（{1}）。	src/core/live/plan-watches.js:359	{0} = next.title; {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	該出發了：{0}。	src/core/live/plan-watches.js:369	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	約 {0} 分鐘後出發：{1}。	src/core/live/plan-watches.js:370	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	要遲到了：{0}。	src/core/live/plan-watches.js:371	{0} = what
+3qig1w	ok	About {0} min away.	還有約 {0} 分鐘路程。	src/core/live/plan-watches.js:371	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	現在的行程：{0}（{1}）。	src/core/live/plan-watches.js:372	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:373	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	{0} 分鐘後：{1}。	src/core/live/plan-watches.js:374	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:375	
+1qviskq	ok	{0}: its planned time is over.	{0}：預定時間已結束。	src/core/live/plan-watches.js:378	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	請在 {0} 前出發。	src/core/live/plan-watches.js:379	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	已有模擬正在執行，請先停止。	src/core/live/sim-run.js:90	
 ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	這台裝置上已經沒有這趟旅行了。	src/core/live/sim-run.js:277	
@@ -1062,12 +1063,12 @@ rs50uy	ok	Opening the backup…	正在開啟備份…	src/ui/auto-backup.js:125
 8w8k36	ok	a file	1 個檔案	src/ui/bring-in.js:51	Note: 1 個檔案, not 一個檔案: "新增 {0}" and "已新增 {0}，…" keep the space before the value (the same rows serve a plugin's name), and a value that starts with a digit takes it (zh-style 7), as "3 個檔案" does.
 q61zku#other	ok	Added # files	已新增 # 個檔案	src/ui/bring-in.js:51	plural; # = n; English: "Added # file" (one), "Added # files" (other)
 wa8d8i#other	ok	# files	# 個檔案	src/ui/bring-in.js:51	plural; # = n; English: "# file" (one), "# files" (other); Note: with the space after the number (zh-style 7); it sits inside 新增 {0} and 已新增 {0}, which keep their space before the value, as #張照片 does.
-1jpt0cn	ok	Shiori	Shiori	src/ui/cards.js:45	
-1qg198k	ok	Shiori · {0}	Shiori · {0}	src/ui/cards.js:45	{0} = String(typed.item.name); Note: The label over a card from a plugin; {0} is the plugin's own name for its kind of card, as written.
-1dn0kon	ok	Open in Maps	在地圖中開啟	src/ui/cards.js:77	
-io1qx	ok	Open the booking	開啟預訂	src/ui/cards.js:82	
-1ghy26u	ok	A photo Shiori showed	Shiori 展示的照片	src/ui/cards.js:85	
-1hvdy8q	ok	This card's kind ({0}) comes from a plugin that isn't on.	此卡片類型（{0}）所屬的外掛程式未開啟。	src/ui/cards.js:97	{0} = card.type
+1jpt0cn	ok	Shiori	Shiori	src/ui/cards.js:36	
+1qg198k	ok	Shiori · {0}	Shiori · {0}	src/ui/cards.js:36	{0} = String(typed.item.name); Note: The label over a card from a plugin; {0} is the plugin's own name for its kind of card, as written.
+1dn0kon	ok	Open in Maps	在地圖中開啟	src/ui/cards.js:68	
+io1qx	ok	Open the booking	開啟預訂	src/ui/cards.js:73	
+1ghy26u	ok	A photo Shiori showed	Shiori 展示的照片	src/ui/cards.js:76	
+1hvdy8q	ok	This card's kind ({0}) comes from a plugin that isn't on.	此卡片類型（{0}）所屬的外掛程式未開啟。	src/ui/cards.js:88	{0} = card.type
 rcp6ga	ok	A photo was kept as it is	照片已按原圖儲存	src/ui/composer.js:80	
 36fatd	ok	A calendar file couldn't be read	無法讀取行事曆檔案	src/ui/composer.js:81	
 17olkn2#other	ok	# files weren't kept	# 個檔案未能儲存	src/ui/composer.js:85	plural; # = left; English: "# file wasn't kept" (one), "# files weren't kept" (other); Note: Taiwan wording: 個檔案, 儲存 as Storage (儲存空間).
@@ -2041,88 +2042,88 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	已復原，「{0}」已從行程中
 1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 復原	src/ui/screens/plan.js:386	
 pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:397	{0} = distance(km)
 1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:398	
-1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此外掛程式可以完整存取所有旅行和 API 金鑰。	src/ui/screens/plugin-install.js:17	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:44	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:45	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	外掛程式需要透過 annai 的離線服務載入，但這項服務尚未執行。請重新載入 annai 後再試一次。	src/ui/screens/plugin-install.js:48	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在準備離線使用… 準備好後會自動繼續。	src/ui/screens/plugin-install.js:50	
-w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:64	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	在 annai 中執行的程式碼	src/ui/screens/plugin-install.js:73	
-17rzkwp	ok	Skill "{0}": {1}	技能「{0}」：{1}	src/ui/screens/plugin-install.js:74	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:75	{0} = p.name
-vq8vn6	ok	A model provider: {0}	模型供應商：{0}	src/ui/screens/plugin-install.js:76	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search 的搜尋供應商	src/ui/screens/plugin-install.js:77	
-hezgd5	ok	Its provider now sends keys you give it to {0}	它的供應商現在會把你填入的金鑰傳送到 {0}	src/ui/screens/plugin-install.js:80	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	它的搜尋請求現在會傳送到 {0}	src/ui/screens/plugin-install.js:81	{0} = list(searches, 'plain')
-yqw4or	ok	Nothing annai uses yet	暫時沒有 annai 會用到的內容	src/ui/screens/plugin-install.js:82	
-1jxklq1	ok	Keys you give this provider are sent to {0}.	填入此供應商的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
-nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	填入此供應商的金鑰只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:96	
-ee5xfy	ok	Your search words are sent only to the address you give it.	搜尋字詞只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:100	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	搜尋字詞和你填入的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	搜尋字詞會傳送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（已安裝）	src/ui/screens/plugin-install.js:124	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（來自 annai，會一併安裝）	src/ui/screens/plugin-install.js:124	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:125	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	無法載入 annai 的目錄來查詢所需內容。請連上網路後再試一次。	src/ui/screens/plugin-install.js:127	
-1914xwr	ok	chat	對話	src/ui/screens/plugin-install.js:132	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note.
-almzup	ok	live voice	即時語音	src/ui/screens/plugin-install.js:132	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	語音轉文字	src/ui/screens/plugin-install.js:132	
-zen9ix	ok	voice	聲音	src/ui/screens/plugin-install.js:132	Note: A provider's ability to speak: the glossary's voice (聲 / 聲音), not the Voice screen.
-w2ndgc	ok	nothing yet	尚無	src/ui/screens/plugin-install.js:136	
-1vmhfh0	ok	From a file: {0}	來自檔案：{0}	src/ui/screens/plugin-install.js:173	{0} = value
-62wi84	ok	From annai	來自 annai	src/ui/screens/plugin-install.js:174	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	目前已安裝版本 {0}，安裝後會取代它。	src/ui/screens/plugin-install.js:186	{0} = v
-11t6hui	ok	an address	某個網址	src/ui/screens/plugin-install.js:189	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	檔案 {0}	src/ui/screens/plugin-install.js:189	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	檔案	src/ui/screens/plugin-install.js:189	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (來源：檔案): no count, unlike "a file" of a hand-over (1 個檔案).
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	目前已安裝的是版本 {0}（來源：{1}），和這次的來源不同。	src/ui/screens/plugin-install.js:190	{0} = v; {1} = place; Note: the value comes after a full-width colon (來源：{1}), so it reads right for a host, 檔案, 檔案 x.zip, 某個網址 and annai alike: no space to get wrong.
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的設定、金鑰以及你在「名稱」中的選擇都會轉到這個版本；全新安裝則會刪除這些內容。	src/ui/screens/plugin-install.js:191	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-19apr1m	ok	the kind of backup place {0}	備份位置類型 {0}	src/ui/screens/plugin-install.js:206	{0} = n
-cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:206	{0} = n
-o0687u	ok	the protocol {0}	協定 {0}	src/ui/screens/plugin-install.js:206	{0} = n
-540qyj	ok	the search provider {0}	搜尋供應商 {0}	src/ui/screens/plugin-install.js:207	{0} = n
-snr298	ok	the card type {0}	卡片類型 {0}	src/ui/screens/plugin-install.js:207	{0} = n
-18lyuvn	ok	the dock	底部列	src/ui/screens/plugin-install.js:209	
-18ybxd9	ok	how Shiori looks	Shiori 的外觀	src/ui/screens/plugin-install.js:209	
-1na8xe5	ok	how the itinerary's rows look	行程各行的外觀	src/ui/screens/plugin-install.js:209	
-nm66h2	draft	the top of today's itinerary	今日行程的頂部	src/ui/screens/plugin-install.js:209	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	元件 {0}	src/ui/screens/plugin-install.js:211	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新啟動之前，瀏覽器會一直使用舊程式碼。	src/ui/screens/plugin-install.js:227	
-5nx73t	ok	Restart annai to run the new version of {0}.	重新啟動 annai 即可執行 {0} 的新版本。	src/ui/screens/plugin-install.js:227	{0} = name
-19ojpuq	ok	A model provider · has code	模型供應商 · 含程式碼	src/ui/screens/plugin-install.js:237	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:237	
-i0bxaj	ok	A model provider · data only	模型供應商 · 僅資料	src/ui/screens/plugin-install.js:237	
-39jdhh	ok	A package without code	不含程式碼的套件	src/ui/screens/plugin-install.js:238	
-5cnrzb	ok	A plugin	外掛程式	src/ui/screens/plugin-install.js:238	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:239	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:239	{0} = p.author
-mska2u	ok	Go back to Add.	返回「新增」。	src/ui/screens/plugin-install.js:253	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	沒有要安裝的內容	src/ui/screens/plugin-install.js:254	
-1irgo0m	ok	There's nothing to install.	沒有要安裝的內容。	src/ui/screens/plugin-install.js:255	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:277	
-6o0r6s	ok	Install fresh	全新安裝	src/ui/screens/plugin-install.js:277	
-r9by73	ok	Install, keep its settings and keys	安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:277	
-vxrnjh	ok	Install fresh anyway	仍要全新安裝	src/ui/screens/plugin-install.js:277	
-3lj040	ok	Install anyway and use it	仍要安裝並使用	src/ui/screens/plugin-install.js:278	
-pq5i3n	ok	Install and use it	安裝並使用	src/ui/screens/plugin-install.js:278	
-4it78t	ok	Install anyway, keep what's used now	仍要安裝，但保留現有的	src/ui/screens/plugin-install.js:279	
-c455yu	ok	Install, keep annai's	安裝，但保留 annai 的	src/ui/screens/plugin-install.js:279	
-s0ybug	ok	Install, keep what's used now	安裝，但保留現有的	src/ui/screens/plugin-install.js:279	
-wjgdl3	ok	Install anyway, keep annai's	仍要安裝，但保留 annai 的	src/ui/screens/plugin-install.js:279	
-1eg7xgh	ok	Install anyway	仍要安裝	src/ui/screens/plugin-install.js:280	
-3i7of3	ok	Install {0}?	安裝 {0}？	src/ui/screens/plugin-install.js:284	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的內容	src/ui/screens/plugin-install.js:292	
-owkvwp	ok	What it replaces	會取代的內容	src/ui/screens/plugin-install.js:296	
-170p2zc	ok	It replaces {0} from {1}.	{0}（來自 {1}）會被取代。	src/ui/screens/plugin-install.js:298	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	請只在信任其來源時安裝。	src/ui/screens/plugin-install.js:300	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它無法執行任何程式，只是告訴 annai 如何連線到模型供應商的資料。	src/ui/screens/plugin-install.js:303	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是給 Shiori 的指示，和你的要求相關時，她會讀取並照著做，所以請只安裝你信任的技能。annai 不會執行其中的任何內容。	src/ui/screens/plugin-install.js:304	
-1q0ylpv	ok	Get a key	取得金鑰	src/ui/screens/plugin-install.js:306	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:309	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:345	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:353	{0} = name
-orcwpv	ok	Installed {0}.	已安裝 {0}。	src/ui/screens/plugin-install.js:354	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在設定 → 外掛程式中開啟或關閉它，也可以移除它。	src/ui/screens/plugin-install.js:358	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 開啟或關閉 keeps the sentence true for both.
+1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此外掛程式可以完整存取所有旅行和 API 金鑰。	src/ui/screens/plugin-install.js:18	
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:45	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:46	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	外掛程式需要透過 annai 的離線服務載入，但這項服務尚未執行。請重新載入 annai 後再試一次。	src/ui/screens/plugin-install.js:49	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在準備離線使用… 準備好後會自動繼續。	src/ui/screens/plugin-install.js:51	
+w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:65	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	在 annai 中執行的程式碼	src/ui/screens/plugin-install.js:74	
+17rzkwp	ok	Skill "{0}": {1}	技能「{0}」：{1}	src/ui/screens/plugin-install.js:75	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:76	{0} = p.name
+vq8vn6	ok	A model provider: {0}	模型供應商：{0}	src/ui/screens/plugin-install.js:77	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search 的搜尋供應商	src/ui/screens/plugin-install.js:78	
+hezgd5	ok	Its provider now sends keys you give it to {0}	它的供應商現在會把你填入的金鑰傳送到 {0}	src/ui/screens/plugin-install.js:81	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	它的搜尋請求現在會傳送到 {0}	src/ui/screens/plugin-install.js:82	{0} = list(searches, 'plain')
+yqw4or	ok	Nothing annai uses yet	暫時沒有 annai 會用到的內容	src/ui/screens/plugin-install.js:83	
+1jxklq1	ok	Keys you give this provider are sent to {0}.	填入此供應商的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:97	{0} = list(origins)
+nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	填入此供應商的金鑰只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:97	
+ee5xfy	ok	Your search words are sent only to the address you give it.	搜尋字詞只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:101	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	搜尋字詞和你填入的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	搜尋字詞會傳送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（已安裝）	src/ui/screens/plugin-install.js:125	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（來自 annai，會一併安裝）	src/ui/screens/plugin-install.js:125	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:126	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	無法載入 annai 的目錄來查詢所需內容。請連上網路後再試一次。	src/ui/screens/plugin-install.js:128	
+1914xwr	ok	chat	對話	src/ui/screens/plugin-install.js:133	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note.
+almzup	ok	live voice	即時語音	src/ui/screens/plugin-install.js:133	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	語音轉文字	src/ui/screens/plugin-install.js:133	
+zen9ix	ok	voice	聲音	src/ui/screens/plugin-install.js:133	Note: A provider's ability to speak: the glossary's voice (聲 / 聲音), not the Voice screen.
+w2ndgc	ok	nothing yet	尚無	src/ui/screens/plugin-install.js:137	
+1vmhfh0	ok	From a file: {0}	來自檔案：{0}	src/ui/screens/plugin-install.js:174	{0} = value
+62wi84	ok	From annai	來自 annai	src/ui/screens/plugin-install.js:175	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	目前已安裝版本 {0}，安裝後會取代它。	src/ui/screens/plugin-install.js:187	{0} = v
+11t6hui	ok	an address	某個網址	src/ui/screens/plugin-install.js:190	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	檔案 {0}	src/ui/screens/plugin-install.js:190	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	檔案	src/ui/screens/plugin-install.js:190	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (來源：檔案): no count, unlike "a file" of a hand-over (1 個檔案).
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	目前已安裝的是版本 {0}（來源：{1}），和這次的來源不同。	src/ui/screens/plugin-install.js:191	{0} = v; {1} = place; Note: the value comes after a full-width colon (來源：{1}), so it reads right for a host, 檔案, 檔案 x.zip, 某個網址 and annai alike: no space to get wrong.
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的設定、金鑰以及你在「名稱」中的選擇都會轉到這個版本；全新安裝則會刪除這些內容。	src/ui/screens/plugin-install.js:192	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+19apr1m	ok	the kind of backup place {0}	備份位置類型 {0}	src/ui/screens/plugin-install.js:207	{0} = n
+cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:207	{0} = n
+o0687u	ok	the protocol {0}	協定 {0}	src/ui/screens/plugin-install.js:207	{0} = n
+540qyj	ok	the search provider {0}	搜尋供應商 {0}	src/ui/screens/plugin-install.js:208	{0} = n
+snr298	ok	the card type {0}	卡片類型 {0}	src/ui/screens/plugin-install.js:208	{0} = n
+18lyuvn	ok	the dock	底部列	src/ui/screens/plugin-install.js:210	
+18ybxd9	ok	how Shiori looks	Shiori 的外觀	src/ui/screens/plugin-install.js:210	
+1na8xe5	ok	how the itinerary's rows look	行程各行的外觀	src/ui/screens/plugin-install.js:210	
+nm66h2	draft	the top of today's itinerary	今日行程的頂部	src/ui/screens/plugin-install.js:210	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	元件 {0}	src/ui/screens/plugin-install.js:212	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新啟動之前，瀏覽器會一直使用舊程式碼。	src/ui/screens/plugin-install.js:228	
+5nx73t	ok	Restart annai to run the new version of {0}.	重新啟動 annai 即可執行 {0} 的新版本。	src/ui/screens/plugin-install.js:228	{0} = name
+19ojpuq	ok	A model provider · has code	模型供應商 · 含程式碼	src/ui/screens/plugin-install.js:238	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:238	
+i0bxaj	ok	A model provider · data only	模型供應商 · 僅資料	src/ui/screens/plugin-install.js:238	
+39jdhh	ok	A package without code	不含程式碼的套件	src/ui/screens/plugin-install.js:239	
+5cnrzb	ok	A plugin	外掛程式	src/ui/screens/plugin-install.js:239	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:240	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:240	{0} = p.author
+mska2u	ok	Go back to Add.	返回「新增」。	src/ui/screens/plugin-install.js:254	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	沒有要安裝的內容	src/ui/screens/plugin-install.js:255	
+1irgo0m	ok	There's nothing to install.	沒有要安裝的內容。	src/ui/screens/plugin-install.js:256	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:278	
+6o0r6s	ok	Install fresh	全新安裝	src/ui/screens/plugin-install.js:278	
+r9by73	ok	Install, keep its settings and keys	安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:278	
+vxrnjh	ok	Install fresh anyway	仍要全新安裝	src/ui/screens/plugin-install.js:278	
+3lj040	ok	Install anyway and use it	仍要安裝並使用	src/ui/screens/plugin-install.js:279	
+pq5i3n	ok	Install and use it	安裝並使用	src/ui/screens/plugin-install.js:279	
+4it78t	ok	Install anyway, keep what's used now	仍要安裝，但保留現有的	src/ui/screens/plugin-install.js:280	
+c455yu	ok	Install, keep annai's	安裝，但保留 annai 的	src/ui/screens/plugin-install.js:280	
+s0ybug	ok	Install, keep what's used now	安裝，但保留現有的	src/ui/screens/plugin-install.js:280	
+wjgdl3	ok	Install anyway, keep annai's	仍要安裝，但保留 annai 的	src/ui/screens/plugin-install.js:280	
+1eg7xgh	ok	Install anyway	仍要安裝	src/ui/screens/plugin-install.js:281	
+3i7of3	ok	Install {0}?	安裝 {0}？	src/ui/screens/plugin-install.js:285	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的內容	src/ui/screens/plugin-install.js:293	
+owkvwp	ok	What it replaces	會取代的內容	src/ui/screens/plugin-install.js:297	
+170p2zc	ok	It replaces {0} from {1}.	{0}（來自 {1}）會被取代。	src/ui/screens/plugin-install.js:299	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	請只在信任其來源時安裝。	src/ui/screens/plugin-install.js:301	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它無法執行任何程式，只是告訴 annai 如何連線到模型供應商的資料。	src/ui/screens/plugin-install.js:304	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是給 Shiori 的指示，和你的要求相關時，她會讀取並照著做，所以請只安裝你信任的技能。annai 不會執行其中的任何內容。	src/ui/screens/plugin-install.js:305	
+1q0ylpv	ok	Get a key	取得金鑰	src/ui/screens/plugin-install.js:307	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:310	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:346	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:354	{0} = name
+orcwpv	ok	Installed {0}.	已安裝 {0}。	src/ui/screens/plugin-install.js:355	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在設定 → 外掛程式中開啟或關閉它，也可以移除它。	src/ui/screens/plugin-install.js:359	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 開啟或關閉 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的設定（{0}）和金鑰（{1}）。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的設定和金鑰（{0}）。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的設定（{0}）。	src/ui/screens/plugin.js:32	{0} = keys
@@ -2165,94 +2166,94 @@ miz9ao	ok	Updated	已更新	src/ui/screens/plugins.js:98
 97t8e3	ok	Update to {0}	更新到 {0}	src/ui/screens/plugins.js:102	{0} = update.available
 jgr98x	ok	{0} didn't start	{0} 沒有啟動	src/ui/screens/plugins.js:119	{0} = r.name
 s74tk7	ok	Turn on	開啟	src/ui/screens/plugins.js:123	
-ura2r7	ok	{0} a minute of speech	每分鐘語音 {0}	src/ui/screens/provider.js:31	{0} = price(p.perMinute)
-1b0vcka	ok	{0} per million characters	每百萬字元 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMillionChars)
-1xducp7	ok	{0} in, {1} out	輸入 {0}，輸出 {1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
-1y6v82m	ok	{0} in, {1} out per million tokens	每百萬 token：輸入 {0}，輸出 {1}	src/ui/screens/provider.js:34	{0} = price(p.input); {1} = price(p.output)
-cfub13	ok	{0} (from {1}: {2})	{0}（自 {1} 起：{2}）	src/ui/screens/provider.js:39	{0} = whole; {1} = next; {2} = then
-5xwskl	ok	This key is on the free tier ({0} doesn't charge)	此金鑰屬於免費額度（{0} 不收費）	src/ui/screens/provider.js:43	{0} = typeof freeTier === 'string' ? freeTier : pluginName
-1sns4yc#other	ok	With a new key or address, or Remove key, annai first asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}.	更換金鑰或網址，或點「移除金鑰」時，annai 會先請 {0} 刪除它保留的 # 輪對話；10 秒內未能刪除的，{0} 會保留到過期，最長 {1}。	src/ui/screens/provider.js:60	plural; # = n; {0} = name; {1} = upTo; English: "With a new key or address, or Remove key, annai first asks {0} to delete the # turn of your conversations it keeps; any it can't in 10 seconds, {0} keeps until it expires, up to {1}." (one), "With a new key or address, or Remove key, annai first asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}." (other)
-k02514#other	ok	First, annai asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}.	annai 會先請 {0} 刪除它保留的 # 輪對話；10 秒內未能刪除的，{0} 會保留到過期，最長 {1}。	src/ui/screens/provider.js:64	plural; # = n; {0} = name; {1} = upTo; English: "First, annai asks {0} to delete the # turn of your conversations it keeps; any it can't in 10 seconds, {0} keeps until it expires, up to {1}." (one), "First, annai asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}." (other)
-lcyovi#other	ok	Offline, a new key or address, or Remove key, leaves {0} the # turns it keeps until they expire, up to {1}.	離線時更換金鑰或網址，或點「移除金鑰」，{0} 保留的 # 輪對話會一直留到過期，最長 {1}。	src/ui/screens/provider.js:68	plural; # = n; {0} = name; {1} = upTo; English: "Offline, a new key or address, or Remove key, leaves {0} the # turn it keeps until it expires, up to {1}." (one), "Offline, a new key or address, or Remove key, leaves {0} the # turns it keeps until they expire, up to {1}." (other)
-ifc222#other	ok	{0} keeps # turns until they expire, up to {1}.	{0} 會保留 # 輪對話，直到過期，最長 {1}。	src/ui/screens/provider.js:71	plural; # = n; {0} = name; {1} = upTo; English: "{0} keeps # turn until it expires, up to {1}." (one), "{0} keeps # turns until they expire, up to {1}." (other)
-1fr4kgu	ok	This provider no longer exists	該供應商已不存在	src/ui/screens/provider.js:89	
-17c1dhc	ok	Extra headers (JSON)	額外請求標頭（JSON）	src/ui/screens/provider.js:115	
-1r2b41m	ok	Removes its key, its models and their places in roles, and the {0} plugin, with {1}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式，以及不再被其他地方使用的 {1}。	src/ui/screens/provider.js:153	{0} = plugin; {1} = list(protocols)
-5f7g8f	ok	Removes its key, its models and their places in roles, and the {0} plugin.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式。	src/ui/screens/provider.js:154	{0} = plugin
-mcx63c	ok	Removes its key, its models and their places in roles, with {0}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置），以及不再被其他地方使用的 {0}。	src/ui/screens/provider.js:155	{0} = list(protocols)
-1ue57qi	ok	Removes its key, its models and their places in roles.	將移除它的金鑰和模型（及其在各角色中的位置）。	src/ui/screens/provider.js:156	
-1rtug95	ok	To add it back, you'll need its address again: {0}.	日後要再加回來，需要再次提供它的網址：{0}。	src/ui/screens/provider.js:158	{0} = host
-nfdm8v	ok	To add it back, you'll need its file again.	日後要再加回來，需要再次提供它的檔案。	src/ui/screens/provider.js:159	
-u40nrw	ok	To add it back, you'll need its file again ({0}).	日後要再加回來，需要再次提供它的檔案（{0}）。	src/ui/screens/provider.js:159	{0} = installed.file
-1tqi1rr	ok	Asking {0} to delete what it keeps…	正在請 {0} 刪除它保留的內容…	src/ui/screens/provider.js:170	{0} = list(k.who)
-evz7q4	ok	Provider	供應商	src/ui/screens/provider.js:187	
-2r1h4p	ok	Connection	連線	src/ui/screens/provider.js:189	
-1swq770	ok	API key	API 金鑰	src/ui/screens/provider.js:192	
-1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	開啟後，它的呼叫在「記錄」中顯示為免費，也不計入每日花費。	src/ui/screens/provider.js:201	
-12td532	ok	Remove key	移除金鑰	src/ui/screens/provider.js:204	
-1qapi39	ok	Tap again to remove the key	再點一次以移除金鑰	src/ui/screens/provider.js:204	
-5bt3jk	ok	Key removed	已移除金鑰	src/ui/screens/provider.js:207	
-1r04n6e	ok	Remove provider	移除供應商	src/ui/screens/provider.js:216	
-11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 沒有專屬的新增流程，請手動新增，然後在它的頁面上設定。	src/ui/screens/provider.js:239	{0} = src.name
-ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	該供應商的外掛程式沒有在執行。請在「新增」頁面新增，或在設定 → 外掛程式中檢視。	src/ui/screens/provider.js:239	Note: "from Add" is the Add screen, quoted.
-u91wwi	ok	Add by hand	手動新增	src/ui/screens/provider.js:257	
-1nqeyot	ok	By hand	手動	src/ui/screens/provider.js:262	
-cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接新增 {0}，再到它的頁面設定金鑰和功能。	src/ui/screens/provider.js:263	{0} = src.name
-1lckuuy	ok	Look at it in Settings → Plugins	在設定 → 外掛程式中檢視	src/ui/screens/provider.js:281	
-10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的外掛程式「{0}」沒有在執行，所以無法顯示它提供哪些功能。{1}。	src/ui/screens/provider.js:283	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
-8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	建立它的外掛程式不在此裝置上，也不是 annai 官方的供應商，所以無法自動取得。請在設定 → 外掛程式 → 新增中，從原本的來源重新安裝，或移除此供應商。	src/ui/screens/provider.js:287	
-6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的外掛程式不在此裝置上，也無法載入 annai 的目錄來取得。請連上網路後重新開啟此頁面。	src/ui/screens/provider.js:288	
-1e1obo4	ok	Installing…	正在安裝…	src/ui/screens/provider.js:295	
-9djdxp	ok	Install it	安裝	src/ui/screens/provider.js:306	
-17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的外掛程式「{0}」未安裝，所以無法顯示它提供哪些功能。	src/ui/screens/provider.js:307	{0} = officialName(entry.id, entry.name)
-mf1onk	ok	This provider no longer exists.	該供應商已不存在。	src/ui/screens/provider.js:323	
-r4y7q	ok	Use {0}	啟用 {0}	src/ui/screens/provider.js:349	{0} = shownName
-1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:356	
-1k5huc5	ok	the provider's: {0}	供應商網址：{0}	src/ui/screens/provider.js:376	{0} = providerOf(rec).baseUrl
-1ppqeqd	ok	the provider's: none yet	供應商網址：尚無	src/ui/screens/provider.js:376	
-11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上傳到此供應商（超過 48 小時的照片，會在 annai 下次啟動或恢復連線時刪除）	src/ui/screens/provider.js:388	Note: a switch; the brackets say when annai deletes, no more than it does.
-12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上傳到此供應商（每張 48 小時後過期）	src/ui/screens/provider.js:389	
-1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	讓 {0} 在多輪之間保留對話，每次傳送的內容更少。	src/ui/screens/provider.js:396	{0} = who
-l91m05	ok	Its own address	專用網址	src/ui/screens/provider.js:419	
-9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空則使用供應商的網址。這裡的設定變更後會自動儲存。	src/ui/screens/provider.js:425	
-1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置，保留多久由那台伺服器決定。	src/ui/screens/provider.js:429	{0} = who; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
-1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:430	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音); {1} is the plugin's own words for how long.
-1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：免費金鑰保留一天，付費金鑰最長 # 天。	src/ui/screens/provider.js:431	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
-1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除對應的旅行、此供應商或全部內容（清除），更換或移除金鑰，或關閉此項時，annai 都會刪除這些內容。	src/ui/screens/provider.js:433	
-1iorloe	ok	Off, each turn sends the whole conversation.	關閉後，每一輪都會傳送整個對話。	src/ui/screens/provider.js:433	
-1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要供應商的金鑰；沒有金鑰時，每一輪都會傳送整個對話。	src/ui/screens/provider.js:434	
-72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 項刪除請求待傳送：沒有此供應商的金鑰，無法傳送。	src/ui/screens/provider.js:435	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
-f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 項刪除請求待傳送：連上 {0} 後會自動傳送。	src/ui/screens/provider.js:436	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
-147eqzv	ok	Test {0}	測試 {0}	src/ui/screens/provider.js:447	{0} = first.name
-1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免費額度不包含搜尋。	src/ui/screens/provider.js:474	{0} = who
-1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免費額度不包含網頁抓取。	src/ui/screens/provider.js:475	{0} = who
-1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免費額度不包含 {1}。	src/ui/screens/provider.js:475	{0} = who; {1} = tool.name
-11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 外掛程式，但它沒有在執行。	src/ui/screens/provider.js:481	{0} = name
-4nyk49	ok	This needs a plugin that isn't running.	需要的外掛程式沒有在執行。	src/ui/screens/provider.js:481	
-1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:523	
-15hdhx3	ok	the provider's model id	供應商的模型 ID	src/ui/screens/provider.js:531	
-uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已新增為「{0}」，因為「{1}」已被另一個模型使用。	src/ui/screens/provider.js:549	{0} = name; {1} = wanted
-1oz4euh	ok	Add model	新增模型	src/ui/screens/provider.js:556	
-tbmsa5	ok	Asking for its models…	正在取得模型清單…	src/ui/screens/provider.js:561	
-uxqo7a	ok	Fetch model list	取得模型清單	src/ui/screens/provider.js:576	
-1yko1my#other	ok	# models.	共 # 個模型。	src/ui/screens/provider.js:588	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
-19ai2z0	ok	Filter the list	篩選清單	src/ui/screens/provider.js:590	
-1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:595	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
-1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:597	Note: "Its models" as a heading under the ability: モデル alone reads right there.
-bzs1ys	ok	No models yet.	還沒有模型。	src/ui/screens/provider.js:598	
-pnxisg	ok	Add a model by id	依 ID 新增模型	src/ui/screens/provider.js:599	
-uizt0x	ok	{0} · loaded	{0} · 已載入	src/ui/screens/provider.js:621	{0} = named
-4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	這份清單是在網址或金鑰變更前取得的。請重新取得模型清單。	src/ui/screens/provider.js:631	
-1w6mxym	ok	Already added, on {0}	已新增到 {0}	src/ui/screens/provider.js:636	{0} = here
-11pl9jr	ok	Use the free models	使用免費模型	src/ui/screens/provider.js:661	
-vam64u	ok	Use the recommended models	使用推薦模型	src/ui/screens/provider.js:661	
-1b2yx8m	ok	Suggested models	推薦模型	src/ui/screens/provider.js:662	
-12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 為每個角色推薦了一個模型。使用推薦後，它推薦的語音模型（可能需要付費）會排在各自清單中免費的那一項（手機語音輸入或瀏覽器聲音）之前。	src/ui/screens/provider.js:663	{0} = src.name; Note: 手機語音輸入 and 瀏覽器聲音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付費 as in 付費金鑰; "which may cost money" as 可能需要付費 (a may, not a fact); 清單, as the app's zh-Hant says a list (模型清單).
-1x5hwmk	ok	{0} suggests a model for each role.	{0} 為每個角色推薦了一個模型。	src/ui/screens/provider.js:664	{0} = src.name
-1iffu2j	ok	{0} switched on.	已開啟 {0}。	src/ui/screens/provider.js:671	{0} = n
-1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:671	
-1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 無法開啟：{1}	src/ui/screens/provider.js:672	{0} = f.name; {1} = messageOf(f.error)
-wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:678	{0} = which
+ura2r7	ok	{0} a minute of speech	每分鐘語音 {0}	src/ui/screens/provider.js:32	{0} = price(p.perMinute)
+1b0vcka	ok	{0} per million characters	每百萬字元 {0}	src/ui/screens/provider.js:33	{0} = price(p.perMillionChars)
+1xducp7	ok	{0} in, {1} out	輸入 {0}，輸出 {1}	src/ui/screens/provider.js:35	{0} = price(p.input); {1} = price(p.output)
+1y6v82m	ok	{0} in, {1} out per million tokens	每百萬 token：輸入 {0}，輸出 {1}	src/ui/screens/provider.js:35	{0} = price(p.input); {1} = price(p.output)
+cfub13	ok	{0} (from {1}: {2})	{0}（自 {1} 起：{2}）	src/ui/screens/provider.js:40	{0} = whole; {1} = next; {2} = then
+5xwskl	ok	This key is on the free tier ({0} doesn't charge)	此金鑰屬於免費額度（{0} 不收費）	src/ui/screens/provider.js:44	{0} = typeof freeTier === 'string' ? freeTier : pluginName
+1sns4yc#other	ok	With a new key or address, or Remove key, annai first asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}.	更換金鑰或網址，或點「移除金鑰」時，annai 會先請 {0} 刪除它保留的 # 輪對話；10 秒內未能刪除的，{0} 會保留到過期，最長 {1}。	src/ui/screens/provider.js:61	plural; # = n; {0} = name; {1} = upTo; English: "With a new key or address, or Remove key, annai first asks {0} to delete the # turn of your conversations it keeps; any it can't in 10 seconds, {0} keeps until it expires, up to {1}." (one), "With a new key or address, or Remove key, annai first asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}." (other)
+k02514#other	ok	First, annai asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}.	annai 會先請 {0} 刪除它保留的 # 輪對話；10 秒內未能刪除的，{0} 會保留到過期，最長 {1}。	src/ui/screens/provider.js:65	plural; # = n; {0} = name; {1} = upTo; English: "First, annai asks {0} to delete the # turn of your conversations it keeps; any it can't in 10 seconds, {0} keeps until it expires, up to {1}." (one), "First, annai asks {0} to delete the # turns of your conversations it keeps; any it can't in 10 seconds, {0} keeps until they expire, up to {1}." (other)
+lcyovi#other	ok	Offline, a new key or address, or Remove key, leaves {0} the # turns it keeps until they expire, up to {1}.	離線時更換金鑰或網址，或點「移除金鑰」，{0} 保留的 # 輪對話會一直留到過期，最長 {1}。	src/ui/screens/provider.js:69	plural; # = n; {0} = name; {1} = upTo; English: "Offline, a new key or address, or Remove key, leaves {0} the # turn it keeps until it expires, up to {1}." (one), "Offline, a new key or address, or Remove key, leaves {0} the # turns it keeps until they expire, up to {1}." (other)
+ifc222#other	ok	{0} keeps # turns until they expire, up to {1}.	{0} 會保留 # 輪對話，直到過期，最長 {1}。	src/ui/screens/provider.js:72	plural; # = n; {0} = name; {1} = upTo; English: "{0} keeps # turn until it expires, up to {1}." (one), "{0} keeps # turns until they expire, up to {1}." (other)
+1fr4kgu	ok	This provider no longer exists	該供應商已不存在	src/ui/screens/provider.js:90	
+17c1dhc	ok	Extra headers (JSON)	額外請求標頭（JSON）	src/ui/screens/provider.js:116	
+1r2b41m	ok	Removes its key, its models and their places in roles, and the {0} plugin, with {1}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式，以及不再被其他地方使用的 {1}。	src/ui/screens/provider.js:154	{0} = plugin; {1} = list(protocols)
+5f7g8f	ok	Removes its key, its models and their places in roles, and the {0} plugin.	將移除它的金鑰、模型（及其在各角色中的位置）和 {0} 外掛程式。	src/ui/screens/provider.js:155	{0} = plugin
+mcx63c	ok	Removes its key, its models and their places in roles, with {0}, which nothing else needs.	將移除它的金鑰、模型（及其在各角色中的位置），以及不再被其他地方使用的 {0}。	src/ui/screens/provider.js:156	{0} = list(protocols)
+1ue57qi	ok	Removes its key, its models and their places in roles.	將移除它的金鑰和模型（及其在各角色中的位置）。	src/ui/screens/provider.js:157	
+1rtug95	ok	To add it back, you'll need its address again: {0}.	日後要再加回來，需要再次提供它的網址：{0}。	src/ui/screens/provider.js:159	{0} = host
+nfdm8v	ok	To add it back, you'll need its file again.	日後要再加回來，需要再次提供它的檔案。	src/ui/screens/provider.js:160	
+u40nrw	ok	To add it back, you'll need its file again ({0}).	日後要再加回來，需要再次提供它的檔案（{0}）。	src/ui/screens/provider.js:160	{0} = installed.file
+1tqi1rr	ok	Asking {0} to delete what it keeps…	正在請 {0} 刪除它保留的內容…	src/ui/screens/provider.js:171	{0} = list(k.who)
+evz7q4	ok	Provider	供應商	src/ui/screens/provider.js:188	
+2r1h4p	ok	Connection	連線	src/ui/screens/provider.js:190	
+1swq770	ok	API key	API 金鑰	src/ui/screens/provider.js:193	
+1o4hxda	ok	On, its calls show as free in the Trace, and count nothing toward Spend per day.	開啟後，它的呼叫在「記錄」中顯示為免費，也不計入每日花費。	src/ui/screens/provider.js:202	
+12td532	ok	Remove key	移除金鑰	src/ui/screens/provider.js:205	
+1qapi39	ok	Tap again to remove the key	再點一次以移除金鑰	src/ui/screens/provider.js:205	
+5bt3jk	ok	Key removed	已移除金鑰	src/ui/screens/provider.js:208	
+1r04n6e	ok	Remove provider	移除供應商	src/ui/screens/provider.js:217	
+11faf7g	ok	{0} has no way of its own to add it here: add it by hand, and set it up on its page.	{0} 沒有專屬的新增流程，請手動新增，然後在它的頁面上設定。	src/ui/screens/provider.js:240	{0} = src.name
+ih6plk	ok	This provider's plugin isn't running. Add it from Add, or look at it in Settings → Plugins.	該供應商的外掛程式沒有在執行。請在「新增」頁面新增，或在設定 → 外掛程式中檢視。	src/ui/screens/provider.js:240	Note: "from Add" is the Add screen, quoted.
+u91wwi	ok	Add by hand	手動新增	src/ui/screens/provider.js:258	
+1nqeyot	ok	By hand	手動	src/ui/screens/provider.js:263	
+cgpzg8	ok	Or add {0} as it is, and set up its key and what it offers on its own page.	或者直接新增 {0}，再到它的頁面設定金鑰和功能。	src/ui/screens/provider.js:264	{0} = src.name
+1lckuuy	ok	Look at it in Settings → Plugins	在設定 → 外掛程式中檢視	src/ui/screens/provider.js:282	
+10m9pho	ok	Its plugin, {0}, isn't running, so annai can't say what it offers. {1}.	它的外掛程式「{0}」沒有在執行，所以無法顯示它提供哪些功能。{1}。	src/ui/screens/provider.js:284	{0} = name; {1} = look; Note: {1} is the link's words, a sentence of its own.
+8gf0py	ok	The plugin it was made from isn't on this device, and it isn't one of annai's own providers, so annai can't fetch it. Install it again from where you got it, in Settings → Plugins → Add, or remove this provider.	建立它的外掛程式不在此裝置上，也不是 annai 官方的供應商，所以無法自動取得。請在設定 → 外掛程式 → 新增中，從原本的來源重新安裝，或移除此供應商。	src/ui/screens/provider.js:288	
+6k2646	ok	Its plugin isn't on this device, and annai's catalog couldn't be loaded to fetch it. Connect to the internet and open this page again.	它的外掛程式不在此裝置上，也無法載入 annai 的目錄來取得。請連上網路後重新開啟此頁面。	src/ui/screens/provider.js:289	
+1e1obo4	ok	Installing…	正在安裝…	src/ui/screens/provider.js:296	
+9djdxp	ok	Install it	安裝	src/ui/screens/provider.js:307	
+17vxyyo	ok	Its plugin, {0}, isn't installed, so annai can't say what it offers.	它的外掛程式「{0}」未安裝，所以無法顯示它提供哪些功能。	src/ui/screens/provider.js:308	{0} = officialName(entry.id, entry.name)
+mf1onk	ok	This provider no longer exists.	該供應商已不存在。	src/ui/screens/provider.js:324	
+r4y7q	ok	Use {0}	啟用 {0}	src/ui/screens/provider.js:350	{0} = shownName
+1o304we	ok	New in the last update	上次更新新增	src/ui/screens/provider.js:357	
+1k5huc5	ok	the provider's: {0}	供應商網址：{0}	src/ui/screens/provider.js:377	{0} = providerOf(rec).baseUrl
+1ppqeqd	ok	the provider's: none yet	供應商網址：尚無	src/ui/screens/provider.js:377	
+11krxuy	ok	Upload photos to this provider (annai deletes each once it is 48 hours old, the next time annai starts or comes online)	把照片上傳到此供應商（超過 48 小時的照片，會在 annai 下次啟動或恢復連線時刪除）	src/ui/screens/provider.js:389	Note: a switch; the brackets say when annai deletes, no more than it does.
+12dfi3i	ok	Upload photos to this provider (each expires after 48 hours)	把照片上傳到此供應商（每張 48 小時後過期）	src/ui/screens/provider.js:390	
+1qia4dd	ok	Let {0} keep the conversation between turns: sends less each time.	讓 {0} 在多輪之間保留對話，每次傳送的內容更少。	src/ui/screens/provider.js:397	{0} = who
+l91m05	ok	Its own address	專用網址	src/ui/screens/provider.js:420	
+9umgdw	ok	Empty: the provider's address. Each setting here is saved as you change it.	留空則使用供應商的網址。這裡的設定變更後會自動儲存。	src/ui/screens/provider.js:426	
+1ajunu1	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: as long as that server keeps them.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置，保留多久由那台伺服器決定。	src/ui/screens/provider.js:430	{0} = who; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
+1jtdu56	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: {1}.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：{1}。	src/ui/screens/provider.js:431	{0} = who; {1} = holds; Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音); {1} is the plugin's own words for how long.
+1fcg7pg#other	ok	{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one.	{0} 會保留你與 Shiori 的對話，包括其中的照片、語音訊息，以及她所知道的你的位置：免費金鑰保留一天，付費金鑰最長 # 天。	src/ui/screens/provider.js:432	plural; # = type.keeps.days; {0} = who; English: "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # day on a paid one." (one), "{0} keeps your conversations with Shiori, with their photos, voice messages and where you are as she knows it: a day on a free key, up to # days on a paid one." (other); Note: "voice messages" are messages you spoke (語音訊息), not a voice she speaks with (聲音).
+1gugeu9	ok	annai deletes them when you remove their trip, this provider or everything (Erase), change or remove its key, or turn this off.	移除對應的旅行、此供應商或全部內容（清除），更換或移除金鑰，或關閉此項時，annai 都會刪除這些內容。	src/ui/screens/provider.js:434	
+1iorloe	ok	Off, each turn sends the whole conversation.	關閉後，每一輪都會傳送整個對話。	src/ui/screens/provider.js:434	
+1wdiu43	ok	It needs this provider's key: without one, each turn sends the whole conversation.	此功能需要供應商的金鑰；沒有金鑰時，每一輪都會傳送整個對話。	src/ui/screens/provider.js:435	
+72k1cn#other	ok	# deletions waiting: annai can't send them without this provider's key.	# 項刪除請求待傳送：沒有此供應商的金鑰，無法傳送。	src/ui/screens/provider.js:436	plural; # = waiting; English: "# deletion waiting: annai can't send it without this provider's key." (one), "# deletions waiting: annai can't send them without this provider's key." (other)
+f85coz#other	ok	# deletions waiting: annai sends them when it can reach {0}.	# 項刪除請求待傳送：連上 {0} 後會自動傳送。	src/ui/screens/provider.js:437	plural; # = waiting; {0} = who; English: "# deletion waiting: annai sends it when it can reach {0}." (one), "# deletions waiting: annai sends them when it can reach {0}." (other)
+147eqzv	ok	Test {0}	測試 {0}	src/ui/screens/provider.js:448	{0} = first.name
+1eqfcih	ok	{0} doesn't offer search on the free tier.	{0} 的免費額度不包含搜尋。	src/ui/screens/provider.js:475	{0} = who
+1cmq8ob	ok	{0} doesn't offer fetch on the free tier.	{0} 的免費額度不包含網頁抓取。	src/ui/screens/provider.js:476	{0} = who
+1k4v7dk	ok	{0} doesn't offer {1} on the free tier.	{0} 的免費額度不包含 {1}。	src/ui/screens/provider.js:476	{0} = who; {1} = tool.name
+11x4tx3	ok	This needs the {0} plugin, which isn't running.	需要 {0} 外掛程式，但它沒有在執行。	src/ui/screens/provider.js:482	{0} = name
+4nyk49	ok	This needs a plugin that isn't running.	需要的外掛程式沒有在執行。	src/ui/screens/provider.js:482	
+1mod47e	ok	for example: haiku	例如：haiku	src/ui/screens/provider.js:524	
+15hdhx3	ok	the provider's model id	供應商的模型 ID	src/ui/screens/provider.js:532	
+uwbggy	ok	Added as "{0}": "{1}" is already used by another model.	已新增為「{0}」，因為「{1}」已被另一個模型使用。	src/ui/screens/provider.js:550	{0} = name; {1} = wanted
+1oz4euh	ok	Add model	新增模型	src/ui/screens/provider.js:557	
+tbmsa5	ok	Asking for its models…	正在取得模型清單…	src/ui/screens/provider.js:562	
+uxqo7a	ok	Fetch model list	取得模型清單	src/ui/screens/provider.js:577	
+1yko1my#other	ok	# models.	共 # 個模型。	src/ui/screens/provider.js:589	plural; # = found.listed.length; English: "# model." (one), "# models." (other)
+19ai2z0	ok	Filter the list	篩選清單	src/ui/screens/provider.js:591	
+1scr2ml	ok	{0}K context	{0}K 上下文	src/ui/screens/provider.js:596	{0} = num(Math.round(m.contextWindow / 1000), { useGrouping: false })
+1tqy8k1	ok	Its models	模型	src/ui/screens/provider.js:598	Note: "Its models" as a heading under the ability: モデル alone reads right there.
+bzs1ys	ok	No models yet.	還沒有模型。	src/ui/screens/provider.js:599	
+pnxisg	ok	Add a model by id	依 ID 新增模型	src/ui/screens/provider.js:600	
+uizt0x	ok	{0} · loaded	{0} · 已載入	src/ui/screens/provider.js:622	{0} = named
+4ei9ix	ok	This list is from before the address or key changed. Fetch the model list again.	這份清單是在網址或金鑰變更前取得的。請重新取得模型清單。	src/ui/screens/provider.js:632	
+1w6mxym	ok	Already added, on {0}	已新增到 {0}	src/ui/screens/provider.js:637	{0} = here
+11pl9jr	ok	Use the free models	使用免費模型	src/ui/screens/provider.js:662	
+vam64u	ok	Use the recommended models	使用推薦模型	src/ui/screens/provider.js:662	
+1b2yx8m	ok	Suggested models	推薦模型	src/ui/screens/provider.js:663	
+12xbpho	draft	{0} suggests a model for each role. Using these suggestions puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).	{0} 為每個角色推薦了一個模型。使用推薦後，它推薦的語音模型（可能需要付費）會排在各自清單中免費的那一項（手機語音輸入或瀏覽器聲音）之前。	src/ui/screens/provider.js:664	{0} = src.name; Note: 手機語音輸入 and 瀏覽器聲音 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere. 付費 as in 付費金鑰; "which may cost money" as 可能需要付費 (a may, not a fact); 清單, as the app's zh-Hant says a list (模型清單).
+1x5hwmk	ok	{0} suggests a model for each role.	{0} 為每個角色推薦了一個模型。	src/ui/screens/provider.js:665	{0} = src.name
+1iffu2j	ok	{0} switched on.	已開啟 {0}。	src/ui/screens/provider.js:672	{0} = n
+1szeqxt	ok	Roles updated.	已更新角色。	src/ui/screens/provider.js:672	
+1egvjs1	ok	{0} couldn't be switched on: {1}	{0} 無法開啟：{1}	src/ui/screens/provider.js:673	{0} = f.name; {1} = messageOf(f.error)
+wlh055	ok	Use the {0} models	使用 {0} 模型	src/ui/screens/provider.js:679	{0} = which
 1qocxbg	ok	Writing it: {0} is reading the conversation. This can take a minute.	撰寫中：{0} 正在讀取對話，可能需要一分鐘。	src/ui/screens/recap.js:33	{0} = names(m.name)
 1lrfe9k	ok	Write the recap	撰寫回顧	src/ui/screens/recap.js:35	
 h6huep	ok	Write it again	重新撰寫	src/ui/screens/recap.js:35	
@@ -2469,97 +2470,97 @@ g9ytfz	ok	Shiori wakes with your own models, as she would with GPS on: the sampl
 amwn2j	ok	The track	軌跡	src/ui/screens/simulate.js:161	
 ckmlfc	ok	Itinerary file	行程檔案	src/ui/screens/simulate.js:161	
 nicd80	ok	That file isn't an itinerary annai can read: it needs to be JSON like the Big Sur sample (a start, a route of places, and times).	無法讀取這個檔案中的行程。檔案須為與大蘇爾範例相同格式的 JSON（包含起點、途經地點和時間）。	src/ui/screens/simulate.js:175	
-4fzxin	ok	From {0}.	來自 {0}。	src/ui/screens/talk.js:64	{0} = card.from ?? ''; Note: read by a screen reader before a reply grounded in search.
-r4z2l4	ok	a photo	一張照片	src/ui/screens/talk.js:67	Note: read by a screen reader for a card that is only a photo: "Shiori: a photo".
-xekru5	ok	Choices: {0}.	選項：{0}。	src/ui/screens/talk.js:68	{0} = listed(choices, 'plain'); Note: read by a screen reader after a card or a question.
-1kr7agr	ok	Shiori ({0}): {1}	Shiori（{0}）：{1}	src/ui/screens/talk.js:69	{0} = kind; {1} = WORDS; Note: read by a screen reader: {0} is a plugin's kind of card, {1} her words.
-d6m2fp	ok	Shiori asks: {0}	Shiori 問：{0}	src/ui/screens/talk.js:69	{0} = WORDS; Note: read by a screen reader; {0} is her question.
-xb4wcg	ok	annai asks: {0}	annai 問：{0}	src/ui/screens/talk.js:69	{0} = WORDS; Note: the screen reader's lead-in for annai's own question card (before Shiori reads another trip), as "Shiori asks: {0}" is for hers; annai stays as written.
-hadl9d	ok	Shiori woke to look at the files you added.	Shiori 已喚醒，來查看你新增的檔案。	src/ui/screens/talk.js:129	
-15n0e2d	ok	Shiori woke to pick up where she left off.	Shiori 已喚醒，繼續剛才沒做完的事。	src/ui/screens/talk.js:130	
-1xhnipt	ok	Shiori woke to merge a new version of her personality.	Shiori 已喚醒，來合併新版的性格。	src/ui/screens/talk.js:131	
-1ul7xke	ok	Shiori woke for a reminder, or something she watches for.	Shiori 已喚醒，因為有提醒，或她留意的事情發生了。	src/ui/screens/talk.js:132	
-o6uw4x	ok	Shiori woke to catch up on what happened while annai was out of sight.	Shiori 已喚醒，來了解 annai 不在螢幕上時發生的事。	src/ui/screens/talk.js:133	
-1xllewb	ok	Shiori woke because you turned GPS on.	你開啟了 GPS，Shiori 已喚醒。	src/ui/screens/talk.js:134	
-susy7u	ok	Shiori woke to tell you the recap.	Shiori 已喚醒，來跟你說說回顧。	src/ui/screens/talk.js:135	
-drekzl#other	ok	Shiori woke to look at the # files you added.	Shiori 已喚醒，來查看你新增的 # 個檔案。	src/ui/screens/talk.js:141	plural; # = files.length; English: "Shiori woke to look at the file you added." (one), "Shiori woke to look at the # files you added." (other)
-9c8dtz#other	ok	Shiori woke to look at the # files you added: {0}.	Shiori 已喚醒，來查看你新增的 # 個檔案：{0}。	src/ui/screens/talk.js:142	plural; # = files.length; {0} = listed(files.map((p) => p.split('/').pop() ?? p)); English: "Shiori woke to look at the file you added: {0}." (one), "Shiori woke to look at the # files you added: {0}." (other); Note: {0} is the files' names, as a list.
-18v7cvz#other	ok	Shiori woke for # reminders, or things she watches for: {0}.	Shiori 已喚醒，因為有 # 個提醒或她留意的事情：{0}。	src/ui/screens/talk.js:143	plural; # = titles.length; {0} = listed(titles); English: "Shiori woke for a reminder, or something she watches for: {0}." (one), "Shiori woke for # reminders, or things she watches for: {0}." (other); Note: {0} is what fired: a plan item's title, or a reminder in Shiori's own words, as a list.
-18rv8j7	ok	Shiori woke.	Shiori 已喚醒。	src/ui/screens/talk.js:144	
-gofzl2	ok	Shiori woke for the plugin {0}.	外掛程式 {0} 喚醒了 Shiori。	src/ui/screens/talk.js:144	{0} = nameOf(String(r.plugin ?? ''))
-friaxa	ok	Shiori took these files to a conversation that has since been removed.	Shiori 把這些檔案移到了一個對話裡，但那個對話已被移除。	src/ui/screens/talk.js:154	Note: Taiwan wording: 檔案, 一趟旅行; 移除 as Remove trip (移除旅行).
-8obrdi	ok	Shiori started {0} with these files.	Shiori 用這些檔案開始了「{0}」。	src/ui/screens/talk.js:155	{0} = title; Note: Taiwan wording: 檔案, 「」 quotes; 開始 as Start a trip (開始旅行).
-yrkvc6	ok	Shiori started {0}.	Shiori 開始了「{0}」。	src/ui/screens/talk.js:155	{0} = title; Note: a trip she started with no files (the user asked for one); {0} is its name, quoted.
-1tio19k#other	ok	Shiori took # files to {0}.	Shiori 把 # 個檔案移到了「{0}」。	src/ui/screens/talk.js:156	plural; # = d.count; {0} = title; English: "Shiori took # file to {0}." (one), "Shiori took # files to {0}." (other); Note: Taiwan wording: 個檔案; {0} is the trip's name.
-197gx5s	ok	Shiori moved this to a conversation that has since been removed.	Shiori 把這段對話移到了另一個對話裡繼續，但那個對話已被移除。	src/ui/screens/talk.js:160	Note: the same line once that trip is removed; 削除/移除 as Remove trip.
-6labnj	ok	Shiori moved this to {0}.	Shiori 把這段對話移到了「{0}」繼續。	src/ui/screens/talk.js:160	{0} = title; Note: the last line of a conversation Shiori took the user from (open_trip); the conversation stays, and they carry on in {0}, a trip or another conversation.
-pykhn0	ok	Undone. Some of your files are back in {0}, and the rest are waiting with Shiori.	已復原。部分檔案已回到 {0}，其餘檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:174	{0} = home; Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori (as the sibling rows); {0} is trip names as a list; 其餘檔案 names the rest, so the sentence reads alone as a toast.
-184j8yg	ok	Undone. Your files are back in {0}.	已復原。檔案已回到 {0}。	src/ui/screens/talk.js:175	{0} = home; Note: Taiwan wording: 已復原, 檔案.
-1a3hizo	ok	Undone.	已復原。	src/ui/screens/talk.js:175	Note: as the Undone row, a sentence.
-mpifrf	ok	Undone. Your files are waiting with Shiori again.	已復原。檔案已重新交回 Shiori 暫存。	src/ui/screens/talk.js:175	Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori.
-4d58q9#other	ok	Undone. {0} are removed. Some of your files are back in {1}, and the rest are waiting with Shiori.	已復原。{0} 已移除，部分檔案已回到 {1}，其餘檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:177	plural; # = removed.length; {0} = gone; {1} = home; English: "Undone. {0} is removed. Some of your files are back in {1}, and the rest are waiting with Shiori." (one), "Undone. {0} are removed. Some of your files are back in {1}, and the rest are waiting with Shiori." (other); Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori (as the sibling rows); {0} and {1} are trip names as lists.
-141utsf#other	ok	Undone. {0} are removed, and your files are waiting with Shiori.	已復原。{0} 已移除，檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:179	plural; # = removed.length; {0} = gone; English: "Undone. {0} is removed, and your files are waiting with Shiori." (one), "Undone. {0} are removed, and your files are waiting with Shiori." (other); Note: Taiwan wording: 已復原, 暫存, 檔案; {0} is the trips' names as a list.
-1d428yv#other	ok	Undone. {0} are removed, and your files are back in {1}.	已復原。{0} 已移除，檔案已回到 {1}。	src/ui/screens/talk.js:181	plural; # = removed.length; {0} = gone; {1} = home; English: "Undone. {0} is removed, and your files are back in {1}." (one), "Undone. {0} are removed, and your files are back in {1}." (other); Note: Taiwan wording: 已復原, 檔案; {0} and {1} are trip names as lists.
-svlg0f#other	ok	Undone. {0} are removed.	已復原。{0} 已移除。	src/ui/screens/talk.js:183	plural; # = removed.length; {0} = gone; English: "Undone. {0} is removed." (one), "Undone. {0} are removed." (other); Note: Undo removed the trips she started, with no files to put anywhere; {0} is their names as a list.
-cjb6wo	ok	What Shiori did in {0} is undone too.	Shiori 在 {0} 中的操作也已復原。	src/ui/screens/talk.js:185	{0} = listed(changed.map((c) => c.title)); Note: the trips that stay whose files or bookings from the hand-over Undo took back too; {0} is their names as a list.
-urusz7#other	ok	Left # files as you changed them.	保留了你對 # 個檔案的修改。	src/ui/screens/talk.js:186	plural; # = kept; English: "Left # file as you changed it." (one), "Left # files as you changed them." (other); Note: Taiwan wording: 個檔案, 改過.
-1mlp2t3	ok	Prepared by Shiori for {0}, said aloud: {1}	Shiori 為「{0}」預先準備的導覽（已朗讀）：{1}	src/ui/screens/talk.js:220	{0} = title; {1} = WORDS
-zq1mpt	ok	Prepared by Shiori for {0}: {1}	Shiori 為「{0}」預先準備的導覽：{1}	src/ui/screens/talk.js:220	{0} = title; {1} = WORDS
-1oe5z73	ok	Reminder, said aloud: {0}	提醒（已朗讀）：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is the reminder's words.
-7ew4gb	ok	Shiori's answer: {0}	Shiori 的回答：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is her answer, shown by annai.
-n22tq9	ok	Reminder: {0}	提醒：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is the reminder's words.
-y16fvl	ok	Shiori's answer, said aloud: {0}	Shiori 的回答（已朗讀）：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is her answer, shown by annai.
-g4uibo	draft	The watch for "{0}" ran into a problem: {1}	「{0}」的提醒條件出了問題：{1}	src/ui/screens/talk.js:256	{0} = name; {1} = String(d.why ?? ''); Note: one line for each step of a trigger (reading its setup, starting, saying when it is due, checking), so it says only that the watch ran into a problem, not that it can't be checked; 提醒條件 is the catalog's word for a watch (the core-schemas row) and 出了問題 its phrase for had a problem. Draft: written by the fixer, not yet read in place on a phone (docs/translating.md). A watch is named by its reminder, {0}, in her words; {1} is the trigger's own words, last, with their own end: annai adds 。 only where they have none, so no stop here.
-1m8lxbu	ok	Google Search	Google 搜尋	src/ui/screens/talk.js:264	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it in Taiwan, the glossary's Google row; the same as Settings → Tools.
-6xevdr	ok	Search suggestions from Google	來自 Google 的搜尋建議	src/ui/screens/talk.js:274	
-v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:344	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
-137bppl	ok	Heard, not for Shiori: {0}	聽到的話（不是對 Shiori 說的）：{0}	src/ui/screens/talk.js:360	{0} = WORDS; Note: {0} is the words annai heard.
-1re6l79	ok	Heard: {0}	聽到的話：{0}	src/ui/screens/talk.js:360	{0} = WORDS; Note: read by a screen reader; {0} is the words annai heard.
-yexh35	ok	Heard, she didn't answer: {0}	聽到的話（她沒有回答）：{0}	src/ui/screens/talk.js:360	{0} = WORDS
-1v011e1	ok	This trip so far: {0}	這趟旅行累計花費：{0}	src/ui/screens/talk.js:368	{0} = formatCost(c.total)
-glbwh5	ok	This conversation so far: {0}	這次對話累計花費：{0}	src/ui/screens/talk.js:368	{0} = formatCost(c.total)
-45z4a3	ok	This was for Shiori	這是對 Shiori 說的	src/ui/screens/talk.js:400	
-td8u17	ok	A photo you sent	你傳送的照片	src/ui/screens/talk.js:417	
-9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:469	
-1sjvjoo	ok	From {0}	來自「{0}」	src/ui/screens/talk.js:480	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
-n8s7gz	ok	Tap to answer	點一下按鈕回答	src/ui/screens/talk.js:540	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
-fv3xhc	ok	Kokoro to Koe:	Kokoro 對 Koe 說：	src/ui/screens/talk.js:551	Note: a note from Kokoro to Koe; its words follow.
-upsxi0	ok	Koe to Kokoro:	Koe 對 Kokoro 說：	src/ui/screens/talk.js:551	Note: a note from Koe to Kokoro; its words follow.
-16ol023	ok	Shiori read {0}	Shiori 查看了「{0}」	src/ui/screens/talk.js:580	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
-e34nbi	ok	Started fresh	已重新開始	src/ui/screens/talk.js:584	Note: the divider where a fresh start began.
-3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	之前的對話已總結。完整內容可在「記錄」中查看。	src/ui/screens/talk.js:585	
-1o41up	ok	A budget ended her turn	達到上限，她的這一輪結束了	src/ui/screens/talk.js:595	
-1p4yyw7	ok	Her turn ended	她的這一輪結束了	src/ui/screens/talk.js:595	
-1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	還沒有內容。點一下下方的 Shiori 或「輸入」開始對話。	src/ui/screens/talk.js:610	Note: "Type" is the dock's button: its words must match it.
-1pm5i13	ok	Back to Trips	返回「旅行」	src/ui/screens/talk.js:706	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
-16zeyyr	ok	Next: {0} {1}	接下來：{0} {1}	src/ui/screens/talk.js:756	{0} = r.time; {1} = name
-puj2r7	ok	Next: {0} {1} {2}	接下來：{0} {1} {2}	src/ui/screens/talk.js:756	{0} = day(r.day, true); {1} = r.time; {2} = name
-1frlw7l	ok	Undo the dates Shiori set	復原 Shiori 設定的日期	src/ui/screens/talk.js:821	
-1l3merh	ok	Shiori set the dates	Shiori 設定了日期	src/ui/screens/talk.js:840	
-159f82q	ok	Undone	已復原	src/ui/screens/talk.js:842	
-1v37fcy	ok	Undo what Shiori did with these files	復原 Shiori 對這些檔案的操作	src/ui/screens/talk.js:941	Note: Taiwan wording: 復原 as Undo, 檔案.
-1nl0tpx	ok	Conversation menu	對話選單	src/ui/screens/talk.js:1005	
-7flpxf	ok	Summarizing…	正在總結…	src/ui/screens/talk.js:1072	
-12707g	ok	She couldn't summarize it. A card says why.	她沒能完成總結，原因請見卡片。	src/ui/screens/talk.js:1074	
-5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的對話已總結。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1074	
-u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，請稍後再試。	src/ui/screens/talk.js:1074	
-va2k72	ok	There is not enough yet to summarize.	內容還太少，無法總結。	src/ui/screens/talk.js:1074	
-mienoe	ok	Summarize now	立即總結	src/ui/screens/talk.js:1077	
-10sfmur	ok	Starting fresh…	正在重新開始…	src/ui/screens/talk.js:1079	
-va77q0	ok	Start fresh?	要重新開始嗎？	src/ui/screens/talk.js:1092	
-19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 會從這裡重新開始，不再記著之前的內容。之前的每句話都會留在對話裡，你可以隨時查看和搜尋，她也仍能查到。不會刪除任何內容。即時語音連線也會重新開始。	src/ui/screens/talk.js:1093	Note: "A live voice session" is the glossary's Live voice (即時語音) and a live session (即時連線), not a voice she speaks with.
-czdqlz	ok	Start fresh	重新開始	src/ui/screens/talk.js:1094	
-1h9wwbn	ok	She couldn't start fresh: {0}	她沒能重新開始：{0}	src/ui/screens/talk.js:1104	{0} = messageOf(e)
-1thzla3	ok	Already fresh: nothing has been said since.	已經重新開始過了，之後還沒有新的對話。	src/ui/screens/talk.js:1107	
-3fntk0	ok	Started fresh.	已重新開始。	src/ui/screens/talk.js:1107	
-mg70bg	ok	The conversation is still opening. Try again in a moment.	對話還在載入，請稍後再試。	src/ui/screens/talk.js:1107	
-p5pj7b	ok	There is nothing to start fresh from yet.	還沒有可以重新開始的內容。	src/ui/screens/talk.js:1107	
-1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即總結：Shiori 現在就把之前的對話總結一下，讓對話保持精簡。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1129	
-18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新開始：Shiori 不再記著之前的內容，從這裡重新開始。之前的每句話都會留在分隔線上方。	src/ui/screens/talk.js:1130	
-15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的內容	src/ui/screens/talk.js:1131	
-1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	詳細資料：旅行的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1142	
-o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	詳細資料：對話的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1142	
-16pl3gf	ok	Undone. Her old personality applies at her next wake.	已復原。下次喚醒時，她會恢復原來的性格。	src/ui/screens/talk.js:1158	
+4fzxin	ok	From {0}.	來自 {0}。	src/ui/screens/talk.js:65	{0} = card.from ?? ''; Note: read by a screen reader before a reply grounded in search.
+r4z2l4	ok	a photo	一張照片	src/ui/screens/talk.js:68	Note: read by a screen reader for a card that is only a photo: "Shiori: a photo".
+xekru5	ok	Choices: {0}.	選項：{0}。	src/ui/screens/talk.js:69	{0} = listed(choices, 'plain'); Note: read by a screen reader after a card or a question.
+1kr7agr	ok	Shiori ({0}): {1}	Shiori（{0}）：{1}	src/ui/screens/talk.js:70	{0} = kind; {1} = WORDS; Note: read by a screen reader: {0} is a plugin's kind of card, {1} her words.
+d6m2fp	ok	Shiori asks: {0}	Shiori 問：{0}	src/ui/screens/talk.js:70	{0} = WORDS; Note: read by a screen reader; {0} is her question.
+xb4wcg	ok	annai asks: {0}	annai 問：{0}	src/ui/screens/talk.js:70	{0} = WORDS; Note: the screen reader's lead-in for annai's own question card (before Shiori reads another trip), as "Shiori asks: {0}" is for hers; annai stays as written.
+hadl9d	ok	Shiori woke to look at the files you added.	Shiori 已喚醒，來查看你新增的檔案。	src/ui/screens/talk.js:130	
+15n0e2d	ok	Shiori woke to pick up where she left off.	Shiori 已喚醒，繼續剛才沒做完的事。	src/ui/screens/talk.js:131	
+1xhnipt	ok	Shiori woke to merge a new version of her personality.	Shiori 已喚醒，來合併新版的性格。	src/ui/screens/talk.js:132	
+1ul7xke	ok	Shiori woke for a reminder, or something she watches for.	Shiori 已喚醒，因為有提醒，或她留意的事情發生了。	src/ui/screens/talk.js:133	
+o6uw4x	ok	Shiori woke to catch up on what happened while annai was out of sight.	Shiori 已喚醒，來了解 annai 不在螢幕上時發生的事。	src/ui/screens/talk.js:134	
+1xllewb	ok	Shiori woke because you turned GPS on.	你開啟了 GPS，Shiori 已喚醒。	src/ui/screens/talk.js:135	
+susy7u	ok	Shiori woke to tell you the recap.	Shiori 已喚醒，來跟你說說回顧。	src/ui/screens/talk.js:136	
+drekzl#other	ok	Shiori woke to look at the # files you added.	Shiori 已喚醒，來查看你新增的 # 個檔案。	src/ui/screens/talk.js:142	plural; # = files.length; English: "Shiori woke to look at the file you added." (one), "Shiori woke to look at the # files you added." (other)
+9c8dtz#other	ok	Shiori woke to look at the # files you added: {0}.	Shiori 已喚醒，來查看你新增的 # 個檔案：{0}。	src/ui/screens/talk.js:143	plural; # = files.length; {0} = listed(files.map((p) => p.split('/').pop() ?? p)); English: "Shiori woke to look at the file you added: {0}." (one), "Shiori woke to look at the # files you added: {0}." (other); Note: {0} is the files' names, as a list.
+18v7cvz#other	ok	Shiori woke for # reminders, or things she watches for: {0}.	Shiori 已喚醒，因為有 # 個提醒或她留意的事情：{0}。	src/ui/screens/talk.js:144	plural; # = titles.length; {0} = listed(titles); English: "Shiori woke for a reminder, or something she watches for: {0}." (one), "Shiori woke for # reminders, or things she watches for: {0}." (other); Note: {0} is what fired: a plan item's title, or a reminder in Shiori's own words, as a list.
+18rv8j7	ok	Shiori woke.	Shiori 已喚醒。	src/ui/screens/talk.js:145	
+gofzl2	ok	Shiori woke for the plugin {0}.	外掛程式 {0} 喚醒了 Shiori。	src/ui/screens/talk.js:145	{0} = nameOf(String(r.plugin ?? ''))
+friaxa	ok	Shiori took these files to a conversation that has since been removed.	Shiori 把這些檔案移到了一個對話裡，但那個對話已被移除。	src/ui/screens/talk.js:155	Note: Taiwan wording: 檔案, 一趟旅行; 移除 as Remove trip (移除旅行).
+8obrdi	ok	Shiori started {0} with these files.	Shiori 用這些檔案開始了「{0}」。	src/ui/screens/talk.js:156	{0} = title; Note: Taiwan wording: 檔案, 「」 quotes; 開始 as Start a trip (開始旅行).
+yrkvc6	ok	Shiori started {0}.	Shiori 開始了「{0}」。	src/ui/screens/talk.js:156	{0} = title; Note: a trip she started with no files (the user asked for one); {0} is its name, quoted.
+1tio19k#other	ok	Shiori took # files to {0}.	Shiori 把 # 個檔案移到了「{0}」。	src/ui/screens/talk.js:157	plural; # = d.count; {0} = title; English: "Shiori took # file to {0}." (one), "Shiori took # files to {0}." (other); Note: Taiwan wording: 個檔案; {0} is the trip's name.
+197gx5s	ok	Shiori moved this to a conversation that has since been removed.	Shiori 把這段對話移到了另一個對話裡繼續，但那個對話已被移除。	src/ui/screens/talk.js:161	Note: the same line once that trip is removed; 削除/移除 as Remove trip.
+6labnj	ok	Shiori moved this to {0}.	Shiori 把這段對話移到了「{0}」繼續。	src/ui/screens/talk.js:161	{0} = title; Note: the last line of a conversation Shiori took the user from (open_trip); the conversation stays, and they carry on in {0}, a trip or another conversation.
+pykhn0	ok	Undone. Some of your files are back in {0}, and the rest are waiting with Shiori.	已復原。部分檔案已回到 {0}，其餘檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:175	{0} = home; Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori (as the sibling rows); {0} is trip names as a list; 其餘檔案 names the rest, so the sentence reads alone as a toast.
+184j8yg	ok	Undone. Your files are back in {0}.	已復原。檔案已回到 {0}。	src/ui/screens/talk.js:176	{0} = home; Note: Taiwan wording: 已復原, 檔案.
+1a3hizo	ok	Undone.	已復原。	src/ui/screens/talk.js:176	Note: as the Undone row, a sentence.
+mpifrf	ok	Undone. Your files are waiting with Shiori again.	已復原。檔案已重新交回 Shiori 暫存。	src/ui/screens/talk.js:176	Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori.
+4d58q9#other	ok	Undone. {0} are removed. Some of your files are back in {1}, and the rest are waiting with Shiori.	已復原。{0} 已移除，部分檔案已回到 {1}，其餘檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:178	plural; # = removed.length; {0} = gone; {1} = home; English: "Undone. {0} is removed. Some of your files are back in {1}, and the rest are waiting with Shiori." (one), "Undone. {0} are removed. Some of your files are back in {1}, and the rest are waiting with Shiori." (other); Note: Taiwan wording: 已復原, 檔案, 暫存 as Waiting with Shiori (as the sibling rows); {0} and {1} are trip names as lists.
+141utsf#other	ok	Undone. {0} are removed, and your files are waiting with Shiori.	已復原。{0} 已移除，檔案已交回 Shiori 暫存。	src/ui/screens/talk.js:180	plural; # = removed.length; {0} = gone; English: "Undone. {0} is removed, and your files are waiting with Shiori." (one), "Undone. {0} are removed, and your files are waiting with Shiori." (other); Note: Taiwan wording: 已復原, 暫存, 檔案; {0} is the trips' names as a list.
+1d428yv#other	ok	Undone. {0} are removed, and your files are back in {1}.	已復原。{0} 已移除，檔案已回到 {1}。	src/ui/screens/talk.js:182	plural; # = removed.length; {0} = gone; {1} = home; English: "Undone. {0} is removed, and your files are back in {1}." (one), "Undone. {0} are removed, and your files are back in {1}." (other); Note: Taiwan wording: 已復原, 檔案; {0} and {1} are trip names as lists.
+svlg0f#other	ok	Undone. {0} are removed.	已復原。{0} 已移除。	src/ui/screens/talk.js:184	plural; # = removed.length; {0} = gone; English: "Undone. {0} is removed." (one), "Undone. {0} are removed." (other); Note: Undo removed the trips she started, with no files to put anywhere; {0} is their names as a list.
+cjb6wo	ok	What Shiori did in {0} is undone too.	Shiori 在 {0} 中的操作也已復原。	src/ui/screens/talk.js:186	{0} = listed(changed.map((c) => c.title)); Note: the trips that stay whose files or bookings from the hand-over Undo took back too; {0} is their names as a list.
+urusz7#other	ok	Left # files as you changed them.	保留了你對 # 個檔案的修改。	src/ui/screens/talk.js:187	plural; # = kept; English: "Left # file as you changed it." (one), "Left # files as you changed them." (other); Note: Taiwan wording: 個檔案, 改過.
+1mlp2t3	ok	Prepared by Shiori for {0}, said aloud: {1}	Shiori 為「{0}」預先準備的導覽（已朗讀）：{1}	src/ui/screens/talk.js:221	{0} = title; {1} = WORDS
+zq1mpt	ok	Prepared by Shiori for {0}: {1}	Shiori 為「{0}」預先準備的導覽：{1}	src/ui/screens/talk.js:221	{0} = title; {1} = WORDS
+1oe5z73	ok	Reminder, said aloud: {0}	提醒（已朗讀）：{0}	src/ui/screens/talk.js:222	{0} = WORDS; Note: {0} is the reminder's words.
+7ew4gb	ok	Shiori's answer: {0}	Shiori 的回答：{0}	src/ui/screens/talk.js:222	{0} = WORDS; Note: {0} is her answer, shown by annai.
+n22tq9	ok	Reminder: {0}	提醒：{0}	src/ui/screens/talk.js:222	{0} = WORDS; Note: {0} is the reminder's words.
+y16fvl	ok	Shiori's answer, said aloud: {0}	Shiori 的回答（已朗讀）：{0}	src/ui/screens/talk.js:222	{0} = WORDS; Note: {0} is her answer, shown by annai.
+g4uibo	draft	The watch for "{0}" ran into a problem: {1}	「{0}」的提醒條件出了問題：{1}	src/ui/screens/talk.js:257	{0} = name; {1} = String(d.why ?? ''); Note: one line for each step of a trigger (reading its setup, starting, saying when it is due, checking), so it says only that the watch ran into a problem, not that it can't be checked; 提醒條件 is the catalog's word for a watch (the core-schemas row) and 出了問題 its phrase for had a problem. Draft: written by the fixer, not yet read in place on a phone (docs/translating.md). A watch is named by its reminder, {0}, in her words; {1} is the trigger's own words, last, with their own end: annai adds 。 only where they have none, so no stop here.
+1m8lxbu	ok	Google Search	Google 搜尋	src/ui/screens/talk.js:265	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it in Taiwan, the glossary's Google row; the same as Settings → Tools.
+6xevdr	ok	Search suggestions from Google	來自 Google 的搜尋建議	src/ui/screens/talk.js:275	
+v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:345	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.
+137bppl	ok	Heard, not for Shiori: {0}	聽到的話（不是對 Shiori 說的）：{0}	src/ui/screens/talk.js:361	{0} = WORDS; Note: {0} is the words annai heard.
+1re6l79	ok	Heard: {0}	聽到的話：{0}	src/ui/screens/talk.js:361	{0} = WORDS; Note: read by a screen reader; {0} is the words annai heard.
+yexh35	ok	Heard, she didn't answer: {0}	聽到的話（她沒有回答）：{0}	src/ui/screens/talk.js:361	{0} = WORDS
+1v011e1	ok	This trip so far: {0}	這趟旅行累計花費：{0}	src/ui/screens/talk.js:369	{0} = formatCost(c.total)
+glbwh5	ok	This conversation so far: {0}	這次對話累計花費：{0}	src/ui/screens/talk.js:369	{0} = formatCost(c.total)
+45z4a3	ok	This was for Shiori	這是對 Shiori 說的	src/ui/screens/talk.js:401	
+td8u17	ok	A photo you sent	你傳送的照片	src/ui/screens/talk.js:418	
+9e5yo5	ok	(a photo)	（照片）	src/ui/screens/talk.js:470	
+1sjvjoo	ok	From {0}	來自「{0}」	src/ui/screens/talk.js:481	context: a conversation; {0} = scopeTitle(src); Note: under a line the user said in another conversation, copied here when Shiori took them here; a link to that conversation.
+n8s7gz	ok	Tap to answer	點一下按鈕回答	src/ui/screens/talk.js:544	Note: a small line under the buttons of annai's own card (Allow, Always for my trips, Not now; Open, Not now) while it waits: only a tap on a button answers it, not a spoken or typed yes. Built as "Tap to talk" is.
+fv3xhc	ok	Kokoro to Koe:	Kokoro 對 Koe 說：	src/ui/screens/talk.js:555	Note: a note from Kokoro to Koe; its words follow.
+upsxi0	ok	Koe to Kokoro:	Koe 對 Kokoro 說：	src/ui/screens/talk.js:555	Note: a note from Koe to Kokoro; its words follow.
+16ol023	ok	Shiori read {0}	Shiori 查看了「{0}」	src/ui/screens/talk.js:584	{0} = scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })
+e34nbi	ok	Started fresh	已重新開始	src/ui/screens/talk.js:588	Note: the divider where a fresh start began.
+3r1u8z	ok	Earlier conversation summarized. The full log is in Trace.	之前的對話已總結。完整內容可在「記錄」中查看。	src/ui/screens/talk.js:589	
+1o41up	ok	A budget ended her turn	達到上限，她的這一輪結束了	src/ui/screens/talk.js:599	
+1p4yyw7	ok	Her turn ended	她的這一輪結束了	src/ui/screens/talk.js:599	
+1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	還沒有內容。點一下下方的 Shiori 或「輸入」開始對話。	src/ui/screens/talk.js:614	Note: "Type" is the dock's button: its words must match it.
+1pm5i13	ok	Back to Trips	返回「旅行」	src/ui/screens/talk.js:710	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
+16zeyyr	ok	Next: {0} {1}	接下來：{0} {1}	src/ui/screens/talk.js:760	{0} = r.time; {1} = name
+puj2r7	ok	Next: {0} {1} {2}	接下來：{0} {1} {2}	src/ui/screens/talk.js:760	{0} = day(r.day, true); {1} = r.time; {2} = name
+1frlw7l	ok	Undo the dates Shiori set	復原 Shiori 設定的日期	src/ui/screens/talk.js:825	
+1l3merh	ok	Shiori set the dates	Shiori 設定了日期	src/ui/screens/talk.js:844	
+159f82q	ok	Undone	已復原	src/ui/screens/talk.js:846	
+1v37fcy	ok	Undo what Shiori did with these files	復原 Shiori 對這些檔案的操作	src/ui/screens/talk.js:945	Note: Taiwan wording: 復原 as Undo, 檔案.
+1nl0tpx	ok	Conversation menu	對話選單	src/ui/screens/talk.js:1009	
+7flpxf	ok	Summarizing…	正在總結…	src/ui/screens/talk.js:1076	
+12707g	ok	She couldn't summarize it. A card says why.	她沒能完成總結，原因請見卡片。	src/ui/screens/talk.js:1078	
+5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的對話已總結。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1078	
+u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，請稍後再試。	src/ui/screens/talk.js:1078	
+va2k72	ok	There is not enough yet to summarize.	內容還太少，無法總結。	src/ui/screens/talk.js:1078	
+mienoe	ok	Summarize now	立即總結	src/ui/screens/talk.js:1081	
+10sfmur	ok	Starting fresh…	正在重新開始…	src/ui/screens/talk.js:1083	
+va77q0	ok	Start fresh?	要重新開始嗎？	src/ui/screens/talk.js:1096	
+19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 會從這裡重新開始，不再記著之前的內容。之前的每句話都會留在對話裡，你可以隨時查看和搜尋，她也仍能查到。不會刪除任何內容。即時語音連線也會重新開始。	src/ui/screens/talk.js:1097	Note: "A live voice session" is the glossary's Live voice (即時語音) and a live session (即時連線), not a voice she speaks with.
+czdqlz	ok	Start fresh	重新開始	src/ui/screens/talk.js:1098	
+1h9wwbn	ok	She couldn't start fresh: {0}	她沒能重新開始：{0}	src/ui/screens/talk.js:1108	{0} = messageOf(e)
+1thzla3	ok	Already fresh: nothing has been said since.	已經重新開始過了，之後還沒有新的對話。	src/ui/screens/talk.js:1111	
+3fntk0	ok	Started fresh.	已重新開始。	src/ui/screens/talk.js:1111	
+mg70bg	ok	The conversation is still opening. Try again in a moment.	對話還在載入，請稍後再試。	src/ui/screens/talk.js:1111	
+p5pj7b	ok	There is nothing to start fresh from yet.	還沒有可以重新開始的內容。	src/ui/screens/talk.js:1111	
+1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即總結：Shiori 現在就把之前的對話總結一下，讓對話保持精簡。每句話都還留在這裡，她也隨時能查到。	src/ui/screens/talk.js:1133	
+18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新開始：Shiori 不再記著之前的內容，從這裡重新開始。之前的每句話都會留在分隔線上方。	src/ui/screens/talk.js:1134	
+15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的內容	src/ui/screens/talk.js:1135	
+1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	詳細資料：旅行的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1146	
+o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	詳細資料：對話的名稱和日期、匯出、封存和移除。	src/ui/screens/talk.js:1146	
+16pl3gf	ok	Undone. Her old personality applies at her next wake.	已復原。下次喚醒時，她會恢復原來的性格。	src/ui/screens/talk.js:1162	
 11gkctr	ok	Places	地點	src/ui/screens/tools.js:12	context: tool group
 13mxqrp	ok	Talk	對話	src/ui/screens/tools.js:12	context: tool group; Note: the tools Shiori talks with (speak, show, ask).
 16crtql	ok	Go	交通	src/ui/screens/tools.js:12	context: tool group; Note: the tools for getting somewhere (routes, maps).
@@ -2701,45 +2702,45 @@ scekw#other	ok	# settings	# 項設定	src/ui/screens/trace.js:344	plural; # = (d
 mp7j1w#other	ok	({0}, # bytes)	（{0}，# 位元組）	src/ui/screens/trace.js:367	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
 tqj8t3	ok	(no longer stored)	（已不再儲存）	src/ui/screens/trace.js:367	
 1kfziuy	ok	Show what was stored	顯示儲存的內容	src/ui/screens/trace.js:384	
-1cnmmj7	ok	Archived	已封存	src/ui/screens/trip.js:45	
-jz8mjk	ok	Unarchive	取消封存	src/ui/screens/trip.js:57	
-qeuftp	ok	Tap again to archive	再點一次以封存	src/ui/screens/trip.js:59	
-w0suw5	ok	Archive	封存	src/ui/screens/trip.js:59	Note: 封存 as Archive trip (封存旅行) and Unarchive (取消封存).
-1orcmjh	ok	Give it a name.	請輸入名稱。	src/ui/screens/trip.js:98	
-1cageta	ok	Saved.	已儲存。	src/ui/screens/trip.js:114	
-cymegm	ok	The trip can't end before it starts.	結束日期不能早於開始日期。	src/ui/screens/trip.js:118	
-1yii6kb	ok	Ends	結束日期	src/ui/screens/trip.js:125	
-fc4c10	ok	Starts	開始日期	src/ui/screens/trip.js:125	
-8jz3l7	ok	All files	所有檔案	src/ui/screens/trip.js:134	Note: Taiwan wording: 檔案; a fold below Files on the trip screen.
-1s4j38w	ok	Files	檔案	src/ui/screens/trip.js:160	
-deqm9f	ok	No files yet.	還沒有檔案。	src/ui/screens/trip.js:166	
-oib8wn	ok	Deleted ({0})	已刪除（{0}）	src/ui/screens/trip.js:168	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
-se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了這段對話的 # 輪內容。恢復連線後，annai 會要求刪除這些內容。	src/ui/screens/trip.js:233	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
-1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了這段對話的 # 輪內容。annai 會要求刪除這些內容。	src/ui/screens/trip.js:234	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
-1af3bj3	ok	Remove it?	要移除嗎？	src/ui/screens/trip.js:239	
-nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	這會從此裝置上移除其中的所有內容，包括檔案、照片、筆記和歷史。	src/ui/screens/trip.js:239	
-ty94lb	ok	It hasn't been backed up since it last changed.	最近的變更還沒有備份。	src/ui/screens/trip.js:239	
-1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，釋放了 {1}。	src/ui/screens/trip.js:245	{0} = scopeTitle(scope); {1} = size(freed)
-436oi1	ok	That was already removed.	已經移除過了。	src/ui/screens/trip.js:249	
-35850f	draft	Nothing was removed.	沒有移除任何內容。	src/ui/screens/trip.js:251	Note: the first words of the storage card when a removal was refused (the full Remove card says 沒有移除任何內容。請重試。).
-1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:252	
-1pzhsw4	ok	Nothing was removed. Try again.	沒有移除任何內容。請重試。	src/ui/screens/trip.js:252	
-knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:326	
-12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:327	
-1kuasfa	ok	That file doesn't match its format: {0}	檔案格式不符：{0}	src/ui/screens/trip.js:339	{0} = why; Note: {0} is the format check's own words, in English.
-1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需編輯，請從清單中開啟。	src/ui/screens/trip.js:349	{0} = p
-ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:357	
-1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:358	
-16gte2l	ok	Create	建立	src/ui/screens/trip.js:360	
-aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:70	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
-33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:77	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
-12mubvb	ok	Now	現在	src/ui/screens/trips.js:83	
-cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:85	
-wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:87	{0} = archived.length
-in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:90	
-1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:230	{0} = d.day; {1} = d.of
-1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:249	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
-152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:311	
+1cnmmj7	ok	Archived	已封存	src/ui/screens/trip.js:47	
+jz8mjk	ok	Unarchive	取消封存	src/ui/screens/trip.js:59	
+qeuftp	ok	Tap again to archive	再點一次以封存	src/ui/screens/trip.js:61	
+w0suw5	ok	Archive	封存	src/ui/screens/trip.js:61	Note: 封存 as Archive trip (封存旅行) and Unarchive (取消封存).
+1orcmjh	ok	Give it a name.	請輸入名稱。	src/ui/screens/trip.js:100	
+1cageta	ok	Saved.	已儲存。	src/ui/screens/trip.js:116	
+cymegm	ok	The trip can't end before it starts.	結束日期不能早於開始日期。	src/ui/screens/trip.js:120	
+1yii6kb	ok	Ends	結束日期	src/ui/screens/trip.js:127	
+fc4c10	ok	Starts	開始日期	src/ui/screens/trip.js:127	
+8jz3l7	ok	All files	所有檔案	src/ui/screens/trip.js:136	Note: Taiwan wording: 檔案; a fold below Files on the trip screen.
+1s4j38w	ok	Files	檔案	src/ui/screens/trip.js:162	
+deqm9f	ok	No files yet.	還沒有檔案。	src/ui/screens/trip.js:168	
+oib8wn	ok	Deleted ({0})	已刪除（{0}）	src/ui/screens/trip.js:170	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
+se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了這段對話的 # 輪內容。恢復連線後，annai 會要求刪除這些內容。	src/ui/screens/trip.js:235	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
+1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了這段對話的 # 輪內容。annai 會要求刪除這些內容。	src/ui/screens/trip.js:236	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
+1af3bj3	ok	Remove it?	要移除嗎？	src/ui/screens/trip.js:241	
+nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	這會從此裝置上移除其中的所有內容，包括檔案、照片、筆記和歷史。	src/ui/screens/trip.js:241	
+ty94lb	ok	It hasn't been backed up since it last changed.	最近的變更還沒有備份。	src/ui/screens/trip.js:241	
+1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，釋放了 {1}。	src/ui/screens/trip.js:247	{0} = scopeTitle(scope); {1} = size(freed)
+436oi1	ok	That was already removed.	已經移除過了。	src/ui/screens/trip.js:251	
+35850f	draft	Nothing was removed.	沒有移除任何內容。	src/ui/screens/trip.js:253	Note: the first words of the storage card when a removal was refused (the full Remove card says 沒有移除任何內容。請重試。).
+1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:254	
+1pzhsw4	ok	Nothing was removed. Try again.	沒有移除任何內容。請重試。	src/ui/screens/trip.js:254	
+knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:328	
+12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:329	
+1kuasfa	ok	That file doesn't match its format: {0}	檔案格式不符：{0}	src/ui/screens/trip.js:341	{0} = why; Note: {0} is the format check's own words, in English.
+1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需編輯，請從清單中開啟。	src/ui/screens/trip.js:351	{0} = p
+ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:359	
+1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:360	
+16gte2l	ok	Create	建立	src/ui/screens/trip.js:362	
+aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:75	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
+33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:82	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
+12mubvb	ok	Now	現在	src/ui/screens/trips.js:88	
+cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:90	
+wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:92	{0} = archived.length
+in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:95	
+1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:239	{0} = d.day; {1} = d.of
+1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:259	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
+152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:321	
 ric74d	ok	Checking annai and its plugins…	正在檢查 annai 及其外掛程式…	src/ui/screens/updates.js:18	
 1mk4lgq	ok	annai hasn't checked since it started.	annai 啟動後還沒有檢查過。	src/ui/screens/updates.js:19	
 cmuwtk	ok	Last checked {0}.	上次檢查：{0}。	src/ui/screens/updates.js:19	{0} = relTime(checkedAt, now)

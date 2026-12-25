@@ -1,5 +1,5 @@
 {
-  "build": "6a44f1af9251",
+  "build": "2534e9e161a7",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -47,7 +47,7 @@
     "/src/core/agent/log.js": "58b0e11f6639",
     "/src/core/agent/loop.js": "cf29d4606cb4",
     "/src/core/agent/reading.js": "cd78d0e42b41",
-    "/src/core/agent/personalities.js": "0d57c41afe82",
+    "/src/core/agent/personalities.js": "93644041c0ee",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "77615c3b1a04",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "c4cdfcd8dfe9",
-    "/l10n/zh-Hans.json": "c0b832b500f5",
-    "/l10n/zh-Hant.json": "187b5baf1246"
+    "/l10n/ja.json": "b03c7150a721",
+    "/l10n/zh-Hans.json": "a5019b09ad15",
+    "/l10n/zh-Hant.json": "5e806411319e"
   }
 }

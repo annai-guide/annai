@@ -63,6 +63,7 @@ test('"Ask me before Shiori changes her personality": a card asks; agreeing appl
   await idleAtOnce(k);
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), k.presets.shiori);
   const ask = k.notices.find((n) => n.title === 'Shiori wants to adjust her personality');
+  assert.equal(ask.body, 'more stories\n\nHer personality would be:\n# Shiori\nMore stories.\n', 'her reason, then the whole text that Agree writes');
   await ask.actions.find((/** @type {any} */ a) => a.label === 'Agree').run();
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), '# Shiori\nMore stories.\n');
 });
