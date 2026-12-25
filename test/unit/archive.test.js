@@ -1486,7 +1486,10 @@ test('History never goes without Memory, in a Share, a backup or an export, and 
   assert.ok(!allOf(s).includes('RECORDING'), 'their voice, and whoever sat beside them');
   const own = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include, app: '0.1.0' });
   assert.deepEqual(own.manifest.include, { history: true, memory: true, photos: true });
-  assert.ok(allOf({ entries: await readZip(await bytesOf(own.blob)) }).includes('RECORDING'), 'a backup is their own: it keeps it');
+  const entries = await readZip(await bytesOf(own.blob));
+  assert.ok(allOf({ entries }).includes('RECORDING'), 'a backup is their own: it keeps it');
+  assert.equal(JSON.parse(copyOf({ entries, manifest: own.manifest }, '/trip.json').body).party.length, 2, 'and the travel party');
+  assert.match(copyOf({ entries, manifest: own.manifest }, '/watches/w1.json').body, /REMINDER/, 'and the reminders');
   // Without History, Memory is as asked; without places there is no History, so none comes for it.
   assert.equal((await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: { ...include, history: false }, app: '0.1.0' })).manifest.include.memory, false);
   assert.deepEqual((await shared(a, trip, { places: false }, include)).manifest.include, { history: false, memory: false, photos: true });

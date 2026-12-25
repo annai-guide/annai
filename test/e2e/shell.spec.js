@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, watchConsole, pastWelcome, goToHash, startTrip, FIRST_DRAW } from './helpers.js';
+import { openApp, watchConsole, pastWelcome, goToHash, startTrip, waitForServiceWorker, FIRST_DRAW } from './helpers.js';
 
 test('starts without errors and shows Trips', async ({ page }) => {
   const errors = watchConsole(page);
@@ -264,6 +264,33 @@ test('Erase everything starts annai again as on a new device, the welcome then a
   await pastWelcome(page);
   await expect(page.getByText('Tap + to talk to Shiori.')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('erase-error'))).toBeNull();
+});
+
+test("Erase with no connection says that annai's own files stay, and annai still opens; with one they go too, every cache with them", async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', "Playwright's WebKit doesn't load a page through its worker offline");
+  await openApp(page);
+  await waitForServiceWorker(page);
+  await page.evaluate(async () => { for (const n of ['annai-push', 'annai-inbox']) await (await caches.open(n)).put('/x', new Response('x')); });
+  const names = () => page.evaluate(async () => (await caches.keys()).map((n) => n.replace(/^annai-shell-(?!older).*/, 'annai-shell')).sort());
+  const erase = async () => {
+    await goToHash(page, '#/settings');
+    await page.getByLabel('Type ERASE to confirm').fill('ERASE');
+    await page.getByRole('button', { name: 'Erase now' }).click();
+  };
+  const welcome = page.getByRole('heading', { level: 1, name: 'Welcome to annai' });
+  await context.setOffline(true);
+  await erase();
+  await expect(page.getByRole('heading', { level: 1, name: 'Erased' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("annai's own program files are still here")).toBeVisible();
+  expect(await names()).toEqual(['annai-shell']);
+  await page.getByRole('button', { name: 'Restart annai' }).click();
+  await expect(welcome).toBeVisible();
+  await context.setOffline(false);
+  await page.evaluate(async () => { await (await caches.open('annai-shell-older')).put('/x', new Response('x')); });
+  await erase();
+  await expect(welcome).toBeVisible();
+  await waitForServiceWorker(page); // a new worker, with this version's files again
+  expect(await names()).toEqual(['annai-shell']);
 });
 
 test("minors 26: a field in a column keeps its own height: no empty gap between a trip's name and its dates (in Details, since the Start a trip form went in timeline stage 8)", async ({ page }) => {
