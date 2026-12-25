@@ -299,6 +299,9 @@ test('before an upload the site is asked whether it still serves the release bef
 test('a look that hangs is cut off after 60 seconds, before the upload and after it, and said to be no check; the release goes on', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
+  // A release with a shell.json is "current": only such a one is looked at before the next upload.
+  await m.release(m.older);
+  m.site.asked = 0;
   // timeout's stand-in: cut off, as its exit code 124 says, without the minute's wait.
   await writeFile(join(m.dir, 'bin/timeout'), standIn('timeout', 'exit 124\n'), { mode: 0o755 });
   const r = await m.release(m.now);
