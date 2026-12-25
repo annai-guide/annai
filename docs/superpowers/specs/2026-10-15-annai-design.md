@@ -1151,11 +1151,18 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
 
 - **Ways in:**
   - the file picker, or drag-and-drop
-  - Android share target (installed web apps can receive shares on Android; iOS doesn't support it)
-  - `annai.guide/#import=<url>`, for archives the sender hosts somewhere that allows browser access, such as GitHub raw files or Dropbox
+  - Android share target (installed web apps can receive shares on Android; iOS doesn't support it). A message shared by itself that holds an annai link opens that link, and is offered to no trip.
+  - `annai.guide/#import=<address>`, for archives the sender hosts somewhere that allows browser access, such as GitHub raw files or Dropbox; or the same link, or a file's own address, pasted under **Open a link** on Trips, with the message around it
+- **A link's file:**
+  - **Its form:** the file's address, percent-encoded, which may end in `#` and the file's passphrase, its key: 32 hex characters, lower case. No request carries what follows a `#`, and Remote trace sends a link's route as `#import` alone (the screen's words may still name the file's site and name). What a chat adds after a whole key is ignored; a key that ends early, or an address that ends inside an escape, says "This link was cut: copy all of it." and asks for it again. A word or a path after the `#` (`#section`, `#/trips`) is no key.
+  - **With a key,** the preview opens with no passphrase question, and only an encrypted file opens: a plain one put at that address since is not the one the link was made for. Without one, a file opens as one picked does.
+  - **The screen draws first,** then downloads: the site the file comes from, how much has come, Cancel. Leaving the screen stops it; drawn again at its address, the screen goes on with the same download.
+  - **What goes wrong has words of its own,** and Try again: no file there any more (404, 410), too many requests (429), any other refusal by its status, no connection, a download that broke off, or one that went quiet for 20 seconds (`quietly`, answer.js). A browser doesn't tell a site that lets no other page read the file from one that can't be reached, so one sentence says both. Try again starts from the beginning.
+  - **Its size:** a file past 4 GiB and 64 MiB (all a zip without zip64 can hold, its index and an encrypted file's tags) is stopped there, by the size the site gives or as it comes.
+  - **On a phone where annai isn't running installed** (a chat app's own browser too), a line says that a trip opened here may not show in annai on the Home Screen, with Copy link, to open there with Open a link.
 - **Preview card:** name, dates, size, contents, exporter, format version.
   - A backup opened from a git backup place previews from its manifest alone (§12.4); Import then gets the files.
-- **Choice:** "Add as a new trip", or "Replace mine", which moves the existing copy to archived trips. Nothing is overwritten silently.
+- **Choice:** "Add as a new trip", or "Replace mine", which moves the existing copy to archived trips. Nothing is overwritten silently. It starts on "Add as a new one"; for a link on "Replace mine", as a link opened again is mostly its sender's newer copy, but only when theirs came by a link (its import entry says `link: true`) and nobody said a line in it, walked it with GPS on, or wrote or deleted a file of it, since (annai's own writes don't count). Otherwise it starts on "Add as a new one", with a line that says those, photos among them, stay with their copy, in Archived, if they replace it: the new copy has none of them, and nothing merges the two.
 - **Checks:** fingerprints are verified and older formats are read as they are (§4.6). Files belonging to plugins that aren't installed are kept, inactive.
 - **Who made it:** a trip whose record came with `madeBy` (§12.2) says "From Mia" on its row and in Details. It is someone else's text: drawn as text in an isolate of its own, never markup, on one line cut with … (on a chat's line, at most half of it), and never taken for what the traveller is called; Shiori isn't shown it.
 - **An archive names only content it carries** (§4.1).
