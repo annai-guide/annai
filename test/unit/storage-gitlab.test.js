@@ -72,6 +72,7 @@ test('a private GitLab project takes backups as files, lists them newest first b
   for (const s of sent) {
     assert.equal(s.init.headers['private-token'], TOKEN);
     assert.equal(s.init.redirect, 'manual');
+    assert.equal(s.init.headers['content-type'], s.init.method === 'PUT' ? 'application/octet-stream' : undefined);
     assert.equal(s.url.includes(TOKEN), false);
   }
 }));
@@ -225,6 +226,11 @@ test("an answer that isn't GitLab's, a sign-in page or a broken one, is told in 
   lab.answerNext({ method: 'GET', status: 200, body: JSON.stringify(all) });
   await type.delete(ctx(lab), named(1));
   assert.deepEqual([...lab.packages().keys()], [`annai-backup ${named(2)}`]);
+  // A package's id is a number, never a way to another address of the API.
+  lab.log.length = 0;
+  lab.answerNext({ method: 'GET', status: 200, body: JSON.stringify([{ id: '2/../..', name: 'annai-backup', version: named(2) }]) });
+  await type.delete(ctx(lab), named(2));
+  assert.deepEqual(lab.log.filter((r) => r.method === 'DELETE').map((r) => r.path), [`/api/v4/projects/${encodeURIComponent(PROJECT)}/packages/NaN`]);
 }));
 
 test('a backup cut off halfway leaves nothing listed, one whose answer was lost is there whole, and a stop is a stop', () => withLab({}, async (lab) => {
