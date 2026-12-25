@@ -58,6 +58,9 @@ test("a model that declines a side job failed it: the next is asked, and what it
   const r = await call(s);
   assert.deepEqual([r.reply.text, r.attempts.map((a) => [a.outcome, a.error])], ['They planned dinner.', [['bad-request', "I can't help with that."], ['ok', undefined]]]);
   assert.equal(r.usage.input, 2000);
+  // Both at $1 a million tokens in and out: the declined try's money is counted too.
+  assert.equal(r.cost, 0.00202);
+  assert.equal(r.attempts[0].cost, 0.00101);
   assert.ok(!s.bench.until('m-0'), 'it rests nothing');
   const turn = await call(setup([[declined], [{ text: 'Hi from B.' }]]), { record: { tag: 'conversation', keepParts: true } });
   assert.deepEqual([turn.reply.text, turn.reply.stop, turn.attempts.map((a) => a.outcome)], ["I can't help with that.", 'refusal', ['ok']]);
@@ -67,6 +70,9 @@ test('every model declines a side job: it fails, in their words, or in the scree
   const e = await call(setup([[{ text: "I can't help with that.", stop: 'refusal' }], [{ stop: 'refusal' }]])).catch((x) => x);
   assert.ok(e instanceof AllFailedError);
   assert.equal(failedText(e.attempts, { plain: true }), "model-0: I can't help with that.\nmodel-1: It declined to answer.");
+  // A reply a filter cut part-way is no reason for anything: past the 500 characters a provider's error words are shown at, it isn't quoted.
+  const long = await call(setup([[{ text: 'a'.repeat(500), stop: 'refusal' }], [{ text: 'b'.repeat(501), stop: 'refusal' }]])).catch((x) => x);
+  assert.deepEqual(long.attempts.map((/** @type {any} */ a) => [a.error, a.said?.code]), [['a'.repeat(500), undefined], ['It declined to answer.', 'declined']]);
   setWords('ja', { [key('It declined to answer.')]: '回答を控えました。' });
   try {
     assert.match(failedText(e.attempts), /回答を控えました。/);

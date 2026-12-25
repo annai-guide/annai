@@ -725,7 +725,11 @@ export async function callRole(c) {
         });
         // Declined: that is an answer in a turn of hers, and in "Try this model", where a person reads it. A side job would keep the words as what it
         // asked for (a heard line's words, a photo's, the summary), so there it is this model's failure, and the next is asked.
-        if (reply.stop === 'refusal' && !keepParts) throw Object.assign(new ProviderError('bad-request', reply.text || /* en */ 'It declined to answer.', reply.text ? {} : { said: { code: 'declined' } }), { usage: reply.usage, cost: reply.cost });
+        if (reply.stop === 'refusal' && !keepParts) {
+          // The words are the reason, up to the 500 characters a provider's error words are shown at; a longer reply is one a filter cut part-way, no reason.
+          const why = reply.text.length <= 500 ? reply.text : '';
+          throw Object.assign(new ProviderError('bad-request', why || /* en */ 'It declined to answer.', why ? {} : { said: { code: 'declined' } }), { usage: reply.usage, cost: reply.cost });
+        }
         usage = addUsage(usage, reply.usage);
         cost = addCost(cost, reply.cost);
         // The resting models it never reached are in the Trace too, as passed over.
