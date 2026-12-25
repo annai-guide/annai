@@ -5,12 +5,17 @@ import { readFile } from 'node:fs/promises';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { hostKit, refuseEach } from './package-kit.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, SYS_SETTINGS } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { readConfig, newProvider, saveProvider, providerOf, endpointOf, removeProviderRecords, keepConnections, setKey, getKey } from '../../src/core/llm/config.js';
 import { keyPrint } from '../../src/core/llm/kept.js';
 import { createLlm } from '../../src/core/llm/service.js';
-import { knownSecrets } from '../../src/core/agent/net.js';
+import { callOnce } from '../../src/core/llm/call.js';
+import { modelTrace } from '../../src/core/llm/trace.js';
+import { Transcript } from '../../src/core/agent/transcript.js';
+import { TALK_TAG } from '../../src/core/agent/log.js';
+import { logEvent } from '../../src/core/events.js';
+import { knownSecrets, withoutSecretsIn } from '../../src/core/agent/net.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { keyNames } from '../../src/ui/screens/plugin-install.js';
 import { text } from '../../src/core/bytes.js';
@@ -240,4 +245,46 @@ test("a server that says a header back leaves none in the Trace, whatever the he
   assert.ok(log.some((/** @type {any} */ e) => e.type === 'net.request' && e.data.url.startsWith('https://gate.example/v1')), 'the request is there');
   for (const word of [GATE, FIRST]) assert.ok(!JSON.stringify(log).includes(word), word);
   assert.ok((await knownSecrets(k.store))?.includes(FIRST), 'the token alone, as a server says it back');
+});
+
+/**
+ * A trip's conversation after one call with these headers (it fails at the network: what the call tells the Trace is told before), and one reply of
+ * Shiori's with a tool call, opened again from the log. Gives her words as it reads them.
+ * @param {Record<string, string>} headers @param {string} words @param {Record<string, unknown>} input
+ */
+async function talked(headers, words, input) {
+  const { store, ws } = await device();
+  const trip = await createTrip(ws, { title: 'Harbour towns', start: '2027-04-01', end: '2027-04-02' });
+  await saveProvider(ws, newProvider('provider-another-address', { user: { baseUrl: 'https://gate.example/v1', headers, abilities: ABILITIES } }));
+  await logEvent(store, trip, { type: 'msg.user', actor: 'user', data: { text: 'What is on today?' } });
+  const trace = modelTrace(store, trip);
+  const endpoint = { id: 'pv/chat', provider: 'pv', ability: 'chat', type: 'x', name: 'Mine', baseUrl: 'https://gate.example/v1', headers, tunables: {}, extraBody: {} };
+  await assert.rejects(callOnce(/** @type {any} */ ({
+    type: { id: 'x', request: () => ({ url: 'https://gate.example/v1/chat', headers: {}, body: {} }), read: async () => ({}) }, endpoint,
+    model: { id: 'm', name: 'M', providerId: 'm', tunables: {}, extraBody: {}, reasoning: {}, input: ['text'], providerTools: [] }, key: null,
+    request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'hi' }] }] }, trace, fetch: async () => { throw new TypeError('off'); },
+  })));
+  const parts = [{ type: /** @type {const} */ ('text'), text: words }, { type: /** @type {const} */ ('tool_call'), id: 'c1', name: 'search', input }];
+  await trace.turn({ role: 'main', level: 'off', answeredBy: 'M', attempts: [], usage: null, cost: 0, tag: TALK_TAG, wake: 'w1' }, words, '', parts);
+  const log = await Transcript.load(store, trip);
+  return { store, kept: /** @type {any} */ (log.messages.at(-1)?.parts) };
+}
+
+test('a header whose value is words stays in a conversation, which opens and reads as it was said, and in what a plugin answers', async () => {
+  const words = 'It is true: your travel guide is looking.';
+  const { store, kept } = await talked({ 'X-Bypass-Cache': 'true', 'X-Client': 'travel guide' }, words, { open: true });
+  assert.deepEqual([kept[0].text, kept[1].input], [words, { open: true }]);
+  assert.deepEqual(await withoutSecretsIn(store, { title: words }), { title: words });
+});
+
+test("a header's value that is a number in a tool call stays a number: the conversation opens, the words blanked", async () => {
+  const { kept } = await talked({ 'X-Client-Id': '20270401' }, 'Client 20270401 is looking.', { day: 20270401 });
+  assert.deepEqual([kept[0].text, kept[1].input], ['Client «key» is looking.', { day: 20270401 }]);
+});
+
+test("a header's value that may be a key is blanked: under a credential's name, Cookie among them, or with a digit in it", async () => {
+  const [bearer, cookie] = ['lettersonlyword', 'session=abcdefgh'];
+  const { store, kept } = await talked({ Authorization: `Bearer ${bearer}`, Cookie: cookie, 'X-Gate': GATE }, `${bearer}, ${cookie} and ${GATE}.`, {});
+  assert.equal(kept[0].text, '«key», «key» and «key».');
+  assert.deepEqual(await withoutSecretsIn(store, [bearer, cookie, GATE]), ['«key»', '«key»', '«key»']);
 });

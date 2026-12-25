@@ -1,4 +1,4 @@
-import { CREDENTIAL } from '../agent/net.js';
+import { headerKey } from '../agent/net.js';
 
 /**
  * The extra headers the user types for a provider often carry a credential, so their values are kept as its key is (spec §9.9), in a secret of the
@@ -9,8 +9,6 @@ import { CREDENTIAL } from '../agent/net.js';
 /** Headers that say who asks, never a credential, so the record keeps them whole and a backup without keys brings them back: the organization and project
  * a request counts for, and the address and name of the app. Any other header may hold a key, whatever its name. */
 const PLAIN = /^(?:openai-organization|openai-project|http-referer|x-title)$/i;
-/** An Authorization value's scheme: a server says the token alone back. */
-const SCHEME = /^(?:Bearer|Basic)\s+/i;
 
 /** @param {ProviderRecord} rec @param {Record<string, string>} headers */
 const withHeaders = (rec, headers) => ({ ...rec, user: { ...rec.user, headers: { ...rec.user.headers, ...headers } } });
@@ -32,11 +30,14 @@ export function joined(rec, kept) {
 }
 
 /**
- * Tells the trace what an ability's requests carry that it never shows: the key, and every header's value but the plain ones'. Values under a credential's
- * name count from 4 characters, others from 8, as an address's query values do (trace.js).
+ * Tells the trace what an ability's requests carry that it never shows: the key, and each header's value that may be one (net.js), but the plain ones'.
+ * A server says an Authorization's token back without its scheme, so the token is what is blanked.
  * @param {{ secret: (key: string, min?: number) => void } | null | undefined} trace @param {{ headers?: Record<string, string> }} endpoint @param {string | null} key
  */
 export function learnSecrets(trace, endpoint, key) {
   if (key) trace?.secret(key);
-  for (const [name, value] of Object.entries(endpoint.headers ?? {})) if (!PLAIN.test(name)) trace?.secret(String(value).replace(SCHEME, ''), CREDENTIAL.test(name) ? 4 : 8);
+  for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
+    const token = PLAIN.test(name) ? '' : headerKey(name, value);
+    if (token) trace?.secret(token);
+  }
 }
