@@ -49,6 +49,19 @@ test('a dictation session gives words; when dictation fails, recording takes ove
   assert.deepEqual(p.log, ['dictation open', 'dictation close', 'mic open', 'mic close']);
 });
 
+test('dictation that fails where nothing would hear a recording ends with its error, and records for nobody (spec §10.3)', async () => {
+  const p = fakePlatform({ dictation: true });
+  /** @type {string[]} */
+  const told = [];
+  const s = await listen({ platform: /** @type {any} */ (p), kind: 'dictation', records: false, pauseMs: 700, onSegment: () => {}, onError: (e) => told.push(e.message), onQuiet: () => told.push('quiet') });
+  p.dictation.begin();
+  p.dictation.fail('network');
+  await tick();
+  assert.deepEqual(told, ['quiet', 'Phone dictation stopped (network).']);
+  s.stop();
+  assert.deepEqual(p.log, ['dictation open', 'dictation close']);
+});
+
 /** A Voice over fakes. @param {Parameters<typeof fakeLlm>[0]} [o] @param {{ dictation?: boolean }} [p] */
 async function voiceKit(o, { dictation = false } = {}) {
   const registry = new Registry();
@@ -77,9 +90,11 @@ test('how to listen is judged against the main model expected to hear it (spec �
   assert.equal((await (await voiceKit({ main: [{ id: 'm1', input: ['text', 'audio'] }] })).voice.howToListen()).kind, 'record');
   assert.equal((await (await voiceKit({ main: [{ id: 'm1', input: ['text'] }] })).voice.howToListen()).kind, 'record', 'through t1');
   const k = await voiceKit({ main: [{ id: 'm1', input: ['text'] }], speechIn: ['send-audio', 'dictation'] }, { dictation: true });
-  assert.equal((await k.voice.howToListen()).kind, 'dictation');
-  k.voice.dictationFailed = true;
-  assert.match(/** @type {any} */ (await k.voice.howToListen()).why, /m1 doesn't take audio/);
+  assert.deepEqual(await k.voice.howToListen(), { kind: 'dictation', records: false });
+  const asr = await voiceKit({ speechIn: ['dictation', 't1'] }, { dictation: true });
+  assert.deepEqual(await asr.voice.howToListen(), { kind: 'dictation', records: true });
+  const without = await voiceKit({ speechIn: ['send-audio', 'dictation'] });
+  assert.match(/** @type {any} */ (await without.voice.howToListen()).words, /This browser has no phone dictation either\./);
   const resting = await voiceKit({ main: [{ id: 'm1', input: ['text'] }, { id: 'm2', input: ['text', 'audio'] }], speechIn: ['send-audio'] });
   resting.llm.bench.bench('m1', 60_000);
   assert.equal((await resting.voice.howToListen()).kind, 'record', 'the first main model that is not resting is the one expected to hear');
@@ -91,6 +106,52 @@ test('how to listen is judged against the main model expected to hear it (spec �
   cfg.models.k1 = { id: 'k1', provider: 'pc', ability: 'chat', template: null, user: { providerId: 'k1', input: ['text', 'audio'] }, created: 0 };
   cfg.roles.koe = { models: ['live', 'k1'], level: 'low' };
   assert.equal((await koe.voice.howToListen('koe')).kind, 'record', 'k1 hears it, not Gemini 3.8 Live');
+});
+
+/** Opens dictation as the loop does, and has it fail with the browser's code. @param {Awaited<ReturnType<typeof voiceKit>>} k @param {string} code */
+async function failDictation(k, code) {
+  const how = /** @type {any} */ (await k.voice.howToListen());
+  assert.equal(how.kind, 'dictation');
+  const s = await k.voice.open({ ...how, onSegment: () => {}, onError: () => {} });
+  k.platform.dictation.fail(code);
+  await tick();
+  s.stop();
+}
+
+test('dictation that failed rests 3 minutes where something else hears; a failure of the connection rests nothing (spec §10.3)', async (t) => {
+  const k = await voiceKit({ speechIn: ['dictation', 't1'] }, { dictation: true });
+  let now = Date.now();
+  k.voice.now = () => now;
+  await failDictation(k, 'network');
+  assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the connection: asked again at once');
+  Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
+  t.after(() => { delete (/** @type {any} */ (globalThis.navigator)).onLine; });
+  await failDictation(k, 'service-not-allowed');
+  assert.equal((await k.voice.howToListen()).kind, 'dictation', 'the phone says it is offline: whatever the code');
+  delete (/** @type {any} */ (globalThis.navigator)).onLine;
+  await failDictation(k, 'audio-capture');
+  assert.equal((await k.voice.howToListen()).kind, 'record', 'the transcription model hears meanwhile');
+  now += 3 * 60_000;
+  assert.equal((await k.voice.howToListen()).kind, 'dictation');
+});
+
+test('dictation that failed is asked again at once where nothing else hears (spec §10.3)', async () => {
+  const k = await voiceKit({ speechIn: ['send-audio', 'dictation'] }, { dictation: true });
+  for (const code of ['network', 'audio-capture', 'service-not-allowed']) await failDictation(k, code);
+  assert.deepEqual(await k.voice.howToListen(), { kind: 'dictation', records: false });
+  assert.ok(!k.platform.log.includes('mic open'));
+});
+
+test("a card for each way phone dictation fails, by the browser's code (spec §17 rule 3)", async () => {
+  const card = (/** @type {string} */ code, /** @type {'ios' | 'android' | 'desktop'} */ where = 'ios') => { const { title, body } = micProblem(Object.assign(new Error('x'), { code }), where); return [title, body]; };
+  const other = ['Phone dictation stopped', 'Another app may be using the microphone. Tap Shiori to try again.'];
+  assert.deepEqual(card('network'), ['Phone dictation stopped', "On this phone it needs a connection. Type to Shiori, or tap her again once you're online."]);
+  assert.deepEqual(card('service-not-allowed'), ["Phone dictation isn't available", 'It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.']);
+  assert.deepEqual(card('service-not-allowed', 'android'), other, "an iPhone's steps are for an iPhone");
+  assert.deepEqual(card('language-not-supported'), ["Phone dictation isn't available", "It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models."]);
+  assert.deepEqual(card('audio-capture'), other);
+  assert.deepEqual(card('not-allowed'), ["annai can't use the microphone", "It wasn't allowed. On iPhone: open Settings → Apps → Safari → Microphone, choose Ask or Allow, then come back and try again."]);
+  assert.equal(micProblem(new DOMException('x', 'InvalidStateError'), 'ios').title, "The microphone didn't start", "a DOMException's code is a number, and none of dictation's");
 });
 
 test('open() keeps what it hears in memory, plays and records; the resolver transcribes for a text-only model, and benches one that still fails after two more tries', async () => {

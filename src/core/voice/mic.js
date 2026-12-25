@@ -8,8 +8,8 @@ import { thrownWords } from '../errors.js';
  * @param {unknown} e @param {'ios' | 'android' | 'desktop'} where @returns {{ title: string, body: string, plain: string }}
  */
 export function micProblem(e, where) {
-  const name = /** @type {any} */ (e)?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') {
+  const { name, code } = /** @type {any} */ (e) ?? {}; // code: phone dictation's, the browser's word (a DOMException's is a number)
+  if (name === 'NotAllowedError' || name === 'SecurityError' || code === 'not-allowed') {
     const steps = where === 'ios'
       ? t`On iPhone: open Settings → Apps → Safari → Microphone, choose Ask or Allow, then come back and try again.`
       : where === 'android'
@@ -19,6 +19,13 @@ export function micProblem(e, where) {
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return { title: t`No microphone found`, body: t`This device has no microphone annai can use. Connect one, or type to Shiori instead.`, plain: /* en */ 'No microphone found' };
   if (name === 'NotReadableError' || name === 'AbortError') return { title: t`The microphone is busy`, body: t`Another app is using it, such as a call or a voice recorder. Close it, then try again.`, plain: /* en */ 'The microphone is busy' };
+  if (typeof code === 'string') {
+    const off = code === 'service-not-allowed' && where === 'ios' ? t`It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.`
+      : code === 'language-not-supported' ? t`It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.` : '';
+    if (off) return { title: t`Phone dictation isn't available`, body: off, plain: /* en */ "Phone dictation isn't available" };
+    const body = code === 'network' ? t`On this phone it needs a connection. Type to Shiori, or tap her again once you're online.` : t`Another app may be using the microphone. Tap Shiori to try again.`;
+    return { title: t`Phone dictation stopped`, body, plain: /* en */ 'Phone dictation stopped' };
+  }
   // What the browser or the voice plugin said, a sentence of its own (sentences() ends it), then annai's.
   const said = thrownWords(e);
   return { title: t`The microphone didn't start`, body: sentences(said, t`Try again; if it keeps happening, restart annai.`), plain: /* en */ "The microphone didn't start" };

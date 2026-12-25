@@ -33,7 +33,7 @@ const KOE_NOTES = {
 /** The Spending section's ranges, as days back from today counting today (spentIn), and their names. @type {[number, string][]} */
 const RANGES = [[1, t`Today`], [7, t`7 days`], [30, t`30 days`], [Infinity, t`All time`]];
 /** Short notes on the stand-ins; Settings → Voice says where each sends your voice (spec §11.7). */
-const STAND_IN_NOTES = { 'send-audio': t`when the model takes audio`, dictation: t`the browser's own; your voice usually goes to Google or Apple`, 'browser-voice': t`the browser's own; some voices go online` };
+const STAND_IN_NOTES = { 'send-audio': t`when the model takes audio`, dictation: t`the browser's own; your voice may stay on the phone, or go to Google or Apple`, 'browser-voice': t`the browser's own; some voices go online` };
 
 /**
  * Settings → Models (spec §9.2, §9.6, §9.8): the providers annai calls, each with its abilities and

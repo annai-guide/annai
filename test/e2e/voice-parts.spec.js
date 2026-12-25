@@ -16,7 +16,7 @@ test("a voice in the speech-out list: added, put first, and its Test plays a sam
     await waitForServiceWorker(page);
     await addProvider(page, 'Custom provider', { ability: 'Voice', name: 'Stand-in voice', url: `${speech.origin}/v1`, key: 'sk-voice-test', model: 'tts-test' });
     await expect(roleItems(page, "Speech out: Shiori's voice")).toHaveText(["1. Browser voice (the browser's own; some voices go online)"]);
-    await expect(roleItems(page, 'Speech in: how Shiori hears you')).toHaveText(['1. Send audio to the model (when the model takes audio)', "2. Phone dictation (the browser's own; your voice usually goes to Google or Apple)"]);
+    await expect(roleItems(page, 'Speech in: how Shiori hears you')).toHaveText(['1. Send audio to the model (when the model takes audio)', "2. Phone dictation (the browser's own; your voice may stay on the phone, or go to Google or Apple)"]);
     await expect(page.getByLabel('Add a model to main').locator('option', { hasText: 'tts-test' })).toHaveCount(0);
     await page.getByLabel('Add a model to speech-out').selectOption({ label: 'Stand-in voice / tts-test' });
     await page.getByRole('button', { name: 'Add to speech-out' }).click();
@@ -153,15 +153,18 @@ test("Settings → Voice: when no voice can speak, the Test still says why each 
 });
 
 test('Settings → Voice says where your voice goes: each speech-in entry, phone dictation included, and her voice (spec §11.7)', async ({ page }) => {
-  // A dictation like Chrome's or Safari's, with no on-device recognition: the browser's own service hears it.
+  // A browser with dictation, as Chrome and Safari are, and one voice on the phone.
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window);
     w.SpeechRecognition = w.webkitSpeechRecognition = class { start() {} abort() {} };
+    const voice = { voiceURI: 's', name: 'Samantha', lang: 'en-US', localService: true, default: true };
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [voice], addEventListener() {}, speak() {}, cancel() {} }, configurable: true });
   });
   await openApp(page, '#/voice');
   const where = page.getByRole('region', { name: 'Where your voice goes' });
   await expect(where.getByText('Phone dictation', { exact: true })).toBeVisible();
-  await expect(where.getByText(/^Your browser's own speech service hears it: on Android usually Google's servers, on iPhone Apple's/)).toBeVisible();
+  await expect(where.getByText(/^The browser's own dictation hears it\. An iPhone recognizes many languages on the phone itself/)).toBeVisible();
+  await expect(where.getByText('In English, spoken on this phone (Samantha): her words stay on it.')).toBeVisible();
   await expect(where.getByText('Send audio to the model', { exact: true })).toBeVisible();
   // Keyboard dictation can't be started by a page, but it types into the message box like any keyboard.
   await expect(where.getByText("To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.")).toBeVisible();

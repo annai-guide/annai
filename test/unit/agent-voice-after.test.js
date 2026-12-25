@@ -220,6 +220,39 @@ test('phone dictation in the loop: its words need no transcription; when it fail
   assert.match(JSON.stringify(k.requests[1].messages.at(-1)), /and a coffee/);
 });
 
+// The free set-up: a main model that takes no sound, speech-in as annai starts with it, no transcription model.
+for (const code of ['network', 'audio-capture']) {
+  test(`phone dictation fails (${code}) and nothing else hears: a card says so, nothing is recorded, and the next tap hears them (spec §10.3)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[say('A gas station is 2 miles on.')]], { voice: { speechIn: ['send-audio', 'dictation'], dictation: true } });
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    k.platform.dictation.fail(code);
+    await until(() => k.notices.length > 0);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Phone dictation stopped']);
+    assert.equal(k.agent.state.name, 'sleeping');
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    k.platform.dictation.say('is there a gas station nearby');
+    await idleAtOnce(k);
+    assert.deepEqual(k.requests.map((/** @type {any} */ r) => r.messages.at(-1).parts[1].text), ['is there a gas station nearby']);
+    assert.ok(!k.platform.log.includes('mic open'), 'no recording that nothing hears');
+    const lines = (await k.events(['speech.browser'])).map((/** @type {any} */ e) => [e.data.failed, e.data.message]);
+    assert.deepEqual(lines.filter(([failed]) => failed), [[code, `Phone dictation failed (${code}).`]], 'the Trace has the code');
+  });
+}
+
+test("phone dictation that fails in her own listening, with nothing else to hear: speak's result says why (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakOnly('Anything else?'), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { dictation: true, speechIn: ['dictation'] } });
+  k.agent.send('Thanks');
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.fail('network');
+  await idleAtOnce(k);
+  const [speak] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'speak');
+  assert.match(speak.data.content, /annai couldn't listen: Phone dictation stopped\./);
+});
+
 test("phone dictation that reports speech and then fails before its words, recording taking over: the speech it began ends with it, and the tap's microphone closes at its 8 s (B6)", async (t) => {
   useClock(t);
   const k = await agentKit([[say('Okay.')]], { voice: { dictation: true, speechIn: ['dictation', 'm-hear'] } });

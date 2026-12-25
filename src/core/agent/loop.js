@@ -4451,7 +4451,7 @@ export class Agent {
     this.#ear = ear;
     try {
       const session = await voice.open({
-        kind: how.kind, scope: this.scope,
+        ...how, scope: this.scope,
         onSegment: (h) => this.#heard(h, ear),
         onSpeech: () => this.#speechStarted(),
         onQuiet: () => this.#speechStopped(),

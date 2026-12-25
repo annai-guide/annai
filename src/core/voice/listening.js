@@ -5,12 +5,12 @@ import { newId } from '../scopes.js';
  * A listening session (spec §10.2): start, stop, and a stream of segments. Recording opens the
  * microphone and the end-of-sentence detector cuts what it hears into segments; phone dictation
  * gives the words itself. They can't run together. When dictation fails, the session records from
- * the next segment on (§10.3). A session never decides to stop listening: its owner does.
+ * the next segment on, or with nothing to hear a recording ends with that error (§10.3). A session never decides to stop listening: its owner does.
  * @typedef {import('./resolve.js').Heard} Heard
- * @param {{ platform: import('./platform.js').VoicePlatform, kind: 'record' | 'dictation', pauseMs: number, lang?: string, now?: () => number, local?: boolean, recording?: { type: string, format: string },
+ * @param {{ platform: import('./platform.js').VoicePlatform, kind: 'record' | 'dictation', records?: boolean, pauseMs: number, lang?: string, now?: () => number, recording?: { type: string, format: string },
  *   onSegment: (h: Heard) => void, onSpeech?: () => void, onQuiet?: () => void, onLevel?: (x: number) => void,
  *   onError: (e: Error) => void, onSwitch?: (e: Error) => void }} c
- *   onQuiet: what began like speech wasn't (a click); onSwitch: dictation failed and recording took over; local: dictation stays on the phone
+ *   records: false when nothing would hear a recording; onQuiet: what began like speech wasn't (a click); onSwitch: dictation failed
  * @returns {Promise<{ readonly kind: 'record' | 'dictation', stop(): void }>}
  */
 export async function listen(c) {
@@ -34,7 +34,6 @@ export async function listen(c) {
     let began = false;
     running = c.platform.dictation.open({
       lang: c.lang,
-      local: Boolean(c.local),
       onSpeech: () => { began = true; c.onSpeech?.(); },
       onQuiet: () => { began = false; c.onQuiet?.(); },
       onSegment: (text) => { began = false; c.onSegment({ id: newId('s'), source: 'dictation', text, ms: 0, at: now() }); },
@@ -44,6 +43,7 @@ export async function listen(c) {
         running = null;
         if (began) c.onQuiet?.();
         c.onSwitch?.(e);
+        if (c.records === false) return c.onError(e);
         recording().catch((err) => c.onError(err));
       },
     });

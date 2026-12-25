@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { whereHeard, whereSaid, browserVoiceFor, DICTATION_AWAY, DICTATION_HERE } from '../../src/core/voice/where.js';
+import { whereHeard, whereSaid, browserVoiceFor } from '../../src/core/voice/where.js';
+import { languageSettings } from '../../src/core/languages.js';
 import { saveRoles, readConfig } from '../../src/core/llm/config.js';
 import { agentKit, until, idleAtOnce } from './agent-kit.js';
 
@@ -23,30 +24,47 @@ function config({ audio = true, speechIn = ['send-audio', 'asr', 'dictation'], s
 }
 
 test('where what you say goes, for each speech-in entry in order (spec §11.7)', () => {
-  const rows = whereHeard(config(), { dictation: { available: true, local: false } });
+  const rows = whereHeard(config(), { dictation: true });
   // A model's heading names its provider first, as every screen does (the user, 2026-11-16); the stand-ins have none.
   assert.deepEqual(rows.map((r) => r.name), ['Send audio to the model', 'Groq / Whisper on Groq', 'Phone dictation']);
   assert.equal(rows[0].where, 'As sound, to the model that hears it: OpenRouter (openrouter.ai).');
   assert.equal(rows[1].where, 'As sound, to Groq (api.groq.com), to be written down.');
-  assert.equal(rows[2].where, DICTATION_AWAY);
-  assert.match(DICTATION_AWAY, /Google's servers.*Apple's.*the trace can't show it/);
-  assert.equal(whereHeard(config(), { dictation: { available: true, local: true } })[2].where, DICTATION_HERE);
-  assert.match(DICTATION_HERE, /on this phone only/i);
-  assert.match(whereHeard(config(), { dictation: { available: false, local: false } })[2].where, /This browser has no dictation/);
-  assert.match(whereHeard(config({ audio: false }), { dictation: { available: true, local: false } })[0].where, /none of the models that hear you takes audio now/);
+  assert.equal(rows[2].where, "The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.");
+  assert.match(whereHeard(config(), { dictation: false })[2].where, /This browser has no dictation/);
+  assert.match(whereHeard(config({ audio: false }), { dictation: true })[0].where, /none of the models that hear you takes audio now/);
+});
+
+test("Koe · Chat's models hear what you say too: \"Send audio to the model\" names their provider (spec §11.7)", () => {
+  const cfg = config({ audio: false });
+  cfg.providers.go = { id: 'go', plugin: 'provider-gemini', template: null, user: { name: 'Google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', abilities: { chat: { kind: 'chat', type: 'gemini' } } } };
+  cfg.models.koe = { id: 'koe', provider: 'go', ability: 'chat', template: null, user: { providerId: 'gemini-3.8-flash', input: ['text', 'audio'] } };
+  cfg.roles['koe-classic'] = { models: ['koe'], level: 'low' };
+  assert.equal(whereHeard(cfg, { dictation: true })[0].where, 'As sound, to the model that hears it: Google (generativelanguage.googleapis.com).');
 });
 
 test('where what she says goes: a voice service, or the browser voice on this phone or not (spec §11.7)', () => {
   const local = { id: 'v1', name: 'Samantha', lang: 'en-US', local: true };
   const online = { id: 'v2', name: 'Google US English', lang: 'en-US', local: false };
-  const rows = whereSaid(config(), { browser: true, voice: local });
-  assert.deepEqual(rows.map((r) => [r.name, r.where]), [
+  const said = (/** @type {any[]} */ voices, app = {}, browser = true) => whereSaid(config(), { browser, languages: languageSettings(app, 'en-US'), voiceOf: (lang) => browserVoiceFor(voices, { lang }) });
+  assert.deepEqual(said([local]).map((r) => [r.name, r.where]), [
     ['OpenAI / OpenAI voice', 'Her words go to OpenAI (voice.openai.example), which sends back the sound.'],
-    ['Browser voice', 'Spoken on this phone (Samantha): her words stay on it.'],
+    ['Browser voice', 'In English, spoken on this phone (Samantha): her words stay on it.'],
   ]);
-  assert.equal(whereSaid(config(), { browser: true, voice: online })[1].where, "Her words go to the service behind Google US English (Google's), to be spoken; they aren't spoken on this phone.");
-  assert.match(whereSaid(config(), { browser: true, voice: null })[1].where, /can't tell whether it speaks on this phone/);
-  assert.match(whereSaid(config(), { browser: false, voice: null })[1].where, /This browser has no voice of its own/);
+  assert.equal(said([online])[1].where, 'In English, her words go to the online service behind Google US English.');
+  assert.equal(said([])[1].where, "In English, the browser picks the voice: annai can't tell whether it speaks on this phone or online.");
+  assert.match(said([], {}, false)[1].where, /This browser has no voice of its own/);
+});
+
+test('the browser voice is picked by the language, so its row says where her words go in each language she speaks in (spec §11.7)', () => {
+  const voices = () => [ // made anew at each look, as the browser plugin makes them
+    { id: 's', name: 'Samantha', lang: 'en-US', local: true }, { id: 'a', name: 'Amélie', lang: 'fr-CA', local: true },
+    { id: 'gj', name: 'Google 日本語', lang: 'ja-JP', local: false }, { id: 'gk', name: 'Google 한국의', lang: 'ko-KR', local: false, default: true },
+  ];
+  const row = (/** @type {any} */ languages, chosen = '') => whereSaid(config({ speechOut: ['browser-voice'] }), { browser: true, languages: languageSettings({ languages }, 'en-US'), voiceOf: (lang) => browserVoiceFor(voices(), { chosen, lang }) })[0].where;
+  assert.equal(row({ spoken: ['en', 'ja', 'fr'] }), 'In English and French, spoken on this phone (Samantha, Amélie): her words stay on it. In Japanese, her words go to the online service behind Google 日本語.');
+  assert.equal(row({ spoken: ['ja', 'en'], answer: 'en' }), 'In English, spoken on this phone (Samantha): her words stay on it.', 'she answers in English alone');
+  assert.equal(row({ spoken: ['ko', 'de'] }), 'In Korean and German, her words go to the online service behind Google 한국의.', 'one voice for both: a sentence');
+  assert.equal(row({ spoken: ['ja', 'en'] }, 's'), 'In Japanese and English, spoken on this phone (Samantha): her words stay on it.', 'a voice chosen by hand speaks them all');
 });
 
 test("the browser voice: the one you chose; else one on this phone for the language, so her words stay on it; else the browser's default", () => {
@@ -65,7 +83,7 @@ test("the browser voice: the one you chose; else one on this phone for the langu
   assert.equal(browserVoiceFor([], { chosen: '', lang: 'en-US' }), null);
 });
 
-test('the trace says when phone dictation listened, without the words; on this phone only when it is (spec §11.7)', async () => {
+test('the trace says when phone dictation listened, without the words (spec §11.7)', async () => {
   const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Noted.' } }, { name: 'sleep', input: {} }] }]], { voice: { dictation: true, speechIn: ['dictation'] } });
   k.agent.tap();
   await until(() => k.agent.state.name === 'listening');
@@ -73,15 +91,8 @@ test('the trace says when phone dictation listened, without the words; on this p
   await idleAtOnce(k);
   const [line] = await k.events(['speech.browser']);
   assert.equal(line.data.kind, 'dictation');
-  assert.equal(line.data.local, false);
-  assert.equal(line.data.message, "Phone dictation listened: the browser sends the audio to its own speech service; annai can't see that request.");
+  assert.equal(line.data.message, "Phone dictation listened: the browser hears it, on the phone or through its maker's service; annai can't see which.");
   assert.ok(!JSON.stringify(line).includes('gas station'), 'no words in it');
-  k.platform.dictationLocal = true;
-  k.agent.tap();
-  await until(() => k.agent.state.name === 'listening');
-  assert.equal(k.platform.dictationOpened.at(-1).local, true, 'dictation is asked to stay on the phone');
-  const lines = await k.events(['speech.browser']);
-  assert.equal(lines.at(-1).data.message, 'Phone dictation listened, on this phone only.');
 });
 
 test('the trace says when a browser voice that is not on this phone spoke; one on the phone needs no line (spec §11.7)', async () => {
