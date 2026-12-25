@@ -404,8 +404,8 @@ export function createLlm({
      * After a restore brought providers back with the settings: the plugins they use, as spec §12.3 says. A record may name any
      * plugin (an archive can be crafted), so only a model provider's is installed, checked before any download, and one this
      * installed that then brings no provider goes again, with what only it required. Then annai's own the file listed (COMING), on or
-     * off as it says. What a connection that fails holds back stays to come: finishRestore. imported: the same import brought a third
-     * party's plugins, switched off: those stay as they came, with no line.
+     * off as it says. What couldn't be had stays to come, until it is here or annai's catalog hasn't it: finishRestore. imported: the same
+     * import brought a third party's plugins, switched off: those stay as they came, with no line.
      * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>}
      *   installed: the names of the plugins that came for the providers; listed: of those the file listed besides; failed: a line for each reason, naming
      *   what it holds back, each ended as a sentence (the last may be a card's last); later: what is missing comes by itself once there is a connection
@@ -457,8 +457,11 @@ export function createLlm({
           if (!(await plugins.installed())[id]) {
             if (!Array.isArray(catalog)) throw catalog;
             const entry = catalog.find((x) => x.id === id);
-            /* en */
-            if (!entry) throw new PluginError(id, "isn't in annai's catalog.", { shown: t`It isn't in annai's catalog.` });
+            if (!entry) {
+              delete left[id];
+              /* en */
+              throw new PluginError(id, "isn't in annai's catalog.", { shown: t`It isn't in annai's catalog.` });
+            }
             if (on) await addFromCatalog(plugins, id, { fetch: get, base, catalog });
             else {
               await plugins.install(await download(entry, { fetch: get, base }), { source: 'official' });
@@ -469,10 +472,9 @@ export function createLlm({
           delete left[id];
         } catch (e) {
           fail(e, officialName(id, String(name ?? id)));
-          if (/** @type {any} */ (e)?.again !== true) delete left[id]; // no later try mends it
         }
       }
-      if (named && again) await ws.write(SYS_PLUGINS, COMING, left, { author: 'system' });
+      if (named && (again || Object.keys(left).length)) await ws.write(SYS_PLUGINS, COMING, left, { author: 'system' });
       else if (named) await forget(store, SYS_PLUGINS, { files: (p) => p === COMING, history: (p) => p === COMING });
       const now = await plugins.installed();
       const names = (/** @type {(id: string) => boolean} */ which) => Object.keys(now).filter((id) => !had[id] && which(id)).map((id) => String(now[id].name ?? id));

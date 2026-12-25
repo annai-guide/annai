@@ -147,6 +147,21 @@ test("a plugin list on this phone that can't be read stops no import: what the f
   assert.deepEqual(await b.state(), { pages: true, quiet: false, tides: false });
 });
 
+test("what can't be had for another reason than the connection stays to come, and a second try brings it", async () => {
+  const mine = structuredClone(CATALOG);
+  const at = await site(mine);
+  const b = await phone(at);
+  await restore(b, await (await old(at)).backup());
+  const words = mine.pages['index.js'];
+  mine.pages['index.js'] = `${words}\n// half of a release`;
+  const got = await b.llm.restorePlugins({ imported: true });
+  assert.deepEqual([got.failed.length, got.later], [1, false]);
+  assert.deepEqual(Object.keys(await b.coming()), ['pages']);
+  mine.pages['index.js'] = words;
+  assert.deepEqual((await b.llm.restorePlugins({ imported: true })).listed, ['Own pages']);
+  assert.equal(await b.coming(), undefined);
+});
+
 test("settings restored alone keep the names a restore before it still has to come", async () => {
   const at = await site(CATALOG);
   const blob = await (await old(at)).backup();
