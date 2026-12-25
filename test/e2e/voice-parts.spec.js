@@ -161,6 +161,7 @@ test('Settings → Voice says where your voice goes: each speech-in entry, phone
     Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [voice], addEventListener() {}, speak() {}, cancel() {} }, configurable: true });
   });
   await openApp(page, '#/voice');
+  await expect(page.getByText(/^Off: this phone keeps your words, not the sound\. .*Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included\./)).toBeVisible();
   const where = page.getByRole('region', { name: 'Where your voice goes' });
   await expect(where.getByText('Phone dictation', { exact: true })).toBeVisible();
   await expect(where.getByText(/^The browser's own dictation hears it\. An iPhone recognizes many languages on the phone itself/)).toBeVisible();

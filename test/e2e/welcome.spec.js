@@ -269,6 +269,10 @@ test('Settings → About: the build, the licence, the source, and every credit; 
   await expect(page.getByText(ART)).toBeVisible();
   // The same words as the welcome's.
   await expect(page.getByRole('heading', { name: 'Your keys and your data' })).toBeVisible();
+  // Where they are goes with a question, what a provider keeps, and that reminders about places never go to the relay.
+  for (const said of ['with what she needs from your trip and, with GPS on, where you are;', 'Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included.', 'Reminders about places (arriving, leaving, nearby) never go to the relay.']) {
+    await expect(page.getByRole('region', { name: 'Your keys and your data' })).toContainText(said);
+  }
   // Who serves annai (Cloudflare since 2026-12-22), and that loading it sends no trip, conversation or key. Only loading: some model providers stand behind Cloudflare too.
   await expect(page.getByRole('region', { name: 'Your keys and your data' })).toContainText("annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.");
   await expect(page.getByRole('heading', { name: 'The fine print' })).toBeVisible();
