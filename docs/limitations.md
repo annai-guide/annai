@@ -4,9 +4,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A loud, jumping room sends one noise turn as a voice session opens
 - **Kind:** known limitation.
-- **What the user sees:** in a loud room whose noise jumps suddenly (about -45 to -40 dBFS, with steps of about 4 dB), about 1.5 s of room sound goes to the live model as a turn, 1.1 to 1.5 s after the microphone opens. Shiori may answer it with nothing. If Koe was about to say a reminder, it can be cut: in probes, 4 of 36 cases, against 2 of 36 before this change. The version before this change sends its own false turn in those rooms anyway, about 2 s later. In traffic, the first false turn is 0.9 s longer than before.
+- **What the user sees:** in a loud room whose noise jumps suddenly (about -45 to -40 dBFS, with steps of about 4 dB), about 1.5 s of room sound goes to the live model as a turn, 1.1 to 1.5 s after the microphone opens. Shiori may answer it with nothing. If Koe was about to say a reminder, it can be cut (4 of 36 probes). Mostly in the first live session after annai opens or the sound's route changes: a later one starts from the room level the last one learned.
 - **Why:** the detector learns the room only once it has heard it. A short word said the instant a new microphone stops giving zeros must be heard (the user asked for that), so sound over a guessed floor is held, and after a second it is judged against the room. A room that jumps looks like speech at that point. Three cheaper variants didn't fix it, and two of them lost the short words again.
-- **Measured:** 2 of 27 synthetic changing rooms (`probe-live2` in the detector-floor review); the other 25 behave exactly as before.
+- **Measured:** 2 of 27 synthetic changing rooms (`probe-live2` in the detector-floor review).
 - **Revisit when:** a phone test (device-checklist-phase2 L6, the car and loud-room step) shows it, or the detector is redesigned.
 - **Approved:** 2026-10-23, the user: "Accept".
 
@@ -68,7 +68,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Claude stops getting its earlier thinking for the rest of a turn after a rare mid-turn change
 - **Kind:** known limitation.
-- **What the user sees:** nothing on screen. A few rare things change part of a request after Claude has thought about it: a photo past the model's photo limit (the oldest becomes a stub), a refused photo replaced by a smaller copy, a heard line whose words are written down after it was sent, or Koe's window moving on in the middle of its turn. Claude would refuse its earlier thinking then, so annai sends none for the rest of that turn, and Claude plans each remaining step from what it can see, as it did before. The Trace counts it on the request.
+- **What the user sees:** nothing on screen. A few rare things change part of a request after Claude has thought about it: a photo past the model's photo limit (the oldest becomes a stub), a refused photo replaced by a smaller copy, a PDF every model refused, sent again as words, a heard line whose words are written down after it was sent, or Koe's window moving on in the middle of its turn. Claude would refuse its earlier thinking then, so annai sends none for the rest of that turn, and Claude plans each remaining step from what it can see. The Trace counts it on the request.
 - **Why:** making each of these append-only too means more code in several places, for something that happens a few times a trip at most.
 - **Revisit when:** the Trace shows thinking stopped this way often.
 - **Approved:** 2026-10-29, the user: "Accept (Recommended)".
@@ -87,14 +87,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it happens on the user's phone with a live model.
 - **Approved:** 2026-10-28, the user: "Accept as known limitation".
 
-### A photo brought back after the photo limit dropped it makes the provider's prompt cache miss once
+### A picture or PDF leaves the request after two turns, and the provider's prompt cache misses once
 - **Kind:** known limitation.
-- **What the user sees:** nothing on screen. A model takes at most so many pictures per request (often 100; fewer after a provider refuses for count). In a conversation holding more photos than that, the oldest are left out with a stub. When Shiori re-reads one of them, or the user sends it again, it goes back where it first appeared. The request then changes from that early message, so that one turn pays full input price and processing time for the conversation before it. Nothing is lost or wrong.
-- **Since photo-budget-next (2026-11-21), also:** a turn's requests carry only the pictures of that turn and the one before; every older one is the "not sent again: read it" stub. So each picture leaves the request two turns after it came, and that turn's request misses the provider's prompt cache from the picture's place on (with Anthropic, from the start of the picture's turn), once per picture; with Anthropic it misses every message of the conversation when the picture's own turn ran past a few tool steps (about five to seven: Anthropic looks back at most 20 positions for an earlier cache entry, and a tool step takes two to four of them); with a provider that keeps turns (OpenAI Responses, Gemini) it starts the kept chain over once. Nothing is lost or wrong; the request stays text-sized on a slow link.
-- **Since pdf-window-next (2026-11-22), a PDF too:** a PDF a model reads goes whole, whatever its size, in each request of its turn and the next; then it is a "not sent again: read it" stub naming its file (a web page's PDF: the tool to call again). So it leaves the request two turns after it came, and that turn's request misses the provider's prompt cache from its place on (with Anthropic, from the start of its turn), once per PDF; with Anthropic it misses every message of the conversation when its own turn ran past a few tool steps, as for a picture; with a provider that keeps turns (OpenAI Responses, Gemini) it starts the kept chain over once, where before the chain held it and it was not sent again. A later question about it costs her one more step: she reads it again, and it is sent again. Nothing is lost or wrong; from two turns on the request is text-sized on a slow link.
-- **Why:** avoiding it needs annai to remember what each previous request sent, per model: more moving parts for a rare, one-turn cost. For the window: a text-sized request beats a cache hit on a spotty link ("we are an agent on the go possibly with spotty internet", the user, 2026-10-19).
+- **What the user sees:** nothing on screen. A turn's requests carry only the pictures and PDFs of that turn and the one before; every older one is a "not sent again: read it" stub (a PDF's names its file; a web page's PDF, the tool to call again). So each leaves the request two turns after it came, and that turn's request misses the provider's prompt cache from its place on, once for each. With Anthropic it misses from the start of its turn, or every message of the conversation when that turn ran past a few tool steps (about five to seven: Anthropic looks back at most 20 positions for an earlier cache entry, and a tool step takes two to four of them); with a provider that keeps turns (OpenAI Responses, Gemini) it starts the kept chain over once. A later question about it costs her one more step: she reads it again, and it is sent again. Only when these two turns hold more pictures than the model takes can a read move one already sent, which misses the cache once more. Nothing is lost or wrong.
+- **Why:** a text-sized request beats a cache hit on a spotty link ("we are an agent on the go possibly with spotty internet", the user, 2026-10-19). Avoiding the miss needs annai to remember what each request sent, per model.
 - **Revisit when:** long trips with many photos get slow or expensive after a re-read, or the cache misses show as a cost the traveller notices; or the user says "keep photos in the request" or "keep PDFs in the request".
-- **Approved:** 2026-10-28, the user: "Accept as known limitation"; widened for the window 2026-11-21, chief's decision C176 (not the user's words; to undo: "keep photos in the request"); widened to PDFs 2026-11-22, chief's decision C180 (not the user's words; to undo: "keep PDFs in the request"); the Anthropic clause for photos and PDFs 2026-12-15, chief's decision C814 (not the user's words; to undo: "mark the place before a photo").
+- **Approved:** 2026-10-28, the user: "Accept as known limitation" (a photo read again). By chief's decisions, not the user's words: the two turns, C176, 2026-11-21 (undo: "keep photos in the request"); PDFs, C180, 2026-11-22 (undo: "keep PDFs in the request"); what it costs with Anthropic, C814, 2026-12-15 (undo: "mark the place before a photo").
 
 ### A booking's PDF shows a blank frame on Linux WebKit browsers
 - **Kind:** known limitation.
@@ -127,7 +125,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### Telling who is talking
 - **Kind:** known limitation.
 - **What the user sees:** annai can't tell one person from another. A passenger talking near the phone is treated as the user's speech, until Shiori's own judgement says otherwise. In live voice, annai tells a voice near the phone from music further away by how loud it is (the level check); classic voice has no level check.
-- **Why:** telling voices apart would likely need a voice model downloaded to the phone, estimated at several MB and not researched: as much again as the whole app, or more (its JavaScript and CSS are about 3.2 MiB). The level check came first, and may be enough. No work on it is planned for the next version, so it is a limitation, not a deferral.
+- **Why:** telling voices apart would likely need a voice model downloaded to the phone, estimated at several MB and not researched: as much again as the whole app, or more (its JavaScript and CSS are about 4 MiB). The level check came first, and may be enough. No work on it is planned for the next version, so it is a limitation, not a deferral.
 - **Revisit when:** a drive shows the level check and the gate aren't enough, or the user asks.
 - **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries. Before that, as a deferral: 2026-11-04, the user picked "Music check now, who later (Recommended)".
 
@@ -288,7 +286,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Only the trip in play reminds
 - **Kind:** known limitation.
-- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it, and anything whose moment passes meanwhile doesn't come later. Opening it isn't enough. Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip.
+- **What the user sees:** with two trips happening at once, the other's itinerary and location reminders wait until the user talks in it; opening it isn't enough. An itinerary reminder whose moment passes meanwhile doesn't come later. "Tell me when I get to (or leave) a place" is told then, however late, if they are still there (or still away). Time watches fire for both, and copies already at the relay still push. A stop changed meanwhile loses its copy, and has no reminder until they talk in that trip.
 - **Why:** one plan is followed at a time.
 - **Revisit when:** someone misses one.
 - **Approved:** 2026-11-05, the user picked "Only the one in play (Recommended)". The wider wording: 2026-11-06, the user picked "Yes, widen it (Recommended)". Until they talk in it, not until it's opened: 2026-11-06, the user picked "Talking moves it". A changed stop's copy goes: 2026-11-06, the user picked "Call it off (Recommended)".
@@ -307,26 +305,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a user reports it, or overlapping trips get common.
 - **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)".
 
-### The language changes while a reminder waits at the relay for a trip not in play
+### A reminder already at the relay for a trip not in play keeps its old language, trip name and leave time
 - **Kind:** known limitation.
-- **What the user sees:** two trips are happening, one is in play, and the other's reminder already waits at the relay. The screens' language changes. The reminder arrives in the old language, or mixed ("a leave soon" in the old one, a "coming up" with the old words and the minutes left in the new).
-- **Why:** changing it means calling a good reminder off, or a trip not in play sending.
+- **What the user sees:** two trips are happening, one is in play, and the other's reminder already waits at the relay. If the screens' language changes, it arrives in the old language, or mixed (a "leave soon" in the old one, a "coming up" with the old words and the minutes left in the new). If the trip is renamed, the notification's title shows the old name. If a stop is added before a "leave soon" stop, that reminder keeps its old time and can come late. The stop's words are right, and talking in that trip corrects all three.
+- **Why:** annai keeps a waiting copy while its item and its place are the same. Calling it off for less would lose good reminders, as a trip not in play sends none, and a leave time is an estimate anyway.
 - **Revisit when:** anyone reports it.
-- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)".
-
-### The trip is renamed while a reminder waits at the relay for it, and it is not in play
-- **Kind:** known limitation.
-- **What the user sees:** the notification's title shows the old trip name. The stop's words are right.
-- **Why:** calling them off would lose every waiting reminder of that trip over a name.
-- **Revisit when:** anyone reports it.
-- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)".
-
-### A stop is added before a "leave soon" stop while its trip waits at the relay, not in play
-- **Kind:** known limitation.
-- **What the user sees:** the "leave soon" reminder keeps its old time and can come late. Its words are right. Talking in that trip corrects it.
-- **Why:** a leave time is an estimate, a waiting reminder doesn't follow the GPS either, and calling it off loses a reminder for a stop nobody touched.
-- **Revisit when:** anyone reports it.
-- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)".
+- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)" for each of the three.
 
 ### An edit or a new reminder can miss the relay if annai closes right after a failed read
 - **Kind:** known limitation.
