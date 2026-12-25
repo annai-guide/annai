@@ -592,11 +592,11 @@ test("one Shiori, voice on: a tap while she thinks, her answer sounding while th
   assert.deepEqual([k.platform.mic.isOpen(), k.agent.state.name], [true, 'listening'], 'the microphone stays open, listening');
 });
 
-// The same tap pair with her answer sounding before the first tap's open has read how to listen: the first open's ear is set while she speaks, the second tap cuts her and its
-// open waits behind the first. The first open's end closed that ear after the second open had joined it, so no microphone was left: a newer tap's open owns the microphone.
-test("one Shiori, voice on: a tap while she thinks, her answer sounding before that tap's open has set the microphone, then a second tap cutting her: the microphone ends up listening", async (t) => {
+// The same tap pair with her answer sounding before the first tap's open has read how to listen: her words let that open go as they let go of one further on (half-duplex, spec
+// §10.4), so it opens nothing over them; the second tap cuts her and opens its own.
+test("one Shiori, voice on: a tap while she thinks, her answer sounding before that tap's open has set the microphone, then a second tap cutting her: none opens over her words, and the microphone ends up listening", async (t) => {
   useClock(t);
-  const k = await agentKit([[{ delayMs: 3000, ...say('A long answer about every place to eat along the coast road tonight.') }, say('Done.')]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const k = await agentKit([[{ delayMs: 3000, ...say('A long answer about every place to eat along the coast road tonight.') }, say('Done.')]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 200 } });
   const how = k.voice.howToListen.bind(k.voice);
   let reachedHow = false;
   /** @type {() => void} */
@@ -613,10 +613,12 @@ test("one Shiori, voice on: a tap while she thinks, her answer sounding before t
   await until(() => k.requests.length === 1);
   assert.equal(k.agent.tap(), 'listening', 'the first tap, while she thinks: its open reads how to listen');
   await until(() => reachedHow, 20_000);
-  await until(() => k.voice.speaker.speaking, 20_000); // her answer sounds before the open set its microphone: speech closes no ear
+  await until(() => k.voice.speaker.speaking, 20_000); // her answer sounds before the open set its microphone
   releaseHow();
-  await until(() => reachedMic, 20_000); // the first open's ear is set, its platform open held
-  assert.equal(k.agent.tap(), 'cut', 'the second tap cuts her voice; its open waits behind the first');
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([k.voice.speaker.speaking, reachedMic], [true, false], 'the first open is let go: no microphone over her words');
+  assert.equal(k.agent.tap(), 'cut', 'the second tap cuts her voice');
+  await until(() => reachedMic, 20_000);
   releaseMic();
   await until(() => k.agent.state.name === 'listening', 20_000);
   await new Promise((r) => setTimeout(r, 3 * k.agent.secondMs)); // inside the second tap's 8 s: nothing closes it

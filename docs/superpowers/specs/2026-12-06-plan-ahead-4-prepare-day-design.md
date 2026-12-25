@@ -286,7 +286,7 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
 
 - **The job's turn gets no cap of its own.** RULES #11: "No limit until there is a problem: a cap goes in when something real needs it, never
   in advance." The traveller is there and can stop it, as for anything they type; what bounds any turn still bounds it: the
-  Stop, the stuck check (three identical calls, Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which walks
+  Stop, the stuck check (Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which walks
   the day's items once. A day of a cloud model took 5 to 18 calls in parts 1 and 3's checks (§3.2, a "move lunch" turn included in part 1's),
   and up to 42 in part 4's long day on the substitute model (below).
 - **No 50 for annai's own turns either, a restart included** (the user's U282, 2026-12-06: "Take it out (Recommended)", on Q-CH; its own

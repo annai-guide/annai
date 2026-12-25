@@ -642,7 +642,7 @@ test('the same, cut by a plain noise and nothing follows: nothing is sent again,
 
 /** Every text of a request's user messages. @param {any} req */
 const userTexts = (req) => req.messages.filter((/** @type {any} */ m) => m.role === 'user').flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text));
-/** A second, in these tests: the live wait for Koe's answer is 8 of them (3.2 s), the quiet the user's input needs 1.5 (0.6 s). */
+/** A second, in these tests: a live session's own wait for an answer is 8 of them (3.2 s), the quiet the user's input needs 1.5 (0.6 s). */
 const SECOND = 400;
 /** When each of Kokoro's model calls began (model-0 is hers). @returns {{ starts: number[], hold: (c: any) => Promise<void> }} */
 function kokoroStarts() {
@@ -689,15 +689,15 @@ test("a typed line Koe passes on (tell_kokoro, no words): Kokoro starts at the t
   }
 });
 
-test("a typed line Koe gives nothing back to: Kokoro starts at the live session's own no-answer bound (8 seconds)", async () => {
+test("a typed line Koe ends an empty turn on: no answer is to come, and Kokoro starts as it ends, not at the live session's own bound", async () => {
   const { starts, hold } = kokoroStarts();
-  const k = await liveKit([{}], { agent: { secondMs: SECOND }, hold });
+  const k = await liveKit([{ delayMs: 1500 }], { agent: { secondMs: SECOND }, hold });
   try {
     const sent = Date.now();
     k.agent.send('hello?');
     await until(() => starts.length > 0, 12_000);
     const at = starts[0] - sent;
-    assert.ok(at >= 8 * SECOND - 100 && at < 8 * SECOND + 2500, `started ${at} ms after the line`);
+    assert.ok(at >= 1400 && at < 8 * SECOND - 500, `started ${at} ms after the line`); // not before it ends, 1.5 s on
     await idleAtOnce(k);
   } finally {
     await k.done();

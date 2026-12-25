@@ -1,5 +1,5 @@
 import { LiveInput } from '../realtime/input.js';
-import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
+import { escapeTags, wrapNote, theirs, koeLine, sentWords } from '../agent/blocks.js';
 import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
@@ -41,11 +41,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ koe: import('../agent/loop.js').Agent, llm: any, voice: import('../voice/voice.js').Voice | null, store: import('../types.js').Store,
  *   nonce: string, model: () => string | null, setup: (goes?: () => Set<string | number>) => Promise<{ instructions: string, context: string, languages?: import('../llm/contract.js').Languages, known?: import('../languages.js').LanguageSettings }>, visible: () => boolean,
  *   release: () => void, notice: (n: import('../agent/loop.js').Notice) => void, told: (state: 'live-open' | 'live-closed') => void,
- *   dropped: (cut: boolean) => void, changed: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: () => boolean, looks: () => boolean, secondMs?: number,
+ *   dropped: (cut: boolean) => void, changed: () => void, back?: () => void, budgets: () => Promise<any>, timeZone: () => string, asked: (works?: boolean) => boolean, looks: () => boolean, secondMs?: number,
  *   unsaid: (notes: Wake[]) => void, owed: (notes: Wake[]) => void, left?: (notes: Wake[], here?: boolean) => void, spoke?: () => void, ws?: import('../workspace.js').Workspace,
  *   held?: () => Promise<void> | null, voiceOut?: () => Promise<void> | null, saying?: (words: string) => void, noisy?: (heard: string) => void,
  *   heard?: (line: { id: string, text: string, at: number, her: boolean }) => void, speech?: (on: boolean, line?: { id: string, at: number, her: boolean }) => void }} LiveHost
- *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Kokoro works on Koe's question; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
+ *   Halves's: setup: goes: asked for the ids of their lines that go in once the session is up, so not among the conversation's last ones too; release: the speech pipeline lets go of the voice; asked: Koe's question to Kokoro stands, and he is busy (works: with something else than waiting for her); back: no session took a typed line; looks: he has one of hers he hasn't told her of (LOOKS); unsaid: Kokoro's notes for the user Koe never
  *   passed on, asked once more; owed: those a session closed on before Koe passed them on, to hand on; left: those a switch to another
  *   conversation leaves, shown there, and those a tap or a sound cut her off in (here), shown silently, as the conversation still open's; spoke: the user's spoken turn ended; ws: where this device keeps that the talk-over card was shown;
  *   held: Start fresh runs, until it settles: a session opens only after it, from the fresh start; voiceOut: annai's other voice is saying something, until it settles
@@ -398,10 +398,10 @@ export class LiveKoe {
    * What is going on that isn't the user's microphone turn: opening or reconnecting, Koe's turn or voice, a tool. cut: a turn of hers that was cut off
    * counts too, though nothing of it is heard any more: the provider's end of it lets it go, as Koe's own end of it after an answered call (#endNow, #endLater) or of
    * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close).
-   * @param {boolean} [cut] @param {Turn | null} [leave]
+   * @param {boolean} [cut] @param {Turn | null} [leave] @param {number | boolean} [tools] the calls that count
    */
-  #hers(cut = true, leave = null) {
-    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut || !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || this.#tools || (this.state === 'open' && !this.#s && !this.#lost));
+  #hers(cut = true, leave = null, tools = this.#tools) {
+    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut || !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || tools || (this.state === 'open' && !this.#s && !this.#lost));
   }
 
   /**
@@ -1072,12 +1072,12 @@ export class LiveKoe {
 
   /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
-   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o]
+   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
    */
-  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line } = {}) {
+  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line, sent } = {}) {
     this.#exchanged();
     await this.c.held?.(); // typed while Start fresh runs: written below its divider
-    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
+    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
   }
 
   /**
@@ -1103,7 +1103,7 @@ export class LiveKoe {
       // Closed meanwhile (the page, a tap, another conversation opened: all close it), a session perhaps open again by now: the line is never queued for it, and Halves places it in its own conversation.
       if (gen !== this.#gen) return false;
       const photos = (takes ? images : []).flatMap((im) => (im.type === 'image' && im.data ? [{ mediaType: im.mediaType, data: im.data }] : []));
-      const line = { text: koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
+      const line = { text: sentWords(e.data) + koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
       this.#moveOn();
       // It goes in at once, cutting in on the note in flight as their spoken start does (#cutIn), but while she looks something up, or where one of theirs waits: then it waits its turn (#idle; speech that begins once she no longer looks something up goes in ahead of it, #activity), and a line that has to wait cuts nothing. With the
       // connection gone it cuts what she still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
@@ -1115,6 +1115,7 @@ export class LiveKoe {
       return true;
     } finally {
       this.#coming.delete(e);
+      if (!this.#notes.some((n) => n.id === e.seq)) this.c.back?.(); // no session took it, and it goes on to another Koe: Kokoro's quiet counts from here, in the same step as she stops owing it (owesAnswer)
     }
   }
 
@@ -1140,8 +1141,11 @@ export class LiveKoe {
     return !this.#stopped && (this.#calls.some((c) => c.s === this.#s) || Boolean(this.#due?.more) || [this.#pending, ...this.#queue].some((t) => t?.more));
   }
 
-  /** She still owes them an answer: one is due after a look-up, something of hers goes on (#hers: her turn, its voice, a call), or she hasn't begun on what they said or typed (Halves: Kokoro's turn waits for it). */
-  get owesAnswer() { return Boolean(this.#due?.more) || this.#hers() || this.#notes.some((n) => n.theirs && !n.answered); }
+  /**
+   * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
+   * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
+   */
+  get owesAnswer() { return this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -1217,8 +1221,8 @@ export class LiveKoe {
         // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
         // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
         this.#moveOn();
-        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but where Kokoro's own urgent note takes its place.
-        cut = this.#cutIn(false, replaces, !replaces);
+        // An answer of hers that still waits to sound is written (only the user going on lets one go unwritten, §10.8), but her line for a note of Kokoro's, which his own urgent one replaces.
+        cut = this.#cutIn(false, replaces, !replaces || !this.#owed.sent.some((w) => w.kind === 'note'));
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
         ok = mine();
@@ -1460,7 +1464,7 @@ export class LiveKoe {
     const wasBehind = due.behind;
     due.behind = due.text !== '' && Boolean(this.#s?.behind);
     // Kokoro's work holds no wait of a look-up's: what they say or send waits for that one (#looksUp).
-    if (due.behind || wasBehind || (due.text !== '' && this.c.asked() && !due.more) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
+    if (due.behind || wasBehind || (due.text !== '' && this.c.asked(true) && !due.more) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
     this.#due = null;
     // Nothing after a call she speaks after: her turn said nothing for the notes in flight, so she is asked once more (#settle); what waited goes in.
     if (due.text === '') {

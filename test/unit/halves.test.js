@@ -294,6 +294,25 @@ test("a typed line: Kokoro's turn waits for Koe's first words, so its first requ
   // Koe's reply has no words, only its question and a wait: it is all there is to see, so Kokoro goes on at the quiet, not the cap (the review: F6).
   const e = await run({ toolCalls: [{ name: 'tell_kokoro', input: { text: 'Save a note: the pier market runs until 2.' } }, { name: 'wait', input: { seconds: 30 } }] }, async () => {});
   assert.ok(e.kokoroAt < 600, `Kokoro started ${e.kokoroAt} ms after the line`);
+  // Koe's turn ends with no word: none is to come, so Kokoro goes on at the quiet too.
+  const f = await run(sleep, async () => {});
+  assert.ok(f.kokoroAt < 600, `Kokoro started ${f.kokoroAt} ms after the line`);
+});
+
+test("two typed lines close together: Kokoro's turn waits for Koe's first words to the second, KOE_FIRST_S from that one", async (t) => {
+  useClock(t);
+  let n = 0;
+  const pause = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { type: [calls(['speak', { text: 'Mm-hm.' }]), calls(['speak', { text: 'Vegetarian, noted.' }]), sleep] }, agent: { secondMs: 200 }, // quiet 300 ms, the cap 700 ms after a line
+    hold: async (c) => { if (c.model.providerId === 'model-koe' && n++ === 1) await pause(550); },
+  });
+  k.agent.send('Also,');
+  await pause(250);
+  k.agent.send('we are vegetarian.');
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-0'].length, 1);
+  assert.ok(userTexts(k.sent['model-0'][0]).includes('[Koe said] "Vegetarian, noted."'), JSON.stringify(userTexts(k.sent['model-0'][0])));
 });
 
 test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no second one (real models: two reminders for one ask, item 7)", async (t) => {
@@ -1654,19 +1673,18 @@ test("Start fresh in the first moments of Koe's turn for Kokoro's note, before i
 });
 
 // Opening another conversation while Koe · Classic still owes Kokoro's words for the user (in its running call,
-// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). Coming back, Koe may take its cut turn up
-// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more. A card of hers is there already,
-// and annai's ask for a word about it is owed to nobody then: nothing is said of it on coming back.
+// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). What annai showed is settled for Koe too, so
+// coming back says nothing more where the note ended her wait or is queued, as in every row here (a turn cut with more than its `wait` to run is taken up,
+// and may say the words again). A card of hers is there already, and annai's ask for a word about it is owed to nobody then.
 const FUEL = 'The fuel station ahead is open until ten tonight.';
 const FUEL_CARD = { title: 'Fuel', text: 'Open until ten tonight.' };
 /** Kokoro's note as the channel takes it: her words for the user. */
 const HELD = ['tool', 'Tell the user the fuel station ahead is open until ten tonight.', undefined, FUEL];
-// when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued; again: what coming back says once more. With
-// Kokoro done, Koe's cut turn is taken up on coming back and it says the words again (the double the triage accepted); otherwise nothing more.
-for (const [kind, when, again] of /** @type {['words' | 'card', string, number][]} */ ([
-  ['words', 'in its call, Kokoro done', 1], ['words', 'in its call, Kokoro still at work', 0], ['card', 'in its call, Kokoro done', 0], ['words', 'queued', 0],
+// when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued.
+for (const [kind, when] of /** @type {['words' | 'card', string][]} */ ([
+  ['words', 'in its call, Kokoro done'], ['words', 'in its call, Kokoro still at work'], ['card', 'in its call, Kokoro done'], ['words', 'queued'],
 ])) {
-  test(`opening another conversation while Koe owes Kokoro's ${kind} (${when}): shown in the conversation left, nothing in the one opened; coming back, said ${again ? 'once more' : 'no more'} (backlog 22)`, async (t) => {
+  test(`opening another conversation while Koe owes Kokoro's ${kind} (${when}): shown in the conversation left, nothing in the one opened; coming back, said no more (backlog 22)`, async (t) => {
     useClock(t);
     /** @type {() => void} */
     let release = () => {};
@@ -1700,7 +1718,9 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 60_000)); // whatever coming back sets going
     await idleAtOnce(k);
-    assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft, ...(again ? [`out.speak:${FUEL}`] : [])], 'not shown again; said once more only where Koe takes its cut turn up');
+    assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft], 'not shown again, and not said after it');
+    const paused = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['paused'] }));
+    assert.equal(paused.length, 0, 'no line says she picks it up when they come back: annai showed it');
   });
 }
 

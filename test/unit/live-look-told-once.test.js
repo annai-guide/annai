@@ -1,14 +1,16 @@
-// A question a live Koe looks up herself: her "Let me check." wakes Kokoro as any line of hers does, and his turn waits until she has told what she found, so he reads it told (halves.js #koeOwes, #hold). Started at
+// A question a live Koe looks up herself: her "Let me check." wakes Kokoro as any line of hers does, and his turn waits until she has told what she found, so he reads it told (halves.js #hold). Started at
 // once, he looked the same up and told it too: the traveller got it twice, 9 of 9 (real Gemini 3.8 Live with Sonnet 5.6, 2026-12-23). The goal: the user, 2026-11-29, "the koe-kokoro split sometimes produce rather
 // redundant results". It goes on until she owes them nothing (live.js owesAnswer), so a question typed meanwhile is answered first. Whatever keeps her from telling it lets him go, and while he only waits for her,
-// she doesn't wait for him. A typed line is the same from the moment she begins to say its answer. Lines are synthetic.
+// she doesn't wait for him. A typed line is the same from Send on, however late it is written or her answer to it begins, and where her model refuses it and the next Koe takes it. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, agentKit } from './agent-kit.js';
 import { liveKit, soon, tone, got } from './koe-live-kit.js';
-import { wait, words, silences } from './live-flight-kit.js';
+import { wait, words, silences, tell } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { GATHER } from '../../src/core/agent/loop.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { KOE_TELLS_S } from '../../src/core/agent/halves.js';
 import { SILENT_S } from '../../src/core/koe/live.js';
 
@@ -26,12 +28,12 @@ const found = (more) => ({ said: ANSWER, audio: tone(0.5), delayMs: 1200, ...mor
 
 /**
  * They have asked aloud, and "Let me check." is written. starts: when each of Kokoro's requests went out. @param {any[]} turns @param {(k: any, starts: number[]) => Promise<void>} fn
- * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void, written?: number, car?: boolean, busy?: (n: number) => Promise<unknown> | undefined }} [o] ask: how they ask, aloud if not given; car: her word is written as it ends (else her voice waits HOLD_MS first); written: how many of her lines are, as fn begins; busy: what Kokoro's nth request waits for
+ * @param {{ secondMs?: number, ask?: (k: any) => unknown, before?: (k: any) => void, written?: number | null, car?: boolean, busy?: (n: number) => Promise<unknown> | undefined, koe?: any }} [o] ask: how they ask, aloud if not given; car: her word is written as it ends (else her voice waits HOLD_MS first); written: how many of her lines are, as fn begins (0: none, but a call of hers is answered; null: it begins at once); busy: what Kokoro's nth request waits for
  */
-async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, written = 1, car = false, busy } = {}) {
+async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, written = 1, car = false, busy, koe } = {}) {
   /** @type {number[]} */
   const starts = [];
-  const k = await liveKit(turns, { pace: 1, agent: { secondMs }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') { starts.push(Date.now()); await busy?.(starts.length - 1); } } });
+  const k = await liveKit(turns, { pace: 1, agent: { secondMs }, koe, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') { starts.push(Date.now()); await busy?.(starts.length - 1); } } });
   try {
     k.platform.streamSpeed = 1;
     if (car) k.voice.route = async () => 'car';
@@ -41,7 +43,7 @@ async function looking(turns, fn, { secondMs = 1000, ask, before = () => {}, wri
     before(k);
     if (ask) await ask(k);
     else k.platform.mic.feed(cat(quiet(0.6), await clip('where-eat'), quiet(1)), 16_000);
-    await soon(async () => (written ? (await words(k)).length === written : got(k, 'toolResponse').length > 0), 10_000);
+    if (written !== null) await soon(async () => (written ? (await words(k)).length === written : got(k, 'toolResponse').length > 0), 10_000);
     await fn(k, starts);
   } finally {
     await k.done();
@@ -102,6 +104,16 @@ test('her telling runs past the cap of every other wait: he still starts only on
     await soon(async () => starts.length > 0, 15_000);
     assert.ok(read(k).includes(ANSWER), `started ${starts[0]} before her ${long} s were told`);
   }, { secondMs });
+});
+
+test('they type on as she tells, past the cap of every other wait: he still starts only once she has told it', () => {
+  /** @type {any} */
+  let keys;
+  return looking([looks(), found({ audio: tone(4), delayMs: 300 })], async (k, starts) => {
+    keys = setInterval(() => k.agent.typing(true), 200);
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  }, { secondMs: 150, car: true }).finally(() => clearInterval(keys)); // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 4.7 s after her word
 });
 
 test('her look-up never answers: he starts at KOE_TELLS_S', () => {
@@ -185,17 +197,11 @@ test('she does what they asked and says so after: he waits for that word, though
   assert.ok(read(k).includes('Added.'), read(k).slice(-900));
 }, { car: true }));
 
-test('a reminder that comes while she tells keeps its own 20 seconds: he starts then', () => {
-  const secondMs = 150; // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 5.7 s after her word
-  return looking([looks(), found({ audio: tone(5), delayMs: 300 }), { said: 'Time to leave.', audio: tone(0.2) }], async (k, starts) => {
-    const came = Date.now();
-    await k.agent.wake({ kind: 'trigger', text: 'Check out is at nine.', fallbacks: [{ watch: 'w', text: 'Check out is at nine.' }] });
-    await soon(async () => starts.length > 0, 15_000);
-    const waited = starts[0] - came;
-    assert.ok(waited >= GATHER.most * secondMs - 100 && waited < GATHER.most * secondMs + 2000, `${waited} ms`);
-    assert.equal(await toldAt(k), undefined, 'she has not told it by then');
-  }, { secondMs, car: true });
-});
+test('a reminder that comes while she tells waits with it, past the cap of every other wait: he starts once she has told it, and reads both', () => looking([looks(), found({ audio: tone(4), delayMs: 300 }), { said: 'Time to leave.', audio: tone(0.2) }], async (k, starts) => {
+  await k.agent.wake({ kind: 'trigger', text: 'Check out is at nine.', fallbacks: [{ watch: 'w', text: 'Check out is at nine.' }] });
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER) && read(k).includes('Check out is at nine.'), read(k).slice(-900));
+}, { secondMs: 150, car: true })); // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 4.7 s after her word
 
 for (const [when, holding] of /** @type {[string, number][]} */ ([['while "Let me check." plays', 1.5], ['after it', 0.3]])) test(`a tap ${when}: her answer still comes, written, and he waits for it`, () => looking([looks({ audio: tone(holding), endAt: 100 }), found({ delayMs: 1500 })], async (k, starts) => {
   await wait(100);
@@ -342,4 +348,359 @@ test('a typed line she begins to answer within her 8 seconds: he waits until she
 test('a typed line she answers herself, her voice beginning after a chat Koe\'s bound: he waits for it, as ever', () => looking([{ said: ANSWER, audio: tone(1.2), delayMs: 1400 }], async (k, starts) => {
   await soon(async () => starts.length > 0, 15_000);
   assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
-}, { secondMs: 250, ask: (/** @type {any} */ k) => k.agent.send(ASK) })); // KOE_FIRST_S is 0.9 s here, SILENT_S 2 s
+}, { secondMs: 250, ask: (/** @type {any} */ k) => k.agent.send(ASK) })); // KOE_FIRST_S is 0.9 s here
+
+// Her answer to a typed line can begin later than her own 8 seconds (1.2 s in these).
+test("a typed line while annai's own voice speaks: her answer waits for it, and he waits for her answer", () => looking([{ said: ANSWER, audio: tone(1), delayMs: 100 }], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, {
+  secondMs: 150, car: true, ask: async (/** @type {any} */ k) => {
+    const done = Date.now() + 2500;
+    Object.defineProperty(k.voice.speaker, 'speaking', { get: () => Date.now() < done, configurable: true });
+    await k.agent.send(ASK);
+  },
+}));
+
+test('a typed line as her session is slow to come up: he waits for her answer', async () => {
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ said: ANSWER, audio: tone(1) }], { pace: 1, server: { holdSetup: () => wait(2500) }, agent: { secondMs: 150 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  } finally {
+    await k.done();
+  }
+});
+
+test('a question typed in a look-up of hers that takes long: he starts once both are answered', () => looking([looks(), found(), { said: SECOND, audio: tone(0.5), delayMs: 100 }], async (k, starts) => {
+  await k.agent.send('When is dinner?');
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER) && read(k).includes(SECOND), read(k).slice(-900));
+}, {
+  secondMs: 150, car: true, before: (/** @type {any} */ k) => {
+    const koe = k.agent.live.c.koe;
+    const call = koe.liveCall.bind(koe);
+    koe.liveCall = async (/** @type {any[]} */ ...a) => { await wait(2500); return call(...a); };
+  },
+}));
+
+test('they ask on and on, each time over her answer to the last: he starts at KOE_TELLS_S from the first line', () => {
+  const secondMs = 100; // KOE_TELLS_S is 4 s here
+  let sent = 0;
+  return looking([{ said: ANSWER, audio: tone(4) }, { said: SECOND, audio: tone(4) }, { said: 'Seven.', audio: tone(4) }], async (k, starts) => {
+    for (const line of ['When is dinner?', 'And where?']) {
+      await wait(1500);
+      await k.agent.send(line);
+    }
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(starts[0] - sent >= KOE_TELLS_S * secondMs - 60 && starts[0] - sent < KOE_TELLS_S * secondMs + 1500, `${starts[0] - sent} ms`);
+  }, { secondMs, car: true, written: null, ask: (/** @type {any} */ k) => { sent = Date.now(); return k.agent.send(ASK); } });
+});
+
+test('a typed line she gives nothing back to, and a fresh session answers: he waits for that answer', () => looking([{ silent: true }, { said: ANSWER, audio: tone(0.5) }], async (k, starts) => {
+  assert.equal((await silences(k)).length, 1);
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+}, { secondMs: 250, ask: (/** @type {any} */ k) => k.agent.send(ASK) }));
+
+test('a typed line, a tap in her look-up, and nothing more from her: he starts as her 8 seconds are over', () => {
+  const secondMs = 250; // her 8 s are 2 s here, KOE_TELLS_S 10 s
+  return looking([looks({ heard: undefined, andThen: false })], async (k, starts) => {
+    const said = Number(await toldAt(k, 'Let me check.'));
+    k.agent.tap();
+    await soon(async () => starts.length > 0, 20_000);
+    assert.equal((await silences(k)).length, 1);
+    assert.ok(starts[0] - said < KOE_TELLS_S * secondMs / 2, `${starts[0] - said} ms`);
+  }, { secondMs, car: true, ask: (/** @type {any} */ k) => k.agent.send(ASK) });
+});
+
+test('a line typed as the link is down, then a tap: it goes in only after the floor the tap gives them, and he waits for its answer', () => looking([{ heard: ASK, said: 'It is.', audio: tone(0.3) }, { said: SECOND, audio: tone(1), delayMs: 700 }], async (k, starts) => {
+  await soon(async () => starts.length === 1 && !k.agent.kokoro.busy, 10_000);
+  k.sockets.at(-1)?.close();
+  await until(() => k.agent.live.view.name === 'thinking' || k.agent.live.busy, 3000);
+  await k.agent.send('When is dinner?');
+  k.agent.tap();
+  await soon(async () => starts.length > 1, 15_000);
+  assert.ok(read(k, starts.length - 1).includes(SECOND), read(k, starts.length - 1).slice(-900));
+}, { car: true }));
+
+test('she passes one question on and looks the other up in the same turn: he starts on his at once', () => looking([looks({ also: { name: 'tell_kokoro', args: { text: 'Will it rain?' } } }), found({ audio: tone(4) })], async (k, starts) => {
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes('Will it rain?'), read(k).slice(-600));
+  assert.equal(await toldAt(k), undefined, 'she still tells the other');
+}, { car: true }));
+
+test('they type on after a question she passed on, before he has begun on it: he waits for her answer to the line, the last of the two', () => looking([
+  { heard: 'Will it rain?', said: 'I will ask.', audio: tone(0.3), tool: { name: 'tell_kokoro', args: { text: 'Will it rain?' } }, endAt: 400 },
+  { said: SECOND, audio: tone(2), delayMs: 700 },
+], async (k, starts) => {
+  await soon(async () => (await k.events(['note'])).length === 1, 8000);
+  await k.agent.send('When is dinner?');
+  k.agent.typing(false);
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes('Will it rain?') && read(k).includes(SECOND), read(k).slice(-900));
+}, { car: true, before: (/** @type {any} */ k) => k.agent.typing(true) }));
+
+test('non-stop sound wakes him at once, whatever the session still writes: a line she let pass, written then, is a wake of its own', () => looking([], async (k, starts) => {
+  k.agent.live.written = () => new Promise(() => {});
+  k.agent.live.c.noisy('la la');
+  await soon(async () => starts.length > 0, 3000);
+}, { written: null, ask: () => {} }));
+
+test('a line at their own level that she let pass wakes him while she says a note: he waits for no answer', () => looking([{ said: 'The pass closes at nine.', audio: tone(5) }], async (k, starts) => {
+  const came = Date.now();
+  await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h-1', ms: 900, source: 'live', text: 'Book it for eight.', dismissed: true, ownLevel: true } });
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] - came < 2000, `${starts[0] - came} ms`);
+  assert.ok(k.agent.live.owesAnswer, 'she is still saying it');
+}, {
+  car: true, written: null, ask: async (/** @type {any} */ k) => {
+    await k.agent.channel.send('kokoro', 'Tell the user the pass closes at nine.', 'append', 'tool', undefined, undefined, 'The pass closes at nine.');
+    await soon(async () => k.agent.live.view.name === 'speaking', 8000);
+  },
+}));
+
+/** A chat Koe's reply: she says the answer. */
+const SAYS = { toolCalls: [{ name: 'speak', input: { text: ANSWER } }] };
+/** And one that does nothing more. */
+const SLEEPS = { toolCalls: [{ name: 'sleep', input: {} }] };
+
+test('a typed line whose photos take long to copy, written past the quiet: he waits for her answer to it', () => {
+  const secondMs = 200; // GATHER's quiet is 0.3 s here
+  return looking([{ said: ANSWER, audio: tone(0.5) }], async (k, starts) => {
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  }, {
+    secondMs, car: true, written: null, ask: async (/** @type {any} */ k) => {
+      await k.ws.write(k.trip, '/files/sign.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+      const encode = k.codec.encode.bind(k.codec);
+      k.codec.encode = async (/** @type {any[]} */ ...a) => { await wait(4 * GATHER.quiet * secondMs); return encode(...a); };
+      await k.agent.send(ASK, { photos: [{ path: '/trip/files/sign.webp' }] });
+    },
+  });
+});
+
+test('a typed line sent as annai starts, written only once its plugins are ready: he waits for her answer to it', async () => {
+  const secondMs = 200; // GATHER's quiet is 0.3 s here
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ said: ANSWER, audio: tone(0.5) }], { pace: 1, agent: { secondMs }, ready: wait(5 * GATHER.quiet * secondMs), hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 15_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  } finally {
+    await k.done();
+  }
+});
+
+for (const [who, refused, opts] of /** @type {[string, string[], { chat?: boolean, second?: boolean }][]} */ ([
+  ['Koe · Chat', ['m-live'], { chat: true }],
+  ['the next live model', ['m-live'], { second: true }],
+  ['Koe · Chat after the next live model refuses it too', ['m-live', 'm-live2'], { chat: true, second: true }],
+])) test(`her live model refuses a typed line only after the quiet, and ${who} takes it: he waits for that answer`, async () => {
+  const secondMs = 400; // GATHER's quiet is 0.6 s here, KOE_FIRST_S 1.4 s
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ said: ANSWER, audio: tone(0.5) }], {
+    pace: 1, agent: { secondMs }, ...(opts.second ? { live: { second: true } } : {}), ...(opts.chat ? { koe: { type: [SAYS, SLEEPS] } } : {}),
+    // Koe's chat model takes 1 s to its first words: within KOE_FIRST_S of when it gets the line, past it from Send
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); else if (c.model.providerId === 'model-koe') await wait(2.5 * secondMs); },
+  });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    const open = /** @type {(...a: any[]) => any} */ (k.llm.live);
+    k.llm.live = async (/** @type {string} */ id, /** @type {any[]} */ ...rest) => {
+      if (!refused.includes(id)) return open(id, ...rest);
+      await wait(3 * GATHER.quiet * secondMs);
+      k.llm.bench.bench(id, 600_000);
+      throw new ProviderError('rate', 'refused');
+    };
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 20_000);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  } finally {
+    await k.done();
+  }
+});
+
+for (const answered of [false, true]) test(`a chat Koe looks something up before her words, and they say something meanwhile: he still waits for her words${answered ? ', after a line she has answered too' : ''}`, async () => {
+  const secondMs = 600; // GATHER's quiet is 0.9 s here, KOE_FIRST_S 2.1 s
+  /** @type {number[]} */
+  const starts = [];
+  let calls = 0;
+  const k = await agentKit([{ rules: [{ match: '.', reply: SLEEPS }] }], {
+    koe: { type: [...(answered ? [{ toolCalls: [{ name: 'speak', input: { text: SECOND } }] }, SLEEPS] : []), { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, SAYS, SLEEPS] }, agent: { secondMs },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-0') return void starts.push(Date.now());
+      if (c.model.providerId !== 'model-koe') return;
+      if (++calls === (answered ? 3 : 1)) k.agent.koe.enqueue({ kind: 'heard', text: '', heard: { id: 'h-1', ms: 900, at: Date.now(), source: 'mic', text: 'And parking?' } });
+      if (calls === (answered ? 4 : 2)) await wait(2.5 * secondMs);
+    },
+  });
+  try {
+    if (answered) {
+      await k.agent.send('When is dinner?');
+      await soon(async () => starts.length > 0 && !k.agent.kokoro.busy && !k.agent.koe.busy, 15_000);
+      starts.length = 0;
+    }
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 15_000);
+    const [heard] = await k.events(['heard']);
+    const answer = (await k.events(['out.speak'])).find((/** @type {any} */ e) => e.data.text === ANSWER);
+    assert.ok(heard && (!answer || heard.seq < answer.seq), 'what they said is in before her words');
+    const first = JSON.stringify(k.sent['model-0']?.at(-1)?.messages ?? null);
+    assert.ok(first.includes(ANSWER), first.slice(-900));
+  } finally {
+    k.agent.stop();
+  }
+});
+
+test('the conversation is opened again while he waits for her: the restart turn has its time, so his 40 s end holds and no timer is set with no number', () => {
+  const secondMs = 100; // KOE_TELLS_S is 4 s here
+  let sent = 0;
+  return looking([{ said: ANSWER, audio: tone(7) }], async (k, starts) => {
+    const real = globalThis.setTimeout;
+    let bad = 0;
+    globalThis.setTimeout = /** @type {any} */ ((/** @type {any} */ fn, /** @type {any} */ ms, /** @type {any[]} */ ...a) => { if (Number.isNaN(ms)) bad++; return real(fn, ms, ...a); });
+    try {
+      await soon(async () => k.agent.live.view.name === 'speaking', 8000);
+      await k.agent.open(k.trip);
+      await soon(async () => starts.length > 0, 20_000);
+      assert.equal(bad, 0);
+      assert.ok(starts[0] - sent < KOE_TELLS_S * secondMs + 1500, `${starts[0] - sent} ms`);
+    } finally {
+      globalThis.setTimeout = real;
+    }
+  }, { secondMs, car: true, written: null, ask: (/** @type {any} */ k) => { sent = Date.now(); return k.agent.send(ASK); } });
+});
+
+test('the link drops in a slow look-up of hers and stays off: the call of a session that is gone owes nothing', () => {
+  const secondMs = 200; // KOE_TELLS_S is 8 s here
+  return looking([looks({ andThen: false })], async (k, starts) => {
+    const off = Date.now();
+    await k.server.stop();
+    await soon(async () => starts.length > 0, 20_000);
+    assert.ok(starts[0] - off < KOE_TELLS_S * secondMs / 2, `${starts[0] - off} ms`);
+  }, { secondMs, before: (/** @type {any} */ k) => { k.agent.live.c.koe.liveCall = () => new Promise(() => {}); } });
+});
+
+for (const typed of [false, true]) test(`voice turns itself off as she tells what she looked up, the question ${typed ? 'typed' : 'spoken'}: she ends her sentence, and he waits for it`, () => looking([looks({ heard: typed ? undefined : ASK }), found({ audio: tone(3) })], async (k, starts) => {
+  await soon(async () => Boolean(k.platform.streams[1]) && k.agent.live.view.name === 'speaking', 10_000);
+  await updateAppSettings(k.ws, { voice: { mode: 'off' } });
+  await k.voice.refresh();
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  assert.ok(starts[0] >= Number(await toldAt(k)), 'not before she has told it');
+}, { car: true, koe: { type: [SLEEPS] }, ...(typed ? { ask: (/** @type {any} */ k) => k.agent.send(ASK) } : {}) }));
+
+test('voice has turned itself off as she tells, and a line they type closes the session on her: her cut line is no word of Koe · Chat\'s, and he waits for that one\'s answer', () => looking([looks(), found({ audio: tone(4) })], async (k, starts) => {
+  await soon(async () => Boolean(k.platform.streams[1]) && k.agent.live.view.name === 'speaking', 10_000);
+  await updateAppSettings(k.ws, { voice: { mode: 'off' } });
+  await k.voice.refresh();
+  await wait(500); // some of her words are out
+  await k.agent.send('When is dinner?');
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.cut), 'she was cut');
+  assert.ok(read(k).includes(SECOND), read(k).slice(-900));
+}, { car: true, koe: { type: [{ delayMs: 2300, toolCalls: [{ name: 'speak', input: { text: SECOND } }] }, SLEEPS] } }));
+
+test('her live model gives nothing back to a typed line, twice, and Koe · Chat takes it: he waits for that answer', async () => {
+  const secondMs = 400; // her 8 s are 3.2 s here, GATHER's quiet 0.6 s, KOE_FIRST_S 1.4 s
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ silent: true }, { silent: true }], {
+    pace: 1, agent: { secondMs }, koe: { type: [SAYS, SLEEPS] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); else if (c.model.providerId === 'model-koe') await wait(2.5 * secondMs); },
+  });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 20_000);
+    assert.equal((await silences(k)).length, 2);
+    assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
+  } finally {
+    await k.done();
+  }
+});
+
+test('a typed line opens her session, longer than his quiet, and she passes it on: he starts at once, his quiet counted from their line', async () => {
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ tool: { name: 'tell_kokoro', args: { text: ASK } } }, { silent: true }], { pace: 1, agent: { secondMs: 1000 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    const open = /** @type {(...a: any[]) => any} */ (k.llm.live);
+    k.llm.live = async (/** @type {string} */ id, /** @type {any[]} */ ...rest) => { await wait((GATHER.quiet + 0.5) * 1000); return open(id, ...rest); };
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 20_000);
+    const note = (await k.events(['note'])).find((/** @type {any} */ e) => e.data.from === 'koe');
+    assert.ok(starts[0] - note.ts < GATHER.quiet * 1000 / 2, `${starts[0] - note.ts} ms`);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a line typed with the link dead: no session takes it, she owes no answer, and he starts at once', async () => {
+  const secondMs = 200; // KOE_TELLS_S is 8 s here
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ said: ANSWER, audio: tone(0.1) }], { pace: 1, agent: { secondMs }, live: { secondMs: 500 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    await k.voice.unlock();
+    await k.server.stop();
+    const sent = Date.now();
+    await k.agent.send(ASK);
+    await soon(async () => starts.length > 0, 20_000);
+    assert.ok(starts[0] - sent < KOE_TELLS_S * secondMs / 2, `${starts[0] - sent} ms`);
+  } finally {
+    await k.done();
+  }
+});
+
+/** She passes a spoken question on with no word. */
+const PASSES = { heard: 'Will it rain?', tool: { name: 'tell_kokoro', args: { text: 'Will it rain?' } } };
+
+test('she passed a question on with no word, and they type on past her 8 seconds before he begins on it: she is not asked to speak', () => {
+  const secondMs = 250; // her 8 s are 2 s here, GATHER's cap 5 s
+  /** @type {any} */
+  let keys;
+  return looking([PASSES, { silent: true }], async (k, starts) => {
+    keys = setInterval(() => k.agent.typing(true), 100);
+    await wait(SILENT_S * secondMs * 1.8);
+    assert.deepEqual(await silences(k), []);
+    assert.equal(starts.length, 0, 'he waits for them');
+  }, { secondMs, written: 0 }).finally(() => clearInterval(keys));
+});
+
+test('a line they send after a question she passed on is hers to answer, and he waits for it: as they type on, her 8 seconds run as ever', () => {
+  const secondMs = 250; // her 8 s are 2 s here, KOE_TELLS_S 10 s
+  /** @type {any} */
+  let keys;
+  return looking([PASSES, { silent: true }, { silent: true }], async (k) => {
+    await k.agent.send('When is dinner?');
+    keys = setInterval(() => k.agent.typing(true), 100);
+    await soon(async () => (await silences(k)).length > 0, SILENT_S * secondMs * 2);
+  }, { secondMs, written: 0 }).finally(() => clearInterval(keys));
+});
+
+test('a question she passed on that he let be: their typing holds no wait of hers for a note of his', () => {
+  const secondMs = 200; // her 8 s are 1.6 s here
+  /** @type {any} */
+  let keys;
+  return looking([PASSES, { silent: true }], async (k) => {
+    await soon(async () => Boolean(k.sent['model-0']?.length) && !k.agent.kokoro.busy, 10_000);
+    keys = setInterval(() => k.agent.typing(true), 100);
+    await tell(k);
+    await soon(async () => (await silences(k)).length > 0, SILENT_S * secondMs * 2);
+  }, { secondMs, written: 0 }).finally(() => clearInterval(keys));
+});
