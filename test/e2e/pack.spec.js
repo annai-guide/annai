@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, startTrip, writeRecords, goToHash } from './helpers.js';
+import { openApp, startTrip, writeRecords, goToHash, onMobileData, fakeWakeLock, screenHeld } from './helpers.js';
 
 // Playwright stands in for OpenStreetMap, Wikipedia and Wikivoyage. In WebKit it can't for a page a
 // service worker controls, so the service worker is off here, as in the hosted-archive test.
@@ -76,6 +76,65 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   await expect(panel).not.toContainText('The itinerary changed since.', { timeout: 30_000 });
   await expect(panel).toContainText(/Downloaded just now · /);
   expect(asked.length).toBeGreaterThan(before);
+});
+
+test('a page closed in the middle of a download: what came is the pack, the Itinerary says it isn\'t complete, and the download goes on by itself as annai is opened again; the screen is held on while it runs', async ({ page, context }) => {
+  await fakeWakeLock(page);
+  await services(page);
+  // The second of OpenStreetMap's three parts is never answered: the page goes away while it waits.
+  let asked = 0;
+  await page.route(/^https:\/\/overpass-api\.de\//, (route) => (route.request().method() === 'POST' && ++asked === 2 ? undefined : route.fallback()));
+  await openApp(page);
+  const trip = await startTrip(page, 'Big Sur');
+  await writeRecords(page, trip, { write: STOPS });
+  await page.reload();
+  const details = `#/trip/${encodeURIComponent(trip)}`;
+  const download = page.getByRole('region', { name: 'Offline pack' }).getByRole('button', { name: /^Download \(about / });
+  await expect(download).toBeVisible();
+  expect(await screenHeld(page)).toBe(false);
+  await download.click();
+  await expect.poll(() => screenHeld(page)).toBe(true);
+  await expect.poll(() => asked, { timeout: 30_000 }).toBe(2);
+  await page.close();
+
+  // The next day, on mobile data the phone names, where nothing goes by itself.
+  const next = await context.newPage();
+  await onMobileData(next);
+  const since = await services(next);
+  await openApp(next, details);
+  const panel = next.getByRole('region', { name: 'Offline pack' });
+  await expect(panel).toContainText(/Downloaded · [\d.]+ (bytes|kB) · 2 places, 1 Wikipedia summary, 1 Wikivoyage guide\./);
+  await expect(panel).toContainText('The download was stopped before the end.');
+  await expect(panel.getByRole('button', { name: /^Download the rest \(about / })).toBeVisible();
+  // What came is read, by the parts' own files: the first stop's places, and its guide.
+  const read = await next.evaluate(async (id) => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const { loadPack } = await load('/src/core/pack/read.js');
+    const store = await createIdbStore();
+    try {
+      const pack = await loadPack(new Workspace(store), id);
+      return { bixby: pack.covers({ lat: 36.3715, lng: -121.9017 }, 1000), nepenthe: pack.covers({ lat: 36.2213, lng: -121.7567 }, 1000), guide: (await pack.guide('Big Sur', ['en']))[0]?.text ?? '' };
+    } finally {
+      store.close();
+    }
+  }, trip);
+  expect([read.bixby, read.nepenthe]).toEqual([true, false]);
+  expect(read.guide).toContain('Big Sur is a region.');
+  await goToHash(next, `${details}/plan`);
+  await expect(next.locator('main .pack-line')).toContainText("The offline pack isn't complete.");
+  expect(since).toEqual([]);
+  await next.close();
+
+  // On a connection the browser doesn't name (neither engine here names one, as every iPhone), with no tap: the rest comes, and nothing that came is asked for again.
+  const back = await context.newPage();
+  const rest = await services(back);
+  await openApp(back, details);
+  await expect(back.getByRole('region', { name: 'Offline pack' })).toContainText(/Downloaded just now · /, { timeout: 30_000 });
+  await expect(back.getByRole('region', { name: 'Offline pack' })).not.toContainText('The download was stopped before the end.');
+  expect(rest.filter((a) => a.host === 'overpass-api.de')).toHaveLength(2);
+  expect(rest.filter((a) => a.host === 'en.wikipedia.org')).toEqual([]);
 });
 
 /** Stands in for Overpass, English and Japanese Wikipedia, Wikidata and English and Japanese Wikivoyage near Nakatsu Station, and notes what each was asked. @param {import('@playwright/test').Page} page */

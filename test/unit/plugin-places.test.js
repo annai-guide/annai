@@ -2303,6 +2303,8 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
   }
   // Near the edge of what was asked around Bixby, with no cafe that came: some of those that didn't may be here.
   assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.852, radius: 1000, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
+  // From past that edge too, in a circle that reaches into it.
+  assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.8403, radius: 5600, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
   // A stop whose own part is whole and holds the circle, a cut one reaching it or not.
   for (const at of [SOUTH, QUIET]) {
     const whole = endings(await run('nearby', { ...at, kinds: ['food'] }, nothing, { offline: true }));

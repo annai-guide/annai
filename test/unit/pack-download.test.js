@@ -2028,7 +2028,7 @@ test("a Wikipedia request that never answers is given up after 25 s, the foregro
     /** @type {import('../../src/core/pack/download.js').Manifest | null} */
     let m = null;
     const done = downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0, busyMs: 1 }).then((x) => { m = x; });
-    await turns();
+    for (let k = 0; k < 500 && !net.asked.length; k++) await turns(); // pack.json is written first, and its hash takes real time
     assert.deepEqual(net.asked.map((a) => new URL(a.url).hostname), ['en.wikipedia.org'], "Wikipedia's part first");
     mock.timers.tick(24_999);
     await turns();

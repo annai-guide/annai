@@ -1,5 +1,5 @@
 {
-  "build": "b63147c0a018",
+  "build": "4277d85d5f8f",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -131,7 +131,7 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "fbca3b01a5b1",
+    "/src/core/pack/download.js": "e67045e318df",
     "/src/core/pack/keeper.js": "ac5eed9bb5e0",
     "/src/core/pack/osm.js": "2a564b1a83ca",
     "/src/core/pack/plan.js": "6c40b4380fa7",

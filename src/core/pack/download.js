@@ -549,7 +549,7 @@ async function fetchPack(o) {
         }) };
       });
       // Their names are kept before their texts are asked for: each is then the pack's as it comes.
-      await going([...all, ...old.guides.filter((g) => !all.some((x) => x.path === g.path))]);
+      await going(all);
       for (const g of all) {
         const into = linked.get(g.edition ?? 'en');
         // Its own page first: a guide is in the pack by that file.

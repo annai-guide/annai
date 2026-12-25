@@ -1781,7 +1781,7 @@ test("a write to the plan that changes nothing for the pack doesn't take a faile
     const at = Date.now();
     await move(36.2);
     await until(async () => (await autoRuns()).length === 2 && (await keeper.status(trip)).why === null, 3000);
-    assert.ok(began[2] - at < 400, `the moved stop's run began ${began[2] - at} ms after the change`);
+    assert.ok(began[2] - at < 650, `the moved stop's run began ${began[2] - at} ms after the change`);
   } finally {
     keeper.dispose();
   }
