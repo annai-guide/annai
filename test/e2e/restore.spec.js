@@ -67,7 +67,7 @@ test("Replace my plugins brings the plugins a file lists from annai's catalog, s
   await page.getByLabel('Replace my plugins').check();
   await page.getByRole('button', { name: 'Import' }).click();
   await expect(page.getByText("Installed from annai's catalog: Tavily Search.")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('Imported plugins arrive switched off. Turn on the ones you trust in Plugins.')).toBeVisible();
+  await expect(page.getByText('Switched off as they arrive: Tavily Search. Turn on the ones you trust in Plugins.')).toBeVisible();
   await goToHash(page, '#/plugins');
   await expect(page.locator('.card', { hasText: 'Tavily Search' }).getByRole('button', { name: 'Turn on' })).toBeVisible();
 });

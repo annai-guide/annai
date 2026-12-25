@@ -267,7 +267,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
           plugged,
-          result.pluginsOff.length ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
+          result.pluginsOff.length ? h('p', { class: 'sub', text: t`Switched off as they arrive: ${list(result.pluginsOff, 'plain')}. Turn on the ones you trust in Plugins.` }) : null,
           at,
           result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
           ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
@@ -347,8 +347,8 @@ const serversLine = (at) => (at?.length ? h('p', { class: 'sub', text: t`The ser
 /** Whose keys the user types again, by name: this device's that were for another address, and those that didn't come. @param {string[]} dropped @param {string[]} missing */
 export function keysToType(dropped, missing) {
   return [
-    dropped.length ? plural(dropped.length, "Your key for {0} was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right.",
-      "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. Type each again if the address there now is right.", list(dropped)) : null,
+    dropped.length ? plural(dropped.length, "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again.",
+      "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.", list(dropped)) : null,
     missing.length ? plural(missing.length, "Your key for {0} wasn't restored. Type it again.", "Your keys for {0} weren't restored. Type them again.", list(missing)) : null,
   ].filter((x) => x !== null);
 }

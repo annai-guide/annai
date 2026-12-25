@@ -231,6 +231,6 @@ test("where a file's servers are: each model ability that is on, at the user's a
 test('the lines for the keys to type again, one for each reason, by the names the screens give them', () => {
   assert.deepEqual(keysToType([], []), []);
   assert.deepEqual(keysToType(['Groq'], ['Tavily', 'trail']), [
-    "Your key for Groq was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right.",
+    "Your key for Groq was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again.",
     "Your keys for Tavily and trail weren't restored. Type them again."]);
 });

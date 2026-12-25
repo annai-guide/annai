@@ -166,7 +166,7 @@ test('from a git place, whose backups are plain: everything is back, the keys to
   assert.deepEqual(got.ticked, got.boxes, 'on a phone with no trips, all of it is ticked');
   // What is said at the end: the plugins that came, the third party's that is off, where the models run (the preview couldn't know), and the keys.
   assert.ok(got.said.includes('Imported.'), got.said.join('\n'));
-  assert.ok(got.said.includes('Imported plugins arrive switched off. Turn on the ones you trust in Plugins.'), got.said.join('\n'));
+  assert.ok(got.said.includes('Switched off as they arrive: Tides. Turn on the ones you trust in Plugins.'), got.said.join('\n'));
   assert.ok(got.said.includes(RUN_AT) && got.said.includes(TYPE_AGAIN), got.said.join('\n'));
   assert.ok(got.said.indexOf(TYPE_AGAIN) < got.said.indexOf('Restart annai to use the imported settings and plugins.'), 'what is said stands above the button that leaves it');
   assert.deepEqual(await has(b), ALL);
@@ -289,7 +289,7 @@ test('on the phone that was never lost, a key whose address the restore changes 
   const changed = await altered(blob, { [`system/settings/llm/providers/${a.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://other.example/v1' } }) });
   setPendingImport([new File([changed], 'backup.annai.zip')], { archive: true });
   const got = await open(app, undefined, { only: /^Replace my settings$/ });
-  assert.ok(got.said.includes("Your key for DeepSeek was given for another address than the one in this file, so it wasn't kept. Type it again if the address there now is right."), got.said.join('\n'));
+  assert.ok(got.said.includes("Your key for DeepSeek was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again."), got.said.join('\n'));
   const b = await phone();
   const next = await b.start();
   setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
