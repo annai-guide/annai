@@ -854,10 +854,10 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       const kind = p.target === ME ? 'me' : p.mode === 'system' ? 'sys' : 'trip';
       // This device hasn't backed it up; the mirror is read from what came (backfillTrips). No annai sends a draft: a record that says so is a conversation.
       const { backup: _b, start: _s, end: _e, talked: _t, draft: _d, ...rec } = p.rec;
-      // A trip that isn't in the user's own backup is its sender's: marked so, never talked in here, and nothing in it is later than now.
+      // A trip that isn't in the user's own backup is its sender's: marked so, and nothing in it is later than now.
       const theirs = kind === 'trip' && !mine;
       const past = (/** @type {number} */ ms) => (theirs ? Math.min(ms, now) : ms);
-      await t.putScope({ ...rec, id: p.target, kind, status: 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true), talked: null } : {}) });
+      await t.putScope({ ...rec, id: p.target, kind, status: 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
       for (const f of p.files) {
         const hash = overrides.get(f.name)?.hash ?? f.hash;
         const size = /** @type {number} */ (sizes.get(hash));

@@ -61,6 +61,7 @@ async function imported(file, { from = null, tick = false } = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
+  await createTrip(ws, { title: 'Lake week' }); // a phone in use: its profile and memory aren't replaced unless asked
   setPendingImport([file], { archive: true, from });
   const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
   const until = async (/** @type {() => any} */ ready) => {
@@ -74,7 +75,7 @@ async function imported(file, { from = null, tick = false } = {}) {
   if (box) assert.equal(box.checked, false, 'off until they say so');
   if (tick) box.checked = true;
   await go.on.click();
-  const [trip] = (await listTrips(store)).active;
+  const trip = (await listTrips(store)).active.find((s) => s.title === 'Ferry week');
   assert.ok(trip, screen.textContent);
   return { asked: Boolean(label), imported: trip.imported };
 }
