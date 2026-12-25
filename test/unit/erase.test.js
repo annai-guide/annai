@@ -1,7 +1,9 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { El, until } from './screen-kit.js';
 import { pushKit, RELAY, iso, at } from './push-kit.js';
-import { eraseAll, leftWords } from '../../src/ui/screens/settings.js';
+import { eraseAll, leftWords, eraseControls } from '../../src/ui/screens/settings.js';
+import { showBlocking } from '../../src/ui/shell.js';
 import { browserSource } from '../../src/ui/push.js';
 
 /** A reminder at 10:00 waiting at the relay, notifications on. */
@@ -295,3 +297,46 @@ test("ending the subscription never waits for a worker that isn't there", async 
     p.done();
   }
 });
+
+/**
+ * Settings' Erase, drawn and tapped, with annai's own blocking screen behind ctx.block and these turns kept at a provider.
+ * What stands in annai's place then, and each time annai was started again. @param {number} turns
+ * @param {(seen: { root: any, started: string[] }) => Promise<void>} look
+ */
+async function tapErase(turns, look) {
+  const p = phone();
+  const g = /** @type {any} */ (globalThis);
+  const history = Object.getOwnPropertyDescriptor(g, 'history');
+  Object.defineProperty(g, 'history', { configurable: true, value: { replaceState() {} } });
+  /** @type {string[]} */
+  const started = [];
+  Object.assign(g.location, { pathname: '/', reload: () => started.push('reload') });
+  try {
+    /** @type {any} */ (p.ctx.llm).keptCount = async () => ({ turns, waiting: 0, days: 55, who: ['Google'] });
+    const root = /** @type {any} */ (new El('main'));
+    const store = { ...p.ctx.store, tx: async () => false }; // no trip here has a link
+    const screen = eraseControls({ ...p.ctx, store, voice: { settled: async () => {} }, block: (msg) => showBlocking(root, msg) });
+    screen.button('Erase now').on.click();
+    await look({ root, started });
+  } finally {
+    if (history) Object.defineProperty(g, 'history', history);
+    else delete g.history;
+    delete g.location.reload;
+    delete g.location.pathname;
+    p.done();
+  }
+}
+
+test('what a provider still keeps is said before annai starts again, and the button there starts it', () => tapErase(3, async ({ root, started }) => {
+  const again = await until(() => root.button('Restart annai'));
+  assert.deepEqual(root.lines, ['Your trips, files, settings and keys are gone from this device. Google keeps 3 turns until they expire, up to 55 days.']);
+  assert.deepEqual(started, [], 'the words stay until the tap');
+  again.on.click();
+  await until(() => started.length);
+  assert.deepEqual(started, ['reload']);
+}));
+
+test('with nothing left to say, annai starts again at once', () => tapErase(0, async ({ root, started }) => {
+  await until(() => started.length);
+  assert.deepEqual([root.children, started], [[], ['reload']]);
+}));
