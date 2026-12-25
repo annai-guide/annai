@@ -306,12 +306,12 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
    * another device's are never touched. A failure here is logged, and the backup still counts.
-   * @param {Target} rec @param {string} me
+   * @param {Target} rec @param {string} me @param {unknown} made the one just made: the newest, whatever a clock that was wrong dated another
    */
-  async function keepLast(rec, me) {
+  async function keepLast(rec, me, made) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
     try {
-      const own = (await call(rec, 'list', (t, c) => t.list(c))).filter((b) => b.device === me).sort((a, b) => b.at - a.at);
+      const own = (await call(rec, 'list', (t, c) => t.list(c))).filter((b) => b.device === me).sort((a, b) => Number(b.id === made) - Number(a.id === made) || b.at - a.at);
       for (const b of own.slice(Math.max(1, rec.keep ?? 3))) {
         await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id));
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
@@ -353,7 +353,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       await recordBackup(store, built.seqs, at);
       await setTarget(ws, id, { last: { id: made.id, at, seqs: Object.fromEntries(built.seqs), bytes: built.blob.size, ...(there ? { known: knownOf(there) } : {}) }, hold: null });
       await log('backup', { target: id, type: rec.type, reason, backup: made.id, files: Number.isFinite(result?.files) ? result.files : null, uploaded: Number.isFinite(result?.uploaded) ? result.uploaded : built.blob.size, ms: now() - started });
-      if (file) await keepLast(rec, me);
+      if (file) await keepLast(rec, me, result?.id);
       return result;
     } catch (e) {
       if (stopped(e)) throw e;
