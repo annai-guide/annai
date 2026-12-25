@@ -178,6 +178,35 @@ test('fetch: long text in pieces; a PDF is returned as a document (the loop word
   await assert.rejects(run('fetch', { url: 'javascript:alert(1)' }, () => html('')), /http/);
 });
 
+test('fetch: a page is read no further than annai reads any answer, and the readers are asked for it; a PDF over 10 MB and a file fetch reads nothing of say so', async () => {
+  const { run, asked } = await setup();
+  const MB = 1024 * 1024;
+  let sent = 0;
+  /** An answer that goes on without an end, unless the reader stops. @param {string} type */
+  const endless = (type) => {
+    sent = 0;
+    return new Response(new ReadableStream({ pull(c) { sent++; if (sent > 100) c.close(); else c.enqueue(new Uint8Array(MB).fill(120)); } }), { headers: { 'content-type': type } });
+  };
+  const viaJina = await run('fetch', { url: 'https://open.test/huge' }, (url) => (url.startsWith('https://r.jina.ai/') ? new Response('Reader text') : endless('text/html')));
+  assert.equal(viaJina, 'Source: https://open.test/huge (read through Jina Reader)\n\nReader text');
+  assert.ok(sent <= 12, `${sent} MB taken`); // 8 MB read, and what the stream had ready
+  await assert.rejects(run('fetch', { url: 'https://open.test/huge' }, (url) => (url.startsWith('https://mcp.exa.ai/') ? new Response('', { status: 500 }) : endless('text/plain'))),
+    /the site sent more than annai reads \(8 MB\); Jina Reader sent more than annai reads \(8 MB\); /);
+  assert.equal(await run('fetch', { url: 'https://open.test/m.pdf' }, () => endless('application/pdf')), 'Source: https://open.test/m.pdf (read directly)\n\nThis application/pdf is over 10 MB, too big to read here.');
+  assert.ok(sent <= 14, `${sent} MB taken`);
+  asked.length = 0;
+  assert.match(await run('fetch', { url: 'https://open.test/film' }, () => endless('video/mp4')), /It's a video\/mp4 file, which fetch can't read/);
+  assert.ok(sent <= 2 && asked.length === 1, 'nothing of it is read, and no reader is asked');
+  // Just within: 8 MB of text is read.
+  assert.match(await run('fetch', { url: 'https://open.test/big' }, () => new Response('x'.repeat(8 * MB), { headers: { 'content-type': 'text/plain' } })), /… 8358608 more characters; fetch again with from: 30000$/);
+});
+
+test("fetch: a site's answer that breaks off is told as that", async () => {
+  const { run } = await setup();
+  const broken = () => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(10)); }, pull(c) { c.error(new TypeError('network error')); } }), { headers: { 'content-type': 'text/html' } });
+  await assert.rejects(run('fetch', { url: 'https://open.test/cut' }, (url) => (url === 'https://open.test/cut' ? broken() : new Response('', { status: 503 }))), /Couldn't read https:\/\/open\.test\/cut: the site's answer was cut off; Jina Reader answered 503; /);
+});
+
 /** A recorded answer of a service: the files in test/fixtures/search, as they came. @param {string} name */
 const fixture = (name) => readFile(new URL(`../fixtures/search/${name}`, import.meta.url), 'utf8');
 const sse = async (/** @type {string} */ name) => new Response(await fixture(name), { headers: { 'content-type': 'text/event-stream' } });
