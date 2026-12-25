@@ -534,7 +534,7 @@ export class Agent {
   #voiceNow = false;
   /** Heard while she worked and judged not meant for her: written at her next step. @type {Heard[]} */
   #chatter = [];
-  /** A card said she can't hear: until listening works again, it isn't said again for every speak. */
+  /** A card said she can't hear: until a line is heard, her own listening doesn't say so again at every speak (a tap's does). */
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
@@ -4471,7 +4471,7 @@ export class Agent {
     this.#ear = ear;
     try {
       const session = await voice.open({
-        kind: how.kind, scope: this.scope,
+        ...how, scope: this.scope,
         onSegment: (h) => this.#heard(h, ear),
         onSpeech: () => this.#speechStarted(),
         onQuiet: () => this.#speechStopped(),
@@ -4483,7 +4483,6 @@ export class Agent {
         return voice.on ? /* en */ 'Listening stopped.' : /* en */ 'voice mode is off.';
       }
       ear.session = session;
-      this.#toldDeaf = false;
       ear.by = end(); // counted from when it hears: a tap's 8 s lose nothing to the open (a permission prompt, say)
       // Its end gone as it opened (the window after she spoke, her listening's own again): nothing listens.
       if (ear.by <= Date.now()) {
@@ -4550,6 +4549,7 @@ export class Agent {
 
   /** What the microphone heard (spec §10.4), handled in order. @param {Heard} h @param {Ear} ear the microphone that heard it */
   #heard(h, ear) {
+    this.#toldDeaf = false; // listening works: a failure after this is told again
     // A recorded segment begins at its own speech start; a dictation result's isn't tied to it (one per run, a noise can own it): it begins on arrival.
     const began = (h.source !== 'dictation' && this.#start) || { at: h.at, over: Boolean(this.voice?.speaker.speaking), tap: ear.owner === 'tap', mark: ear.mark };
     // Its segment came: they stopped. Begun while annai's voice played (a chat Koe's microphone stays open while the other half says the card's
@@ -4719,14 +4719,16 @@ export class Agent {
   }
 
   /**
-   * The microphone stopped while listening (another app took it, say): a card says why, and a wait's or speak's listening ends. A question or card
-   * that waits for its buttons (byHand) goes on waiting (spec §10.4). @param {Error} e
+   * The microphone stopped while listening (another app took it, say): a card says why (#toldDeaf; stuck sound always), and a wait's or speak's
+   * listening ends. A question or card that waits for its buttons (byHand) goes on waiting (spec §10.4). @param {Error} e
    */
   #earFailed(e) {
     const problem = this.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)), plain: /* en */ 'Listening stopped' };
+    const tell = this.#ear?.owner === 'tap' || !this.#toldDeaf; // read before the close lets the microphone go
     this.#closeEar();
     const stuck = Boolean(/** @type {any} */ (e)?.stuck); // dictation failed, and the microphone it fell back to runs on sound that's stuck (the Voice marked it)
-    this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+    if (tell || stuck) this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
+    this.#toldDeaf = true;
     const p = this.#pending?.listening && !this.#pending.byHand ? this.#pending : null;
     if (p) {
       this.#pending = null;

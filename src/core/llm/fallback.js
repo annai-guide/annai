@@ -511,7 +511,7 @@ function prefixed(reply, said) {
 export const levelOf = (config, role) => config.roles?.[role]?.level ?? /** @type {Record<string, string>} */ (ROLE_LEVELS)[role] ?? 'off';
 
 /** The browser's word on the connection: false is reliable, true can be wrong (a network with no internet). */
-const deviceOnline = () => globalThis.navigator?.onLine !== false;
+export const deviceOnline = () => globalThis.navigator?.onLine !== false;
 
 /** Parts made from heard speech keep its id (G2): as sound or words, the same to a kept turn; not words nothing wrote down. @param {Request} was @param {Request} now @returns {Request} */
 const heardIds = (was, now) => (was === now ? now : {
