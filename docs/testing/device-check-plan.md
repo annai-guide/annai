@@ -42,7 +42,7 @@ Setup: the emulator image has Google Play services, so Chrome installs annai as 
 - [ ] **m1 #10**: Open the file from "Open an annai file", passphrase, tick "Replace my profile and memory", Import: everything is back, history too. How: screen; storage compared with a dump taken before the erase.
 - [ ] **m1 #11**: Share a `.annai.zip` from the Files app to annai: the import screen opens with it. How: Files app over adb; screen.
 - [ ] **m1 #14**: Drop a `.annai.zip` onto annai in a desktop browser: the import screen opens. How: Playwright in desktop Chromium and WebKit (not the emulator), a drop event carrying the file. Then C (a real drag on the Mac).
-- [ ] **m1 #15**: A second tab: "annai is open in another tab" → "Use it here"; the first tab says it stopped. How: two Chrome tabs; screen of each. Then C.
+- [ ] **m1 #15**: A second tab: "annai is open in another tab" → "Use it here"; the first tab loads itself again and says "annai is open in another tab". How: two Chrome tabs; screen of each. Then C.
 - [ ] **m1 #16**: Install `test/fixtures/plugins/hello` zipped; creating `/hello/a.json` in a trip is refused until the plugin is turned off. How: adb push the zip; screen; console.
 - [ ] **m1 #17**: An update while the app is open: "An update is ready", no reload by itself, "Restart now" loads the new version. How: on `<your annai address>`, Claude changes a shipped file and runs `npm run stamp`, then puts it back; screen; console shows the new stamp. Then C.
 
@@ -309,7 +309,7 @@ One sitting, in this order. Keep the Mac open with Safari → Develop → your i
 - [ ] m1 #1 (counted in A): The "annai isn't installed yet" card shows; "Show me how" gives the iPhone steps.
 - [ ] **m6 #1**: Settings → Notifications says notifications work only in the Home Screen app, and how to add it.
 - [ ] **m2a #3**: Settings → Models → Sign in with OpenRouter: the sign-in comes back to annai by itself.
-- [ ] m1 #15 (counted in A): annai in a second Safari tab: "annai is open in another tab" → "Use it here"; the first tab says it stopped.
+- [ ] m1 #15 (counted in A): annai in a second Safari tab: "annai is open in another tab" → "Use it here"; the first tab loads itself again and says "annai is open in another tab".
 
 ### C2. Install
 
