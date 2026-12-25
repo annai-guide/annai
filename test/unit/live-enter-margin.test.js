@@ -139,7 +139,7 @@ test('a repeat enter whose place was left before the reload is told on coming ba
 });
 
 // Due east keeps the latitude and due north the longitude: each pins one half of "told at this place".
-for (const [way, x, y] of [['east', 1, 0], ['north', 0, 1]]) {
+for (const [way, x, y] of /** @type {[string, number, number][]} */ ([['east', 1, 0], ['north', 0, 1]])) {
   test(`a repeat enter told at one place, moved due ${way} to another, then the page reloaded: told at the other, their first fix already in it`, async () => {
     const { k, w, told } = await setFrom({ type: 'enter', ...circle }, 330, true);
     await walk(k, at('10:00'), [215, 190]);
