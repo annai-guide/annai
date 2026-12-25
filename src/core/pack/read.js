@@ -1,5 +1,5 @@
 import { meters } from '../live/geo.js';
-import { MANIFEST, readManifest, heldIn, morePath } from './download.js';
+import { readManifest, packFiles, heldIn, morePath } from './download.js';
 import { merged, articleRow, editionsAt, readingEditions } from '../wiki.js';
 import { isCJK } from '../languages.js';
 
@@ -231,24 +231,23 @@ export async function packNamer(ws, scope, locale) {
   return (p) => pack?.name(p, editions) ?? null;
 }
 
-/** @type {Map<string, { hash: string, pack: Pack }>} */
+/** @type {Map<string, { state: string, pack: Pack }>} */
 const loaded = new Map();
 
 /**
- * A trip's offline pack, read once for each version of its manifest; null when it has none.
+ * A trip's offline pack, read once for each state of its folder (a part is read as soon as it has come, its run ended or not); null when it has none.
  * @param {import('../workspace.js').Workspace} ws @param {string | null | undefined} scope @returns {Promise<Pack | null>}
  */
 export async function loadPack(ws, scope) {
   if (!scope) return null;
-  const got = await ws.read(scope, MANIFEST).catch(() => undefined);
-  if (!got) {
+  const state = (await packFiles(ws, scope)).map((f) => `${f.path} ${f.hash}`).join('\n');
+  const hit = loaded.get(scope);
+  if (hit?.state === state) return hit.pack;
+  const manifest = await readManifest(ws, scope);
+  if (!manifest) {
     loaded.delete(scope);
     return null;
   }
-  const hit = loaded.get(scope);
-  if (hit && hit.hash === got.entry.hash) return hit.pack;
-  const manifest = await readManifest(ws, scope);
-  if (!manifest) return null;
   /** @type {{ area: Area, rows: OsmRow[], cut?: boolean }[]} */
   const osm = [];
   /** @type {Article[]} */
@@ -269,7 +268,7 @@ export async function loadPack(ws, scope) {
     }
   }
   const pack = new Pack(manifest, osm, wiki, points, (path) => ws.readJSON(scope, path));
-  loaded.set(scope, { hash: got.entry.hash, pack });
+  loaded.set(scope, { state, pack });
   if (loaded.size > 3) loaded.delete(/** @type {string} */ (loaded.keys().next().value));
   return pack;
 }

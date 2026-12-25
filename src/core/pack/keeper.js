@@ -1,5 +1,5 @@
 import { planFor, estimate, likelyGuides } from './plan.js';
-import { downloadPack, readManifest, wanted, lacksIds, saysDown, DIR, MANIFEST, STALE_MS } from './download.js';
+import { downloadPack, readManifest, counted, wanted, lacksIds, saysDown, DIR, MANIFEST, STALE_MS } from './download.js';
 import { loadPack } from './read.js';
 import { tracedFetch } from '../agent/net.js';
 import { logEvent } from '../events.js';
@@ -18,7 +18,8 @@ import { readingEditions, guideEditions } from '../wiki.js';
  * waits for Try again or the next month's run. One rule says when: a change to the plan or
  * the languages that no run has begun since waits only for the plan to be quiet; everything else waits an hour from the end of the last run,
  * whoever began it, and so does a change after a run that was stopped (the traveller's Stop is one: a phone on a friend's hotspot says Wi-Fi). The
- * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. It names places from the
+ * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. A run the page's end cut off
+ * never ended, a first one too: it goes on at the first look, with no hour to wait. It names places from the
  * open trip's pack for live mode, in the editions the traveller's languages read.
  * @typedef {import('./download.js').Manifest} Manifest
  * @typedef {import('./download.js').Progress} Progress
@@ -107,8 +108,7 @@ export class PackKeeper {
     const editions = await this.#editions();
     const want = wanted(plan, editions);
     const kept = new Map((manifest?.files ?? []).map((f) => [f.path, f]));
-    // A file the manifest doesn't name is missing too: a download that stopped before its manifest left it.
-    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || !kept.has(w.path) || lacksIds(kept.get(w.path), w.part, editions);
+    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || lacksIds(kept.get(w.path), w.part, editions);
     const missing = want.filter(lacks);
     // Counted for the estimate: those, and the files a month old now (a fresh second stage the download fetches again for a newer list is not).
     const fetched = want.filter((w) => lacks(w) || !(now - (kept.get(w.path)?.at ?? now) <= STALE_MS));
@@ -131,7 +131,7 @@ export class PackKeeper {
     const old = manifest !== null && !(now - oldest <= STALE_MS);
     /** @type {Why} */
     const why = !manifest ? null
-      : manifest.key !== plan.key ? 'plan'
+      : manifest.key && manifest.key !== plan.key ? 'plan' // no key: parts with no pack.json, and nothing says which plan's they are
         : missing.length || changed || manifest.failed.length || manifest.stopped ? 'missing'
           : old ? 'old' : null;
     // The files the failures that stand are about. A failure kept by an earlier annai names none: its missing files bring one run, which writes failures that do.
@@ -145,10 +145,12 @@ export class PackKeeper {
         || missing.some((w) => !failing.has(w.path)));
     // What downloading brings now: the files it fetches, and its guides in the editions it lacks (with no guides yet, those it would likely get).
     const needed = manifest?.guides.length ? estimate(fetched, manifest.guides.length, lacking) : estimate(fetched, likelyGuides(plan), voyage);
+    const running = this.running?.scope === scope ? this.running : null;
+    // A run counts what the pack holds at its end: for one cut off before it, it is counted here.
+    if (manifest && !manifest.at && !running) Object.assign(manifest, await counted(ws, scope, manifest.files));
     return {
       stops: plan.stops.length, manifest, why, byItself,
-      estimate: why === 'old' ? estimate(want, likelyGuides(plan), voyage) : needed,
-      running: this.running?.scope === scope ? this.running : null,
+      estimate: why === 'old' ? estimate(want, likelyGuides(plan), voyage) : needed, running,
     };
   }
 
@@ -215,8 +217,7 @@ export class PackKeeper {
   }
 
   dispose() {
-    clearTimeout(this.#timer);
-    this.stop().catch(() => {});
+    this.stop().then(() => clearTimeout(this.#timer)); // after the run it stops, whose end asks for a look
     for (const off of this.#offs) off();
   }
 
@@ -286,7 +287,8 @@ export class PackKeeper {
     const s = await this.status(scope);
     if (!s.manifest || !s.why || !s.byItself) return;
     const every = this.o.autoMs ?? AUTO_EVERY_MS;
-    // When the last run ended: this session's (one that wrote no manifest too), or what the manifest says (a relaunch); a time that is no time, or after now (another clock), says nothing.
+    // When the last run ended: this session's (one that wrote no manifest too), or what the manifest says (a relaunch); a time that is no time (a run the
+    // page's end cut off has none), or after now (another clock), says nothing.
     const at = Date.parse(s.manifest.at);
     const ran = this.#ranAt.get(scope) ?? 0;
     const last = Math.max(ran <= now ? ran : 0, at <= now ? at : 0); // a run's end after now: the clock was put back since

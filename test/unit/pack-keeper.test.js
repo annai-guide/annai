@@ -566,7 +566,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
   }
 });
 
-test("a download that stopped before its manifest: the files it left, which the manifest doesn't name, count as missing; the next download names them and the keeper is content", async () => {
+test("a download cut off before its end: the pack is said to lack something, the files it left are not asked again, and then the keeper is content", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
@@ -581,7 +581,8 @@ test("a download that stopped before its manifest: the files it left, which the 
     anyWs.writeMany = async () => { throw new Error('the page closed'); };
     await assert.rejects(japanese.download(t.trip), /the page closed/);
     anyWs.writeMany = writeMany;
-    assert.equal((await japanese.status(t.trip)).why, 'missing', 'the Japanese file is on disk, the manifest does not name it');
+    const cut = await japanese.status(t.trip);
+    assert.deepEqual([cut.why, cut.byItself, cut.manifest?.stopped, cut.manifest?.at], ['missing', true, true, ''], 'its run never ended');
     const asked = net.asked.length;
     await japanese.download(t.trip);
     // Wikipedia was asked twice in all, English's part by the English keeper and Japanese's by the Japanese download that stopped; this one asked it nothing.

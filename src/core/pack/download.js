@@ -54,7 +54,8 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   keeper matches a missing file by; none for a guide or the guides' lookup. A failure kept by an older annai has no path; one kept before 2026-10-27 has no part or said either.
  * @typedef {{ format: 1, key: string, at: string, files: PackFile[], guides: Guide[], voyage: string[],
  *   failed: Failure[], stopped: boolean, bytes: number, places: number, summaries: number }} Manifest
- *   key: the plan's when it was downloaded; guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
+ *   key: the plan's when its last run began; at: when that run ended, '' while it goes and for good where the page's end cut it off (the keeper goes on with
+ *   that one at its next look); guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
  *   (an older annai reads `guides` alone, as English's: it would show an edition's text as English Wikivoyage's), each with its `edition`;
  *   voyage: the Wikivoyage editions the last guides pass that ran to its end asked, by name and by the links of every guide it found, in the reading
  *   order (the keeper decides the guides again when the traveller's non-English guide editions differ from it: one added, moved or taken off); a pass
@@ -155,8 +156,6 @@ export const wanted = (plan, theirs) => plan.parts.flatMap((p) => {
  * @param {Pick<PackFile, 'kind' | 'edition'> | undefined} f @param {Part} part @param {string[]} theirs the traveller's editions
  */
 export const lacksIds = (f, part, theirs) => f?.kind === 'wikipedia' && f.edition === undefined && part.kind === 'wikipedia' && editionsAt(theirs, part.at).length > 1;
-/** A guide file's id, from its path: its guide's key's fingerprint (see guideFile), whatever the edition. @param {string} path */
-const idOf = (path) => path.slice(`${DIR}wikivoyage/`.length).split('.')[0];
 /**
  * Where a guide is kept, by its key: English's file as before editions, another edition's beside it. The key is English's title, or
  * `<edition>:<title>` for a guide only an edition has: no English title can take that form (English Wikivoyage reads `ja:…` as a link to another
@@ -172,11 +171,41 @@ const fileIn = (g, edition) => guideFile(g.edition ? `${g.edition}:${g.title}` :
 /** Every edition a guide is in, its own first, with its title there and its file (missing where a text didn't come). @param {Guide} g @returns {{ edition: string, title: string, path: string }[]} */
 export const heldIn = (g) => [{ edition: g.edition ?? 'en', title: g.title, path: g.path }, ...g.also.map((a) => ({ ...a, path: fileIn(g, a.edition).path }))];
 
-/** The pack's manifest, or null when there is none or it is broken. @param {Workspace} ws @param {string} scope @returns {Promise<Manifest | null>} */
+/** What a trip's folder holds of its pack, pack.json too: all in it but her voice's clips (voice/ahead.js). @param {Workspace} ws @param {string} scope */
+export const packFiles = async (ws, scope) => (await ws.list(scope, DIR)).filter((f) => !f.path.startsWith(AHEAD_DIR));
+
+/** A part's or a guide's file as its path says (pathOf, morePath, guideFile), none for any other. @param {import('../types.js').FileEntry} f @returns {PackFile[]} */
+function partOf({ path, size, modified }) {
+  const [, kind, id, variant] = /^\/offline\/(osm|wikipedia|wikivoyage)\/([^/.]+)(?:\.([^/]+))?\.json$/.exec(path) ?? [];
+  if (!kind) return [];
+  const f = { id, path, bytes: size, items: kind === 'wikivoyage' ? 1 : 0, at: modified };
+  if (kind !== 'wikipedia') return [{ ...f, kind: /** @type {PackFile['kind']} */ (kind) }];
+  return [variant?.startsWith('x.') ? { ...f, kind: 'wikipedia-editions' } : { ...f, kind, edition: variant ?? 'en' }];
+}
+
+/** A pack nothing is written of yet. @type {Manifest} */
+const NOTHING = { format: 1, key: '', at: '', files: [], guides: [], voyage: ['en'], failed: [], stopped: true, bytes: 0, places: 0, summaries: 0 };
+/** A manifest as pack.json has it: the guides only an edition has apart, as an older annai reads `guides` alone, as English's (readManifest makes them one list again). @param {Manifest} m */
+const stored = (m) => JSON.stringify({ ...m, guides: m.guides.filter((g) => !g.edition), editionOnly: m.guides.filter((g) => g.edition) });
+
+/**
+ * What a trip's pack holds, or null when it has none. The folder says which files are there: one pack.json doesn't name is as its path says, for a run that the
+ * page's end cut off wrote it, and with no pack.json that can be read (the last release wrote it at a run's end alone) what is there is such a run's.
+ * @param {Workspace} ws @param {string} scope @returns {Promise<Manifest | null>}
+ */
 export async function readManifest(ws, scope) {
-  const m = await ws.readJSON(scope, MANIFEST).catch(() => null);
-  if (!m || typeof m !== 'object' || m.format !== 1 || !Array.isArray(m.files) || !Array.isArray(m.guides) || !Array.isArray(m.failed)) return null;
-  const ok = (/** @type {any} */ g) => typeof g?.title === 'string' && typeof g.path === 'string';
+  const read = await ws.readJSON(scope, MANIFEST).catch(() => null);
+  const good = read?.format === 1 && Array.isArray(read.files) && Array.isArray(read.guides) && Array.isArray(read.failed);
+  /** @type {any} */
+  const m = good ? read : NOTHING;
+  /** @type {PackFile[]} */
+  const named = m.files.filter((/** @type {any} */ f) => typeof f?.path === 'string' && typeof f.id === 'string' && ['osm', 'wikipedia', 'wikipedia-editions', 'wikivoyage'].includes(f.kind))
+    .map((/** @type {any} */ f) => ({ id: f.id, kind: f.kind, path: f.path, bytes: Number(f.bytes) || 0, items: Number(f.items) || 0, at: Number(f.at) || 0, ...(typeof f.edition === 'string' ? { edition: f.edition } : {}) }));
+  const names = new Set(named.map((f) => f.path));
+  const there = await packFiles(ws, scope);
+  const files = [...named, ...there.flatMap((f) => (names.has(f.path) ? [] : partOf(f)))];
+  if (!good && !files.length) return null;
+  const ok = (/** @type {any} */ g) => typeof g?.title === 'string' && typeof g.path === 'string' && there.some((f) => f.path === g.path);
   /** @param {any} g @returns {Guide} */
   const guide = (g) => ({
     title: g.title, asked: Array.isArray(g.asked) ? g.asked.filter((/** @type {unknown} */ a) => typeof a === 'string') : [], path: g.path,
@@ -184,17 +213,16 @@ export async function readManifest(ws, scope) {
       .map((/** @type {any} */ a) => ({ edition: a.edition, title: a.title })),
   });
   return {
-    format: 1, key: String(m.key ?? ''), at: String(m.at ?? ''),
-    files: m.files.filter((f) => typeof f?.path === 'string' && typeof f.id === 'string' && ['osm', 'wikipedia', 'wikipedia-editions', 'wikivoyage'].includes(f.kind))
-      .map((f) => ({ id: f.id, kind: f.kind, path: f.path, bytes: Number(f.bytes) || 0, items: Number(f.items) || 0, at: Number(f.at) || 0, ...(typeof f.edition === 'string' ? { edition: f.edition } : {}) })),
-    // A guide written before Wikivoyage's editions is English's alone, and such a pack asked English alone. One list: English's, then those only an edition has.
+    format: 1, key: String(m.key ?? ''), at: String(m.at ?? ''), files,
+    // Those whose own page's text is there: a run that goes names them all before the texts come. A guide written before Wikivoyage's editions is English's
+    // alone, and such a pack asked English alone. One list: English's, then those only an edition has.
     guides: [...m.guides.filter(ok).map(guide),
-      ...(Array.isArray(m.editionOnly) ? m.editionOnly : []).filter((g) => ok(g) && typeof g.edition === 'string' && g.edition !== 'en').map((g) => ({ ...guide(g), edition: g.edition }))],
+      ...(Array.isArray(m.editionOnly) ? m.editionOnly : []).filter((/** @type {any} */ g) => ok(g) && typeof g.edition === 'string' && g.edition !== 'en').map((/** @type {any} */ g) => ({ ...guide(g), edition: g.edition }))],
     // A pack from before the guides only an edition has kept nothing of what the other editions had alone: read as English alone, as a pack from
     // before editions, so the keeper brings them (English's guides and their parts, fresh, are kept).
-    voyage: Array.isArray(m.voyage) && Array.isArray(m.editionOnly) ? m.voyage.filter((e) => typeof e === 'string') : ['en'],
-    failed: m.failed.filter((f) => typeof f?.label === 'string').map((f) => ({ label: f.label, why: String(f.why ?? ''), ...('part' in f ? { part: f.part, said: f.said ?? null } : {}), ...(typeof f.path === 'string' ? { path: f.path } : {}) })),
-    stopped: m.stopped === true, bytes: Number(m.bytes) || 0, places: Number(m.places) || 0, summaries: Number(m.summaries) || 0,
+    voyage: Array.isArray(m.voyage) && Array.isArray(m.editionOnly) ? m.voyage.filter((/** @type {any} */ e) => typeof e === 'string') : ['en'],
+    failed: m.failed.filter((/** @type {any} */ f) => typeof f?.label === 'string').map((/** @type {any} */ f) => ({ label: f.label, why: String(f.why ?? ''), ...('part' in f ? { part: f.part, said: f.said ?? null } : {}), ...(typeof f.path === 'string' ? { path: f.path } : {}) })),
+    stopped: m.stopped === true, bytes: files.reduce((n, f) => n + f.bytes, 0), places: Number(m.places) || 0, summaries: Number(m.summaries) || 0,
   };
 }
 
@@ -233,14 +261,21 @@ async function fetchPack(o) {
   const now = o.now ?? Date.now;
   const signal = o.signal ?? new AbortController().signal;
   const plan = await planFor(ws, scope);
-  const old = await readManifest(ws, scope);
-  // Her voice kept for the plan's pieces shares the folder (voice/ahead.js): never a part of the pack's, so never one it deletes (`gone`).
-  const have = new Map((await ws.list(scope, DIR)).filter((f) => !f.path.startsWith(AHEAD_DIR)).map((f) => [f.path, f]));
-  const prev = new Map((old?.files ?? []).map((f) => [f.path, f]));
-  const fresh = (/** @type {string} */ path) => {
-    const f = have.get(path);
-    return f !== undefined && now() - (prev.get(path)?.at || f.modified) <= STALE_MS;
-  };
+  const old = (await readManifest(ws, scope)) ?? NOTHING;
+  const have = new Map((await packFiles(ws, scope)).map((f) => [f.path, f]));
+  const prev = new Map(old.files.map((f) => [f.path, f]));
+  /** When a file the pack has came. @param {string} path */
+  const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
+  const fresh = (/** @type {string} */ path) => have.has(path) && now() - cameAt(path) <= STALE_MS;
+  /**
+   * Writes pack.json for a run that goes: with no `at`, as it hasn't ended, so one the page's end cuts off is known for that and goes on at the next look
+   * (keeper.js); and with its guides, as a guide's file doesn't say the names that led to it. It names only the files this run takes as they are: each
+   * other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written, with nothing to keep in step.
+   * @param {Guide[]} guides
+   */
+  const going = (guides) => ws.write(scope, MANIFEST, stored({ ...old, key: plan.key, at: '', files: old.files.filter((f) => fresh(f.path)), guides, failed: [], stopped: true }), { author: 'system' });
+  // Before anything is asked: a tap on Download is kept however soon the page goes.
+  await going(old.guides);
   /** @type {Map<string, PackFile>} */
   const files = new Map();
   /** @type {Failure[]} */
@@ -270,11 +305,10 @@ async function fetchPack(o) {
       clearTimeout(timer);
     }
   };
-  /** What the pack already has stays, as it is: its edition as the old entry says, else as given. @param {Omit<PackFile, 'bytes' | 'at' | 'items'>} f @param {number} [count] */
-  const keepOld = (f, count) => {
-    const size = have.get(f.path)?.size ?? 0;
-    const was = prev.get(f.path);
-    files.set(f.path, { ...f, bytes: size, items: count ?? was?.items ?? 0, at: was?.at || have.get(f.path)?.modified || 0, ...(was?.edition === undefined ? {} : { edition: was.edition }) });
+  /** A file the pack has stays, as it is. @param {string} path */
+  const keepOld = (path) => {
+    const size = have.get(path)?.size ?? 0;
+    files.set(path, { .../** @type {PackFile} */ (prev.get(path)), bytes: size, at: cameAt(path) });
     bytes += size;
   };
   /** Writes a file. @param {Omit<PackFile, 'bytes' | 'at'>} f @param {unknown} content */
@@ -302,23 +336,14 @@ async function fetchPack(o) {
     failed.push(f);
     return f;
   };
-  /**
-   * A file's manifest entry as its path says: another edition's names it; English's doesn't where the manifest does (keepOld keeps what the old entry
-   * said, a save writes 'en'), and does where the manifest doesn't name the file at all, a run stopped before it: that run wrote ids, so it isn't asked
-   * again as a file from before editions (those are over a month old by now, and are fetched again for their age).
-   */
-  const entry = (/** @type {Want} */ w) => ({ id: w.part.id, kind: w.editions ? /** @type {const} */ ('wikipedia-editions') : w.part.kind, path: w.path, ...(w.edition && (w.edition !== 'en' || !prev.has(w.path)) ? { edition: w.edition } : {}) });
-  /** When a file the pack has came: the manifest's time, else the file's own (a run stopped before its manifest). @param {string} path */
-  const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
   /** A second stage's lists: its part's file in each edition. @param {Want} w */
   const listsOf = (w) => (w.editions ?? []).map((e) => pathOf(w.part, e));
   const want = wanted(plan, o.editions);
   // A second stage holds the other editions' summaries of the articles its lists hold: it is kept while they are, and fetched again when any of
   // them is fetched again in this run (they may name other articles) or came after it (a stage that failed after its lists came keeps its old copy,
   // which then covers older lists: the next run brings it), or, as every part, when it is a month old.
-  // A file the manifest doesn't name (a run stopped before it) is as its path says (see `entry`).
   for (const w of want) {
-    if (fresh(w.path) && !lacksIds(prev.get(w.path) ?? entry(w), w.part, o.editions) && listsOf(w).every((l) => files.has(l) && cameAt(l) <= cameAt(w.path))) keepOld(entry(w));
+    if (fresh(w.path) && !lacksIds(prev.get(w.path), w.part, o.editions) && listsOf(w).every((l) => files.has(l) && cameAt(l) <= cameAt(w.path))) keepOld(w.path);
   }
   const todo = want.filter((w) => !files.has(w.path));
   /** @type {Map<string, Failure>} what each file this run didn't get failed with */
@@ -356,7 +381,7 @@ async function fetchPack(o) {
         // The Overpass servers by the switch as it is now, part by part: turned off, VK's server is asked nothing more.
         const got = p.kind === 'osm' ? await osm(p, ask, () => pause(o.busyMs ?? BUSY_MS, signal), overpassServers(await readAppSettings(ws)), hosts)
           : w.editions ? await more(p, editionsAt(o.editions, p.at), (path) => ws.readJSON(scope, path), ask, headers, (host) => fails.set(host, { n: 0 })) : await wikipedia(p, w.edition ?? 'en', ask, headers);
-        await save({ ...entry(w), items: got.count, ...(w.edition ? { edition: w.edition } : {}) }, got.content);
+        await save({ id: p.id, kind: w.editions ? 'wikipedia-editions' : p.kind, path: w.path, items: got.count, ...(w.edition ? { edition: w.edition } : {}) }, got.content);
         // A second stage's requests start each host's count over as they answer (more); a failure of one counts under that host's own key.
         if (!w.editions) fails.set(source, { n: 0 });
       } catch (e) {
@@ -367,12 +392,12 @@ async function fetchPack(o) {
     }
     for (const w of list) {
       if (files.has(w.path)) continue;
-      if (have.has(w.path)) keepOld(entry(w));
+      if (have.has(w.path)) keepOld(w.path);
       else if (w.editions) {
         // A stage named by other editions than the pack's (a language added or taken off) has a new file: until it comes, the part's former one
         // stays (it holds what the old set had, and the reader keeps the rows of the editions read), so a run that stops or fails first
         // doesn't lose it. It goes at the download that brings the new one, as a file no longer wanted does.
-        for (const path of have.keys()) if (path.startsWith(`${DIR}wikipedia/${w.part.id}.x.`) && !files.has(path)) keepOld({ id: w.part.id, kind: 'wikipedia-editions', path });
+        for (const path of have.keys()) if (path.startsWith(`${DIR}wikipedia/${w.part.id}.x.`) && !files.has(path)) keepOld(path);
       }
     }
   };
@@ -403,10 +428,10 @@ async function fetchPack(o) {
   const guideIn = async (g, edition, title) => {
     const f = { ...fileIn(g, edition), kind: /** @type {const} */ ('wikivoyage') };
     const source = textSource(edition);
-    if (fresh(f.path)) keepOld(f, 1);
+    if (fresh(f.path)) keepOld(f.path);
     else if (guidesStuck() || gaveUp(source)) {
       if (gaveUp(source)) left({ source: 'wikivoyage', title }, source);
-      if (have.has(f.path)) keepOld(f, 1);
+      if (have.has(f.path)) keepOld(f.path);
     } else {
       progress({ source: 'wikivoyage', title });
       try {
@@ -415,7 +440,7 @@ async function fetchPack(o) {
       } catch (e) {
         // A stop is no failure; what the pack had stays.
         if (!signal.aborted) failure({ source: 'wikivoyage', title }, source, e);
-        if (have.has(f.path)) keepOld(f, 1);
+        if (have.has(f.path)) keepOld(f.path);
       }
     }
     done++;
@@ -481,7 +506,7 @@ async function fetchPack(o) {
       // English's own page for each title they link to (redirects followed, a disambiguation page left out).
       if (translated.size) for (const g of (await findGuides([...translated.keys()], 'en', ask, headers)).guides) join(g.title, g.asked.flatMap((t) => translated.get(t) ?? []));
       if (rest.length && named.size < others.length) {
-        for (const g of old?.guides ?? []) if (!g.edition || others.includes(g.edition)) join(g.title, g.asked.filter((n) => rest.includes(n)), g.edition);
+        for (const g of old.guides) if (!g.edition || others.includes(g.edition)) join(g.title, g.asked.filter((n) => rest.includes(n)), g.edition);
       }
       // Each guide's page asked for its titles in the other editions: English's (always, as before), then each edition that has guides of its own, in the
       // reading order, from its own Wikivoyage (one request for each 50 of them). A lookup that fails counts under that page's host, and keeps what the pack
@@ -513,37 +538,32 @@ async function fetchPack(o) {
       // An edition is asked to the end when it was asked the names and every page's lookup into it came: else a part the pack lacks there is read online.
       for (const e of others) if (named.has(e) && anchors.every((a) => a === e || linked.get(a)?.has(e))) voyage.push(e);
       total += found.length + [...linked.values()].reduce((n, into) => n + [...into.values()].reduce((k, m) => k + m.size, 0), 0);
-      for (const g of found) {
+      /** @type {Guide[]} each with its title in the other editions: as its page's links say, or, where that lookup didn't come, as the pack had it */
+      const all = found.map((g) => {
+        const { path } = fileIn(g, g.edition ?? 'en');
+        const into = linked.get(g.edition ?? 'en');
+        const was = old.guides.find((x) => x.path === path)?.also ?? [];
+        return { ...g, path, also: others.flatMap((e) => {
+          const title = into?.get(e)?.get(g.title);
+          return title ? [{ edition: e, title }] : into?.has(e) ? [] : was.filter((x) => x.edition === e);
+        }) };
+      });
+      // Their names are kept before their texts are asked for: each is then the pack's as it comes.
+      await going([...all, ...old.guides.filter((g) => !all.some((x) => x.path === g.path))]);
+      for (const g of all) {
+        const into = linked.get(g.edition ?? 'en');
         // Its own page first: a guide is in the pack by that file.
-        const a = g.edition ?? 'en';
-        const { path } = fileIn(g, a);
-        const into = linked.get(a);
-        if (!(await guideIn(g, a, g.title))) {
-          done += others.filter((e) => into?.get(e)?.has(g.title)).length; // its other editions are left with it
+        if (!(await guideIn(g, g.edition ?? 'en', g.title))) {
+          done += g.also.filter((x) => into?.has(x.edition)).length; // its other editions are left with it
           continue;
         }
-        /** @type {GuideEdition[]} */
-        const also = [];
-        for (const e of others) {
-          if (e === a) continue;
-          const links = into?.get(e);
-          if (links) {
-            const title = links.get(g.title);
-            // The link stays when the text fails: the next download brings the text.
-            if (title) {
-              await guideIn(g, e, title);
-              also.push({ edition: e, title });
-            }
-            continue;
-          }
-          // Its lookup didn't come: what the pack had of the guide in it stays as it was.
-          const was = old?.guides.find((x) => x.path === path)?.also.find((x) => x.edition === e);
-          if (!was) continue;
-          const kept = fileIn(g, e);
-          if (have.has(kept.path) && !files.has(kept.path)) keepOld({ ...kept, kind: 'wikivoyage' }, 1);
-          also.push(was);
+        for (const x of g.also) {
+          const { path } = fileIn(g, x.edition);
+          // The link stays when the text fails: the next download brings the text. One whose lookup didn't come stays as it was.
+          if (into?.has(x.edition)) await guideIn(g, x.edition, x.title);
+          else if (have.has(path) && !files.has(path)) keepOld(path);
         }
-        guides.push({ ...g, path, also });
+        guides.push(g);
       }
       guidesDone = !guidesStuck();
     } catch (e) {
@@ -553,9 +573,9 @@ async function fetchPack(o) {
   const published = guides.length; // the guides this pass got to, whether or not it finished
   if (!guidesDone) {
     // The guides this download didn't get to stay as they were, in each edition the pack had them in that is still read: nothing of a language taken off.
-    for (const g of old?.guides ?? []) {
-      if ((g.edition && !read(g.edition)) || guides.some((x) => x.path === g.path) || !have.has(g.path)) continue;
-      for (const h of heldIn(g)) if (read(h.edition) && !files.has(h.path) && have.has(h.path)) keepOld({ id: idOf(h.path), kind: 'wikivoyage', path: h.path }, 1);
+    for (const g of old.guides) {
+      if ((g.edition && !read(g.edition)) || guides.some((x) => x.path === g.path)) continue;
+      for (const h of heldIn(g)) if (read(h.edition) && !files.has(h.path) && have.has(h.path)) keepOld(h.path);
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
@@ -570,19 +590,17 @@ async function fetchPack(o) {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],
     // A pass that didn't finish claims an edition only where every guide it holds was checked: the old voyage, of the editions read, and, with guides
     // published here (checked by this pass's lookups alone), of those this pass asked.
-    voyage: guidesDone ? voyage : (old?.voyage ?? ['en']).filter((e) => read(e) && (!published || voyage.includes(e))), failed, stopped: signal.aborted || [...fails.keys()].some(gaveUp), bytes, ...(await counted(ws, scope, files)),
+    voyage: guidesDone ? voyage : old.voyage.filter((e) => read(e) && (!published || voyage.includes(e))), failed, stopped: signal.aborted || [...fails.keys()].some(gaveUp), bytes, ...(await counted(ws, scope, [...files.values()])),
   };
-  // Written apart, as an older annai reads `guides` alone, as English's (readManifest makes them one list again).
-  const stored = { ...manifest, guides: manifest.guides.filter((g) => !g.edition), editionOnly: manifest.guides.filter((g) => g.edition) };
   const gone = [...have.keys()].filter((path) => path !== MANIFEST && !files.has(path));
-  await ws.writeMany(scope, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: JSON.stringify(stored) }], { author: 'system' });
+  await ws.writeMany(scope, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: stored(manifest) }], { author: 'system' });
   return manifest;
 }
-/** How many places and summaries the pack holds, each once. @param {Workspace} ws @param {string} scope @param {Map<string, PackFile>} files */
-async function counted(ws, scope, files) {
+/** How many places and summaries the pack holds, each once. @param {Workspace} ws @param {string} scope @param {PackFile[]} files */
+export async function counted(ws, scope, files) {
   const places = new Set();
   const summaries = new Set();
-  for (const f of files.values()) {
+  for (const f of files) {
     if (f.kind === 'wikivoyage') continue;
     const v = await ws.readJSON(scope, f.path).catch(() => null);
     for (const r of Array.isArray(v?.rows) ? v.rows : []) if (Array.isArray(r)) places.add(r[0]);

@@ -799,8 +799,10 @@ test("a download that stopped before its manifest: the files it left keep the ed
   await assert.rejects(downloadPack({ ws, scope: trip, fetch: net().fetch, version: V, editions: ['ja', 'en'], gapMs: 0 }), /the page closed/);
   anyWs.writeMany = writeMany;
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
-  assert.ok((await files(ws, trip)).includes(pathOf(part, 'ja')), 'the Japanese file is there, the manifest still the English-only one');
-  assert.deepEqual((await readManifest(ws, trip))?.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition), ['en']);
+  assert.ok((await files(ws, trip)).includes(pathOf(part, 'ja')), 'the Japanese file is there');
+  const kept = /** @type {any} */ (await ws.readJSON(trip, MANIFEST));
+  assert.deepEqual(kept.files.filter((/** @type {any} */ f) => f.kind === 'wikipedia').map((/** @type {any} */ f) => f.edition), ['en'], 'pack.json names what the pack had as the run began');
+  assert.deepEqual((await readManifest(ws, trip))?.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition), ['en', 'ja'], 'the file itself says it is Japanese');
   // The next download keeps it as Japanese, and asks nothing of Wikipedia.
   const next = net();
   const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -1773,6 +1775,7 @@ test("the manifest's guides only an edition has, as read: an entry with no editi
   const g = (/** @type {Record<string, unknown>} */ o) => ({ title: '中津市', asked: ['中津市'], path: guideFile('ja:中津市', 'ja').path, also: [], ...o });
   const base = { format: 1, key: 'k', at: '2026-12-15T09:00:00.000Z', files: [], failed: [], stopped: false, bytes: 1, voyage: ['en', 'ja'],
     guides: [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }] };
+  for (const path of [guideFile('Beppu').path, guideFile('ja:中津市', 'ja').path]) await ws.write(trip, path, { title: 'a title', text: 'a text' }, { author: 'system' });
   await ws.write(trip, MANIFEST, JSON.stringify({ ...base, editionOnly: [g({ edition: 'ja' }), g({}), g({ edition: 'en' }), g({ edition: 5 }), { edition: 'ja', title: '杵築市' }] }), { author: 'system' });
   const m = /** @type {import('../../src/core/pack/download.js').Manifest} */ (await readManifest(ws, trip));
   assert.deepEqual(m.guides, [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }, { ...g({}), edition: 'ja' }]);

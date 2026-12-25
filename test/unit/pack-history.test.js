@@ -180,9 +180,9 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   anyWs.write = write;
   const after = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
   const changed = [...after].filter(([p, h]) => before.get(p) !== h).map(([p]) => p);
-  assert.equal(changed.length, 1, 'its first part');
+  assert.deepEqual(changed.map((p) => isOsm({ path: p }) || p), [true, MANIFEST], 'its first part, and pack.json, which says the run had begun');
   assert.deepEqual(await packHistory(store, trip), []);
-  assert.equal(await stored(store, /** @type {string} */ (before.get(changed[0]))), false);
+  for (const p of changed) assert.equal(await stored(store, /** @type {string} */ (before.get(p))), false, `${p}'s older version is freed`);
 });
 
 test("a forget that fails, as the phone has no room for it, leaves the download's own result; the history waits for the next download, which forgets it", async () => {
@@ -317,20 +317,20 @@ test("a Backup listed while a download is mid-way, that ends before the files ar
   }
 });
 
-test("a Backup listed while a first download is mid-way is the pack as it was listed, a part saved and no manifest yet, though the download ends before the files are read", async () => {
+test("a Backup listed while a first download is mid-way, that ends before the files are read, is the pack as the download left it too", async () => {
   const { store, ws, trip } = await packTrip();
   const pause = pausedAtSecondPart();
   const download = downloadPack({ ws, scope: trip, ...services({ overpass: pause.overpass }), version: V, editions: EN, gapMs: 0 });
   await reaches(pause, download);
-  /** @type {Map<string, string>} */
-  let listed = new Map();
+  /** @type {Awaited<ReturnType<typeof readManifest>>} */
+  let seen = null;
   const racing = afterListing(store, async () => {
-    listed = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
+    seen = await readManifest(ws, trip);
     pause.release();
     await download;
   });
-  const { manifest } = await exportArchive(racing, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: V });
-  assert.ok(listed.size > 0 && !listed.has(MANIFEST), 'the parts saved so far, no manifest yet');
-  assert.deepEqual(packedHashes(manifest), listed);
-  assert.ok((await ws.list(trip, DIR)).length > 2, 'the download went on to make a whole pack');
+  const { manifest, blob } = await exportArchive(racing, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: V });
+  assert.ok(seen && seen.files.length > 0 && !seen.at, "the listing had the parts saved so far, of a run that hadn't ended");
+  assert.deepEqual(packedHashes(manifest), new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash])));
+  await restoredPack(blob, ws, trip);
 });
