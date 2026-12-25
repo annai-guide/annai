@@ -304,10 +304,11 @@ test('the screen is held on while the trip goes up, and let go when it has', asy
 
 test("a phone too full to note it says so for a new link alone, which would be lost; an update's link was noted long ago", async (ctx) => {
   const p = await panel(ctx);
-  const tx = p.store.tx;
+  const store = /** @type {any} */ (p.store);
+  const tx = store.tx;
   let full = false;
   // The store refuses what would note the trip's link once it is filled, as a full phone does.
-  p.store.tx = (stores, mode, fn) => tx.call(p.store, stores, mode, (t) => fn({ ...t, putSecret: (/** @type {string} */ id, /** @type {any} */ v) => {
+  store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx.call(store, stores, mode, (/** @type {any} */ t) => fn({ ...t, putSecret: (/** @type {string} */ id, /** @type {any} */ v) => {
     if (full && id === linkSecret(p.trip) && v.at) throw new StorageFullError();
     return t.putSecret(id, v);
   } }));
