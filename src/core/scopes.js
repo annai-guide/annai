@@ -41,14 +41,13 @@ export function kindOf(scope) {
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
 /**
- * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
- * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
- * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last import's entry whose file wasn't the user's own (archive.js
+ * commitImport; the mark it writes after that file's history stands just behind it). Whoever acts on the log, or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
  * neither (cameFromFile knows it).
  * @param {Tx} t @param {string} scope @returns {Promise<number>}
  */
-export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
-  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import'], reverse: true }))
+  .find((e) => e.data?.mine === false)?.seq ?? 0;
 
 /**
  * Whether a trip was used here after an entry of its log: a place walked in it, something asked of her there (asks: a line, GPS turned on, files handed
