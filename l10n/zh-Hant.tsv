@@ -2986,7 +2986,7 @@ nitd0h	ok	Send link	傳送連結	src/ui/share-link.js:65
 1v1qg5z	ok	Take the link back?	要收回連結嗎？	src/ui/share-link.js:83	
 onos62	ok	Take it back	收回連結	src/ui/share-link.js:83	
 1s9b0d2	ok	It has a link, updated {0}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.	已有連結（{0}更新）。更新後連結不變，但拿到連結的人仍能在 GitHub 上找到之前的版本。	src/ui/share-link.js:91	{0} = relTime(Number(link?.at))
-k44vfv	ok	What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included.	傳送的內容會加密，並以秘密 Gist 的形式儲存在你的 GitHub 帳號中，連結裡會顯示帳號名稱。任何拿到連結的人都能開啟，也能看到預訂和確認碼。	src/ui/share-link.js:92	
+17m3cgw	draft	What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included, and can find your GitHub email address unless you keep it private on GitHub (Settings → Emails).	傳送的內容會加密，並以秘密 Gist 的形式儲存在你的 GitHub 帳號中，連結裡會顯示帳號名稱。任何拿到連結的人都能開啟，也能看到預訂和確認碼。如果你沒有在 GitHub 上把電子郵件設為不公開（Settings → Emails），對方還能查到你的 GitHub 電子郵件地址。	src/ui/share-link.js:92	
 1x5r4p0	ok	Get a link	取得連結	src/ui/share-link.js:93	
 t18p0h	ok	Update the link	更新連結	src/ui/share-link.js:93	
 1q2vnhw	ok	Sending {0} to GitHub… Stay on this screen until it's done.	正在傳送 {0} 到 GitHub… 完成前請停留在此頁面。	src/ui/share-link.js:110	{0} = size(bytes)

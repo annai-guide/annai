@@ -130,6 +130,7 @@ test('a link has no photos, no passphrase and no file to save: its box is off an
   assert.ok(p.box('Include where photos were taken and where you went') && p.box('Show who made it'), "a Share's own boxes hold for a link");
   assert.ok(!p.button('Build file') && !text().includes('Passphrase'));
   assert.ok(text().includes('your GitHub account, whose name shows in the link'), 'before a link, the screen says the name goes with it');
+  assert.ok(text().includes('can find your GitHub email address unless you keep it private on GitHub'), 'and the email address, which git shows with a gist');
   p.choose('Share: itinerary, bookings, files and notes');
   assert.deepEqual([p.box('Photos').checked, p.box('Photos').disabled], [true, false]);
   assert.ok(!text().includes(WHY) && p.button('Build file') && text().includes('Passphrase (optional)') && !p.button('Get a link'));

@@ -17,6 +17,41 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a phone check shows the buttons do something else, or a browser lets a page keep media volume while it listens.
 - **Approved:** 2026-11-11, the user's pick "Yes, with a help line (Recommended)" (from their drive). Written 2026-11-14, found missing by the scope audit.
 
+### annai can't ask a phone to keep dictation on the phone
+- **Kind:** known limitation.
+- **What the traveller sees:** Settings → Voice can't say whether a line was recognized on the phone. In a language the iPhone can't do itself, dictation needs a connection.
+- **Why:** Safari has no such request, and Chrome for Android answers "unavailable" to every page.
+- **Revisit when:** either changes.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "look for a way to ask".
+
+### On some iPhones, phone dictation hears only the first line
+- **Kind:** known limitation.
+- **What the traveller sees:** the dock says Listening, nothing is written, and no card comes. With no connection the next 3 minutes are recorded, where something in Speech in takes sound; otherwise dictation stays silent until the fault passes (reports say about 45 seconds). A first language the iPhone can't do itself may lose its first line the same way (not verified).
+- **Why:** Apple's open fault, WebKit 321436; no error is reported. It didn't show in a check on iOS 27.2.1.
+- **Revisit when:** WebKit fixes it, or a traveller reports it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "record beside dictation".
+
+### With no signal, a sentence begun right after another can be lost
+- **Kind:** known limitation.
+- **What the traveller sees:** with phone dictation, the first is in the chat, one begun a short pause later is not, and no card says so. By reading and on stand-ins.
+- **Why:** her turn fails at once and the microphone closes with it; dictation drops the words under way.
+- **Revisit when:** a phone check or a traveller shows it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the microphone open past a failed turn".
+
+### iOS may ask about Speech Recognition at the first tap with no signal
+- **Kind:** known limitation.
+- **What the traveller sees:** the question comes while the tap's 8 seconds run, so a second tap may be needed. Refused, the line is recorded where something takes sound, else a card shows. By reading.
+- **Why:** iOS asks when dictation first starts.
+- **Revisit when:** a traveller reports it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "ask for it in Settings before the trip".
+
+### Phone dictation loses the line being said as annai goes out of view
+- **Kind:** known limitation.
+- **What the traveller sees:** words not yet written down are lost; they say them again.
+- **Why:** closing dictation drops them, and waiting for them would add a late result to every close.
+- **Revisit when:** a phone check shows the browser still delivers them, or a traveller reports a lost answer.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "wait for the last words as annai goes out of view".
+
 ### Gemini Live's key travels in the WebSocket address
 - **Kind:** known limitation.
 - **What the user sees:** nothing on screen. With a Gemini key and Live voice, annai opens Google's Live socket with the key in its address (`?key=…`, plugins-official/gemini-live/index.js:4), not in a header. It goes to Google over TLS, but an address is more often logged along the way than a header.
@@ -108,6 +143,62 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** Shiori's place tools take "here" instead of numbers, so she never sees exact coordinates (fixing it at the source), or the user meets a form that slipped through.
 - **Approved:** 2026-11-01, the user: "Common forms + limitation (Recommended)"; this exact wording, after the reviews: "Keep the wording (Recommended)".
 
+### A tapped trip link opens in the browser on an iPhone
+- **Kind:** known limitation.
+- **What the traveller sees:** a trip's link tapped in a chat opens in Safari or the chat app's own browser, not in annai on the Home Screen. Way round: Copy link, then Open a link in annai.
+- **Why:** a web page can't change this: iOS has no way for a Home Screen app to take a link (read on pages about web apps, not on Apple's).
+- **Revisit when:** iOS opens links in Home Screen apps.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "look for a way into the Home Screen app".
+
+### A trip's download, or its sending, that breaks off starts over
+- **Kind:** known limitation.
+- **What the traveller sees:** after a break or 20 s of silence, Try again begins from the start. On a poor signal a large trip may never get through (a link holds at most about 7 MB). Way round: Wi-Fi, or Share, then Build file.
+- **Why:** resuming a download needs a check that the file is still the same one, and a gist takes its file in one request.
+- **Revisit when:** someone can't get a large trip through.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "go on where a download broke off".
+
+### A damaged link may not say it was cut
+- **Kind:** known limitation.
+- **What the traveller sees:** cut inside the file's address, a link reads "There is no trip at this link any more." or "annai couldn't download it from …"; cut just before its key, annai asks for a passphrase the friend doesn't have. Way out: copy the whole link again.
+- **Why:** a shortened address can't be told from a dead one, and a link with no key is valid.
+- **Revisit when:** someone meets it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "put a check of its length into the link".
+
+### An updated link still gives its earlier versions
+- **Kind:** known limitation.
+- **What the traveller sees:** someone who has the link can find older versions on GitHub, what an update took out included; the screen says so. Way round: take it back and make a new link.
+- **Why:** a gist keeps its history.
+- **Revisit when:** someone needs an update that hides the old one.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "make a new gist at each update".
+
+### Only the phone that made a link can update it or take it back
+- **Kind:** known limitation.
+- **What the traveller sees:** after a new phone, Erase, removing the trip, or a trip brought back from a file as a new one, the link goes on working and annai doesn't know it. Remove and Erase say to take it back first. Deleting the gist on GitHub ends it.
+- **Why:** the link's record holds its key and never travels.
+- **Revisit when:** the user meets it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the links' records in the backup".
+
+### A renamed GitHub account breaks its links
+- **Kind:** known limitation.
+- **What the traveller sees:** after the sender renames their GitHub account, links already sent lead nowhere, though Update says it worked. Way round: take it back and get a new one.
+- **Why:** GitHub changes the addresses; noticing would mean reading up to 1 MB back at each update.
+- **Revisit when:** the user meets it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read the file back after each update".
+
+### A link can't be opened where GitHub's file server is blocked
+- **Kind:** known limitation.
+- **What the traveller sees:** the friend's download fails. Way round: Share, then Build file. Not verified.
+- **Why:** the file lies there.
+- **Revisit when:** a companion meets it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "offer another place for the file".
+
+### A shared conversation with no dates isn't asked about at Import
+- **Kind:** known limitation.
+- **What the traveller sees:** somebody sends them a conversation with no dates that holds a booking or a plan item. Import shows no box, and until they open it, it reminds of nothing. Opened, it reminds as one of their own does: in annai while it is the open conversation and no trip is on, and with a notification already set even after they leave it (with notifications on). Archiving it stops both.
+- **Why:** a box there would promise a reminder that never comes unless the conversation is opened, and a flight would be missed on that promise.
+- **Revisit when:** someone misses, or gets an unwanted, reminder from such a conversation.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "ask about a conversation with no dates too".
+
 ### A deleted file that matches only an older version of another can't be deleted for good
 - **Kind:** known limitation.
 - **What the user sees:** Delete for good frees a deleted file together with its exact deleted copies. When a deleted file matches only an older version of another deleted file (a duplicate, then an updated file saved under the same name, all deleted), neither shows Delete for good: both stay under Deleted, restorable, until the trip is removed, which frees them.
@@ -128,7 +219,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** telling a crawl from walking away from a parked car needs more logic, and GPS speed alone can't always do it; holding voice longer would leave it on after really parking.
 - **Revisit when:** it bothers the user on a commute; the drive log shows how often it happens.
 - **With Voice set to On:** the jam also saves the setting as off, as a drive's end does, and the chip shows "Voice on · driving" when traffic clears.
-- **Approved:** 2026-11-05, the user picked "Accept it for now (Recommended)".; the wider effect: 2026-11-05, the user ticked "Jam also saves Voice off". (widened 2026-12-25: PENDING)
+- **Approved:** 2026-11-05, the user picked "Accept it for now (Recommended)".; the wider effect: 2026-11-05, the user ticked "Jam also saves Voice off". (Wider and truer words 2026-12-25: chief's decision C1399, not the user's words; the user is told.)
 
 ### AirPods taken out with no mic open go unnoticed
 - **Kind:** known limitation.
@@ -184,7 +275,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the user sees:** annai was closed on the road and reopened on the road. A stop of over a minute right after that, such as a long light, can fire a one-time "when I stop" reminder, and voice is off at that point, so the reminder is shown, not spoken. With annai open all along, a light or queue of over a minute fires it too.
 - **Why:** after a gap, annai fires the late "stops" once the first readings confirm a stop, so that a reminder missed by a closed app isn't lost. A long light reads the same as parking.
 - **Revisit when:** a drive trace shows it. The user was told "a light of 30 to 60 s"; it now takes a stop of over 60 s, which is narrower than what they accepted.
-- **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)". (widened 2026-12-25: PENDING)
+- **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)". (Wider and truer words 2026-12-25: chief's decision C1399, not the user's words; the user is told.)
 
 ### A "when I stop" reminder comes when annai is next opened, however late
 - **Kind:** known limitation.
@@ -254,7 +345,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the user sees:** in the first minute after reopening annai while parked, about 30 m or more of GPS noise across a quick app switch, or one stray GPS speed of 7 mph or more, reads as the phone having moved. A true "moving fast starts" is lost, and a reminder set at the reopening fires while parked. A small step back from d1e93771.
 - **Why:** the readings alone can't tell noise from real movement across a gap, and a stricter rule would trade this for late or missed stops.
 - **Revisit when:** it shows in a drive trace.
-- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)". (widened 2026-12-25: PENDING)
+- **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)". (Wider and truer words 2026-12-25: chief's decision C1399, not the user's words; the user is told.)
 
 ### A "when I stop" set just after reopening can fire one stop late
 - **Kind:** known limitation.
@@ -379,7 +470,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### A prepared piece is said only while annai is on screen, and one passed while it was away waits in the Itinerary
 - **Kind:** known limitation.
 - **What the traveller sees:** annai says or shows a piece only while it is on the phone's screen, with GPS on for a piece at a place. With another app in front (Maps on the phone) or the phone locked, nothing is said or shown then, and the pieces passed meanwhile are not said later: they wait in the Itinerary, where an item's details say one. Navigation goes on the car's screen (CarPlay; Android Auto is unverified) with annai in front on the phone, or a passenger holds the phone. With no connection, a piece is said in Shiori's voice when that is kept on the phone (plan ahead's part 5, with a provider's voice first in Speech out), else in the phone's own voice where it speaks offline, else shown on its card alone.
-- **Why:** an iPhone web app gets no position in the background and annai is silent off screen (the entry "With another app in front, annai only sends its time reminders, as notifications"); reading out places already behind the traveller is what other guide apps' users complain of; only a native app could do more.
+- **Why:** an iPhone web app gets no position in the background and annai says no piece off screen (the entry "With another app in front, annai only sends its time reminders, as notifications"); reading out places already behind the traveller is what other guide apps' users complain of; only a native app could do more.
 - **Revisit when:** WebKit gives an installed web app its position in the background, a native shell is built, or a real drive shows many pieces missed this way.
 - **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (a) accepted as recommended: "pieces, GPS and her voice only with annai in front, passed pieces waiting in the list"; for the car's screen, "Yes, that worked" (Maps on the car's screen with annai in front on the phone); for the voice with no connection, "Text, then clips (Recommended)".
 
@@ -489,7 +580,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the browser's rule, which no page can lift; saying a missed piece by itself at the next tap would need annai to keep it in
   memory until then, one more part for a case a tap ends.
 - **Revisit when:** a real drive shows pieces missed this way.
-- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way."). The button: the user, 2026-12-24 (U641): "Yes, only on that card (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
+- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way."). The button: the user, 2026-12-24 (U641): "Yes, only on that card (Recommended)". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### Spots go by the times Shiori guessed for them
 - **Kind:** known limitation.
@@ -510,7 +601,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** if they were speaking or had just tapped her, her answer had no word yet, a note of Kokoro's was on its way, a lookup was running or the connection was coming back when a piece came, the live session is not told that the piece was said (once she has begun to speak, she is cut and told at once); asked about it right after, Koe names another place of the plan first and corrects herself when Kokoro's note comes, or says she is checking and asks him, so the right answer comes 5 to 8 s after the question (5 and 1 of 6 times in sessions that knew nothing of the piece; real Gemini 3.8 Live, 2026-12-25). The same when her answer is waiting to sound and a note of Kokoro's waits too: the cut lets the note go in first, and the piece's told text is then not sent. A session opened later knows, but only in the piece's own conversation: its setup has the last five things annai said or showed itself there, of those since its forty lines began (since 2026-12-25). A piece of a trip that isn't open is written into that trip's conversation, and the open one's session has nothing of it.
 - **Why:** holding the told text until the session is free is the state every review round and the first real check found a hole in (a second session opened for it, a hand-on, half a minute's delay, an unasked microphone); the design check of 2026-11-30 took it out: the told text goes in at once or not at all. Kokoro's transcript has the piece, and so has the next session, 30 s of quiet later by default.
 - **Revisit when:** a trace shows a question about a piece answered late or wrong with Live open; or the user says Live should always know what annai said.
-- **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". A piece and an end in one moment: the session is told of the piece only.
+- **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". A piece and an end in one moment: the session is told of the piece only. Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A note of Shiori's that comes while annai says a piece waits for the piece's last word
 - **Kind:** known limitation.
@@ -552,7 +643,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** nothing is said at an item's end with GPS off, with a place picked on Driving's "Where are you?" (the trip's places, shown when GPS is denied or unavailable), or for an item whose place has no lat and lng (a name only), and with no GPS fix in the last 10 minutes it waits for the next GPS fix. While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or last read them over 5 minutes before), or at a stop, or stop-and-go that doesn't get back to 11 km/h, of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. So can it when GPS goes dead inside the circle with annai on screen: after 5.5 minutes with no reading annai reads a stop ("GPS that dies on the road reads as a stop") and says the line then, parked in the place's garage or, on a drive past, wherever the car is by then, with how far and when to leave counted from that last fix inside; after a reload, or one lock ending over about 4.5 minutes after the last fix, it waits for the next fix (the 10 minutes above), and after a shorter lock it comes on the fix from before the lock (the known limitation "A position from before the phone was locked can still count…"). A walk past gets the line at the circle's edge; a car arriving after the end hears it about a minute after parking (about two minutes without the GPS's own speed); in their own flow (phone pocketed, annai opened at the table after the end) it can wait 20 s to 2 minutes after opening, and about 5½ minutes on fixes over 100 m (up to 300 m) while annai's page stayed in memory (on a page annai started again, the line comes at the first fix inside); an item they skipped is heard from within its circle in its hour (a museum next door, their own hotel after a dinner they skipped). With the line, Shiori may add her idea, arrived or not (the user's U245), at an item whose piece wasn't said: one with no piece (their U192 with Q-BJ 1 (a)), or one whose piece annai never gave at that place because it didn't see them arrive there (chief's decision C475, 2026-12-05), online, in the open conversation, with nothing else at that moment and not in quiet hours, when 45 minutes or more are free or nothing more is planned today (the time rule: U192, the part 2 spec's §3.2); as it follows the line, that is also mid-drive and at a skipped item (chief's decision C476, 2026-12-05). The sensor's exact rule (its counts, a reload's bound, its tests): the part 2 spec's §2.1.
 - **Why:** annai knows they are there only from a GPS fix inside the place, and a fix inside on a drive is passing, not being there; by the clock it can't tell whether they are still there or long gone; moving fast is the one reading of driving the user named; and telling a light or a queue from being there needs state annai doesn't have (the cause of "A long slow traffic jam turns voice off"): the sensor needs half a minute to count a drive and about a minute to end one, so that a red light doesn't end it, and GPS speed under 11 km/h reads a crawl and a walk alike. Silence can't tell a garage from the road, and the end's gate reads only annai's one reading of driving.
 - **Revisit when:** a real drive shows a line mid-drive or late, or ends missed this way, or the user wants an end by the clock.
-- **Approved:** 2026-12-05, the user's pick U244 (through chief's dialog), Q-BR option (a): "Known limitation (Recommended)" (as built on 2026-12-05; one new entry and three approved entries widened; revisit when a real drive shows a line mid-drive or late), on the line as their U195 picked it ("held back only while you are moving fast"); the idea's no-arrival by their pick U245, Q-BS option (a): "Idea with no arrival seen (Recommended)"; the idea's other conditions from U192 and the part 2 spec's §3.2 (online: chief's decision C368), its reach to a stop whose piece was never said chief's decision C475 (Q-BT 1 option (a), 2026-12-05; undo: "no idea at a stop that has a piece"), its mid-drive reach chief's decision C476 (Q-BT 2 option (a), 2026-12-05; undo: "the idea only when stopped at the place"), and the line after GPS dies inside the circle chief's decision C500 (Q-BX option (a), 2026-12-06, which bends U195's example "driving past within 300 m gets nothing" for a drive past whose GPS dies inside the circle; undo: "refuse a fix that is already 5.5 minutes old").
+- **Approved:** 2026-12-05, the user's pick U244 (through chief's dialog), Q-BR option (a): "Known limitation (Recommended)" (as built on 2026-12-05; one new entry and three approved entries widened; revisit when a real drive shows a line mid-drive or late), on the line as their U195 picked it ("held back only while you are moving fast"); the idea's no-arrival by their pick U245, Q-BS option (a): "Idea with no arrival seen (Recommended)"; the idea's other conditions from U192 and the part 2 spec's §3.2 (online: chief's decision C368), its reach to a stop whose piece was never said chief's decision C475 (Q-BT 1 option (a), 2026-12-05; undo: "no idea at a stop that has a piece"), its mid-drive reach chief's decision C476 (Q-BT 2 option (a), 2026-12-05; undo: "the idea only when stopped at the place"), and the line after GPS dies inside the circle chief's decision C500 (Q-BX option (a), 2026-12-06, which bends U195's example "driving past within 300 m gets nothing" for a drive past whose GPS dies inside the circle; undo: "refuse a fix that is already 5.5 minutes old"). Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### An item with no end time has no end moment
 - **Kind:** known limitation.
@@ -650,7 +741,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** asked for backup places for a booked meal, Shiori adds them (2 of 2 runs in the real check of 2026-12-16). After Go here instead, or her swap_place, the Itinerary shows one row with the new place, marked fixed, and the reservation's own row stays hidden, since the item still stands for it. The item's details name the new place, then the booking by its title with its own place: "Booked: Dinner (Nepenthe)" (since 2026-12-24; by its title alone when the booking has no place, and then a title such as "Dinner" reads as if the new place were booked). The item's notes ("reserved under …") go with the first place into its list of other places. The booking itself still names the first place and lists the item under "On the itinerary". Reminders and the arrival name the new place at the booked time. Both halves' list of the plan says "can't be moved" without "booked"; Koe's view also has the booking itself, under its own title. Nothing is lost: switching back restores it all. The same follows any change of a booked item's place (her patch, or their Change it), and there, where the item keeps no other places, her lists say "booked for this time" beside the new place (since 2026-12-22), so Shiori can call the new place booked though the booking is still at the first one.
 - **Why:** a switch exchanges only what belongs to a place, and a booking is not one. Making it one shows the reservation's own row beside the new place at once and empties the booking's list of plan items, against plan ahead part 3's design and its test. Hiding Go here instead would refuse the backups the traveller asked for. Prepare this day asks other places only of a meal or stop that isn't fixed or booked; a direct ask goes past that.
 - **Revisit when:** a traveller keeps a reservation they meant to drop, or the "Booked:" line misleads someone. The fix then is one sentence in the switch's result and the tap's toast, or the booking as a place field.
-- **Approved:** 2026-12-16, chief's decision C888 (not the user's words), Q-FA option (a); undo: "say in the swap's result and the tap's toast that the booking stays at the first place". What her lists say after her patch: chief's decision C1084 (2026-12-22, not the user's words), Q-GR option (a); undo: "compare the two places' names where both are there".
+- **Approved:** 2026-12-16, chief's decision C888 (not the user's words), Q-FA option (a); undo: "say in the swap's result and the tap's toast that the booking stays at the first place". What her lists say after her patch: chief's decision C1084 (2026-12-22, not the user's words), Q-GR option (a); undo: "compare the two places' names where both are there". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### Asked which times can't be moved, Shiori can count a hotel's check-out among them, or name only one of two
 - **Kind:** known limitation.
@@ -671,7 +762,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with a Live session open as they switch a place by tap, that session still has the old place: asked where they are eating, she may name the place they switched away from. Koe · Chat and Kokoro see the new place at their next turn; the new place's arrival or piece tells the session when they get there; a session opened, or connected again, after the switch has the new place.
 - **Why:** a live session reads the trip as each of its connections is set up; telling it of a switch would be a new line every half reads, for a moment the session's close settles, or a wake she would sleep through (the user, 2026-11-16: "everytime auto wake shiori just choose to sleep again").
 - **Revisit when:** a trace shows her naming a place switched away from in a Live session.
-- **Approved:** 2026-12-01, chief's decision C377 (not the user's words), Q-BP 6 option (a); undo: "tell an open Live session of the swap".
+- **Approved:** 2026-12-01, chief's decision C377 (not the user's words), Q-BP 6 option (a); undo: "tell an open Live session of the swap". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### Going to one of an item's other places without switching to it is off the plan
 - **Kind:** known limitation.
@@ -722,7 +813,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** Shiori's "tell me when we get there" reminder (an enter watch) that doesn't yet know which side of its circle they are on (set with no usable fix, or after a page reload) counts a reading in the margin just outside the circle (out from its edge by a quarter of its radius, at least 25 m: 200 to 250 m from the point of a 200 m circle) as outside. So someone already inside whose first reading lands there (at 180 m, a fix that reads 210 m; or a reload whose last kept point was there, unless the reminder was told after that point) is told "you entered" at the next fix inside, so a repeating one can be told twice in one visit. And a repeating one told after the last point annai kept counts them as still inside after any page reload, even days later: if the first fix then is already inside, that arrival isn't told (a repeating "tell me when we leave" one likewise counts them as still outside, so a second exit before that fix isn't told).
 - **Why:** the cost of telling the far likelier case, someone who asks just short of the place: before 2026-12-08 a watch set in the margin was never told on coming in. A look's jitter sweep found no more double tellings than for a watch set from farther out. The side a reminder was told on outlasts a reload so that one visit isn't told twice; a time limit on it would add a number and tell it twice again after a long stay.
 - **Revisit when:** a traveller reports being told they arrived at a place they were already in, or a repeating reminder saying nothing at a later arrival.
-- **Approved:** 2026-12-08, chief's decision C594 (not the user's words), Q-CZ 1 option (a); undo: "a margin reading never decides a watch's start". (widened 2026-12-25: PENDING)
+- **Approved:** 2026-12-08, chief's decision C594 (not the user's words), Q-CZ 1 option (a); undo: "a margin reading never decides a watch's start". (Wider and truer words 2026-12-25: chief's decision C1399, not the user's words; the user is told.)
 
 ### An enter watch set with no usable fix isn't told when the first usable fix is already inside
 - **Kind:** known limitation.
@@ -750,7 +841,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** a stay reminder of Shiori's ("after 20 minutes at the café") counts from the first fix that finds them inside until a fix finds them away, through anything annai didn't see: GPS quiet or off, the phone locked, the reminder broken, or its conversation not looked at (a fix that finds them away counts when annai is looking at the reminder then, or looks at it again within 10 minutes of that fix); a page start is the exception: after one it counts again from the first fix that finds them inside (the entry "A stay reminder counts again from the first fix after a page start during the stay"). It is told once its minutes have passed and annai knows they are there: a GPS fix of the last 10 minutes inside its circle, or a place they gave by hand on Driving's "Where are you?" (at any age, until a GPS fix, GPS off or a page start). It says how long annai has counted them there, so one told late says so (a 20-minute one from 10:00, told at the next fix at 10:45: "you've been at the café for 45 min"). Locked through the stay, it comes at the first fix back that finds them there; GPS switched off and on while they sit on keeps the count the same way (sitting from 10:00, off at 10:15 and on at 10:16: told at 10:20, where it used to count again from the first fix back and come at about 10:36). If they step out and come back while annai can't see them, it is one stay to annai: its minutes run from the first visit. Where no fix can place them (deep indoors, readings vaguer than its radius or, for a circle under 100 m, than 100 m, or ones in its margin), it waits; if the next fix that places them finds them gone, that stay isn't told. A fix of the last 10 minutes can be from before they walked out unseen, so it can still come up to 10 minutes after they left (the entry "A position from before the phone was locked…").
 - **Why:** telling it with no position told a place they weren't at ("you've been at Cafe A for 20 min" a kilometre away after the phone was locked there and they left), and every stretch annai didn't see needed its own rule to keep the count honest (a GPS switch, a break, a page start, a conversation not open), each with its own edge. Telling only where annai sees them gives every such stretch one telling rule and keeps the locked stay; a stay that went on and one that ended and began again unseen look the same to annai. On screen indoors, with the phone still, positions keep coming (a phone check). The plan's own arrival already needs a fix ("A walk-in annai lost track of starts its arrival over").
 - **Revisit when:** a trace shows GPS quiet for over 10 minutes with annai on screen, or a stay reminder lost this way.
-- **Approved:** 2026-12-07, the user's pick U303 (through chief's dialog), Q-CP: "Adopt it (Recommended)" ("annai's design check's recommendation: a few lines, fewer parts, no wrong place told. A phone check first (indoors with annai on screen for 15 minutes) sizes the cost. It replaces chief's decision C558 of today and ends or rewords four more of chief's entries."). It replaces "A stay or 'arrived somewhere new' reminder counts on through a GPS silence, so it can be told after they left" (2026-12-07, chief's decision C558, Q-CO 2 option (a): with GPS on but no fix coming, both counted on by the clock and were told with no fix), and ends "A stay reminder counts again from the first fix back after GPS is switched off and on" (2026-12-06, chief's decision C523, Q-CK option (a)). Its half on "arrived somewhere new" reminders (chief's decision C570 with it) went with that reminder: the user, 2026-12-24 (U640). The 10 minutes a fix stands for now (so a stay can still be told up to 10 minutes after they left unseen; U303's option said "no wrong place told"), left to the entry "A position from before the phone was locked…" (a known limitation since 2026-12-24, C1211): 2026-12-07, chief's decision C571 (not the user's words), Q-CS 3 option (a); undo: "bring the lock-position fix into the seen-rule build". An unseen return counted as one stay (moved here from the entry on repeating stay reminders, which went with them: the user, 2026-12-24, U640): 2026-12-07, chief's decision C569 (not the user's words), Q-CS 1 option (a); undo: "restart a stay's count after an unseen gap".
+- **Approved:** 2026-12-07, the user's pick U303 (through chief's dialog), Q-CP: "Adopt it (Recommended)" ("annai's design check's recommendation: a few lines, fewer parts, no wrong place told. A phone check first (indoors with annai on screen for 15 minutes) sizes the cost. It replaces chief's decision C558 of today and ends or rewords four more of chief's entries."). It replaces "A stay or 'arrived somewhere new' reminder counts on through a GPS silence, so it can be told after they left" (2026-12-07, chief's decision C558, Q-CO 2 option (a): with GPS on but no fix coming, both counted on by the clock and were told with no fix), and ends "A stay reminder counts again from the first fix back after GPS is switched off and on" (2026-12-06, chief's decision C523, Q-CK option (a)). Its half on "arrived somewhere new" reminders (chief's decision C570 with it) went with that reminder: the user, 2026-12-24 (U640). The 10 minutes a fix stands for now (so a stay can still be told up to 10 minutes after they left unseen; U303's option said "no wrong place told"), left to the entry "A position from before the phone was locked…" (a known limitation since 2026-12-24, C1211): 2026-12-07, chief's decision C571 (not the user's words), Q-CS 3 option (a); undo: "bring the lock-position fix into the seen-rule build". An unseen return counted as one stay (moved here from the entry on repeating stay reminders, which went with them: the user, 2026-12-24, U640): 2026-12-07, chief's decision C569 (not the user's words), Q-CS 1 option (a); undo: "restart a stay's count after an unseen gap". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### With Koe busy, a no to annai's card can show before the line said before it
 - **Kind:** known limitation.
@@ -1017,11 +1108,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a note that still mattered goes unsaid.
 - **Approved:** 2026-12-23, chief's decision C1168 (not the user's words), Q-HL option (a); undo: "show every urgent note on a card too".
 
-### With Koe · Live, an older typed request can win over a newer spoken one
-- **Kind:** deferred.
-- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (28 of 28 made-up runs on real Gemini 3.8 Live, 2026-12-23), and with Gemini 3.5 Flash-Lite as Kokoro dinner ended at eight in 2 of 18. With Claude Sonnet 5.6 as Kokoro the plan was right in 10 of 10; she said "eight" aloud before the correction was told in 5 of the first 6, and in none of the 4 since Kokoro waits until she has told what she found (it was past nine in the evening by then, his reason in 2 of them). Saying it once more mends it.
-- **Why:** what they say goes in at once, and a typed line that waits goes in after her answer to it; sent just ahead of their words, the line itself got no answer in 3 of 6 runs. Kokoro has read the typed line already, so what Koe passes on is that request a second time. A mark on the line ("typed before what they just said") wasn't enough: 9 of 10, and she still passed it on in 6.
-- **Revisit when:** the next version: the mend belongs in what Kokoro is told of a line already read.
+### With Koe · Live, an older typed request can still win over a newer spoken one
+- **Kind:** known limitation.
+- **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven". Koe passes the typed line on last. Shiori kept seven in 59 of 60 test talks (Gemini 3.5 Flash-Lite, 2026-12-25); once she moved it to eight and said so. In about one in five, nobody says that it stays at seven, and the last they hear may be Koe's "Sure, let me adjust that." Saying it once more mends it.
+- **Why:** a typed line goes in after Koe's answer to what they said since; sent before their words, the line got no answer in 3 of 6. A mark on the passed-on line gave 59 of 59, too close to tell apart, for one more stored field and rule.
+- **Revisit when:** a traveller's plan ends wrong this way, or a live model says which input it answers.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "mark a typed line that is older than what they said".
+
+### After a tap that stopped her, "go on" may skip what was never heard
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Live on Gemini, they tap partway through a list, then ask her to go on; she may start later than where they stopped. The conversation shows the cut line.
+- **Why:** Gemini makes the whole reply, heard or not, and can't be told where they stopped hearing (4 of 4 without annai's line after the tap, 5 of 6 with it).
+- **Revisit when:** the traveller hears it skip; try putting the last words they heard in annai's line.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "tell her where they stopped hearing".
 
 ### With Koe · Live, a lookup still running as annai goes away, or as the link drops, answers no session
 - **Kind:** known limitation.
@@ -1032,7 +1131,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### After a tap, a line of theirs or an urgent note goes in with nothing saying the stopped reply is over
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 3 of 8 runs without annai's line.
+- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 5 of 12 runs without annai's line.
 - **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
 - **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
 
@@ -1147,16 +1246,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A stay, flight or train item whose kind is a word annai's table doesn't have isn't recognised
 - **Kind:** known limitation.
-- **What the traveller sees:** a plan item's kind is read through one table of words (`KINDS` in `src/core/plan.js`, which the reminders, the Plan and Kokoro's view of today all read): `flight` and `plane`; `rail` and `train`; `ferry`, `bus` and `coach`; `lodging`, `hotel` and `stay`; `meal`; `spot`; and the booking's other kinds. An item linked to no booking whose kind is another word ("inn", "accommodation", "shinkansen") is an ordinary item: a check-in gets leave and running late within 1000 km; a train is no carrier, so a fixed item after it counts a drive from where the train left; a flight gets no 2-hour margin and a 300 m arrival circle. On the Plan, such a stay over several days ends with "Ends", not "Check out", and such a train's end row stands where it left. Linked to a booking, such an item takes the booking's kind (the entry below). Prepare this day also marks such an item that links no booking, and asks for it as a stop: a stay written "inn", a flight written "transport", a "car rental" or a "taxi", with a time, a point and an end, is asked for its piece ("Nothing to say here yet") and, unless it is fixed, for other places ("No other places"), each named at every tap while it is still ahead, so a stay written "inn" shows "No other places" and is named for them though the skill gives a stay none, and a "car rental" or a flight written "transport" the same, as the skill gives cars and flights none (prepare-a-day's "Other places" step); a "lunch" with no end is a stop with no end, and is not marked. plan-a-trip's kind line names "car" for a rental car, which closes the common case at the source. An item whose kind is spelled other than the exact "all-day" (for instance "All-Day") is timed everywhere (drawn at its own times, its piece said on arriving, its reminders set) and, with an end and a point, asked as a stop by Prepare this day: the one reader of the word through the kind table at every site comes with the first run that shows a variant.
+- **What the traveller sees:** a plan item's kind is read through one table of words (`KINDS` in `src/core/plan.js`, which the reminders, the Plan and Kokoro's view of today all read): `flight` and `plane`; `rail` and `train`; `ferry`, `bus` and `coach`; `lodging`, `hotel` and `stay`; `meal`; `spot`; and the booking's other kinds. An item linked to no booking whose kind is another word ("inn", "accommodation", "shinkansen") is an ordinary item: a check-in gets leave and running late within 1000 km; a train is no carrier, so a fixed item after it counts a drive from where the train left; a flight gets no 2-hour margin and a 300 m arrival circle. On the Plan, such a stay over several days ends with "Ends", not "Check out", and such a train's end row stands where it left. Linked to a booking, such an item takes the booking's kind (a flight's, train's or ride's only from when that leaves: the entry "An item with no kind, or a kind annai doesn't know"). Prepare this day also marks such an item that links no booking, and asks for it as a stop: a stay written "inn", a flight written "transport", a "car rental" or a "taxi", with a time, a point and an end, is asked for its piece ("Nothing to say here yet") and, unless it is fixed, for other places ("No other places"), each named at every tap while it is still ahead, so a stay written "inn" shows "No other places" and is named for them though the skill gives a stay none, and a "car rental" or a flight written "transport" the same, as the skill gives cars and flights none (prepare-a-day's "Other places" step); a "lunch" with no end is a stop with no end, and is not marked. plan-a-trip's kind line names "car" for a rental car, which closes the common case at the source. An item whose kind is spelled other than the exact "all-day" (for instance "All-Day") is timed everywhere (drawn at its own times, its piece said on arriving, its reminders set) and, with an end and a point, asked as a stop by Prepare this day: the one reader of the word through the kind table at every site comes with the first run that shows a variant.
 - **Why:** the plan item's kind is free text (`src/plugins/core-schemas/schemas.js`). Shiori's instructions (`src/core/agent/instructions.js`) and the plan-a-trip skill name the words for a flight, a train, a ride and a stay, and no model wrote another for one of those in the real runs of 2026-12-22 and 23 (Claude Sonnet 5.6 and Opus 5.5, Gemini 3.5 Flash-Lite).
 - **Revisit when:** a real booking shows such a word (0 of 40 items in the real runs of 2026-12-22 and 23): it joins the table.
-- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); undo: "build the odd booking shapes".
+- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); undo: "build the odd booking shapes". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### An item with no kind, or a kind annai doesn't know, linked to a flight, train or ride booking, takes the booking's rules from when that leaves
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** a taxi, shuttle or rental car after a flight, on the flight's booking and with no kind annai knows (mostly plans from before 2026-12-23), is taken for that flight. Within two hours of the landing it may get no reminder; later, its "Leave soon" comes two hours early. If the flight has no plan item, it goes by the flight's name ("Flight UA 123 departs 17:00"). A rental of several days shows no return, and until it ends nothing later gets "Leave soon" or "Running late"; a bag drop before the flight back on the same booking silences that flight the same way. A flight with no kind, moved earlier in its plan item alone, is reminded of too late. A booked shuttle's item with no kind, timed before its booking and placed where it goes, gets "Leave soon" while they wait for it. Telling Shiori what the item is mends each. An item unlike its booking, as no model wrote one (a shuttle on a stay's, three days on a one-day ticket), can hide a row or lose its end.
 - **Why:** nothing stored tells the taxi from a second flight on that booking or a later time for it, which must keep their two hours. Shiori has said what such an item is in every test talk since she was told to, 2026-12-23.
 - **Revisit when:** a plan written since then has one.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read such an item by its own time and place".
 
 ### In an airport, a bag drop can be called late
 - **Kind:** deferred.
@@ -1207,7 +1307,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** a flight whose times are set (written as a list, or by the user), which Shiori patches with a new lone leg as the `flights` value itself, not as a list of one (`flights: { flight: "AS 3", departure: { at, tz }, arrival: { at, tz } }`), keeps the old Departs, Arrives and Plan day beside the new Flights line until she writes start and end, as the result tells her to when the leg has a time (of a lone text it says nothing). A lone object patched onto a booking whose legs are a list replaces every leg, silently (a merge patch replaces a list). If the booking has no times and her `unsure` names its departure, it shows as Missing, with a check, beside the Flights line, and her read result says nothing is written for it (a flight's arrival is never marked as missing). A top-level `tz` beside a lone value in a patch is refused ("tz" isn't a booking field). In a whole write a lone value that is text or has a date with a time is read as a list of one leg, as any lone value under `flights+` is; a lone leg with no time is stored as written, with no start and no end.
 - **Why:** the writer sees the patch, not the leg the store will hold (a merge patch puts an object into a stored object key by key), so a lone value can't be read right from the patch alone.
 - **Revisit when:** a real booking shows the shape (0 of 16 in the real runs of 2026-12-22 and 23). The fix is to read a lone value as the leg the store will hold (`mergePatch` with the stored `fields.flights`, passed to `unalias` as the kind is: about 8 lines, tried in a review).
-- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); widened to what her `unsure` shows 2026-12-24, C1265, Q-IH 2 option (a); undo: "build the odd booking shapes".
+- **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); widened to what her `unsure` shows 2026-12-24, C1265, Q-IH 2 option (a); undo: "build the odd booking shapes". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A closed annai can say "Leave soon" for an item at the destination, timed before the flight that gets the traveller there
 - **Kind:** known limitation.
@@ -1239,10 +1339,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### With another app in front, annai only sends its time reminders, as notifications
 - **Kind:** known limitation.
-- **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or speak: Shiori and Koe are quiet until annai is back on screen, and then catch up. Only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.
+- **What the traveller sees:** with another app in front of annai (a navigation app while driving) or the phone locked, annai doesn't follow the phone's position, give place reminders ("arrived", "nearby", "running late") or listen until it is back on screen, and then catches up. Koe · Live stops talking too; one Shiori or Koe · Chat ends what she is saying, and can still answer a line said just before (with phone dictation, only the words written down by then) or say a reminder that comes due, where the phone lets annai play sound. Otherwise only its time reminders reach the traveller, as notifications through the relay: Shiori's reminders for a time, and the itinerary's "coming up" and "leave soon" ("leave soon" counted from where annai last saw the traveller). With Driving Focus on, iOS silences those too (it has no list of allowed apps): they come with no sound or banner until it ends. Driving Focus can be set to turn on by itself or only by hand (Settings → Focus → Driving). On an iPhone, annai's Settings → Notifications says that it silences them (src/ui/screens/notifications.js), and no more: whether it turns on by itself is the traveller's choice.
 - **Why:** an iPhone web app gets no position or microphone in the background (the Geolocation spec gives positions only to a visible page; a Home Screen app loses the microphone when another app is in front), and picture-in-picture doesn't start from a Home Screen app (WebKit bug 303885, open). Only a native app could keep them. Driving Focus has a list of allowed people and none of allowed apps (Apple's "Use the Driving Focus on your iPhone", support.apple.com/108384, read 2026-11-17), so annai can't be added to it. (An iPhone with Apple Intelligence also has an Intelligent Breakthrough & Silencing switch there that lets important notifications through; whether iOS ever counts a web app's reminder as one is not known.)
 - **Revisit when:** WebKit lets an installed web app keep its position in the background, or a native shell is built.
-- **Approved:** 2026-11-17, the user's pick "Notifications, made solid (Recommended)" (through chief). The option said to allow annai in Settings → Focus → Driving; Apple's pages show no way to allow an app there, so the screen says only that Driving Focus silences annai's reminders, and gives no advice on turning it off (a safety feature: the main session's call, 2026-11-17).
+- **Approved:** 2026-11-17, the user's pick "Notifications, made solid (Recommended)" (through chief). The option said to allow annai in Settings → Focus → Driving; Apple's pages show no way to allow an app there, so the screen says only that Driving Focus silences annai's reminders, and gives no advice on turning it off (a safety feature: the main session's call, 2026-11-17). What still sounds just after annai leaves the screen: 2026-12-25, chief's decision C1399 (not the user's words); the user is told.
 
 ### A stay's check-in timed before the traveller can get there, with no position near the trip
 - **Kind:** known limitation.
@@ -1274,10 +1374,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A ride timed differently in its plan item and in its booking is reminded at both times
 - **Kind:** known limitation.
-- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time.
+- **What the traveller sees:** a delay or a new time written in only one of the two, or an item for "board by 08:25" before an 08:45 sailing: the reminders of both times come, the old one's too. With a delay written on the item only, the Next line and home's card show the booked time, the old one, first; until booked rides got their own reminders (2026-12-23) they showed the item's time. Where the item has no kind annai knows, the booked time's "Leave soon" can be missing while annai is closed.
 - **Why:** nothing says which of the two is current. In the kept test runs every moved ride that had an item was moved in both.
 - **Revisit when:** a real trip hits it.
-- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins".
+- **Approved:** 2026-12-23, chief's decision C1164 (not the user's words), Q-HP option (a); undo: "the plan item's time wins". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A cancelled flight's booking left in place still speaks
 - **Kind:** known limitation.
@@ -1316,10 +1416,24 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A page closed in the middle of adding a share adds the files it had already kept again
 - **Kind:** known limitation.
-- **What the traveller sees:** a long share (many photos; on Android a page sent to the background can be closed) is on the share screen again after the page reopens, and adding it keeps the files kept before the close twice ("photo (2).jpg"); nothing is lost, and each file is read and told to Shiori once. Older than share-retry-next.
+- **What the traveller sees:** a long share (many photos; on Android a page sent to the background can be closed) is on the share screen again after the page reopens, and adding it keeps the files kept before the close twice ("photo (2).jpg"); nothing is lost, and each file is read and told to Shiori once. The same on a phone that fills up at a photo attached to a saved mail: the mail and its documents are kept and Shiori is told of them, but the mail is still on the share screen (the type box says it wasn't kept), and adding it again keeps them twice.
 - **Why:** taking each file out of the inbox the moment it is written would lose its calendar import and Shiori's note on a close (worse than a copy); doing those per file would wake Shiori once per file.
 - **Revisit when:** the traveller sees such copies after a long share.
-- **Approved:** chief's decision, 2026-11-17 (C103; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
+- **Approved:** chief's decision, 2026-11-17 (C103; not the user's words), on the proposal "Accept it as a known limitation (Recommended)". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
+
+### A picture drawn in a mail's text isn't kept
+- **Kind:** known limitation.
+- **What the traveller sees:** a screenshot pasted into a mail, or a QR code a ticket mailer draws in the page, is not kept or shown; the screen and Shiori name it with its size. They share the picture itself. One written into the page itself as a `data:` address is left out without being named.
+- **Why:** it looks like a logo by the format.
+- **Revisit when:** a traveller hands over such a mail: a ticket's code is a real case, looked at again with the first real saved mail.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep every picture of a mail".
+
+### Outlook's own `.msg` files aren't read
+- **Kind:** known limitation.
+- **What the traveller sees:** the file is kept, and Shiori says she can't read it. Saved as a PDF or an `.eml` it is read.
+- **Why:** a format of its own.
+- **Revisit when:** a traveller hands one over.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read `.msg` files too".
 
 ### A Japanese name written in old kanji forms reads as Traditional Chinese
 - **Kind:** known limitation.
@@ -1337,10 +1451,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A recorder that stops sending sound in the middle of a line keeps the microphone open
 - **Kind:** known limitation.
-- **What the traveller sees:** with recording (not phone dictation), if the phone's microphone stops delivering sound while they speak, without reporting an error, annai keeps listening: the dock stays on "Hearing you". Stop closes it.
+- **What the traveller sees:** with recording (not phone dictation), if the phone's microphone stops delivering sound while they speak, without reporting an error, annai keeps listening: the dock stays on "Hearing you". Stop closes it, and lets go of what it had heard of that line: they say it again.
 - **Why:** a line is heard to its end, and its end is made from the sound. Noticing that the sound stopped belongs in the microphone plugin and needs a limit on how long sound may pause, which should come from a phone measurement.
 - **Revisit when:** the microphone stays on after they finish speaking.
-- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
+- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A tap uses up what was typed before it in a field that only a button saves
 - **Kind:** known limitation.
@@ -1361,7 +1475,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** a model added by its id (or from the provider's list) before an update of annai describes the same model in the provider's plugin stays as the traveller added it: annai's prices, context window and tool words don't reach it until they remove it and add it again, by its id or from the list, which brings annai's own record. Until then its calls may count nothing toward Spend per day, unless prices are typed on its page (read from src/core/llm/cost.js, not run). Chat models only: a transcription, voice or live-voice model added again is as its id or its list gives it, and annai's record of it comes back only with the provider, removed and added again.
 - **Why:** the sync skips a description model the ability already has by its provider model id, as it skips one the traveller removed (models-next: one model per provider model id). Taking the description's values into the traveller's model would lay the stale copy of the defaults over what they gave it and rename the model under them. A voice stays as its list gives it, in the traveller's language.
 - **Revisit when:** a traveller reports a hand-added model with no prices, or Spend per day missing its calls.
-- **Approved:** 2026-11-19, chief's decision C119 (not the user's words), accepted as worded in docs/progress.md's question from models-next's Fable final review. A chat model added again takes annai's record since 2026-12-24 (chief's order of 2026-12-24).
+- **Approved:** 2026-11-19, chief's decision C119 (not the user's words), accepted as worded in docs/progress.md's question from models-next's Fable final review. A chat model added again takes annai's record since 2026-12-24 (chief's order of 2026-12-24). Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A removed description model comes back when an update drops it and a later one lists it again
 - **Kind:** known limitation.
@@ -1562,10 +1676,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A trip imported from someone else arrives lit by its use there
 - **Kind:** known limitation.
-- **What the traveller sees:** a trip imported from someone else's file that holds its history (a Backup of the trip, or a Share with History ticked) arrives on home lit by the lines its maker said in it, as if they were the traveller's own. A Share leaves the history out by default, so a shared trip arrives as one never talked in. Either way it keeps the colour of when it was first made.
-- **Why:** how lit a card is counts the lines in the trip's log that count as said by the user (src/core/scopes.js `linesSaid`), and an imported history brings its lines as they were, as the user's own. An imported trip carries an `imported` mark (src/core/archive.js `importArchive`) and could count only the lines after it, but a traveller's own restored Backup of a trip carries the same mark, so counting only later lines would unlight their own restored trip; no line says whose it was.
+- **What the traveller sees:** a trip that an annai from before 2026-12-25 imported from someone else's file with its history stays lit on home by the lines its maker said in it. One imported now is lit only by the user's own lines. Either way it keeps the colour of when it was first made.
+- **Why:** that annai's import entry didn't say whose the file was (no `mine`), so `linesSaid` (src/core/scopes.js) can't tell the maker's lines apart.
 - **Revisit when:** a traveller who imports shared trips finds an unused one looks used.
-- **Approved:** 2026-11-19, the user's answer "All recommended" to the trip-colour design's questions (its fourth: "Accept all three (Recommended)").
+- **Approved:** 2026-11-19, the user's answer "All recommended" to the trip-colour design's questions (its fourth: "Accept all three (Recommended)"). Narrowed: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### A removed trip's cost leaves the spending figures
 - **Kind:** known limitation.
@@ -1597,10 +1711,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A restored copy of a trip, with its history, counts its cost again
 - **Kind:** known limitation.
-- **What the traveller sees:** after opening their own Backup, made with its History, of a trip or conversation still on the phone (an active one asks "Replace mine" or "Add as a new one", or, in a backup of more than 3 conversations, one question for all of them: "Add as new ones" or "Replace mine"; an archived one comes back as a new copy without asking), Settings → Models → Spending's All time, every other figure the trip's calls were in, and today's spend that Spend per day counts rise by that trip's cost again, until the old or extra copy is removed. A Share carries no history unless its History box is ticked (that needs its places on), and a file without history adds no cost.
+- **What the traveller sees:** after opening their own Backup as their own (from their backup place, or with My own backup or the profile box ticked), made with its History, of a trip or conversation still on the phone (an active one asks "Replace mine" or "Add as a new one", or, in a backup of more than 3 conversations, one question for all of them: "Add as new ones" or "Replace mine"; one archived on the phone, or one a backup of everything has in Archived, comes back as a new copy without asking, the latter in Archived), Settings → Models → Spending's All time, every other figure the trip's calls were in, and today's spend that Spend per day counts rise by that trip's cost again, until the old or extra copy is removed. A Share carries no history unless its History box is ticked (that needs its places on), and a file without history adds no cost.
 - **Why:** each way imports the file's history into a new trip, and "Replace mine" only archives the old one, whose cost still counts. Telling the two copies' entries apart would need an identity for log entries across copies, or a ledger outside the trips.
 - **Revisit when:** a traveller restores trips they still have and the figures mislead.
-- **Approved:** 2026-11-19, the user's answer in the main session's tab: "Accept (Rec.)".
+- **Approved:** 2026-11-19, the user's answer in the main session's tab: "Accept (Rec.)". Which copies come back archived: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### Only OpenRouter's voices stream, and Fish Audio's is the one that gains
 - **Kind:** known limitation.
@@ -1734,6 +1848,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** as the entry above.
 - **Approved:** chief's decision C152 (2026-11-20, not the user's words), accepted as recommended. Widened to Shiori's own reminders where nothing is drawn, chief's decision C237 (2026-11-25, not the user's words, Q-Y option (1); undo: "show her reminders as written"), and to her own lines, chief's decision C1066 (2026-12-22, Q-GH option (a), not the user's words; undo: "no links in Shiori's own lines").
 
+### A link to a site whose address has letters outside ASCII shows that address in its `xn--…` form
+- **Kind:** known limitation.
+- **What the traveller sees:** an odd-looking address in brackets beside a genuine Japanese site's name.
+- **Why:** that form is what the browser gives, and it shows up a look-alike.
+- **Revisit when:** a traveller asks.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "show such addresses in their own letters".
+
 ### An OpenRouter voice its list gives no voice for starts with Women KatKat
 - **Kind:** known limitation.
 - **What the traveller sees:** a voice model added by id while annai can't read OpenRouter's list (offline, slow or refused), with an id the list lacks, one the list names no voice for (ByteDance's), or one added by id before 2026-11-20, starts with Women KatKat, a Fish Audio voice, which the other makers tried refuse: HeyGen, Kokoro and ByteDance's say why; Grok's and Voxtral's answer a bare 404, and Play a sample then says the provider doesn't know the model, address or voice. Removing it and adding it again online, or setting its Voice, fixes it; ByteDance's takes none (`"voice": null` in Extra request fields).
@@ -1769,7 +1890,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with two tabs or windows of annai open at once (a desktop's, an iPad's split view), a line Koe is finishing as the other one takes annai over can show again there: a reminder heard twice, never lost.
 - **Why:** the tab taken over closes its store before it loads again (src/app/main.js, `onStolen`), so it can't record that Koe passed the reminder on, and the new tab shows what is still owed. Showing it again is better than losing it.
 - **Revisit when:** a traveller reports a reminder heard twice after a takeover.
-- **Approved:** chief's decision C187 (2026-11-22, not the user's words). The rest of the entry it was part of (C156) ended on 2026-12-24, when the tab taken over began to load again (chief's order of 2026-12-24).
+- **Approved:** chief's decision C187 (2026-11-22, not the user's words). The rest of the entry it was part of (C156) ended on 2026-12-24, when the tab taken over began to load again (chief's order of 2026-12-24). Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A Backup or Share during which two changes land fails with Try again
 - **Kind:** known limitation.
@@ -1780,10 +1901,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Two devices hand a trip over through a backup place; they don't sync
 - **Kind:** known limitation.
-- **What the traveller sees:** two devices on one trip don't sync. One writes to a backup place at a time; the other sees "A newer backup is here" (in Settings, on that backup place's page, the same place added with its sign-in), takes it in with Import it as a copy, then Add or Replace for each trip (a full download), and its next backup builds on the one it took in, so the two hand a trip back and forth. What both change between hand-overs isn't merged: the one that backs up second pauses and offers the other's backup as a copy, and nothing is overwritten.
+- **What the traveller sees:** two devices on one trip don't sync. One writes to a backup place at a time; the other sees "A newer backup is here" (in Settings, on that backup place's page, the same place added with its sign-in), takes it in with Import it as a copy, then Add or Replace for each trip (a full download; a trip the other device has in Archived isn't asked about: it comes in beside yours, in Archived), and its next backup builds on the one it took in, so the two hand a trip back and forth. What both change between hand-overs isn't merged: the one that backs up second pauses and offers the other's backup as a copy, and nothing is overwritten.
 - **Why:** a sync needs each line of a conversation known across devices, a mark for what was removed (a removed file leaves none), merge rules for each kind of file (trip.json, memory and settings are rewritten whole) and a rule for which device's Shiori answers and reminds; the look of 2026-12-08 put it at thousands of lines over several builds, for git places only. The single-writer rule already keeps both copies safe. It doesn't help backups over a spotty link either.
 - **Revisit when:** the user asks for two devices to work on one trip at once.
-- **Approved:** 2026-12-08, the user's pick in chief's dialog, "Drop the sync (Recommended)" (Q-CY option (a)), on their words of 2026-11-29: "is it possible to work the git style backup into a sync feature? so two devices able to sync to each other? if this is too complicated we can drop this."
+- **Approved:** 2026-12-08, the user's pick in chief's dialog, "Drop the sync (Recommended)" (Q-CY option (a)), on their words of 2026-11-29: "is it possible to work the git style backup into a sync feature? so two devices able to sync to each other? if this is too complicated we can drop this." The clause on Archived: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### A stopped offline-pack download goes on by itself an hour later
 - **Kind:** known limitation.
@@ -1798,6 +1919,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** Safari doesn't tell a web page whether it is on Wi-Fi (documented: MDN browser-compat-data, `Navigator.connection`, Safari unsupported), so "only on Wi-Fi" means never by itself on an iPhone: before this, the pack's own updates (after a plan change, Prepare this day's new stops, a stopped download's hour-later run) never started there. Saying the pieces online on the day would spend about as much data (an estimate), and Shiori needed a connection to write them.
 - **Revisit when:** Safari gains `navigator.connection`, or a traveller reports mobile data spent this way.
 - **Approved:** 2026-12-07, the user's pick U298 of Q-CN 1 (through chief's dialog), "By themselves (Recommended)": "where the phone doesn't name the connection (iPhone), the pack and the clips download by themselves, as on Wi-Fi. It can spend mobile data unasked. Android on named mobile data still waits."
+
+### A trip replaced by a newer copy has no offline pack until it is downloaded again
+- **Kind:** known limitation.
+- **What the traveller sees:** after "Replace mine", annai doesn't fetch the new copy's offline pack by itself, and doesn't say so yet (a sentence after Replace comes with the next version).
+- **Why:** a pack belongs to the copy it was downloaded for, and a first pack starts only on a tap.
+- **Revisit when:** a traveller is caught without it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "download the new copy's pack by itself".
+
+### Near borders the offline pack asks Wikipedia far more
+- **Kind:** known limitation.
+- **What the traveller sees:** where several languages are spoken around the stops, a download takes many more requests. For an English reader: a six-stop Tuscany trip 88 instead of 22, Salzburg to Trieste 332 instead of 51, Georgia and Armenia 178 instead of 20, with Wikipedia's files growing from 157 to 397 KB, 0.36 to 1.6 MB and 0.14 to 0.9 MB (made-up articles). With any language but English listed the map places come later by those requests, about 5 minutes on the second trip. Where 4 to 7 local editions are read (Tbilisi), an offline `nearby` answer can reach the tool result's limit. Never tried on the real services.
+- **Why:** each language spoken there is read as one more listed language, and a bound would leave one side out.
+- **Revisit when:** a download is cut short or takes too long, or the long answers cost too much.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "bound the editions read near a border".
+
+### A place's own Wikipedias are a pick made by hand
+- **Kind:** known limitation.
+- **What the traveller sees:** in some places a smaller official language's Wikipedia isn't read (Irish in Dublin and Belfast, Scottish Gaelic in the Highlands, Afrikaans in the Free State). A disputed place that Natural Earth doesn't list can have one side's language alone beside English (the Tunbs, near Hormuz).
+- **Why:** 40 more lines would add 0.15% to the articles English lacks, and most of the added requests would bring none. No source settles it without judgement: CLDR alone drops Catalan, Welsh and Tibetan, and counting articles drops Arabic in Gaza. An area Natural Earth lists as disputed holds every side's language, or none where nobody lives.
+- **Revisit when:** a traveller misses a language somewhere.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "read every official language's edition".
 
 ### A pack guide is found only by its English title or a name the download looked up
 - **Kind:** known limitation.
@@ -1919,6 +2061,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows repeated uploads at Gemini for a photo the request doesn't carry.
 - **Approved:** 2026-11-25, chief's decision C241 (not the user's words), Q-AC option (1); undo: "the endpoint type names the messages it leaves out".
 
+### What Google blocks further back than the newest message stays in the way
+- **Kind:** known limitation.
+- **What the traveller sees:** when what Google blocks lies further back than the newest message (a line another model had answered, or a summary that holds it), Google refuses every later line. One Shiori doesn't answer; with Koe on, Koe does and Kokoro doesn't. Start fresh ends it, and so does another provider's model first in Main. A blocked message stays out whole: that is all that was said since Shiori's last reply (with Koe on, since Kokoro's), which can be minutes of talk. The next summary leaves it out too, whichever model writes it and whichever provider refused it; the log and recall keep it. With only Google's model in Utility, a summary it declines fails ("Shiori couldn't tidy up the conversation"), and once one is needed to go on, every turn ends so until Start fresh or another provider's model in Utility. The recap of a trip with a blocked line or photo can't be written then either; the error says why.
+- **Why:** Google says that it blocked a request, not which part of it.
+- **Revisit when:** a traveller gets stuck so.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "look for the blocked part by asking again without each".
+
 ### A files service that hangs at every upload costs one 120 s wait a turn that brings new photos
 - **Kind:** known limitation.
 - **What the traveller sees:** with a provider that takes photos by upload (OpenRouter's, Gemini's, OpenAI Responses'; Anthropic's uploads are off by default), when its files service hangs at every upload while its chat answers, each turn that brings a new photo waits 120 s (annai's upload limit) before it is sent, then sends the photo inside the request, until the service recovers. An iPhone may end a hanging upload before the 120 s; annai then counts it as the link's failure, so each new photo can wait that long again. Measured on the test clock: with Koe and Kokoro (or a reader, or a task) on one provider ability, another call's answer at that endpoint between her steps lets her next closer look try again, up to one 120 s wait a step; with a provider that keeps the conversation (Gemini's, OpenAI's own), uploads come back only after a photo turn the model answers without calling a tool first (no wait is paid meanwhile; the photos go once inside the request); on a link where an upload fits 120 s but a photo inside the request doesn't, uploads may not come back until a restart or a Test. The traveller can switch "Upload photos to this provider" off.
@@ -1985,7 +2134,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
   - **What a rest leaves** (a tap there would go to Koe's next model and could stop an answer she is giving, so "Tap to try again." is never shown where the live model rests): with the microphone listening or starting and no line of theirs in the session, a live model that rests mid-session shows no card: where Koe · Chat takes over, the note "Live is resting; Koe · Chat is answering" shows; where Shiori answers alone (Koe is down), or another live model is next, nothing says so and the dock drops out of "Listening"; what they were saying reaches no one but as the bullet "What they said aloud" says. The line's card can come just before an answer: where the model rests with her answer cut, or after nothing back twice, Koe · Chat (or Shiori, with Koe down) gives the answer, and sending the line again at once gets a second answer.
 - **Why:** where a dead link loses the session, no other half is handed the line or what was said: Koe · Chat would need the same dead link (probed: on a dead link every route is dead), Kokoro has the line already, waking Kokoro on a partial transcript could answer what wasn't said, and keeping the sound for a later write-down would add state in the most failure-prone place and need the same link. A provider's refusal at the open does rest the model, and Koe's next model or Koe · Chat takes the line then. A refusal of a session that was up passes no line on; where her answer was cut, Koe · Chat (or Shiori, with Koe down) is cued to finish it: a refused key gets no try, but the card; "not found" gets no try and no "Tap to try again.", as Gemini's close of an idle session is one, with nothing lost; a rate or server close retries the same model, and if its try fails the card follows. The model's silence twice rests it and gets the card too: the line went into a session that ended for good. "Tap to try again." is decided by the same rest list that decides where a tap goes, so the card and the tap agree on whether the model rests.
 - **Revisit when:** a traveller reports a line, or what they said aloud, lost this way, or a trace shows a give-up with input.
-- **Approved:** 2026-12-13, chief's decisions C706 (Q-EF 1 option (a)), C702 (Q-EG 1 option (a)) and C705 (Q-EG 5 option (a)), not the user's words; to undo: "hand a lost typed line back to the text box" (C706), "tell an answered line from an unanswered one again" (C702), "another title for the line's card" (C705). C702 was taken back on 2026-12-24 (chief's order that evening to build what a simple fix ends): the card goes by the list of what she hasn't answered whole, which a reconnect and the page's close already read, so a line she answered gets none. The card's body by the rest list and the three sentences of "What a rest leaves": 2026-12-14, chief's decisions C731 (Q-EH 1 option (a)) and C732 (Q-EH 2 option (a)), not the user's words; to undo: "the card's body by the end's cause" (C731), "a card for a rest with the microphone and no line" (C732; its third sentence, on a line she answered earlier, went with C702). The bullet "A tap"'s sentences on another input's open under way, and the narrowing of its first sentence and of "A tap's open refused goes the same way": 2026-12-14, chief's decision C739 (Q-EN option (a)), not the user's words; to undo: "a design check of the unanswered line's record first". The bullet "No card where the session closes any other way …", changed for the page going out of view: 2026-12-14, chief's decision C747 (Q-EO option (a)), not the user's words, and its words on what the page's close puts back: chief's decision C766 (Q-ER 2 option (a), not the user's words) wrote "the page's close puts nothing back"; the entries here word it "no line is put back", since a wake, or a note of Kokoro's, still goes in again once back (the wording is the main session's, and goes to chief with Q-ES); to undo: "say an unanswered line again when the page comes back" (C747), "drop their put-back line at the page's close" (C766). The bullet "A tap"'s clause on a session up where it has closed again by the second read (the line's own card then shows alone), and its closing sentence on a session up or another conversation opened where no other open was under way: 2026-12-14, chief's decision C767 (Q-ER 6 option (a)), not the user's words; to undo: "reopen the leftovers of the line's card". The user didn't ask for it. (widened 2026-12-25: PENDING)
+- **Approved:** 2026-12-13, chief's decisions C706 (Q-EF 1 option (a)), C702 (Q-EG 1 option (a)) and C705 (Q-EG 5 option (a)), not the user's words; to undo: "hand a lost typed line back to the text box" (C706), "tell an answered line from an unanswered one again" (C702), "another title for the line's card" (C705). C702 was taken back on 2026-12-24 (chief's order that evening to build what a simple fix ends): the card goes by the list of what she hasn't answered whole, which a reconnect and the page's close already read, so a line she answered gets none. The card's body by the rest list and the three sentences of "What a rest leaves": 2026-12-14, chief's decisions C731 (Q-EH 1 option (a)) and C732 (Q-EH 2 option (a)), not the user's words; to undo: "the card's body by the end's cause" (C731), "a card for a rest with the microphone and no line" (C732; its third sentence, on a line she answered earlier, went with C702). The bullet "A tap"'s sentences on another input's open under way, and the narrowing of its first sentence and of "A tap's open refused goes the same way": 2026-12-14, chief's decision C739 (Q-EN option (a)), not the user's words; to undo: "a design check of the unanswered line's record first". The bullet "No card where the session closes any other way …", changed for the page going out of view: 2026-12-14, chief's decision C747 (Q-EO option (a)), not the user's words, and its words on what the page's close puts back: chief's decision C766 (Q-ER 2 option (a), not the user's words) wrote "the page's close puts nothing back"; the entries here word it "no line is put back", since a wake, or a note of Kokoro's, still goes in again once back (the wording is the main session's, and goes to chief with Q-ES); to undo: "say an unanswered line again when the page comes back" (C747), "drop their put-back line at the page's close" (C766). The bullet "A tap"'s clause on a session up where it has closed again by the second read (the line's own card then shows alone), and its closing sentence on a session up or another conversation opened where no other open was under way: 2026-12-14, chief's decision C767 (Q-ER 6 option (a)), not the user's words; to undo: "reopen the leftovers of the line's card". The user didn't ask for it. (Wider and truer words 2026-12-25: chief's decision C1399, not the user's words; the user is told.)
 
 ### A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it
 - **Kind:** known limitation.
@@ -2128,6 +2277,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** browsers can.
 - **Approved:** 2026-12-24, the user's answer (U643): "Yes, leave all three out (Recommended)".
 
+### GitLab in a subfolder of a server isn't recognised
+- **Kind:** known limitation.
+- **What the traveller sees:** for `example.com/gitlab/you/backup`, Save and test most likely says annai couldn't reach `example.com` and to open it in the browser, though it opens fine there (by reasoning, not tried).
+- **Why:** the address doesn't show where the server's folder ends and the group begins. It would need a field of its own, and such installs are rare.
+- **Revisit when:** a traveller has one.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "give the server's address a field of its own".
+
+### A GitLab server that keeps its files in object storage needs `proxy_download` for packages
+- **Kind:** known limitation.
+- **What the traveller sees:** Save and test refuses, says the server keeps its files in another store, and names the setting. A backup already there can be downloaded on GitLab and imported as a file.
+- **Why:** by GitLab's docs, such a server by default sends downloads to another address, and annai doesn't take the token there.
+- **Revisit when:** GitLab lets a client always ask for the file itself.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "follow such a download without the token".
+
+### An address typed for a provider goes into a backup as typed
+- **Kind:** known limitation.
+- **What the traveller sees:** a key written inside a provider's address is in every backup made without a passphrase, and one in its path shows in the Trace too. The API key and Extra headers are in neither.
+- **Why:** no rule tells a key from a project or a model name; hiding those would mean typing them again after each restore. As in every release so far.
+- **Revisit when:** a provider people use takes its key only in the address.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep a provider's whole address as a secret". The user is told.
+
 ### MCP servers that want you to sign in can't be added
 - **Kind:** known limitation.
 - **What the traveller sees:** a server that signs you in with an account (Notion, Tripomatic) can't be added; annai says so. Servers with no key, a token or headers work.
@@ -2141,7 +2311,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Who:** Kimi on SGLang or vLLM after a summary; a server that gives every call one id; conversations begun before Chat Completions 0.12.1 on a server that gives no ids.
 - **Why:** annai cleans every call's id in one place (`portable`, src/core/llm/contract.js), but doesn't make one that was used twice unique, nor cut one to 40 characters. Never seen in use.
 - **Revisit when:** a traveller reports it.
-- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too".
+- **Approved:** 2026-12-24, chief's decision C1278 (not the user's words), Q-II option (a); undo: "mend it for travellers' own servers too". Its true "Why": 2026-12-25, chief's decision C1399 (not the user's words), which corrects the reason C1278 was given.
 
 ### With vLLM 0.12 to 0.16 and gpt-oss on OpenAI Responses, she stays at "Speaking"
 - **Kind:** known limitation.
@@ -2213,10 +2383,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A plugin whose start waits on something that ends late, or never, can't start again until that ends or annai restarts
 - **Kind:** known limitation.
-- **What the traveller sees:** a third party's plugin whose load or `activate()` waits past its 10 seconds (say an `activate()` awaiting `annai.net.fetch`, which has no time limit of its own, at a launch in a dead spot) is given up on. Settings → Plugins says "On, but it didn't start". Its card ('The plugin "<name>" didn't start', "Starting failed: It didn't finish within 10 seconds.") comes once every plugin's start is done. Until what it waits on ends, or annai restarts, each Turn on waits its own 10 seconds for that and fails the same way ("<name> didn't start"). So does an install of the same files, after a Remove too ("<name> was installed, but it didn't start"). A Turn on tapped after a Turn off while it was still starting waits for that start to end before its own 10 seconds begin. A Turn off doesn't take back a Turn on's card, which still comes at its 10 seconds. Once what it waited on ends, its cleanup, if it returned one, is called, and the next Turn on starts it. After the 10 seconds nothing that start registers is used. The rest of its `annai` still works for the code that waits on, its settings, secrets and system-log writes included, except while it is being removed; after a Remove and an install of the same id in that annai run, they land again. No official plugin is known to hang.
+- **What the traveller sees:** a third party's plugin whose load or `activate()` waits past its 10 seconds (say an `activate()` awaiting `annai.net.fetch`, which has no time limit of its own, at a launch in a dead spot) is given up on. Settings → Plugins says "On, but it didn't start". Its card ('The plugin "<name>" didn't start', "Starting failed: It didn't finish within 10 seconds.") comes once every plugin's start is done. Turn off or Remove restarts annai, once Shiori's turn is done, which ends what it waits on; the next Turn on or install starts it anew. Where they tap **Don't restart** on the card that says so, or install the same files over it, each Turn on and each such install waits its own 10 seconds for that and fails the same way ("<name> didn't start", "<name> was installed, but it didn't start"), until what it waits on ends or annai restarts. There, a Turn on tapped after a Turn off while it was still starting waits for that start to end before its own 10 seconds begin, and a Turn off doesn't take back a Turn on's card, which still comes at its 10 seconds. Once what it waited on ends, its cleanup, if it returned one, is called, and the next Turn on starts it. After the 10 seconds nothing that start registers is used. The rest of its `annai` still works for the code that waits on, its settings, secrets and system-log writes included, except while it is being removed; after a Remove and an install of the same id in the same run of annai (the restart called off), they land again. No official plugin is known to hang.
 - **Why:** two `activate()`s of one plugin never run at once, since they share the module, which the browser keeps until a restart; annai can't stop a module's code once it runs, so it can't end a start that runs past its 10 seconds, and a later start can only wait for it within its own 10 seconds (plugin-life-next, 2026-12-08). Before it, a Turn on after a give-up started a second `activate()` beside the late one, which ran but left the late one's tool offered beside the new one and one cleanup never called.
 - **Revisit when:** a traveller reports a plugin that starts only after a restart.
-- **Approved:** 2026-12-08, chief's decision C583 (not the user's words), Q-CV 1 option (a); undo: "drop the wait on a late start".
+- **Approved:** 2026-12-08, chief's decision C583 (not the user's words), Q-CV 1 option (a); undo: "drop the wait on a late start". The restart: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### A plugin whose load or activate() loops without yielding holds annai's page at each launch while it is on
 - **Kind:** known limitation.
@@ -2237,7 +2407,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** provider-w needs kit `^1`; kit goes to 2.0.0 by Update (annai's own from its catalog, a third party's from its address), by a file installed over it, or by a setup action that brings annai's own, and annai's own also by adding or installing another plugin that needs the new version: it goes in with no refusal and no word at that tap, and provider-w may fail until it is updated too. Settings → Plugins says so under provider-w and on its page: "It needs Kit ^1, and version 2.0.0 is installed, so it may not work until one of them is updated." annai's own updates that belong together (a protocol's next major and the providers that need it) go in with one tap of the updates card's Update; one whose download fails after another has brought the protocol in leaves that provider in this state, with its update still offered. Latent for annai's own today: every protocol annai ships is 0.x, and no plugin of annai's needs a next major yet.
 - **Why:** a check at each door refuses updates that belong together one by one and leaves them no way in: two plugins of one author shipped together (Trail, installed, needs Kit `^1`; the author ships Kit 2.0.0 and Trail 2.0.0, which needs Kit `^2`) were refused in every order (probed 2026-12-09), and so were two of annai's providers that both need a protocol's next major (probed 2026-12-09 and 2026-12-24). A check that knows the batch (the new versions' requirements travel with the offers) is more parts, for a break that authors avoid by shipping such pairs together and that the traveller can mend by updating the plugin that needs it.
 - **Revisit when:** annai ships a protocol's next major that a third party's plugin on a phone doesn't accept, or a traveller reports a plugin broken by an update of what it needs; the fix at source is then a check that knows the batch, before the write.
-- **Approved:** 2026-12-09, chief's decision C640 (not the user's words), Q-DP option (a); undo: "build the update check that knows the batch". The check on annai's own updates went on 2026-12-24 (chief's order of 2026-12-24).
+- **Approved:** 2026-12-09, chief's decision C640 (not the user's words), Q-DP option (a); undo: "build the update check that knows the batch". The check on annai's own updates went on 2026-12-24 (chief's order of 2026-12-24). Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A requirement fetched for a plugin can stay when the plugin's own write fails
 - **Kind:** known limitation.
@@ -2269,10 +2439,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Offline, an annai older than its catalog calls a protocol added in a newer release unknown
 - **Kind:** known limitation.
-- **What the traveller sees:** after a release that adds a protocol of annai's own (or a kind of backup place), on a phone still running the older annai that updates one of annai's providers to a version with an ability on that protocol, an ability that starts switched off and whose protocol the provider doesn't install with it, and with no connection: turning that ability on says "It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins." (for a backup place, "It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins."). Online the same tap installs the protocol. After annai restarts into the new version, still offline, it says "annai's list of plugins couldn't be loaded. Check the connection and try again." until the protocol is installed. None so far: annai's own protocols and kinds of backup place have not changed since 2026-10-19.
+- **What the traveller sees:** after a release that adds a protocol of annai's own (or a kind of backup place), on a phone still running the older annai that updates one of annai's providers to a version with an ability on that protocol, an ability that starts switched off and whose protocol the provider doesn't install with it, and with no connection: turning that ability on says "It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins." (for a backup place, "It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins."). Online the same tap installs the protocol. After annai restarts into the new version, still offline, it says "annai's list of plugins couldn't be loaded. Check the connection and try again." until the protocol is installed. One so far: GitLab, a kind of backup place, added 2026-12-25.
 - **Why:** with no connection annai tells its own protocols from a third party's by the names the running version ships (src/core/official-names.js, written from the catalog it was released with), so a protocol added in a later release isn't among them until annai restarts into it. Keeping the catalog's names on the phone at each read would be a stored copy to keep in step, and a line about the connection in the unknown-type words would cloud a third party's protocol that is off, which the same rule now names correctly.
 - **Revisit when:** annai ships a new protocol or kind of backup place of its own, or a traveller reports it.
-- **Approved:** 2026-12-12, chief's decision C660 (not the user's words), Q-DS option (a); undo: "keep the catalog's type names on the phone".
+- **Approved:** 2026-12-12, chief's decision C660 (not the user's words), Q-DS option (a); undo: "keep the catalog's type names on the phone". Its first case, kept as it is: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### An official plugin's translated keyword or setting choice is keyed by its place in a list
 - **Kind:** known limitation.
@@ -2353,13 +2523,35 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left. It also comes on an open annai when neither half can be reached: whole and, with voice on, read aloud, even if they had heard half of it; two minutes or more after Shiori wrote it, only on the card. An answer Shiori gave on a card or in a question herself while Koe was down can come once more on it: silently when annai is opened again or at a later outage, aloud if that outage comes within two minutes of her writing it; after her model's own search card, at once and aloud.
 - **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
 - **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
-- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again". The last two sentences: 2026-12-24, chief's decision C1283 (not the user's words), Q-IJ option (a), the second made exact by the last review (aloud within two minutes); undo: "an answer must never come twice".
+- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again". The last two sentences: 2026-12-24, chief's decision C1283 (not the user's words), Q-IJ option (a), the second made exact by the last review (aloud within two minutes); undo: "an answer must never come twice". The two minutes: 2026-12-25, chief's decision C1399 (not the user's words).
 
-### An answer that comes just as Koe goes down can be missing until annai is opened again, or for good if the signal goes too
-- **Kind:** deferred.
-- **What the traveller sees:** one of two things. (1) Shiori is told "Not sent: tell the user yourself" and the signal goes before she can: they see only "Shiori can't reach her model", the answer is nowhere, and they ask again. (2) She had put something else on a card, or asked them something, at that moment: annai takes it that she has talked to them, so it doesn't put the answer up then, nor ask her again if her turn ends there. It is on the card "Shiori's answer" when annai is opened again, or sooner if Koe comes back and then neither half can be reached, unless Koe has since said, shown or asked something, or Shiori has spoken herself.
-- **Why:** (1) the words never became a note, so nothing is written down as owed; written down then, they would show a second time where she had just put them on a card or in a question herself. (2) annai can't tell her card from the answer.
-- **Revisit when:** the next version.
+### An answer that comes just as Koe goes down can wait for the next opening, or be lost if the signal goes too
+- **Kind:** known limitation.
+- **What the traveller sees:** very rarely, Koe's model fails in the seconds in which Shiori writes her answer. If the signal goes right after, they see only "Shiori can't reach her model" and ask again. If Shiori put something else on a card or asked them something just then, the answer waits on the card "Shiori's answer" until annai is opened again.
+- **Why:** Koe's model has to fail in the seconds in which Shiori's answer is being written, and the signal has to go before she can say it herself, one request later. annai can't tell a card of hers from the answer, so showing the answer at once could repeat what she has just said.
+- **Revisit when:** a traveller loses an answer this way (twice in 3,800 made-up talks on a bad link; none lost).
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep her answer as owed from the moment it is written".
+
+### A question said aloud can stay without an answer when Koe passes on a later line first
+- **Kind:** known limitation.
+- **What the traveller sees:** with voice on, they ask something aloud, then type or tap another line, and Koe passes that later line on in other words before it passes on the spoken one. Shiori answers the later line; if she leaves the spoken question out then, nothing says so, and they ask again. The same can happen with two questions said one after the other and passed on one at a time, when the second is written down before Koe passes on the first.
+- **Why:** annai takes Koe's first note after a line they said to be the one about it, and can't tell what a note's words are about.
+- **Revisit when:** a traveller loses a question this way, or test talks show Koe passing on in this order often.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "hold a question open until its own words are passed on".
+
+### Koe can say that Shiori couldn't check just after she answered
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori answers two lines at once, Koe's note about one of them comes afterwards, and she rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check.
+- **Why:** the mark that Koe is waiting for her stays until she tells Koe something. Let go of sooner, it let a note the live model had made up be said, and lost the word that a second question couldn't be checked.
+- **Revisit when:** a traveller hears it.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "let go of Koe's question when her turn ends with nothing told".
+
+### Small details Koe left out of a trip told in detail aren't added unless asked
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe has told a trip or a plan "in detail" and left a small thing out (the otters, the purple sand); Shiori no longer adds it. They can ask for it. What is wrong, not answered, or needed in time (when to be there, closing times) is still told. On a small free model the time to be there was once missed too, and in Japanese it can still tell the recap again.
+- **Why:** told again, those details repeated the whole answer (the user, 2026-11-29: "the koe-kokoro split sometimes produce rather redundant results").
+- **Revisit when:** a traveller misses something that mattered.
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "let Shiori add every detail Koe left out".
 
 ### On a small model, Shiori can say they are still at a meal they left early
 - **Kind:** known limitation.
@@ -2379,14 +2571,14 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
 - **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by the same small model was measured on 2026-12-25 and not built: of the wrong dates, times and codes saved with no mark it asked about 3 in 10 (1 in 6 when shown the booking), since it mostly misreads them the same way again.
 - **Revisit when:** a real booking is filed wrong.
-- **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it".
+- **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it". Reworded 2026-12-25: chief's decision C1399 (not the user's words).
 
 ### A ride's arrival, or a tour's or a dinner's end, that Shiori couldn't read is marked nowhere
 - **Kind:** known limitation.
 - **What the traveller sees:** a photographed ticket for a flight, a train, a ferry, a bus or a coach, or for a tour or a dinner, prints an arrival, or an end, that can't be read: she leaves it out and asks once; the booking's screen shows no such line and nothing to check. A departure that can't be read is marked for every kind, an end for a stay and a car.
 - **Why:** such papers often print no arrival or end, and she names it as unsure all the same (in 15 of 20 stored bookings of a made-up ferry ticket that prints none; on made-up papers with no arrival, in 14 of 16 runs on a boarding pass and 3 of 4 on a train ticket, 2026-12-25), so a mark would ask for something that isn't there.
 - **Revisit when:** a real booking shows it (0 of 48 parts left out in the test talks with photos, 2026-12-24).
-- **Approved:** 2026-12-24, chief's decision C1264 (not the user's words), Q-IH 1 option (a), by which flights join for the arrival once a run shows that she names it on most passes that print none (it did, 2026-12-25; trains are left out with them by the same run); undo: "mark a missing end for every kind of booking".
+- **Approved:** 2026-12-24, chief's decision C1264 (not the user's words), Q-IH 1 option (a), by which flights join for the arrival once a run shows that she names it on most passes that print none (it did, 2026-12-25; trains are left out with them by the same run); undo: "mark a missing end for every kind of booking". Trains too: 2026-12-25, chief's decision C1399 (not the user's words).
 
 ### On a pass that prints no arrival, Shiori can make one up
 - **Kind:** deferred.
