@@ -178,6 +178,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user meets it.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the links' records in the backup".
 
+### Whoever has a link can find the sender's GitHub email address
+- **Kind:** known limitation.
+- **What the traveller sees:** whoever has a trip's link can find the email address of the GitHub account that made it, unless the account keeps it private (GitHub's Settings → Emails, "Keep my email addresses private"). The screen says so before a link is made. An address in a link already made stays there after that setting is changed: take the link back and make a new one.
+- **Why:** a gist is a git repository, and GitHub writes its maker's address into the history (counted on 27 people's public gists, 2026-12-25: 17 of 29 commits made on the web or by the API held one, 12 GitHub's "noreply" address). annai can neither read nor set it. Not yet tried with a real account of ours.
+- **Revisit when:** GitHub's API lets a gist name another author.
+- **Approved:** 2026-12-25, chief's decision C1400 (not the user's words); undo: "hold link sharing out". The user is told.
+
 ### A renamed GitHub account breaks its links
 - **Kind:** known limitation.
 - **What the traveller sees:** after the sender renames their GitHub account, links already sent lead nowhere, though Update says it worked. Way round: take it back and get a new one.
