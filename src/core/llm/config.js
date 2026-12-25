@@ -331,9 +331,9 @@ export async function readConfig(ws, keys) {
   const cfg = { providers: {}, models: {}, roles: {} };
   for (const f of await ws.list(SYS_SETTINGS, '/llm/providers/')) {
     const [rec, key] = await ws.store.tx(keys ? ['files', 'blobs', 'secrets'] : ['files', 'blobs'], 'readonly', async (t) => {
-      const r = await readJSONIn(t, SYS_SETTINGS, f.path).catch(() => null);
+      const r = await readJSONIn(t, SYS_SETTINGS, f.path);
       return [r, keys && r ? await t.getSecret(secretId(r.id)) : null];
-    });
+    }).catch(() => []); // here, not at the read: a request that fails ends its transaction, whoever catches it
     if (!rec || validate(PROVIDER_SCHEMA, rec).length) continue;
     cfg.providers[rec.id] = rec;
     if (typeof key === 'string' && key) keys?.set(rec.id, key);

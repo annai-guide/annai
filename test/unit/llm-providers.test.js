@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, SYS } from '../../src/core/scopes.js';
+import { ensureBaseScopes, SYS, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { readConfig, modelOf, providerOf, getKey, saveProvider, saveModel, saveRoles, removeModel, removeProviderRecords, diffLayer, providerBase, updateModel, modelNames as screenNames } from '../../src/core/llm/config.js';
 import { addProvider, syncProviders, useSuggestion, addListedModel, addModelById, withSpeech, speechAdd, speechBehind } from '../../src/core/llm/providers.js';
 import { ttlFor } from '../../src/core/agent/warmth.js';
@@ -1097,6 +1097,41 @@ test("an address and its key are saved in one write, and read as one moment has 
   store.tx = tx;
   const keys = new Map();
   assert.equal(providerOf((await readConfig(ws, keys)).providers[id]).baseUrl.slice(8, 11), String(keys.get(id)).slice(0, 3));
+});
+
+/**
+ * The store with one record, or secret, that can't be read, as IndexedDB has it: a request that fails ends its transaction, though the code
+ * that asked caught the failure. @param {any} store @param {string} refused a blob's hash, or a secret's id @returns {() => void} undoes it
+ */
+function unreadable(store, refused) {
+  const tx = store.tx.bind(store);
+  store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, async (/** @type {any} */ t) => {
+    /** @type {unknown} */
+    let failed;
+    const guard = (/** @type {(k: string) => Promise<any>} */ read) => async (/** @type {string} */ k) => {
+      if (k !== refused) return read(k);
+      throw (failed = new DOMException('The record could not be read.', 'DataError'));
+    };
+    const out = await fn({ ...t, getBlob: guard(t.getBlob), getSecret: guard(t.getSecret) });
+    if (failed) throw failed;
+    return out;
+  });
+  return () => { store.tx = tx; };
+}
+/** The hash of a provider's record. @param {Workspace} ws @param {string} id */
+const recordHash = async (ws, id) => /** @type {string} */ ((await ws.list(SYS_SETTINGS, '/llm/providers/')).find((f) => f.path.includes(id))?.hash);
+
+test('a provider whose record, or key, the phone refuses to read is left out alone: the others answer', async () => {
+  const ctx = await setup();
+  const one = await addProvider(ctx, ANOTHER_SRC, { key: 'key-of-one', baseUrl: 'https://one.example/v1' });
+  const two = await addProvider(ctx, OPENAI_SRC, { key: 'key-of-two' });
+  for (const refused of [await recordHash(ctx.ws, one), `llm:${one}`]) {
+    const back = unreadable(ctx.store, refused);
+    const keys = new Map();
+    assert.deepEqual(Object.keys((await readConfig(ctx.ws, keys)).providers), [two], refused);
+    assert.deepEqual([...keys], [[two, 'key-of-two']]);
+    back();
+  }
 });
 
 test('a call that waits out a limit goes on where it began, with the key of there; the next one goes where the provider goes now', async () => {
