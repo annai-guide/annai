@@ -112,8 +112,8 @@ import { thrownWords } from '../errors.js';
  *   sending: while her turn's call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the sign says Sending…: callOnce's sending events);
  *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
  *   detail, sending and rate say her work whatever her look, as long as work is there
- * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
- *   key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
+ * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], folds?: boolean, key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
+ *   folds: it folds with its kind though it has actions (notices.js); key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
  * @typedef {{ stepsPerWake?: number, spendPerDay?: number, wakesPerHour?: number, quietHours?: { from: string, to: string } }} Budgets
  * @typedef {{ personality: string, cacheTtl: '5m' | '1h', askBeforeTuning: boolean, budgets: Budgets, compaction: { threshold: number } }} AgentSettings
@@ -219,6 +219,9 @@ export const STALL_MIN_MS = 3000;
 const SETTLE_S = 3;
 /** The card when sound that worked stopped coming out (one name: a newer one replaces it, a tap takes it down). */
 export const soundStuck = () => ({ tone: /** @type {const} */ ('warn'), title: t`Tap the screen so Shiori can speak`, body: t`Her sound got stuck, and a tap brings it back. Her words are in the conversation.`, key: 'sound' });
+/** The card when words of hers couldn't be said aloud. @param {'no-voice' | 'blocked'} failed @param {boolean} [stuck] sound that worked has stopped (Voice.stuck) @returns {Notice} */
+const notAloud = (failed, stuck) => (failed === 'no-voice' ? { tone: 'warn', title: t`Shiori couldn't speak aloud`, body: t`No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.` }
+  : stuck ? soundStuck() : { tone: 'info', title: t`Tap the screen so Shiori can speak`, body: t`This browser plays sound only after a tap. Her words are in the conversation.` });
 export const NOTE_UNSAID = /* en */ "Kokoro's note hasn't reached the user. Only what you say, show or ask reaches them; anything you write for yourself never does. Tell them what it adds, without changing what it claims; if you have already told them all of it, call already_told.";
 /** How many steps Koe takes after the cue while it still owes the user, before annai's backstop. */
 const AFTER_CUE = 2;
@@ -2422,18 +2425,24 @@ export class Agent {
       // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`. For a piece that is the record of what was heard
       // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (Q-BF 2 and 3: pending the user's or chief's
       // answer; the recommended form is written here). Any other reminder is said with voice on.
-      const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
+      // Kokoro's answer (it alone has `sent`), shown long after she wrote it, says when she did, and is never read out as if new: a stopped one, or one from an earlier outage.
+      const sent = this.#sentLate(r.sent, scope);
+      const loud = aloud && !sent && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const sent = this.#sentLate(r.sent, scope); // Kokoro's answer, shown long after she wrote it, says when she did
       const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
       const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: sent ? `${when(Date.parse(sent))} · ${words}` : words }, { own: true });
-      this.#emit('notice', card);
       // A piece plays her voice kept for it in the trip it is said for (plan ahead, part 5), from the phone with no request, when there is one.
-      if (loud) this.voice?.say(card.body, kept.prepared ? { trip: scope } : {}).catch(() => {});
+      const say = async () => this.voice?.say(card.body, kept.prepared ? { trip: scope } : {});
+      // A piece shown silent only because no tap has let sound play yet has Say it on its card, and no other card has (the user, 2026-12-24: "Yes, only on that card"). The
+      // tap lets sound play too (ui/unlock.js). As with the item's own Say it, nothing is written, and a voice that can't say it is told. That card folds with the
+      // other pieces' all the same (folds; the user, 2026-10-21: "stack them"), its Say it behind Show.
+      const onTap = () => say().then((s) => s?.failed && this.#notice(notAloud(s.failed, this.voice?.stuck))).catch(() => {});
+      this.#emit('notice', aloud && !loud && kept.prepared ? { ...card, actions: [{ label: t`Say it`, run: onTap }], folds: true } : card);
+      if (loud) say().catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
     return said;
@@ -3274,6 +3283,10 @@ export class Agent {
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.' } });
     }
     settle();
+    // Woken to talk to them herself, as Koe can't, after she last told Koe: if she has said, asked or shown them nothing herself in this turn (a search card of her model's isn't that), what the log
+    // still owes of her answers is owed here too, as at an opening. Her card or question counts for this turn alone: the log owes the answer still (Transcript #owing).
+    // The log, not the transcript at hand: that one holds none of Koe's replies, so not which note a line of Koe's had read.
+    if (this.kinds.slice(this.#facts.toldAt).includes('halves') && !this.#facts.spoke && !abort.signal.aborted) owed.push(...(await this.#load(this.scope)).owedReminders.filter((r) => r.answer));
     // A reminder the turn still owes is annai's to show: when no model said it, and at a cut (an open; the user's Stop, silently, as the Stop
     // stops her talking, not the reminder they set), so it reaches them now, once; a restart reads it as shown.
     const cut = abort.signal.aborted && !this.#leaving && (this.#userStop || this.#cutByOpen);
@@ -4213,9 +4226,9 @@ export class Agent {
     let u = this.#utterances.get(call.id);
     this.#utterances.delete(call.id);
     if (!u) {
-      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays.
+      // Cut by a tap since #unsaid looked: not said, and the tap's microphone stays. Voice went off as its line was written: not said either.
       u = this.#cut ? voice.speaker.begin({ reply: call.wake }) : this.#begin(call.wake);
-      if (this.#cut) u.stop();
+      if (this.#cut || !this.#voiceNow) u.stop();
     } else if (!u.stopped && voice.speaker.speaking) this.#setState('speaking'); // an earlier call's work may have taken the dock
     u.end(text);
     const spoken = await u.done; // #saying: set before its write
@@ -4230,9 +4243,7 @@ export class Agent {
     // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
     if (spoken.failed) {
-      await this.#notice(spoken.failed === 'blocked'
-        ? (voice.stuck ? soundStuck() : { tone: 'info', title: t`Tap the screen so Shiori can speak`, body: t`This browser plays sound only after a tap. Her words are in the conversation.` })
-        : { tone: 'warn', title: t`Shiori couldn't speak aloud`, body: t`No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.` });
+      await this.#notice(notAloud(spoken.failed, voice.stuck));
       return unspoken(spoken.failed);
     }
     if (spoken.cut && this.#noteCut) {
@@ -4264,6 +4275,7 @@ export class Agent {
    */
   async #askAloud(question, call) {
     const u = this.#begin(call.wake);
+    if (!this.#voiceNow) u.stop(); // voice went off as the question was written: it isn't said (#say's too)
     u.end(question);
     const spoken = await u.done; // #saying: set before its write
     if (this.#saying === call.id) this.#saying = null;
@@ -4698,13 +4710,16 @@ export class Agent {
     this.#noted();
   }
 
-  /** The microphone stopped while listening (another app took it, say): a card says why, and a wait for an answer ends. @param {Error} e */
+  /**
+   * The microphone stopped while listening (another app took it, say): a card says why, and a wait's or speak's listening ends. A question or card
+   * that waits for its buttons (byHand) goes on waiting (spec §10.4). @param {Error} e
+   */
   #earFailed(e) {
     const problem = this.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)), plain: /* en */ 'Listening stopped' };
     this.#closeEar();
     const stuck = Boolean(/** @type {any} */ (e)?.stuck); // dictation failed, and the microphone it fell back to runs on sound that's stuck (the Voice marked it)
     this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
-    const p = this.#pending?.listening ? this.#pending : null;
+    const p = this.#pending?.listening && !this.#pending.byHand ? this.#pending : null;
     if (p) {
       this.#pending = null;
       p.resolve({ deaf: `${problem.plain}.` }); // the tool's result: annai's English

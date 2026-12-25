@@ -527,7 +527,7 @@ export function safeId(id) {
  * @property {(res: Response, c: SpeechSpec) => Promise<{ data: Uint8Array, mediaType: string }>} [readSpeech]
  * @property {(c: SpeechSpec) => number} [extraChars]  characters a voice request carries besides the text (its style), billed with it
  * @property {(res: Response, c: SpeechSpec) => AsyncIterable<{ pcm: Int16Array, rate: number }>} [readSpeechStream]  a voice that streams (G3): its
- *   16-bit PCM as it comes, at its rate; annai plays it once it won't stutter, unless the ability's tunable stream is false (then readSpeech)
+ *   16-bit PCM as it comes, at its rate; annai plays it once it won't stutter, unless the ability's tunable stream is false (then readSpeech, as for every whole clip, for which speechRequest is given stream false)
  * @property {Record<string, { label: string, options?: Record<string, string> }>} [choices]  tunables the provider page offers in words (G3):
  *   with options, one of them (value → its words); without, a switch for a tunable that is on unless false. One whose tunable the type's own
  *   tunables have false shows only where the provider's description names it for the ability, or where it is already on (the OpenAI-compatible voice's stream)
@@ -552,8 +552,8 @@ export function safeId(id) {
  *   image(i: { mediaType: string, data: string }): void, answer(id: string, name: string, output: string, o?: { silent?: boolean }): void,
  *   cancel?(): void, cut?(playedMs?: number): void, close?(): void }} LiveDriver
  *   ready: the setup was taken; audio: 16-bit PCM in audioIn; image: base64; silent: no more speech for that answer; playedMs: when the user or a
- *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap stopped Koe's voice there,
- *   with nothing else said (K5)
+ *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap, the Stop or a piece annai says itself cut her there,
+ *   with nothing else said (K5): playedMs 0 where her newest reply's sound came and none of it was played, none where nothing of her reply has come (a protocol that can stop a reply being made does)
  * @typedef {{ type: 'audio', data: Uint8Array } | { type: 'heard' | 'said', text: string, final?: boolean } | { type: 'tool', id: string, name: string, input: any }
  *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> }
  *   | { type: 'goaway', ms: number } | { type: 'made' } | { type: 'echo', edge: 'start' | 'end' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; echo: the server's answer to that edge of the user's (a type with echoes; annai's own, told to no listener); made: the turn being
