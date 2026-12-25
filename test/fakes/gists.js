@@ -88,7 +88,9 @@ export async function startGists({ accounts = { github_pat_mia: { login: 'mia-ex
         const a = answer(r);
         const payload = a.text ?? (a.json ? JSON.stringify(a.json) : '');
         if (res.destroyed) return;
-        res.writeHead(a.status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': EXPOSE, ...(a.json ? { 'content-type': 'application/json; charset=utf-8' } : {}), ...a.headers });
+        // One request a connection: a browser sends a request again by itself when a connection it used before closes without an answer, which
+        // would swallow a drop (Chromium does).
+        res.writeHead(a.status, { connection: 'close', 'access-control-allow-origin': '*', 'access-control-expose-headers': EXPOSE, ...(a.json ? { 'content-type': 'application/json; charset=utf-8' } : {}), ...a.headers });
         res.end(r.method === 'HEAD' ? undefined : payload);
       };
       const i = instead.findIndex((x) => x.method === r.method);
@@ -104,7 +106,7 @@ export async function startGists({ accounts = { github_pat_mia: { login: 'mia-ex
     at: (url) => url.replace(API, origin).replace(RAW, `${origin}/raw-host`),
     /** The next request of this kind is answered so instead. @param {string} method @param {number} status @param {{ headers?: Record<string, string>, body?: string }} [o] */
     refuse(method, status, { headers = {}, body = '{"message":"no"}' } = {}) {
-      instead.push({ method, act: (res) => { res.writeHead(status, { 'access-control-allow-origin': '*', 'access-control-expose-headers': EXPOSE, 'content-type': 'application/json', ...headers }); res.end(body); } });
+      instead.push({ method, act: (res) => { res.writeHead(status, { connection: 'close', 'access-control-allow-origin': '*', 'access-control-expose-headers': EXPOSE, 'content-type': 'application/json', ...headers }); res.end(body); } });
     },
     /** The connection breaks at the next request of this kind: before GitHub took it, or (done) once it did, its answer lost. @param {string} method @param {{ done?: boolean }} [o] */
     drop(method, { done = false } = {}) {

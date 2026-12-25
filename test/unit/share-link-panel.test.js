@@ -43,6 +43,12 @@ class El extends EventTarget {
   /** @returns {string} */
   get textContent() { return this.words + this.children.map((c) => c.textContent).join(''); }
   focus() { focused = this; }
+  showModal() {}
+  /** @param {string} answer */
+  close(answer) {
+    this.returnValue = answer;
+    this.dispatchEvent(new Event('close'));
+  }
   select() {}
   click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
   /** Every element under it that shows. @returns {El[]} */
@@ -51,13 +57,15 @@ class El extends EventTarget {
 /** @type {El | null} */
 let focused = null;
 const env = /** @type {any} */ (globalThis);
-const was = { document: env.document, Node: env.Node, fetch: env.fetch, add: env.addEventListener, remove: env.removeEventListener };
+const was = { document: env.document, Node: env.Node, fetch: env.fetch, add: env.addEventListener, remove: env.removeEventListener, window: env.window, history: env.history };
 const page = new EventTarget();
+const body = new El('body');
 Object.assign(env, {
-  Node: El, document: { createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => Object.assign(new El('#text'), { words: text }) },
+  Node: El, document: { body, createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => Object.assign(new El('#text'), { words: text }) },
+  window: { CloseWatcher: true }, history: { state: null },
   addEventListener: page.addEventListener.bind(page), removeEventListener: page.removeEventListener.bind(page),
 });
-after(() => Object.assign(env, { document: was.document, Node: was.Node, fetch: was.fetch, addEventListener: was.add, removeEventListener: was.remove }));
+after(() => Object.assign(env, { document: was.document, Node: was.Node, fetch: was.fetch, addEventListener: was.add, removeEventListener: was.remove, window: was.window, history: was.history }));
 const { exportPanel } = await import('../../src/ui/export-panel.js');
 const asBrowser = browserFetch('https://annai.guide');
 
@@ -274,6 +282,7 @@ test('a gist deleted by hand and a send that breaks off: the panel opened again 
     p.gh.drop(at);
     p.button('Update the link')?.click();
     await until(() => /couldn't reach GitHub/.test(p.said()) && !p.button('Update the link')?.disabled && !p.button('Get a link')?.disabled, 'the words');
+    if (at === 'PATCH') await until(() => p.button('Get a link') && !p.button('Copy link') && !p.button('Take it back'), 'the dead link is not offered');
     const q = p.again();
     const get = await until(() => q.button('Get a link') ?? q.button('Update the link'), 'a button');
     get.click();
@@ -325,4 +334,31 @@ test("the warning before another's code plugin installs names GitHub among the k
   p.button('Get a link')?.click();
   await until(() => p.button('Copy link'), 'the link');
   assert.deepEqual(await keyNames(plugins), ['GitHub'], "the trip's link is no key of its own");
+});
+
+test('a panel opened later knows the link: Send link shares it with its key, Update says it is updated, and Take it back takes it off the panel', async (ctx) => {
+  /** @type {any[]} */
+  const shared = [];
+  Object.defineProperty(navigator, 'share', { value: async (/** @type {any} */ data) => { shared.push(data); }, configurable: true });
+  ctx.after(() => { delete (/** @type {any} */ (navigator)).share; });
+  const p = await panel(ctx);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  const q = p.again();
+  await until(() => q.button('Update the link') && q.button('Send link') && q.button('Copy link') && q.button('Take it back'), 'the link is known');
+  q.button('Send link')?.click();
+  await until(() => shared.length, 'the share sheet');
+  assert.deepEqual(shared, [{ title: 'Harbour weekend', url: linkAddress(link) }]);
+  q.button('Update the link')?.click();
+  await until(() => q.said() === 'Updated. Within about 5 minutes, the link opens this version.', 'the words');
+  await until(() => q.button('Take it back')?.disabled === false, 'idle');
+  q.button('Take it back')?.click();
+  const asked = await until(() => body.shown().find((x) => x.tag === 'button' && x.textContent === 'Take it back'), 'the question');
+  assert.equal(p.gh.gists.size, 1, 'nothing goes before the answer');
+  asked.click();
+  await until(() => q.said() === 'The link is taken back.' && q.button('Get a link'), 'taken back');
+  assert.ok(!q.button('Copy link') && !q.button('Send link') && !q.button('Take it back'));
+  assert.equal(p.gh.gists.size, 0);
+  assert.equal(await linkOf(p.store, p.trip), null);
 });

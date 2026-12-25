@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, startTrip, writeRecords, goToHash } from './helpers.js';
+import { openApp, startTrip, writeRecords, goToHash, goHome } from './helpers.js';
 import { startGists } from '../fakes/gists.js';
 
 // A link to a trip (spec §12.2), sender's side, in both browsers: the stand-in is GitHub from its documentation (test/fakes/gists.js). The page's own
@@ -15,7 +15,6 @@ const toStandIn = (page, origin) => page.addInitScript((origin) => {
 
 /** Details → Export → Link, of the trip on show. @param {import('@playwright/test').Page} page */
 async function chooseLink(page) {
-  await page.getByRole('link', { name: 'Details', exact: true }).click();
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   await page.getByLabel('Link: the same as Share, without photos').check();
   return page.locator('section[aria-label="Export"]');
@@ -32,7 +31,7 @@ test('a trip gets a link, asked for a token once; it is updated, taken back, and
     await openApp(page);
     const id = await startTrip(page, 'Harbour weekend', { start: '2027-04-02', end: '2027-04-04' });
     await writeRecords(page, id, { write: { '/notes/plan.md': 'Ferry code QX7TRV at nine.' } });
-    const panel = await chooseLink(page);
+    let panel = await chooseLink(page);
     await expect(panel.getByLabel('Photos', { exact: true })).toBeDisabled();
     await expect(panel.getByLabel('Photos', { exact: true })).not.toBeChecked();
     await expect(panel.getByText("Photos don't go with a link")).toBeVisible();
@@ -58,11 +57,25 @@ test('a trip gets a link, asked for a token once; it is updated, taken back, and
     await expect(page.getByRole('dialog')).toContainText('Its link goes on working: to end it, take it back first, under Export → Link.');
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
 
+    const trip = `#/trip/${encodeURIComponent(id)}`;
+    const backToTrip = async () => {
+      await goToHash(page, trip);
+      await expect(page.getByRole('heading', { level: 1, name: 'Harbour weekend', exact: true })).toBeVisible();
+      return chooseLink(page);
+    };
+    const erasing = page.getByText('Links you made go on working: take them back first');
+    await goToHash(page, '#/settings');
+    await expect(erasing).toBeVisible();
+    panel = await backToTrip();
+
     await panel.getByRole('button', { name: 'Take it back' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Take it back' }).click();
     await expect(panel.getByText('The link is taken back.')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Get a link' })).toBeVisible();
     expect(gh.gists.size).toBe(0);
+    await goToHash(page, '#/settings');
+    await expect(page.getByRole('button', { name: 'Erase now' })).toBeVisible();
+    await expect(erasing).toBeHidden();
   } finally {
     await gh.stop();
   }
@@ -84,7 +97,9 @@ test('the signal goes half way, and the screen is left half way: the words say s
     await panel.getByRole('button', { name: 'Get a link' }).click();
     await came;
     await expect(panel.getByText("Stay on this screen until it's done.")).toBeVisible();
+    await goHome(page);
     await goToHash(page, `#/trip/${encodeURIComponent(id)}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Harbour weekend', exact: true })).toBeVisible();
     panel = await chooseLink(page);
     await panel.getByRole('button', { name: 'Get a link' }).click();
     await expect(panel.getByText('The link is ready')).toBeVisible({ timeout: 30_000 });

@@ -315,7 +315,10 @@ test("the token is kept trimmed, what isn't one is refused, and it can be forgot
   await saveToken(store);
   assert.equal(await hasToken(store), false);
   assert.deepEqual(await secretIds(store), []);
-  assert.deepEqual(Object.fromEntries(new URL(TOKEN_PAGE).searchParams), { name: 'annai links', gists: 'write', expires_in: '366' });
+  // The fine-grained kind's page: the classic one reads none of these, and its token would have every right it is ticked for.
+  const page = new URL(TOKEN_PAGE);
+  assert.equal(`${page.origin}${page.pathname}`, 'https://github.com/settings/personal-access-tokens/new');
+  assert.deepEqual(Object.fromEntries(page.searchParams), { name: 'annai links', gists: 'write', expires_in: '366' });
 });
 
 test('whether any trip has a link, which Erase says goes on working: only one that has been sent', async (ctx) => {
