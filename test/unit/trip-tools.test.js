@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, refusing, rescript, until, raw, holdAtDoor, idleAtOnce } from './agent-kit.js';
+import { agentKit, refusing, rescript, until, raw, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { Agent } from '../../src/core/agent/loop.js';
@@ -588,14 +588,14 @@ for (const [how, which] of /** @type {const} */ ([['reads and writes refused (Ch
 
 // In production open_trip runs only in her own turn, and the open it asks for ends that turn at once: the call's result is the one an open gives
 // (#runCall records it, whatever carryOn finds; chief's decision C171 of 2026-11-20 accepts it), so the chat's word is annai's card, and its line of the
-// move says where the files and lines went: they are in that conversation. Kokoro alone, and with Koe on and the halves split, in each order: Koe's open,
-// free, fails first while Kokoro's waits for her stopped turn; Koe's works and Kokoro's read, after it, fails; or Koe's alone fails and Kokoro's works, so the
-// screen is in Kyoto under the card. The line no longer depends on which: it says where the lines went, wherever the traveller is. The store refuses both
-// halves' reads alike; Koe's open failing alone is a read of its own refused, through a store of its half's (as agent-loop.test.js does).
+// move says where the files and lines went: they are in that conversation. Kokoro alone, and with Koe on and the halves split: both opens fail; Kokoro's
+// alone fails, and Koe's, which waits for it, works; or Koe's alone fails and Kokoro's works, so the screen is in Kyoto under the card. The line no longer
+// depends on which: it says where the lines went, wherever the traveller is. The store refuses both halves' reads alike; one open failing alone is a read of
+// its own refused, through a store of its half's (as agent-loop.test.js does).
 const KOE_ON = { koe: { talk: [say('Noted.')], type: [say('Noted.')] } };
-for (const [how, o] of /** @type {[string, { koe?: any, koeFirst?: boolean, koeAlone?: boolean }][]} */ ([
-  ['', {}], [', with Koe on', KOE_ON], [", with Koe on, Koe's open working and Kokoro's failing after it", { ...KOE_ON, koeFirst: true }],
-  [", with Koe on, Koe's open alone failing while Kokoro's works: the screen is in Kyoto", { ...KOE_ON, koeAlone: true }],
+for (const [how, o] of /** @type {[string, { koe?: any, alone?: 'koe' | 'kokoro' }][]} */ ([
+  ['', {}], [', with Koe on', KOE_ON], [", with Koe on, Kokoro's open alone failing while Koe's works", { ...KOE_ON, alone: 'kokoro' }],
+  [", with Koe on, Koe's open alone failing while Kokoro's works: the screen is in Kyoto", { ...KOE_ON, alone: 'koe' }],
 ])) {
   test(`Open tapped and the open fails, in her own turn: her call's result is the one an open gives, the chat has its line of the move, and the files and lines carried are in that conversation${how}`, async (t) => {
     useClock(t);
@@ -611,23 +611,11 @@ for (const [how, o] of /** @type {[string, { koe?: any, koeFirst?: boolean, koeA
     const store = refusing(k);
     const carry = k.agent.carryOn.bind(k.agent);
     k.agent.carryOn = (/** @type {any[]} */ ...a) => {
-      if (o.koeFirst) {
-        // Koe opens Kyoto before Kokoro reads: her open waits for her turn to end, and her turn's own writes wait at a door until Koe's open is done, when
-        // the reads are refused, so her read, which comes after, fails.
-        let holding = true;
-        const door = holdAtDoor(k, (_stores, mode) => holding && mode === 'readwrite');
-        const off = k.agent.koe.on('open', () => {
-          off?.();
-          holding = false;
-          store.full('reads');
-          door.open();
-        });
-      }
-      else if (o.koeAlone) {
-        // Koe's own read of Kyoto's conversation fails, through a store of its half alone (the other half's reads work), so its own failure path runs.
+      if (o.alone) {
+        // That half's own read of Kyoto's conversation fails, through a store of its half alone (the other half's reads work), so its own failure path runs.
         const own = Object.create(k.store);
         own.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {(t: any) => any} */ fn) => k.store.tx(stores, mode, (/** @type {any} */ t) => fn(mode === 'readonly' ? { ...t, listEvents: (/** @type {string} */ scope, /** @type {any[]} */ ...a) => (scope === k.kyoto ? Promise.reject(new Error('IDB read failed')) : t.listEvents(scope, ...a)) } : t));
-        k.agent.koe.store = own;
+        k.agent[o.alone].store = own;
       }
       else store.full('reads'); // the open fails, and writes work: the keep of the lines succeeds
       return carry(...a);
@@ -637,8 +625,7 @@ for (const [how, o] of /** @type {[string, { koe?: any, koeFirst?: boolean, koeA
     await until(() => k.asks.length === 1);
     k.agent.answer(k.asks[0].data.tap, 'Open');
     await until(() => k.notices.some((/** @type {any} */ n) => n.title === "That conversation didn't open"));
-    // Her read is made, refused or not, before room comes back: the lift can't fall before it. Bounded: where Koe's open fails in the Koe-first order the door
-    // is never lifted by it, and her open would wait for ever.
+    // Her read is made, refused or not, before room comes back: the lift can't fall before it.
     let settled = false;
     k.agent.kokoro.opening.catch(() => {}).finally(() => { settled = true; });
     await until(() => settled);
@@ -646,10 +633,10 @@ for (const [how, o] of /** @type {[string, { koe?: any, koeFirst?: boolean, koeA
     await idleAtOnce(k);
     assert.deepEqual(await openResults(k, k.trip), ['They chose Open: that conversation is open now, and you answer them there; this one stays.'], 'the open ended her call: the result of one that worked');
     assert.deepEqual((await eventsIn(k, k.trip, ['conversation.moved'])).map((/** @type {any} */ e) => e.data.to), [k.kyoto], 'one line of the move in the chat');
-    const where = o.koeAlone ? k.kyoto : k.trip; // the screen follows Kokoro: with only Koe's open failed they are in Kyoto
-    assert.equal(k.agent.trip, where, o.koeAlone ? 'in Kyoto, under the card' : 'still here');
+    const where = o.alone === 'koe' ? k.kyoto : k.trip; // the screen follows Kokoro: with only Koe's open failed they are in Kyoto
+    assert.equal(k.agent.trip, where, o.alone === 'koe' ? 'in Kyoto, under the card' : 'still here');
     assert.equal(k.agent.kokoro.target, where);
-    if (o.koeAlone) assert.equal(k.agent.koe.target, k.trip, "Koe's own open failed and put its target back: its failure path ran");
+    if (o.alone) assert.equal(k.agent.koe.target, o.alone === 'koe' ? k.trip : k.kyoto, "Koe's own open failed and put its target back, its failure path run; or it worked");
     assert.deepEqual((await k.ws.list(k.kyoto, '/files/')).map((/** @type {any} */ f) => f.path), ['/files/hotel.pdf'], 'the files are in that conversation already');
     const lines = await eventsIn(k, k.kyoto, ['msg.user']);
     assert.deepEqual(lines.map((/** @type {any} */ e) => [e.data.text, e.data.from, e.data.handover]), [["Let's carry on in Kyoto", k.trip, 'h-1']], 'their line, with its hand-over');
