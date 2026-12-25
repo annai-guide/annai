@@ -670,8 +670,8 @@ test("Install fresh deletes what every provider of the plugin keeps, not the fir
     await c.llm.startingFresh('provider-gemini', async () => { c.order.push('work'); });
     assert.deepEqual([c.order.filter((x) => x.startsWith('DELETE')).length, c.order.at(-1), c.s.stored()], [2, 'work', []]);
     // work stands for the install, whose write takes the providers: here they stay, so that a late answer can be asked for.
-    await c.talk(c.tripA, 1);
-    assert.equal((await c.llm.keptCount({ provider: c.id })).turns, 0);
+    await c.talk(c.tripA, 1); // main is the second one's model
+    assert.equal((await c.llm.keptCount({ provider: other })).turns, 0);
   } finally {
     await c.s.close();
   }
