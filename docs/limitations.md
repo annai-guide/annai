@@ -2592,7 +2592,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left.
 - **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
 - **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
-- **Approved:** PENDING Q-IF
+- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again".
 
 ### A line of theirs can go unanswered after a reload when Shiori shows a card just after it
 - **Kind:** deferred.
