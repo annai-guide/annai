@@ -90,7 +90,7 @@ test('a mail in a mail sent as base64 (an .eml picked by hand) is read too; past
   assert.equal(deep.text, Array.from({ length: 10 }, (_, i) => `Subject: ${i + 2}`).join('\n\n'));
   assert.deepEqual(files(deep), [['attachment', MAIL, false]]);
   // Blank lines before the headers of a mail in a mail are passed over, as before a mail's own.
-  assert.equal(readMail(utf8(mixed([plain('See'), 'Content-Type: message/rfc822\r\n\r\n\r\nSubject: inner\r\n\r\nRoom 12']))).text, 'See\n\nSubject: inner\n\nRoom 12');
+  assert.equal(readMail(utf8(mixed([plain('See'), 'Content-Type: message/rfc822\r\n\r\n\r\nX-Mailer: z\r\nSubject: inner\r\n\r\nRoom 12']))).text, 'See\n\nSubject: inner\n\nRoom 12');
 });
 
 test("a name can't leave its folder or show its ending reversed, and one with none is named by its kind", () => {
