@@ -147,7 +147,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A long slow traffic jam turns voice off
 - **Kind:** known limitation.
-- **What the user sees:** in a jam that never gets above about 7 mph, annai can't tell a crawl from a parked car. Voice goes off about 3 minutes in and comes back about 35 seconds after traffic clears. A tap on Shiori still talks, but a reminder meanwhile may arrive silently, and "moving fast starts" can fire again when it clears. Stop-and-go that reaches 7 mph isn't affected.
+- **What the user sees:** in a jam, once a minute goes by without the car reaching about 7 mph (a crawl, or one long stand), annai can't tell it from a parked car. Voice goes off about 3 minutes after the car last did, unless traffic clears first, and comes back about 35 seconds after traffic clears (11 mph or more, not stop-and-go below it). A tap on Shiori still talks, but a reminder meanwhile may arrive silently, and "moving fast starts" can fire again when it clears. Stop-and-go that reaches 7 mph at least once a minute isn't affected (since 2026-12-24; before, it had to reach 11 mph).
 - **Why:** telling a crawl from walking away from a parked car needs more logic, and GPS speed alone can't always do it; holding voice longer would leave it on after really parking.
 - **Revisit when:** it bothers the user on a commute; the drive log shows how often it happens.
 - **With Voice set to On:** the jam also saves the setting as off, as a drive's end does, and the chip shows "Voice on · driving" when traffic clears.
