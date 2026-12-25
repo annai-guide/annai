@@ -64,7 +64,7 @@ test('the one file of the older relay, if it cannot be read, stops the start: it
   const data = join(dir, 'relay.json');
   try {
     await writeFile(data, '{"v":1,"objects":{');
-    await assert.rejects(startRelay({ jwk: await newVapidJwk(), data, timers: false }), /relay\.json can't be read.*Move it aside/);
+    await assert.rejects(startRelay({ jwk: await newVapidJwk(), data, timers: false }).then((r) => r.close()), /relay\.json can't be read.*Move it aside/);
     assert.equal(await readFile(data, 'utf8'), '{"v":1,"objects":{', 'left as it is');
   } finally {
     await rm(dir, { recursive: true, force: true });

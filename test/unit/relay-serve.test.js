@@ -225,7 +225,7 @@ test('a take-over that fails half way leaves the one file as it was, so a later 
   const text = JSON.stringify({ v: 1, objects: { [await subscriptionName(phone(1))]: one, ['x'.repeat(250)]: one, [await subscriptionName(phone(3))]: one } });
   try {
     await writeFile(data, text);
-    await assert.rejects(startRelay({ jwk: await newVapidJwk(), data, timers: false }), { code: 'ENAMETOOLONG' });
+    await assert.rejects(startRelay({ jwk: await newVapidJwk(), data, timers: false }).then((r) => r.close()), { code: 'ENAMETOOLONG' });
     assert.equal(await readFile(data, 'utf8'), text);
   } finally {
     await rm(dir, { recursive: true, force: true });
