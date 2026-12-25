@@ -30,7 +30,7 @@ export const SOURCES = [
   {
     name: 'Wikipedia',
     hosts: ['*.wikipedia.org'],
-    use: t`Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak, in English and in those spoken there. Each article Shiori reads comes with its address. Free search's last resort, on whatever you tick, sends it the words searched.`,
+    use: t`Articles about places nearby, and their summaries in the offline pack, from the editions in the languages you speak, in English and in those spoken there. Each article Shiori reads comes with its address. Free search's last resort, when nothing else answers, sends it the words searched.`,
     credit: /* en */ "Text by Wikipedia's contributors, under CC BY-SA 4.0.",
     links: /* en */ [{ href: 'https://www.wikipedia.org/', text: 'Wikipedia' }, CC_BY_SA],
   },

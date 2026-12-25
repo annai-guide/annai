@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, usedSince, staysStill } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, talks, tripMirror } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -676,13 +676,13 @@ export async function serversAt({ manifest, zip }) {
  */
 export async function describeArchive(store, { manifest, encrypted = false, zip }, { changes = false } = {}) {
   const local = await store.tx(['scopes'], 'readonly', (t) => t.listScopes());
-  /** @param {string} id @returns {Promise<boolean | null>} */
-  const dated = async (id) => {
+  /** @param {string} id */
+  const dates = async (id) => {
     const f = manifest.files.find((x) => x.scope === id && x.path === '/trip.json');
     if (!zip) return null;
-    if (!f) return false;
+    if (!f) return {};
     try {
-      return Boolean(JSON.parse(text(await zip.read(f.name)))?.start);
+      return tripMirror(JSON.parse(text(await zip.read(f.name))));
     } catch {
       return null;
     }
@@ -692,15 +692,21 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
   for (const s of manifest.scopes.filter((x) => x.record.kind === 'trip')) {
     const all = manifest.files.filter((f) => f.scope === s.record.id);
     const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
-    const mine = local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
+    // A backup of everything can hold a trip its device had archived: it comes in beside what is here, and nothing is asked about it.
+    const archived = manifest.kind === 'everything' && s.record.status === 'archived';
+    const here = local.filter((l) => l.kind === 'trip' && l.tripId && l.tripId === s.record.tripId);
+    const mine = archived ? [] : here.filter((l) => l.status === 'active');
+    const when = await dates(s.record.id);
     trips.push({
-      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
+      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length, archived,
       bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
-      existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: await dated(s.record.id),
+      existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: when && Boolean(when.start), ...when,
+      // Here only in Archived: the user put it away, or said at its import that they only look at it.
+      putAway: here.length > 0 && here.every((l) => l.status === 'archived'),
       // Any of them: "Replace mine" archives every one.
       changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
-      // Every copy here came in a file and was never used (staysStill).
-      unused: mine.length > 0 && (await Promise.all(mine.map((l) => staysStill(store, l)))).every(Boolean),
+      // Every copy here is still as it came in someone else's file.
+      unused: mine.length > 0 && (await Promise.all(mine.map((l) => asItCame(store, l)))).every(Boolean),
     });
   }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
@@ -715,13 +721,20 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
 }
 
 /**
- * Whether a trip holds what a new copy of it from its sender wouldn't: it was used here (usedSince) since it last came in by a link; always, for one
- * whose last import wasn't by a link (their own, or a file's, which may hold the photos a link leaves out). @param {Store} store @param {string} id
+ * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, a place walked in it, or a file written or deleted by the
+ * user or Shiori (not by annai itself), since it last came in by a link; always, for one whose last import wasn't by a link (their own, or a file's,
+ * which may hold the photos a link leaves out). anyFile: since it last came in any file that wasn't the user's own (its entry says `mine: false`).
+ * @param {Store} store @param {string} id @param {boolean} [anyFile]
  */
-const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) => {
+const changedHere = (store, id, anyFile = false) => store.tx(['events'], 'readonly', async (t) => {
   const [came] = await t.listEvents(id, { types: ['import'], reverse: true, limit: 1 });
-  return !came?.data?.link || usedSince(t, id, came.seq);
+  if (!came?.data?.link && !(anyFile && came?.data?.mine === false)) return true;
+  const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'location', 'file.write', 'file.delete'] });
+  return since.some((e) => talks(e) || e.type === 'location' || (e.type.startsWith('file.') && e.actor !== 'system'));
 });
+
+/** Whether a trip is still as it came in someone else's file: nothing said or done in it here since. @param {Store} store @param {ScopeRecord} trip */
+export const asItCame = async (store, trip) => Boolean(trip.imported) && !(await changedHere(store, trip.id, true));
 
 /**
  * One of them as it comes from someone else's file: each line quoted, under a line of annai's, so none reads as what this user told her or asked of her,
@@ -740,8 +753,9 @@ function theirKeeps(path, words) {
  * @param {Store} store
  * @param {OpenedArchive} opened
  * @param {{ trips?: Record<string, 'new'|'replace'|'skip'>, me?: 'keep'|'replace', settings?: 'keep'|'replace',
- *   plugins?: 'keep'|'replace', secrets?: boolean, mine?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, link?: boolean }} [choices]
+ *   plugins?: 'keep'|'replace', secrets?: boolean, mine?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, link?: boolean, looking?: string[] }} [choices]
  *   link: it came by a link (spec §12.3), which each import entry says (changedHere);
+ *   looking: the file's trips, by their id in it, that the user is only looking at: they come in Archived, where nothing of them reminds;
  *   mine: the file is the user's own backup, so its trips come back as they were. Only they can say so (it is from their backup place, they said it on the
  *   preview, or they take its "me" for theirs): nothing in a file proves whose it is. Else a trip in it is its sender's (spec §12.3), whatever the file says;
  *   onProgress: how many of the entries to store have been read, for "Importing 12 of 340";
@@ -887,7 +901,7 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes });
+    await commitImport(store, { manifest, mine, link: choices.link, looking: choices.looking, plan, overrides, secrets, now, result, content, own, sizes });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -980,14 +994,14 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
 /**
  * The last step of an import, in one transaction: scopes, files, history and keys appear together or not at all.
  * @param {Store} store
- * @param {{ manifest: Manifest, mine: boolean, link?: boolean, plan: Part[],
+ * @param {{ manifest: Manifest, mine: boolean, link?: boolean, looking?: string[], plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
  *     droppedSecrets: string[], missingSecrets: string[] } }} job
  *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
-async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes }) {
+async function commitImport(store, { manifest, mine, link, looking = [], plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
     Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
@@ -1007,7 +1021,8 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
       if (p.mode === 'replace') {
-        for (const id of replaced) {
+        // Never what this import has just brought: a file can hold a trip twice.
+        for (const id of replaced.filter((x) => !result.trips.includes(x))) {
           const old = /** @type {ScopeRecord} */ (await t.getScope(id));
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
@@ -1033,7 +1048,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       // A trip that isn't in the user's own backup is its sender's: marked so, and nothing in it is later than now.
       const theirs = kind === 'trip' && !mine;
       const past = (/** @type {number} */ ms) => (theirs ? Math.min(ms, now) : ms);
-      await t.putScope({ ...rec, id: p.target, kind, status: 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
+      await t.putScope({ ...rec, id: p.target, kind, status: looking.includes(p.rec.id) ? 'archived' : manifest.kind === 'everything' ? rec.status : 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
       for (const f of p.files) {
         const hash = overrides.get(f.name)?.hash ?? f.hash;
         const size = /** @type {number} */ (sizes.get(hash));

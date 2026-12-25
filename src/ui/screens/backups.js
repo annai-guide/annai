@@ -239,7 +239,7 @@ async function renderPlace(ctx, id) {
         h('div', { class: 'checks' }, encrypt.el),
         h('div', { class: 'row' }, field(t`Passphrase`, pass1), field(t`Repeat passphrase`, pass2)),
         h('p', { class: 'sub', text: sentences(t`Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.`,
-          t`This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.`) }),
+          t`This device's unencrypted backups already here stay until newer ones take their place; unencrypted backups this device didn't make stay until you delete them.`) }),
         h('div', { class: 'checks' }, keys.el),
         field(t`Keep this many of this device's backups here`, keep),
         h('p', { class: 'sub', text: t`After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.` }),

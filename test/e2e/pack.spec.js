@@ -148,7 +148,7 @@ test("with English alone, a stop in Italy brings Italian Wikipedia's articles to
   await writeRecords(page, trip, { write: { '/plan/town.json': { id: 'town', title: 'Pitigliano', fixed: false, start: { at: '2026-11-27T09:00:00Z', tz: 'Europe/Rome' }, place: { name: 'Pitigliano', lat: 42.635, lng: 11.669 } } } });
   await page.reload();
   const panel = page.getByRole('region', { name: 'Offline pack' });
-  await expect(panel).toContainText('where Wikipedia is read in more than English, it also sends Wikidata item ids to Wikidata');
+  await expect(panel).toContainText('for places where annai reads Wikipedia in another language besides English, it also sends Wikidata item ids to Wikidata');
   await panel.getByRole('button', { name: /^Download \(about / }).click();
   await expect(panel).toContainText(/Downloaded just now · .+2 Wikipedia summaries/, { timeout: 30_000 });
   const hosts = asked.map((a) => a.host).filter((h, i, all) => h !== all[i - 1]);
