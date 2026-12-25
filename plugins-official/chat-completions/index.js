@@ -273,11 +273,10 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
     }
     for (const tc of d.tool_calls ?? []) {
       yield* flush();
-      // Gemini's compatible endpoint gives no index: each call comes whole, with an id of its own.
+      // Gemini's compatible endpoint gives no index: each call comes whole, with an id of its own. mlx_lm.server to 0.30.0 gives neither: a name begins a call.
       const i = typeof tc.index === 'number' ? tc.index
-        : tc.id ? ([...calls].find(([, c]) => c.id === tc.id)?.[0] ?? calls.size) : Math.max(0, calls.size - 1);
-      const cur = calls.get(i) ?? { id: '', name: '', args: '' };
-      if (tc.id) cur.id = tc.id;
+        : tc.id ? ([...calls].find(([, c]) => c.id === tc.id)?.[0] ?? calls.size) : tc.function?.name ? calls.size : Math.max(0, calls.size - 1);
+      const cur = calls.get(i) ?? { id: idOf(tc), name: '', args: '' };
       if (tc.function?.name && !cur.name) cur.name = tc.function.name;
       if (typeof tc.function?.arguments === 'string') cur.args += tc.function.arguments;
       if (isObject(tc.extra_content)) cur.extra = tc.extra_content;
@@ -293,13 +292,16 @@ async function* read(res, { tunables: t }, { sse, ProviderError, errorFromRespon
   }
   if (!done && !finish) throw new ProviderError('network', 'The reply stopped before it finished.');
   yield* flush();
-  for (const [i, c] of [...calls].sort((a, b) => a[0] - b[0])) {
-    yield { type: 'tool_call', id: c.id || `call_${i}`, name: c.name, input: parseArgs(c.args), ...(c.extra ? { extra: c.extra } : {}) };
+  for (const [, c] of [...calls].sort((a, b) => a[0] - b[0])) {
+    yield { type: 'tool_call', id: c.id, name: c.name, input: parseArgs(c.args), ...(c.extra ? { extra: c.extra } : {}) };
   }
   const native = nativeOf([...details].sort((a, b) => a[0] - b[0]).map(([, x]) => x), finish ?? 'stop');
   if (native) yield native;
   yield { type: 'stop', reason: STOP[finish ?? 'stop'] ?? 'other' };
 }
+
+/** A call's id, one from its first piece on: the server's, or, where it gives none, ours, never the same in two replies (Claude refuses a request that holds an id twice). @param {any} tc */
+const idOf = (tc) => String(tc?.id || `call_${crypto.randomUUID()}`);
 
 /**
  * One piece of reasoning_details joined into what its index holds: text, summary and data concatenated, the rest kept as it arrives
@@ -391,8 +393,8 @@ function* readWhole(j, t, helpers) {
   const text = typeof m.content === 'string' ? m.content
     : Array.isArray(m.content) ? m.content.map((/** @type {any} */ p) => (typeof p?.text === 'string' ? p.text : '')).join('') : '';
   if (text) yield { type: 'text', text };
-  for (const [i, tc] of (Array.isArray(m.tool_calls) ? m.tool_calls : []).entries()) {
-    const id = String(tc?.id || `call_${i}`);
+  for (const tc of Array.isArray(m.tool_calls) ? m.tool_calls : []) {
+    const id = idOf(tc);
     const name = String(tc?.function?.name ?? '');
     const args = tc?.function?.arguments;
     yield { type: 'tool_input', id, name, partial: typeof args === 'string' ? args : JSON.stringify(args ?? {}) };

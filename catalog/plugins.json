@@ -27,7 +27,7 @@
     {
       "id": "chat-completions",
       "name": "Chat Completions",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "description": "Talks to OpenAI-style chat completion endpoints: OpenAI, OpenRouter, Gemini, Groq, DeepSeek, Mistral and local servers.",
       "category": "developer",
       "keywords": [],
@@ -35,7 +35,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 30072,
+      "size": 30347,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -43,8 +43,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "14366a3656325fbb6aa6509ae74e04ac771daf92ba9095102d514e99e3015580",
-        "index.js": "b57617754b1ae43e4ca04a913a6079817327e7d6298d99d5344ec5121e138a42"
+        "annai-plugin.json": "b26d7a676dc739904c166d21f6163a299f20c3e2589d167dd619d6a5ba7829af",
+        "index.js": "d237004643cf430f6c055fcce63b253981cc06b476f451e284bbeac86f67ce8f"
       }
     },
     {
