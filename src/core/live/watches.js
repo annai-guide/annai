@@ -36,13 +36,12 @@ export const newWatchId = () => newId('w');
 export const watchPath = (id) => `${WATCH_DIR}${id}.json`;
 
 /**
- * The watches stored in a scope, and how many files there aren't one. A read that fails rejects.
- * @param {Workspace} ws @param {string} scope @returns {Promise<{ watches: Watch[], broken: number }>}
+ * The watches stored in a scope; a file there that isn't one is left out. A read that fails rejects.
+ * @param {Workspace} ws @param {string} scope @returns {Promise<{ watches: Watch[] }>}
  */
 export async function readWatches(ws, scope) {
   /** @type {Watch[]} */
   const watches = [];
-  let broken = 0;
   for (const f of await ws.list(scope, WATCH_DIR)) {
     if (!WATCH_FILE.test(f.path)) continue;
     const w = await ws.readJSON(scope, f.path).catch(notJSON);
@@ -50,11 +49,11 @@ export async function readWatches(ws, scope) {
     if (w && !validate(WATCH_SCHEMA, w).length && w.fallback.trim()) {
       const { prepared: _, ...stored } = w; // only the plan's own watches carry a piece: a file that says so is no piece (it would be said as written, with no wake)
       watches.push({ ...stored, path: f.path });
-    } else broken++;
+    }
   }
   // In the order they were set (ties by id): simultaneous firings keep one order.
   watches.sort((a, b) => String(a.created ?? '').localeCompare(String(b.created ?? '')));
-  return { watches, broken };
+  return { watches };
 }
 
 /** @param {Workspace} ws @param {string} scope @param {Watch} w @param {string} author */
