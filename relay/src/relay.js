@@ -53,7 +53,8 @@ const BEARER = /^Bearer ([A-Za-z0-9_-]{22,128})$/;
  * @type {[RegExp, RegExp][]}
  */
 const PUSH_SERVICES = [
-  [/^fcm\.googleapis\.com$/, /^\/(?:fcm\/send|wp)\/[^/?%]+$/],
+  [/^fcm\.googleapis\.com$/, /^\/(?:fcm\/send|wp|preprod\/wp)\/[^/?%]+$/],
+  [/^jmt17\.google\.com$/, /^\/fcm\/send\/[^/?%]+$/],
   [/^android\.googleapis\.com$/, /^\/gcm\/send\/[^/?%]+$/],
   // Apple asks servers to allow any *.push.apple.com host; a web push endpoint there has no deeper path (APNs's /3/device/…).
   [/(?:^|\.)push\.apple\.com$/, /^\/[^/?%]+$/],

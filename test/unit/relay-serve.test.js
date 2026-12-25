@@ -159,8 +159,11 @@ test("each phone's reminders are in a file of their own: another phone's change 
     for (let i = 0; i < 3; i++) assert.equal((await post(r, 2, Date.now() + 5 * MIN)).status, 201);
     const is = await stat(await file(1), { bigint: true });
     assert.deepEqual([is.ino, is.mtimeNs], [was.ino, was.mtimeNs], 'not written again');
+    const second = await post(r, 1, Date.now() + 5 * MIN);
+    assert.equal(second.status, 201);
+    assert.notEqual((await stat(await file(1), { bigint: true })).ino, was.ino, 'a change is a new file put in its place, so a stop never leaves half of one');
     assert.equal((await readdir(`${data}.d`)).length, 2);
-    assert.equal((await fetch(`${r.origin}/v1/schedule/${first.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${first.tok}` } })).status, 204);
+    for (const x of [second, first]) assert.equal((await fetch(`${r.origin}/v1/schedule/${x.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${x.tok}` } })).status, 204);
     assert.deepEqual(await readdir(`${data}.d`), [`${await subscriptionName(phone(2))}.json`], 'nothing waits for the first phone, so nothing is kept of it');
     assert.equal((await fetch(`${r.origin}/v1/schedule/${await subscriptionName(phone(3))}.${bytes(16)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token()}` } })).status, 404);
     assert.equal((await readdir(`${data}.d`)).length, 1, 'nor of a phone that has nothing here');
@@ -189,10 +192,10 @@ test('the one file that held every phone (until December 2026) is taken over at 
       objects[name] = { data: { confirmed: { at: t - MIN }, [`m:${id}`]: { id, endpoint: phone(n), sendAt, next: sendAt, ttl: 3600, urgency: 'high', token: token(), tries: 0 }, [`p:${id}`]: bytes(200) }, alarm: sendAt };
     }
     await writeFile(data, JSON.stringify({ v: 1, objects }));
-    // A stop part way through an earlier start left one phone's file already written: the one that held them all still stands for it.
+    // A phone's own file that says otherwise (an older release ran over the folder since): the one that held them all stands for that phone.
     await mkdir(`${data}.d`);
     const [name] = Object.keys(objects);
-    await writeFile(join(`${data}.d`, `${name}.json`), JSON.stringify(objects[name]));
+    await writeFile(join(`${data}.d`, `${name}.json`), JSON.stringify({ data: { confirmed: { at: t - MIN } }, alarm: null }));
     const a = await start();
     const waiting = await a.env.RELAY.waiting();
     await a.close();
@@ -209,6 +212,21 @@ test('the one file that held every phone (until December 2026) is taken over at 
     } finally {
       await b.close();
     }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a take-over that fails half way leaves the one file as it was, so a later start still has every phone', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  const one = { data: { confirmed: { at: Date.now() } }, alarm: null };
+  // The second phone's name is too long for the file it is written to first, so its write is refused, as on a full disk.
+  const text = JSON.stringify({ v: 1, objects: { [await subscriptionName(phone(1))]: one, ['x'.repeat(250)]: one, [await subscriptionName(phone(3))]: one } });
+  try {
+    await writeFile(data, text);
+    await assert.rejects(startRelay({ jwk: await newVapidJwk(), data, timers: false }), { code: 'ENAMETOOLONG' });
+    assert.equal(await readFile(data, 'utf8'), text);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -347,7 +365,9 @@ test('one address has 3,000 requests a day here, where every phone shares the me
     t += 60 * MIN;
     assert.deepEqual(await get('198.51.100.7'), [429, '60', 'rate'], 'as at the limit a minute: annai tries again by itself');
     assert.deepEqual(await get('198.51.100.8'), ok);
-    t += 23 * 60 * MIN;
+    t += 22 * 60 * MIN;
+    assert.deepEqual(await get('198.51.100.7'), [429, '60', 'rate'], 'still counted 23 hours on');
+    t += 60 * MIN;
     assert.deepEqual(await get('198.51.100.7'), ok);
   } finally {
     await r.close();

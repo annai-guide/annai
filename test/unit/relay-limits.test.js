@@ -206,6 +206,7 @@ test('an IPv6 address counts by its /64, the block one home or phone gets: per a
 test("endpoints must have each push service's own shape, not just its host: other paths there can't be used to confirm made-up ones", async () => {
   const { pushEndpointAllowed } = await import('../../relay/src/relay.js');
   for (const ok of ['https://fcm.googleapis.com/fcm/send/dXk3:APA91b', 'https://fcm.googleapis.com/wp/dXk3:APA91b', 'https://android.googleapis.com/gcm/send/abc',
+    'https://fcm.googleapis.com/preprod/wp/dXk3:APA91b', 'https://jmt17.google.com/fcm/send/dXk3:APA91b',
     'https://web.push.apple.com/QGuQyavXutnMei7Ldr5a6zf', 'https://api.push.apple.com/abc', 'https://updates.push.services.mozilla.com/wpush/v2/gAAAA',
     'https://wns2-par02p.notify.windows.com/w/?token=BQYAAA']) assert.equal(pushEndpointAllowed(ok), true, ok);
   for (const no of ['https://fcm.googleapis.com/', 'https://fcm.googleapis.com/v1/projects/p/messages:send', 'https://fcm.googleapis.com/fcm/send/', 'https://fcm.googleapis.com/fcm/other/x',
