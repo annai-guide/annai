@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import { NO_FIX_BACK_MS } from '../../src/core/live/activity.js';
 import assert from 'node:assert/strict';
 import { dueWords } from '../../src/core/time.js';
-import { liveKit, at, iso, off, LA, MONTEREY, BIXBY, NEPENTHE, CAMBRIA, HEARST } from './live-kit.js';
+import { liveKit, at, iso, off, LA, MONTEREY, BIXBY, NEPENTHE, RIVER_INN, CAMBRIA, HEARST } from './live-kit.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { readWatches } from '../../src/core/live/watches.js';
+import { watchTools } from '../../src/core/live/watch-tools.js';
 import { createTrip, removeTrip, ME, SYS_DEVICE } from '../../src/core/scopes.js';
 import { ManualClock, realClock } from '../../src/core/live/clock.js';
 import { Live } from '../../src/core/live/live.js';
 import { planWords } from '../../src/core/live/plan-watches.js';
-import { keysUnread } from '../fakes/store-memory.js';
 
 const NEP = { title: 'Lunch at Nepenthe', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:15'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } };
 const BIX = { title: 'Bixby Bridge photo stop', fixed: false, start: { at: iso('09:45'), tz: LA }, place: { name: 'Bixby Creek Bridge', ...BIXBY } };
@@ -128,18 +128,72 @@ test('moved fires after its km from when it was set: wakes do not start the coun
   assert.equal(k.agent.wakes.length, 2);
 });
 
-test('a watch that is broken, of an unknown type, expired, or whose plugin trigger throws is skipped; the others still fire', async () => {
+test('a watch that is broken or expired is skipped; the others still fire', async () => {
   const k = await liveKit({ live: false });
-  k.registry.add('tides', 'trigger', { type: 'tide', check() { throw new TypeError('tide tables missing'); } });
   await k.ws.write(k.trip, '/watches/broken.json', 'not json', { author: 'shiori', type: 'text/plain' });
-  await k.ws.write(k.trip, '/watches/w-odd.json', { id: 'w-odd', owner: 'shiori', when: { type: 'comet' }, fallback: 'Look up.' }, { author: 'shiori' });
   await k.ws.write(k.trip, '/watches/w-old.json', { id: 'w-old', owner: 'shiori', when: { type: 'time', at: iso('09:30') }, fallback: 'Old.', expires: iso('09:00') }, { author: 'shiori' });
-  const tide = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
   const ok = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Still works.' });
   await k.to(at('10:00'));
   assert.deepEqual(k.agent.wakes.map((w) => w.fallbacks.map((/** @type {any} */ f) => f.watch)), [[ok.id]]);
-  assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((w) => w.id).sort(), ['w-odd', tide.id].sort()); // the expired one went, unfired
-  assert.match(await k.live.listWatches(k.trip), /w-odd\tshiori\tcomet \(its trigger type isn't installed\)/);
+  assert.deepEqual((await readWatches(k.ws, k.trip)).watches, []); // the expired one went, unfired
+});
+
+test("a stored stay reminder whose name is no text is told by its point, and holds nothing up: the plan's reminder after it still comes", async () => {
+  const k = await liveKit({ plan: { nepenthe: NEP }, start: at('11:00') });
+  k.live.dispose(); // annai writes no such file
+  await k.ws.write(k.trip, '/watches/w-odd.json', { id: 'w-odd', owner: 'shiori', when: { type: 'dwell', ...RIVER_INN, name: { toString: 1 }, minutes: 5 }, fallback: 'Stretch.', created: iso('10:00') }, { author: 'shiori' });
+  await k.restart();
+  await k.stay(RIVER_INN, at('11:00'), at('11:35'));
+  const fired = (await k.events(['trigger.fired'])).map((e) => e.data);
+  assert.match(String(fired.find((f) => f.watch === 'w-odd')?.text), /^you've been at the place at 36\.\d{4}, -121\.\d{4} for 5 min$/);
+  assert.ok(fired.some((f) => f.watch === 'plan:nepenthe:leave'), 'looked at after the odd one');
+});
+
+/** The lines a conversation's log keeps of reminders that were removed. @param {any} k @param {string} [scope] */
+const removed = async (k, scope = k.trip) => (await k.events(['error'], scope)).filter((/** @type {any} */ e) => e.data?.gone).map((/** @type {any} */ e) => e.data);
+
+test("a stored reminder of a type annai doesn't have (\"arrived somewhere new\", or a plugin's, from before 2026-12-24) goes as annai starts, in a conversation that isn't open too, with one line in its conversation and none at the next start; the others stay and fire", async () => {
+  const k = await liveKit({ live: false });
+  const other = await k.chat('Next spring', { start: '2027-03-01', end: '2027-03-04' }); // neither open nor in play
+  k.live.dispose(); // an older annai wrote these
+  for (const [scope, id] of [[k.trip, 'w-arrived'], [other, 'w-tide']]) await k.ws.write(scope, `/watches/${id}.json`, { id, owner: 'shiori', when: { type: id.slice(2), minutes: 5 }, repeat: true, setAt: MONTEREY, fallback: 'Look for lunch here.', created: iso('08:00') }, { author: 'shiori' });
+  await k.ws.write(k.trip, '/watches/w-tea.json', { id: 'w-tea', owner: 'shiori', when: { type: 'time', at: iso('10:00') }, fallback: 'Tea.', created: iso('08:00') }, { author: 'shiori' });
+  await k.restart();
+  for (const [scope, id] of [[k.trip, 'w-arrived'], [other, 'w-tide']]) {
+    assert.deepEqual(await removed(k, scope), [{ kind: 'trigger', gone: true, watch: id, reminder: 'Look for lunch here.', message: `The watch ${id} was removed: annai has no trigger type ${id.slice(2)}.` }]);
+    assert.deepEqual((await readWatches(k.ws, scope)).watches.map((w) => w.id), scope === k.trip ? ['w-tea'] : []);
+  }
+  assert.deepEqual([k.agent.wakes, k.agent.reminders], [[], []], 'nothing is said of it but the line: the reminder never came due');
+  await k.restart();
+  await k.to(at('10:00'));
+  assert.deepEqual([(await removed(k)).length, (await removed(k, other)).length], [1, 1], 'once');
+  assert.deepEqual(k.agent.wakes.map((w) => w.fallbacks.map((/** @type {any} */ f) => f.watch)), [['w-tea']]);
+});
+
+test("a stored reminder of a type annai doesn't have, on a phone too full to remove its file: no line says it is gone while it isn't; the problem is told, and it goes, with its one line, at a start that can", async () => {
+  /** @type {any[]} */
+  const problems = [];
+  const k = await liveKit({ live: false, problem: (e) => problems.push(e) });
+  k.live.dispose();
+  await k.ws.write(k.trip, '/watches/w-tide.json', { id: 'w-tide', owner: 'shiori', when: { type: 'tide' }, fallback: 'Low tide at the beach.', created: iso('08:00') }, { author: 'shiori' });
+  const tx = k.store.tx.bind(k.store);
+  k.store.tx = (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => tx(names, mode, (/** @type {any} */ t) => fn(new Proxy(t, {
+    get: (o, key) => (key === 'deleteFile' ? () => Promise.reject(new Error('The disk is full.')) : typeof o[key] === 'function' ? o[key].bind(o) : o[key]),
+  })));
+  await k.restart();
+  assert.deepEqual([await removed(k), problems.map((e) => e.message)], [[], ['The disk is full.']]);
+  k.store.tx = tx;
+  await k.restart();
+  assert.deepEqual([(await removed(k)).length, (await readWatches(k.ws, k.trip)).watches], [1, []]);
+});
+
+test("a plugin's own trigger type is not taken: annai's list is its own, so setting a watch of it is refused as any unknown type is, and the plugin goes on", async () => {
+  const k = await liveKit({ live: false });
+  let asked = 0;
+  k.registry.add('tides', 'trigger', { type: 'tide', check() { asked++; return { text: 'low tide now' }; } });
+  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' }), /^Error: when\.type must be one of: time, every, /);
+  await k.to(at('09:00'));
+  assert.deepEqual([asked, k.registry.isDisabled('tides'), k.agent.wakes], [0, false, []]);
 });
 
 test("the plan's leave reminder comes by the clock with live mode off, from the stop before, in the plan's own words", async () => {
@@ -240,7 +294,7 @@ test('the now block: where the user is, near which plan place, and what they are
 
 test("watch_set's checks, in plain words; the list shows hers and the plan's; the plan's can't be cancelled", async () => {
   const k = await liveKit({ live: false, plan: { nepenthe: NEP } });
-  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'comet' }, fallback: 'x' }), /when\.type must be one of: time, every, enter, leave, dwell, arrived, moved, activity\./);
+  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'comet' }, fallback: 'x' }), /when\.type must be one of: time, every, enter, leave, dwell, moved, activity\./);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'plan' }, fallback: 'x' }), /when\.type must be one of/);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'moved', km: -1 }, fallback: 'x' }), /A moved watch: km must be a number from 0\.1 to 1000\./);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'moved', km: 5 }, fallback: ' ' }), /needs a fallback/);
@@ -257,6 +311,9 @@ test("watch_set's checks, in plain words; the list shows hers and the plan's; th
   assert.equal(await k.live.cancelWatch(k.trip, w.id), `Cancelled ${w.id}.`);
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches, []);
   assert.equal(await k.live.listWatches(ME), 'No watches.');
+  // A model may write a boolean as a string: only true asks to repeat.
+  await watchTools(k.live)[0].run({ when: { type: 'leave', lat: 36.3, lng: -121.8 }, fallback: 'Left.', repeat: 'false' }, /** @type {any} */ ({ scope: k.trip }));
+  assert.deepEqual((await readWatches(k.ws, k.trip)).watches.map((w) => w.repeat), [false]);
 });
 
 test('off screen nothing runs: GPS stops and the clock waits; back on screen both start again (spec §11.1)', async () => {
@@ -347,198 +404,6 @@ test('a watch written by hand with parts missing is listed as broken, in plain w
   await k.to(at('12:00'));
   assert.equal(k.agent.wakes.length, 1);
   assert.match(k.agent.wakes[0].text, /Its reminder: "Fine\."/);
-});
-
-test("a plugin trigger whose validate throws: setting its watch says so plainly", async () => {
-  const k = await liveKit({ live: false });
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError('no tide table'); }, check: () => null });
-  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' }),
-    (/** @type {any} */ e) => e.constructor === Error && /^The tide trigger couldn't check this watch \(no tide table\)\. Try another kind of watch\.$/.test(e.message));
-});
-
-test("a plugin trigger's plain error is noted once in the trip's log and doesn't count against its plugin; only a bug does (spec §5.5)", async () => {
-  const k = await liveKit();
-  let plain = 0;
-  k.registry.add('tides', 'trigger', { type: 'tide', check() { plain++; throw new Error('tide table not downloaded yet'); } });
-  k.registry.add('comets', 'trigger', { type: 'comet', check() { throw new TypeError("Cannot read properties of undefined (reading 'orbit')"); } });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  await k.live.setWatch(k.trip, { when: { type: 'comet' }, fallback: 'Look up.' });
-  for (let s = 0; s < 10; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  assert.ok(plain >= 10, String(plain));
-  assert.equal(k.registry.isDisabled('tides'), false);
-  assert.equal(k.registry.isDisabled('comets'), true);
-  const noted = (await k.events(['error'])).filter((e) => /tide/.test(String(e.data?.message)));
-  assert.equal(noted.length, 1);
-  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ hit an error in its trigger: tide table not downloaded yet\.$/);
-});
-
-for (const unread of [false, true]) {
-  test(`a plugin trigger's error repeating its key (its last request's 403) is noted with «key» in its words${unread ? ", and the note when annai can't read the keys" : ''}; the watch's own fallback, which is not the trigger's words, is kept as given (plugin-words-next)`, async () => {
-    const k = await liveKit();
-    const KEY = 'Tr4il key/9876+x'; // made up; URL-encoding changes it
-    await k.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('plugin:tides:key', KEY));
-    const said = (/** @type {string[]} */ [plain, once, twice]) => `403 for https://tides.example/v1?raw=${plain}&key=${once}, via https://go.example/?to=${encodeURIComponent('https://tides.example/v1?key=')}${twice}`;
-    k.registry.add('tides', 'trigger', { type: 'tide', check() { throw new Error(said([KEY, encodeURIComponent(KEY), encodeURIComponent(encodeURIComponent(KEY))])); } });
-    const w = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide at Pescadero.' });
-    const back = unread ? keysUnread(k.store) : () => {};
-    for (let s = 0; s < 3; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-    await k.settle();
-    back();
-    const noted = (await k.events(['error'])).filter((e) => e.data?.kind === 'trigger');
-    const why = unread ? "annai couldn't check this message for keys, so it is not shown." : said(['«key»', '«key»', '«key»']);
-    assert.deepEqual(noted.map((e) => [e.data.why, e.data.message, e.data.reminder]), [[why, `The tide watch ${w.id} hit an error in its trigger: ${why}${unread ? '' : '.'}`, 'Low tide at Pescadero.']]);
-  });
-}
-
-test("a plugin trigger whose describe throws: what fired still reaches Shiori", async () => {
-  const k = await liveKit({ live: false });
-  k.registry.add('tides', 'trigger', { type: 'tide', describe() { throw new TypeError('no words'); }, check: (/** @type {any} */ w, /** @type {any} */ m) => (m.now >= Date.parse(iso('09:00')) ? { text: 'low tide now' } : null) });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  await k.to(at('09:00'));
-  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('09:30') }, fallback: 'Walk.' });
-  await k.to(at('09:30'));
-  assert.ok(k.agent.wakes.some((w) => /\(a tide watch\) fired: low tide now/.test(w.text)), k.agent.wakes.map((w) => w.text).join(' | '));
-});
-
-/** The "hit an error in its trigger" lines in a conversation's log (the trip's) that name a watch of this kind. @param {any} k @param {string} word @param {string} [scope] */
-const cantLines = async (k, word, scope = k.trip) => (await k.events(['error'], scope)).filter((e) => e.data?.kind === 'trigger' && new RegExp(word).test(String(e.data.message)));
-
-test("a plugin trigger's validate that throws for a stored watch is noted once in the trip's log, doesn't count against its plugin, and its watch still reads as broken", async () => {
-  const k = await liveKit();
-  let broke = false;
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { if (broke) throw new TypeError('no tide table'); return null; }, next: () => null, check: () => null });
-  const a = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide at Pescadero.' });
-  const b = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide at Bean Hollow.' });
-  broke = true;
-  for (let s = 0; s < 20; s++) await k.fix(at('08:31') + s * 1000, MONTEREY); // asked twice a fix: the look's and the timer's
-  await k.settle();
-  assert.equal(k.registry.isDisabled('tides'), false, 'a stale watch never switches its plugin off');
-  const noted = await cantLines(k, 'tide watch');
-  assert.deepEqual(noted.map((e) => [e.data.watch, e.data.why, e.data.reminder]).sort(), [[a.id, 'no tide table', 'Low tide at Pescadero.'], [b.id, 'no tide table', 'Low tide at Bean Hollow.']].sort());
-  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ hit an error in its trigger: no tide table\.$/);
-  assert.match(await k.live.listWatches(k.trip), /a tide watch, broken: its tide trigger can't read it, so it won't fire/);
-});
-
-test('a plugin trigger whose start throws is noted once, and its watch is still checked', async () => {
-  const k = await liveKit();
-  k.registry.add('tides', 'trigger', { type: 'tide', start() { throw new TypeError('no tide table'); }, check: (/** @type {any} */ w, /** @type {any} */ m) => (m.now >= at('08:40') ? { text: 'low tide now' } : null) });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  for (let s = 0; s < 10; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  await k.to(at('08:41'));
-  assert.equal(k.registry.isDisabled('tides'), false);
-  assert.equal((await cantLines(k, 'tide watch')).length, 1);
-  assert.equal(k.agent.wakes.length, 1);
-});
-
-test('a plugin trigger whose next throws is noted once though every look asks it', async () => {
-  const k = await liveKit({ live: false });
-  let asked = 0;
-  k.registry.add('tides', 'trigger', { type: 'tide', next() { asked++; throw new TypeError('no tide table'); }, check: (/** @type {any} */ w, /** @type {any} */ m) => (m.now >= at('08:40') ? { text: 'low tide now' } : null) });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  await k.live.setLive(true);
-  for (let s = 0; s < 10; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  await k.settle();
-  assert.ok(asked >= 10, String(asked));
-  assert.equal(k.registry.isDisabled('tides'), false);
-  assert.equal((await cantLines(k, 'tide watch')).length, 1);
-});
-
-test("a plugin trigger whose next throws is still looked at each minute with GPS off: its watch due 08:40 fires by 08:41, not at the next day's first look", async () => {
-  const k = await liveKit({ live: false });
-  k.registry.add('tides', 'trigger', { type: 'tide', next() { throw new TypeError('no tide table'); }, check: (/** @type {any} */ w, /** @type {any} */ m) => (m.now >= at('08:40') ? { text: 'low tide now' } : null) });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  await k.to(at('08:39'));
-  assert.equal(k.agent.wakes.length, 0);
-  await k.to(at('08:41'));
-  assert.equal(k.agent.wakes.length, 1, 'it came on the minute the engine rechecks, as with GPS on');
-  assert.equal(k.registry.isDisabled('tides'), false);
-  assert.equal((await cantLines(k, 'tide watch')).length, 1);
-});
-
-test("a stale watch of a conversation that isn't looked at is noted only once that conversation is: not at every launch of annai", async () => {
-  const k = await liveKit();
-  const old = await k.chat('Old trip', { start: '2026-10-01', end: '2026-10-03' }); // neither the trip in play nor open
-  let checked = 0;
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError('no tide table'); }, check: () => { checked++; return null; } });
-  await k.ws.write(old, '/watches/w-old1.json', { id: 'w-old1', owner: 'shiori', when: { type: 'tide' }, fallback: 'Low tide at Pescadero.' }, { author: 'shiori' });
-  await k.settle();
-  await k.fix(at('08:31'), MONTEREY);
-  for (let launch = 0; launch < 3; launch++) {
-    await k.restart();
-    await k.fix(at('08:32') + launch * 60_000, MONTEREY);
-  }
-  await k.settle();
-  assert.equal((await cantLines(k, 'tide watch', old)).length, 0, 'nobody looks at it, so nothing is said of it');
-  assert.equal(checked, 0);
-  k.agent.opened(old);
-  await k.fix(at('08:40'), MONTEREY);
-  await k.settle();
-  assert.equal((await cantLines(k, 'tide watch', old)).length, 1, 'opened, it is looked at, and said once');
-});
-
-for (const part of ['validate', 'next', 'check']) {
-  test(`a plugin trigger whose ${part} throws words that change at every call writes one line for its watch in a run, however many fixes come`, async () => {
-    const k = await liveKit();
-    let n = 0;
-    const boom = () => { throw new Error(`no tide table (call ${++n})`); };
-    k.registry.add('tides', 'trigger', { type: 'tide', ...(part === 'check' ? {} : { check: () => null }), [part]: boom });
-    await k.ws.write(k.trip, '/watches/w-s1.json', { id: 'w-s1', owner: 'shiori', when: { type: 'tide' }, fallback: 'Low tide.' }, { author: 'shiori' });
-    await k.settle();
-    for (let s = 0; s < 30; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-    await k.settle();
-    assert.ok(n >= 30, `asked ${n} times`);
-    assert.equal(k.registry.isDisabled('tides'), false);
-    assert.equal((await cantLines(k, 'tide watch')).length, 1);
-  });
-}
-
-test("a watch's errors of two steps in one run are two lines: a check's plain error, then its validate's, which stops the watch", async () => {
-  const k = await liveKit();
-  let broke = false;
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { if (broke) throw new TypeError('no such station'); return null; }, check() { throw new Error('tide table not downloaded yet'); } });
-  const w = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  for (let s = 0; s < 5; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  await k.settle();
-  assert.deepEqual((await cantLines(k, 'tide watch')).map((e) => e.data.why), ['tide table not downloaded yet']);
-  broke = true;
-  for (let s = 0; s < 5; s++) await k.fix(at('08:32') + s * 1000, MONTEREY);
-  await k.settle();
-  assert.deepEqual((await cantLines(k, 'tide watch')).map((e) => [e.data.watch, e.data.why]), [[w.id, 'tide table not downloaded yet'], [w.id, 'no such station']]);
-  assert.match(await k.live.listWatches(k.trip), /a tide watch, broken: its tide trigger can't read it, so it won't fire/);
-});
-
-test('a plugin whose every watch is stale is not switched off by its validate, however many fixes come; each watch is noted once', async () => {
-  const k = await liveKit();
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError('no tide table'); }, check: () => null });
-  for (const id of ['w-s1', 'w-s2', 'w-s3']) await k.ws.write(k.trip, `/watches/${id}.json`, { id, owner: 'shiori', when: { type: 'tide' }, fallback: `Stale ${id}.` }, { author: 'shiori' });
-  await k.settle();
-  for (let s = 0; s < 30; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  assert.equal(k.registry.isDisabled('tides'), false);
-  assert.equal((await cantLines(k, 'tide watch')).length, 3);
-});
-
-test('a plugin trigger whose describe throws still lists the bare type name, and nothing is noted (pinned)', async () => {
-  const k = await liveKit({ live: false });
-  k.registry.add('tides', 'trigger', { type: 'tide', describe() { throw new TypeError('no words'); }, check: () => null });
-  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-  assert.match(await k.live.listWatches(k.trip), /\ta tide watch\t/);
-  assert.equal((await cantLines(k, 'tide watch')).length, 0);
-});
-
-test("a plugin trigger's validate crash holding one of the plugin's keys is noted with «key» in its words, and once more after a restart", async () => {
-  const k = await liveKit();
-  const KEY = 'Tr4il key/9876+x'; // made up
-  await k.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => t.putSecret('plugin:tides:key', KEY));
-  k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError(`bad table at https://tides.example/v1?key=${KEY}`); }, check: () => null });
-  await k.ws.write(k.trip, '/watches/w-s1.json', { id: 'w-s1', owner: 'shiori', when: { type: 'tide' }, fallback: 'Stale.' }, { author: 'shiori' });
-  await k.settle();
-  for (let s = 0; s < 3; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-  await k.settle();
-  assert.deepEqual((await cantLines(k, 'tide watch')).map((e) => e.data.why), ['bad table at https://tides.example/v1?key=«key»']);
-  await k.restart();
-  await k.fix(at('08:35'), MONTEREY);
-  await k.settle();
-  assert.equal((await cantLines(k, 'tide watch')).length, 2, 'said once a run: a restart says it once more');
 });
 
 test("an item moved later gets the plan's reminders again, for its new time; and a restart remembers which time they were for", async () => {
@@ -671,10 +536,9 @@ test('parking after a drive: the slower speed held completes on the recheck, not
   assert.deepEqual(seen, ['walking', 'still']);
 });
 
-test('parking on the second drive\'s points, with the recheck: moving fast has gone a minute after the slow speed, and the status reads still well before six minutes; a 3-minute arrived fires on them', async () => {
+test('parking on the second drive\'s points, with the recheck: moving fast has gone a minute after the slow speed, and the status reads still well before six minutes; the stop goes on through them', async () => {
   const k = await liveKit({ start: at('17:00') });
   await k.fix(at('17:00'), MONTEREY, { speed: 0 });
-  const arrived = await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 3 }, fallback: 'Parked.' });
   const p = await fastFrom(k, at('17:00:05'), 300);
   const t0 = at('17:05:10');
   /** @type {[number, number | null, number][]} */
@@ -688,9 +552,7 @@ test('parking on the second drive\'s points, with the recheck: moving fast has g
   assert.equal(read[136], 'moving-fast');
   assert.notEqual(read[233], 'moving-fast', 'about 4 minutes on');
   assert.equal(read[294], 'still');
-  const fired = k.agent.wakes.filter((w) => w.text.includes(arrived.id));
-  assert.equal(fired.length, 1, 'the stop began with the first of these points');
-  assert.match(fired[0].text, /you've stopped for 3 min somewhere new/);
+  assert.equal(k.live.stop?.since, at('17:05'), 'the stop began as the drive ended, and none of these points started it again');
 });
 
 test('a red light does not fire "moving fast starts" again; the end of the drive and the next drive do', async () => {
@@ -767,10 +629,9 @@ test('a tunnel: moving fast, then 3 min with no fix, stays moving fast', async (
   assert.equal(k.live.activity, 'moving-fast');
 });
 
-test('after parking with no more fixes, arrived and dwell fire on the recheck', async () => {
+test('after parking with no more fixes, a dwell fires on the recheck', async () => {
   const k = await liveKit({ start: at('17:00') });
   await k.fix(at('17:00'), MONTEREY, { speed: 0 });
-  const arrived = await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 3 }, fallback: 'Arrived.' }); // set where the drive starts
   const p = await fastFrom(k, at('17:00:05'), 300);
   const parked = off(p, 0, -30);
   const dwell = await k.live.setWatch(k.trip, { when: { type: 'dwell', lat: parked.lat, lng: parked.lng, radius: 25, minutes: 5 }, fallback: 'Five minutes here.' });
@@ -778,10 +639,6 @@ test('after parking with no more fixes, arrived and dwell fire on the recheck', 
   const fired = (/** @type {string} */ id) => k.agent.wakes.filter((w) => w.text.includes(id)).length;
   const since = /** @type {number} */ (k.live.stop?.since);
   assert.ok(since >= at('17:05') && since <= at('17:05:10'), 'the stop began as the car slowed');
-  await k.to(since + 3 * 60_000 - 1000);
-  assert.equal(fired(arrived.id), 0);
-  await k.to(since + 3 * 60_000);
-  assert.equal(fired(arrived.id), 1, 'arrived: 3 min after the stop began, no new fix');
   await k.to(at('17:10:09'));
   assert.equal(fired(dwell.id), 0);
   await k.to(at('17:10:10'));

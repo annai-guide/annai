@@ -63,8 +63,9 @@ export function createLlm({
   };
   /** An endpoint id as calls see it now, with its key's print; null: not reachable. @param {string} endpointId */
   const reachEndpoint = async (endpointId) => {
-    const pRec = (await readConfig(ws)).providers[endpointId.split('/')[0]];
-    const to = pRec ? await reach(pRec, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
+    const keys = new Map();
+    const pRec = (await readConfig(ws, keys)).providers[endpointId.split('/')[0]];
+    const to = pRec ? await reach(pRec, keys, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
     return to?.secret ? { ...to, print: await keyPrint(to.secret, to.endpoint.baseUrl, to.endpoint.headers) } : null;
   };
   /** Kept turns (G2): kept only while the provider is there and not going, with the same key and address, the switch on and the trip there. */
@@ -100,10 +101,11 @@ export function createLlm({
     await ready;
     /** @type {(NonNullable<Awaited<ReturnType<typeof reach>>> & { all: boolean })[]} */
     const out = [];
-    for (const pRec of Object.values((await readConfig(ws)).providers)) {
+    const keys = new Map();
+    for (const pRec of Object.values((await readConfig(ws, keys)).providers)) {
       if (provider && pRec.id !== provider) continue;
       for (const abilityId of Object.keys(providerOf(pRec).abilities)) {
-        const to = await reach(pRec, abilityId).catch(() => null);
+        const to = await reach(pRec, keys, abilityId).catch(() => null);
         if (!to?.secret || !to.type.deleteUploadRequest || !to.type.listUploadsRequest || !to.type.readUploads) continue;
         const on = to.endpoint.tunables?.uploads !== false;
         const byDefault = providerBase(pRec, () => to.type.tunables ?? {}).abilities[abilityId]?.tunables?.uploads !== false;
@@ -187,7 +189,8 @@ export function createLlm({
    * @param {string} modelId @param {{ install?: boolean }} [o]
    */
   const resolve = async (modelId, { install = false } = {}) => {
-    const cfg = await readConfig(ws);
+    const keys = new Map();
+    const cfg = await readConfig(ws, keys);
     const rec = cfg.models[modelId];
     const pRec = rec ? cfg.providers[rec.provider] : undefined;
     const provider = pRec ? providerOf(pRec) : null;
@@ -201,17 +204,17 @@ export function createLlm({
     if (!type && held) throw new ProviderError('type-missing', held, { said: { code: 'held' } });
     /* en */
     if (!type) throw new ProviderError('type-missing', `${provider.name}'s ${ability.name} needs its plugin, which isn't running. Open ${provider.name} in Settings → Models to install it.`, { said: { code: 'no-plugin', name: provider.name, ...saidAbility(ability) } });
-    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, rec.ability, type)), model: modelOf(rec) };
+    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, keys, rec.ability, type)), model: modelOf(rec) };
   };
   /**
    * A provider's ability as calls see it: its type, endpoint and key (secret; key: the protocol's). null: no type running.
-   * @param {import('./config.js').ProviderRecord} pRec @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
+   * @param {import('./config.js').ProviderRecord} pRec @param {Map<string, string>} keys read with it (readConfig) @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
    */
-  const reach = async (pRec, abilityId, was) => {
+  const reach = async (pRec, keys, abilityId, was) => {
     const provider = providerOf(pRec);
     const type = was ?? types().get(provider.abilities[abilityId]?.type ?? '');
     if (!type) return null;
-    const secret = await getKey(store, pRec.id);
+    const secret = keys.get(pRec.id) ?? null;
     const set = adjusted(plugins.registry, pRec.plugin, type, endpointOf(pRec, abilityId, type.tunables), provider.keyHeader);
     return { type: set.type, ...sendKey(set.endpoint, secret, provider.keyHeader), secret };
   };
@@ -566,8 +569,9 @@ export function createLlm({
      */
     async call({ role = 'main', request, level, onEvent, signal, scope = SYS, record, prefer, borrow, repairImages, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared }) {
       await ready;
+      const keys = new Map();
       const run = callRole({
-        role, request, level, config: await readConfig(ws), types: types(), keyFor: (id) => getKey(store, id), bench, missing: whyNoPlugins(),
+        role, request, level, config: await readConfig(ws, keys), types: types(), keyFor: async (id) => keys.get(id) ?? null, bench, missing: whyNoPlugins(),
         fetch: get, signal, onEvent, trace: modelTrace(store, scope), registry: plugins.registry, record, prefer, borrow, repairImages, uploads, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared, kept, scope, tally: ws,
       });
       if (!record?.keepParts && !borrow) return run;
@@ -640,9 +644,10 @@ export function createLlm({
      */
     async callModel({ modelId, request, onEvent, signal }) {
       await resolve(modelId, { install: true }); // a setup action: its protocol may be installed; a model gone throws
-      const config = await readConfig(ws);
+      const keys = new Map();
+      const config = await readConfig(ws, keys);
       const r = await callRole({
-        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: (id) => getKey(store, id), bench: new Bench(),
+        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: async (id) => keys.get(id) ?? null, bench: new Bench(),
         fetch: get, signal, onEvent, trace: modelTrace(store, SYS), registry: plugins.registry, uploads, tally: ws,
       });
       bench.clear(modelId);
@@ -770,12 +775,13 @@ export function createLlm({
      * @param {string} providerId @param {string} abilityId @returns {Promise<import('./contract.js').ListedModel[]>}
      */
     async listModels(providerId, abilityId) {
-      const rec = (await readConfig(ws)).providers[providerId];
+      const keys = new Map();
+      const rec = (await readConfig(ws, keys)).providers[providerId];
       const provider = rec ? providerOf(rec) : null;
       const ability = provider?.abilities[abilityId];
       if (!rec || !provider || !ability) throw new ProviderError('not-found', /* en */ 'That provider or ability no longer exists.', { said: { code: 'provider-gone' } });
       await ensure(ability.type);
-      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, abilityId));
+      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, keys, abilityId));
       if (!type.run) sameOrigin(endpoint, endpoint.baseUrl, ability); // the typed address first, as callOnce: no list's code is called with one that doesn't parse, a run type's left out (it may need no address)
       /**
        * A list request: to the ability's address only, never following a redirect. Failing, it says in

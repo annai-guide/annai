@@ -1,4 +1,5 @@
 import { toBase64 } from '../bytes.js';
+import { oneLine } from '../tsv.js';
 import { t } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { pickFormat, formatOf, mediaTypeOf, rankOf } from './formats.js';
@@ -27,8 +28,8 @@ import { encodeWav, pcm16, resample, SEND_RATE } from './pcm.js';
 
 /** A segment nothing could write down (spec §10.3). */
 export const NOT_TRANSCRIBED = /* en */ '[audio, not transcribed]';
-/** Providers refuse empty text. @param {string} s */
-const said = (s) => s.trim() || /* en */ '(nothing clear was said)';
+/** What was heard, as a model reads it: on one line, as a line of its own would read as typed; providers refuse empty text. @param {string} s */
+const said = (s) => oneLine(s.trim()) || /* en */ '(nothing clear was said)';
 
 /** How much heard sound memory holds, in bytes: about 8 minutes of speech as it is sent. */
 export const HEARD_MAX_BYTES = 16 * 1024 * 1024;

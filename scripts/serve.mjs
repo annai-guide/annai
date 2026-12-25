@@ -48,18 +48,19 @@ function holds(header, tag) {
 const rules = parseHeaders(await readFile(join(root, '_headers'), 'utf8'));
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  let url;
+  let path;
+  try {
+    url = new URL(req.url ?? '/', 'http://localhost');
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('bad request: not a valid address, or a path that is not valid percent-encoding');
+    return;
+  }
   for (const [k, v] of headersFor(rules, url.pathname)) res.setHeader(k, v);
   if (req.method === 'POST') {
     // Only reached when the service worker did not handle a share (e.g. before it installed).
     res.writeHead(303, { Location: '/#/import' }).end();
-    return;
-  }
-  let path;
-  try {
-    path = decodeURIComponent(url.pathname);
-  } catch {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('bad request: the path is not valid percent-encoding');
     return;
   }
   if (path.endsWith('/')) path += 'index.html';

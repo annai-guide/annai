@@ -2,8 +2,9 @@
 /**
  * The push relay in Node: the same Worker code, with its Durable Objects in memory, for a device
  * test on your own network, or to run the relay on a machine of your own behind a reverse proxy
- * (relay/README.md). With --data, everything waiting is written to that file before it is
- * answered, and comes back after a restart; without it, a restart forgets the reminders waiting.
+ * (relay/README.md). With --data, everything waiting is written down before it is answered, each
+ * phone's to a file of its own in the folder FILE.d, and comes back after a restart; without it, a
+ * restart forgets the reminders waiting.
  *   node relay/serve.mjs --port 8796 --origin https://annai.example [--data FILE] [--keys FILE] [--subject URI] [--host 127.0.0.1]
  */
 import http from 'node:http';
@@ -12,12 +13,17 @@ import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { makeRelay, LIMITS } from './src/relay.js';
+import { makeRelay, ownLimiter, LIMITS } from './src/relay.js';
 import { newVapidJwk, readVapidKey } from './src/vapid.js';
-import { memoryNamespace, memoryLimiter } from './memory.js';
+import { memoryNamespace } from './memory.js';
 
 /** Ports annai's own servers use on this machine: never the relay's. */
 const TAKEN = [8765, 8790, 8791, 8792];
+/**
+ * Requests a day from one address, here alone: every phone's reminders share this machine's memory. annai keeps at most 150 of a phone's here, so
+ * 3,000 is a whole list called off and sent anew ten times. Counted in memory: a restart starts it anew.
+ */
+export const PER_DAY = 3000;
 
 /** The VAPID key in file, made there (readable by its owner alone) the first time (choice 11). @param {string} file */
 export async function keyFile(file) {
@@ -46,7 +52,7 @@ export function clientAddress(req) {
 }
 
 /**
- * Starts the relay on a port of this machine. data: the file that keeps what is waiting across restarts.
+ * Starts the relay on a port of this machine. data: where what is waiting is kept across restarts, a file for each phone in the folder data.d.
  * @param {{ port?: number, host?: string, origins?: string[], jwk?: string, keys?: string, subject?: string, extraPushOrigins?: string[],
  *   now?: () => number, timers?: boolean, limit?: number, data?: string, send?: (url: string, init: RequestInit) => Promise<Response> }} [o]
  */
@@ -54,8 +60,10 @@ export async function startRelay({ port = 0, host = '127.0.0.1', origins = [], j
   const secret = jwk ?? (await keyFile(keys ?? join(homedir(), '.config', 'annai-relay', 'vapid.json')));
   const { publicKey } = await readVapidKey(secret);
   const { worker, PushRelay } = makeRelay({ now, ...(send ? { send } : {}) });
+  const minute = ownLimiter(now, limit);
+  const day = ownLimiter(now, PER_DAY, 86_400_000);
   /** @type {any} */
-  const env = { VAPID_KEY: secret, VAPID_SUBJECT: subject ?? 'https://annai.guide', ORIGINS: origins.join(','), EXTRA_PUSH_ORIGINS: extraPushOrigins.join(','), LIMIT: memoryLimiter({ limit, now }) };
+  const env = { VAPID_KEY: secret, VAPID_SUBJECT: subject ?? 'https://annai.guide', ORIGINS: origins.join(','), EXTRA_PUSH_ORIGINS: extraPushOrigins.join(','), LIMIT: { limit: async (/** @type {{ key: string }} */ o) => ((await minute.limit(o)).success ? day.limit(o) : { success: false }) } };
   env.RELAY = memoryNamespace(PushRelay, env, { now, timers, ...(data ? { file: data } : {}) });
   await env.RELAY.load();
   const server = http.createServer((req, res) => {
@@ -144,7 +152,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     });
   }
   console.log(data
-    ? `annai push relay, keeping what is waiting in ${data}: ${r.origin}/ for ${origins.join(', ')}`
+    ? `annai push relay, keeping what is waiting in ${data}.d: ${r.origin}/ for ${origins.join(', ')}`
     : `annai push relay, in memory (a restart forgets what is waiting): ${r.origin}/ for ${origins.join(', ')}`);
   console.log(`VAPID public key: ${r.key}`);
 }

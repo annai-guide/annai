@@ -106,7 +106,7 @@ test('what the relay refuses, each in plain words (spec §11.6: abuse limits)', 
 test('the push services it sends to (choice 3)', () => {
   for (const ok of ['https://fcm.googleapis.com/fcm/send/x', 'https://android.googleapis.com/gcm/send/x', 'https://web.push.apple.com/x', 'https://api.push.apple.com/x',
     'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://wns2-par02p.notify.windows.com/w/?token=x']) assert.equal(pushEndpointAllowed(ok), true, ok);
-  for (const no of ['https://push.apple.com.evil.example/x', 'https://evilpush.apple.com/x', 'http://web.push.apple.com/x', 'https://storage.googleapis.com/x', 'ftp://fcm.googleapis.com/x']) assert.equal(pushEndpointAllowed(no), false, no);
+  for (const no of ['https://push.apple.com.evil.example/x', 'https://evilpush.apple.com/x', 'http://web.push.apple.com/x', 'https://storage.googleapis.com/x', 'ftp://fcm.googleapis.com/x', 'https://web.push.apple.com:8443/x']) assert.equal(pushEndpointAllowed(no), false, no);
   assert.equal(pushEndpointAllowed('http://127.0.0.1:4000/push/x', ['http://127.0.0.1:4000']), true, 'an origin the operator adds (tests)');
   assert.equal(pushEndpointAllowed('http://127.0.0.1:4001/push/x', ['http://127.0.0.1:4000']), false);
 });

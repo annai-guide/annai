@@ -1655,7 +1655,7 @@ entries go last, in the same commit as the change:
 - Changed: `KOKORO_PART` (src/core/koe/instructions.js): once Koe has answered, Kokoro tells it only what it got wrong, what they asked that it didn't answer, or what they must know in time (when to be there, closing times, warnings), and sleeps when there is nothing.
 - Why we had to change: asked for "everything, in detail", he went over Koe's whole answer again for each small thing it had left out (Claude Sonnet 5.6, 6 of 6 test talks).
 - Original design was wrong because: told to tell what an answer "leaves out", a model finds something in every answer; two answers to one question are the cost of two halves, and the words asked for the second.
-- Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it: on a small model it helped in English alone. Of three wordings that all stopped the English one, only one held in Japanese.
+- Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it, and in each language: "or leaves unanswered" changed nothing (4 of 4 told again), two more wordings stopped it in English, and only one of those in Japanese; on a small model none held in Japanese.
 - API changes: none.
 
 ## 2026-12-25 What cuts her tells the live service, sounding or not

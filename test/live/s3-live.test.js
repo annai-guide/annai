@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { activate } from '../../plugins-official/storage-s3/index.js';
 import { signV4, amzDate, EMPTY_SHA256 } from '../../plugins-official/storage-s3/sigv4.js';
+import { pluginWords } from '../unit/l10n-kit.js';
 import { TargetError, backupFileName, parseBackupFileName, readAnswer } from '../../src/core/storage-types.js';
 import { xmlElements, xmlText } from '../../src/core/xml.js';
 
@@ -24,6 +25,7 @@ test('a real S3-compatible server takes annai\'s signed requests: make a bucket,
   /** @type {any} */
   let type = null;
   activate({
+    l10n: pluginWords(),
     helpers: { TargetError, readAnswer, xml: { elements: xmlElements, text: xmlText }, backupFiles: { name: backupFileName, parse: parseBackupFileName } },
     net: { fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => fetch(url, init) },
     storage: { register: (/** @type {any} */ t) => { type = t; } },

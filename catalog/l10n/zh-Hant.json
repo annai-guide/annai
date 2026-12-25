@@ -193,6 +193,7 @@
     "speech-openai": "ccb68581f5e9542faa675696869a9b2be12377cd014b90adbf3468f13d8d442e",
     "storage-forgejo": "0ce084c45aaa2eabf3e1aea2cd7c5c4d9126a6c837704d4fbfa24653301ad185",
     "storage-github": "fae77b9f916eca2e17399e80e3dd7a7808131b450dcf7cc3602ae2f865135a2c",
+    "storage-gitlab": "50baff01df457b386ff3152fc26b0e6b5e054ef8fe8b4b0fe4b9d038447af2b2",
     "storage-s3": "2d7af5f4525886360f2e6e21676a3c01845f034a9f51427a478f43af6fe843d8",
     "storage-webdav": "901d2173eceb1aa6079e1a47ace0fa1fd8a9cfa9763d9edd4e49d1db5d5ec6df"
   }
