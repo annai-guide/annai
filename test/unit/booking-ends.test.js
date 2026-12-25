@@ -711,7 +711,7 @@ test("unsure's departure and arrival are read by what the record has: no such ti
   }
 });
 
-test("a lone flights value in a whole write is a list of one leg: its times, its day, her unsure's names, the tz beside it, and every word of the result are the list's; a patch's is merged into what is stored and moves no time (a new lone leg keeps the old Departs, Arrives and Plan day), which the result says when the leg has a time, and a lone object patched onto a list of legs replaces them all; a lone flights+ value in a patch gives the times, and a blank one is none (the stored end stays)", async () => {
+test("a lone flights value in a whole write is a list of one leg where it has a time or is text: its times, its day, her unsure's names, the tz beside it, and every word of the result are the list's; a patch's is merged into what is stored and moves no time (a new lone leg keeps the old Departs, Arrives and Plan day), which the result says when the leg has a time, and a lone object patched onto a list of legs replaces them all; a lone flights+ value in a patch gives the times, and a blank one is none (the stored end stays)", async () => {
   const { write, store, patch, read, ws, trip } = await setup();
   const told = (/** @type {string} */ result) => result.replace(/ \(\d+ bytes\)(?=\.)/, '');
   // A whole write: the times of the leg are the booking's, so it is on its day of the Plan; what was written is kept as written.
@@ -723,7 +723,7 @@ test("a lone flights value in a whole write is a list of one leg: its times, its
   const noZone = { ...AS1, departure: { at: '2026-11-25T06:00' } };
   for (const [flights, more] of /** @type {[any, any][]} */ ([
     [AS1, {}], [AS1, { kind: 'other', title: 'Tour' }], [noZone, { tz: LA }], ['AS 1 SEA-ANC 2026-11-25 06:00', {}], ['AS 1', { start: AS1_START, end: AS1_END }],
-    [{ flight: 'AS 1' }, { start: AS1_START, end: AS1_END }], [{ flight: 'AS 1', departure: AS1.departure }, {}], [{ flight: 'AS 1' }, {}],
+    [{ flight: 'AS 1' }, { start: AS1_START, end: AS1_END }], [{ flight: 'AS 1', departure: AS1.departure }, {}],
   ])) {
     const both = [];
     for (const value of [flights, [flights]]) {
@@ -735,6 +735,12 @@ test("a lone flights value in a whole write is a list of one leg: its times, its
     assert.deepEqual(both[0], both[1], JSON.stringify([flights, more]));
   }
   assert.match(told(await write('t.json', { ...base, kind: 'flight', flights: 'AS 1 SEA-ANC 2026-11-25 06:00' })), /The first leg's departure isn't written as a date with a time/);
+  // A lone leg with no time is stored as written, on no day, with nothing to say (a list of one is refused, for want of a departure).
+  for (const [i, flights] of [{ flight: 'AS 1' }, { flight: 'AS 1', departure: '2026-11-25' }, { flight: 'AS 1', departure: { iataCode: 'SEA' } }].entries()) {
+    assert.equal(told(await write(`n${i}.json`, { ...base, kind: 'flight', flights })), `Wrote /trip/bookings/n${i}.json.`, JSON.stringify(flights));
+    const n = await read(`n${i}.json`);
+    assert.deepEqual([n.start, n.end, n.fields.flights, rows(n)], [undefined, undefined, flights, ['booking@null  -']], 'on no day of the Plan');
+  }
   // A patch's lone value is merged into what is stored (an object key by key) and moves no time, whatever it holds: part of a leg, a whole
   // leg with its own times (the old Departs, Arrives and Plan day stay beside the new Flights line), or text.
   const was = { ...base, kind: 'flight', title: 'AS 1', start: AS1_START, end: AS1_END, fields: { flights: AS1 } };

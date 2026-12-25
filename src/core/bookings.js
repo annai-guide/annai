@@ -406,9 +406,9 @@ export function unalias(own, { zones = [], schema, kind, append = false, notes =
     }
   }
   const fk = keys.find((k) => base(k) === 'flights');
-  // A lone value is a list of one leg, but for a patch's `flights`: that one is merged into the stored leg, which isn't seen here, so it moves no time, and one
-  // with a time says so (docs/limitations.md). A blank one is none (the end stays).
-  const legs = fk ? (Array.isArray(own[fk]) ? own[fk] : (fk.endsWith('+') || !append) && there(own[fk]) ? [own[fk]] : []) : [];
+  // A lone value is a list of one leg: any under `flights+`, and in a whole write one that is text or has a time (one with no time sets nothing, and read as a leg it was
+  // refused). A patch's `flights` is merged into the stored leg, which isn't seen here, so it moves no time, and one with a time says so (docs/limitations.md). A blank one is none.
+  const legs = fk ? (Array.isArray(own[fk]) ? own[fk] : (fk.endsWith('+') || (!append && (timedLeg(own[fk]) || typeof own[fk] === 'string'))) && there(own[fk]) ? [own[fk]] : []) : [];
   if (append && fk === 'flights' && far && timedLeg(own[fk]) && (out.start == null || out.end == null)) notes.push(LONE_LEG);
   // Only what carries the traveller (far) has its times from its legs: any other booking's are its own, so legs given to one are kept as
   // written and move nothing; a leg with a time says so (NO_LEGS_TIMES).
