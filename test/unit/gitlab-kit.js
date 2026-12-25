@@ -79,7 +79,7 @@ export async function differences(w) {
   await is('its packages', ask('GET', at(p.off, '/packages'), t.api), [403]);
   await is('a package for it', ask('PUT', at(p.off, file(run)), t.api, 'x'), [403]);
   await is('a renamed project', ask('GET', at(p.was), t.api), [301]);
-  await is('a package for a renamed project', ask('PUT', at(p.was, file(run)), t.api, 'x'), [201]);
+  await is('a package for a renamed project', ask('PUT', at(p.was, file(run)), t.api, 'x'), [405]);
 
   // A file's life.
   const listed = async (/** @type {string} */ query) => {
