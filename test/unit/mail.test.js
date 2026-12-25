@@ -141,6 +141,8 @@ test("an empty name in one header doesn't hide the name in the other; a photo se
     assert.deepEqual(one(`Content-Type: application/octet-stream; name="voucher.pdf"\r\nContent-Disposition: attachment; filename=${empty}`), [['voucher.pdf', 'application/pdf', true]]);
   }
   assert.deepEqual(one('Content-Type: application/octet-stream; name="v.jpg"'), [['v.jpg', 'image/jpeg', true]]);
+  // A name given only so, as an encoded word: read, or nothing says what the part is.
+  assert.deepEqual(one('Content-Type: application/octet-stream; name="=?utf-8?q?v=2Epdf?="'), [['v.pdf', 'application/pdf', true]]);
 });
 
 test("a picture the page draws is none of the traveller's, its cid: written with marks in hex or its Content-ID without brackets; a PDF the page links by cid: is still a file", () => {
