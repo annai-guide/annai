@@ -6,16 +6,7 @@ import { KEYED } from '../../core/registry.js';
 import { pluginActions, stateOf, updateFor, removalWords } from './plugins.js';
 import { slotEntries } from '../slots.js';
 import { explainStorageFull } from '../storage-full.js';
-
-/** An http(s) address or null. @param {unknown} url */
-function webAddress(url) {
-  try {
-    const u = new URL(String(url ?? ''));
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}
+import { safeHref } from '../../core/markdown.js';
 
 /** What a Reset cleared, by plugin, said once on the page it draws again. @type {Map<string, string>} */
 const notes = new Map();
@@ -81,7 +72,7 @@ export async function renderPlugin(ctx, id) {
   const rows = await ctx.plugins.describe();
   const r = rows.find((/** @type {any} */ x) => x.id === id);
   if (!r) return h('div', { class: 'screen' }, back, h('h1', { class: 'title', text: t`Not here` }), h('p', { text: t`There's no plugin called ${id} on this device.` }), h('p', {}, h('a', { href: '#/plugins' }, t`Back to Plugins`)));
-  const home = webAddress(r.homepage);
+  const home = safeHref(String(r.homepage ?? ''));
   const tools = ctx.registry.entries('tool', { all: true }).filter((/** @type {any} */ e) => e.pluginId === id).map((/** @type {any} */ e) => String(e.item?.name));
   const pages = slotEntries(ctx, 'ui:settings-page').filter((e) => e.pluginId === id);
   // Reset shows with a form, or with anything saved; never for the MCP client, whose secrets are its servers' (saved() is null).

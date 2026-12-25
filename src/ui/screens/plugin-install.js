@@ -1,6 +1,7 @@
 import { h, crumb, t, tc, linkIn, otherLang, messageOf as message } from '../dom.js';
 import { list, sentences } from '../format.js';
 import { webLink } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { pendingPackage, setPendingPackage } from '../plugin-pending.js';
 import { explainStorageFull } from '../storage-full.js';
 import { addressParts } from '../../core/address.js';
@@ -192,16 +193,6 @@ export function overLine(previous, from) {
     t`If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.`);
 }
 
-/** An http(s) address or null. @param {unknown} url */
-function webAddress(url) {
-  try {
-    const u = new URL(String(url ?? ''));
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}
-
 /** A named thing in words, "the tool weather", "how Shiori looks": a noun with its name, which the sentences about names hold as a value. */
 const KIND_WORDS = /** @type {Record<string, (name: string) => string>} */ ({
   tool: (n) => t`the tool ${n}`, 'endpoint-type': (n) => t`the protocol ${n}`, 'storage-type': (n) => t`the kind of backup place ${n}`, skill: (n) => t`the skill ${n}`,
@@ -261,7 +252,7 @@ export async function renderPluginInstall(ctx) {
   const shownIn = otherLang(words.lang);
   const keyInfo = searchKeyInfo(words.manifest);
   const line = packageLine(pkg);
-  const home = webAddress(pkg.homepage);
+  const home = safeHref(String(pkg.homepage ?? ''));
   const needs = await needsOf(ctx, pkg);
   // A package from elsewhere can't take the name of annai's own plugin.
   const taken = await checkPackageId(ctx.plugins, pkg.id, from?.source).then(() => null, (e) => message(e));

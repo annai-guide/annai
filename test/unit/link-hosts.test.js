@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { standInPage } from './page-kit.js';
 import { addressLinks, leadsTo, parseInline, safeHref } from '../../src/core/markdown.js';
 import { mapsLinks } from '../../src/core/links.js';
+import { files, hostKit } from './package-kit.js';
 
 standInPage('#/trip/trip-x/talk');
 const { renderCard } = await import('../../src/ui/cards.js');
@@ -83,4 +84,32 @@ test('a line of hers holding tens of thousands of addresses is read in one go', 
   const read = addressLinks(one.repeat(n));
   assert.equal(read.length, 2 * n);
   assert.deepEqual(read.slice(-2), [{ t: 'a', href: 'https://a.test/x', c: [{ t: 'text', v: 'https://a.test/x' }] }, { t: 'text', v: '`' }]);
+});
+
+test("the install screen's and a plugin's page's homepage, and a backup place's help, go by the same rule", async () => {
+  const { renderPluginInstall } = await import('../../src/ui/screens/plugin-install.js');
+  const { renderPlugin } = await import('../../src/ui/screens/plugin.js');
+  const { renderBackups } = await import('../../src/ui/screens/backups.js');
+  const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
+  const { host, registry } = await hostKit();
+  for (const [id, homepage, drawn] of [['harbor-a', 'https://harbor.example/kit', true], ['harbor-b', 'https://harbor.example@maps.example/kit', false]]) {
+    const manifest = { id, name: id, version: '1.0.0', api: 1, entry: 'index.js', homepage };
+    const kit = files({ 'annai-plugin.json': JSON.stringify(manifest), 'index.js': 'export function activate() {}' });
+    // The package on the install screen says where a key is got, too.
+    const search = { key: { url: 'https://www.keys.harbor.example/new', note: 'Free.' } };
+    setPendingPackage(/** @type {any} */ ({ files: new Map(), pkg: { ...manifest, kind: 'plugin', manifest: { ...manifest, search }, files: new Map() }, from: { source: 'file' } }));
+    const install = links(await renderPluginInstall({ plugins: host, registry, go() {} }));
+    assert.deepEqual(install.filter(([name]) => name.startsWith('Get a key')), [['Get a key (keys.harbor.example)', 'https://www.keys.harbor.example/new']]);
+    assert.equal(install.some(([, href]) => href === homepage), drawn, `install screen: ${homepage}`);
+    await host.install(kit, { source: 'file' });
+    const page = links(await renderPlugin({ plugins: host, registry, go() {}, notices: { toast() {}, card() {} } }, id));
+    assert.equal(page.some(([, href]) => href === homepage), drawn, `plugin page: ${homepage}`);
+  }
+  const type = { type: 'x', name: 'X', stores: 'tree', fields: [], secret: [], help: 'A token.', helpUrl: 'https://www.harbor.example/tokens', helpLabel: 'Make a token' };
+  const backups = {
+    get: async () => ({ id: 'p', type: 'x', name: 'Harbor', config: {}, auto: 'off', askAbove: null }), typeOf: () => type, noun: 'phone',
+    progress: () => null, on: () => () => {}, savedSecrets: async () => [],
+  };
+  const place = await renderBackups({ backups }, { parts: ['backups', 'place'], params: { id: 'p' } });
+  assert.deepEqual(links(place).filter(([, href]) => href === type.helpUrl), [['Make a token (harbor.example)', type.helpUrl]]);
 });
