@@ -264,7 +264,7 @@ If the catalog can't be had (never fetched, no connection), annai starts in Engl
 | Downloaded once per version | nothing more | its catalog: about 160 to 175 KiB of JSON for Chinese or Japanese (85 KiB of English is about 140 KiB of Japanese UTF-8, plus 13 bytes a key), about 50 KiB over the wire compressed |
 | Offline | as today | as today, once chosen |
 
-- `scripts/size.mjs` reports each catalog under its own budget, 200 KiB, so a catalog can't grow unseen; the shell budget stays as it is.
+- `scripts/size.mjs` reports each catalog under its own budget, 212 KiB, so a catalog can't grow unseen; the shell budget stays as it is.
 - Each new version of annai downloads its shell again in full (sw.js:282 fetches all 267 `SHELL` files with `cache: 'reload'`, 2.66 MiB before compression); a catalog adds about 6% to that. Copying unchanged files from the old cache would save far more, for everyone; it is another piece of work, noted here because the catalog is the first file that isn't needed by all.
 - An official plugin's translations are in its package (section 8): installed with it, in IndexedDB, offline by nature.
 

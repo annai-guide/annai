@@ -53,6 +53,12 @@ async function heldLoad(page) {
   return load;
 }
 
+/** Why a test that looks at a page whose load is held runs in WebKit alone. */
+const UNASKED = 'Chromium answers nothing about a page while its next load is on its way';
+
+/** How many of annai's screens the page has now, asked of the page itself: a locator waits as long as a held load is on its way. @param {import('@playwright/test').Page} page */
+const shells = (page) => page.evaluate(() => document.querySelectorAll('main.view').length);
+
 test('only one tab runs annai at a time: the one another took annai over from loads again and asks, never taking it back by itself; Use it here brings it back', async ({ page, context }) => {
   await openApp(page);
   const second = await context.newPage();
@@ -69,7 +75,8 @@ test('only one tab runs annai at a time: the one another took annai over from lo
   await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab that loses the lock while it is still opening the database stops there: annai never starts in it, its connection closes, and it loads again', async ({ page, context }) => {
+test('a tab that loses the lock while it is still opening the database stops there: annai never starts in it, its connection closes, and it loads again', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'chromium', UNASKED);
   // A connection that ignores versionchange, as a service worker mid-read can, holds a delete of the database: the opens behind it wait, as a slow first open does.
   await context.route('**/holder.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>holder</title>' }));
   const holder = await context.newPage();
@@ -116,12 +123,13 @@ test('a tab that loses the lock while it is still opening the database stops the
     }).length };
   });
   expect(connections).toEqual({ opened: 1, open: 0 });
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab taken over before it has read its settings does not say annai couldn\'t start: it loads again and asks', async ({ page, context }) => {
+test('a tab taken over before it has read its settings does not say annai couldn\'t start: it loads again and asks', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'chromium', UNASKED);
   // Its personalities requests are held, so the tab is still starting (the store is open, the settings not yet read) when the other takes annai over.
   /** @type {() => void} */
   let release = () => {};
@@ -144,13 +152,14 @@ test('a tab taken over before it has read its settings does not say annai couldn
   await expect.poll(() => load.asked).toBe(true);
   release();
   await ended;
-  await expect(page.getByRole('heading', { name: "annai couldn't start" })).toHaveCount(0);
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.innerText)).not.toContain("annai couldn't start");
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab taken over after its last start-up read draws no shell: it loads again and asks', async ({ page, context }) => {
+test('a tab taken over after its last start-up read draws no shell: it loads again and asks', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'chromium', UNASKED);
   // The steps after the settings read go on past their own errors, so only boot's last check (before the shell) stops the shell. To take the tab over then, a
   // second connection of the page holds a read-write transaction over every store when the first transaction of backfillTrips (the first after that read) starts:
   // it waits behind it, and the tab is taken over meanwhile.
@@ -196,7 +205,7 @@ test('a tab taken over after its last start-up read draws no shell: it loads aga
   // The held transaction ends, and the rest of boot's steps, which fail at the closed store, follow in the same turn: one turn later boot has reached its last check.
   await page.waitForFunction(() => /** @type {any} */ (window).heldDone);
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
