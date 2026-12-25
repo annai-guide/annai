@@ -35,9 +35,12 @@ test("Gmail's download: encoded words (one cut in two) and base64 read; an invit
 });
 
 test("a calendar sent only as a form of the mail's words is attached all the same", () => {
-  const m = readMail(utf8(mixed([plain('Come along'), `Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n\r\n${ics('a@example.com', 'Tea')}`], 'alternative')));
+  const cal = ics('a@example.com', 'Tea');
+  const m = readMail(utf8(mixed([plain('Come along'), `Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n\r\n${cal}`], 'alternative')));
   assert.deepEqual(files(m), [['attachment.ics', 'text/calendar', true]]);
   assert.equal(m.text, 'Come along');
+  assert.equal(text(m.attached[0].bytes()), cal); // without the line break that is the boundary's
+  assert.deepEqual(files(readMail(utf8(mixed([`Content-Type: application/ics\r\n\r\n${cal}`])))), [['attachment.ics', 'text/calendar', true]]);
 });
 
 test("Outlook's mail: ISO-2022-JP and windows-1252 read, Word's marks left out; the signature's picture and a document annai can't read are named, not kept; the mail attached reads under its own From and Subject, its PDF kept", () => {
@@ -64,6 +67,8 @@ test("a booking site's mail: the page, not a plain text that only asks for anoth
 test('of the two forms the one that says more, an address counting for nothing: a page of pictures gives way to the plain text', () => {
   const m = readMail(utf8(mixed([plain('Room 12, two nights'), `Content-Type: text/html\r\n\r\n<a href="https://example.com/${'x'.repeat(500)}"><img src="https://example.com/all.png">Open</a>`], 'alternative')));
   assert.equal(m.text, 'Room 12, two nights');
+  // Even: the plain text, as its writer laid it out.
+  assert.equal(readMail(utf8(mixed([plain('Room 12\ntwo nights'), 'Content-Type: text/html\r\n\r\n<b>Room 12</b> two nights'], 'alternative'))).text, 'Room 12\ntwo nights');
 });
 
 test('a page is read whole: more than one article, and what a mail app added after its end', () => {
@@ -178,6 +183,7 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
     `To: a\r\n${fill(' b,\r\n')}`, `Content-Type: multipart/mixed${fill(';a*0=x')}`, `Content-Type: multipart/mixed;boundary="${fill('\\"a;b=')}`,
     `Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${fill('= = ')}`,
   ].map(utf8);
+  assert.equal(readMail(utf8(`Subject: x\r\n\r\n${fill('word ')}`)).text.length, 1_999_999); // as much as is read of a page, its last space trimmed
   const started = cpuMs();
   for (const b of nasty) mailText(b);
   // 1.1 s of CPU for the 13 on the build machine (2026-12-24); quadratic in any of them is minutes.

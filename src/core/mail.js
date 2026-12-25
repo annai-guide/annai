@@ -115,7 +115,7 @@ const line = (s) => encodedWords(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u
 function paramsOf(value) {
   /** @type {Record<string, string>} */
   const out = {};
-  /** @type {Map<string, { n: number, coded: boolean, s: string }[]>} */
+  /** @type {Map<string, { coded: boolean, s: string }[]>} in the order written, which is theirs */
   const pieces = new Map();
   for (const [, given, n, star, quoted, bare] of value.matchAll(/;\s*([^\s=;*]+)(\*\d+)?(\*)?\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g)) {
     const name = given.toLowerCase();
@@ -125,10 +125,9 @@ function paramsOf(value) {
       continue;
     }
     if (!pieces.has(name)) pieces.set(name, []);
-    pieces.get(name)?.push({ n: Number(n?.slice(1) ?? 0), coded: Boolean(star), s });
+    pieces.get(name)?.push({ coded: Boolean(star), s });
   }
   for (const [name, list] of pieces) {
-    list.sort((a, b) => a.n - b.n);
     const said = list[0].coded ? /^([^']*)'[^']*'(.*)$/s.exec(list[0].s) : null; // charset'language'text
     if (said) list[0].s = said[2];
     out[name] = decode(concat(list.map((p) => (p.coded ? escaped(utf8(p.s), 37) : utf8(p.s)))), said?.[1]);
@@ -280,7 +279,7 @@ export function readMail(bytes) {
     if (p.type !== 'text/plain' && p.type !== 'text/html' && !p.type.startsWith('multipart/')) continue;
     if (Object.hasOwn(KEPT, kindOf(p)) || isPhotoType(kindOf(p))) continue;
     const s = decode(bodyOf(p), p.params.charset).slice(0, HTML_MAX); // as much of a text as of a page
-    if (p.type === 'text/html') for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(plain(escaped(utf8(id), 37)));
+    if (p.type === 'text/html') for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(id);
     const text = p.type === 'text/html' ? htmlToText(s, undefined, { whole: true }).text : s.replace(/\r+\n?/g, '\n').trim();
     p.text = text && p.name ? `[${p.name}]\n${text}` : text;
   }
