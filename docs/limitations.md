@@ -700,19 +700,14 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports the old place's hours, other places or point under a place typed over it in Change it, or a trace shows Shiori's own whole writes keeping what her result named as the old place's.
 - **Approved:** 2026-12-08, chief's decision C593 (not the user's words), Q-DA 3 option (a); undo: "a value left as it was counts as the old place's".
 
-### A new name for the same place, by Shiori's patch, counts as another place
+### annai tells a plan item's place by its name only: a new name counts as another place, another branch of a chain as the same
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori's patch that gives a plan item's place a new name for the same place ("Nepenthe" to "Nepenthe Big Sur", or its name in a local script added) takes off what was found for it, as for another place: its line on why, its hours, its piece and its other places, and its address and point when the patch names only the new name; her result names each. They stay off until Prepare this day runs again for that day (online: its piece, and its kept voice, made again, its other places picked again); its address and point come back only when given.
-- **Why:** annai tells another place by its name only (case and spaces aside), and nothing simple tells a new name for the same place from another place: two stalls in one hall share a point, and a patch that names only the new place carries no point. Keeping the finds on a new name brings back the old place's hours under another place, the fault place-change-next fixed (2026-12-08).
-- **Revisit when:** a trace or a real-model run of Prepare this day shows her renaming places and their finds lost this way.
-- **Approved:** 2026-12-08, chief's decision C591 (not the user's words), Q-DA 1 option (a); undo: "keep a renamed place's finds while its point stays near".
-
-### Another branch of a chain under the same name keeps the first branch's finds
-- **Kind:** known limitation.
-- **What the traveller sees:** Shiori's patch that moves a plan item to another branch of a place with the same name (the same café chain in another town: a new address and point, the name unchanged) keeps what was found for the first branch: its line on why, its hours, its piece and its other places, so the first branch's hours show and its piece is said on arriving at the new branch.
-- **Why:** annai tells another place by its name only; telling branches apart needs a distance, which would also take what was found off a place whose pin is only corrected. Rare: a meal moved between branches of one chain.
-- **Revisit when:** a traveller reports one branch's hours or piece under another.
-- **Approved:** 2026-12-08, chief's decision C592 (not the user's words), Q-DA 2 option (a); undo: "a distance rule for same-name places".
+- **What the traveller sees:**
+  - Shiori's patch that gives an item's place a new name for the same place ("Nepenthe" to "Nepenthe Big Sur", or its name in a local script added) takes off what was found for it, as for another place: its line on why, its hours, its piece and its other places, and its address and point when the patch names only the new name; her result names each. They stay off until Prepare this day runs again for that day (online: its piece, and its kept voice, made again, its other places picked again); its address and point come back only when given.
+  - Her patch that moves an item to another branch of a place with the same name (the same café chain in another town: a new address and point) keeps what was found for the first branch, so its hours show and its piece is said on arriving at the new one.
+- **Why:** nothing simple tells a new name for the same place from another place: two stalls in one hall share a point, and a patch that names only the new place carries none. Keeping the finds on a new name brings back the old place's hours under another place. Telling branches apart needs a distance, which would also take what was found off a place whose pin is only corrected.
+- **Revisit when:** a trace or a real-model run of Prepare this day shows her renaming places and their finds lost this way, or a traveller reports one branch's hours or piece under another.
+- **Approved:** 2026-12-08, chief's decisions, not the user's words: a new name, C591, Q-DA 1 option (a) (undo: "keep a renamed place's finds while its point stays near"); another branch, C592, Q-DA 2 option (a) (undo: "a distance rule for same-name places").
 
 ### A walk-in annai lost track of starts its arrival over, and gets none if they leave within minutes
 - **Kind:** known limitation.
