@@ -2532,3 +2532,33 @@ test('a chat Koe\'s heard line holds when it began: one begun before annai\'s pa
   assert.ok(next.data.at > ask.ts, `${next.data.at} ${ask.ts}`);
   assert.equal(endsQuestion(ask, next), true);
 });
+
+/** Two halves with Koe played by hand: the lines she would log and her notes are written by the test. @param {any} t @param {any[]} replies Kokoro's @param {any} [more] agentKit's */
+async function byHand(t, replies, more = {}) {
+  useClock(t);
+  const k = await agentKit([replies], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] }, agent: { secondMs: 1000 }, ...more });
+  k.agent.koe.enqueue = () => {};
+  await idleAtOnce(k);
+  await until(() => k.agent.koe.scope === k.trip);
+  return {
+    k,
+    heard: (/** @type {string} */ id, /** @type {string} */ text) => k.agent.koe.log({ type: 'heard', actor: 'user', data: { id, ms: 900, source: 'live', text } }),
+    typed: (/** @type {string} */ text, /** @type {any} */ data = {}) => k.agent.koe.log({ type: 'msg.user', actor: 'user', data: { wake: 'l1', split: true, ...data }, texts: [['text', text]] }),
+    note: (/** @type {string} */ text) => k.agent.channel.send('koe', text, 'append', 'tool'),
+    told: async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.text),
+  };
+}
+/** Kokoro's reply that answers, with these words. */
+const tells = (/** @type {string} */ text) => calls(['tell_koe', { text, for_user: text }]);
+
+// Her turn on the later line had the spoken one in its request and may leave it out: Koe's note about it, however late, hands it to her.
+for (const chose of [false, true]) test(`a line they said, then one ${chose ? 'tapped' : 'typed'} before Koe has passed the first on: once she has answered the later one, Koe's note takes a turn of hers`, async (t) => {
+  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
+  await p.heard('h-1', 'and is there parking');
+  await p.typed('When is check-in?', chose ? { chose: true } : {});
+  await idleAtOnce(p.k);
+  assert.deepEqual(await p.told(), ['Check-in is at 3.']);
+  await p.note('Is there parking?');
+  await idleAtOnce(p.k);
+  assert.deepEqual([await p.told(), p.k.requests.length], [['Check-in is at 3.', 'Parking is free.'], 2]);
+});
