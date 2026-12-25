@@ -1761,7 +1761,7 @@ uvd0vy	ok	Delete for good	永久删除	src/ui/screens/file.js:109	Note: the butt
 18t12gi	ok	File name: {0}	文件名：{0}	src/ui/screens/file.js:147	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
 1hnv6ua	ok	Content	内容	src/ui/screens/file.js:183	
 lewgh4	ok	Save	保存	src/ui/screens/file.js:183	
-1t49ieg	draft	Attached: {0}	附件：{0}	src/ui/screens/file.js:210	context: files of a mail; {0} = list(attached.map((a) => `${a.name} (${size(a.size)})`), 'plain')
+1t49ieg	draft	Attached: {0}	附件：{0}	src/ui/screens/file.js:210	context: files of a mail; {0} = list(attached.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain')
 s091e	draft	annai found no text in this mail.	这封邮件里没有可读取的文字。	src/ui/screens/file.js:211	
 1m183es	ok	Open the photo full size	放大查看照片	src/ui/screens/file.js:222	
 wbyn1d	ok	Look at this part of {0}.	看看 {0} 的这一部分。	src/ui/screens/file.js:227	{0} = shown; Note: What the user says to Shiori, with the part of the photo on screen.

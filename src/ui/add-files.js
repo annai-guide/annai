@@ -50,14 +50,14 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const path = free(name);
         const attached = type === MAIL ? readMail(bytes).attached.filter((a) => a.kept) : [];
-        const docs = attached.filter((a) => !isPhotoType(a.type)).map((a) => ({ path: free(a.name), content: a.bytes(), type: a.type }));
+        const docs = attached.filter((a) => !isPhotoType(a.type)).map((a) => ({ path: free(a.name), content: a.bytes, type: a.type }));
         if (docs.length) await ctx.ws.writeAcross([{ path, content: bytes, type }, ...docs].map((f) => ({ scope, path: f.path, content: f.content, opts: { author: 'user', type: f.type, ...(f.path === path ? {} : { source: path }) } })));
         else await ctx.ws.write(scope, path, bytes, { author: 'user', type });
         for (const f of [{ path, type }, ...docs]) {
           paths.push(f.path);
           types[f.path] = f.type;
         }
-        for (const a of attached) if (isPhotoType(a.type)) await photo(new File([/** @type {BlobPart} */ (a.bytes())], a.name, { type: a.type }), path);
+        for (const a of attached) if (isPhotoType(a.type)) await photo(new File([/** @type {BlobPart} */ (a.bytes)], a.name, { type: a.type }), path);
       }
     } catch (e) {
       return { paths, kept: i, types, notes, failed: e };

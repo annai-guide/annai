@@ -212,6 +212,13 @@ test('the same mail added twice replaces nothing: its attachments take free name
   assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, '/files/a (2).eml');
 });
 
+test('an attachment whose name has no ending is stored by its kind', async () => {
+  const { ctx, real, trip } = await phone();
+  const pass = new TextEncoder().encode('Subject: Boarding\r\nContent-Type: application/vnd.apple.pkpass; name="Boarding"\r\n\r\nPK');
+  await addFiles(ctx, trip, [mail('pass.eml', pass).file]);
+  assert.equal(/** @type {any} */ (await real.read(trip, '/files/Boarding')).entry.type, 'application/vnd.apple.pkpass');
+});
+
 test('of what is attached, only what Shiori can read is a file: a Word file stays in the mail, the PDF of the mail in it comes', async () => {
   const { ctx, trip } = await phone();
   assert.deepEqual((await bringIn(ctx, trip, [mail('ferry.eml', outlook()).file])).paths, ['/files/ferry.eml', '/files/boarding card.pdf']);

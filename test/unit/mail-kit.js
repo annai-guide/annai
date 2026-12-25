@@ -182,6 +182,7 @@ export const outlook = () => utf8([
   'Hi Ren,=0D=0A=',
   '=0D=0A=',
   'The ferry line=92s own mail is attached. Car deck, =8084,50.=0D=0A=',
+  '=B7 Bring the car=92s papers.=0D=0A=',
   '[cid:image001.png@01DC6400.ABCDEF00]=0D=0A=',
   '',
   '--_000_MAIL01EXAMPLE_',

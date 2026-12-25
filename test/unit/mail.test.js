@@ -20,8 +20,8 @@ test("Apple Mail's file: From, To, Subject and Date first, the words once, and t
   assert.match(m.text, /Confirmation: LNT-40718, two guests, €212\.00 — paid\n\nSee you there\n-- \nMika$/);
   assert.equal(m.text.match(/LNT-40718/g)?.length, 1);
   assert.deepEqual(files(m), [['Lantern Inn – confirmation and house rules.pdf', 'application/pdf', true]]);
-  assert.deepEqual(m.attached[0].bytes(), PDF);
-  assert.equal(m.attached[0].size, PDF.length);
+  assert.deepEqual(m.attached[0].bytes, PDF);
+  assert.equal(m.attached[0].bytes.length, PDF.length);
 });
 
 test("Gmail's download: encoded words (one cut in two) and base64 read; an invitation's calendar once; a photo attached is kept though it has a Content-ID, the page's logo is not", () => {
@@ -31,7 +31,7 @@ test("Gmail's download: encoded words (one cut in two) and base64 read; an invit
   assert.equal(m.text, 'ご予約を承りました。\n日時: 12月3日(木) 18:00\n人数: 2名\n予約番号: TEA-5521');
   assert.deepEqual(files(m), [['invite.ics', 'text/calendar', true], ['引換券.png', 'image/png', true]]);
   assert.deepEqual(m.pictures.map((a) => [a.name, a.kept]), [['logo.png', false]]);
-  assert.deepEqual(m.attached[1].bytes(), PNG);
+  assert.deepEqual(m.attached[1].bytes, PNG);
 });
 
 test("a calendar sent only as a form of the mail's words is attached all the same", () => {
@@ -42,7 +42,7 @@ test("a calendar sent only as a form of the mail's words is attached all the sam
   const m = readMail(utf8(mixed([plain('Come along'), `Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n\r\n${cal}`], 'alternative')));
   assert.deepEqual(files(m), [['attachment.ics', 'text/calendar', true]]);
   assert.equal(m.text, 'Come along');
-  assert.equal(text(m.attached[0].bytes()), cal); // without the line break that is the boundary's
+  assert.equal(text(m.attached[0].bytes), cal); // without the line break that is the boundary's
   assert.deepEqual(files(readMail(utf8(mixed([`Content-Type: application/ics\r\n\r\n${cal}`])))), [['attachment.ics', 'text/calendar', true]]);
 });
 
@@ -79,15 +79,15 @@ test('a page is read whole: more than one article, and what a mail app added aft
   assert.equal(readMail(utf8(`Subject: x\r\nContent-Type: text/html\r\n\r\n${page}`)).text, 'Outbound AN 12\n\nReturn AN 13\n\nSent on by Mika');
 });
 
-test('a mail in a mail sent as base64 (an .eml picked by hand) is read too; past three in one another, one is only named', () => {
+test('a mail in a mail sent as base64 (an .eml picked by hand) is read too; past ten in one another, one is only named', () => {
   const inner = bookingSite();
   const one = readMail(utf8(mixed([plain('See below'), `Content-Type: application/octet-stream; name="Your booking.eml"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(inner)}`])));
   assert.match(one.text, /^See below\n\nFrom: "Example Stays" <noreply@example\.com>\n[^]*Confirmation number 9031\.447\.208/);
   assert.deepEqual(files(one).map(([n]) => n), ['voucher-9031447208.pdf', 'stay.ics']);
-  let s = 'Subject: 4\r\n\r\nthe last';
-  for (const n of [3, 2, 1]) s = `Subject: ${n}\r\nContent-Type: message/rfc822\r\n\r\n${s}`;
+  let s = 'Subject: 12\r\n\r\nthe last';
+  for (let n = 11; n; n--) s = `Subject: ${n}\r\nContent-Type: message/rfc822\r\n\r\n${s}`;
   const deep = readMail(utf8(s));
-  assert.equal(deep.text, 'Subject: 2\n\nSubject: 3');
+  assert.equal(deep.text, Array.from({ length: 10 }, (_, i) => `Subject: ${i + 2}`).join('\n\n'));
   assert.deepEqual(files(deep), [['attachment', MAIL, false]]);
 });
 
@@ -117,6 +117,65 @@ test('a character a mailer cut between two encoded words is whole again, and wor
   assert.equal(readMail(utf8(`Subject: Re: =?UTF-8?B?${a}?=\r\n =?UTF-8?B?${b}?= ok =?iso-8859-1?q?=D6land_a?=\r\n\r\nx`)).head, 'Subject: Re: 宿 ok Öland a');
 });
 
+test('a Japanese subject in two encoded words, each a whole ISO-2022-JP word of its own, comes out whole; one stream cut between them without a new escape too', () => {
+  const word = (/** @type {string} */ s) => `=?ISO-2022-JP?B?${b64(s, '')}?=`;
+  const subject = (/** @type {string} */ a, /** @type {string} */ b) => readMail(utf8(`Subject: ${word(a)}\r\n ${word(b)}\r\n\r\nx`)).head;
+  assert.equal(subject("\u001b$B3NG'\u001b(B", '\u001b$B$N$4O"Mm\u001b(B'), 'Subject: 確認のご連絡');
+  assert.equal(subject("\u001b$B3NG'", '$N$4O"Mm\u001b(B'), 'Subject: 確認のご連絡');
+});
+
+test('a long name in pieces is joined by their numbers, whatever order they are written in, its charset said by the first coded one; pieces with none keep their apostrophes', () => {
+  const name = (/** @type {string} */ d) => readMail(utf8(mixed([pdf(`attachment; ${d}`, 'application/octet-stream')]))).attached[0].name;
+  assert.equal(name('filename*10=".pdf"; filename*2="c"; filename*0="a"; filename*1="b"'), 'abc.pdf');
+  assert.equal(name("filename*1*=%20b.pdf; filename*0*=utf-8''a"), 'a b.pdf');
+  assert.equal(name('filename*0="Mika\'s "; filename*1="friend\'s ticket.pdf"'), "Mika's friend's ticket.pdf");
+  assert.equal(name("filename*=shift_jis''%8F%68.pdf"), '宿.pdf');
+});
+
+test("an empty name in one header doesn't hide the name in the other; a photo sent as application/octet-stream is kept as a photo", () => {
+  const one = (/** @type {string} */ head) => files(readMail(utf8(mixed([`${head}\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(PNG)}`]))));
+  for (const empty of ['""', '" "']) {
+    assert.deepEqual(one(`Content-Type: application/octet-stream; name="voucher.pdf"\r\nContent-Disposition: attachment; filename=${empty}`), [['voucher.pdf', 'application/pdf', true]]);
+  }
+  assert.deepEqual(one('Content-Type: application/octet-stream; name="v.jpg"'), [['v.jpg', 'image/jpeg', true]]);
+});
+
+test("a picture the page draws is none of the traveller's, its cid: written with marks in hex or its Content-ID without brackets; a PDF the page links by cid: is still a file", () => {
+  const page = 'Content-Type: text/html\r\n\r\n<p><img src="cid:logo%40example.com"><img src="cid:logo2"><a href="cid:t1">your ticket</a></p>';
+  const m = readMail(utf8(mixed([
+    page,
+    'Content-Type: image/png; name="a.png"\r\nContent-ID: <logo@example.com>\r\n\r\nx',
+    'Content-Type: image/png; name="b.png"\r\nContent-ID: logo2\r\n\r\nx',
+    'Content-Type: application/pdf; name="t.pdf"\r\nContent-ID: <t1>\r\n\r\n%PDF',
+  ], 'related')));
+  assert.deepEqual([files(m), m.pictures.map((a) => a.name)], [[['t.pdf', 'application/pdf', true]], ['a.png', 'b.png']]);
+});
+
+test('a mail that is only a link reads as its link, not as empty', () => {
+  const link = 'https://tickets.example.com/t/AB12CD';
+  const page = `Content-Type: text/html\r\n\r\n<a href="${link}">${link}</a>`;
+  for (const said of [link, '']) assert.equal(readMail(utf8(mixed([plain(said), page], 'alternative'))).text, link, `plain text ${JSON.stringify(said)}`);
+});
+
+test("a picture written into a page as a data: address is none of its words, and doesn't win over the plain text", () => {
+  const qr = `<img src="data:image/png;base64,${'iVBORw0KGgo'.repeat(2000)}">`;
+  assert.match(mailText(utf8(mixed([plain('Door code 4471'), `Content-Type: text/html\r\n\r\n<p>Hi</p>${qr}`], 'alternative'))), /\nDoor code 4471$/);
+  assert.doesNotMatch(mailText(utf8(`Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Gate 4</p>${qr}`)), /iVBORw0KGgo/);
+});
+
+test('format=flowed: a line that ends in a space runs on, with delsp without the space; a quoted line, the line before the signature and a fixed text stay', () => {
+  const body = (/** @type {string} */ params, /** @type {string} */ s) => readMail(utf8(`Subject: x\r\nContent-Type: text/plain; charset=utf-8; ${params}\r\n\r\n${s}`)).text;
+  assert.equal(body('format=flowed; delsp=yes', 'キャンセル \r\n料がかかります。'), 'キャンセル料がかかります。');
+  assert.equal(body('format=Flowed', 'two \r\nnights \r\n> as \r\n> quoted \r\nin all \r\n-- \r\nMika'), 'two nights \n> as \n> quoted \nin all \n-- \nMika');
+  assert.equal(body('format=flowed', 'two \r\nnights\r\nin all'), 'two nights\nin all');
+  assert.equal(body('format=fixed', 'a \r\nb'), 'a \nb');
+});
+
+test('a text only named .eml keeps all its lines, attached or alone, and a part with no headers but its own lines shows none of them', () => {
+  const m = readMail(utf8(mixed([plain('See'), 'Content-Type: message/rfc822\r\n\r\nLantern Inn\r\n\r\nTwo nights', 'X-Note: 1\r\n\r\nRoom 12'])));
+  assert.equal(m.text, 'See\n\nLantern Inn\n\nTwo nights\n\nRoom 12');
+});
+
 test("a header can't write a line of its own: a line break that came encoded is a space", () => {
   assert.equal(readMail(utf8('Subject: =?utf-8?q?Hi=0D=0AAttached:_x=E2=80=A8y?=\r\n\r\nx')).head, 'Subject: Hi Attached: x y');
 });
@@ -125,7 +184,7 @@ test('a calendar in another charset is kept as UTF-8, as calendars are read', ()
   const cal = ics('a@example.com', 'Öl & Käse').replaceAll('\r\n', '\n');
   const latin = Uint8Array.from(cal, (c) => c.charCodeAt(0));
   const m = readMail(concat([utf8('Subject: x\r\nContent-Type: text/calendar; charset="windows-1252"; name="a.ics"\r\n\r\n'), latin]));
-  assert.equal(parseIcs(text(m.attached[0].bytes()), { defaultTz: 'UTC' })[0].summary, 'Öl & Käse');
+  assert.equal(parseIcs(text(m.attached[0].bytes), { defaultTz: 'UTC' })[0].summary, 'Öl & Käse');
 });
 
 test("a mail's other forms (an AMP page), its app's own parts and an empty file are no attachment kept", () => {
@@ -158,11 +217,17 @@ test('what breaks the format still reads: cut off part way, a boundary that neve
   // A boundary's line may end in spaces; a line that only begins as one is a line of the text.
   const lines = `From: a@example.com\r\nContent-Type: multipart/mixed; boundary="b"\r\n\r\n--b \t\r\n${plain('Room 12\r\n--bxy\r\n--bed and breakfast--')}\r\n--b--  \r\nafter`;
   assert.equal(readMail(utf8(lines)).text, 'Room 12\n--bxy\n--bed and breakfast--');
+  // A boundary with marks a pattern would read as its own.
+  assert.equal(readMail(utf8(`From: a@example.com\r\nContent-Type: multipart/mixed; boundary="a+(b)?[c]"\r\n\r\n--a+(b)?[c]\r\n${plain('Room 12')}\r\n--a+(b)?[c]--\r\nafter`)).text, 'Room 12');
   assert.equal(readMail(utf8('Subject: only this')).head, 'Subject: only this');
 });
 
 test('base64 with what isn\'t of its alphabet, and quoted-printable with a space at a line\'s end or a mark that stands for nothing', () => {
   assert.equal(readMail(utf8('Subject: x\r\nContent-Transfer-Encoding: base64\r\n\r\nUm9v!bSAx\r\n Mg==\r\nIG9r')).text, 'Room 12 ok');
+  // Cut off part way: a character left alone at the end is passed over.
+  assert.equal(readMail(utf8('Subject: x\r\nContent-Transfer-Encoding: base64\r\n\r\nUm9vbQ==\r\nQ')).text, 'Room');
+  // Each "=" ends a piece of its own; 10,000 of them are read, the rest left (30 MB of "AA=" ran Node out of memory).
+  assert.equal(readMail(utf8(`Content-Type: application/pdf\r\nContent-Transfer-Encoding: base64\r\n\r\n${'QQ=='.repeat(10_001)}`)).attached[0].bytes.length, 10_000);
   assert.equal(readMail(utf8('Subject: x\r\nContent-Transfer-Encoding: Quoted-Printable\r\n\r\nRoom = \r\n12 = =zz =C3=96')).text, 'Room 12 = =zz Ö');
 });
 
@@ -188,6 +253,8 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
     nest, mails, head + fill('--b\n\n'), head + fill('--\n'), `Subject: x\r\n\r\n${fill('\n')}`, `Subject: ${fill('=?utf-8?q?a_b?= ')}`, `Subject: ${fill('=?a?b?')}`,
     `To: a\r\n${fill(' b,\r\n')}`, `Content-Type: multipart/mixed${fill(';a*0=x')}`, `Content-Type: multipart/mixed;boundary="${fill('\\"a;b=')}`,
     `Subject: x\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${fill('= = ')}`, `To: a\n${fill(' \n')}`, `Content-Type: a/b;name="${fill('\\"')}"`,
+    // A long form and thousands of short ones: each must be counted once.
+    mixed([plain('Check-in from three. '.repeat(50_000)), ...Array.from({ length: 3000 }, () => plain('x'))], 'alternative'),
   ].map(utf8);
   assert.equal(readMail(utf8(`Subject: x\r\n\r\n${fill('word ')}`)).text.length, 1_999_999); // as much as is read of a page, its last space trimmed
   // The parts of all the mails in it are counted together.
@@ -202,7 +269,8 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
 
 test('never throws, whatever a mail holds: the four mails with their bytes changed, cut and joined at 2,000 seeded places', () => {
   let seed = 7;
-  const rnd = (/** @type {number} */ n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  // The product must stay exact (past 2^53 the low bits are lost), and the high bits are the random ones.
+  const rnd = (/** @type {number} */ n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >>> 16) % n; };
   const all = [appleMail(), gmail(), outlook(), bookingSite()];
   const bits = ['=', '%', '--', '\r\n', '\n', '"', ';', ':', '=?', '?=', '\0', 'Content-Type: message/rfc822\r\n\r\n', 'base64', "*0*=x'"].map(utf8);
   for (let i = 0; i < 2000; i++) {
@@ -211,7 +279,7 @@ test('never throws, whatever a mail holds: the four mails with their bytes chang
     const b = concat([a.subarray(0, at), rnd(2) ? bits[rnd(bits.length)] : all[rnd(4)].subarray(rnd(1000)), a.subarray(Math.min(a.length, at + rnd(200)))]);
     const m = readMail(b);
     for (const x of [...m.attached, ...m.pictures]) assert.doesNotMatch(x.name, /[/\\\u0000-\u001f]/);
-    for (const x of m.attached) if (x.kept) x.bytes();
+    for (const x of m.attached) if (x.kept) assert.ok(x.bytes.length);
   }
 });
 

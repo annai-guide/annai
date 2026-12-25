@@ -59,6 +59,14 @@ test('handOver keeps the files one at a time, saying how far it is, then hands t
   assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => f.path), ['/trip/files/a.txt', '/trip/files/b.txt', '/trip/files/c.txt']);
 });
 
+test('a file handed over keeps its own name, though kept under another', async () => {
+  globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
+  const { ctx, sent, trip, ws } = await phone();
+  await ws.write(trip, '/files/a.txt', 'old', { author: 'user' });
+  await handOver(ctx, '', [file('a.txt', 'new')]);
+  assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => [f.path, f.name]), [['/trip/files/a (2).txt', 'a.txt']]);
+});
+
 test('a file that runs out of room part-way: what was kept is handed over, and a card says what was not', async () => {
   globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
   const { ctx, sent, cards, trip, ws } = await phone({ full: '/files/b.txt' });

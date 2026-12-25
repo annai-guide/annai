@@ -207,7 +207,7 @@ function mailView(entry, content) {
   const { head, text: words, attached } = readMail(content);
   return h('div', { class: 'panel' },
     head ? h('p', { class: 'wrap-text', dir: 'auto', text: head }) : null,
-    attached.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Attached: ${list(attached.map((a) => `${a.name} (${size(a.size)})`), 'plain')}` }) : null,
+    attached.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Attached: ${list(attached.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain')}` }) : null,
     h('p', { class: 'wrap-text', dir: 'auto', text: words || t`annai found no text in this mail.` }),
     download(entry, content));
 }

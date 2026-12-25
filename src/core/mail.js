@@ -1,239 +1,121 @@
 /**
- * A mail saved as a file (.eml: RFC 5322 and MIME), read for its words and for what is attached to it. A mail is outside text: nothing in it is
- * trusted, nothing in it is fetched or opened, and a name it gives is made a plain file's (outsideName).
- *
- * It is read in one pass over its lines, so a hostile or huge one takes time by its size; what doesn't follow the format reads as the text it is.
+ * A mail saved as a file (.eml: RFC 5322 and MIME), read for its words and for what is attached to it. A mail is outside text: nothing in it is trusted, fetched
+ * or opened, and a name it gives is made a plain file's (outsideName). What doesn't follow the format reads as the text it is.
  */
 import { htmlToText, HTML_MAX } from './html-text.js';
 import { isPhotoType } from './photos.js';
 import { typeForPath, outsideName } from './paths.js';
 import { quote } from './agent/blocks.js';
-import { concat, text as plain, utf8 } from './bytes.js';
+import { concat, fromBase64, fromBinary, toBinary, text as plain, utf8 } from './bytes.js';
 
 export const MAIL = 'message/rfc822';
 /** The most attachments kept as files: with the mail itself, the 20 files Shiori is told of by name (handover.js, imports.js). */
 export const ATTACHED_MAX = 19;
-/** How deep a mail's parts may sit in one another: about twice what mail apps write (signed, mixed, alternative, related, mixed). */
-const DEEP = 10;
-/** How many mails may sit in one another: a forward of a forward. Each is read from its start again, so this bounds a hostile one's time. */
-const MAILS_DEEP = 3;
-/** The most parts read, the mails in a mail among them; the last takes the rest. A mail has tens: 10,000 took 0.2 s, 30 MB of empty ones ended Node at 2 GB (2026-12-24). */
-const PARTS_MAX = 10_000;
-/** The most of a part's headers that is read: what Exchange takes of a whole mail's (Set-ReceiveConnector, MaxHeaderSize, 256 KB). With no bound, 8 MB of folded lines ran the regular expressions out of stack. */
-const HEADERS_MAX = 256 * 1024;
-
+/**
+ * Bounds that only a hostile mail meets. Parts and mails in one another: about twice what mail apps write (signed, mixed, alternative, related, mixed).
+ * Parts in all, the mails in it among them: a mail has tens; 10,000 took 0.2 s, and 30 MB of empty ones ended Node at 2 GB (2026-12-24). A part's headers:
+ * what Exchange takes of a whole mail's (MaxHeaderSize, 256 KB).
+ */
+const [DEEP, PARTS_MAX, HEADERS_MAX] = [10, 10_000, 256 * 1024];
 /** The kinds kept as files besides photos, with the ending of one that has no name. @type {Record<string, string>} */
 const KEPT = { 'application/pdf': '.pdf', 'text/calendar': '.ics', 'application/vnd.apple.pkpass': '.pkpass' };
-/** What mail apps add for themselves, no attachment of anyone's: a signature's bytes, and the half of an old Mac file that isn't the file, under the file's own name. */
-const APPS_OWN = /^application\/(?:applefile|(?:x-)?pkcs7-signature|pgp-signature)$/;
 
 /**
- * @typedef {{ type: string, params: Record<string, string>, head: Record<string, string>, name: string, raw: Uint8Array, parts: Part[], up?: string, text?: string }} Part
- *   head: its headers as written, by lower-case name; raw: its body as sent; parts: a multipart's, or the mail in it; up: the kind of the part it is in;
- *   text: what it says, a text part's
- * @typedef {{ name: string, type: string, size: number, kept: boolean, bytes: () => Uint8Array }} Attached  name: safe as a file's; type: a kind annai
- *   knows by the name's ending, else as sent; size: in bytes; kept: annai keeps it as a file of its own as the mail is added; bytes: decoded when asked
+ * @typedef {{ type: string, params: Record<string, string>, head: Record<string, string>, name: string, raw: string, up: string, parts?: Part[], text?: string }} Part
+ *   raw: its body as sent, a character a byte; up: the kind of the part it is in; parts: a multipart's, or the mail in it; text: what it says
+ * @typedef {{ name: string, type: string, bytes: Uint8Array, kept: boolean }} Attached  kept: annai keeps it as a file of its own as the mail is added
  */
 
-/** Text in a charset the browser knows; with none said, or ASCII, or one it doesn't know: UTF-8 when it is that, else windows-1252. @param {Uint8Array} b @param {string} [charset] */
+/** Text in a charset the browser knows; else, or with none or ASCII said, UTF-8 when it is that, else windows-1252. @param {Uint8Array} b @param {string} [charset] */
 function decode(b, charset = '') {
-  try {
-    if (charset && !/^(us-)?ascii$/i.test(charset)) return new TextDecoder(charset).decode(b);
-  } catch {}
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(b);
-  } catch {
-    return new TextDecoder('windows-1252').decode(b);
+  for (const [name, fatal] of /** @type {[string, boolean][]} */ ([[/^(us-)?ascii$/i.test(charset) ? '' : charset, false], ['utf-8', true]])) {
+    try {
+      return new TextDecoder(name, { fatal }).decode(b);
+    } catch {} // no such charset (none is one too), or not UTF-8
   }
+  return new TextDecoder('windows-1252').decode(b);
 }
 
-const B64 = new Int8Array(256).fill(-1);
-for (const [i, c] of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].entries()) B64[c.charCodeAt(0)] = i;
+/** Bytes written as a mark and two hex digits (quoted-printable's "=", a "%") made characters; any other mark stays. @param {string} s @param {RegExp} mark */
+const unhex = (s, mark) => s.replace(mark, (_, h) => String.fromCharCode(parseInt(h, 16)));
+const PERCENT = /%([\da-f]{2})/gi;
+/**
+ * A body, or an encoded word's, as it was before it was sent; in base64 what isn't of its alphabet is passed over, and a "=" ends a run (a body has one, or one
+ * for each piece a mailer put together: past PARTS_MAX of them, 30 MB of "AA=" ran Node out of memory). @param {string} s @param {string} [how]
+ */
+function sent(s, how = '') {
+  if (/^b(ase64)?\b/i.test(how)) return concat(s.replace(/[^\w+/=]+|_/g, '').split(/=+/, PARTS_MAX).map((r) => fromBase64(r.length % 4 === 1 ? r.slice(0, -1) : r)));
+  return fromBinary(/^q/i.test(how) ? unhex(s.replace(/=[ \t]*\r?\n/g, ''), /=([\da-f]{2})/gi) : s);
+}
 
-/** Base64 as mail has it: line breaks and what isn't of its alphabet are passed over (RFC 2045 §6.8), and a "=" ends a run. @param {Uint8Array} b */
-function base64(b) {
-  const out = new Uint8Array(Math.ceil((b.length * 3) / 4));
-  let [n, acc, bits] = [0, 0, 0];
-  for (let i = 0; i < b.length; i++) {
-    const v = B64[b[i]];
-    if (v < 0) {
-      if (b[i] === 61) bits = 0;
-      continue;
-    }
-    acc = ((acc << 6) | v) & 0xffff;
-    bits += 6;
-    if (bits >= 8) out[n++] = (acc >> (bits -= 8)) & 255;
+/**
+ * One line of outside words: encoded words read (RFC 2047), control characters as a space. Words in a row in one charset are decoded together, as mailers
+ * cut a character in two; but one that begins with an escape is a whole ISO-2022-JP word of its own, and two escapes in a row would read as a broken character.
+ * @param {string} s
+ */
+const line = (s) => s.replace(/(?:=\?[^?\s]+\?[bq]\?[^?]*\?=(?:\s+(?==\?))?)+/gi, (run) => {
+  /** @type {{ charset: string, pieces: Uint8Array[] }[]} */
+  const words = [];
+  for (const [, charset, how, t] of run.matchAll(/=\?([^?\s*]+)[^?\s]*\?([bq])\?([^?]*)\?=/gi)) {
+    const bytes = sent(toBinary(utf8(/q/i.test(how) ? t.replaceAll('_', ' ') : t)), how);
+    const last = words.at(-1);
+    if (last?.charset === charset.toLowerCase() && bytes[0] !== 27) last.pieces.push(bytes);
+    else words.push({ charset: charset.toLowerCase(), pieces: [bytes] });
   }
-  return out.subarray(0, n);
-}
+  return words.map((w) => decode(concat(w.pieces), w.charset)).join('');
+}).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
 
-/** @param {number} c a hex digit's code @returns {number} its value, or -1 */
-const hex = (c) => (c >= 48 && c <= 57 ? c - 48 : (c | 32) >= 97 && (c | 32) <= 102 ? (c | 32) - 87 : -1);
-
-/** Bytes written as a mark and two hex digits (quoted-printable's "=", RFC 2231's "%"), and "=" at a line's end, which joins it to the next; any other mark stays. @param {Uint8Array} b @param {number} mark */
-function escaped(b, mark) {
-  const out = new Uint8Array(b.length);
-  let n = 0;
-  for (let i = 0; i < b.length; i++) {
-    if (b[i] === mark) {
-      const [hi, lo] = [hex(b[i + 1]), hex(b[i + 2])];
-      if (hi >= 0 && lo >= 0) {
-        out[n++] = hi * 16 + lo;
-        i += 2;
-        continue;
-      }
-      let end = i + 1;
-      while (b[end] === 32 || b[end] === 9 || b[end] === 13) end++;
-      if (b[end] === 10) {
-        i = end;
-        continue;
-      }
-    }
-    out[n++] = b[i];
-  }
-  return out.subarray(0, n);
-}
-
-/** A header's encoded words (RFC 2047) read; words in a row in one charset are decoded together, as mailers cut a character between two. @param {string} s */
-function encodedWords(s) {
-  return s.replace(/(?:=\?[^?\s]+\?[bq]\?[^?]*\?=(?:\s+(?==\?))?)+/gi, (run) => {
-    const words = [...run.matchAll(/=\?([^?\s*]+)[^?\s]*\?([bq])\?([^?]*)\?=/gi)]
-      .map(([, charset, how, t]) => ({ charset: charset.toLowerCase(), bytes: how.toLowerCase() === 'b' ? base64(utf8(t)) : escaped(utf8(t.replaceAll('_', ' ')), 61) }));
-    let out = '';
-    for (let i = 0, j = 0; i < words.length; i = j) {
-      while (j < words.length && words[j].charset === words[i].charset) j++;
-      out += decode(concat(words.slice(i, j).map((w) => w.bytes)), words[i].charset);
-    }
-    return out;
-  });
-}
-
-/** One line of outside words: encoded words read, control characters and line separators (one can come encoded) as a space. @param {string} s */
-const line = (s) => encodedWords(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
-
-/** A header's parameters (`attachment; filename="…"`), by lower-case name: RFC 2231's (`filename*=UTF-8''…`, in pieces or not) before a plain one of the name. @param {string} value */
-function paramsOf(value) {
-  /** @type {Record<string, string>} */
-  const out = {};
-  /** @type {Map<string, { coded: boolean, s: string }[]>} in the order written, which is theirs */
-  const pieces = new Map();
-  for (const [, given, n, star, quoted, bare] of value.matchAll(/;\s*([^\s=;*]+)(\*\d+)?(\*)?\s*=\s*(?:"([^"\\]*(?:\\.[^"\\]*)*)"|([^;]*))/g)) {
-    const name = given.toLowerCase();
+/** A header's parameters (`attachment; filename="…"`), by lower-case name: RFC 2231's (`filename*=UTF-8''…`, in pieces or not, in their numbers' order) before a plain one. @param {string} [value] */
+function paramsOf(value = '') {
+  /** @type {Record<string, string>} */ const out = {};
+  /** @type {Map<string, { n: number, star: boolean, s: string }[]>} */ const pieces = new Map();
+  for (const [, name, piece, star, quoted, bare] of value.matchAll(/;\s*([^\s=;*]+)(\*\d+)?(\*)?\s*=\s*(?:"([^"\\]*(?:\\.[^"\\]*)*)"|([^;]*))/g)) {
     const s = quoted ?? bare.trim(); // a quote escaped in it stays so: a name keeps neither (outsideName)
-    if (!n && !star) {
-      out[name] ??= s;
+    const k = name.toLowerCase();
+    if (!piece && !star) {
+      out[k] ??= s;
       continue;
     }
-    if (!pieces.has(name)) pieces.set(name, []);
-    pieces.get(name)?.push({ coded: Boolean(star), s });
+    if (!pieces.has(k)) pieces.set(k, []);
+    pieces.get(k)?.push({ n: Number(piece?.slice(1) ?? 0), star: Boolean(star), s: star ? s : encodeURIComponent(s) });
   }
-  for (const [name, list] of pieces) {
-    const said = list[0].coded ? /^([^']*)'[^']*'(.*)$/s.exec(list[0].s) : null; // charset'language'text
-    if (said) list[0].s = said[2];
-    out[name] = decode(concat(list.map((p) => (p.coded ? escaped(utf8(p.s), 37) : utf8(p.s)))), said?.[1]);
+  for (const [k, list] of pieces) {
+    list.sort((a, b) => a.n - b.n);
+    const all = list.map((p) => p.s).join('');
+    const [, charset, words] = (list[0].star && /^([^']*)'[^']*'(.*)$/s.exec(all)) || ['', '', all]; // charset'language'text, said only by a first piece that is coded
+    out[k] = decode(fromBinary(unhex(toBinary(utf8(words)), PERCENT)), charset);
   }
   return out;
 }
 
-const HEADERS = /^(from|to|subject|date|content-(?:type|transfer-encoding|disposition|id))[ \t]*:(.*(?:\r?\n[ \t].*)*)/gim;
-
-/** A part by its headers, its body still to come; one with no type is plain text (RFC 2045 §5.2). @param {Uint8Array} b its headers @returns {Part} */
-function partOf(b) {
-  /** @type {Record<string, string>} */
-  const head = {};
-  for (const [, name, value] of decode(b.subarray(0, HEADERS_MAX)).matchAll(HEADERS)) head[name.toLowerCase()] ??= value.replace(/\r?\n[ \t]+/g, ' ').trim();
-  const type = /^[a-z0-9][a-z0-9.+-]{0,99}\/[a-z0-9][a-z0-9.+-]{0,99}/i.exec(head['content-type'] ?? '')?.[0].toLowerCase() ?? 'text/plain';
-  const params = paramsOf(head['content-type'] ?? '');
-  return { type, params, head, name: line(paramsOf(head['content-disposition'] ?? '').filename ?? params.name ?? ''), raw: b.subarray(b.length), parts: [] };
-}
-
-/** A part's body as it was before it was sent. @param {Part} p */
-function bodyOf(p) {
-  const how = p.head['content-transfer-encoding'] ?? '';
-  return /base64/i.test(how) ? base64(p.raw) : /quoted-printable/i.test(how) ? escaped(p.raw, 61) : p.raw;
-}
-
-/** The size of a part's body in bytes, without decoding it. @param {Part} p */
-function sizeOf(p) {
-  if (!/base64/i.test(p.head['content-transfer-encoding'] ?? '')) return p.raw.length;
-  let n = 0;
-  for (let i = 0; i < p.raw.length; i++) if (B64[p.raw[i]] >= 0) n++;
-  return Math.floor((n * 3) / 4);
-}
-
-/**
- * Whether the line b[i..end] is a multipart's boundary: 1 a part begins, 2 its last has ended, 0 it isn't. @param {Uint8Array} b @param {number} i
- * @param {number} end @param {Uint8Array} mark "--" and its boundary
- */
-function boundaryAt(b, i, end, mark) {
-  while (end > i && (b[end - 1] === 32 || b[end - 1] === 9)) end--;
-  const more = end - i - mark.length;
-  if ((more !== 0 && more !== 2) || !mark.every((c, k) => c === b[i + k])) return 0;
-  return more === 0 ? 1 : b[end - 1] === 45 && b[end - 2] === 45 ? 2 : 0;
-}
-
-/** A mail as its parts, the mails in it too. @param {Uint8Array} b @param {number} [depth] of mails in mails @param {{ left: number }} [parts] still to read, in them all @returns {Part} */
-function parse(b, depth = 1, parts = { left: PARTS_MAX }) {
-  let i = 0;
-  while (b[i] <= 32) i++; // blank lines before its headers
-  /** @type {{ part: Part, from: number, mark: Uint8Array }[]} the multiparts being read, the outermost first */
-  const open = [];
-  /** @type {Part | null} */
-  let root = null;
-  /** The part being read, none in a multipart's own lines before and after its parts; null while its headers are. @type {Part | null | undefined} */
-  let now = null;
-  let from = i; // where its headers, then its body, began
-  /** The part whose headers end at `to`. @param {number} to */
-  const begin = (to) => {
-    const p = partOf(b.subarray(from, to));
-    if (open.length) open[open.length - 1].part.parts.push(p);
-    root ??= p;
-    return p;
-  };
-  /** The body that began at `start` and ends before the line at `to`, without that line's own break. @param {number} start @param {number} to */
-  const until = (start, to) => b.subarray(start, Math.max(start, to < b.length && b[to - 1] === 10 ? to - (b[to - 2] === 13 ? 2 : 1) : to));
-  /** What is being read ends before the line at `to`. @param {number} to */
-  const end = (to) => {
-    if (now === null) begin(to);
-    else if (now) now.raw = until(from, to);
-  };
-  while (i < b.length) {
-    let nl = i;
-    while (nl < b.length && b[nl] !== 10) nl++;
-    const next = nl + 1;
-    const stop = nl > i && b[nl - 1] === 13 ? nl - 1 : nl;
-    let at = open.length;
-    let hit = 0;
-    if (b[i] === 45 && b[i + 1] === 45 && parts.left > 0) while (at > 0 && !hit) hit = boundaryAt(b, i, stop, open[--at].mark);
-    if (hit) {
-      parts.left--;
-      end(i);
-      for (const o of open.splice(hit === 1 ? at + 1 : at)) o.part.raw = until(o.from, i);
-      now = hit === 1 ? null : undefined;
-      from = next;
-    } else if (now === null && stop === i) {
-      now = begin(i);
-      from = next;
-      if (now.type.startsWith('multipart/') && now.params.boundary && open.length < DEEP) {
-        open.push({ part: now, from, mark: utf8(`--${now.params.boundary}`) });
-        now = undefined;
-      }
-    }
-    i = next;
+/** A mail, or a part of one, with its parts and the mails in it. @param {string} s a character a byte @param {{ parts: number }} left still to read, in them all @param {string} [up] @param {number} [deep] @returns {Part} */
+function parse(s, left, up = '', deep = 0) {
+  left.parts--;
+  const end = /** @type {RegExpExecArray} */ (/^\r?\n|\r?\n\r?\n|$/.exec(s));
+  /** @type {Record<string, string>} */ const head = {};
+  const lines = decode(fromBinary(s.slice(0, Math.min(end.index, HEADERS_MAX)))).replace(/\r?\n[ \t]+/g, ' ');
+  for (const [, k, v] of lines.matchAll(/^(from|to|subject|date|content-(?:type|transfer-encoding|disposition|id))[ \t]*:(.*)/gim)) head[k.toLowerCase()] ??= v.trim();
+  const type = /^[a-z0-9][a-z0-9.+-]{0,99}\/[a-z0-9][a-z0-9.+-]{0,99}/i.exec(head['content-type'] ?? '')?.[0].toLowerCase() ?? 'text/plain'; // RFC 2045 §5.2
+  const params = paramsOf(head['content-type']);
+  // With no headers and not a multipart's part, it is no mail: a text that is only named so.
+  const raw = up.startsWith('multipart/') || Object.keys(head).length ? s.slice(end.index + end[0].length) : s;
+  /** @type {Part} */
+  const p = { type, params, head, raw, up, name: line(paramsOf(head['content-disposition']).filename ?? '') || line(params.name ?? '') };
+  if (deep === DEEP) return p;
+  // A mail in it is sent as it is (RFC 2046 §5.2.1) or, against that, encoded; as it is, no copy of it is made, however many sit in one another.
+  const how = head['content-transfer-encoding'] ?? '';
+  if (kindOf(p) === MAIL) p.parts = [parse((/^(base64|quoted-printable)/i.test(how) ? toBinary(sent(raw, how)) : raw).trimStart(), left, MAIL, deep + 1)];
+  if (!type.startsWith('multipart/') || !params.boundary || params.boundary.length > 200) return p; // RFC 2046 has at most 70
+  const mark = `\\r?\\n--${params.boundary.replace(/\W/g, '\\$&')}(?=(?:--)?[ \\t]*(?:\\r?\\n|$))`;
+  for (const x of `\n${raw}`.split(new RegExp(mark), left.parts + 1).slice(1)) {
+    if (x.startsWith('--') || left.parts <= 0) break;
+    (p.parts ??= []).push(parse(x.replace(/^[ \t]*(?:\r?\n|$)/, ''), left, type, deep + 1));
   }
-  end(b.length);
-  for (const o of open) o.part.raw = b.subarray(o.from);
-  const mail = root ?? partOf(b);
-  if (!Object.keys(mail.head).length) mail.raw = b; // no mail: a text that is only named so
-  for (const p of leaves(mail)) if (kindOf(p) === MAIL && depth < MAILS_DEEP) p.parts = [parse(bodyOf(p), depth + 1, parts)];
-  return mail;
+  return p;
 }
 
-/** A part's own parts to the last, each told the kind of the part it is in. @param {Part} p @param {string} [up] @returns {Generator<Part>} */
-function* leaves(p, up) {
-  if (p.parts.length) for (const x of p.parts) yield* leaves(x, p.type);
-  else yield Object.assign(p, { up });
-}
+/** @param {Part} p @returns {Part[]} */
+const leaves = (p) => p.parts?.flatMap(leaves) ?? [p];
 
 /** What a part is: by its name's ending when annai keeps that kind (many mailers send a PDF as application/octet-stream), else as it says. @param {Part} p */
 function kindOf(p) {
@@ -242,71 +124,78 @@ function kindOf(p) {
 }
 
 /** A mail's From, To, Subject and Date, a line each, as it has them. @param {Part} mail */
-const headOf = (mail) => /* en */ ['From', 'To', 'Subject', 'Date'].flatMap((k) => {
-  const v = line(mail.head[k.toLowerCase()] ?? '');
-  return v ? [`${k}: ${v}`] : [];
-}).join('\n');
+const headOf = (mail) => /* en */ ['From', 'To', 'Subject', 'Date'].map((k) => [k, line(mail.head[k.toLowerCase()] ?? '')]).filter(([, v]) => v).map((l) => l.join(': ')).join('\n');
 
-/** How much a text says: its letters and digits, those of its addresses left out (a link's, a picture's as Outlook writes it, `[cid:…]`). @param {string} s */
-const says = (s) => s.replace(/(?:https?|cid):\S+/g, '').replace(/[^\p{L}\p{N}]+/gu, '').length;
+/** How much a text says: its letters and digits, those of its addresses left out. @param {string} s */
+const says = (s) => s.replace(/https?:\S+/g, '').replace(/[^\p{L}\p{N}]+/gu, '').length;
 
 /**
  * What a part says. Of a mail's two forms (plain text, and the page) the one that says more, plain text when they say the same: a booking site's plain
- * text is often a line that asks for a mail app that shows pages, and a page can be pictures. A text attached is headed by its name; a mail in the mail, by its own headers.
- * @param {Part} p @returns {string}
+ * text is often a line that asks for a mail app that shows pages. A mail in the mail is headed by its own headers. @param {Part} p @returns {string}
  */
 function wordsOf(p) {
-  if (!p.parts.length) return p.text ?? '';
-  if (p.type === 'multipart/alternative') return p.parts.map(wordsOf).reduce((best, s) => (says(s) > says(best) ? s : best), '');
-  const mail = !p.type.startsWith('multipart/');
-  return p.parts.map((x) => [mail ? headOf(x) : '', wordsOf(x)].filter(Boolean).join('\n\n')).filter(Boolean).join('\n\n');
+  if (!p.parts) return p.text ?? '';
+  if (p.type === 'multipart/alternative') {
+    // The first that holds anything, then one that says more: a mail that is only a link says nothing by the count, and still reads as its link.
+    let [best, most] = ['', 0];
+    for (const s of p.parts.map(wordsOf)) {
+      const n = says(s);
+      if (!best || n > most) [best, most] = [s, n];
+    }
+    return best;
+  }
+  return p.parts.flatMap((x) => [x.up === MAIL ? headOf(x) : '', wordsOf(x)]).filter(Boolean).join('\n\n');
 }
 
 /**
- * A mail read: its first lines (From, To, Subject, Date), what it says, and what is attached to it, the mails in it too.
- * A PDF, a calendar file, a Wallet pass or a photo attached is `kept`: added with the mail as a file of its own. A picture its page draws itself (its
- * Content-ID is in the page: a logo, a signature's, one pasted into the text) is among `pictures`, never kept. A calendar sent as another form of the
- * mail's words is an attachment only when no other calendar is attached (an invitation carries the same one twice).
- * @param {Uint8Array} bytes @returns {{ head: string, text: string, attached: Attached[], pictures: Attached[] }}
+ * A mail read: its first lines (From, To, Subject, Date), what it says, and what is attached to it, the mails in it too. A PDF, a calendar file, a Wallet pass
+ * or a photo attached is `kept`, but not a picture its page draws itself (its Content-ID is in the page: a logo, a signature's, one pasted into the text), nor a
+ * calendar sent as another form of the mail's words when one is attached too (an invitation carries the same one twice).
+ * @param {Uint8Array} bytes
+ * @returns {{ head: string, text: string, attached: Attached[], pictures: Attached[] }}
  */
 export function readMail(bytes) {
-  const mail = parse(bytes);
-  const all = [...leaves(mail)];
+  const mail = parse(toBinary(bytes).trimStart(), { parts: PARTS_MAX });
   /** @type {Set<string>} */
   const drawn = new Set();
-  for (const p of all) {
-    // A multipart none of whose parts was found is the text it is.
-    if (p.type !== 'text/plain' && p.type !== 'text/html' && !p.type.startsWith('multipart/')) continue;
-    if (Object.hasOwn(KEPT, kindOf(p)) || isPhotoType(kindOf(p))) continue;
-    const s = decode(bodyOf(p), p.params.charset).slice(0, HTML_MAX); // as much of a text as of a page
-    if (p.type === 'text/html') for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(id);
-    const text = p.type === 'text/html' ? htmlToText(s, undefined, { whole: true }).text : s.replace(/\r+\n?/g, '\n').trim();
+  /** @type {Part[]} */
+  const files = [];
+  for (const p of leaves(mail)) {
+    const page = p.type === 'text/html';
+    if (kindOf(p) !== p.type || !(page || p.type === 'text/plain' || p.type.startsWith('multipart/'))) {
+      files.push(p);
+      continue;
+    }
+    // A data: address longer than a tag is read as one (html-text.js, 4000: a picture written into the page) would read as text and win by its length.
+    let s = decode(sent(p.raw, p.head['content-transfer-encoding']), p.params.charset)
+      .replace(/\bdata:[^"'\s<>]*/g, (m) => (m.length > 4000 ? 'data:' : m)).slice(0, HTML_MAX); // as much of a text as of a page
+    if (page) for (const [, id] of s.matchAll(/\bcid:([^"'\s<>)]+)/gi)) drawn.add(unhex(id, PERCENT)); // a cid: address writes some of its Content-ID's marks in hex (RFC 2392)
+    // format=flowed (RFC 3676): a line that ends in a space runs on into the next, with delsp without that space; not a quoted line, nor the signature's "-- ".
+    else if (/^flowed$/i.test(p.params.format ?? '')) s = s.replace(/^(?!>|-- \r?$)(.*) \r?\n(?!>|-- \r?$)/gm, /^yes$/i.test(p.params.delsp ?? '') ? '$1' : '$1 ');
+    // A picture's place as Outlook writes it in a plain text, "[cid:…]", says nothing.
+    const text = page ? htmlToText(s, undefined, { whole: true }).text : s.replace(/\[cid:[^[\]\n]*\]/g, '').replace(/\r+\n?/g, '\n').trim();
     p.text = text && p.name ? `[${p.name}]\n${text}` : text;
   }
-  // Another form of the mail's words (an AMP page, a watch's) is no attachment, but for a calendar when none is attached.
   const form = (/** @type {Part} */ p) => p.up === 'multipart/alternative' && p.type.startsWith('text/');
-  const calendar = (/** @type {Part} */ p) => kindOf(p) === 'text/calendar';
-  const rest = all.filter((p) => p.text === undefined && !APPS_OWN.test(p.type));
-  const invited = rest.some((p) => calendar(p) && !form(p));
-  const files = rest.filter((p) => !form(p) || (calendar(p) && !invited));
-  const inPage = (/** @type {Part} */ p) => kindOf(p).startsWith('image/') && drawn.has((p.head['content-id'] ?? '').replace(/^<|>$/g, ''));
+  const invited = files.some((p) => kindOf(p) === 'text/calendar' && !form(p));
   let left = ATTACHED_MAX;
-  /** @param {Part} p @param {boolean} keep @returns {Attached} */
-  const attachedOf = (p, keep) => {
-    const [type, size] = [kindOf(p), sizeOf(p)];
-    const kept = keep && size > 0 && (Object.hasOwn(KEPT, type) || isPhotoType(type)) && left-- > 0;
+  /** @type {Attached[]} */ const attached = [];
+  /** @type {Attached[]} */ const pictures = [];
+  for (const p of files) {
+    const type = kindOf(p);
+    // Another form of the mail's words (an AMP page, a watch's), and what mail apps add for themselves: a signature's bytes, the half of an old Mac file that isn't the file.
+    if ((form(p) && (type !== 'text/calendar' || invited)) || /^application\/(?:applefile|(?:x-)?pkcs7-signature|pgp-signature)$/.test(p.type)) continue;
+    const inPage = type.startsWith('image/') && drawn.has((p.head['content-id'] ?? '').replace(/^<|>$/g, ''));
+    const body = sent(p.raw, p.head['content-transfer-encoding']);
+    const kept = !inPage && body.length > 0 && (Object.hasOwn(KEPT, type) || isPhotoType(type)) && left-- > 0;
     // A calendar is read as UTF-8 (imports.js), whatever charset it was sent in.
-    const bytes = () => (type === 'text/calendar' ? utf8(decode(bodyOf(p), p.params.charset)) : bodyOf(p));
-    return { name: outsideName(p.name, `attachment${KEPT[type] ?? ''}`), type, size, kept, bytes };
-  };
-  return {
-    head: headOf(mail), text: wordsOf(mail),
-    attached: files.filter((p) => !inPage(p)).map((p) => attachedOf(p, true)), pictures: files.filter(inPage).map((p) => attachedOf(p, false)),
-  };
+    (inPage ? pictures : attached).push({ name: outsideName(p.name, `attachment${KEPT[type] ?? ''}`), type, kept, bytes: type === 'text/calendar' ? utf8(decode(body, p.params.charset)) : body });
+  }
+  return { head: headOf(mail), text: wordsOf(mail), attached, pictures };
 }
 
 /** Attachments as Shiori is told them: the first 20 by name, kind and size, the rest counted. @param {Attached[]} list */
-const named = (list) => /* en */ `${list.slice(0, 20).map((a) => `${quote(a.name)} (${a.type}, ${Math.ceil(a.size / 1024)} KB)`).join(', ')}${list.length > 20 ? `, and ${list.length - 20} more` : ''}`;
+const named = (list) => /* en */ `${list.slice(0, 20).map((a) => `${quote(a.name)} (${a.type}, ${Math.ceil(a.bytes.length / 1024)} KB)`).join(', ')}${list.length > 20 ? `, and ${list.length - 20} more` : ''}`;
 
 /** A mail as Shiori reads it: its first lines, what is attached, what it says. @param {Uint8Array} bytes */
 export function mailText(bytes) {
