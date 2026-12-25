@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, listTrips } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, listTrips, SYS_WAITING } from '../../src/core/scopes.js';
 import { exportArchive, PRESETS } from '../../src/core/archive.js';
 import { setPendingImport } from '../../src/ui/import-state.js';
 
@@ -44,7 +44,7 @@ after(() => {
 });
 const { renderImport } = await import('../../src/ui/screens/import.js');
 
-const TICK = /^This is my own backup: Shiori carries on where we left off, and its reminders come back$/;
+const TICK = /^My own backup: Shiori carries on, and reminders come back$/;
 
 /** A trip's file, or a backup's. @param {any} o */
 async function fileOf(o) {
@@ -78,6 +78,35 @@ async function imported(file, { from = null, tick = false } = {}) {
   assert.ok(trip, screen.textContent);
   return { asked: Boolean(label), imported: trip.imported };
 }
+
+test("the preview names the reminders and the files waiting with Shiori that can come in: with one's own backup, never a plain Share", async () => {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const id = await createTrip(ws, { title: 'Ferry week' });
+  for (const w of ['w-1', 'w-2']) await ws.write(id, `/watches/${w}.json`, { id: w, owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
+  await ws.write(SYS_WAITING, '/files/ticket.pdf', new Uint8Array([1]), { author: 'user', type: 'application/pdf' });
+  /** The rows of a file's preview. @param {Blob} blob @param {any} from */
+  const rows = async (blob, from) => {
+    const here = createMemoryStore();
+    await ensureBaseScopes(new Workspace(here));
+    setPendingImport([new File([blob], 'ferry.annai.zip')], { archive: true, from });
+    const screen = /** @type {any} */ (await renderImport({ store: here, ws: new Workspace(here) }, { params: {} }));
+    for (let i = 0; i < 300 && !/Ferry week/.test(screen.textContent); i++) await new Promise((done) => setTimeout(done, 10));
+    return screen.all.filter((/** @type {any} */ e) => e.tag === 'li').map((/** @type {any} */ e) => e.textContent);
+  };
+  const all = (await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' })).blob;
+  for (const from of [null, { target: 'bt-1', remote: { id: 'r-1' } }]) {
+    const [trip, waiting] = await rows(all, from);
+    assert.match(trip, /^Ferry week2 files · .* · with history · 2 reminders$/);
+    assert.equal(waiting, 'Waiting with Shiori1 file');
+  }
+  // A Share an annai before this one made can hold reminders: they don't come in, so they aren't named.
+  const { blob } = await exportArchive(store, { kind: 'trip', scopes: [id], include: PRESETS.share, app: 'test' });
+  const [trip, more] = await rows(blob, null);
+  assert.doesNotMatch(trip, /reminder/);
+  assert.equal(more, undefined);
+});
 
 test("a file that could be the user's own backup asks whose it is: ticked, its trips are theirs; left off, someone else's", async () => {
   for (const o of [{ kind: 'trip', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.share },

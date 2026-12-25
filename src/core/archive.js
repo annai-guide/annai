@@ -594,7 +594,8 @@ function readLog(name, bytes) {
 
 /**
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
- * archive is open, null when only its manifest is (or the file can't be read).
+ * archive is open, null when only its manifest is (or the file can't be read). bytes: as the archive's entries unpack, or, with its manifest alone, as that
+ * says; reminders and waiting: how many reminders each trip has, and how many files wait with Shiori, which come only with the user's own backup.
  * @param {Store} store
  * @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
  */
@@ -614,11 +615,12 @@ export async function describeArchive(store, { manifest, zip }) {
   const trips = await Promise.all(manifest.scopes
     .filter((s) => s.record.kind === 'trip')
     .map(async (s) => {
-      const files = manifest.files.filter((f) => f.scope === s.record.id);
+      const all = manifest.files.filter((f) => f.scope === s.record.id);
+      const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
       const existing = local.find((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
       return {
-        scope: s.record.id, title: s.record.title, files: files.length,
-        bytes: files.reduce((n, f) => n + f.size, 0), history: Boolean(s.events),
+        scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
+        bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
         existing: existing?.id ?? null, existingTitle: existing?.title ?? null, dated: await dated(s.record.id),
       };
     }));
@@ -627,6 +629,7 @@ export async function describeArchive(store, { manifest, zip }) {
     kind: manifest.kind, created: manifest.created, app: manifest.app, include: manifest.include,
     encrypted: manifest.encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
     hasSecrets: Boolean(manifest.secrets),
+    waiting: manifest.files.filter((f) => f.scope === SYS_WAITING && isGivenFile(f.path)).length,
   };
 }
 
