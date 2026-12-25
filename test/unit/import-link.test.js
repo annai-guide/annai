@@ -383,7 +383,7 @@ test("on a phone whose browser it is, not annai's own window, a line says that a
   leave();
 });
 
-const CHANGED = /Yours may have changes, or talks with Shiori, that this file doesn't\. If you replace it, they stay with your copy in Archived\./;
+const CHANGED = /Yours may have things this file doesn't: photos, changes, talks with Shiori\. If you replace it, they stay with your copy in Archived\./;
 
 test('a link opened again takes the place of the trip it gave, when nothing was done with it here', async () => {
   const them = await sender();
@@ -402,6 +402,8 @@ test('a link opened again takes the place of the trip it gave, when nothing was 
   // annai's own writes are no change of the user's: an offline pack, a name read off a file.
   await me.ws.write(mine.id, '/names.json', '{}', { author: 'system' });
   await logEvent(me.store, mine.id, { type: 'net.request', data: {} });
+  // A line set aside is nobody's.
+  await logEvent(me.store, mine.id, { type: 'heard', actor: 'user', data: { text: 'two coffees', dismissed: true } });
   await them.ws.write(them.id, '/notes/new.md', 'A new hotel', { author: 'user' });
   answer = gives(await them.share(KEY));
   const again = await at(me.ctx, url);
@@ -421,8 +423,9 @@ test('a link opened again takes the place of the trip it gave, when nothing was 
   assert.equal(await me.ws.readText(now[0].id, '/notes/new.md'), 'A new hotel');
 });
 
-test('a trip of theirs with changes or talks of its own is not put away by default, and the preview says where they would go', async () => {
+test('a trip of theirs with changes, talks or a walk of its own is not put away by default, and the preview says where they would go', async () => {
   const them = await sender();
+  await them.ws.write(them.id, '/notes/theirs.md', 'theirs', { author: 'user' });
   const file = await them.share();
   answer = gives(file);
   const url = `http://${site}/a.annai.zip`;
@@ -432,10 +435,12 @@ test('a trip of theirs with changes or talks of its own is not put away by defau
     ['a line heard', (me, id) => logEvent(me.store, id, { type: 'heard', actor: 'user', data: { text: 'What time is lunch?' } })],
     ['a file of theirs', (me, id) => me.ws.write(id, '/notes/mine.md', 'mine', { author: 'user' })],
     ["Shiori's work", (me, id) => me.ws.write(id, '/notes/hers.md', 'hers', { author: 'shiori' })],
+    ["a sender's file deleted", (me, id) => me.ws.delete(id, '/notes/theirs.md', { author: 'user' })],
+    ['a walk with GPS on', (me, id) => logEvent(me.store, id, { type: 'location', actor: 'system', data: { lat: 1, lng: 2 } })],
   ];
   for (const [what, change] of done) {
     const me = await device();
-    await importArchive(me.store, await peekArchive(file), {});
+    await importArchive(me.store, await peekArchive(file), { link: true });
     await change(me, (await me.active())[0].id);
     const s = await at(me.ctx, url);
     await s.wait(/You already have/);
@@ -446,10 +451,43 @@ test('a trip of theirs with changes or talks of its own is not put away by defau
     assert.equal((await me.active()).length, 2, what);
     leave();
   }
-  // Their own trip, by their own link: it never came in from a file, so the shared copy lacks what they did in it.
+  // Their own trip, by their own link: it never came by a link, so the shared copy lacks what they did in it.
   const own = await at({ ...(await device()).ctx, store: them.store, ws: them.ws }, url);
   await own.wait(/You already have/);
   assert.equal(own.chosen(), 'new');
   assert.match(own.words(), CHANGED);
   leave();
+});
+
+test('a trip that came in a file, not by a link, is not put away by default: it may hold what a link leaves out', async () => {
+  const file = await (await sender()).share();
+  answer = gives(file);
+  const me = await device();
+  setPendingImport([new File([file], 'big-sur.annai.zip')], { archive: true });
+  const picked = /** @type {any} */ (await renderImport(me.ctx, { params: {} }));
+  const button = () => picked.all.find((/** @type {El} */ e) => e.tag === 'button' && e.textContent === 'Import');
+  await until(button);
+  button().on.click[0]({});
+  await until(() => /Imported\./.test(picked.textContent));
+  const s = await at(me.ctx, `http://${site}/a.annai.zip`);
+  await s.wait(/You already have/);
+  assert.equal(s.chosen(), 'new');
+  assert.match(s.words(), CHANGED);
+  leave();
+});
+
+test('any copy of theirs that was used keeps Add as a new one: Replace would put away every one of them', async () => {
+  const file = await (await sender()).share();
+  answer = gives(file);
+  for (const used of [0, 1]) {
+    const me = await device();
+    for (let i = 0; i < 2; i++) await importArchive(me.store, await peekArchive(file), { link: true });
+    const copies = await me.active();
+    assert.equal(copies.length, 2);
+    await logEvent(me.store, copies[used].id, { type: 'msg.user', actor: 'user', data: { text: 'lunch?' } });
+    const s = await at(me.ctx, `http://${site}/a.annai.zip`);
+    await s.wait(/You already have/);
+    assert.equal(s.chosen(), 'new', `copy ${used} was used`);
+    leave();
+  }
 });

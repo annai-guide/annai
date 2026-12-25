@@ -612,9 +612,9 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺�
 1txsojx	ok	This file is damaged: {0} was changed.	此檔案已損壞，{0} 被改動過。	src/core/archive.js:559	{0} = name
 21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此檔案已損壞，無法讀取 {1} 的第 {0} 行。	src/core/archive.js:585	{0} = i + 1; {1} = name
 1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此檔案已損壞，{1} 第 {0} 行：{2}	src/core/archive.js:589	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:699	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:801	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:802	
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:701	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:803	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:804	
 e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:46	{0} = name
@@ -1813,7 +1813,7 @@ mp7avp	ok	with history	含歷史	src/ui/screens/import.js:239
 1z02pm0	ok	You already have "{0}"	「{0}」已存在	src/ui/screens/import.js:241	{0} = trip.existingTitle
 9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:241	
 d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:241	Note: "yours" is the trip already here: it is archived, not lost.
-12aw1cl	draft	Yours may have changes, or talks with Shiori, that this file doesn't. If you replace it, they stay with your copy in Archived.	現有的這份可能有這個檔案中沒有的變更，或與 Shiori 的對話。替換後，這些內容會隨原有的一份留在「已封存」中。	src/ui/screens/import.js:243	
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	現有的這份可能有這個檔案中沒有的照片、變更，或與 Shiori 的對話。替換後，這些內容會隨原有的一份留在「已封存」中。	src/ui/screens/import.js:243	
 1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:253	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
 1og8gcf	ok	Replace my profile and memory with the ones in this file	用此檔案中的內容替換我的個人資料和記憶	src/ui/screens/import.js:256	Note: profile → 個人資料, as elsewhere.
 rfnd00	ok	Replace my settings	替換我的設定	src/ui/screens/import.js:257	

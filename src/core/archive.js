@@ -635,14 +635,15 @@ export async function describeArchive(store, { manifest, zip }, { changes = fals
 }
 
 /**
- * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, or a file written or deleted by the user or Shiori (not by
- * annai itself), since it last came in from a trip's file; always, for one that never did (their own). @param {Store} store @param {string} id
+ * Whether a trip holds what a new copy of it from its sender wouldn't: a line said in it, a place walked in it, or a file written or deleted by the
+ * user or Shiori (not by annai itself), since it last came in by a link; always, for one whose last import wasn't by a link (their own, or a file's,
+ * which may hold the photos a link leaves out). @param {Store} store @param {string} id
  */
 const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) => {
   const [came] = await t.listEvents(id, { types: ['import'], reverse: true, limit: 1 });
-  if (came?.data?.kind !== 'trip') return true;
-  const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'file.write', 'file.delete'] });
-  return since.some((e) => talks(e) || (e.type.startsWith('file.') && e.actor !== 'system'));
+  if (!came?.data?.link) return true;
+  const since = await t.listEvents(id, { after: came.seq, types: ['msg.user', 'heard', 'location', 'file.write', 'file.delete'] });
+  return since.some((e) => talks(e) || e.type === 'location' || (e.type.startsWith('file.') && e.actor !== 'system'));
 });
 
 /**
@@ -652,7 +653,8 @@ const changedHere = (store, id) => store.tx(['events'], 'readonly', async (t) =>
  * @param {Store} store
  * @param {OpenedArchive} opened
  * @param {{ trips?: Record<string, 'new'|'replace'|'skip'>, me?: 'keep'|'replace', settings?: 'keep'|'replace',
- *   plugins?: 'keep'|'replace', secrets?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal }} [choices]
+ *   plugins?: 'keep'|'replace', secrets?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, link?: boolean }} [choices]
+ *   link: it came by a link (spec §12.3), which each import entry says (changedHere);
  *   onProgress: how many of the entries to store have been read, for "Importing 12 of 340";
  *   signal: the user cancelled or left: the content stored so far goes again and nothing is imported (an AbortError)
  */
@@ -782,7 +784,7 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    await commitImport(store, { manifest, plan, overrides, secrets, now, result, content, own, sizes });
+    await commitImport(store, { manifest, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -804,13 +806,13 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
 /**
  * The last step of an import, in one transaction: scopes, files, history and keys appear together or not at all.
  * @param {Store} store
- * @param {{ manifest: Manifest, plan: { rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[],
+ * @param {{ manifest: Manifest, link?: boolean, plan: { rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[] } }} job
  *   own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
-async function commitImport(store, { manifest, plan, overrides, secrets, now, result, content, own, sizes }) {
+async function commitImport(store, { manifest, link, plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
     Object.assign(result, { trips: [], archived: [], keptSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
@@ -856,7 +858,7 @@ async function commitImport(store, { manifest, plan, overrides, secrets, now, re
         });
       }
       for (const e of p.events) await t.putEvent({ ...withoutNames(e, uncarried), scope: p.target });
-      await t.appendEvent(p.target, { ts: now, type: 'import', actor: 'user', data: { created: manifest.created, app: manifest.app, kind: manifest.kind, ...(uncarried.size ? { uncarried: uncarried.size } : {}) } });
+      await t.appendEvent(p.target, { ts: now, type: 'import', actor: 'user', data: { created: manifest.created, app: manifest.app, kind: manifest.kind, ...(link ? { link } : {}), ...(uncarried.size ? { uncarried: uncarried.size } : {}) } });
       if (p.rec.kind === 'trip') result.trips.push(p.target);
       else if (p.target === ME) result.me = true;
       else if (p.target === SYS_SETTINGS) result.settings = true;

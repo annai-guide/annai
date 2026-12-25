@@ -240,7 +240,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
       trip.existing
         ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
         : null,
-      trip.changed ? h('span', { class: 'sub', text: t`Yours may have changes, or talks with Shiori, that this file doesn't. If you replace it, they stay with your copy in Archived.` }) : null);
+      trip.changed ? h('span', { class: 'sub', text: t`Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.` }) : null);
   };
   // A backup previewed from its manifest alone (a git place's) can't tell a trip from a chat: more than a few such rows fold under one, so
   // Import isn't under hundreds of rows. Each is there, with its own choice, opened; the fold says how many have one.
@@ -272,7 +272,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
         const result = await importArchive(ctx.store, archive, {
-          trips, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, link, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
