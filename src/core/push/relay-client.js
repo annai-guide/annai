@@ -1,7 +1,5 @@
 import { toBase64Url, fromBase64Url } from '../bytes.js';
-import { thrownWords } from '../errors.js';
 import { t, plural } from '../l10n.js';
-import { answerWords } from '../answer.js';
 
 /**
  * The push relay's API (spec §11.6): the public key, a reminder scheduled, a reminder cancelled.
@@ -10,10 +8,10 @@ import { answerWords } from '../answer.js';
  * failure is a RelayError, never a TypeError or SyntaxError: its words are the screens', made from
  * its code and data (relayWords), and its English, with what the relay said, is the log's.
  * @typedef {'offline' | 'rate' | 'full' | 'unconfirmed' | 'key' | 'gone' | 'refused' | 'relay'} Code
- * @typedef {{ code: Code, host?: string, status?: number, why?: 'none' | 'bad-key' | 'service' | 'connection' | 'off' | 'old' | 'redirect', count?: number }} Said
+ * @typedef {{ code: Code, host?: string, status?: number, why?: 'none' | 'bad-key' | 'service' | 'connection' | 'off' | 'old', count?: number }} Said
  *   what a failure was, as data: why tells apart the failures of one code (no relay at the address, a key annai can't use,
  *   the phone's subscription not readable yet, no connection, notifications turned off, count reminders an old relay hasn't
- *   called off yet, a relay that names another address)
+ *   called off yet)
  */
 
 export const DEFAULT_RELAY = 'https://push.annai.guide';
@@ -38,7 +36,6 @@ export function relayWords({ code, host = '', status = 0, why, count = 1 }) {
     return plural(count, "A reminder at the old relay, {0}, couldn't be called off yet. annai keeps trying until its time has passed; the new relay works meanwhile.",
       "# reminders at the old relay, {0}, couldn't be called off yet. annai keeps trying until their times have passed; the new relay works meanwhile.", host);
   }
-  if (why === 'redirect') return answerWords({ code: why, where: host });
   if (code === 'relay') return t`The relay at ${host} answered ${status}.`;
   if (why === 'off') return t`The phone turned annai's notifications off, or they were turned off in its settings, so reminders don't reach a closed annai. In Settings → Notifications, tap Turn on notifications.`;
   if (why === 'none') return t`There's no annai push relay at ${host} (it answered 404). Check the relay address.`;
@@ -94,7 +91,6 @@ export function relayClient({ base, fetch }) {
       res = await fetch(`${base}${path}`, init);
     } catch (e) {
       if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
-      if (/** @type {any} */ (e)?.kind === 'redirect') throw new RelayError({ code: 'relay', why: 'redirect', host, message: thrownWords(e) });
       throw new RelayError({ code: 'offline', host, message: /* en */ `annai couldn't reach the relay at ${host}.` });
     }
     let text = '';

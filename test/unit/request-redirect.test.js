@@ -172,7 +172,7 @@ test("the traced fetch: a browser's opaque answer is a redirect; each status tha
   await assert.rejects(blind('https://api.example/x', post), /^Error: the address answered with a redirect, /);
 });
 
-test('an MCP server, a relay and a backup place that answer with a redirect say so, in words that name what to check', async () => {
+test('an MCP server and a backup place that answer with a redirect say so, in words that name what to check; a reminder for a relay that does goes to no other address', async () => {
   const s = await servers();
   try {
     const { get } = await traced();
@@ -181,7 +181,7 @@ test('an MCP server, a relay and a backup place that answer with a redirect say 
       && e.message === "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.");
     const relay = relayClient({ base: s.origin, fetch: get });
     await assert.rejects(relay.schedule({ endpoint: 'https://push.example/1', key: 'k', id: 'i', token: 't', sendAt: 1, ttl: 1, payload: new Uint8Array(1) }),
-      (/** @type {any} */ e) => e instanceof RelayError && e.passing && /answered with a redirect.*Check its address\.$/.test(e.shown));
+      (/** @type {any} */ e) => e instanceof RelayError && e.passing);
     /** @type {Record<string, any>} */
     const types = {};
     for (const { activate } of [webdav, forgejo]) {
