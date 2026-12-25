@@ -68,7 +68,7 @@ const driveKeep = {
 /** @type {Voice | null} */
 let voiceNow = null;
 /**
- * A tab that has stopped (another took annai over) or never started reloads once a tap's sound unlock has settled: no turn to wait
+ * A tab that has stopped (another took annai over: onStolen) or never started (Try again) reloads once a tap's sound unlock has settled: no turn to wait
  * for, its store is closed, and no new version is swapped in. A running annai restarts with Updates.restart.
  */
 const reloadSettled = async () => {
@@ -82,7 +82,7 @@ for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { ac
 const used = () => /** @type {any} */ (navigator).userActivation?.hasBeenActive ?? acted;
 /** @type {{ store: import('../core/types.js').Store, agent?: { leaving: () => void, hush: (why: 'away') => void } } | null} */
 let running = null;
-/** Another tab took annai over: this tab has stopped and keeps its blocking screen. Boot reads it after the store opens, before the shell and in its catch. */
+/** Another tab took annai over: this tab has stopped and is loading again. Boot reads it after the store opens, before the shell and in its catch. */
 let stolen = false;
 
 async function boot() {
@@ -100,12 +100,7 @@ async function boot() {
       running?.agent?.leaving(); // its failing turn says no more reminders: the other tab's open shows what this one held
       running?.agent?.hush('away'); // and its live session closes, its microphone and voice with it, as when the page goes out of view
       running?.store.close();
-      showBlocking(root, {
-        title: t`annai was opened in another tab`,
-        body: t`This tab has stopped, so your trips stay consistent.`,
-        action: t`Use it here instead`,
-        onAction: () => { reloadSettled(); },
-      });
+      reloadSettled(); // its timers, listeners and GPS end with the page; loaded again, it finds the lock held and asks (onHeldElsewhere), so no tab takes annai back by itself
     },
   });
   if (!held) return;
@@ -269,7 +264,7 @@ async function boot() {
     const back = await screenToResume({ ws, store }, location).catch(() => null);
     if (back) history.replaceState(history.state, '', back);
   }
-  if (stolen) return; // taken over since the last read that fails boot: no shell over the blocking screen
+  if (stolen) return; // taken over since the last read that fails boot: no shell while the page goes
   // Updates (spec §5.3, §17 rule 5): annai's own and its plugins'. Packages installed from an address are checked there.
   const updates = new Updates({ host: plugins, env: { addressFetch: tracedFetch(store, SYS, { tool: /* en */ 'plugin updates' }), next: nextScreens } });
   updates.agent = agent;
@@ -481,7 +476,7 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
 
 boot().catch((e) => {
   console.error(e);
-  if (stolen) return; // taken over: the closed store failed a read
+  if (stolen) return; // taken over: the closed store failed a read as the page goes
   // A full phone can't open or write its database (Chromium's backing store writes as it opens; the builder's probe, 2026-11-19, Linux; not yet on a phone): the screen says so, and what to do.
   const full = e instanceof StorageFullError;
   root.replaceChildren(h('div', { class: 'blocking' },

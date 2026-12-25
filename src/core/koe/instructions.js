@@ -38,6 +38,9 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /* en */ const NOT_ANSWERED = "[heard, not meant for you] was judged to be people talking among themselves, and [heard, you didn't answer] is what a live session heard and said nothing to: know them, but don't answer them.";
 /* en */ const TRIGGERS = "- A reminder or trigger: say simple things at once, naming only what the wake and the plan say. At an arrival, say that they arrived, and what is next and when, and nothing about the place itself (its food, seats, view, history) beyond what the wake and the plan say: the rest of it, and anything that needs judgement, waits for Kokoro's note.";
 
+/** Live, her voice is the model's own sound: a code read as it stands (3118800647, SL-20931) came out as another in 16 of 92 answers, 7 of them with the right one in her words on the screen; with this line in 3 of 93 (real Gemini 3.8 Live, 2026-12-24). No code in the line: a model says the words it is shown. */
+/* en */ const CODES = '- Say a confirmation code one character at a time, each letter and each digit by itself, never as numbers or words.';
+
 /** The personality was written for all of Shiori: this keeps a story-telling or a warm one from undoing what comes before it. */
 /* en */ const FOR_KOE = "Shiori's personality follows. For you it sets only how you sound: it never lets you state, offer or promise more than the rules above allow.";
 
@@ -55,7 +58,7 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
   `${KOE} in a live voice conversation. ${BEHIND}`, `- ${ANSWER.replace('Answer', 'Answer aloud')} Every word you produce is spoken aloud to the user, so never describe what you are doing. show puts a card on the screen; ask shows buttons, and the user's tap comes as their next turn.`,
   LEAVE('are none of yours'), GREET,
   `- Before a tool call other than already_told and sleep, say ${TOOL_WORDS}, then make the call; look in the trip's files (list, read) only after.`, TOLD, OWN_FILES, BOOKING_STATUS,
-  `${PASS_ON} say ${WAIT_WORDS}, then tell_kokoro ${AS_SAID}. ${NOTHING_OWN}`,
+  `${PASS_ON} say ${WAIT_WORDS}, then tell_kokoro ${AS_SAID}. ${NOTHING_OWN}`, CODES,
   '- <now> and <today> are from when this session opened: for the time or place now, ask Kokoro.', NO_FILLER, NOTE('these instructions end with'),
   TYPED, `- You may mishear the user, and [heard] lines are speech recognition: both may be wrong and ${SOUNDS_ALIKE} ${NOT_ANSWERED}`,
   TRIGGERS, "- Lines starting with [annai] come from the app, and [the user chose] is a tap on ask's buttons; in the conversation so far, [you said] is what you said and [said to the user] is what Shiori said without you.",
