@@ -3,6 +3,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho, cardKind } from '../cards.js';
 import { inlineMarkdown, linkedAddresses } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { costs, budgetWords } from '../../core/agent/budgets.js';
 import { whyWords } from '../../core/llm/fallback.js';
 import { modelNames } from '../../core/llm/config.js';
@@ -265,11 +266,11 @@ export const sourceOf = (d) => (!d?.source || d.source === /* en */ 'Google Sear
 
 /**
  * A reply grounded in Google Search, as Google gave it (G4; Google's terms): its words untouched, its links (web addresses
- * only, the loop's), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
+ * only, safeHref), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
  * Shown whatever the halves' toggle says. @param {any} d @param {Record<string, any>} texts @param {ReturnType<typeof wording>} say
  */
 function groundedCard(d, texts, say) {
-  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []);
+  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []).filter((l) => safeHref(String(l?.url ?? '')));
   const html = String(texts.html ?? '');
   const frame = html ? h('iframe', { class: 'suggestions', src: '/src/ui/grounding.html', title: t`Search suggestions from Google`, sandbox: /* en */ 'allow-scripts allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' }) : null;
   // Its one page, once: a frame that loads again (Google's HTML refreshing it, say) goes.

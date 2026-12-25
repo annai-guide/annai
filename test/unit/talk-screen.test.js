@@ -37,3 +37,8 @@ test("annai's own question ignores taps as it comes, as its cards at the top do,
   // What .over does is the style's: the two that carry it take no taps (the browser's own check: read-trip.spec.js).
   assert.match(readFileSync(new URL('../../src/ui/base.css', import.meta.url), 'utf8'), /\.notices\.over > \.notice, \.acts\.over \{ pointer-events: none; \}/);
 });
+
+test("a search's sources are links to web addresses only", async () => {
+  const { list } = await drawn([{ type: 'grounded', data: { source: 'Google Search', text: 'Open till 10.', links: [{ url: 'https://nepenthe.example/hours', title: 'nepenthe.example' }, { url: 'tel:+15550100', title: 'nepenthe.example' }, { url: 'javascript:alert(1)' }, null, { title: 'x' }] } }]);
+  assert.deepEqual(list.querySelectorAll('a').map((/** @type {any} */ a) => [a.textContent, a.getAttribute('href')]), [['nepenthe.example', 'https://nepenthe.example/hours']]);
+});
