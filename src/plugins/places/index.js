@@ -373,10 +373,13 @@ export function activate(annai) {
         const overpass = Promise.any(chains.map(inTurn)).finally(() => won.abort(Object.assign(new Error(/* en */ 'Stopped: the other Overpass server answered first.'), { name: 'AbortError' })));
         // Each edition within one ASK_MS, at most three at once, the traveller's first (wikimediaTurn; one request a host: the etiquette's "in series" is for bulk
         // clients), each article once, the nearest ARTICLES as nearestArticles keeps them. An edition that doesn't answer, or answers with an error, has the offline pack's articles of it where it holds them.
+        // The place's own lists have half of that time: one slow or hung one then leaves Wikidata, which names the traveller's other editions, the other half
+        // (a list answered in 0.2 to 0.3 s in nearby's real checks, so half is still dozens of times what one needs).
         const late = AbortSignal.timeout(ASK_MS.ms);
+        const sooner = anySignal([late, AbortSignal.timeout(ASK_MS.ms / 2)]);
         const headers = agentHeader(VERSION);
         const wikipedia = Promise.allSettled(editions.map(async (e) => {
-          const r = await ask(call, nearUrl(e, [round(i.lat), round(i.lng)], Math.min(radius, GEOSEARCH_MAX_M), ARTICLES), { headers }, late);
+          const r = await ask(call, nearUrl(e, [round(i.lat), round(i.lng)], Math.min(radius, GEOSEARCH_MAX_M), ARTICLES), { headers }, theirs.includes(e) ? late : sooner);
           const said = wikiSaid(r);
           if (said) throw new Error(`${e}.wikipedia.org said: ${said}.`);
           // Full: the edition may have more within the circle than it sent (counted as it sent them, not as kept).

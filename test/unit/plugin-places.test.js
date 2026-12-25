@@ -2127,6 +2127,34 @@ test("the place's own edition refusing: the traveller's rows are as they were, a
   assert.deepEqual(endings(out), ["it.wikipedia.org didn't answer, so its articles are missing from this list."]);
 });
 
+test("the place's own edition hanging: it is given up at half the limit, so Wikidata still has the other half to name the traveller's editions", async () => {
+  const { run, asked, ws } = await setup();
+  await speaks(ws, ['ja']);
+  const at = { lat: 42.635, lng: 11.669 };
+  // English's list has the article and Japanese's doesn't: its Japanese address comes from Wikidata alone. Italian's never answers.
+  const items = wikidataOf({ Q1: { sitelinks: { jawiki: { site: 'jawiki', title: '大聖堂' } } } });
+  /** @param {string} url @param {any} init */
+  const answer = (url, init) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? items(url)
+    : url.includes('it.wikipedia.org') ? new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
+      : url.includes('en.wikipedia.org') ? geo(['Cathedral', at.lat, at.lng, 'Q1']) : geo());
+  mock.timers.enable(FAKE_TIME);
+  try {
+    let out = '';
+    const done = run('nearby', at, answer).then((o) => { out = o; });
+    await until(() => asked.filter((a) => a.url.includes('wikipedia.org')).length === 3);
+    await turns();
+    mock.timers.tick(ASK_MS.ms / 2 - 1);
+    await turns();
+    assert.equal(asked.filter((a) => a.url.includes('wikidata.org')).length, 0, 'still waiting for it');
+    mock.timers.tick(1);
+    await done;
+    assert.equal(rowsOf(out).find((r) => r[0] === '大聖堂')?.[6], 'https://ja.wikipedia.org/wiki/大聖堂 · https://en.wikipedia.org/wiki/Cathedral', 'named in Japanese, which Wikidata alone gave');
+    assert.deepEqual(endings(out), ["it.wikipedia.org didn't answer, so its articles are missing from this list."]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 test("an answer too long for a tool result gives up the place's own part first: none of the traveller's articles goes for it, from the pack or online", async () => {
   const { run, ws, trip } = await setup({ trip: true });
   await speaks(ws, ['de', 'fr']);
