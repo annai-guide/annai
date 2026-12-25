@@ -96,6 +96,13 @@ test("an address counts wherever the owner's record has it: an ability's own, an
     const blob = await altered(await p.backup(), { [`system/settings/llm/providers/${p.id}.json`]: (v) => edit(v, p.id) });
     assert.deepEqual((await restore(p, blob)).droppedSecrets, [p.key], what);
   }
+  // A server's and a plugin's: the same host at another port, or by another scheme, is another address.
+  const q = await phone();
+  const moved = await altered(await q.backup(), {
+    'system/settings/mcp/trail.json': (v) => ({ ...v, shown: 'https://mcp.trails.example:8443/mcp' }),
+    'system/settings/plugin-settings/remote-trace.json': (v) => ({ ...v, server: 'http://trace.example/in' }),
+  });
+  assert.deepEqual((await restore(q, moved)).droppedSecrets, ['plugin:mcp:trail', 'plugin:remote-trace:token']);
   // Under another provider's file name: readers take the id in the record.
   const p = await phone();
   const other = newProvider('provider-deepseek', { user: { baseUrl: 'https://api.deepseek.com' } });
@@ -137,6 +144,7 @@ test("on a new phone, the keys the old one had and the file doesn't bring are na
   await a.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('backup:bt-1', { token: 'made-up-place-token' }));
   const all = [a.key, ...Object.keys(KEYS)].sort();
   const plain = await a.backup();
+  assert.deepEqual([...((await peekArchive(plain)).manifest.keys ?? [])].sort(), all, "by their ids, and none of this phone's own sign-ins");
   const fresh = async () => /** @type {any} */ (await hostKit());
   assert.deepEqual(await restore(await fresh(), plain), { ...NONE, missingSecrets: all });
   assert.deepEqual(await restore(await fresh(), plain, { settings: 'keep' }), NONE);
