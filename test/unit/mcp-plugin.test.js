@@ -7,6 +7,7 @@ import { tracedFetch } from '../../src/core/agent/net.js';
 import { setToolSwitch } from '../../src/core/agent/tools.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { text } from '../../src/core/bytes.js';
+import { SCHEMA_MAX } from '../../src/plugins/mcp/index.js';
 
 const TOKEN = 'mcp-token-0123456789';
 
@@ -44,7 +45,7 @@ test('a server added with a bearer token: its tools registered as mcp_<server>_<
     assert.equal(await k.call('mcp_trail_echo', { text: 'tide' }), 'tide');
     const who = await k.call('mcp_trail_whoami', {});
     assert.doesNotMatch(JSON.stringify(who), new RegExp(TOKEN));
-    await assert.rejects(k.call('mcp_trail_fail', {}), (/** @type {any} */ e) => e.constructor === Error && /failed on purpose/.test(e.message));
+    await assert.rejects(k.call('mcp_trail_fail', {}), (/** @type {any} */ e) => e.constructor === Error && /failed on purpose/.test(e.message) && !/Refresh tools/.test(e.message));
     const img = await k.call('mcp_trail_map', {});
     assert.equal(img.images[0].mediaType, 'image/png');
     const web = (await k.store.tx(['events'], 'readonly', (t) => t.listEvents(k.trip, { types: ['net.request'] })));
@@ -295,6 +296,51 @@ test("8c-5: a tool's input schema reaches the model without $schema, $id or $com
     await s.stop();
   }
 });
+
+test('a tool\'s input schema goes to the model up to a size, and one over it as an object with nothing in it; the tool stays, with its description', async () => {
+  /** A schema that is n characters as JSON, once it is as the providers take it. @param {number} n */
+  const sized = (n) => {
+    const of = (/** @type {number} */ k) => ({ properties: { where: { type: 'string', description: 'x'.repeat(k) } }, type: 'object' });
+    return of(n - JSON.stringify(of(0)).length);
+  };
+  assert.equal(JSON.stringify(sized(SCHEMA_MAX)).length, SCHEMA_MAX);
+  const s = await startMcpServer({ tools: [{ name: 'fits', description: 'Finds a trail.', inputSchema: sized(SCHEMA_MAX) }, { name: 'over', description: 'Finds a beach.', inputSchema: sized(SCHEMA_MAX + 1) }] });
+  try {
+    const k = await kit();
+    await k.servers.add({ name: 'trail', url: s.url });
+    const tool = (/** @type {string} */ name) => k.registry.list('tool').find((t) => t.name === name);
+    assert.deepEqual(tool('mcp_trail_fits').input, sized(SCHEMA_MAX));
+    assert.deepEqual(tool('mcp_trail_over').input, { type: 'object' });
+    assert.equal(tool('mcp_trail_over').description, 'Finds a beach. (from the MCP server trail)');
+    assert.equal(await k.call('mcp_trail_over', { where: 'north' }), 'over');
+  } finally {
+    await s.stop();
+  }
+});
+
+for (const noTool of /** @type {const} */ (['error', 'result', 'bare', 'dotted'])) {
+  test(`a tool its server no longer has (said as the protocol's ${noTool}): Shiori reads to have Refresh tools tapped, and the server's new list is taken then, not before`, async () => {
+    const tools = [{ name: 'tides', description: 'Tide times.' }];
+    const s = await startMcpServer({ tools, noTool });
+    try {
+      const k = await kit();
+      await k.servers.add({ name: 'trail', url: s.url });
+      const names = () => k.registry.list('tool').filter((t) => t.name.startsWith('mcp_')).map((t) => t.name);
+      const lists = () => s.requests.filter((r) => r.rpc?.method === 'tools/list').length;
+      assert.equal(await k.call('mcp_trail_tides', {}), 'tides');
+      tools.splice(0, 1, { name: 'sea', description: 'The sea.' }, { name: 'sky', description: 'The sky.' });
+      const asked = lists();
+      await assert.rejects(k.call('mcp_trail_tides', {}), (/** @type {any} */ e) => (noTool === 'bare' || /tides/.test(e.message))
+        && /[a-z]\. If the server has changed its tools, the user can tap Refresh tools in Settings → Tools → MCP servers\.$/.test(e.message));
+      await new Promise((done) => { setTimeout(done, 100); }); // a list asked for by itself would have come by now: the server is on this machine
+      assert.deepEqual([lists(), names()], [asked, ['mcp_trail_tides']]);
+      assert.deepEqual(await k.servers.refresh('trail'), { tools: 2 });
+      assert.deepEqual(names(), ['mcp_trail_sea', 'mcp_trail_sky']);
+    } finally {
+      await s.stop();
+    }
+  });
+}
 
 test('minors 2: adding a server starts one session, and its tools are called in that session', async () => {
   const s = await startMcpServer({ token: TOKEN });

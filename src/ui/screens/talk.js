@@ -3,6 +3,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho, cardKind } from '../cards.js';
 import { inlineMarkdown, linkedAddresses } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { costs, budgetWords } from '../../core/agent/budgets.js';
 import { whyWords } from '../../core/llm/fallback.js';
 import { modelNames } from '../../core/llm/config.js';
@@ -19,7 +20,7 @@ import { upcoming, over } from '../../core/now.js';
 import { tripPlan } from '../../core/trip-files.js';
 import { nowOf, todayOf } from '../today.js';
 import { ask } from '../ask.js';
-import { ME, scopeTitle, talks, tripMirror, kindOf, cameInFile } from '../../core/scopes.js';
+import { ME, scopeTitle, talks, tripMirror, kindOf, fileEnd } from '../../core/scopes.js';
 import { readNames } from '../../core/names.js';
 import { FILES_ONLY, PHOTO_ONLY, undoable, undoEverywhere } from '../../core/handover.js';
 import { removeTripNow } from './trip.js';
@@ -95,6 +96,12 @@ const textOf = (root, skip) => {
   }
   return out.join(' ');
 };
+
+/**
+ * A node's words but where its links lead (webLink's `.leads`): each link says that in its own name, and read out in a sentence a host passes for English.
+ * @param {any} node
+ */
+const unled = (node) => [...(node?.querySelectorAll('.leads') ?? [])].reduce((words, x) => words.replace(` ${x.textContent}`, ''), node?.textContent ?? '');
 
 /** A line's words as plain text, its blocks apart. @param {HTMLElement} node */
 const plain = (node) => (node.innerText ?? node.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -249,11 +256,9 @@ export function errorWords(d, { names } = {}) {
   if (d.kind === 'budget' && !d.own && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
   if (d.kind === 'silent') return t`Her model finished without saying anything to you.`;
   if (d.kind === 'stuck') return asSentence(t`Shiori stopped: she got stuck`);
-  // A watch is named briefly, as the user knows it, never by its id or its trigger's code: a plan watch by its item's title, another
-  // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
-  const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
-  // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-  if (name) return asSentence(t`The watch for "${name}" ran into a problem: ${String(d.why ?? '')}`);
+  // A reminder of a kind annai no longer has (live.js #retire), named briefly by its first words, as plain words (the line draws no link). A trigger's own
+  // error, which plugins' trigger types could give (gone 2026-12-24), is shown as stored.
+  if (d.kind === 'trigger' && d.gone) return t`The reminder "${brief(plainReminder({ text: String(d.reminder) }))}" was removed: annai doesn't have this kind of reminder.`;
   return null;
 }
 
@@ -265,11 +270,11 @@ export const sourceOf = (d) => (!d?.source || d.source === /* en */ 'Google Sear
 
 /**
  * A reply grounded in Google Search, as Google gave it (G4; Google's terms): its words untouched, its links (web addresses
- * only, the loop's), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
+ * only, safeHref), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
  * Shown whatever the halves' toggle says. @param {any} d @param {Record<string, any>} texts @param {ReturnType<typeof wording>} say
  */
 function groundedCard(d, texts, say) {
-  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []);
+  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []).filter((l) => safeHref(String(l?.url ?? '')));
   const html = String(texts.html ?? '');
   const frame = html ? h('iframe', { class: 'suggestions', src: '/src/ui/grounding.html', title: t`Search suggestions from Google`, sandbox: /* en */ 'allow-scripts allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' }) : null;
   // Its one page, once: a frame that loads again (Google's HTML refreshing it, say) goes.
@@ -340,6 +345,9 @@ export async function renderTalk(ctx, route) {
   const names = modelNames(await ctx.llm?.config().catch(() => null));
   const scope = route?.parts[0] === 'talk' && route.parts[1] === ME ? ME : agent.scope;
   const readOnly = scope === ME;
+  // What came in someone else's file is read as `me`'s old lines are: nothing on it talks or changes anything.
+  const fileUpTo = readOnly ? 0 : await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ tx) => fileEnd(tx, scope));
+  const readIt = (/** @type {{ seq: number }} */ e) => readOnly || e.seq <= fileUpTo;
   const rec = readOnly ? null : await ctx.store.tx(['scopes'], 'readonly', (/** @type {any} */ tx) => tx.getScope(agent.trip));
   const title = readOnly ? t`Shiori, no trip` : rec ? scopeTitle(rec) : t`Conversation`;
   // Not a live region: `announce` says each line of hers once, spoken or not, whatever "Show what she says" is, and words heard once
@@ -376,7 +384,7 @@ export async function renderTalk(ctx, route) {
     span.textContent = text;
     mark(span, mine(text));
   };
-  /** @typedef {{ data: any, words: HTMLElement, li: HTMLElement }} HeardLine */
+  /** @typedef {{ data: any, seq: number, words: HTMLElement, li: HTMLElement }} HeardLine */
   /** @type {Map<string, HeardLine>} heard lines, by id: their words are written down, or end, later (heard.text) */
   const unheard = new Map();
   /** Heard lines the user said were for her ("This was for Shiori"): the quiet line has no button any more. @type {Set<string>} */
@@ -390,7 +398,7 @@ export async function renderTalk(ctx, route) {
     l.li.className = lineClass(line, quiet ? 'you quiet' : 'you heard');
     // Only real words can be claimed: not before they come, and not the placeholder a sound that was never written down leaves.
     const words = typeof l.data.text === 'string' && l.data.text !== NOT_TRANSCRIBED;
-    const claim = quiet && words && !readOnly && !claimed.has(l.data.id) ? h('button', {
+    const claim = quiet && words && !readIt(l) && !claimed.has(l.data.id) ? h('button', {
       class: 'claim', type: 'button',
       onclick: () => {
         claimed.add(l.data.id);
@@ -449,7 +457,7 @@ export async function renderTalk(ctx, route) {
     return h('div', { class: 'chips handed' }, ...chips);
   };
   const undo = readOnly ? null : undoLine(ctx, scope, list);
-  const dates = readOnly ? null : datesLine(ctx, agent.trip, list);
+  const dates = readOnly ? null : datesLine(ctx, agent.trip, list, fileUpTo);
   /** @param {any} e @param {Promise<string[]>} before her reply so far */
   const item = async (e, before) => {
     const d = e.data ?? {};
@@ -499,7 +507,7 @@ export async function renderTalk(ctx, route) {
     }
     if (e.type === 'heard') {
       // What annai heard you say, so you can see what it understood (spec §10.3).
-      const l = { data: d, words: h('span', {}), li: h('li', {}) };
+      const l = { data: d, seq: e.seq, words: h('span', {}), li: h('li', {}) };
       heardAs(l.words, typeof d.text === 'string' ? d.text : '…');
       unheard.set(d.id, l); // its words may come later, or end later (Gemini's input transcript): heard.text
       drawHeard(l);
@@ -521,8 +529,8 @@ export async function renderTalk(ctx, route) {
       const { type: kind, data: _data, choice: _choice, ...plain } = d.card ?? {};
       if (typeof kind === 'string' && !plain.title && !plain.text) plain.title = cardKind(ctx, d.card) || kind;
       const say = (/** @type {string} */ x) => hers(x, { before });
-      const card = readOnly ? shownCard({ ...d, card: plain }, { ctx, say }) : shownCard(d, { ctx, onChoice: (o) => agent.send(o, { chose: true }), say });
-      const undo = d.tune && !readOnly ? tuneUndo(ctx, d.tune) : null;
+      const card = readIt(e) ? shownCard({ ...d, card: plain }, { ctx, say }) : shownCard(d, { ctx, onChoice: (o) => agent.send(o, { chose: true }), say });
+      const undo = d.tune && !readIt(e) ? tuneUndo(ctx, d.tune) : null;
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       return h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), card, undo, lineLabel(line));
     }
@@ -530,14 +538,17 @@ export async function renderTalk(ctx, route) {
     if (e.type === 'out.ask') {
       // Her options follow her question.
       const asked = d.own ? [] : [...before, ...spokenSentences(String(d.question ?? ''))];
-      const buttons = (Array.isArray(d.options) && !readOnly ? d.options : []).slice(0, 6).map((/** @type {string} */ o) => h('button', { ...hers(String(o), { before: asked }), class: 'btn', type: 'button', onclick: () => {
+      const buttons = (Array.isArray(d.options) && !readIt(e) ? d.options : []).slice(0, 6).map((/** @type {string} */ o) => h('button', { ...hers(String(o), { before: asked }), class: 'btn', type: 'button', onclick: () => {
         // A second tap would be another line.
         for (const b of buttons) b.disabled = true;
         agent.answer(d.tap ?? d.id, o);
       } }, String(o)));
+      const acts = h('div', { class: ['acts', d.own ? 'over' : ''] }, ...buttons);
+      // annai's own question gives leave, so its buttons ignore taps a moment, as its cards at the top do (.over, notices.js): a tap meant for what stood there is no answer.
+      if (d.own) setTimeout(() => acts.classList.remove('over'), MOVED_MS);
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
-      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), h('div', { class: 'acts' }, ...buttons), d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
+      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), acts, d.own && !readIt(e) ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
       asks.add({ ask: e, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;
@@ -579,10 +590,8 @@ export async function renderTalk(ctx, route) {
     // Shiori read another trip (read_trip): a quiet line, by the name it had then.
     if (e.type === 'trip.read') return h('li', { class: 'system-line', text: t`Shiori read ${scopeTitle({ id: String(d.trip), title: String(d.title ?? '') })}` });
     // Made from its type: the words stored with it are the card's English. Not in `me`, which takes no more turns: nothing picks it up.
-    if (e.type === 'paused') return readOnly ? null : h('li', { class: 'system-line', text: t`Shiori was in the middle of something. She picks it up when you come back.` });
+    if (e.type === 'paused') return readIt(e) ? null : h('li', { class: 'system-line', text: t`Shiori was in the middle of something. She picks it up when you come back.` });
     // "Start fresh" leaves a divider: everything above stays to read, search and recall; she no longer carries it in mind.
-    // What came in someone else's file ends in one too: its questions were put to them, so their buttons end there.
-    if (cameInFile(e)) for (const b of list.querySelectorAll('.acts button, .claim')) /** @type {HTMLButtonElement} */ (b).disabled = true;
     if (e.type === 'compaction' && d.mode === 'fresh') return h('li', { class: 'fresh-divider', text: d.file ? t`This came in a file. Shiori starts fresh here.` : t`Started fresh` }); // a list item with its words: a separator has no name
     if (e.type === 'compaction') return h('li', { class: 'system-line', text: t`Earlier conversation summarized. The full log is in Trace.` });
     // The other half told the user, in its own words, or Kokoro's while Koe talks (a card still says it). A turn or a tidy-up every
@@ -664,12 +673,12 @@ export async function renderTalk(ctx, route) {
           const pick = Array.isArray(choices) ? choices.slice(0, 6).map(String) : [];
           let words = plain(node);
           // A reminder reads as it says itself, not its words run into its label: its links by their names, as they are drawn.
-          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : p.textContent)).join('');
-          else if (e.type === 'out.speak') words = node.querySelector('p')?.textContent ?? '';
+          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : unled(p))).join('');
+          else if (e.type === 'out.speak') words = unled(node.querySelector('p'));
           else if (e.type === 'out.ask') words = String(e.data?.question ?? '');
           else if (e.type === 'out.show') {
             // The card's own words, its blocks apart, without the label and the buttons that answer it (they are read as its choices).
-            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .card .acts button' : '.who, .line-label');
+            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .leads, .card .acts button' : '.who, .line-label, .leads');
           }
           // Her words carry their language; annai's labels, errors and notes around and beside them do not.
           const grounded = e.type === 'grounded' ? { from: sourceOf(e.data), title: node.querySelector('strong')?.textContent ?? '', text: node.querySelector('p')?.textContent ?? '' } : null;
@@ -710,7 +719,7 @@ export async function renderTalk(ctx, route) {
       // The day one tap away (plan ahead, the user's pick "One tap away"): the trip's Itinerary, the sheet the Next line opens; `me`'s has none.
       trip ? h('a', { class: 'btn ghost talk-plan', href: `#/trip/${encodeURIComponent(trip)}/plan`, text: t`Itinerary` }) : null,
       ...(tidy ? [tidy.el, tidy.status] : [])),
-    trip ? await nextLine(ctx, trip) : null,
+    trip ? await nextLine(ctx, trip).catch(() => null) : null, // a plan that can't be read (a trip that came in a file can hold anything) leaves the line out
     cost,
     list.childElementCount || readOnly ? null : empty,
     list,
@@ -778,8 +787,9 @@ export async function nextLine(ctx, id) {
  * (herDatings, undoDating), as the user's write, so the row goes back to a line and keeps a name given since. Once undone it says so in its place,
  * as the hand-over's line does; once the dates were changed otherwise (by her, or the user in Details), it is the line alone. Drawn again whenever
  * trip.json changes. @param {any} ctx @param {string} scope @param {HTMLElement} list the conversation's lines
+ * @param {number} fileUpTo where what came in someone else's file ends (fileEnd): a dating up to there keeps its line, with no Undo
  */
-function datesLine(ctx, scope, list) {
+function datesLine(ctx, scope, list, fileUpTo) {
   /** Each line shown: its entry's seq, and whether it is the user's own or hers. @type {WeakMap<Element, { seq: number, talks: boolean, hers: boolean }>} */
   const shown = new WeakMap();
   /** @typedef {Awaited<ReturnType<typeof herDatings>>[number]} Dating */
@@ -840,7 +850,7 @@ function datesLine(ctx, scope, list) {
     at.set(li, dating.seq);
     lines.set(dating.seq, { li, state: dating.state });
     const said = h('span', { text: t`Shiori set the dates` });
-    if (dating.state === 'stands') li.replaceChildren(said, ' ', undoOf(dating));
+    if (dating.state === 'stands' && dating.seq > fileUpTo) li.replaceChildren(said, ' ', undoOf(dating));
     else if (dating.state === 'undone') li.replaceChildren(said, ' ', h('span', { class: 'sub', role: 'status', text: t`Undone` }));
     else li.replaceChildren(said);
   };

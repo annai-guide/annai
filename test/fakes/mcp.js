@@ -30,10 +30,12 @@ const TYPES = { '.md': 'text/markdown; charset=utf-8', '.json': 'application/jso
  * both JSON and SSE (406), and a protocol version it doesn't speak (400; none is 2025-03-26); given
  * its origins, a request from any other Origin (403, as the spec's DNS-rebinding rule says). A request
  * with no Origin passes, as in the SDK's validateRequestHeaders: clients outside a browser send none.
- * @param {{ token?: string, sse?: boolean, sessions?: boolean, exposeSession?: boolean, cors?: boolean, port?: number, host?: string, files?: string,
+ * noTool: how it says a tool isn't there: 'error', the protocol's ("Unknown tool: x"), 'result', the JavaScript SDK's (1.29.0: a result that is an error, "Tool x not found"),
+ * 'bare', the Rust SDK's ("tool not found", no name), or 'dotted', words that end their own sentence.
+ * @param {{ token?: string, sse?: boolean, sessions?: boolean, noTool?: 'error' | 'result' | 'bare' | 'dotted', exposeSession?: boolean, cors?: boolean, port?: number, host?: string, files?: string,
  *   tools?: { name: string, description?: string, inputSchema?: any, image?: boolean }[], origins?: string[] }} [o]
  */
-export async function startMcpServer({ token, sse = false, sessions = true, exposeSession = true, cors = true, port = 0, host = '127.0.0.1', files, tools, origins } = {}) {
+export async function startMcpServer({ token, sse = false, sessions = true, exposeSession = true, cors = true, port = 0, host = '127.0.0.1', files, tools, origins, noTool = 'error' } = {}) {
   /** @type {{ method: string, rpc: any, headers: Record<string, string | undefined>, path?: string }[]} */
   const requests = [];
   /** @type {Set<string>} */
@@ -149,7 +151,7 @@ export async function startMcpServer({ token, sse = false, sessions = true, expo
       if (msg.method === 'tools/call') {
         const name = String(msg.params?.name ?? '');
         const args = msg.params?.arguments ?? {};
-        if (!list.some((t) => t.name === name)) return fail(-32602, `Unknown tool: ${name}`);
+        if (!list.some((t) => t.name === name)) return noTool !== 'result' ? fail(-32602, { error: `Unknown tool: ${name}`, bare: 'tool not found', dotted: `Unknown tool: ${name}.` }[noTool]) : answer({ content: [{ type: 'text', text: `MCP error -32602: Tool ${name} not found` }], isError: true });
         if (tools) return answer({ content: [list.find((t) => t.name === name)?.image ? { type: 'image', data: PNG, mimeType: 'image/png' } : { type: 'text', text: name }] });
         if (name === 'echo') return answer({ content: [{ type: 'text', text: String(args.text ?? '') }] });
         if (name === 'add') {

@@ -14,7 +14,7 @@ import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, withoutPoints, peekArchive, describeArchive, importArchive, archiveName, isFullBackup, PRESETS, ArchiveError, NeedsPassphraseError, MANIFEST_NAME } from '../../src/core/archive.js';
 import { PassphraseError, decrypt, encrypt } from '../../src/core/archive-crypto.js';
 import { ZipWriter, readZip } from '../../src/core/zip.js';
-import { utf8, text } from '../../src/core/bytes.js';
+import { utf8, text, ownBuffer } from '../../src/core/bytes.js';
 import { readFile } from 'node:fs/promises';
 import { mapsUrl } from '../../src/ui/cards.js';
 import { expandLink } from '../../src/core/links.js';
@@ -1451,7 +1451,7 @@ test('a Share without places keeps every other byte of a Shift-JIS, a Latin-1 an
   assert.equal(copyOf(s, '/notes/plain-sjis.txt').f.hash, (await a.store.tx(['files'], 'readonly', (t) => t.listFiles(trip, '/notes/'))).find((x) => x.path === '/notes/plain-sjis.txt')?.hash);
 });
 
-test('a Share with places, and a backup, carry the log and the recap whole; the reminders go in a backup alone, as they are the one who shares\'s', async () => {
+test('a Share with places and History carries the log and the recap whole, its watches only as the log has them; a backup carries the watches too', async () => {
   const { a, trip } = await drivenTrip();
   const withPlaces = await shared(a, trip, { places: true });
   const { lines, entries, manifest } = withPlaces;
@@ -1463,7 +1463,8 @@ test('a Share with places, and a backup, carry the log and the recap whole; the 
   const blobs = [...entries].filter(([n]) => n.startsWith('blobs/')).map(([, bytes]) => text(bytes));
   assert.ok(blobs.some((b) => b.includes('"lat":10.1234')), 'the model turn parts are carried');
   assert.ok(blobs.some((b) => b.includes('Cafe Example, 40 m from 10.1234')), 'the tool result is carried');
-  assert.equal(manifest.files.some((/** @type {any} */ f) => f.path.startsWith('/watches/')), false);
+  assert.ok(!manifest.files.some((/** @type {any} */ f) => f.path.startsWith('/watches/')), 'no reminder comes with it');
+  assert.ok(lines.some((e) => e.type === 'file.write' && e.data.path === '/watches/w9.json'), 'History has its versions, as the export screen says');
   const recap = manifest.files.find((/** @type {any} */ f) => f.path === '/recap.md');
   assert.equal(text(/** @type {Uint8Array} */ (entries.get(recap.name))), await a.ws.readText(trip, '/recap.md'));
   // A Share with places and no History ticked has none, as before.
@@ -1473,6 +1474,68 @@ test('a Share with places, and a backup, carry the log and the recap whole; the 
   assert.equal(kept.trim().split('\n').filter((l) => JSON.parse(l).type === 'location').length, 2);
   const watch = backup.manifest.files.find((f) => f.path === '/watches/w9.json');
   assert.equal(JSON.parse(text(/** @type {Uint8Array} */ ((await readZip(await bytesOf(backup.blob))).get(/** @type {any} */ (watch).name)))).when.lat, 10.1234);
+});
+
+/** A trip with a travel party, reminders, memory in two versions, a to-do list and a line whose recording was kept. */
+async function partyTrip() {
+  const a = await device();
+  const trip = await createTrip(a.ws, { title: 'Harbour towns', start: '2027-04-01', end: '2027-04-08' });
+  await a.ws.patch(trip, '/trip.json', { party: [{ name: 'Alex Example', interests: ['food'] }, { name: 'Robin Example', age: 7 }] }, { author: 'shiori' });
+  await a.ws.write(trip, '/memory.md', 'MEMORY-BEFORE: Robin gets carsick.\n', { author: 'shiori' });
+  await a.ws.write(trip, '/memory.md', 'MEMORY-NOW: the present is a surprise.\n', { author: 'shiori' });
+  await a.ws.write(trip, '/todo.md', 'TODO: buy the present.\n', { author: 'shiori' });
+  await a.ws.write(trip, '/watches/w1.json', { id: 'w1', owner: 'shiori', when: { type: 'time', at: '2027-04-02T21:00:00+09:00' }, fallback: 'REMINDER: call home.' }, { author: 'shiori' });
+  await a.ws.write(trip, '/notes/food.md', 'NOTE: noodles by the station.\n', { author: 'shiori' });
+  await record(a.store, trip, { type: 'heard', actor: 'user', data: {}, texts: [['text', 'TALK: turn left here']] });
+  // A line's recording, kept ("Keep voice clips"): a blob its entry names.
+  const clip = utf8('RECORDING');
+  const hash = await sha256Hex(clip);
+  await a.store.tx(['blobs', 'events'], 'readwrite', async (t) => {
+    await t.putBlob({ hash, type: 'audio/ogg; codecs=opus', size: clip.byteLength, data: ownBuffer(clip) });
+    await t.appendEvent(trip, { ts: 1, type: 'heard', actor: 'user', data: { clip: true }, refs: [hash] });
+  });
+  return { a, trip };
+}
+
+/** Everything in an archive, as text. @param {{ entries: Map<string, Uint8Array> }} s */
+const allOf = (s) => [...s.entries.values()].map((b) => text(b)).join('\n');
+
+test('a Share holds what it is named for: no reminder, no one of the travel party, no memory; the trip here keeps them', async () => {
+  const { a, trip } = await partyTrip();
+  const before = await a.ws.readText(trip, '/trip.json');
+  for (const places of [true, false]) {
+    const s = await shared(a, trip, { places }, PRESETS.share);
+    const all = allOf(s);
+    for (const word of ['Example', 'REMINDER', 'MEMORY', 'TODO', 'TALK', 'RECORDING']) assert.ok(!all.includes(word), `${word}, places ${places}`);
+    assert.ok(all.includes('NOTE: noodles'));
+    assert.deepEqual(s.manifest.files.map((/** @type {any} */ f) => f.path).sort(), ['/notes/food.md', '/trip.json']);
+    const { f, body } = copyOf(s, '/trip.json');
+    assert.deepEqual([JSON.parse(body).title, JSON.parse(body).party], ['Harbour towns', []]);
+    assert.deepEqual([f.hash, f.size], [await sha256Hex(utf8(body)), utf8(body).byteLength]);
+    const b = await device();
+    const [copy] = (await importArchive(b.store, await peekArchive(await bytesOf(s.blob)))).trips;
+    assert.equal((await b.ws.readJSON(copy, '/trip.json')).start, '2027-04-01', 'it opens as a trip');
+  }
+  assert.equal(await a.ws.readText(trip, '/trip.json'), before);
+});
+
+test('History never goes without Memory, in a Share, a backup or an export, and the file says so of itself; a voice recording stays home in a Share', async () => {
+  const { a, trip } = await partyTrip();
+  const include = { history: true, memory: false, photos: true };
+  const s = await shared(a, trip, { places: true }, include);
+  assert.deepEqual(s.manifest.include, { history: true, memory: true, photos: true });
+  assert.ok(s.manifest.files.some((/** @type {any} */ f) => f.path === '/memory.md'));
+  assert.ok(allOf(s).includes('MEMORY-BEFORE') && allOf(s).includes('TALK'));
+  assert.ok(!allOf(s).includes('RECORDING'), 'their voice, and whoever sat beside them');
+  const own = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include, app: '0.1.0' });
+  assert.deepEqual(own.manifest.include, { history: true, memory: true, photos: true });
+  const entries = await readZip(await bytesOf(own.blob));
+  assert.ok(allOf({ entries }).includes('RECORDING'), 'a backup is their own: it keeps it');
+  assert.equal(JSON.parse(copyOf({ entries, manifest: own.manifest }, '/trip.json').body).party.length, 2, 'and the travel party');
+  assert.match(copyOf({ entries, manifest: own.manifest }, '/watches/w1.json').body, /REMINDER/, 'and the reminders');
+  // Without History, Memory is as asked; without places there is no History, so none comes for it.
+  assert.equal((await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: { ...include, history: false }, app: '0.1.0' })).manifest.include.memory, false);
+  assert.deepEqual((await shared(a, trip, { places: false }, include)).manifest.include, { history: false, memory: false, photos: true });
 });
 
 test("an archive holds no mirror, lands mirrored from its own files and log, and what a record claims of itself doesn't count", async () => {

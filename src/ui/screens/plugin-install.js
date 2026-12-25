@@ -1,5 +1,7 @@
-import { h, crumb, t, tc, linkIn, otherLang, messageOf as message } from '../dom.js';
+import { h, crumb, t, tc, plural, linkIn, otherLang, messageOf as message } from '../dom.js';
 import { list, sentences } from '../format.js';
+import { webLink } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { pendingPackage, setPendingPackage } from '../plugin-pending.js';
 import { explainStorageFull } from '../storage-full.js';
 import { addressParts } from '../../core/address.js';
@@ -13,6 +15,7 @@ import { listTargets } from '../../core/backup-targets.js';
 import { kindNames } from '../../core/backup.js';
 import { SYS_PLUGINS, COMING } from '../../core/scopes.js';
 import { comingNow, controllerReady } from '../../app/claim.js';
+import { warnKept } from './provider.js';
 
 /** The spec's own words for a package with code (§5.1). */
 export const FULL_ACCESS = t`This plugin gets full access to your trips and API keys.`;
@@ -33,7 +36,7 @@ export async function keyNames(plugins, only) {
   const names = new Set();
   for (const id of ids) {
     const [kind, of, ...rest] = id.split(':');
-    const rec = kind === 'llm' ? providers[id.slice(4)] : null;
+    const rec = kind === 'llm' ? providers[of] : null; // its key's, or its extra headers'
     const name = rec ? providerOf(rec).name
       : kind === 'backup' ? places.find((/** @type {any} */ p) => p.id === id.slice(7))?.name
         : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name ?? coming?.[of]?.name;
@@ -66,27 +69,27 @@ export async function serviceFirst(ctx) {
 export const semicolons = (items) => (items.length ? items.reduce((a, b) => tc('semicolons')`${a}; ${b}`) : '');
 
 /**
- * What a package brings, one line each: its code, skills, personalities,
- * its model provider, and (in an update) the new origins its provider sends keys to. A skill's name and description are its own words.
+ * What a package brings, one line each: its code, its model provider, (in an update) the new origins its provider sends keys to, then its
+ * skills and personalities: their names and descriptions are its own words, and can be long, so they stand last.
  * @param {{ code: boolean, skills: any[], personalities: any[], provider?: any, search?: any, origins?: string[], searchOrigins?: string[] }} pkg @returns {string[]}
  */
 export function whatItBrings(pkg) {
   const out = [];
   if (pkg.code) out.push(t`Code that runs in annai`);
-  for (const s of pkg.skills ?? []) out.push(t`Skill "${s.name}": ${s.description}`);
-  for (const p of pkg.personalities ?? []) out.push(t`Personality "${p.name}"`);
   if (pkg.provider) out.push(t`A model provider: ${abilityWords(pkg.provider)}`);
   if (pkg.search) out.push(t`A search provider for web_search`);
   const searches = pkg.searchOrigins ?? [];
   const keys = (pkg.origins ?? []).filter((o) => !searches.includes(o));
-  if (keys.length) out.push(t`Its provider now sends keys you give it to ${list(keys, 'plain')}`);
+  if (keys.length) out.push(t`Its provider now sends what you and Shiori say, your trips' details and any key you give it to ${list(keys, 'plain')}`);
   if (searches.length) out.push(t`Its searches now go to ${list(searches, 'plain')}`);
+  for (const s of pkg.skills ?? []) out.push(t`Skill "${s.name}": ${s.description}`);
+  for (const p of pkg.personalities ?? []) out.push(t`Personality "${p.name}"`);
   return out.length ? out : [t`Nothing annai uses yet`];
 }
 
 
 /**
- * Where a provider sends the keys a user gives it, by origin with its scheme: said on
+ * Where a provider sends what is said and the keys a user gives it, by origin with its scheme, and who decides what goes with it: said on
  * a fresh install as on an update; a search provider's, where its searches go. null for a package that is neither.
  * @param {{ provider?: any, search?: any }} pkg @returns {string | null}
  */
@@ -95,7 +98,8 @@ export function keysNote(pkg) {
   const out = [];
   if (pkg.provider) {
     const origins = descOrigins(pkg.provider);
-    out.push(origins.length ? t`Keys you give this provider are sent to ${list(origins)}.` : t`Keys you give this provider are sent only to the address you give it.`);
+    out.push(origins.length ? t`What you and Shiori say, your trips' details and any key you give this provider are sent to ${list(origins)}.`
+      : t`What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.`, t`Its author decides what goes with each request.`);
   }
   if (pkg.search) {
     const o = [...(pkg.search.origins ?? [])].sort();
@@ -180,27 +184,18 @@ export function sourceLine(from) {
 const samePlace = (a, b) => a?.source === b?.source && (b?.source !== 'url' || sourceHost(a) === sourceHost(b));
 
 /**
- * Installing over the installed package of its id: an update from where it came, or one from another place.
- * @param {{ version: string, from: { source?: string, url?: string, file?: string } }} previous @param {{ source?: string, url?: string, file?: string }} from
+ * Installing over the installed package of its id: an update from where it came, or one from another place. made: the providers made from it, by name.
+ * @param {{ version: string, from: { source?: string, url?: string, file?: string } }} previous @param {{ source?: string, url?: string, file?: string }} from @param {string[]} [made]
  */
-export function overLine(previous, from) {
+export function overLine(previous, from, made = []) {
   const v = previous.version;
   if (samePlace(previous.from, from)) return t`Version ${v} is installed now. Installing replaces it.`;
   const { kind, value } = placeOf(previous.from);
   // Where it came from, as a value: its address, an address, a file (by name), or annai.
   const place = kind === 'host' ? value : kind === 'address' ? t`an address` : kind === 'named file' ? t`a file: ${value}` : kind === 'file' ? tc('installed from')`a file` : /* en */ 'annai';
   return sentences(t`Version ${v} is installed now, from ${place}, not where this one comes from.`,
-    t`If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.`);
-}
-
-/** An http(s) address or null. @param {unknown} url */
-function webAddress(url) {
-  try {
-    const u = new URL(String(url ?? ''));
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
+    t`If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.`,
+    made.length ? plural(made.length, 'Installing fresh also removes {0}, with its key and models.', 'Installing fresh also removes {0}, with their keys and models.', list(made)) : '');
 }
 
 /** A named thing in words, "the tool weather", "how Shiori looks": a noun with its name, which the sentences about names hold as a value. */
@@ -229,6 +224,17 @@ export function restartCard(ctx, name) {
     title: t`Restart annai to run the new version of ${name}.`, body: t`The browser keeps the old code until annai starts again.`,
     actions: [{ label: t`Restart annai`, primary: true, run: () => ctx.updates.restart() }], // after Shiori's turn (Updates.restart)
   });
+}
+
+/**
+ * Runs what turns a plugin off or removes it (and goes where the screen goes next); then, where a third party's code had run (PluginHost.outlives)
+ * and the plugin no longer runs, annai restarts by itself, after Shiori's turn (Updates.restart): only that ends its code.
+ * @param {any} ctx @param {string} id @param {() => Promise<unknown>} work
+ */
+export async function ending(ctx, id, work) {
+  const ran = ctx.plugins.outlives(id);
+  await work();
+  if (ran && !ctx.plugins.active.has(id)) ctx.updates.restart();
 }
 
 /**
@@ -262,7 +268,7 @@ export async function renderPluginInstall(ctx) {
   const shownIn = otherLang(words.lang);
   const keyInfo = searchKeyInfo(words.manifest);
   const line = packageLine(pkg);
-  const home = webAddress(pkg.homepage);
+  const home = safeHref(String(pkg.homepage ?? ''));
   const needs = await needsOf(ctx, pkg);
   // A package from elsewhere can't take the name of annai's own plugin.
   const taken = await checkPackageId(ctx.plugins, pkg.id, from?.source).then(() => null, (e) => message(e));
@@ -272,8 +278,13 @@ export async function renderPluginInstall(ctx) {
   const owners = [...new Set(mine.map((s) => s.owner))];
   // Over one from another place: keep what it keeps, or start fresh.
   const elsewhere = Boolean(pkg.previous && !samePlace(pkg.previous.from, from));
+  // Fresh takes the providers made from it too, as Remove does: said by name.
+  const made = elsewhere ? Object.values((await readConfig(ctx.plugins.ws)).providers).filter((x) => x.plugin === pkg.id).map((x) => providerOf(x).name) : [];
   // Code that isn't annai's own (here, from a file or an address): what it can do with the keys saved now, by name.
   const risk = pkg.code ? keysRisk(await keyNames(ctx.plugins)) : null;
+  // Those providers may keep turns at the provider, which fresh deletes first where it can: said as Remove says it.
+  const kept = made.length ? h('p', { class: 'sub' }) : null;
+  if (kept) warnKept(ctx, kept, { plugin: pkg.id });
   /** @type {[string, { use?: typeof mine, fresh?: boolean }][]} */
   // With the risk said, every way to install says "anyway": "Install anyway, keep its settings and keys", "Install fresh anyway".
   const picks = elsewhere ? [[risk ? t`Install anyway, keep its settings and keys` : t`Install, keep its settings and keys`, {}], [risk ? t`Install fresh anyway` : t`Install fresh`, { fresh: true }]]
@@ -281,7 +292,7 @@ export async function renderPluginInstall(ctx) {
       [owners.join() === 'annai' ? (risk ? t`Install anyway, keep annai's` : t`Install, keep annai's`) : (risk ? t`Install anyway, keep what's used now` : t`Install, keep what's used now`), {}]]
       : [[risk ? t`Install anyway` : t`Install`, {}]];
   /** @type {HTMLButtonElement[]} */
-  const buttons = picks.map(([label, o], i) => h('button', { class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken), onclick: () => installPending(ctx, buttons, /** @type {any} */ (o)) }, /** @type {string} */ (label)));
+  const buttons = picks.map(([label, o], i) => h('button', { class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken), onclick: () => installPending(ctx, buttons, { ...o, p }) }, /** @type {string} */ (label)));
   return h('div', { class: 'screen plugin-install' }, back,
     h('h1', { class: 'title', text: t`Install ${pkg.name}?` }),
     h('p', { class: 'sub', text: line }),
@@ -305,8 +316,9 @@ export async function renderPluginInstall(ctx) {
         ? h('div', { class: 'skill-note', role: 'note' }, h('p', { text: t`It can't run anything: it is data that tells annai how to reach a model provider.` }), h('p', { text: keysNote(pkg) }))
         : h('p', { class: 'skill-note', text: t`A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.` }),
     // A search plugin's free-tier line is its own words (L7's); the link is annai's.
-    keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? h('a', { href: keyInfo.url, target: '_blank', rel: 'noopener noreferrer', text: t`Get a key` }) : null) : null,
-    pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from) }) : null,
+    keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? webLink(keyInfo.url, [t`Get a key`]) : null) : null,
+    pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from, made) }) : null,
+    kept,
     // What a new version adds is said on its own, so nothing new slips in with an update.
     pkg.previous && addsAnything(pkg.previous.added) ? h('section', { class: 'panel', 'aria-label': t`New in this version` },
       h('h2', { class: 'section', text: t`New in this version` }),
@@ -317,11 +329,11 @@ export async function renderPluginInstall(ctx) {
 
 /**
  * Installs the package on screen, then starts it; each step that fails says so. use: the names it replaces that the
- * user chose it for; fresh: what the installed one keeps goes with the install, in its one write. Both before it starts.
- * @param {any} ctx @param {HTMLButtonElement[]} buttons @param {{ use?: { kind: string, name: string }[], fresh?: boolean }} o
+ * user chose it for; fresh: what the installed one keeps goes with the install, in its one write. Both before it starts. p: the package the
+ * screen drew, as another can be waiting by the tap.
+ * @param {any} ctx @param {HTMLButtonElement[]} buttons @param {{ use?: { kind: string, name: string }[], fresh?: boolean, p?: import('../plugin-pending.js').PendingPackage | null }} o
  */
-export async function installPending(ctx, buttons, { use = [], fresh = false }) {
-  const p = pendingPackage();
+export async function installPending(ctx, buttons, { use = [], fresh = false, p = pendingPackage() }) {
   if (!p) return;
   const { pkg } = p;
   buttons.forEach((b) => { b.disabled = true; });
@@ -330,18 +342,19 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
     // What it needs (annai's own, from its catalog) may be code too.
     if (pkg.code || pkg.requires?.length) await serviceFirst(ctx);
     // With what it requires, all or nothing (spec §5.3); over an installed package, its own start is the tail's below.
-    if (pkg.requires?.length) await installWith(ctx.plugins, p.files, from, { tap: true });
-    else {
+    const install = async () => {
+      if (pkg.requires?.length) return void await installWith(ctx.plugins, p.files, from, { tap: true });
       await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
       await ctx.plugins.install(p.files, from);
-    }
+    };
+    await (fresh && ctx.llm ? ctx.llm.startingFresh(pkg.id, install) : install());
     for (const s of use) await ctx.plugins.choose(s.kind, s.name, pkg.id);
   } catch (e) {
     if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${pkg.name} wasn't installed`, body: message(e), errors: [e] });
     buttons.forEach((b) => { b.disabled = false; });
     return;
   }
-  setPendingPackage(null);
+  if (pendingPackage() === p) setPendingPackage(null);
   const how = await startUpdated(ctx.plugins, pkg.id, pkg.requires);
   // A new version of one that is off stays off, and its code doesn't run.
   if (how === 'started' && (await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);

@@ -40,8 +40,22 @@ export function kindOf(scope) {
 /** A line the user said: typed (a tap on her choices and files sent too: every msg.user), or heard and not dismissed; a hand-over's copy in another trip (data.from) counts too. What "last talked in" counts. @param {{ type: string, data?: any }} e */
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
-/** Where what came in someone else's file ends in a trip's log (archive.js commitImport): what stands before it was said and done elsewhere, and is read, never acted on. @param {{ type: string, data?: any }} e */
-export const cameInFile = (e) => e.type === 'compaction' && e.data?.file === true;
+/**
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
+ * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
+ * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * neither (cameFromFile knows it).
+ * @param {Tx} t @param {string} scope @returns {Promise<number>}
+ */
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
+  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+
+/**
+ * Whether a trip is someone else's from a file and nobody has talked in it here: till they do, it stays still, as a simulation's is outside its run
+ * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
+ * @param {Store} store @param {ScopeRecord} rec
+ */
+export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked && (await store.tx(['events'], 'readonly', (t) => fileEnd(t, rec.id))));
 
 /**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
@@ -359,12 +373,17 @@ async function mirrorTrip(ws, scope) {
   });
 }
 
-/** The record with trip.json's title and dates, or null when it has them already; a file with no title keeps the record's. @param {ScopeRecord} rec @param {unknown} trip */
+/**
+ * The record with trip.json's title and dates, or null when it has them already; a file with no title in words keeps the record's. Either title is at most the
+ * 200 characters a trip's format takes (TRIP_SCHEMA): what came in a file can be of any length, and home and every head show it.
+ * @param {ScopeRecord} rec @param {unknown} trip
+ */
 function mirrored(rec, trip) {
-  const title = String(/** @type {any} */ (trip)?.title ?? '').trim();
+  const given = /** @type {any} */ (trip)?.title;
+  const title = [...((typeof given === 'string' && given.trim()) || rec.title).slice(0, 400)].slice(0, 200).join(''); // 400: a character is at most two of a string's units
   const dates = tripMirror(trip);
   const { start: _s, end: _e, ...rest } = rec;
-  const next = { ...rest, ...dates, title: title || rec.title };
+  const next = { ...rest, ...dates, title };
   return next.title !== rec.title || next.start !== rec.start || next.end !== rec.end ? next : null;
 }
 
@@ -373,9 +392,8 @@ const SAID = Object.freeze(['msg.user', 'heard']);
 
 /** When the user last talked in a trip, or in `me`, from its log; null when nobody has (what came in someone else's file isn't theirs). @param {Store} store @param {string} scope @returns {Promise<number | null>} */
 export async function lastTalked(store, scope) {
-  const lines = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...SAID, 'compaction'], reverse: true }));
-  const last = lines.find((e) => talks(e) || cameInFile(e));
-  return last && talks(last) ? last.ts : null;
+  const lines = await store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: [...SAID], reverse: true, after: await fileEnd(t, scope) }));
+  return lines.find(talks)?.ts ?? null;
 }
 
 /**
@@ -388,7 +406,7 @@ export async function lastTalked(store, scope) {
  */
 export const linesSaid = (store, scope, upTo) => store.tx(['events'], 'readonly', async (t) => {
   let said = 0;
-  let after = 0;
+  let after = await fileEnd(t, scope); // the lines of a file's maker light nothing here
   for (;;) {
     const batch = await t.listEvents(scope, { types: [...SAID], after, limit: upTo });
     said += batch.filter(talks).length;
@@ -434,11 +452,11 @@ export async function backfillTrips(ws) {
     }
   }
   for (const s of trips.filter((x) => !('talked' in x))) {
-    const dates = tripMirror(await ws.readJSON(s.id, '/trip.json').catch(notJSON));
+    const trip = await ws.readJSON(s.id, '/trip.json').catch(notJSON);
     const talked = await lastTalked(store, s.id);
     await store.tx(['scopes'], 'readwrite', async (t) => {
       const rec = await t.getScope(s.id);
-      if (rec && !('talked' in rec)) await t.putScope({ ...rec, ...dates, talked });
+      if (rec && !('talked' in rec)) await t.putScope({ ...(mirrored(rec, trip) ?? rec), talked });
     });
   }
 }

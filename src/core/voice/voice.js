@@ -2,7 +2,7 @@ import { readAppSettings, updateAppSettings } from '../settings.js';
 import { voiceMode, routeOf, offNote } from './mode.js';
 import { SYS, SYS_DEVICE, ensureDeviceScope, newId } from '../scopes.js';
 import { ProviderError } from '../llm/contract.js';
-import { COOLDOWN_MS, chatCandidates, nextStep, restOf, noLink } from '../llm/fallback.js';
+import { COOLDOWN_MS, chatCandidates, nextStep, restOf, noLink, deviceOnline } from '../llm/fallback.js';
 import { speechKind, modelOf, modelNames, abilityOf, STAND_INS } from '../llm/config.js';
 import { Speaker, speechOutEntries, speechOutIds, Arrivals, playStream } from './speaker.js';
 import { estimateSeconds } from './stream-start.js';
@@ -68,8 +68,6 @@ export class Voice {
   #sampleAfter = 0;
   /** Heard segments, until the turn that used them succeeds (spec §10.3). */
   memory = new HeardMemory();
-  /** Phone dictation failed in this session: listening records instead (spec §10.3). */
-  dictationFailed = false;
   /** The wait before a failed upload's same bytes go again (how long: fallback.js nextStep's), callRole's own: a Stop ends it at once. Tests replace it. @type {(ms: number, signal?: AbortSignal) => Promise<void>} */
   sleep = sleep; // the imported one
   /** Models that refused a format they said they take: WAV until annai restarts. @type {Set<string>} */
@@ -192,15 +190,6 @@ export class Voice {
   /** The language phone dictation listens in: the first the user speaks (it takes one), whatever Shiori answers in. */
   async dictationLocale() {
     return dictationLocale(await this.languages());
-  }
-
-  /** Whether phone dictation recognizes speech on this phone, for the language it listens in, now (spec §11.7). @returns {Promise<boolean>} */
-  async dictationLocal() {
-    try {
-      return Boolean(await this.platform?.dictation.local?.(await this.dictationLocale()));
-    } catch {
-      return false;
-    }
   }
 
   /** A trace line about speech the browser handles itself (spec §11.7): never audio or words. @param {string} scope @param {Record<string, any>} data */
@@ -554,6 +543,7 @@ export class Voice {
     if (!platform) throw new Error(t`This browser can't use the microphone here.`);
     const { pauseMs } = voiceSettings(await readAppSettings(this.ws));
     const recording = await this.#recordWith();
+    if (signal?.aborted) return null; // while it read how to record
     return new Promise((resolve, reject) => {
       /** @type {{ close(): void } | null} */
       let session = null;
@@ -861,55 +851,81 @@ export class Voice {
     this.registry.onChange(() => follow(true));
   }
 
-  /** How to listen now (spec §10.3), against the first model of the role that hears (Koe's, or main) that isn't resting. @param {string} [role] */
+  /** An iPhone with no connection, where dictation, which knows many languages by itself, is all that can write a line down at once. */
+  #phoneAlone() {
+    return this.where === 'ios' && !deviceOnline();
+  }
+
+  /**
+   * How to listen now (spec §10.3), against the first model of the role that hears (Koe's, or main) that isn't resting; with dictation, records: whether
+   * something else could hear a recording, should it fail. @param {string} [role]
+   * @returns {Promise<{ kind: 'record' | 'dictation', records?: boolean } | { kind: null, why: string, words: string }>}
+   */
   async howToListen(role = 'main') {
     const cfg = await this.llm.config();
     const types = this.llm.types();
     const now = this.now();
     const free = (/** @type {string} */ id) => this.llm.bench.until(id) <= now;
     const mainId = chatCandidates(cfg, role).find((/** @type {string} */ id) => cfg.models[id] && free(id));
-    return listenKind({
-      list: cfg.roles['speech-in']?.models ?? [],
+    const listed = cfg.roles['speech-in']?.models ?? [];
+    // There it is asked first wherever it is listed, so the words are in the chat at once; with one language listed, as it hears one: the first.
+    const first = this.#phoneAlone() && listed.includes('dictation') && (await this.languages()).spoken.length === 1;
+    const kind = (/** @type {boolean} */ dictation) => listenKind({
+      list: first ? ['dictation', ...listed] : listed,
       model: mainId ? modelOf(cfg.models[mainId]) : null,
       asr: (id) => speechKind(cfg, types, id) === 'in' && free(id),
-      dictation: Boolean(this.platform?.dictation.available()) && !this.dictationFailed,
+      dictation,
       names: modelNames(cfg),
     });
+    const others = kind(false);
+    // Dictation that failed rests as a model does (open's onSwitch), but where nothing else hears it is asked all the same. The rest an offline
+    // iPhone's takes as it opens ('alone') holds only while it is still offline.
+    const rests = !free('dictation') && (this.#phoneAlone() || this.llm.bench.why('dictation') !== 'alone');
+    if (!this.platform?.dictation.available() || (others.kind && rests)) return others;
+    const how = kind(true);
+    return how.kind === 'dictation' ? { kind: how.kind, records: Boolean(others.kind) } : how;
   }
 
   /**
    * Opens a listening session (spec §10.2): what it hears is kept in memory and handed on; the
    * audio session is play-and-record while it listens (§10.1).
-   * Phone dictation stays on the phone where it can; the trace notes it either way (spec §11.7).
-   * @param {{ kind: 'record' | 'dictation', onSegment: (h: import('./resolve.js').Heard) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error) => void, scope?: string }} o
-   *   scope: the conversation it listens for, for the trace
+   * The trace notes phone dictation, and each failure of it (spec §11.7).
+   * @param {{ kind: 'record' | 'dictation', records?: boolean, onSegment: (h: import('./resolve.js').Heard) => void, onSpeech?: () => void, onQuiet?: () => void, onError: (e: Error) => void, scope?: string }} o
+   *   records: howToListen's; scope: the conversation it listens for, for the trace
    */
-  async open({ kind, onSegment, onSpeech, onQuiet, onError, scope = this.scope }) {
+  async open({ kind, records, onSegment, onSpeech, onQuiet, onError, scope = this.scope }) {
     const platform = this.platform;
     if (!platform) throw new Error(t`This browser can't use the microphone here.`);
     // A microphone runs on the sound that is stuck. The tap that brings it back may still be starting.
     if (this.#stuck) await this.settled(3000);
     if (this.#stuck) throw Object.assign(new Error(t`Sound got stuck, so annai can't hear you. Tap the screen to bring it back.`), { stuck: true });
     const { pauseMs } = await this.settings();
-    const local = kind === 'dictation' && (await this.dictationLocal());
     const recording = kind === 'record' ? await this.#recordWith() : undefined;
     platform.encoder?.makes().catch(() => {}); // tried while she listens, not when the first segment goes
+    // There it rests until it gives words: an iPhone's can hear nothing and say so to nobody (WebKit 321436), and the next line is then recorded where something hears it.
+    if (kind === 'dictation' && this.#phoneAlone()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now(), 'alone');
     this.session('play-and-record');
     try {
       const session = await listen({
         // Web Speech takes one language: the first the user speaks (Settings → Languages), else the browser's own.
-        platform, kind, pauseMs, lang: await this.dictationLocale(), now: this.now, onSpeech, onQuiet, onError, local, recording,
+        platform, kind, records, pauseMs, lang: await this.dictationLocale(), now: this.now, onSpeech, onQuiet, onError, recording,
         onLevel: (x) => this.#level(x, 'you'),
         onSegment: (h) => {
           this.memory.keep(h, scope);
+          if (h.source === 'dictation') this.llm.bench.clear('dictation');
           if (this.tapped) void this.tell(h);
           onSegment(h);
         },
-        onSwitch: () => { this.dictationFailed = true; },
+        onSwitch: (e) => {
+          const code = String(/** @type {any} */ (e).code);
+          // Whatever the code: what is said before it fails is lost, so the next tap records where something else hears.
+          this.llm.bench.bench('dictation', COOLDOWN_MS, this.now());
+          this.#trace(scope, { kind: 'dictation', failed: code, message: /* en */ `Phone dictation failed (${code}).` });
+        },
       });
       this.route().catch(() => {}); // the browser names its devices once the microphone was allowed
       if (session.kind === 'dictation') {
-        this.#trace(scope, { kind: 'dictation', local, message: local ? /* en */ 'Phone dictation listened, on this phone only.' : /* en */ "Phone dictation listened: the browser sends the audio to its own speech service; annai can't see that request." });
+        this.#trace(scope, { kind: 'dictation', message: /* en */ "Phone dictation listened: the browser hears it, on the phone or through its maker's service; annai can't see which." });
       }
       return session;
     } catch (e) {

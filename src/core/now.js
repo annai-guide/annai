@@ -73,8 +73,8 @@ export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides
 }
 
 /**
- * The next stop ahead that isn't a spot (plan ahead, §7.3): what directions go to, and "How long?" asks of. Found past the strip's own length, so
- * three spots ahead still leave a stop.
+ * The next stop ahead that isn't a spot (plan ahead, §7.3): what directions go to. Found past the strip's own length, so three spots ahead still
+ * leave a stop.
  * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity @param {Seen} [o]
  */
 export function nextStop(rows, here, now, activity, o) {

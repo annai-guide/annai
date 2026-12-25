@@ -63,8 +63,18 @@ test('"Ask me before Shiori changes her personality": a card asks; agreeing appl
   await idleAtOnce(k);
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), k.presets.shiori);
   const ask = k.notices.find((n) => n.title === 'Shiori wants to adjust her personality');
+  assert.equal(ask.body, 'The new text:\n# Shiori\nMore stories.\n\nmore stories', 'the whole text that Agree writes, first, then her reason');
   await ask.actions.find((/** @type {any} */ a) => a.label === 'Agree').run();
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), '# Shiori\nMore stories.\n');
+});
+
+test('a call with no reason: the card that asks holds the new text alone', async () => {
+  const k = await agentKit([[tune('# Shiori\nMore stories.\n', /** @type {any} */ (undefined)), sleep]], { utility: [review(true, 'Fine.')] });
+  await syncPersonalities({ ws: k.ws, presets: k.presets });
+  await updateAppSettings(k.ws, { shiori: { askBeforeTuning: true } });
+  k.agent.send('Tell more stories');
+  await idleAtOnce(k);
+  assert.equal(k.notices.find((n) => n.title === 'Shiori wants to adjust her personality').body, 'The new text:\n# Shiori\nMore stories.');
 });
 
 test('a personality that is too long is turned down without a review', async () => {

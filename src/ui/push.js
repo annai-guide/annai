@@ -23,6 +23,9 @@ function registration() {
   ]);
 }
 
+/** The registration there is, never waited for: with none, there is no subscription and no notification either. */
+const worker = async () => navigator.serviceWorker?.getRegistration();
+
 /** @param {PushSubscription} s @returns {Sub} */
 function subOf(s) {
   const p256dh = s.getKey('p256dh');
@@ -83,7 +86,7 @@ export function browserSource() {
         dropped = true;
         return;
       }
-      const s = await (await registration()).pushManager.getSubscription();
+      const s = await (await worker())?.pushManager?.getSubscription();
       await s?.unsubscribe();
     },
   };
@@ -141,8 +144,8 @@ export function onReminderOpened(fn) {
   });
 }
 
-/** Closes the notifications for reminders annai already said on screen. @param {string[]} keys */
+/** Closes the notifications for reminders annai already said on screen, or every one (no keys: Erase). @param {string[]} [keys] */
 export async function closeNotifications(keys) {
-  if (!keys.length) return;
-  for (const n of await (await registration()).getNotifications()) if (keys.includes(n.tag)) n.close();
+  if (keys && !keys.length) return;
+  for (const n of (await (await worker())?.getNotifications?.()) ?? []) if (!keys || keys.includes(n.tag)) n.close();
 }

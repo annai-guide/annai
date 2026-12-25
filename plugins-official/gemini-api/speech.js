@@ -178,6 +178,7 @@ export function speechType(annai) {
       } catch {
         continue;
       }
+      if (!e || typeof e !== 'object') continue; // no event: a server's null
       const type = e.event_type ?? event;
       if (type === 'step.delta' && e.delta?.type === 'audio' && typeof e.delta.data === 'string') {
         const piece = decode(e.delta);

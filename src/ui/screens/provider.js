@@ -1,14 +1,15 @@
 import { h, crumb, linkIn, field, twoStep, jsonField, messageOf, showError, englishIn, savedField, savedCheck, savedRadios, autosave, savingNote, queueSave, whenGone, t, plural, otherLang } from '../dom.js';
-import { providerOf, abilityName, providerBase, modelOf, saveProvider, setKey, diffLayer, SPEECH_ROLES } from '../../core/llm/config.js';
+import { providerOf, abilityName, providerBase, modelBase, modelOf, saveProvider, setKey, diffLayer, SPEECH_ROLES } from '../../core/llm/config.js';
 import { mergePatch } from '../../core/patch.js';
 import { officialPlugins, officialName, pluginName as shownPluginName } from '../../core/llm/official.js';
 import { testPanel } from '../model-check.js';
 import { speechTestPanel } from '../speech-check.js';
-import { sourceLine, sourceHost } from './plugin-install.js';
+import { sourceLine, sourceHost, ending } from './plugin-install.js';
 import { addressShown, localNote } from '../../core/llm/provider-desc.js';
 import { platform } from '../platform.js';
 import { pricesAt } from '../../core/llm/cost.js';
 import { list, money, num, sentences, asSentence } from '../format.js';
+import { webLink } from '../markdown.js';
 import { drawPanel, isProviderEntry, installMissing, sayFilled } from '../provider-setup.js';
 import { OFFICIAL_NAMES } from '../../core/official-names.js';
 import { setupOf } from '../../core/llm/setup.js';
@@ -126,8 +127,7 @@ export async function renderProvider(ctx, id) {
           if (wrong) throw new Error(wrong);
           const typed = key?.value.trim() ?? '';
           const write = async () => {
-            await saveFields({ baseUrl: url.value.trim(), headers: headers.read() });
-            if (typed) await setKey(ctx.store, id, typed);
+            await saveFields({ baseUrl: url.value.trim(), headers: headers.read() }, typed);
           };
           // A new key or address: what the provider keeps is deleted first, with the old one (G2).
           if (url.value.trim() !== p.baseUrl || (typed && typed !== await ctx.llm.keyFor(id))) await asking(status, () => ctx.llm.reconnect(id, write));
@@ -154,6 +154,7 @@ export async function renderProvider(ctx, id) {
     : going.plugin ? t`Removes its key, its models and their places in roles, and the ${plugin} plugin.`
       : protocols.length ? t`Removes its key, its models and their places in roles, with ${list(protocols)}, which nothing else needs.`
         : t`Removes its key, its models and their places in roles.`];
+  if (going.plugin && ctx.plugins.outlives(rec.plugin)) removes.push(t`annai then restarts: only that ends the plugin's code.`);
   const host = installed ? sourceHost(installed) : null;
   if (!others && host) removes.push(t`To add it back, you'll need its address again: ${host}.`);
   if (!others && installed?.source === 'file') removes.push(installed.file ? t`To add it back, you'll need its file again (${installed.file}).` : t`To add it back, you'll need its file again.`);
@@ -191,7 +192,7 @@ export async function renderProvider(ctx, id) {
       panel,
       key ? field(t`API key`, key) : null,
       desc?.note || desc?.keyUrl
-        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? h('a', { href: desc.keyUrl, target: '_blank', rel: 'noopener' }, t`Get a key`) : null)
+        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? webLink(desc.keyUrl, [t`Get a key`]) : null)
         : null,
       serverNote.el,
       desc?.freeTier ? savedCheck(freeTierLabel(desc.freeTier, pluginName ?? p.name), p.free, async (on) => {
@@ -200,6 +201,7 @@ export async function renderProvider(ctx, id) {
       }).el : null,
       desc?.freeTier ? h('p', { class: 'sub', text: t`On, its calls show as free in the Trace, and count nothing toward Spend per day.` }) : null,
       headers.el,
+      h('p', { class: 'sub', text: t`Their values are kept like your API key: type them again after restoring a backup without keys.` }),
       h('div', { class: 'acts' }, save, saving,
         hasKey ? twoStep(t`Remove key`, t`Tap again to remove the key`, async () => {
           await asking(status, () => ctx.llm.reconnect(id, () => setKey(ctx.store, id, null)));
@@ -214,9 +216,13 @@ export async function renderProvider(ctx, id) {
     h('div', { class: 'panel' },
       h('p', { class: 'sub', text: sentences(...removes) }),
       h('div', { class: 'acts' }, twoStep(t`Remove provider`, t`Tap again to remove it`, async () => {
-        try {
+        const work = async () => {
           await asking(removing, () => ctx.llm.removeProvider(id));
           ctx.go('#/models');
+        };
+        try {
+          // Where the plugin stays, nothing of its code is to end: a restart would be unannounced.
+          await (going.plugin ? ending(ctx, rec.plugin, work) : work());
         } catch (e) {
           showError(status, e);
         }
@@ -316,9 +322,9 @@ async function missingPlugin(ctx, plugin, installed, catalog) {
  * Saves fields into the user's layer of the provider, or of one ability, as it is now (a function works
  * a value out from it), and puts its models back in use: what failed may be fixed. Gives what it saved.
  * @param {any} ctx @param {string} id @param {(type: string) => Record<string, any>} tunablesFor @param {string | null} abilityId
- * @returns {(fields: Record<string, any>) => Promise<any>}
+ * @returns {(fields: Record<string, any>, key?: string) => Promise<any>} key: a new one for the provider, saved with them
  */
-const saver = (ctx, id, tunablesFor, abilityId) => async (fields) => {
+const saver = (ctx, id, tunablesFor, abilityId) => async (fields, key) => {
   const now = (await ctx.llm.config()).providers[id];
   if (!now) throw new Error(t`This provider no longer exists.`);
   const pick = (/** @type {any} */ p) => (abilityId ? p.abilities[abilityId] : p);
@@ -327,7 +333,7 @@ const saver = (ctx, id, tunablesFor, abilityId) => async (fields) => {
   for (const k of Object.keys(values)) delete mine[k];
   const layer = { ...mine, ...diffLayer(values, pick(providerBase(now, tunablesFor))) };
   const next = { ...now, user: abilityId ? { ...now.user, abilities: { ...now.user?.abilities, [abilityId]: layer } } : layer };
-  await saveProvider(ctx.ws, next);
+  await saveProvider(ctx.ws, next, [], null, { key });
   await ctx.llm.unbench(id);
   return pick(providerOf(next, tunablesFor));
 };
@@ -544,7 +550,7 @@ function modelsPart(ctx, id, abilityId, models) {
         const rec = cfg.models[made];
         add.disabled = false; // as the add ends, not with the draw
         // A free name where another has the name it would have had (addModelById): said.
-        const wanted = (cfg.providers[id] && providerOf(cfg.providers[id]).abilities[abilityId]?.modelDefaults?.name) || modelId;
+        const wanted = (rec && modelBase(rec).name) || (cfg.providers[id] && providerOf(cfg.providers[id]).abilities[abilityId]?.modelDefaults?.name) || modelId;
         const name = rec ? modelOf(rec).name : wanted;
         if (name.toLowerCase() !== wanted.toLowerCase()) ctx.notices.toast(t`Added as "${name}": "${wanted}" is already used by another model.`);
         ctx.render();

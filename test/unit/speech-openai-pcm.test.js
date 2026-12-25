@@ -183,7 +183,7 @@ test('raw audio whose answer is not audio/pcm with one known rate (and, if it sa
   assert.equal(req.cost, undefined);
 });
 
-test("Fish Audio's voice streams with the voice page's Stream switch on, at the rate its answer names; off (its default), it is asked for MP3 whole, as before", async (t) => {
+test("Fish Audio's voice streams with the voice page's Stream switch on, at the rate its answer names; off (its default), and for a clip made ahead, it is asked for MP3 whole", async (t) => {
   useClock(t);
   const fish = model('fish-audio/s2.1-pro-free:free');
   assert.equal(say.tunables.stream, false, 'no OpenAI-compatible voice streams unless its page turns it on');
@@ -214,13 +214,11 @@ test("Fish Audio's voice streams with the voice page's Stream switch on, at the 
   const gemini = await speechCall({ type: say, endpoint: endpoint({ stream: true }), model: model('google/gemini-3.8-flash-lite-tts'), key: null, text: 'Hi.', fetch: openRouter({ samples: 2 * 24000 }).fetch, stream: true });
   assert.equal(gemini.stream?.rate, 24000);
   assert.equal(firstDiff(await drain(/** @type {any} */ (gemini.stream).chunks), tone(2 * 24000).pcm), -1);
-  // On, before a tap has unlocked sound (the caller can't play a stream): the same raw audio, whole, as a WAV clip.
-  const early = openRouter({ samples: 4410 });
-  const clip = await speechCall({ type: say, endpoint: endpoint({ stream: true }), model: fish, key: null, text: 'Hello there.', fetch: early.fetch });
-  assert.equal(early.bodies[0].response_format, 'pcm');
-  assert.equal(clip.clip?.mediaType, 'audio/wav');
-  assert.equal(pcm16(/** @type {any} */ (clip.clip).data).rate, 44100);
-  assert.equal(firstDiff(pcm16(/** @type {any} */ (clip.clip).data).pcm, tone(4410).pcm), -1, 'every sample of it');
+  // On, for a whole clip (one made ahead, or before a tap has unlocked sound): MP3, as with it off, a third to a fifth of the raw audio (limits-1).
+  const ahead = openRouter();
+  const clip = await speechCall({ type: say, endpoint: endpoint({ stream: true }), model: fish, key: null, text: 'Hello there.', fetch: ahead.fetch });
+  assert.equal(ahead.bodies[0].response_format, 'mp3');
+  assert.equal(clip.clip?.mediaType, 'audio/mpeg');
   // The voices the probe found gaining little stay whole with it on: provider-openrouter says stream: false on each.
   for (const id of ['x-ai/grok-voice-tts-1.0', 'mistralai/voxtral-mini-tts-2603', 'hexgrad/kokoro-82m']) {
     const or = openRouter();
@@ -242,8 +240,8 @@ test('a server that ignores the ask for raw audio fails a streamed voice; a stre
   assert.equal(more.length, 0, 'a stream is traced once, however it ends');
   assert.equal(req.outcome, 'network');
   assert.equal(req.cost, undefined, 'paid for once, by the voice that says it');
-  // Whole, too: a clip cut partway is the network's.
-  await assert.rejects(speechCall({ type: say, endpoint: endpoint({ stream: true }), model: fish, key: null, text: 'Hi.', fetch: openRouter({ fail: 3 }).fetch }), (e) => e instanceof ProviderError && e.kind === 'network');
+  // Whole, too: a PCM-only voice's clip cut partway is the network's.
+  await assert.rejects(speechCall({ type: say, endpoint: endpoint({ stream: true }), model: model('heygen/heygen-voice-1'), key: null, text: 'Hi.', fetch: openRouter({ fail: 3 }).fetch }), (e) => e instanceof ProviderError && e.kind === 'network');
 });
 
 test("Fish Audio's stream cut partway: its player stream stops, the voice is benched, and the same sentence goes to the next voice", async (t) => {

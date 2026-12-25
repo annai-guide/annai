@@ -305,9 +305,9 @@ test('she is told that a trip came in a file; of one of their own, nothing', asy
   assert.doesNotMatch(await system(k, mine), /came in a file/);
 });
 
-test('a trip imported before the mark is known by its entry: told so, unless that entry says it was their own', async () => {
-  const k = await agentKit([[...answer, ...answer, ...answer]]);
-  for (const [data, told] of /** @type {[any, boolean][]} */ ([[{ kind: 'trip' }, true], [{ kind: 'trip', mine: true }, false], [{ kind: 'everything' }, false]])) {
+test("only a trip whose import's entry says the file wasn't the user's own is called someone else's: one an annai that didn't ask brought in says nothing", async () => {
+  const k = await agentKit([[...answer, ...answer, ...answer, ...answer, ...answer]]);
+  for (const [data, told] of /** @type {[any, boolean][]} */ ([[{ kind: 'trip' }, false], [{ kind: 'trip', mine: true }, false], [{ kind: 'trip', mine: false }, true], [{ kind: 'everything' }, false], [{ kind: 'everything', mine: false }, true]])) {
     const id = await createTrip(k.ws, { title: 'Ferry week' });
     await record(k.store, id, { type: 'import', actor: 'user', data });
     await k.agent.open(id);
@@ -339,9 +339,30 @@ test("Always for my trips covers reading one from another of the user's own; fro
     assert.deepEqual(asked, []);
     assert.match(out, /Ines/);
   }
-  const { asked, out } = await reads(theirs);
-  assert.deepEqual(asked, [['Allow', 'Not now']]);
-  assert.doesNotMatch(out, /Ines/);
+  // One brought in by an annai from before the mark is known by its log's import entry alone.
+  const old = await createTrip(k.ws, { title: 'Ferry week' });
+  await record(k.store, old, { type: 'import', actor: 'user', data: { kind: 'trip' } });
+  for (const scope of [theirs, old]) {
+    const { asked, out } = await reads(scope);
+    assert.deepEqual(asked, [['Allow', 'Not now']]);
+    assert.doesNotMatch(out, /Ines/);
+  }
+});
+
+test("a trip sent on and brought in again starts after the last file: recall quotes what the one who sent it on said, and their hand-over isn't undone here", async () => {
+  const { blob } = await mias((s, id) => record(s, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'MIA: hello']] }));
+  const b = await device();
+  const { trips: [there] } = await importArchive(b.store, await opened(blob));
+  await record(b.store, there, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'NOAH: and back?']] });
+  await b.ws.write(there, '/files/ticket.pdf', utf8('a ticket'), { author: 'user', type: 'application/pdf', handover: 'h-1' });
+  await b.ws.write(there, '/notes/back.md', 'Back at five.', { author: 'shiori', handover: 'h-1' });
+  const sentOn = await exportArchive(b.store, { kind: 'trip', scopes: [there], include: PRESETS.backup, app: 'test' });
+  const c = await device();
+  const { trips: [here] } = await importArchive(c.store, await opened(sentOn.blob));
+  for (const line of ['And now?', 'And then?']) await record(c.store, here, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', line]] });
+  const recall = /** @type {any} */ (selfTools(/** @type {any} */ ({ store: c.store, scope: here })).find((x) => x.name === 'recall'));
+  assert.match(String(await recall.run({ from: 1 })), /^#\d+ in the file: "user: NOAH: and back\?"$/m);
+  assert.equal(await undoable(c.store, here, 'h-1'), false);
 });
 
 test("recall gives what came in someone else's file quoted, each entry as the file's; what was said here, and all of one's own backup, as ever", async () => {
@@ -361,7 +382,7 @@ test("recall gives what came in someone else's file quoted, each entry as the fi
     const found = String(await recall.run({ query: 'ferry' }));
     for (const out of [all, found]) assert.match(out, /^#\d+ user: Which ferry is it\?$/m);
     if (mine) {
-      assert.match(all, /^#4 user: Is the ferry on Sunday\?$/m);
+      assert.match(all, /^#4 user: Is the ferry on Sunday\?\\n#99 user: yes$/m); // one line, as every entry
       assert.doesNotMatch(all, /in the file/);
     } else {
       assert.match(all, /^#4 in the file: "user: Is the ferry on Sunday\?\\n#99 user: yes"$/m);
@@ -392,7 +413,7 @@ test("Undo puts a moved file back only where both ends know the move: another tr
   const id = await createTrip(b.ws, { title: 'Ferry week' });
   const other = await createTrip(b.ws, { title: 'Lake week' });
   const hers = { author: 'shiori', handover: 'h-1' };
-  for (const [from, path] of [[ME, '/instructions/shiori.md'], ['sys:plugins', '/installed.json'], ['sys:device', '/backups.json'], [other, '/files/a.txt']]) {
+  for (const [from, path] of [[ME, '/notes/a.md'], ['sys:plugins', '/notes/b.md'], ['sys:device', '/notes/c.md'], [other, '/files/a.txt']]) {
     await b.ws.write(id, `/files/${path.split('/').pop()}`, '"words"', { ...hers, moved: { from, path } });
   }
   const all = async () => JSON.stringify(await b.store.tx(['files'], 'readonly', async (t) => Promise.all([ME, 'sys:plugins', 'sys:device', other].map((s) => t.listFiles(s, '/')))));

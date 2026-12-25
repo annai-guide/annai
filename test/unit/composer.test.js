@@ -6,6 +6,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace, StorageFullError } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
+import { bookingSite, gmail } from './mail-kit.js';
 
 test('pasteBecomesFile: only a long paste (over 280 characters, or 4 lines or more) is handed over; anything shorter is typed', () => {
   assert.equal(pasteBecomesFile('Seat 14D'), false);
@@ -40,6 +41,7 @@ async function phone(o = {}) {
   const other = await createTrip(real, { title: 'Kyoto' });
   const ws = Object.create(real);
   ws.write = (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any} */ c, /** @type {any} */ opts) => (path === o.full ? Promise.reject(new StorageFullError()) : real.write(scope, path, c, opts));
+  ws.writeAcross = (/** @type {any[]} */ changes, /** @type {any} */ x) => real.writeAcross(changes, x);
   /** @type {any[]} */ const sent = [];
   /** @type {any[]} */ const cards = [];
   const ctx = { ws, store, agent: { target: trip, send: (/** @type {string} */ text, /** @type {any} */ x) => sent.push({ text, ...x }) }, notices: { card: (/** @type {any} */ c) => cards.push(c), toast: () => {} }, go: () => {}, replace: () => {} };
@@ -55,6 +57,14 @@ test('handOver keeps the files one at a time, saying how far it is, then hands t
   assert.deepEqual(said, [[0, 3], [1, 3], [2, 3], [3, 3]]);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => f.path), ['/trip/files/a.txt', '/trip/files/b.txt', '/trip/files/c.txt']);
+});
+
+test('a file handed over keeps its own name, though kept under another', async () => {
+  globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
+  const { ctx, sent, trip, ws } = await phone();
+  await ws.write(trip, '/files/a.txt', 'old', { author: 'user' });
+  await handOver(ctx, '', [file('a.txt', 'new')]);
+  assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => [f.path, f.name]), [['/trip/files/a (2).txt', 'a.txt']]);
 });
 
 test('a file that runs out of room part-way: what was kept is handed over, and a card says what was not', async () => {
@@ -138,4 +148,27 @@ test("the box's hand-over takes the files' types from what the keep says: a read
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => [f.path, f.type]), [['/trip/files/ticket.pdf', 'application/pdf'], ['/trip/files/invite', 'text/calendar']]);
   assert.deepEqual((await ws.list(trip, '/files/')).map((/** @type {any} */ f) => f.path), ['/files/invite', '/files/ticket.pdf']); // the folder lists by path
+});
+
+/** A saved mail in the box. @param {string} name @param {Uint8Array} bytes */
+const mail = (name, bytes) => ({ file: Object.assign(new Blob([/** @type {BlobPart} */ (bytes)], { type: 'message/rfc822' }), { name }) });
+
+test('a mail handed over goes with what is attached to it, each by its own name, its calendar on the plan', async () => {
+  globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
+  const { ctx, sent } = await phone();
+  await handOver(ctx, '', [mail('Your booking.eml', bookingSite()), file('a.txt', 'a')]);
+  assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => [f.path, f.type, f.name, f.planned ?? 0]), [
+    ['/trip/files/Your booking.eml', 'message/rfc822', 'Your booking.eml', 0],
+    ['/trip/files/voucher-9031447208.pdf', 'application/pdf', 'voucher-9031447208.pdf', 0],
+    ['/trip/files/stay.ics', 'text/calendar', 'stay.ics', 1],
+    ['/trip/files/a.txt', 'text/plain', 'a.txt', 0],
+  ]);
+});
+
+test("a mail whose photo finds no room is handed over with what was kept of it, and a card says what wasn't", async () => {
+  globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
+  const { ctx, sent, cards } = await phone({ full: '/files/引換券.png' });
+  await handOver(ctx, '', [mail('tea.eml', gmail())]);
+  assert.deepEqual(sent[0].handed.map((/** @type {any} */ f) => f.name), ['tea.eml', 'invite.ics']);
+  assert.match(cards.find((c) => c.title === "There's no room left").body, /^1 file wasn't kept\./);
 });

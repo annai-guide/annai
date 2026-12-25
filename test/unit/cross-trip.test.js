@@ -625,7 +625,7 @@ test('a stored record with no bytes (left by an older annai) is written again by
   }
 });
 
-test("Undo of Shiori's last request's changes is the same in an imported Backup, whose log carries the traveller's lines; a Share without History carries no log, so it offers none", async () => {
+test("Undo of Shiori's last request's changes is the same in an imported Backup of the traveller's own, whose log carries their lines; a Share without History carries no log, so it offers none", async () => {
   const x = await twoTrips();
   /** A line of the traveller's, then what she wrote for it. @param {string} title */
   const hers = async (title) => {
@@ -639,7 +639,7 @@ test("Undo of Shiori's last request's changes is the same in an imported Backup,
   for (const share of [false, true]) {
     const { blob } = await exportArchive(x.store, { kind: 'trip', scopes: [x.a], include: share ? PRESETS.share : PRESETS.backup, ...(share ? { share: { places: true } } : {}), app: '0.1.0' });
     const d = await freshDevice();
-    const [t] = (await importArchive(d.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())))).trips;
+    const [t] = (await importArchive(d.store, await peekArchive(new Uint8Array(await blob.arrayBuffer())), { mine: true })).trips;
     const undo = /** @type {any} */ ((await shioriUndos(d.ws, t, lunch)).get('/plan/lunch.json'));
     if (share) {
       assert.equal(undo, undefined);

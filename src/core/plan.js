@@ -1,10 +1,10 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
+import { checkOf, missingOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 import { mergePatch } from './patch.js';
-import { asks } from './scopes.js';
+import { asks, fileEnd } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -114,10 +114,14 @@ export const kindWord = (k) => (typeof k === 'string' ? KINDS.get(k.trim().toLow
 /**
  * A plan item's kind: its own word when the table knows it, else its booking's, else ''. Its own decides, so a car pick-up or a
  * check-out on a flight's booking is no flight; an unknown word or none takes the booking's, so a flight written "transport" on its
- * booking keeps the 2-hour margin (leave-next's fix round 2, Call 3). A booking's own rows: kindOf(null, booking).
+ * booking keeps the 2-hour margin (leave-next's fix round 2, Call 3). But an item of no known kind that starts before its booking leaves is not
+ * that flight, train or ride (a bag drop): it is ordinary. One that starts later may be its second leg or new time. A booking's own rows: kindOf(null, booking).
  * @param {any} it @param {any} booking @returns {string}
  */
-export const kindOf = (it, booking) => kindWord(it?.kind) ?? kindWord(booking?.kind) ?? '';
+export const kindOf = (it, booking) => {
+  const booked = kindWord(booking?.kind) ?? '';
+  return kindWord(it?.kind) ?? (CARRIERS.has(booked) && momentOf(it?.start, 'UTC') < momentOf(booking.start, 'UTC') ? '' : booked);
+};
 
 /**
  * Whether a plan item is a spot (plan ahead, §3): a place passed on the road, not stopped at, by its own kind word. Every reader asks here
@@ -312,6 +316,17 @@ export function oldPlace(before, next) {
   const now = record(next);
   const place = record(now?.place);
   return now && old && !(place && nameKey(place.name) === nameKey(old.name)) ? old : null;
+}
+
+/**
+ * The name of the place a plan item's booking is at, when the item's own place has another (a switch or a change of the item's place leaves the booking
+ * at the first); '' when they are the same, either has none, or the booking's title says it. Compared as nameKey reads them, so one place written two ways
+ * is named as well, as the booking writes it. Not of a ride or a car, which can end at another place than its booking's. @param {any} item @param {any} booking
+ */
+export function bookedAt(item, booking) {
+  const kind = kindOf(item, booking);
+  const at = nameKey(record(item.place)?.name) && kind !== 'car' && !CARRIERS.has(kind) ? nameKey(oldPlace(booking, item)?.name) : '';
+  return at && !nameKey(booking.title).includes(at) ? booking.place.name.trim() : '';
 }
 
 /**
@@ -618,6 +633,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null, until: split ? untilOf(b, kind) : undefined };
+    if (missingOf(b).includes('start')) start.note = t`Its date or time is missing.`; // why it is "Not on a day"
     if (drawer.has(path) && !carries(start)) continue;
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;
@@ -709,10 +725,11 @@ export async function shioriUndos(ws, scope, files) {
   const hers = files.filter((f) => f.author === 'shiori');
   if (!hers.length) return out;
   const all = await ws.histories(scope);
+  const own = await ws.store.tx(['events'], 'readonly', (t) => fileEnd(t, scope)); // what came in someone else's file isn't hers to undo here
   const lines = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'wake'] })); // read after the writes, so none lacks what asked for it
   const asked = lines.filter(asks);
   for (const f of hers) {
-    const u = beforeShiori(all.get(f.path) ?? [], asked);
+    const u = beforeShiori((all.get(f.path) ?? []).filter((v) => v.seq > own), asked);
     if (u) out.set(f.path, u);
   }
   return out;

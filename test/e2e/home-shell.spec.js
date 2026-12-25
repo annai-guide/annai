@@ -430,7 +430,9 @@ test("a plugin's screen with a tab is a link in home's row; its page's crumb goe
   await page.locator('main .crumbs').getByRole('link', { name: 'Trips' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
   await goToHash(page, '#/plugins');
+  const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
   await page.locator('.card', { hasText: 'Trail UI' }).getByRole('button', { name: 'Turn off' }).click();
+  await restarted;
   await goHome(page);
   await expect(page.locator('main .home-top').getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
   await expect(page.locator('main .home-links')).toHaveCount(0);

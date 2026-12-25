@@ -1,7 +1,6 @@
-import { toInput, toolSchema } from './steps.js';
+import { toInput, toolSchema, BLOCKED } from './steps.js';
 import { fromGemini } from './schema.js';
 import { levelsFor, thinks } from './levels.js';
-import { blockedMessages } from './blocked.js';
 
 /**
  * The `gemini` chat type: annai's request as one Interactions request (`POST /v1beta/interactions`),
@@ -40,7 +39,6 @@ export function auth(endpoint, key) {
  */
 export function chatType(annai) {
   const { sse, ProviderError } = annai.helpers;
-  const blocked = blockedMessages(annai.settings);
   return {
     type: 'gemini',
     name: 'Gemini API',
@@ -48,19 +46,18 @@ export function chatType(annai) {
     tail: true,
     // Google keeps a turn up to 55 days on a paid key, a day on a free one: annai tracks each 55 days, and continues a chain 23 hours.
     keeps: { name: 'Google', days: 55, hours: 23 },
-    /** @param {any} c */
-    build: (c) => build(c, (m) => blocked.has(m)),
+    build,
     /** @param {Response} res @param {any} c */
-    read: (res, c) => read(res, { sse, ProviderError, left: () => blocked.add(c?.request?.messages ?? []), keep: c?.keep === true, tools: c?.request?.tools ?? [] }),
+    read: (res, c) => read(res, { sse, ProviderError, left: Boolean(c?.request?.tail), keep: c?.keep === true, tools: c?.request?.tools ?? [] }),
     classify,
     retryAfter,
     /**
-     * A safety block, which Google sends as an error response: an answer that declines, so no other model is tried. The
-     * message blocked stays out of what Gemini is sent from then on (blocked.js). @param {number} _status @param {string} body @param {any} [c]
+     * A safety block, which Google sends as an error response: an answer that declines, so her turn tries no other model. The
+     * message blocked stays out of what Gemini is sent from then on (steps.js). @param {number} _status @param {string} body @param {any} [c]
      */
     refusal: (_status, body, c) => {
       const e = errorOf(body);
-      return isBlock(e) ? refusalText(e, blocked.add(c?.request?.messages ?? [])) : null;
+      return isBlock(e) ? refusalText(e, Boolean(c?.request?.tail)) : null;
     },
     /** Google's delete call for one kept interaction (measured: 200, and 200 again once it's gone). @param {{ endpoint: any, key: string | null, id: string }} c */
     forgetRequest: ({ endpoint, key, id }) => ({ url: join(endpoint.baseUrl, `/v1beta/interactions/${encodeURIComponent(id)}`), headers: auth(endpoint, key), method: /** @type {const} */ ('DELETE') }),
@@ -82,11 +79,8 @@ export function chatType(annai) {
   };
 }
 
-/**
- * @param {any} c keep: Google keeps this turn; kept: the turn it continues, and the first message after it
- * @param {(m: any) => boolean} leave a user message Google blocked
- */
-function build({ endpoint, model, key, request, keep, kept }, leave) {
+/** @param {any} c keep: Google keeps this turn; kept: the turn it continues, and the first message after it */
+function build({ endpoint, model, key, request, keep, kept }) {
   /** @type {Record<string, any>} */
   const config = {};
   const max = request.maxOutput ?? model.maxOutput;
@@ -102,7 +96,7 @@ function build({ endpoint, model, key, request, keep, kept }, leave) {
   if (request.tools?.length) body.tools = request.tools.map(toolSchema);
   body.generation_config = config;
   if (kept) body.previous_interaction_id = kept.id;
-  body.input = toInput(request.messages, { model: model.providerId, tail: request.tail, leave, from: kept?.from ?? 0, tools: request.tools ?? [] });
+  body.input = toInput(request.messages, { model: model.providerId, tail: request.tail, from: kept?.from ?? 0, tools: request.tools ?? [] });
   return { url: join(endpoint.baseUrl, '/v1beta/interactions'), headers: { 'content-type': 'application/json', ...auth(endpoint, key) }, body };
 }
 
@@ -192,15 +186,18 @@ export function readList(json) {
   });
 }
 
-/** Whether an error Google sent is its safety filter's block (measured 2026-10-19: a 400, streamed too). @param {any} e */
+/** Google's codes for what its filters blocked (its Safety settings and API errors pages, read 2026-12-25); not recitation, language or spii, which name the answer, not the message. */
+const BLOCKS = ['safety', 'jailbreak', 'prohibited_content', 'blocklist', 'content_blocked'];
+
+/** Whether an error Google sent is its safety filter's block: by its code, or by the words it had before it had codes (measured 2026-10-19: a 400, streamed too). @param {any} e */
 function isBlock(e) {
-  return isObject(e) && /blocked due to safety|prohibited use/i.test(`${e.message ?? ''} ${e.code ?? ''}`);
+  return isObject(e) && (BLOCKS.includes(e.code) || /blocked due to safety|prohibited use/i.test(`${e.message ?? ''} ${e.code ?? ''}`));
 }
 
-/** Google's reason for a block, in words, and that the message stays out from now on. @param {any} e @param {boolean} left */
+/** Google's reason for a block, in words; left: a turn's request (one with a now block), whose message stays out from now on. @param {any} e @param {boolean} left */
 function refusalText(e, left) {
   const why = String(e.message ?? '').match(/\(([^)]{1,80})\)/)?.[1];
-  return `Google blocked this reply for safety${why ? ` (${why})` : ''}.${left ? ' That message stays out of what Gemini is sent from now on.' : ''}`;
+  return `${BLOCKED}${why ? ` (${why})` : ''}.${left ? ' That message stays out of what Gemini is sent from now on.' : ''}`;
 }
 
 /**
@@ -369,8 +366,8 @@ class Steps {
 /**
  * The events of a streamed interaction, or of a whole one from a server that ignores stream: only
  * application/json, and only when it isn't a stream after all.
- * @param {Response} res @param {{ sse: any, ProviderError: any, left: () => boolean, keep: boolean, tools: any[] }} h left: leaves the request's
- *   last user message out from now on, after a safety block (blocked.js); false when it has none. keep: Google keeps
+ * @param {Response} res @param {{ sse: any, ProviderError: any, left: boolean, keep: boolean, tools: any[] }} h left: a safety block says
+ *   its message stays out from now on (refusalText). keep: Google keeps
  *   this turn, so its interaction is named first, as a `kept` event. tools: those the request offered, whose calls' JSON text
  *   for a free-form object comes back as the object (schema.js)
  */
@@ -402,6 +399,7 @@ async function* read(res, h) {
     } catch {
       continue;
     }
+    if (!e || typeof e !== 'object') continue; // no event: a server's null
     const type = e.event_type ?? event;
     if (type === 'interaction.created' && h.keep && e.interaction?.id) yield { type: 'kept', id: String(e.interaction.id) };
     else if (type === 'step.start') yield* steps.start(e.index, e.step ?? {});
@@ -421,7 +419,7 @@ async function* read(res, h) {
 /** A safety block as a refusal, its words a paragraph of their own; any other error as the error it is. @param {any} err @param {any} h @param {boolean} said */
 function* failed(err, h, said) {
   if (isBlock(err)) {
-    yield { type: 'text', text: `${said ? '\n\n' : ''}${refusalText(err, h.left())}` };
+    yield { type: 'text', text: `${said ? '\n\n' : ''}${refusalText(err, h.left)}` };
     yield { type: 'stop', reason: 'refusal' };
     return;
   }

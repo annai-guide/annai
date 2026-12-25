@@ -54,11 +54,23 @@ export function concat(parts) {
   return out;
 }
 
-/** Base64 of bytes, in pieces so a large photo doesn't overflow the call stack. @param {Uint8Array} b */
-export function toBase64(b) {
+/** Bytes as a string, a character a byte, in pieces so a large file doesn't overflow the call stack. @param {Uint8Array} b */
+export function toBinary(b) {
   let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return btoa(s);
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, /** @type {any} */ (b.subarray(i, i + 0x8000)));
+  return s;
+}
+
+/** The bytes of such a string. @param {string} s */
+export function fromBinary(s) {
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+/** Base64 of bytes. @param {Uint8Array} b */
+export function toBase64(b) {
+  return btoa(toBinary(b));
 }
 
 /**
@@ -73,10 +85,7 @@ export function isBase64(s) {
 
 /** @param {string} s */
 export function fromBase64(s) {
-  const bin = atob(s);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
+  return fromBinary(atob(s));
 }
 
 /** Base64url without padding (RFC 4648 §5), the way Web Push writes keys and messages. @param {Uint8Array} b */

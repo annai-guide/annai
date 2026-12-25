@@ -430,10 +430,14 @@ test("a conversation that came in a file ends in a divider, and the question abo
   for (const own of [false, true]) {
     await goHome(page);
     await page.getByLabel('Open an annai file').setInputFiles({ name: 'ferry.annai.zip', mimeType: 'application/zip', buffer });
-    await expect(page.locator('.card', { hasText: 'Ferry week' }).getByText(/with history · 1 reminder$/)).toBeVisible();
-    const tick = page.getByLabel('My own backup: Shiori carries on, and reminders come back');
+    const facts = page.locator('.card', { hasText: 'Ferry week' }).getByText(/with history/);
+    await expect(facts).not.toContainText('reminder');
+    const tick = page.getByLabel('My own backup: Shiori carries on, and my reminders come back');
     await expect(tick).not.toBeChecked();
-    if (own) await tick.check();
+    if (own) {
+      await tick.check();
+      await expect(facts).toContainText('1 reminder');
+    }
     await page.getByRole('button', { name: 'Import' }).click();
     const details = /** @type {string} */ (await page.getByRole('link', { name: 'Open Ferry week' }).getAttribute('href'));
     await goToHash(page, `${details}/talk`);
@@ -444,7 +448,7 @@ test("a conversation that came in a file ends in a divider, and the question abo
       await expect(page.locator('.convo .fresh-divider')).toHaveCount(0);
     } else {
       await expect(page.locator('.convo .fresh-divider')).toHaveText('This came in a file. Shiori starts fresh here.');
-      await expect(early).toBeDisabled();
+      await expect(early).toHaveCount(0);
     }
   }
 });

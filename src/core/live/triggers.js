@@ -3,8 +3,8 @@ import { dueWords } from '../time.js';
 
 /**
  * Trigger types (spec §11.3): what makes a watch fire. A type checks a watch's `when` against the
- * moment, and keeps what it must remember between checks in the watch's mem. Plugins add types
- * with register('trigger', type) (spec §5.4).
+ * moment, and keeps what it must remember between checks in the watch's mem. The list is annai's own:
+ * plugins add none. None of them throws, whatever a file holds, once validate has passed it.
  * @typedef {import('./geo.js').Fix} Fix
  * @typedef {{ lat: number, lng: number, since: number }} Stop  where the user has stayed (or the last point a walk passed), and since when
  * @typedef {{ now: number, fix: Fix | null, newFix: boolean, lost?: boolean, past: boolean, live: boolean, activity: string,
@@ -31,10 +31,6 @@ import { dueWords } from '../time.js';
  *   without firing; next: when the clock alone could make it fire (spec §11.2: one timer, for the next due watch)
  */
 
-/** A stop this far from the last one is somewhere new (arrived). */
-export const NEW_PLACE_M = 500;
-/** A fix this accurate (meters) or better is one annai counts on: the live engine's good-fix bar (Live.#onFix's `good`). arrived measures from no vaguer one. */
-const GOOD_M = 100;
 const MIN = 60_000;
 /** Moving fast starting again this soon after it ended is the same drive: a red light, a queue. */
 export const SAME_DRIVE_MS = 5 * MIN;
@@ -58,9 +54,9 @@ export const circleOf = (w) => `${w.lat},${w.lng},${radius(w)}`;
 /** GPS jitter at the edge doesn't refire a circle (spec §11.3): inside within the radius, outside only beyond this margin. @param {number} r */
 export const margin = (r) => Math.max(25, r / 4);
 /** @param {any} w */
-const named = (w) => (w.name ? String(w.name) : /* en */ `the place at ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}`);
+const named = (w) => (typeof w.name === 'string' && w.name ? w.name : /* en */ `the place at ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}`);
 /** @param {any} w @returns {Place} */
-const placeOf = (w) => ({ ...(w.name ? { name: String(w.name) } : {}), lat: w.lat, lng: w.lng });
+const placeOf = (w) => ({ ...(typeof w.name === 'string' && w.name ? { name: w.name } : {}), lat: w.lat, lng: w.lng });
 /** @param {string} a */
 const words = (a) => (a === 'moving-fast' ? /* en */ 'moving fast' : a === 'unknown' ? /* en */ 'not known yet' : a);
 
@@ -81,16 +77,11 @@ function side(w, fix, band = null) {
  */
 function crossing(w, m, mem) {
   if (m.past || !m.fix) return null;
-  // A repeat dwell's told stay ends when a fix finds them outside the circle it was told in, beyond its margin, whatever circle it watches now (a
-  // page start keeps nothing of it: C525): through GPS off, a break, an edit with no fix, or a rewrite away and back, it may go on; any such fix
-  // the watch looks at ends it (the first fix in a place it was moved to, too).
-  if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
   const s = side(w, m.fix, mem.inside === undefined ? false : null);
   if (s === null) return null;
   const was = mem.inside;
   mem.inside = s;
   if (s && (was !== true || !mem.since)) mem.since = m.fix.at; // a page start's side has no count: it starts at the first fix inside (startSide)
-  if (!s) mem.since = null;
   if (was === undefined) return null;
   return was === s ? null : s ? 'in' : 'out';
 }
@@ -107,6 +98,15 @@ function startSide(w, m, mem) {
   mem.inside = s;
   mem.since = s && !m.past ? m.now : null;
 }
+
+/**
+ * startSide for enter and leave. At a page start, one told at this place after the last point kept starts from the side it was told on, not from that
+ * point: a repeat isn't told again for one crossing. @param {boolean} inside the side it is told on
+ */
+const startTold = (inside) => (/** @type {any} */ w, /** @type {Moment} */ m, /** @type {Record<string, any>} */ mem) => {
+  startSide(w, m, mem);
+  if (m.past && m.fix && mem.lastAt >= m.fix.at && mem.lastPlace?.lat === w.lat && mem.lastPlace?.lng === w.lng) mem.inside = inside;
+};
 
 /** @type {TriggerType} */
 /* en */ const TIME = {
@@ -136,7 +136,7 @@ function startSide(w, m, mem) {
   type: 'enter', gps: true, summary: 'enter {lat, lng, radius?, name?}: on coming inside a circle around a place (radius in meters, 200 if not given)',
   validate: placeWrong,
   describe: (w) => `on entering ${named(w)} (${radius(w)} m)`,
-  start: startSide,
+  start: startTold(true),
   check: (w, m, mem) => (crossing(w, m, mem) === 'in' ? { text: `you entered ${named(w)}`, place: placeOf(w) } : null),
 };
 
@@ -145,53 +145,25 @@ function startSide(w, m, mem) {
   type: 'leave', gps: true, summary: 'leave {lat, lng, radius?, name?}: on going out of that circle',
   validate: placeWrong,
   describe: (w) => `on leaving ${named(w)} (${radius(w)} m)`,
-  start: startSide,
+  start: startTold(false),
   check: (w, m, mem) => (crossing(w, m, mem) === 'out' && m.fix ? { text: `you left ${named(w)}, now ${kmText(meters(w, m.fix))} away`, place: placeOf(w) } : null),
 };
 
 /** @type {TriggerType} */
 /* en */ const DWELL = {
-  type: 'dwell', gps: true, summary: 'dwell {lat, lng, radius?, minutes, name?}: after that long inside a place, once a visit',
+  type: 'dwell', gps: true, summary: 'dwell {lat, lng, radius?, minutes, name?}: after that long inside a place, once',
   validate: (w) => placeWrong(w) ?? minutesWrong(w),
   describe: (w) => `after ${w.minutes} min at ${named(w)}`,
   start: startSide,
-  next: (w, m, mem) => (mem.inside && !mem.told && mem.since ? mem.since + w.minutes * MIN : null),
+  next: (w, m, mem) => (mem.inside && mem.since ? mem.since + w.minutes * MIN : null),
   check: (w, m, mem) => {
     crossing(w, m, mem);
     // Told only where annai sees them there (U303): at a look whose fix (of the last 10 minutes, or a place they gave) finds them inside. What it
     // didn't see (GPS quiet or off, a lock, a break, its conversation closed, or open while its trip is happening) keeps the count; only a fix that finds them outside ends it. A
-    // reload starts its count and what it told again; a rewrite of its circle counts again from where they are then, and what it told goes on
-    // (Live.#memFor).
-    if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
-    mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
-    // How long annai has counted them there, as arrived says: one told late (no fix to place them until now) says so.
+    // reload starts its count again; a rewrite of its circle counts again from where they are then (Live.#memFor).
+    if (m.past || !m.fix || side(w, m.fix) !== true || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
+    // How long annai has counted them there: one told late (no fix to place them until now) says so.
     /* en */ return { text: `you've been at ${named(w)} for ${Math.round((m.now - mem.since) / MIN)} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
-  },
-};
-
-/** Where arrived is set: a held fix of GOOD_M or better. @param {Moment} m @param {Record<string, any>} mem */
-const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { lat: m.fix.lat, lng: m.fix.lng }) : undefined);
-
-/** @type {TriggerType} */
-/* en */ const ARRIVED = {
-  type: 'arrived', gps: true, summary: 'arrived {minutes?}: on stopping somewhere new for that long (5 min if not given)',
-  validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
-  describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
-  start: (w, m, mem) => {
-    // Measured from: where it was last told (check reads it), setAt, a page start's last point kept (GOOD_M or better, any age), a good fix held; never the engine's stop.
-    const p = mem.lastPlace ? null : num(mem.setAt?.lat, -90, 90) && num(mem.setAt?.lng, -180, 180) ? mem.setAt : m.past ? m.fix && m.fix.accuracy <= GOOD_M && m.fix : setHere(m, mem);
-    if (p) mem.from = { lat: p.lat, lng: p.lng };
-  },
-  next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
-  check: (w, m, mem) => {
-    const s = m.stop;
-    const need = (w.minutes ?? 5) * MIN;
-    // Told only while a fix of the last 10 minutes, or a place they gave, places them within NEW_PLACE_M of the stop, width counted (U303).
-    if (m.past || !m.fix) return null;
-    const from = mem.from ?? mem.lastPlace ?? (mem.from = setHere(m, mem));
-    if (!from || !s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M || meters(s, m.fix) + m.fix.accuracy >= NEW_PLACE_M) return null;
-    mem.from = { lat: s.lat, lng: s.lng };
-    /* en */ return { text: `you've stopped for ${Math.round((m.now - s.since) / MIN)} min somewhere new`, at: s.since + need, place: { lat: s.lat, lng: s.lng } };
   },
 };
 
@@ -212,7 +184,7 @@ const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { 
 
 /** @type {TriggerType} */
 /* en */ const ACTIVITY = {
-  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
+  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops: moving fast stops after about a minute standing, at a long light or a queue too); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
   validate: (w) => {
     if (!['still', 'walking', 'moving-fast'].includes(w?.activity)) /* en */ return 'activity is still, walking or moving-fast';
     /* en */ return w.edge === undefined || w.edge === 'start' || w.edge === 'stop' ? null : 'edge is start or stop';
@@ -227,5 +199,5 @@ const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { 
   },
 };
 
-/** The built-in types, in the order watch_set lists them. */
-export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, ARRIVED, MOVED, ACTIVITY]);
+/** annai's types, in the order watch_set lists them. */
+export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, MOVED, ACTIVITY]);

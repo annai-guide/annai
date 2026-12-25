@@ -1,8 +1,9 @@
 import { PluginError, TAKEN, TURN_ON, takenShown, turnOnShown } from './registry.js';
 import { t } from './l10n.js';
 import { sentences } from './intl.js';
-import { officialPlugins, download, officialName, pluginName, fetchTranslations } from './llm/official.js';
+import { officialPlugins, download, officialName, fetchTranslations } from './llm/official.js';
 import { SYS_PLUGINS } from './scopes.js';
+import { OFFICIAL_IDS } from './official-names.js';
 
 /**
  * What a plugin requires (spec §5.3): plugins by id and a range "^N", the same major. An
@@ -33,31 +34,12 @@ async function manifests(host) {
   return out;
 }
 
-/** @param {any} m @param {string} id */
-const needOf = (m, id) => (Array.isArray(m.requires) ? m.requires : []).find((/** @type {any} */ r) => r?.id === id);
-
-/**
- * Refuses a version another installed plugin doesn't accept, naming it. except: a plugin replaced in
- * the same install. @param {PluginHost} host @param {string} id @param {string} version @param {string} name @param {string} [except]
- */
-export async function refuseBreaking(host, id, version, name, except) {
-  const state = await host.installed();
-  for (const [o, m] of Object.entries(await manifests(host))) {
-    const r = o === id || o === except ? null : needOf(m, id);
-    const other = m.name ?? o;
-    if (!r || satisfies(version, r.version)) continue;
-    // On the screens, annai's own by their own translations (pluginName), as Plugins names them.
-    const [them, it] = [await pluginName(host, state[o], o, other), state[id] ? await pluginName(host, state[id], id, name) : officialName(id, name)];
-    /* en */
-    throw new PluginError(id, `version ${version} would stop ${other} working: it needs ${name} ${r.version}. Update ${other} first, or keep this version.`, { shown: t`Version ${version} would stop ${them} working: it needs ${it} ${r.version}. Update ${them} first, or keep this version.` });
-  }
-}
-
 /**
  * The official plugins to install or update first, in order; nothing changes. It stops, naming the
  * requirement, when one can't be met: a third party's not installed (with its homepage) or out of
- * range, none in range in the catalog, annai's id held by a package from elsewhere, one the user switched
- * off (never switched on without asking), or an update another plugin doesn't accept.
+ * range, none in range in the catalog, annai's id held by a package from elsewhere, or one the user switched
+ * off (never switched on without asking). One that updates a plugin others need refuses nothing for them:
+ * updates that belong together go in one after another, and Settings → Plugins says whose need isn't met.
  * @param {PluginHost} host @param {Requirement[]} requires @param {CatalogPlugin[]} catalog
  * @param {{ who?: string, except?: string }} [o] who: for the words; except: the package being installed
  * @returns {Promise<CatalogPlugin[]>}
@@ -93,7 +75,6 @@ export async function checkRequires(host, requires, catalog, { who = /* en */ 'T
     if (!satisfies(e.version, r.version) && s) throw no(`${e.name} ${r.version}, and annai's catalog has version ${e.version} (${s.version} is installed). Try again once annai has a version that fits.`, t`It needs ${shown} ${r.version}, and annai's catalog has version ${e.version} (${s.version} is installed). Try again once annai has a version that fits.`);
     /* en */
     if (!satisfies(e.version, r.version)) throw no(`${e.name} ${r.version}, and annai's catalog has version ${e.version}. Try again once annai has a version that fits.`, t`It needs ${shown} ${r.version}, and annai's catalog has version ${e.version}. Try again once annai has a version that fits.`);
-    await refuseBreaking(host, r.id, e.version, e.name, except);
     if (!plan.includes(e)) plan.push(e);
   }
   return plan;
@@ -188,12 +169,12 @@ async function storedFiles(host, id) {
 }
 
 /**
- * Refuses a package from a file or an address whose id is annai's own: in its
- * catalog or, offline, installed from it. @param {PluginHost} host @param {string} id @param {string | undefined} source @param {Env} [env]
+ * Refuses a package from a file or an address whose id is annai's own: in the catalog this annai shipped with, in its
+ * catalog now or, offline, installed from it. @param {PluginHost} host @param {string} id @param {string | undefined} source @param {Env} [env]
  */
 export async function checkPackageId(host, id, source, env = {}) {
   if (source === 'official') return;
-  const own = (env.catalog ?? await officialPlugins(env).catch(() => null))?.find((p) => p.id === id);
+  const own = OFFICIAL_IDS.includes(id) || (env.catalog ?? await officialPlugins(env).catch(() => null))?.some((p) => p.id === id);
   if (own || (await host.installed())[id]?.source === 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
 }
 

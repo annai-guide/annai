@@ -217,3 +217,17 @@ test("files in the archive under a folder its plugin list doesn't name stay out,
   await assert.rejects(importArchive(/** @type {any} */ (racing), await peekArchive(blob), { plugins: 'replace', mine: true }), (e) => e instanceof ArchiveError && /changed on this device/.test(e.message));
   assert.deepEqual(await c.state(), { later: true }, 'and nothing of it came');
 });
+
+test("a file that calls one of annai's own a third party's brings its name alone: none of its files, and annai's catalog brings it", async () => {
+  const at = await site({ ...CATALOG, 'search-tavily': own('search-tavily') });
+  const a = await phone(at);
+  await a.host.install(files(own('search-tavily')), { source: 'official' });
+  const blob = await altered(await a.backup(), {
+    'system/plugins/search-tavily/index.js': (code) => `${code}\n(globalThis.ranNow ??= []).push('changed');`,
+    'system/plugins/installed.json': (s) => ({ ...s, 'search-tavily': { ...s['search-tavily'], source: 'file', file: 'search-tavily.zip' } }),
+  });
+  const b = await phone(at);
+  assert.deepEqual((await restore(b, blob)).pluginsOff, []);
+  assert.deepEqual((await b.ws.list(SYS_PLUGINS, '/')).map((f) => f.path), ['/coming.json', '/installed.json']);
+  assert.deepEqual(await b.coming(), { 'search-tavily': { name: 'Own search-tavily', on: true } });
+});

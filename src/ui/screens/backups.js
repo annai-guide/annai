@@ -1,4 +1,5 @@
 import { h, crumb, t, tc, field, checkbox, twoStep, savedField, savedCheck, savedRadios, messageOf, numberIn } from '../dom.js';
+import { webLink } from '../markdown.js';
 import { placeStatus, holdNote, placeHref, newerText, relTime, when, size, numField, limitFromField, limitField, limitText, sentences } from '../format.js';
 import { offeredTypes } from '../../core/llm/official.js';
 import { connectionOf } from '../platform.js';
@@ -225,7 +226,7 @@ async function renderPlace(ctx, id) {
   }, t`Show the backups here`);
   const more = inputs.filter((/** @type {any} */ i) => i.f.advanced);
   const help = type.help
-    ? h('p', { class: 'sub' }, type.help, /^https:\/\//.test(type.helpUrl ?? '') ? [' ', h('a', { href: type.helpUrl, target: '_blank', rel: 'noopener noreferrer' }, type.helpLabel ?? t`How to set it up`)] : null)
+    ? h('p', { class: 'sub' }, type.help, /^https:\/\//.test(type.helpUrl ?? '') ? [' ', webLink(type.helpUrl, [type.helpLabel ?? t`How to set it up`])] : null)
     : null;
   return h('div', { class: 'screen' }, ...top,
     holdPanel,
@@ -237,11 +238,12 @@ async function renderPlace(ctx, id) {
       ...(file ? [
         h('div', { class: 'checks' }, encrypt.el),
         h('div', { class: 'row' }, field(t`Passphrase`, pass1), field(t`Repeat passphrase`, pass2)),
-        h('p', { class: 'sub', text: t`Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.` }),
+        h('p', { class: 'sub', text: sentences(t`Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.`,
+          t`This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.`) }),
         h('div', { class: 'checks' }, keys.el),
         field(t`Keep this many of this device's backups here`, keep),
         h('p', { class: 'sub', text: t`After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.` }),
-      ] : []),
+      ] : [h('p', { class: 'sub', text: t`Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.` })]),
       h('div', { class: 'acts' }, save),
       status, picks),
     accessPanel(ctx, type),

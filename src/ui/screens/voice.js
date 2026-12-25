@@ -3,10 +3,11 @@ import { seconds, numField, list, sentences, asSentence, speaksScreens } from '.
 import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { voiceSettings } from '../../core/voice/settings.js';
-import { modelOf, modelNames, abilityOf, providerOf, KOE_REALTIME } from '../../core/llm/config.js';
-import { sample, speechProblem } from '../speech-check.js';
+import { modelOf, modelNames } from '../../core/llm/config.js';
+import { sample, speechProblem, listenHere } from '../speech-check.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
-import { whereHeard, whereSaid } from '../../core/voice/where.js';
+import { whereHeard, whereSaid, liveProviders } from '../../core/voice/where.js';
+import { PROVIDERS_KEEP } from '../privacy.js';
 
 /** @param {string} title @param {...any} children */
 const section = (title, ...children) => h('section', { class: 'panel', 'aria-label': title }, h('h2', { class: 'section', text: title }), ...children);
@@ -26,7 +27,7 @@ export async function renderVoice(ctx) {
   const cfg = await ctx.llm.config();
   // The tests' models, by their provider's name too.
   const names = modelNames(cfg);
-  const dictation = { available: Boolean(voice.platform?.dictation.available()), local: await voice.dictationLocal() };
+  const languages = await voice.languages();
   // What this phone makes and plays (spec §10.6), for the device checks.
   const records = (voice.platform?.encoder?.records?.() ?? []).map((/** @type {any} */ r) => r.format);
   // The formats' names are codes, a developer's words.
@@ -36,7 +37,7 @@ export async function renderVoice(ctx) {
     : t`Speech leaves this phone in the smallest format each service takes. Made here: ${made}. Played here: ${played}.`;
   /** Where your voice goes (spec §11.7), one entry a row. @param {import('../../core/voice/where.js').Where[]} rows */
   const whereRows = (rows) => rows.map((r) => h('li', {}, h('strong', { text: r.name }), h('p', { class: 'sub', text: r.where })));
-  const heardWhere = h('ol', { class: 'where' }, ...whereRows(whereHeard(cfg, { dictation })));
+  const heardWhere = h('ol', { class: 'where' }, ...whereRows(whereHeard(cfg, { dictation: Boolean(voice.platform?.dictation.available()) })));
   const saidWhere = h('ol', { class: 'where' });
   /** Saves a voice setting and works out the voice again. @param {Record<string, any>} change */
   const save = async (change) => {
@@ -54,8 +55,7 @@ export async function renderVoice(ctx) {
   const showWords = savedCheck(t`Show what she says`, shownSettings(app).showWords, (on) => updateAppSettings(ctx.ws, { shiori: { showWords: on } }));
   const clips = savedCheck(t`Keep voice clips`, s.keepClips, (on) => save({ keepClips: on }));
   // Koe live (K5): where a live session's audio goes, said plainly; its quiet spell, and whether speaking cuts her off.
-  const live = [...new Set((cfg.roles[KOE_REALTIME]?.models ?? []).filter((/** @type {string} */ id) => abilityOf(cfg, id)?.kind === 'realtime')
-    .map((/** @type {string} */ id) => providerOf(cfg.providers[cfg.models[id].provider]).name))];
+  const live = liveProviders(cfg);
   const closeAfter = h('input', { id: 'voice-close-after', inputmode: 'numeric', value: numField(s.closeAfterSeconds) });
   // One setting, on by default: on a phone that can keep its screen on.
   const awake = ctx.awake?.available ? savedCheck(t`Keep the screen on while GPS is on or Shiori is working`, ctx.awake.chosen, (on) => ctx.awake.choose(on)) : null;
@@ -88,7 +88,7 @@ export async function renderVoice(ctx) {
 
   const pick = h('select', { id: 'voice-browser' });
   // Her voice's row says whether the voice picked speaks on this phone (spec §11.7).
-  const drawSaid = () => saidWhere.replaceChildren(...whereRows(whereSaid(cfg, { browser: Boolean(synth?.available()), voice: voice.browserVoice(pick.value) })));
+  const drawSaid = () => saidWhere.replaceChildren(...whereRows(whereSaid(cfg, { browser: Boolean(synth?.available()), languages, voiceOf: (locale) => voice.browserVoice(pick.value, locale) })));
   const fill = () => {
     const chosen = pick.value || s.browserVoice;
     pick.replaceChildren(h('option', { value: '', text: t`Automatic: one on this phone when there is one` }),
@@ -112,9 +112,9 @@ export async function renderVoice(ctx) {
       await settled();
       const off = voice.onLevel((/** @type {number} */ x, /** @type {string} */ who) => { if (who === 'you') meter.value = x; });
       try {
-        const seg = await voice.listenOnce({ seconds: 15, onSpeech: () => { micStatus.textContent = t`Hearing you…`; } });
+        const seg = await listenHere(voice, { seconds: 15, onSpeech: () => { micStatus.textContent = t`Hearing you…`; } });
         if (!seg) {
-          micStatus.textContent = t`Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.`;
+          micStatus.textContent = seg === null ? t`Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.` : '';
           return;
         }
         const lines = [t`Heard ${seconds(seg.ms, 'long')} of speech.`];
@@ -168,7 +168,7 @@ export async function renderVoice(ctx) {
       savedField(t`Pause that ends a sentence (ms)`, pause, () => numberIn(pause, 300, 3000, t`The pause goes from 300 to 3000 milliseconds; 700 is the usual.`, { whole: true, need: true }), (ms) => save({ pauseMs: ms })),
       meter, h('div', { class: 'acts' }, micButton), micStatus,
       clips.el,
-      h('p', { class: 'sub', text: t`Off: what the microphone hears is sent to be written down, then let go. On: each clip is kept with the conversation, and in backups.` }),
+      h('p', { class: 'sub', text: sentences(t`Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.`, PROVIDERS_KEEP) }),
       h('p', { class: 'sub', text: formats })),
     section(t`Live voice`,
       h('p', { class: 'sub', text: t`Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.` }),
@@ -186,6 +186,7 @@ export async function renderVoice(ctx) {
     section(t`Where your voice goes`,
       h('p', { class: 'sub' }, ...linkIn(t`What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to ${models}.`, h('a', { href: '#/models' }, models))),
       h('h3', { class: 'section', text: t`What you say` }), heardWhere,
+      live.length ? h('p', { class: 'sub', text: t`While a live session listens, what you say goes to ${list(live, 'or')} instead, as sound.` }) : null,
       // A page can't start keyboard dictation, but what it types arrives as a typed message.
       h('p', { class: 'sub', text: t`To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.` }),
       h('h3', { class: 'section', text: t`What she says` }), saidWhere));

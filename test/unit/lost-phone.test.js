@@ -246,7 +246,7 @@ test("a third party's provider that is off says beside Turn on where the keys gi
   const app = await b.start();
   await app.plugins.install(files({ 'annai-plugin.json': JSON.stringify({ id: 'trail-llm', name: 'Trail', version: '1.0.0', api: 1, provider: TRAIL_LLM }) }), { source: 'url', url: 'https://trails.example/annai-plugin.json' });
   const card = async () => /** @type {any} */ (await renderPlugins(app, {})).all.filter((/** @type {any} */ e) => e.tag === 'li').find((/** @type {any} */ e) => e.textContent.startsWith('Trail'));
-  const WORDS = 'Keys you give this provider are sent to https://llm.trails.example.';
+  const WORDS = "What you and Shiori say, your trips' details and any key you give this provider are sent to https://llm.trails.example.";
   assert.equal((await card()).lines.includes(WORDS), false, 'on, it was said as it was installed');
   await app.plugins.setEnabled('trail-llm', false);
   assert.equal((await card()).lines.includes(WORDS), true);

@@ -1,4 +1,4 @@
-import { MANIFEST_FILE, checkManifest, inspectPackage, skillManifest, addedParts, originsOf, wordsOf, translationFor } from './packages.js';
+import { MANIFEST_FILE, checkManifest, inspectPackage, skillManifest, skillFolder, addedParts, originsOf, wordsOf, translationFor } from './packages.js';
 import { parseSkill, SKILL_FILE } from './skills.js';
 import { forget, forgetWith } from './forget.js';
 import { checkSlot, checkCardType, checkComponent, checkScreen, checkTheme, COMPONENTS } from './ui-slots.js';
@@ -25,6 +25,7 @@ import { orderSearch, searchOffIn, trusted } from './web-search.js';
 import { mergePatch, diffPatch } from './patch.js';
 import { addressProblem, addressShown } from './llm/provider-desc.js';
 import { checkSetup } from './llm/setup.js';
+import { readConfig, providersGone } from './llm/config.js';
 import { catalogFacts } from './catalog-facts.js';
 import { toBase64, fromBase64 } from './bytes.js';
 import { OFFICIAL_NAMES } from './official-names.js';
@@ -100,8 +101,6 @@ function sourceOf(s) {
   if (s?.source === 'official' || s?.source === 'url' || s?.source === 'file') return { source: s.source, file: s.file, url: s.url };
   return { source: 'file', file: typeof s?.source === 'string' && s.source ? s.source : undefined, url: undefined };
 }
-/** A skill folder as a manifest names it: '' for the package's top. @param {string} f */
-const skillFolder = (f) => (f === '.' ? '' : f.replace(/\/+$/, ''));
 
 /**
  * Installs, starts and stops plugins (spec §5). Installed plugin files live
@@ -215,6 +214,8 @@ export class PluginHost {
     if ([/* en */ 'annai', ...[...this.builtins.values()].map((m) => m.name)].some((n) => plain(n) === plain(pkg.name))) {
       throw new PluginError(id, /* en */ `its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.`, { shown: t`Its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.` });
     }
+    // Nor is one from elsewhere by annai: its own plugins name no author.
+    if (plain(pkg.author ?? '') === 'annai') throw new PluginError(id, /* en */ "says annai made it, but annai didn't. Ask its author to give their own name.", { shown: t`It says annai made it, but annai didn't. Ask its author to give their own name.` });
     const had = (await this.installed())[id];
     if (had && kindOfState(had) !== pkg.kind) {
       /* en */
@@ -281,7 +282,8 @@ export class PluginHost {
 
   /**
    * Installs (or replaces) a package from its files, e.g. an unzipped one. Everything is checked
-   * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept):
+   * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept, the
+   * providers made from it among it):
    * all or nothing, so a write that fails leaves the one installed as it was (running, if it was). A package's old versions go once
    * written (choice 3): an install replaces its files outright, and their space comes back.
    * annai's own plugin's translations are no files of its package: they come from its catalog (fetchTranslations), so what is
@@ -316,13 +318,18 @@ export class PluginHost {
     const uses = fresh ? Object.entries((await readAppSettings(this.ws)).uses ?? {}).filter(([, v]) => v === id).map(([k]) => [k, null]) : [];
     const opts = { author: 'system' };
     const had = fresh ? await this.saved(id) : null;
+    // The providers made from the one replaced are what it kept too: they go as Remove takes them, each with its key.
+    const made = fresh ? Object.values((await readConfig(this.ws)).providers).filter((p) => p.plugin === id).map((p) => p.id) : [];
+    const providers = made.length ? await providersGone(this.ws, made) : null;
     const cleared = await this.ws.writeAcross([
       ...gone.map((f) => ({ scope: SYS_PLUGINS, path: f.path, content: null, opts })),
       ...[...toWrite].map(([path, bytes]) => ({ scope: SYS_PLUGINS, path, content: bytes, opts })),
       { scope: SYS_PLUGINS, path: STATE, patch: { [id]: diffPatch(before ?? {}, record) }, opts },
       ...(uses.length ? [{ scope: SYS_SETTINGS, path: APP, patch: { uses: Object.fromEntries(uses) }, opts }] : []),
+      ...(providers?.writes ?? []),
     ], { stores: ['secrets'], inTx: async (t) => {
       const bytes = fresh ? await forgetOwn(t, id) : 0;
+      await providers?.inTx(t);
       await (keys.length ? t.putSecret(ADDRESS(id), { address: url, keys }) : t.deleteSecret(ADDRESS(id)));
       return bytes;
     } });
@@ -341,14 +348,16 @@ export class PluginHost {
       type: before ? 'plugin.update' : 'plugin.install', actor: 'system',
       data: { plugin: id, name: pkg.name, version: pkg.version, kind: pkg.kind, from: source, ...(shown ? { url: shown } : {}) },
     }).catch(() => {});
-    // Files other than the ones whose code ran need a restart; the same ones again (removed, then added back) start at once.
-    if (this.#loaded.has(id) && pkg.code && this.#loaded.get(id) !== pkg.fingerprint) this.#stale.add(id);
+    // Files other than the ones whose code ran need a restart; the same ones again (removed, then added back) start at once. So does a
+    // third party's package without code over one whose code ran: only a restart ends what that code began.
+    if (this.#loaded.has(id) && this.#loaded.get(id) !== pkg.fingerprint && (pkg.code || before?.source !== 'official')) this.#stale.add(id);
     else this.#stale.delete(id);
     return pkg.manifest;
   }
 
   /**
-   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost). One an older annai kept raw in
+   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost): the one kept in its secret where
+   * it is the one the screens show, its keys aside. One an older annai kept raw in
    * installed.json moves into its secret now, and the old versions of installed.json, which held it, are forgotten.
    * @param {string} id @returns {Promise<string | null>}
    */
@@ -357,11 +366,12 @@ export class PluginHost {
     if (s?.source !== 'url' || typeof s.url !== 'string') return null;
     const shownUrl = s.url;
     const kept = await this.ws.store.tx(['secrets'], 'readwrite', async (/** @type {any} */ t) => {
+      const isShown = (/** @type {any} */ x) => typeof x?.address === 'string' && addressOf(x.address).shown === shownUrl;
       const now = await t.getSecret(ADDRESS(id));
-      if (typeof now?.address === 'string') return now.address;
+      if (isShown(now)) return now.address;
       // Kept among the plugin's own by an older annai (or a backup from then): moved when it is surely annai's.
       /* en */ const old = await t.getSecret(`plugin:${id}:address`);
-      if (!shownUrl.includes(KEY_BLANK) || typeof old?.address !== 'string' || !Array.isArray(old.keys) || !old.keys.every((k) => typeof k === 'string')) return null;
+      if (!shownUrl.includes(KEY_BLANK) || !isShown(old) || !Array.isArray(old.keys) || !old.keys.every((k) => typeof k === 'string')) return null;
       await t.putSecret(ADDRESS(id), { address: old.address, keys: old.keys });
       /* en */ await t.deleteSecret(`plugin:${id}:address`);
       return old.address;
@@ -394,6 +404,14 @@ export class PluginHost {
   /** Whether annai must restart before this plugin's current code can run. @param {string} id */
   needsRestart(id) {
     return this.#stale.has(id);
+  }
+
+  /**
+   * Whether a third party's code ran under this id since annai started: no browser unloads a module, so what it began (a timer, a listener) can go on
+   * after its stop, until annai starts again. annai's own ends what it began. Asked before a Remove, which takes the record. @param {string} id
+   */
+  outlives(id) {
+    return this.#loaded.has(id) && this.#known[id]?.source !== 'official';
   }
 
   /**
@@ -577,7 +595,7 @@ export class PluginHost {
     const tools = new Set(entries('tool').map((e) => String(e.item?.name)));
     // Its search providers' ids: those it registered, and those its record and manifest name (it may not be running).
     const searches = new Set(entries('search').map((e) => String(e.item?.id)));
-    for (const x of [...(this.#known[id]?.provides?.search ?? []), (await this.#stored(id).catch(() => null))?.search?.id]) if (typeof x === 'string') searches.add(x);
+    for (const x of [this.#known[id]?.provides?.search, (await this.#stored(id).catch(() => null))?.search?.id].flat()) if (typeof x === 'string') searches.add(x);
     const state = await this.installed();
     const was = state[id];
     for (const t of was?.tools ?? []) tools.add(t);

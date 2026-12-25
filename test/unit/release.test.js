@@ -243,7 +243,9 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   assert.equal(slept(home.calls), 60);
   m.site.by = (path) => (path === '/shell.json' ? 'nginx' : 'cloudflare');
   const mixed = await m.release(m.now);
-  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'cloudflare and nginx')}${unchecked}`]);
+  // The look before the upload is no check of it either, and says only that.
+  const goesOn = 'What annai.guide served before this upload was not checked, and the release goes on: ';
+  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${goesOn}${serves(m, 'cloudflare and nginx')}${serves(m, 'cloudflare and nginx')}${unchecked}`]);
   m.site.late = Infinity;
   const other = await m.release(m.now);
   assert.equal(other.code, 3);
@@ -252,8 +254,65 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   await m.site.close();
   const none = await m.release(m.now);
   assert.deepEqual([none.code, none.stdout], [3, asking(m.now)]);
-  assert.ok(none.stderr.startsWith(`${m.site.address} could not be checked: `) && none.stderr.endsWith(unchecked), none.stderr);
-  assert.equal(slept(none.calls), 60);
+  assert.ok(none.stderr.startsWith(`${goesOn}${m.site.address} could not be checked: `) && none.stderr.endsWith(unchecked), none.stderr);
+  assert.ok(none.calls.some((c) => c.startsWith('wrangler deploy')), 'no answer before the upload stops nothing');
+  assert.equal(slept(none.calls), 5 + 60);
+});
+
+test('before an upload the site is asked whether it still serves the release before: when it does, or has the new one already, nothing is said; anything else is listed, and said again at the end', async (t) => {
+  const m = await standInMachine(t);
+  await m.nameToken();
+  await m.release(m.older);
+  const fine = [0, '', `${asking(m.now)}${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`];
+  /** What the site has, put there by another way than a release. @param {string} folder */
+  const put = async (folder) => {
+    await rm(join(m.dir, 'uploaded'));
+    await symlink(folder, join(m.dir, 'uploaded'));
+  };
+  // An upload that failed here though Cloudflare took it.
+  await m.release(m.now, { WRANGLER_EXIT: '1' });
+  await put(m.folder(m.now));
+  const taken = await m.release(m.now);
+  assert.deepEqual([taken.code, taken.stderr, taken.stdout], fine);
+  await m.release(m.older);
+  m.site.asked = 0;
+  const same = await m.release(m.now);
+  assert.deepEqual([same.code, same.stderr, same.stdout, m.site.asked], [...fine, 14], 'once before, once after');
+  // Something else in the release's place.
+  const other = join(m.dir, 'other');
+  await cp(m.folder(m.now), other, { recursive: true });
+  await writeFile(join(other, 'index.html'), 'another page');
+  await put(other);
+  const said = `annai.guide did not serve ${m.now} before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there.\n`;
+  const r = await m.release(m.older);
+  assert.deepEqual([r.code, r.current], [0, `releases/${m.older}`], 'the release goes on, and puts the site right');
+  assert.equal(r.stderr, `/: other bytes than this release's (12, not 11)\n/index.html: other bytes than this release's (12, not 11)\n${m.site.address} differs from this release in 2 place(s) (answered by cloudflare)\n${said}${said}`);
+  assert.equal(r.stdout, `${asking(m.older)}${serves(m, 'cloudflare')}annai.guide now serves ${m.older}, checked\n`);
+  // The upload doesn't show at the site: that is said, and what came before it too.
+  await put(other);
+  m.site.late = Infinity;
+  const late = await m.release(m.now);
+  assert.equal(late.code, 3);
+  assert.ok(late.stderr.endsWith(`or an earlier release to put both back.\nannai.guide did not serve ${m.older} before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there.\n`), late.stderr);
+});
+
+test('a look that hangs is cut off after 60 seconds, before the upload and after it, and said to be no check; the release goes on', async (t) => {
+  const m = await standInMachine(t);
+  await m.nameToken();
+  // A release with a shell.json is "current": only such a one is looked at before the next upload.
+  await m.release(m.older);
+  m.site.asked = 0;
+  // timeout's stand-in: cut off, as its exit code 124 says, without the minute's wait.
+  await writeFile(join(m.dir, 'bin/timeout'), standIn('timeout', 'exit 124\n'), { mode: 0o755 });
+  const r = await m.release(m.now);
+  const hung = `${m.site.address} didn't answer for every file within 60 seconds\n`;
+  assert.deepEqual([r.code, r.stdout, r.current, m.site.asked], [3, asking(m.now), `releases/${m.now}`, 0]);
+  assert.equal(r.stderr, `What annai.guide served before this upload was not checked, and the release goes on: ${hung}${hung}`
+    + `What Cloudflare serves was not checked: the look above doesn't say that every answer was Cloudflare's. Cloudflare took the upload and home serves ${m.now}.\n`
+    + `Look again later: ${lookAgain(m, m.now)}\n`);
+  const looks = r.calls.filter((c) => c.startsWith('timeout '));
+  assert.ok(looks.length === 7 && looks.every((c) => c.startsWith('timeout 60 node ')), looks.join('\n'));
+  assert.ok(r.calls.some((c) => c.startsWith('wrangler deploy')), 'a look that hung before the upload stops nothing');
 });
 
 test('an upload that fails stops the release with home as it was, and says how to go on', async (t) => {

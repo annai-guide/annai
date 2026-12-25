@@ -200,6 +200,19 @@ export const yufuinAnswer = (url, without = []) => {
     .sort((a, b) => dist(a) - dist(b)).slice(0, Number(u.get('ggslimit')));
   return { ...r, query: { pages } };
 };
+/**
+ * A place where English alone is read: no language of its own to add. The stand-in answers there as at Yufuin Station, the saved articles moved with
+ * it, for what isn't about the place's own language.
+ */
+export const INLAND = { lat: YUFUIN.lat, lng: -84 };
+const EAST = YUFUIN.lng - INLAND.lng;
+/** @param {string} url @param {string[]} [without] */
+export const inlandAnswer = (url, without = []) => {
+  const r = yufuinAnswer(url.replace(/ggscoord=([-\d.]+)%7C([-\d.]+)/, (_, lat, lng) => `ggscoord=${lat}%7C${Number(lng) + EAST}`), without);
+  return r.query ? { ...r, query: { pages: r.query.pages.map((/** @type {any} */ p) => ({ ...p, coordinates: [{ ...p.coordinates[0], lon: p.coordinates[0].lon - EAST }] })) } } : r;
+};
+/** INLAND's Wikipedia: the saved lists, and articles by title from Wikidata's real titles. @param {string} url */
+export const inlandWikipedia = (url) => (new URL(url).searchParams.has('titles') ? summariesFrom()(url) : inlandAnswer(url));
 /** Shiori as the pack keeper sees her: the open trip, and an "open" event. @param {string | null} target */
 export function fakeAgent(target) {
   /** @type {Set<() => void>} */

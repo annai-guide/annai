@@ -1,6 +1,7 @@
 import { SYS, SYS_PLUGINS, COMING } from '../scopes.js';
 import { forget } from '../forget.js';
-import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe } from './config.js';
+import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe, keepConnections } from './config.js';
+import { learnSecrets } from './connection.js';
 import { ROLE_KINDS, OLD_KOE } from './provider-desc.js';
 import { decide as decideWith } from './decide.js';
 import { logEvent } from '../events.js';
@@ -64,8 +65,9 @@ export function createLlm({
   };
   /** An endpoint id as calls see it now, with its key's print; null: not reachable. @param {string} endpointId */
   const reachEndpoint = async (endpointId) => {
-    const pRec = (await readConfig(ws)).providers[endpointId.split('/')[0]];
-    const to = pRec ? await reach(pRec, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
+    const keys = new Map();
+    const pRec = (await readConfig(ws, keys)).providers[endpointId.split('/')[0]];
+    const to = pRec ? await reach(pRec, keys, endpointId.slice(endpointId.indexOf('/') + 1)) : null;
     return to?.secret ? { ...to, print: await keyPrint(to.secret, to.endpoint.baseUrl, to.endpoint.headers) } : null;
   };
   /** Kept turns (G2): kept only while the provider is there and not going, with the same key and address, the switch on and the trip there. */
@@ -101,10 +103,11 @@ export function createLlm({
     await ready;
     /** @type {(NonNullable<Awaited<ReturnType<typeof reach>>> & { all: boolean })[]} */
     const out = [];
-    for (const pRec of Object.values((await readConfig(ws)).providers)) {
+    const keys = new Map();
+    for (const pRec of Object.values((await readConfig(ws, keys)).providers)) {
       if (provider && pRec.id !== provider) continue;
       for (const abilityId of Object.keys(providerOf(pRec).abilities)) {
-        const to = await reach(pRec, abilityId).catch(() => null);
+        const to = await reach(pRec, keys, abilityId).catch(() => null);
         if (!to?.secret || !to.type.deleteUploadRequest || !to.type.listUploadsRequest || !to.type.readUploads) continue;
         const on = to.endpoint.tunables?.uploads !== false;
         const byDefault = providerBase(pRec, () => to.type.tunables ?? {}).abilities[abilityId]?.tunables?.uploads !== false;
@@ -188,7 +191,8 @@ export function createLlm({
    * @param {string} modelId @param {{ install?: boolean }} [o]
    */
   const resolve = async (modelId, { install = false } = {}) => {
-    const cfg = await readConfig(ws);
+    const keys = new Map();
+    const cfg = await readConfig(ws, keys);
     const rec = cfg.models[modelId];
     const pRec = rec ? cfg.providers[rec.provider] : undefined;
     const provider = pRec ? providerOf(pRec) : null;
@@ -202,17 +206,17 @@ export function createLlm({
     if (!type && held) throw new ProviderError('type-missing', held, { said: { code: 'held' } });
     /* en */
     if (!type) throw new ProviderError('type-missing', `${provider.name}'s ${ability.name} needs its plugin, which isn't running. Open ${provider.name} in Settings → Models to install it.`, { said: { code: 'no-plugin', name: provider.name, ...saidAbility(ability) } });
-    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, rec.ability, type)), model: modelOf(rec) };
+    return { rec, ability, .../** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(pRec, keys, rec.ability, type)), model: modelOf(rec) };
   };
   /**
    * A provider's ability as calls see it: its type, endpoint and key (secret; key: the protocol's). null: no type running.
-   * @param {import('./config.js').ProviderRecord} pRec @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
+   * @param {import('./config.js').ProviderRecord} pRec @param {Map<string, string>} keys read with it (readConfig) @param {string} abilityId @param {import('./contract.js').EndpointType} [was]
    */
-  const reach = async (pRec, abilityId, was) => {
+  const reach = async (pRec, keys, abilityId, was) => {
     const provider = providerOf(pRec);
     const type = was ?? types().get(provider.abilities[abilityId]?.type ?? '');
     if (!type) return null;
-    const secret = await getKey(store, pRec.id);
+    const secret = keys.get(pRec.id) ?? null;
     const set = adjusted(plugins.registry, pRec.plugin, type, endpointOf(pRec, abilityId, type.tunables), provider.keyHeader);
     return { type: set.type, ...sendKey(set.endpoint, secret, provider.keyHeader), secret };
   };
@@ -356,7 +360,7 @@ export function createLlm({
      * takingNames (config.js) orders their names with a sync's: both take the first free name, and both are refused when the ability has that id (refuseHeld).
      * @param {string} providerId @param {string} abilityId @param {import('./contract.js').ListedModel} listed @returns {Promise<string>} the model's id
      */
-    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale }, providerId, abilityId, listed),
+    addListedModel: (providerId, abilityId, listed) => addListedModel({ ws, locale, sources: providers() }, providerId, abilityId, listed),
     /**
      * A voice needs one its server knows, which only its list says (the probe of 2026-11-20: HeyGen, Google, xAI, Mistral and Kokoro answered
      * 400 to a request with no voice; Fish Audio and ByteDance take none): the list's entry for this id (case ignored), read for up to
@@ -372,7 +376,7 @@ export function createLlm({
       if (rec && providerOf(rec).abilities[abilityId]?.kind === 'voice') await within(service.listModels(providerId, abilityId).then((all) => { listed = all; }), REQUEST_MS);
       const wanted = providerModelId.toLowerCase();
       const found = listed.find((m) => m.providerId.toLowerCase() === wanted);
-      if (!found || !(await sameConnection())) return addModelById({ ws }, providerId, abilityId, providerModelId);
+      if (!found || !(await sameConnection())) return addModelById({ ws, sources: providers() }, providerId, abilityId, providerModelId);
       const { name: _, loaded: __, ...start } = found; // named by its id; loaded is said on a list, never kept
       return addListedModel({ ws, locale }, providerId, abilityId, start);
     },
@@ -414,6 +418,7 @@ export function createLlm({
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
       await splitOldKoe(ws).catch(() => {}); // an old backup's one Koe list, written split as at start-up (spec §9.6)
+      await keepConnections(ws).catch(() => {}); // its providers' extra headers, moved as at start-up (spec §9.9)
       await pluginsCanLoad();
       const had = await plugins.installed();
       /** @type {import('./official.js').CatalogPlugin[] | Error} */
@@ -531,6 +536,15 @@ export function createLlm({
       await drop(plugin);
     },
     /**
+     * Install fresh over a provider plugin: what its providers keep at the provider is deleted first, while their keys are here, as at Remove;
+     * work is the install, whose one write takes their records (PluginHost.install's fresh).
+     * @template T @param {string} plugin @param {() => Promise<T>} work @returns {Promise<T>}
+     */
+    async startingFresh(plugin, work) {
+      const made = Object.values((await readConfig(ws)).providers).filter((p) => p.plugin === plugin);
+      return made.reduce((next, p) => () => releasing(p.id, next, true), work)();
+    },
+    /**
      * Switches an ability on or off, saved at once. Turning one on installs its official protocol
      * first; when that can't be done (offline), it says so and stays off.
      * @param {string} providerId @param {string} abilityId @param {boolean} on
@@ -602,8 +616,9 @@ export function createLlm({
      */
     async call({ role = 'main', request, level, onEvent, signal, scope = SYS, record, prefer, borrow, repairImages, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared }) {
       await ready;
+      const keys = new Map();
       const run = callRole({
-        role, request, level, config: await readConfig(ws), types: types(), keyFor: (id) => getKey(store, id), bench, missing: whyNoPlugins(),
+        role, request, level, config: await readConfig(ws, keys), types: types(), keyFor: async (id) => keys.get(id) ?? null, bench, missing: whyNoPlugins(),
         fetch: get, signal, onEvent, trace: modelTrace(store, scope), registry: plugins.registry, record, prefer, borrow, repairImages, uploads, speech, firstOutputMs, read, readings, askResting, standIn, keepNative, shared, kept, scope, tally: ws,
       });
       if (!record?.keepParts && !borrow) return run;
@@ -676,10 +691,12 @@ export function createLlm({
      */
     async callModel({ modelId, request, onEvent, signal }) {
       await resolve(modelId, { install: true }); // a setup action: its protocol may be installed; a model gone throws
-      const config = await readConfig(ws);
+      const keys = new Map();
+      const config = await readConfig(ws, keys);
       const r = await callRole({
-        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: (id) => getKey(store, id), bench: new Bench(),
+        role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: async (id) => keys.get(id) ?? null, bench: new Bench(),
         fetch: get, signal, onEvent, trace: modelTrace(store, SYS), registry: plugins.registry, uploads, tally: ws,
+        record: { keepParts: true }, // declining is its answer here: a person reads the words
       });
       bench.clear(modelId);
       return r;
@@ -713,7 +730,7 @@ export function createLlm({
       const { type, endpoint, ability, model, key, secret } = await resolve(modelId);
       if (!type.realtime || !type.audio) throw new ProviderError('bad-request', /* en */ `${model.name} isn't a live voice model.`, { said: { code: 'not-live', name: model.name } });
       const trace = modelTrace(store, scope);
-      if (secret) trace.secret(secret);
+      learnSecrets(trace, endpoint, secret);
       const tunables = { ...endpoint.tunables, ...model.tunables, ...liveTunables.get(modelId) };
       const session = openLive({
         type, endpoint, ability, model, key, tunables, setup, trace,
@@ -806,12 +823,13 @@ export function createLlm({
      * @param {string} providerId @param {string} abilityId @returns {Promise<import('./contract.js').ListedModel[]>}
      */
     async listModels(providerId, abilityId) {
-      const rec = (await readConfig(ws)).providers[providerId];
+      const keys = new Map();
+      const rec = (await readConfig(ws, keys)).providers[providerId];
       const provider = rec ? providerOf(rec) : null;
       const ability = provider?.abilities[abilityId];
       if (!rec || !provider || !ability) throw new ProviderError('not-found', /* en */ 'That provider or ability no longer exists.', { said: { code: 'provider-gone' } });
       await ensure(ability.type);
-      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, abilityId));
+      const { type, endpoint, key } = /** @type {NonNullable<Awaited<ReturnType<typeof reach>>>} */ (await reach(rec, keys, abilityId));
       if (!type.run) sameOrigin(endpoint, endpoint.baseUrl, ability); // the typed address first, as callOnce: no list's code is called with one that doesn't parse, a run type's left out (it may need no address)
       /**
        * A list request: to the ability's address only, never following a redirect. Failing, it says in

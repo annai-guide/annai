@@ -38,7 +38,7 @@ test('adding OpenAI installs it and what it needs with no question; its page sho
   await expect(page.getByText(/^Main GPT-6\.1 Sol.*cost money/)).toBeVisible();
   expect(await installedIds(page)).toEqual(['openai-responses', 'provider-openai', 'speech-openai']);
   await expect(page.getByLabel('API key')).toHaveAttribute('placeholder', 'not set');
-  await expect(page.getByRole('link', { name: 'Get a key' })).toHaveAttribute('href', 'https://platform.openai.com/api-keys');
+  await expect(page.getByRole('link', { name: 'Get a key (platform.openai.com)', exact: true })).toHaveAttribute('href', 'https://platform.openai.com/api-keys');
   for (const [ability, on] of [['Chat (Responses)', true], ['Chat (Chat Completions)', false], ['Transcription', true], ['Voice', true]]) {
     const panel = page.getByRole('region', { name: /** @type {string} */ (ability), exact: true });
     await expect(panel.getByLabel(`Use ${ability}`)).toBeChecked({ checked: /** @type {boolean} */ (on) });
@@ -115,7 +115,7 @@ test("a third-party data-only provider from a file: the install screen says it c
   await pickFile(page, { name: 'trail-llm-kit.zip', mimeType: 'application/zip', buffer: await kit([{ id: 'chat-completions', version: '^0' }]) });
   await expect(page.getByText('A model provider · data only · version 1.0.0')).toBeVisible();
   await expect(page.getByText("It can't run anything: it is data that tells annai how to reach a model provider.")).toBeVisible();
-  await expect(page.getByText('Keys you give this provider are sent to https://llm.trails.example.')).toBeVisible();
+  await expect(page.getByText("What you and Shiori say, your trips' details and any key you give this provider are sent to https://llm.trails.example. Its author decides what goes with each request.")).toBeVisible();
   await expect(page.getByText('It needs: Chat Completions (from annai, installed with it)')).toBeVisible();
   await expect(page.getByText('full access to your trips and API keys')).toHaveCount(0);
   await page.getByRole('button', { name: 'Install', exact: true }).click();

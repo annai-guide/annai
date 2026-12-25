@@ -232,6 +232,7 @@ test('a frame that is not JSON is skipped with a note in the trace, never a cras
   const driver = type.attach({ send() {}, on: (/** @type {any} */ fn) => { deliver = fn; } }, { model: model(), tunables: type.tunables, setup: setup(), emit: (/** @type {any} */ e) => events.push(e) });
   assert.doesNotThrow(() => deliver(new TextEncoder().encode('<html>Bad gateway</html>')));
   assert.doesNotThrow(() => deliver('{"serverContent":'));
+  assert.doesNotThrow(() => deliver('null')); // no object: passed over
   deliver(new TextEncoder().encode(JSON.stringify({ setupComplete: {} })));
   await driver.ready;
   deliver(JSON.stringify({ serverContent: { outputTranscription: { text: 'Still here.' } } }));
