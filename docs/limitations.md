@@ -2600,10 +2600,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a card of Kokoro's counts as an answer to everything Koe still owed when it came (src/core/agent/transcript.js), read by Kokoro or not. "Which turn of Koe's an answer ends" was mended twice on that day; a third mend starts from the top, with what Kokoro's own words and cards settle.
 - **Revisit when:** the next version, with "Something said just before her last request, passed on while it is out, can go unanswered after a reload".
 
-### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
+### An answer that comes just as Koe goes down can be missing until annai is opened again, or for good if the signal goes too
 - **Kind:** deferred.
-- **What the traveller sees:** an answer comes just after Koe has gone down, and the signal goes before Shiori can say it herself: only "Shiori can't reach her model", also when annai is opened again. They ask again.
-- **Why:** she is told to say it herself (`tell_koe` comes back "Not sent"), so nobody has written it down as owed; a note written then would be owed too when she had just said it.
+- **What the traveller sees:** one of two things. (1) Shiori is told "Not sent: tell the user yourself" and the signal goes before she can: they see only "Shiori can't reach her model", the answer is nowhere, and they ask again. (2) She had put something else on a card, or asked them something, at that moment: annai takes it that she has talked to them, so it neither asks her to tell them nor shows the answer then. Unless Shiori has spoken to them in between, it is on the card "Shiori's answer" when annai is opened again, or sooner if Koe comes back and then neither half can be reached.
+- **Why:** (1) the words never became a note, so nothing is written down as owed; written down then, they would show a second time where she had just put them on a card or in a question herself. (2) annai can't tell her card from the answer.
 - **Revisit when:** the next version.
 
 ### On a small model, Shiori can say they are still at a meal they left early
