@@ -9,7 +9,8 @@ import http from 'node:http';
  * BY READING, 2026-12-24 21:59 to 22:20 PST, gitlab.com/gitlab-org/gitlab, branch master; test/live/gitlab-live.test.js asks a real server:
  * - lib/api/generic_packages.rb, lib/api/project_packages.rb and app/services/packages/generic/create_package_file_service.rb: the routes, their
  *   answers, and that a package and its file are made in one step once the upload is whole. Under one name and version, files add up.
- * - lib/api/helpers.rb: "401 Unauthorized", "404 Project Not Found"; a renamed or moved project sends GET on (301) and refuses the rest (405).
+ * - lib/api/helpers.rb: "401 Unauthorized", "404 Project Not Found"; a renamed or moved project sends GET on (301) and refuses the rest (405),
+ *   but the generic file routes (lib/api/generic_packages.rb) look the project up without that check: a file goes up at the old path too.
  * - lib/api/helpers/packages_helpers.rb: a project whose registry is off answers 403.
  * - lib/api/api_guard.rb, doc/auth/tokens/fine_grained_access_tokens.md: an expired or revoked token, one without the scope or the permission.
  * - lib/api/entities/project.rb: visibility, and package_registry_access_level: disabled, private, enabled or public.
@@ -121,7 +122,7 @@ export async function startGitLab({ projects = { [PROJECT]: {} }, tokens = { [TO
       return bad(403, 'insufficient_granular_scope', `Access denied: Your fine-grained personal access token lacks the required permissions: [${right}].`);
     }
     if (!project) return no(404, '404 Project Not Found');
-    if (project.was.includes(id) && !(file && method === 'GET')) {
+    if (project.was.includes(id) && !file) {
       return method === 'GET' ? reply(301, '', { location: `${origin}/api/v4/projects/${project.id}${rest ?? ''}` }) : no(405, 'Non GET methods are not allowed for moved projects');
     }
     if (!rest) return method === 'GET' ? reply(200, { id: project.id, path_with_namespace: project.path, visibility: project.visibility, packages_enabled: project.registry !== 'disabled', package_registry_access_level: project.registry }) : no(405, '405 Method Not Allowed');
