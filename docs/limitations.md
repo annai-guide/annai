@@ -2600,6 +2600,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a card of Kokoro's counts as an answer to everything Koe still owed when it came (src/core/agent/transcript.js), read by Kokoro or not. "Which turn of Koe's an answer ends" was mended twice on that day; a third mend starts from the top, with what Kokoro's own words and cards settle.
 - **Revisit when:** the next version, with "Something said just before her last request, passed on while it is out, can go unanswered after a reload".
 
+### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
+- **Kind:** deferred.
+- **What the traveller sees:** an answer comes just after Koe has gone down, and the signal goes before Shiori can say it herself: only "Shiori can't reach her model", also when annai is opened again. They ask again.
+- **Why:** she is told to say it herself (`tell_koe` comes back "Not sent"), so nobody has written it down as owed; a note written then would be owed too when she had just said it.
+- **Revisit when:** the next version.
+
 ### On a small model, Shiori can say they are still at a meal they left early
 - **Kind:** known limitation.
 - **What the traveller sees:** they leave lunch early, drive on and ask what's next: she first says they are at lunch ("You're at lunch until 13:30"), then names the right next stop. Seen with Gemini 3.5 Flash-Lite (6 of 8 made-up runs, 2026-12-24); Claude Sonnet 5.6 doesn't (0 of 4: "Lunch at Harbour Grill is still on the plan until 13:30, if you haven't eaten").
