@@ -358,8 +358,12 @@ test('a relay that asks for less than a second gets one', async () => {
       return new Response(JSON.stringify({ error: 'rate' }), { status: 429, headers: { 'Retry-After': '-1' } });
     };
     await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea.' });
-    await k.flush(10_000);
-    assert.ok(asked >= 2 && asked <= 12, `${asked} requests in about 11 seconds`);
+    // In small steps, so that a retry set for at once is met at each.
+    for (let i = 0; i < 100; i++) {
+      await k.to(k.clock.now() + 100);
+      await k.mirror.settled();
+    }
+    assert.ok(asked >= 5 && asked <= 11, `${asked} requests in 10 seconds`);
   } finally {
     await k.stop();
   }
