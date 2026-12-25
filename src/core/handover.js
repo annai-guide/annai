@@ -11,7 +11,7 @@
 import { NAMES_FILE, readNames } from './names.js';
 import { moveFile, FILE_HERE, PASTED_TEXT } from './waiting.js';
 import { blobJSON, blobBytes } from './reach.js';
-import { SYS_WAITING, DRAFT_TITLE, talks, cameInFile } from './scopes.js';
+import { SYS_WAITING, DRAFT_TITLE, talks, fileEnd } from './scopes.js';
 import { NOT_TRANSCRIBED } from './voice/resolve.js';
 import { DIR as PACK_DIR } from './pack/download.js';
 import { cut } from './web-search.js';
@@ -100,13 +100,14 @@ export async function filesToRead(store, scope) {
     let last;
     /** @type {number | undefined} */
     let before;
+    const own = await fileEnd(t, scope); // a file's maker was handed those, and nobody here will read them
     for (;;) {
-      const page = await t.listEvents(scope, { types: ['turn.end', 'model.turn'], reverse: true, limit: 8, ...(before ? { before } : {}) });
+      const page = await t.listEvents(scope, { types: ['turn.end', 'model.turn'], reverse: true, limit: 8, after: own, ...(before ? { before } : {}) });
       last = page.find(endsHerTurn);
       if (last || page.length < 8) break;
       before = page[page.length - 1].seq;
     }
-    const after = await t.listEvents(scope, { types: ['wake'], ...(last ? { after: last.seq } : {}) });
+    const after = await t.listEvents(scope, { types: ['wake'], after: last?.seq ?? own });
     /** @type {string[]} */
     const out = [];
     for (const e of after) {
@@ -127,8 +128,8 @@ export async function filesToRead(store, scope) {
 async function undoFacts(store, scope, handover) {
   return store.tx(['scopes', 'events'], 'readonly', async (t) => {
     if (!(await t.getScope(scope))) return null; // removed by hand meanwhile: nothing to undo, and no error
-    const all = await t.listEvents(scope, { types: ['file.write', 'file.delete', 'scope.create', 'msg.user', 'heard', 'handover.undo', 'compaction'] });
-    const events = all.slice(all.findLastIndex(cameInFile) + 1); // one that came in someone else's file was handed over, and is undone, where it was made
+    // One that came in someone else's file was handed over, and is undone, where it was made.
+    const events = await t.listEvents(scope, { types: ['file.write', 'file.delete', 'scope.create', 'msg.user', 'heard', 'handover.undo'], after: await fileEnd(t, scope) });
     const marks = events.filter((e) => e.type === 'handover.undo' && e.data?.handover === handover);
     const done = marks.length > 0;
     // What an earlier Undo left as changed: a trip holding it is not emptied by a later tap.

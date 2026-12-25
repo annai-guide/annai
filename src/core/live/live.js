@@ -7,7 +7,7 @@ import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
 import { logEvent } from '../events.js';
-import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror } from '../scopes.js';
+import { ME, SYS_DEVICE, ensureDeviceScope, listTrips, talks, tripMirror, fileEnd } from '../scopes.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { validZone, deviceZone, isoInZone, timeIn, nextDay, dueWords } from '../time.js';
 import { phaseOf } from '../timeline.js';
@@ -1140,7 +1140,8 @@ export class Live {
     const trip = this.#trip;
     const last = (/** @type {string} */ scope, types = {}) => this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { ...types, reverse: true, limit: 1 }));
     const seen = [...await last(this.#scope()), ...await last(trip ?? ME)].map((e) => e.ts);
-    const [point] = trip ? await last(trip, { types: ['location'] }) : [];
+    // Where they were, never where a file's maker was.
+    const [point] = trip ? await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(trip, { types: ['location'], reverse: true, limit: 1, after: await fileEnd(t, trip) })) : [];
     const from = point ? fixOf({ ...point.data, at: point.ts }, point.ts) : null;
     if (from) this.#kept = from;
     return { since: seen.length ? Math.max(...seen) : null, from };
@@ -1298,7 +1299,7 @@ export class Live {
 
   /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
   async #recall(scope, ids) {
-    for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['trigger.fired'] }))) {
+    for (const e of await this.store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['trigger.fired'], after: await fileEnd(t, scope) }))) {
       const id = String(e.data?.watch);
       if (!ids || ids.has(id)) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }

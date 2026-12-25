@@ -4,7 +4,7 @@ import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 import { mergePatch } from './patch.js';
-import { asks } from './scopes.js';
+import { asks, fileEnd } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -713,10 +713,11 @@ export async function shioriUndos(ws, scope, files) {
   const hers = files.filter((f) => f.author === 'shiori');
   if (!hers.length) return out;
   const all = await ws.histories(scope);
+  const own = await ws.store.tx(['events'], 'readonly', (t) => fileEnd(t, scope)); // what came in someone else's file isn't hers to undo here
   const lines = await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'wake'] })); // read after the writes, so none lacks what asked for it
   const asked = lines.filter(asks);
   for (const f of hers) {
-    const u = beforeShiori(all.get(f.path) ?? [], asked);
+    const u = beforeShiori((all.get(f.path) ?? []).filter((v) => v.seq > own), asked);
     if (u) out.set(f.path, u);
   }
   return out;

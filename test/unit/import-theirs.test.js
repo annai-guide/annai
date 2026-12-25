@@ -305,9 +305,9 @@ test('she is told that a trip came in a file; of one of their own, nothing', asy
   assert.doesNotMatch(await system(k, mine), /came in a file/);
 });
 
-test('a trip imported before the mark is known by its entry: told so, unless that entry says it was their own', async () => {
-  const k = await agentKit([[...answer, ...answer, ...answer]]);
-  for (const [data, told] of /** @type {[any, boolean][]} */ ([[{ kind: 'trip' }, true], [{ kind: 'trip', mine: true }, false], [{ kind: 'everything' }, false]])) {
+test("only a trip whose import's entry says the file wasn't the user's own is called someone else's: one an annai that didn't ask brought in says nothing", async () => {
+  const k = await agentKit([[...answer, ...answer, ...answer, ...answer, ...answer]]);
+  for (const [data, told] of /** @type {[any, boolean][]} */ ([[{ kind: 'trip' }, false], [{ kind: 'trip', mine: true }, false], [{ kind: 'trip', mine: false }, true], [{ kind: 'everything' }, false], [{ kind: 'everything', mine: false }, true]])) {
     const id = await createTrip(k.ws, { title: 'Ferry week' });
     await record(k.store, id, { type: 'import', actor: 'user', data });
     await k.agent.open(id);

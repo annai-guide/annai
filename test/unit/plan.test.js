@@ -341,7 +341,7 @@ test("Koe live's words written after her call has written: one Undo takes back t
   }
 });
 
-test("the Plan's Undos come from two reads of the log, its writes and what asked her, however many items Shiori changed (B7)", async () => {
+test("the Plan's Undos come from three reads of the log, its writes, what asked her and where this phone's own log begins, however many items Shiori changed (B7)", async () => {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
@@ -359,7 +359,7 @@ test("the Plan's Undos come from two reads of the log, its writes and what asked
   for (let i = 0; i < 500; i++) await logEvent(store, trip, { type: 'location', actor: 'system', data: { lat: 36, lng: -121 } });
   const queries = noteQueries(store);
   const undo = await shioriUndos(ws, trip, files);
-  assert.equal(queries.length, 2);
+  assert.equal(queries.length, 3);
   assert.equal(undo.size, 21);
   assert.ok(undo.get('/plan/stop-3.json') && 'restore' in /** @type {any} */ (undo.get('/plan/stop-3.json')));
   assert.deepEqual(undo.get('/plan/new.json'), { remove: true });

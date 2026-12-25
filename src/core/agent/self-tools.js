@@ -5,7 +5,7 @@ import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
 import { asideLabel, cardText, quote, MAX_TEXT } from './blocks.js';
 import { tracedFetch } from './net.js';
-import { newId, talks, asks, cameInFile } from '../scopes.js';
+import { newId, talks, asks, fileEnd } from '../scopes.js';
 import { isTextType } from '../paths.js';
 import { text, toBase64 } from '../bytes.js';
 import { modelOf } from '../llm/config.js';
@@ -166,13 +166,13 @@ async function recall(agent, i, half = 'kokoro') {
   const shown = ['wake', 'msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'tool.call', 'tool.result'];
   // By type: a day of location points isn't walked. A range bounds the lines shown, not the words written down for one later.
   const from = i.from ? { after: i.from - 1 } : {};
-  const [listed, written, marks] = await agent.store.tx(['events'], 'readonly', async (t) => [
+  const [listed, written, theirs] = await agent.store.tx(['events'], 'readonly', async (t) => [
     await t.listEvents(agent.scope, { types: shown, ...from, ...(i.to ? { before: i.to + 1 } : {}) }),
     await t.listEvents(agent.scope, { types: ['heard.text'], ...from }),
-    await t.listEvents(agent.scope, { types: ['compaction'] }),
+    await fileEnd(t, agent.scope),
   ]);
-  // What came in someone else's file is quoted, each entry whole: its user, its Shiori and its annai aren't this conversation's.
-  const theirs = marks.findLast(cameInFile)?.seq ?? 0;
+  // What came in someone else's file is quoted, each entry whole: its user, its Shiori and its annai aren't this conversation's. Quoted after the search,
+  // which reads the words as they were.
   const whose = (/** @type {string} */ line) => line.replace(/^#(\d+) ([^]*)$/, (all, n, said) => (Number(n) < theirs ? `#${n} in the file: ${quote(said)}` : all));
   /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
   const places = [];
@@ -209,7 +209,7 @@ async function recall(agent, i, half = 'kokoro') {
         if (others.length) out.push(`#${e.seq} [annai] ${others.map((/** @type {any} */ w) => w.text).join('; ')}`);
       }
     }
-    return out.map(whose);
+    return out;
   };
   let picked = await Promise.all(places.map(lines));
   let note = '';
@@ -238,9 +238,9 @@ async function recall(agent, i, half = 'kokoro') {
     const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !places[n].some(talks)); return n; };
     const given = new Set();
     picked = best.map(({ at }, k) => (k < 20 ? [turn(at, -1), ...[at, turn(at, 1), turn(turn(at, 1), 1)].flatMap((n) => [n - 1, n])] : [at])
-      .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (in the file: ")?(user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
+      .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
   }
-  const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
+  const text = [note, ...picked.map((ls) => ls.map(whose).join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);
   const piece = text.slice(start, start + 20_000);
   const rest = text.length - start - piece.length;

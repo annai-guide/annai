@@ -39,6 +39,16 @@ export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.d
 export const cameInFile = (e) => e.type === 'compaction' && e.data?.file === true;
 
 /**
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
+ * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
+ * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * neither (cameFromFile knows it).
+ * @param {Tx} t @param {string} scope @returns {Promise<number>}
+ */
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
+  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+
+/**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
  * @param {Store} store @param {ScopeRecord} rec
  */
@@ -368,9 +378,8 @@ const SAID = Object.freeze(['msg.user', 'heard']);
 
 /** When the user last talked in a trip, or in `me`, from its log; null when nobody has (what came in someone else's file isn't theirs). @param {Store} store @param {string} scope @returns {Promise<number | null>} */
 export async function lastTalked(store, scope) {
-  const lines = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...SAID, 'compaction'], reverse: true }));
-  const last = lines.find((e) => talks(e) || cameInFile(e));
-  return last && talks(last) ? last.ts : null;
+  const lines = await store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: [...SAID], reverse: true, after: await fileEnd(t, scope) }));
+  return lines.find(talks)?.ts ?? null;
 }
 
 /**
@@ -383,7 +392,7 @@ export async function lastTalked(store, scope) {
  */
 export const linesSaid = (store, scope, upTo) => store.tx(['events'], 'readonly', async (t) => {
   let said = 0;
-  let after = 0;
+  let after = await fileEnd(t, scope); // the lines of a file's maker light nothing here
   for (;;) {
     const batch = await t.listEvents(scope, { types: [...SAID], after, limit: upTo });
     said += batch.filter(talks).length;

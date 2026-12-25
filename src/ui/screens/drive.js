@@ -2,7 +2,7 @@ import { h, crumb, t, tc, asUser, messageOf } from '../dom.js';
 import { reminderParts } from './talk.js';
 import { storedTexts } from '../../core/agent/log.js';
 import { annais } from '../../core/agent/loop.js';
-import { talks } from '../../core/scopes.js';
+import { talks, fileEnd } from '../../core/scopes.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -240,7 +240,8 @@ export async function renderDrive(ctx) {
     else if (take(e)) drawLatest();
   });
   try {
-    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o }));
+    const own = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => fileEnd(t, id)); // a file's maker's cards aren't hers to show here
+    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o, after: Math.max(o.after ?? 0, own) }));
     const [last] = await newest({ types: CARDS, limit: 1 });
     // What stood before it: past 20 entries (a drive's radio, let pass, between a card and her word) her words show alone.
     const before = last ? await newest({ types: [...CARDS, ...ENDS], before: last.seq, limit: 20 }) : [];

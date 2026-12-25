@@ -1,4 +1,4 @@
-import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks, cameFromFile } from '../scopes.js';
+import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks, cameFromFile, fileEnd } from '../scopes.js';
 import { resolvePath, rootOf, RESULT_MAX, READ_ON } from './tools.js';
 import { cut as cutAt } from '../web-search.js';
 import { storedTexts, record } from './log.js';
@@ -184,7 +184,7 @@ export function tripTools(app) {
     let events = [];
     // Back a page at a time: a drive's set-aside lines can fill one.
     for (let before = 0; ;) {
-      const page = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.ask', 'conversation.moved'], reverse: true, limit: 50, ...(before ? { before } : {}) }));
+      const page = await store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.ask', 'conversation.moved'], reverse: true, limit: 50, after: await fileEnd(t, scope), ...(before ? { before } : {}) }));
       events = [...page.reverse(), ...events];
       /** @type {Map<string, unknown[]>} annai's own cards, by id, with their options */
       const cards = new Map(events.filter((e) => e.type === 'out.ask' && e.data?.own).map((e) => [e.data.id, Array.isArray(e.data.options) ? e.data.options : []]));
