@@ -105,11 +105,11 @@ export async function freePath(ws, scope, name) {
  * Adds a photo from the camera, the file picker or the share sheet.
  * @param {Workspace} ws @param {string} scope
  * @param {Blob & { name?: string }} file
- * @param {{ settings: PhotoSettings, codec: Codec, author?: string }} opts
+ * @param {{ settings: PhotoSettings, codec: Codec, author?: string, source?: string }} opts source: the file it came from (a mail's path); its own name unless said
  * @returns {Promise<{ entry: import('./types.js').FileEntry, note: string | null }>}
  *   note: something the user should know, for example that this browser couldn't convert the photo
  */
-export async function ingestPhoto(ws, scope, file, { settings, codec, author = 'user' }) {
+export async function ingestPhoto(ws, scope, file, { settings, codec, author = 'user', source }) {
   const name = file.name ?? 'photo';
   const bytes = new Uint8Array(await file.arrayBuffer());
   const info = readPhotoMeta(bytes);
@@ -147,6 +147,6 @@ export async function ingestPhoto(ws, scope, file, { settings, codec, author = '
     ...(info.place ? { place: info.place } : {}),
     ...(out.original ? { original: true } : {}),
   };
-  const entry = await ws.write(scope, path, out.bytes, { author, type: out.type, source: name, meta });
+  const entry = await ws.write(scope, path, out.bytes, { author, type: out.type, source: source ?? name, meta });
   return { entry, note };
 }

@@ -9,6 +9,8 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace, StorageFullError } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
+import { MAIL } from '../../src/core/mail.js';
+import { gmail, bookingSite, PDF } from './mail-kit.js';
 
 const ICS = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:dinner@example.com', 'SUMMARY:Thanksgiving dinner', 'DTSTART;TZID=America/New_York:20261126T170000', 'END:VEVENT',
   'BEGIN:VEVENT', 'UID:museum', 'SUMMARY:Museum day', 'DTSTART;VALUE=DATE:20261127', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
@@ -38,6 +40,14 @@ async function phone(o = {}) {
     }
     writes.push(`${scope}:${path}`);
     return real.write(scope, path, c, opts);
+  };
+  ws.writeAcross = (/** @type {any[]} */ changes, /** @type {any} */ x) => {
+    if (left > 0 && changes.some((c) => c.path === o.fail)) {
+      left--;
+      return Promise.reject(new StorageFullError());
+    }
+    writes.push(...changes.map((c) => `${c.scope}:${c.path}`));
+    return real.writeAcross(changes, x);
   };
   ws.list = (/** @type {string} */ scope, /** @type {string} */ prefix) => {
     if (prefix === '/files/' && listFails && writes.filter((w) => w.includes(':/files/')).length >= (o.listFailsAfter ?? 0)) {
@@ -148,4 +158,56 @@ test('a read of the folder that fails right after the keep leaves nothing to add
   assert.deepEqual(await files(trip), ['/files/one.pdf', '/files/thanksgiving.ics', '/files/two.pdf']);
   assert.deepEqual(wakes.map((w) => w.files), [['/files/thanksgiving.ics', '/files/one.pdf', '/files/two.pdf']]);
   assert.match(wakes[0].text, /annai made 2 plan items from the calendar/);
+});
+
+/** A saved mail, as a phone hands it on: some name no type for it. @param {string} name @param {Uint8Array} bytes @param {string} [type] */
+const mail = (name, bytes, type = '') => ({ key: /** @type {any} */ (`/inbox/${name}`), file: new File([/** @type {BlobPart} */ (bytes)], name, { type }) });
+
+test('a mail shared: its voucher and its calendar are files of their own beside it, from it; the calendar goes on the plan, and Shiori is told of all three', async () => {
+  const { ctx, real, trip, wakes, inbox, files } = await phone();
+  const items = [mail('Your booking.eml', bookingSite()), shared('one.pdf', 'application/pdf', '%PDF one')];
+  for (const i of items) inbox.set(i.key, true);
+  const got = await addLeft(ctx, trip, items);
+  assert.equal(got.failed, undefined);
+  assert.deepEqual(got.kept.map((i) => i.file.name), ['Your booking.eml', 'one.pdf']);
+  assert.deepEqual([items, [...inbox.keys()]], [[], []]);
+  assert.deepEqual(await files(trip), ['/files/Your booking.eml', '/files/one.pdf', '/files/stay.ics', '/files/voucher-9031447208.pdf']);
+  const at = async (/** @type {string} */ p) => /** @type {any} */ (await real.read(trip, p));
+  const [m, pdf, cal] = [await at('/files/Your booking.eml'), await at('/files/voucher-9031447208.pdf'), await at('/files/stay.ics')];
+  assert.deepEqual([m.entry.type, m.entry.source, m.bytes], [MAIL, undefined, bookingSite()]);
+  assert.deepEqual([pdf.entry.type, pdf.entry.source, pdf.entry.author, pdf.bytes], ['application/pdf', '/files/Your booking.eml', 'user', PDF]);
+  assert.deepEqual([cal.entry.type, cal.entry.source], ['text/calendar', '/files/Your booking.eml']);
+  assert.equal(got.planned.length, 1);
+  assert.equal((await real.list(trip, '/plan/'))[0].source, '/files/stay.ics');
+  assert.deepEqual(wakes.map((w) => w.files), [['/files/Your booking.eml', '/files/voucher-9031447208.pdf', '/files/stay.ics', '/files/one.pdf']]);
+  assert.match(wakes[0].text, /^The user added 4 files to the trip: "\/trip\/files\/Your booking\.eml" \(message\/rfc822\), "\/trip\/files\/voucher-9031447208\.pdf" \(application\/pdf\)/);
+});
+
+test('a photo attached to a mail comes in as photos do, from the mail; the logo its page draws does not', async () => {
+  const { ctx, real, trip, files } = await phone();
+  const got = await bringIn(ctx, trip, [mail('茶.eml', gmail(), 'text/plain').file]);
+  assert.deepEqual([got.kept, got.paths], [1, ['/files/茶.eml', '/files/invite.ics', '/files/引換券.png']]);
+  assert.deepEqual(await files(trip), ['/files/invite.ics', '/files/引換券.png', '/files/茶.eml']);
+  const photo = /** @type {any} */ (await real.read(trip, '/files/引換券.png')).entry;
+  assert.deepEqual([photo.type, photo.source, photo.meta.width], ['image/png', '/files/茶.eml', 1]);
+});
+
+test('a mail that finds no room for its voucher keeps nothing, and an add again keeps one of each', async () => {
+  const { ctx, trip, wakes, inbox, files } = await phone({ fail: '/files/voucher-9031447208.pdf' });
+  const items = [mail('Your booking.eml', bookingSite(), MAIL)];
+  inbox.set(items[0].key, true);
+  const first = await addLeft(ctx, trip, items);
+  assert.ok(first.failed instanceof StorageFullError);
+  assert.deepEqual([first.kept, items.length, inbox.size, wakes], [[], 1, 1, []]);
+  assert.deepEqual(await files(trip), []);
+  assert.equal((await addLeft(ctx, trip, items)).failed, undefined);
+  assert.deepEqual(await files(trip), ['/files/Your booking.eml', '/files/stay.ics', '/files/voucher-9031447208.pdf']);
+  assert.equal(inbox.size, 0);
+});
+
+test('the same mail added twice replaces nothing: its attachments take free names, from the mail they came with', async () => {
+  const { ctx, real, trip, files } = await phone();
+  await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file, mail('a.eml', bookingSite()).file]);
+  assert.deepEqual(await files(trip), ['/files/a (2).eml', '/files/a.eml', '/files/stay (2).ics', '/files/stay.ics', '/files/voucher-9031447208 (2).pdf', '/files/voucher-9031447208.pdf']);
+  assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, '/files/a (2).eml');
 });

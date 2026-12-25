@@ -6,6 +6,8 @@ import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
+import { fileText, readMail, MAIL } from '../../core/mail.js';
+import { quotedPath } from '../../core/handover.js';
 import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
@@ -165,6 +167,17 @@ export function activate(annai) {
     const o = { zones: Array.isArray(zones) ? zones.filter((z) => typeof z === 'string') : [], schema: ws.schemaFor(scope, path), kind };
     return (v, { append = false, notes }) => unalias(v, { ...o, append, notes });
   };
+  /**
+   * Where a mail's attachments are, for one that has any: those annai kept as files when the mail was added (each names the mail as its source), or, for a mail
+   * from before annai did, or one with none it keeps, that there is none to open. @param {string} scope @param {string} path @param {string} root @param {Uint8Array} bytes
+   */
+  const attachedNote = async (scope, path, root, bytes) => {
+    if (!readMail(bytes).attached.length) return '';
+    const kept = (await ws.list(scope, '/files/')).filter((/** @type {any} */ f) => f.source === path).map((/** @type {any} */ f) => quotedPath(`${root}${f.path}`));
+    /* en */
+    return kept.length ? `annai kept from this mail, as files you can read: ${kept.join(', ')}.`
+      : "Nothing attached to this mail is kept here as a file, so you can't open it. If you need it, ask the user to hand it to you as a PDF or a photo.";
+  };
   /** @param {string} scope @param {string} prefix @param {string} shown the root as Shiori sees it */
   const listed = async (scope, prefix, shown) => (await ws.list(scope, prefix)).map((/** @type {any} */ f) => ({ ...f, shown: `${shown}${f.path}` }));
   /** @param {string} path @param {any} call */
@@ -225,7 +238,7 @@ export function activate(annai) {
     },
     {
       name: 'read', group: 'Files',
-      description: 'Read a file: text and JSON as text, a photo as an image you can see, a PDF as a document (in words or as pictures of its pages, if your model reads no PDFs), a Wallet pass (.pkpass) as what it says. Long text comes in pieces; read again with from. With a region, a photo is cropped to that part and sent with more detail.',
+      description: 'Read a file: text and JSON as text, a photo as an image you can see, a PDF as a document (in words or as pictures of its pages, if your model reads no PDFs), a Wallet pass (.pkpass) as what it says, a mail (.eml) as its text with what is attached named. Long text comes in pieces; read again with from. With a region, a photo is cropped to that part and sent with more detail.',
       input: {
         type: 'object', required: ['path'],
         properties: {
@@ -271,10 +284,10 @@ export function activate(annai) {
           return `The Wallet pass ${i.path}:\n${JSON.stringify(await readPass(new Blob([/** @type {BlobPart} */ (bytes)])), null, 1)}`;
         }
         if (!isTextType(entry.type)) return `${i.path} is a ${entry.type} file, which can't be read as text.`;
-        const all = new TextDecoder().decode(bytes);
+        const all = fileText(entry.type, bytes);
         const from = Math.max(0, i.from ?? 0);
-        // A booking's file ends with the screens' check, apart from its JSON (checkNote); the piece leaves it room.
-        const note = checkNote(scope, path, all);
+        // A booking's file ends with the screens' check, apart from its JSON (checkNote), a mail with where its attachments are; the piece leaves it room.
+        const note = entry.type === MAIL ? await attachedNote(scope, path, rootOf(i.path), bytes) : checkNote(scope, path, all);
         const after = note ? `\n${note}` : '';
         const piece = cutAt(all.slice(from), TEXT_MAX - after.length); // never ends inside an emoji: its pair goes whole into the next piece
         const rest = all.length - from - piece.length;
@@ -383,7 +396,8 @@ export function activate(annai) {
         const hits = [];
         for (const f of await filesUnder(i.path ?? '/', call)) {
           if (!isTextType(f.type) || hits.length >= 50) continue;
-          const text = (await ws.readText(f.scope, f.path)) ?? '';
+          const got = await ws.read(f.scope, f.path);
+          const text = got ? fileText(f.type, got.bytes) : '';
           text.split('\n').forEach((line, n) => {
             if (hits.length < 50 && line.toLowerCase().includes(q)) hits.push([f.shown, n + 1, line.trim().slice(0, 200)]);
           });

@@ -15,7 +15,7 @@ const TAG_MAX = 4000;
 /* en */ const NAMED = /** @type {Record<string, string>} */ ({
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘',
   rdquo: '”', ldquo: '“', copy: '©', reg: '®', trade: '™', deg: '°', middot: '·', bull: '•', euro: '€', pound: '£', yen: '¥',
-  eacute: 'é', egrave: 'è', agrave: 'à', uuml: 'ü', ouml: 'ö', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', times: '×',
+  zwnj: '\u200c', shy: '\u00ad', eacute: 'é', egrave: 'è', agrave: 'à', uuml: 'ü', ouml: 'ö', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', times: '×',
 });
 
 /** @param {string} s */
@@ -34,6 +34,8 @@ const BLOCK = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'as
 const SKIP = new Set(['script', 'style', 'noscript', 'svg', 'template', 'iframe', 'head', 'textarea']);
 /** A tag at a position: its name and attributes, bounded so a missing ">" can't make it scan far. */
 const TAG = new RegExp(`<(/?)([a-zA-Z][a-zA-Z0-9-]{0,30})([^<>]{0,${TAG_MAX}})>`, 'y');
+/** What a page says to its reader, not in it: <!DOCTYPE …>, <?xml …>, Word's <![if …]>. */
+const DECLARATION = new RegExp(`<[!?][^<>]{0,${TAG_MAX}}>`, 'y');
 
 /** The first position at or after from where re matches, or -1; re must be global. @param {RegExp} re @param {string} s @param {number} from */
 function find(re, s, from) {
@@ -42,13 +44,13 @@ function find(re, s, from) {
   return m ? m.index : -1;
 }
 
-/** The part of the page to read: <main> or <article> if there is one, else <body>, else all. @param {string} s */
-function mainPart(s) {
-  for (const name of ['main', 'article', 'body']) {
+/** The part of the page to read: <main> or <article> if there is one, else <body>, else all; whole: from its <body> on, to the end. @param {string} s @param {boolean} whole */
+function mainPart(s, whole) {
+  for (const name of whole ? ['body'] : ['main', 'article', 'body']) {
     const open = new RegExp(`<${name}\\b[^<>]{0,${TAG_MAX}}>`, 'i').exec(s);
     if (!open) continue;
     const start = open.index + open[0].length;
-    const end = find(new RegExp(`</${name}\\s*>`, 'gi'), s, start);
+    const end = whole ? -1 : find(new RegExp(`</${name}\\s*>`, 'gi'), s, start);
     return s.slice(start, end < 0 ? s.length : end);
   }
   return s;
@@ -67,12 +69,15 @@ function hrefOf(attrs, baseUrl) {
   }
 }
 
-/** @param {string} html @param {string} [baseUrl] @returns {{ title: string, text: string }} */
-export function htmlToText(html, baseUrl) {
+/**
+ * @param {string} html @param {string} [baseUrl] @param {{ whole?: boolean }} [o] whole: nothing of the body is left out as a site's frame (a mail's page is all
+ *   its sender's, and one passed on can hold several) @returns {{ title: string, text: string }}
+ */
+export function htmlToText(html, baseUrl, { whole = false } = {}) {
   const page = String(html).slice(0, HTML_MAX);
   const t = /<title\b[^<>]{0,200}>([^<]{0,500})/i.exec(page);
   const title = decodeEntities((t?.[1] ?? '').replace(/\s+/g, ' ').trim());
-  const s = mainPart(page);
+  const s = mainPart(page, whole);
   /** @type {string[]} */
   const out = [];
   /** @type {{ href: string, at: number } | null} the link being read */
@@ -93,6 +98,12 @@ export function htmlToText(html, baseUrl) {
     TAG.lastIndex = lt;
     const m = TAG.exec(s);
     if (!m) {
+      DECLARATION.lastIndex = lt;
+      const d = DECLARATION.exec(s);
+      if (d) {
+        i = lt + d[0].length;
+        continue;
+      }
       out.push('<'); // not a tag: text
       i = lt + 1;
       continue;
@@ -115,6 +126,7 @@ export function htmlToText(html, baseUrl) {
         link = null;
       }
     } else if (name === 'br') out.push('\n');
+    else if (name === 'td' || name === 'th') out.push(' '); // a table's cells apart
     else if (name === 'li') out.push(closing ? '' : '\n- ');
     else if (BLOCK.has(name)) out.push('\n');
   }

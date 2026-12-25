@@ -17,6 +17,18 @@ test('a page without main or article keeps its body', () => {
   assert.equal(htmlToText('<body><div>One</div><div>Two</div></body>').text, 'One\n\nTwo');
 });
 
+test("a table's cells are apart, and what a page says to its reader is left out: a doctype, Word's marks, invisible fillers' names", () => {
+  assert.equal(htmlToText('<table><tr><th>Check-in</th><td>15:00</td></tr><tr><td>PIN</td><td><b>4471</b></td></tr></table>').text, 'Check-in 15:00\n\nPIN 4471');
+  assert.equal(htmlToText('<!DOCTYPE html><?xml version="1.0"?><p><![if !supportLists]>· <![endif]>Papers &lt; 3 < 4</p>').text, '· Papers < 3 < 4');
+  assert.equal(htmlToText('Hi&zwnj;&shy;').text, 'Hi\u200c\u00ad');
+});
+
+test('whole: every part of the body, to the end of the text; otherwise the first article alone', () => {
+  const page = '<head><title>t</title></head><body><nav>Menu</nav><article>One</article><article>Two</article></body><p>After</p>';
+  assert.equal(htmlToText(page).text, 'One');
+  assert.equal(htmlToText(page, undefined, { whole: true }).text, 'Menu\n\nOne\n\nTwo\n\nAfter');
+});
+
 test('a hostile or huge page is read in linear time: unclosed links, scripts and comments, many tags', () => {
   const started = cpuMs();
   const nasty = [

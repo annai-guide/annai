@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openApp, waitForServiceWorker, allFiles, goToHash, userLines, startTrip as startNamed } from './helpers.js';
 import { ZipWriter } from '../../src/core/zip.js';
 import { utf8 } from '../../src/core/bytes.js';
+import { bookingSite } from '../unit/mail-kit.js';
 
 /** A dated trip: Share and a dropped file offer dated trips (timeline stage 4). @param {import('@playwright/test').Page} page @param {string} title @returns {Promise<string>} its id */
 async function startTrip(page, title) {
@@ -575,4 +576,27 @@ test("the trip screen's Add photos or files, stopped at its first file, says no 
   // is gone): none, not "Added 0 files".
   expect(await page.locator('.toast', { hasText: /^Added/ }).count()).toBe(0);
   expect(await filesEverywhere(page)).toEqual([]);
+});
+
+test("a saved mail added to a trip brings its voucher and its calendar as files of their own; its screen shows the mail's words, with nothing in it fetched, linked or to edit", async ({ page }) => {
+  /** @type {string[]} */
+  const asked = [];
+  page.on('request', (r) => asked.push(r.url()));
+  await openApp(page);
+  const trip = await startTrip(page, 'Harbour days');
+  await page.getByLabel('Add photos or files').setInputFiles({ name: 'Your booking.eml', mimeType: 'message/rfc822', buffer: Buffer.from(bookingSite()) });
+  await expect(page.getByText('Added 3 files, and 1 itinerary item from the calendar')).toBeVisible();
+  await allFiles(page);
+  for (const name of [/\/files\/Your booking\.eml/, /\/files\/voucher-9031447208\.pdf/, /\/files\/stay\.ics/]) await expect(page.getByRole('link', { name })).toBeVisible();
+  await goToHash(page, `#/trip/${encodeURIComponent(trip)}/file?path=${encodeURIComponent('/files/Your booking.eml')}`);
+  const main = page.getByRole('main');
+  await expect(main.getByText('Subject: 🛎 Your booking at Harbour Row Rooms is confirmed - 9031.447.208')).toBeVisible();
+  await expect(main.getByText('Attached: voucher-9031447208.pdf (71 bytes)')).toBeVisible();
+  await expect(main.getByText('Confirmation number 9031.447.208')).toBeVisible();
+  await expect(main.getByText('Change your booking (https://click.example.com/')).toBeVisible();
+  await expect(main.locator('a[href*="example.com"], img, iframe, textarea')).toHaveCount(0);
+  const downloading = page.waitForEvent('download');
+  await main.getByRole('button', { name: 'Download' }).click();
+  expect((await downloading).suggestedFilename()).toBe('Your booking.eml');
+  expect(asked.filter((u) => u.includes('example.com'))).toEqual([]);
 });
