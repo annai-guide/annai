@@ -290,7 +290,8 @@ test("Erase with no connection says that annai's own files stay, and annai still
   await erase();
   await expect(welcome).toBeVisible();
   await waitForServiceWorker(page); // a new worker, with this version's files again
-  expect(await names()).toEqual(['annai-shell']);
+  // Live mode's first catch-up opens the cache of what a push brought (push.js takeNews): it is this new annai's, not one that stayed.
+  expect((await names()).filter((n) => n !== 'annai-push')).toEqual(['annai-shell']);
 });
 
 test("minors 26: a field in a column keeps its own height: no empty gap between a trip's name and its dates (in Details, since the Start a trip form went in timeline stage 8)", async ({ page }) => {
