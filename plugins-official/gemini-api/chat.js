@@ -186,9 +186,12 @@ export function readList(json) {
   });
 }
 
-/** Whether an error Google sent is its safety filter's block (measured 2026-10-19: a 400, streamed too). @param {any} e */
+/** Google's codes for what its filters blocked (its Safety settings and API errors pages, read 2026-12-25); not recitation, language or spii, which name the answer, not the message. */
+const BLOCKS = ['safety', 'jailbreak', 'prohibited_content', 'blocklist', 'content_blocked'];
+
+/** Whether an error Google sent is its safety filter's block: by its code, or by the words it had before it had codes (measured 2026-10-19: a 400, streamed too). @param {any} e */
 function isBlock(e) {
-  return isObject(e) && /blocked due to safety|prohibited use/i.test(`${e.message ?? ''} ${e.code ?? ''}`);
+  return isObject(e) && (BLOCKS.includes(e.code) || /blocked due to safety|prohibited use/i.test(`${e.message ?? ''} ${e.code ?? ''}`));
 }
 
 /** Google's reason for a block, in words; left: a turn's request (one with a now block), whose message stays out from now on. @param {any} e @param {boolean} left */

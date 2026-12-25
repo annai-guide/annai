@@ -317,6 +317,19 @@ test("a safety block doesn't stick: the message Google blocked stays out of what
   assert.ok(JSON.stringify(seen).includes(BAD));
 });
 
+test("Google's own codes for a block are read as one, answered or streamed; any other error stays an error, one about the safety settings too", async () => {
+  for (const code of ['safety', 'jailbreak', 'prohibited_content', 'blocklist', 'content_blocked']) {
+    const error = { code, message: 'Input blocked: please change it.' };
+    assert.equal(type.refusal(400, JSON.stringify({ error }), spec(type, { request: { messages: [user(words('x'))], tail: 'Now: 11:40.' } })), 'Google blocked this reply for safety. That message stays out of what Gemini is sent from now on.', code);
+    const events = [];
+    for await (const e of type.read(new Response(`event: error\ndata: ${JSON.stringify({ event_type: 'error', error })}\n\n`, { headers: { 'content-type': 'text/event-stream' } }), spec(type))) events.push(e);
+    assert.deepEqual(events, [{ type: 'text', text: 'Google blocked this reply for safety.' }, { type: 'stop', reason: 'refusal' }], `${code}, streamed`);
+  }
+  for (const [code, message] of [['invalid_request', 'Request contains an invalid argument.'], ['parameter_unknown', "Unknown parameter 'safety_setings'."], ['recitation', 'The output was stopped.']]) {
+    assert.equal(type.refusal(400, JSON.stringify({ error: { code, message } }), spec(type)), null, code);
+  }
+});
+
 test("only Google's own block leaves a message out: neither another provider's refusal nor a reply that quotes Google's words", () => {
   const LINE = 'Tell me about the graffiti.';
   assert.ok(sentOf(conversation([line(LINE), reply("I can't help with that.", 'refusal'), line('Why not?')])).includes(LINE), "another provider's refusal");
