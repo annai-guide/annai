@@ -504,8 +504,7 @@ export class Live {
     return this.#run(async () => {
       const stored = { ...w, path: watchPath(w.id) };
       const m = this.#moment();
-      const { setAt } = this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
-      if (setAt) w.setAt = stored.setAt = setAt; // arrived's, saved with it
+      this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
       await saveWatch(this.ws, scope, w, owner);
       this.#watches.set(scope, [...(this.#watches.get(scope) ?? []).filter((x) => x.id !== w.id), stored]);
       this.#schedule(m);
@@ -1370,18 +1369,6 @@ export class Live {
     return mem;
   }
 
-  /** One check of one watch. @param {TriggerType} type @param {Watch} w @param {string} scope @param {Moment} m */
-  #try(type, w, scope, m) {
-    const mem = this.#memFor(type, w, scope, m);
-    const fire = type.check(w.when, m, mem);
-    // arrived's place, once known, goes in its file (a patch keeps her edits).
-    if (w.when.type === 'arrived' && mem.setAt && (mem.setAt.lat !== w.setAt?.lat || mem.setAt.lng !== w.setAt?.lng)) {
-      w.setAt = mem.setAt;
-      this.#bg(() => this.ws.patch(scope, w.path ?? watchPath(w.id), { setAt: w.setAt }, { author: 'system' }).catch((e) => { if (e.name !== 'NotFoundError') throw e; }));
-    }
-    return fire;
-  }
-
   /** Whether a watch is looked at now: the play's or an open conversation's that isn't happening, live mode for GPS, time watches anywhere (choices 2 and 3). @param {TriggerType} type @param {string} scope */
   #looked(type, scope) {
     return this.#inPlay(scope) && !(type.gps && !this.on) && (scope === this.#trip || type.type === 'time' || (scope === this.#scope() && !this.#happening(scope)));
@@ -1583,7 +1570,7 @@ export class Live {
         // A broken watch, or one with GPS off, is one not looked at: it keeps what it remembered (a dwell is told only at a look whose fix finds
         // them inside, triggers.js; an enter or a leave found on the other side is told then, true if late).
         if (!this.#looked(type, scope) || type.validate(w.when)) continue; // a broken watch never fires; watch_list says why
-        const f = this.#try(type, w, scope, m);
+        const f = type.check(w.when, m, this.#memFor(type, w, scope, m));
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));
       }
     }
@@ -1591,7 +1578,7 @@ export class Live {
       if (!w.repeat && this.spent(play, w)) continue;
       // A piece, or an item's end, is made only with the page in view: a hidden look (a plan file read again) would spend it where nobody heard it.
       if (onScreen(w) && !this.shown) continue;
-      const f = this.#try(PLAN, w, play, m);
+      const f = PLAN.check(w.when, m, this.#memFor(PLAN, w, play, m));
       if (f) fired.push(this.#firedOf(play, w, PLAN, f, m.now));
     }
     if (fired.length) await this.#fire(fired, m.now);

@@ -140,15 +140,15 @@ test('a watch that is broken or expired is skipped; the others still fire', asyn
 /** The lines a conversation's log keeps of reminders that were removed. @param {any} k @param {string} [scope] */
 const removed = async (k, scope = k.trip) => (await k.events(['error'], scope)).filter((/** @type {any} */ e) => e.data?.gone).map((/** @type {any} */ e) => e.data);
 
-test("a stored reminder of a type annai doesn't have (a plugin's, from before 2026-12-24) goes as annai starts, in a conversation that isn't open too, with one line in its conversation and none at the next start; the others stay and fire", async () => {
+test("a stored reminder of a type annai doesn't have (\"arrived somewhere new\", or a plugin's, from before 2026-12-24) goes as annai starts, in a conversation that isn't open too, with one line in its conversation and none at the next start; the others stay and fire", async () => {
   const k = await liveKit({ live: false });
   const other = await k.chat('Next spring', { start: '2027-03-01', end: '2027-03-04' }); // neither open nor in play
   k.live.dispose(); // an older annai wrote these
-  for (const [scope, id] of [[k.trip, 'w-tide'], [other, 'w-comet']]) await k.ws.write(scope, `/watches/${id}.json`, { id, owner: 'shiori', when: { type: id.slice(2), station: 7 }, repeat: true, fallback: 'Low tide at the beach.', created: iso('08:00') }, { author: 'shiori' });
+  for (const [scope, id] of [[k.trip, 'w-arrived'], [other, 'w-tide']]) await k.ws.write(scope, `/watches/${id}.json`, { id, owner: 'shiori', when: { type: id.slice(2), minutes: 5 }, repeat: true, setAt: MONTEREY, fallback: 'Look for lunch here.', created: iso('08:00') }, { author: 'shiori' });
   await k.ws.write(k.trip, '/watches/w-tea.json', { id: 'w-tea', owner: 'shiori', when: { type: 'time', at: iso('10:00') }, fallback: 'Tea.', created: iso('08:00') }, { author: 'shiori' });
   await k.restart();
-  for (const [scope, id] of [[k.trip, 'w-tide'], [other, 'w-comet']]) {
-    assert.deepEqual(await removed(k, scope), [{ kind: 'trigger', gone: true, watch: id, reminder: 'Low tide at the beach.', message: `The watch ${id} was removed: annai has no trigger type ${id.slice(2)}.` }]);
+  for (const [scope, id] of [[k.trip, 'w-arrived'], [other, 'w-tide']]) {
+    assert.deepEqual(await removed(k, scope), [{ kind: 'trigger', gone: true, watch: id, reminder: 'Look for lunch here.', message: `The watch ${id} was removed: annai has no trigger type ${id.slice(2)}.` }]);
     assert.deepEqual((await readWatches(k.ws, scope)).watches.map((w) => w.id), scope === k.trip ? ['w-tea'] : []);
   }
   assert.deepEqual([k.agent.wakes, k.agent.reminders], [[], []], 'nothing is said of it but the line: the reminder never came due');
@@ -282,7 +282,7 @@ test('the now block: where the user is, near which plan place, and what they are
 
 test("watch_set's checks, in plain words; the list shows hers and the plan's; the plan's can't be cancelled", async () => {
   const k = await liveKit({ live: false, plan: { nepenthe: NEP } });
-  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'comet' }, fallback: 'x' }), /when\.type must be one of: time, every, enter, leave, dwell, arrived, moved, activity\./);
+  await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'comet' }, fallback: 'x' }), /when\.type must be one of: time, every, enter, leave, dwell, moved, activity\./);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'plan' }, fallback: 'x' }), /when\.type must be one of/);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'moved', km: -1 }, fallback: 'x' }), /A moved watch: km must be a number from 0\.1 to 1000\./);
   await assert.rejects(k.live.setWatch(k.trip, { when: { type: 'moved', km: 5 }, fallback: ' ' }), /needs a fallback/);
@@ -521,10 +521,9 @@ test('parking after a drive: the slower speed held completes on the recheck, not
   assert.deepEqual(seen, ['walking', 'still']);
 });
 
-test('parking on the second drive\'s points, with the recheck: moving fast has gone a minute after the slow speed, and the status reads still well before six minutes; a 3-minute arrived fires on them', async () => {
+test('parking on the second drive\'s points, with the recheck: moving fast has gone a minute after the slow speed, and the status reads still well before six minutes; the stop goes on through them', async () => {
   const k = await liveKit({ start: at('17:00') });
   await k.fix(at('17:00'), MONTEREY, { speed: 0 });
-  const arrived = await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 3 }, fallback: 'Parked.' });
   const p = await fastFrom(k, at('17:00:05'), 300);
   const t0 = at('17:05:10');
   /** @type {[number, number | null, number][]} */
@@ -538,9 +537,7 @@ test('parking on the second drive\'s points, with the recheck: moving fast has g
   assert.equal(read[136], 'moving-fast');
   assert.notEqual(read[233], 'moving-fast', 'about 4 minutes on');
   assert.equal(read[294], 'still');
-  const fired = k.agent.wakes.filter((w) => w.text.includes(arrived.id));
-  assert.equal(fired.length, 1, 'the stop began with the first of these points');
-  assert.match(fired[0].text, /you've stopped for 3 min somewhere new/);
+  assert.equal(k.live.stop?.since, at('17:05'), 'the stop began as the drive ended, and none of these points started it again');
 });
 
 test('a red light does not fire "moving fast starts" again; the end of the drive and the next drive do', async () => {
@@ -617,10 +614,9 @@ test('a tunnel: moving fast, then 3 min with no fix, stays moving fast', async (
   assert.equal(k.live.activity, 'moving-fast');
 });
 
-test('after parking with no more fixes, arrived and dwell fire on the recheck', async () => {
+test('after parking with no more fixes, a dwell fires on the recheck', async () => {
   const k = await liveKit({ start: at('17:00') });
   await k.fix(at('17:00'), MONTEREY, { speed: 0 });
-  const arrived = await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 3 }, fallback: 'Arrived.' }); // set where the drive starts
   const p = await fastFrom(k, at('17:00:05'), 300);
   const parked = off(p, 0, -30);
   const dwell = await k.live.setWatch(k.trip, { when: { type: 'dwell', lat: parked.lat, lng: parked.lng, radius: 25, minutes: 5 }, fallback: 'Five minutes here.' });
@@ -628,10 +624,6 @@ test('after parking with no more fixes, arrived and dwell fire on the recheck', 
   const fired = (/** @type {string} */ id) => k.agent.wakes.filter((w) => w.text.includes(id)).length;
   const since = /** @type {number} */ (k.live.stop?.since);
   assert.ok(since >= at('17:05') && since <= at('17:05:10'), 'the stop began as the car slowed');
-  await k.to(since + 3 * 60_000 - 1000);
-  assert.equal(fired(arrived.id), 0);
-  await k.to(since + 3 * 60_000);
-  assert.equal(fired(arrived.id), 1, 'arrived: 3 min after the stop began, no new fix');
   await k.to(at('17:10:09'));
   assert.equal(fired(dwell.id), 0);
   await k.to(at('17:10:10'));

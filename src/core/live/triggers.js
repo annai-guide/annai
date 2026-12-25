@@ -31,10 +31,6 @@ import { dueWords } from '../time.js';
  *   without firing; next: when the clock alone could make it fire (spec §11.2: one timer, for the next due watch)
  */
 
-/** A stop this far from the last one is somewhere new (arrived). */
-export const NEW_PLACE_M = 500;
-/** A fix this accurate (meters) or better is one annai counts on: the live engine's good-fix bar (Live.#onFix's `good`). arrived measures from no vaguer one. */
-const GOOD_M = 100;
 const MIN = 60_000;
 /** Moving fast starting again this soon after it ended is the same drive: a red light, a queue. */
 export const SAME_DRIVE_MS = 5 * MIN;
@@ -164,34 +160,8 @@ function startSide(w, m, mem) {
     // (Live.#memFor).
     if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
     mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
-    // How long annai has counted them there, as arrived says: one told late (no fix to place them until now) says so.
+    // How long annai has counted them there: one told late (no fix to place them until now) says so.
     /* en */ return { text: `you've been at ${named(w)} for ${Math.round((m.now - mem.since) / MIN)} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
-  },
-};
-
-/** Where arrived is set: a held fix of GOOD_M or better. @param {Moment} m @param {Record<string, any>} mem */
-const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { lat: m.fix.lat, lng: m.fix.lng }) : undefined);
-
-/** @type {TriggerType} */
-/* en */ const ARRIVED = {
-  type: 'arrived', gps: true, summary: 'arrived {minutes?}: on stopping somewhere new for that long (5 min if not given)',
-  validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
-  describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
-  start: (w, m, mem) => {
-    // Measured from: where it was last told (check reads it), setAt, a page start's last point kept (GOOD_M or better, any age), a good fix held; never the engine's stop.
-    const p = mem.lastPlace ? null : num(mem.setAt?.lat, -90, 90) && num(mem.setAt?.lng, -180, 180) ? mem.setAt : m.past ? m.fix && m.fix.accuracy <= GOOD_M && m.fix : setHere(m, mem);
-    if (p) mem.from = { lat: p.lat, lng: p.lng };
-  },
-  next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
-  check: (w, m, mem) => {
-    const s = m.stop;
-    const need = (w.minutes ?? 5) * MIN;
-    // Told only while a fix of the last 10 minutes, or a place they gave, places them within NEW_PLACE_M of the stop, width counted (U303).
-    if (m.past || !m.fix) return null;
-    const from = mem.from ?? mem.lastPlace ?? (mem.from = setHere(m, mem));
-    if (!from || !s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M || meters(s, m.fix) + m.fix.accuracy >= NEW_PLACE_M) return null;
-    mem.from = { lat: s.lat, lng: s.lng };
-    /* en */ return { text: `you've stopped for ${Math.round((m.now - s.since) / MIN)} min somewhere new`, at: s.since + need, place: { lat: s.lat, lng: s.lng } };
   },
 };
 
@@ -212,7 +182,7 @@ const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { 
 
 /** @type {TriggerType} */
 /* en */ const ACTIVITY = {
-  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
+  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops: moving-fast\'s stop is the end of a drive); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
   validate: (w) => {
     if (!['still', 'walking', 'moving-fast'].includes(w?.activity)) /* en */ return 'activity is still, walking or moving-fast';
     /* en */ return w.edge === undefined || w.edge === 'start' || w.edge === 'stop' ? null : 'edge is start or stop';
@@ -228,4 +198,4 @@ const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { 
 };
 
 /** annai's types, in the order watch_set lists them. */
-export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, ARRIVED, MOVED, ACTIVITY]);
+export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, MOVED, ACTIVITY]);

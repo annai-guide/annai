@@ -186,7 +186,7 @@ test('Shiori sets, lists and cancels watches with her Time tools (spec §7.2)', 
   assert.equal(watches.length, 1);
   assert.equal((await k.ws.list(k.trip, '/watches/'))[0].author, 'shiori');
   const set = k.requests[0].tools.find((/** @type {any} */ t) => t.name === 'watch_set');
-  assert.deepEqual(set.input.properties.when.properties.type.enum, ['time', 'every', 'enter', 'leave', 'dwell', 'arrived', 'moved', 'activity']);
+  assert.deepEqual(set.input.properties.when.properties.type.enum, ['time', 'every', 'enter', 'leave', 'dwell', 'moved', 'activity']);
   assert.match(set.description, /fallback \(required\)/);
   assert.match(set.description, /need GPS on/);
   assert.doesNotMatch(set.description, /live mode/i, 'the mode is called GPS wherever Shiori is told');
