@@ -94,7 +94,9 @@ test("a key typed and not saved, its field let go, is not drawn away by a plugin
 test("Turn on, which takes a while to start the plugin, ends while its setting is typed: the page waits for the field, then shows it on (fails on main)", async ({ page }) => {
   await slowInstalled(page);
   await page.goto('/#/plugins/slow');
+  const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
   await page.getByRole('button', { name: 'Turn off' }).click();
+  await restarted;
   await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
   await page.evaluate(() => { /** @type {any} */ (globalThis).__hold = true; });
   await page.getByRole('button', { name: 'Turn on' }).click();
@@ -291,7 +293,9 @@ test("MCP: with the draw of Refresh tools waiting for the new server's Name, the
 test("Turn on, which takes a while, ends with the caret put in its setting and nothing typed yet: the field, its caret and the keyboard stay", async ({ page }) => {
   await slowInstalled(page);
   await page.goto('/#/plugins/slow');
+  const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
   await page.getByRole('button', { name: 'Turn off' }).click();
+  await restarted;
   await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
   await page.evaluate(() => { /** @type {any} */ (globalThis).__hold = true; });
   await page.getByRole('button', { name: 'Turn on' }).click();

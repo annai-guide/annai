@@ -1194,12 +1194,12 @@ test('the install screen says what a package brings and where it came from', asy
   const { whatItBrings, sourceLine, keysNote } = await import('../../src/ui/screens/plugin-install.js');
   assert.deepEqual(whatItBrings({ code: true, skills: [{ name: 'trail-safety', description: 'Before a hike.' }], personalities: [{ name: 'ranger' }],
     provider: { abilities: { chat: { kind: 'chat' }, ears: { kind: 'transcription' }, voice: { kind: 'voice' } } } }),
-  ['Code that runs in annai', 'Skill "trail-safety": Before a hike.', 'Personality "ranger"', 'A model provider: chat, transcription, and voice']);
-  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ['Its provider now sends keys you give it to https://api.b.test']);
+  ['Code that runs in annai', 'A model provider: chat, transcription, and voice', 'Skill "trail-safety": Before a hike.', 'Personality "ranger"']);
+  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ["Its provider now sends what you and Shiori say, your trips' details and any key you give it to https://api.b.test"]);
   // Security review: a fresh install of a provider says where keys go, with each origin's scheme.
   assert.equal(keysNote({ provider: { baseUrl: 'https://api.openai.test/v1', abilities: { voice: { kind: 'voice', baseUrl: 'http://localhost:8880/v1' } } } }),
-    'Keys you give this provider are sent to http://localhost:8880 and https://api.openai.test.');
-  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), 'Keys you give this provider are sent only to the address you give it.');
+    "What you and Shiori say, your trips' details and any key you give this provider are sent to http://localhost:8880 and https://api.openai.test. Its author decides what goes with each request.");
+  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), "What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it. Its author decides what goes with each request.");
   assert.equal(keysNote({ provider: null }), null);
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [] }), ['Nothing annai uses yet']);
   assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kits/SKILL.md?token=abc' }), 'From trails.example/kits/SKILL.md?token=«key»');
@@ -1220,6 +1220,10 @@ test("M6: a package over an installed one of its id says so: an update from wher
     assert.equal(overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, from),
       "Version 1.0.0 is installed now, from trails.example/kit/annai-plugin.json, not where this one comes from. If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.");
   }
+  // The providers made from the installed one go with Install fresh: named.
+  const over = (/** @type {string[]} */ made) => overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, { source: 'file', file: 'kit.zip' }, made);
+  assert.match(over(['Trail LLM']), /installing fresh removes them\. Installing fresh also removes Trail LLM, with its key and models\.$/);
+  assert.match(over(['Trail LLM', 'Trail LLM (2)']), / Installing fresh also removes Trail LLM and Trail LLM \(2\), with their keys and models\.$/);
 });
 
 test("M6 fix: an owner that isn't annai's own (a built-in or an official plugin) is always shown with its id, so no manifest name passes for annai's", async () => {

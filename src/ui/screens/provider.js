@@ -4,7 +4,7 @@ import { mergePatch } from '../../core/patch.js';
 import { officialPlugins, officialName, pluginName as shownPluginName } from '../../core/llm/official.js';
 import { testPanel } from '../model-check.js';
 import { speechTestPanel } from '../speech-check.js';
-import { sourceLine, sourceHost } from './plugin-install.js';
+import { sourceLine, sourceHost, ending } from './plugin-install.js';
 import { addressShown, localNote } from '../../core/llm/provider-desc.js';
 import { platform } from '../platform.js';
 import { pricesAt } from '../../core/llm/cost.js';
@@ -154,6 +154,7 @@ export async function renderProvider(ctx, id) {
     : going.plugin ? t`Removes its key, its models and their places in roles, and the ${plugin} plugin.`
       : protocols.length ? t`Removes its key, its models and their places in roles, with ${list(protocols)}, which nothing else needs.`
         : t`Removes its key, its models and their places in roles.`];
+  if (going.plugin && ctx.plugins.outlives(rec.plugin)) removes.push(t`annai then restarts: only that ends the plugin's code.`);
   const host = installed ? sourceHost(installed) : null;
   if (!others && host) removes.push(t`To add it back, you'll need its address again: ${host}.`);
   if (!others && installed?.source === 'file') removes.push(installed.file ? t`To add it back, you'll need its file again (${installed.file}).` : t`To add it back, you'll need its file again.`);
@@ -215,9 +216,13 @@ export async function renderProvider(ctx, id) {
     h('div', { class: 'panel' },
       h('p', { class: 'sub', text: sentences(...removes) }),
       h('div', { class: 'acts' }, twoStep(t`Remove provider`, t`Tap again to remove it`, async () => {
-        try {
+        const work = async () => {
           await asking(removing, () => ctx.llm.removeProvider(id));
           ctx.go('#/models');
+        };
+        try {
+          // Where the plugin stays, nothing of its code is to end: a restart would be unannounced.
+          await (going.plugin ? ending(ctx, rec.plugin, work) : work());
         } catch (e) {
           showError(status, e);
         }

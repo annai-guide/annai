@@ -75,6 +75,34 @@ test('the files a SKILL.md links to, inside its folder, each once', () => {
   const body = 'See [a](references/a.md), [again](references/a.md#part), ![img](./assets/c%20d.png "t"), [q](references/q.md?x=1), '
     + '[web](https://example.com/x), [top](#top), [abs](/etc/passwd), [up](../secret.md), [mail](mailto:x@y.z).';
   assert.deepEqual(skillLinks(body), ['references/a.md', 'assets/c d.png', 'references/q.md']);
+  // A picture in a link, words with a bracket of their own, and a name with a "(", which ends no address: no file is asked for by half a name.
+  assert.deepEqual(skillLinks('[![map](map.png)](map.md) [see [1] too](a.md) [b [c](c.md) [d](d(1).md) [e]( <e.md> )'), ['map.png', 'c.md', 'e.md']);
+});
+
+test("a SKILL.md's links are read in a time that grows with its length alone, whatever it holds", () => {
+  const n = 160_000;
+  const texts = { '[': '['.repeat(n), '[a](': '[a]('.repeat(n), '[a](b': '[a](b '.repeat(n), 'an open quote': '[a](b "'.repeat(n), spaces: `[a](${' '.repeat(n)}`, 'different links': Array.from({ length: n / 4 }, (_, i) => `[a](${i})`).join('') };
+  for (const [what, body] of Object.entries(texts)) {
+    const t = performance.now();
+    assert.equal(skillLinks(body).length, what === 'different links' ? n / 4 : 0, what);
+    assert.ok(performance.now() - t < 1000, `${what}: ${Math.round(performance.now() - t)} ms (at most 43 ms when written; seconds to minutes where each start read the rest again)`);
+  }
+});
+
+test("a SKILL.md's front matter is read in a time that grows with its length alone: a folded block of many short lines, and a line of many spaces wherever a value begins", () => {
+  const spaces = `${' '.repeat(80_000)}\u2028`; // U+2028: white space that "." doesn't take
+  const texts = {
+    'a folded block': `notes: >\n${'  a\n'.repeat(100_000)}`,
+    'a key\'s line': `note:${spaces}\n`,
+    'a map\'s line': `metadata:\n  k:${spaces}\n`,
+    'a list\'s line': `allowed-tools:\n  -${spaces}\n`,
+  };
+  for (const [what, front] of Object.entries(texts)) {
+    const t = performance.now();
+    frontMatter(`---\n${front}---\n`);
+    assert.ok(performance.now() - t < 1000, `${what}: ${Math.round(performance.now() - t)} ms (at most 150 ms when written; several seconds where a line or the text so far is read again at each step)`);
+  }
+  assert.deepEqual(frontMatter('---\nnote: >\n  one\n  two\n\n  three\n---\n').data, { note: 'one two\nthree' });
 });
 
 test("a skill's version: digits made semantic, anything else 0.0.0", () => {

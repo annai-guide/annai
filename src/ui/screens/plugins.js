@@ -3,7 +3,7 @@ import { list, sentences } from '../format.js';
 import { explainStorageFull } from '../storage-full.js';
 import { providerOf } from '../../core/llm/config.js';
 import { applyUpdates, knownUpdates } from '../plugin-updates.js';
-import { sourceLine } from './plugin-install.js';
+import { sourceLine, ending } from './plugin-install.js';
 import { tracedFetch } from '../../core/agent/net.js';
 import { SYS } from '../../core/scopes.js';
 import { satisfies } from '../../core/requires.js';
@@ -71,6 +71,8 @@ export async function removalWords(ctx, rows) {
       const has = rows.find((o) => o.id === q.id);
       if (has && !satisfies(has.version, q.version)) lines.push(t`It needs ${has.name} ${q.version}, and version ${has.version} is installed, so it may not work until one of them is updated.`);
     }
+    // Off already (by the user with the restart called off, or after crashes), only Remove is left to bring it.
+    if (ctx.plugins.outlives(r.id)) lines.push(r.enabled && !r.failing ? t`Once it is turned off or removed, annai restarts: only that ends its code.` : t`annai restarts once it is removed: only that ends its code.`);
     out.set(r.id, { providers, named, lines });
   }
   return out;
@@ -119,7 +121,7 @@ export function pluginActions(ctx, r, update) {
         class: 'btn', type: 'button',
         onclick: async () => {
           try {
-            await ctx.plugins.setEnabled(r.id, !on);
+            await ending(ctx, r.id, () => ctx.plugins.setEnabled(r.id, !on));
           } catch (e) {
             if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${r.name} didn't start`, body: message(e), errors: [e] });
           }
@@ -128,13 +130,16 @@ export function pluginActions(ctx, r, update) {
       }, on ? t`Turn off` : t`Turn on`),
       twoStep(t`Remove`, t`Tap again to remove`, async () => {
         try {
-          // A provider plugin takes the providers made from it, and the protocols nothing needs any more (spec §4.9).
-          if (r.provider && ctx.llm) await ctx.llm.removeProviderPlugin(r.id);
-          else await ctx.plugins.uninstall(r.id);
+          await ending(ctx, r.id, async () => {
+            // A provider plugin takes the providers made from it, and the protocols nothing needs any more (spec §4.9).
+            if (r.provider && ctx.llm) await ctx.llm.removeProviderPlugin(r.id);
+            else await ctx.plugins.uninstall(r.id);
+            ctx.go('#/plugins');
+          });
         } catch (e) {
           if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${r.name} wasn't removed`, body: sentences(message(e), t`Try again.`), errors: [e] });
+          ctx.go('#/plugins');
         }
-        ctx.go('#/plugins');
       }, { onArm: () => { if (r.provider) warnKept(ctx, kept, { plugin: r.id }); } }),
       kept);
 }
