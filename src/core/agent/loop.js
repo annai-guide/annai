@@ -3272,6 +3272,9 @@ export class Agent {
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.' } });
     }
     settle();
+    // Woken to talk to them herself, as Koe can't, and nothing of hers has reached them or Koe since (no signal for her either, say): nobody else will tell them what she had given Koe
+    // for them, so it is owed here too, as the log has it at an opening (the transcript at hand holds none of Koe's replies, so not which note a line of Koe's had read).
+    if (this.kinds.slice(this.#facts.toldAt).includes('halves') && !this.#facts.spoke && !abort.signal.aborted) owed.push(...(await this.#load(this.scope)).owedReminders.filter((r) => r.answer));
     // A reminder the turn still owes is annai's to show: when no model said it, and at a cut (an open; the user's Stop, silently, as the Stop
     // stops her talking, not the reminder they set), so it reaches them now, once; a restart reads it as shown.
     const cut = abort.signal.aborted && !this.#leaving && (this.#userStop || this.#cutByOpen);
