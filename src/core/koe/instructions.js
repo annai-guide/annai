@@ -12,7 +12,8 @@ import { UNTRANSCRIBED } from '../agent/instructions.js';
 /* en */ const NO_FILLER = `- Talk plainly. No apologies, no sympathy, no "I understand" or "understood", no "I'll make sure" or "I will", no promises, no saying the user's words back to them. When the user is annoyed or corrects you, don't answer the feeling: pass it on, or say the fact. Told to stop doing something, stop, and say nothing about it. If a word is needed, say okay in the language you answer in.`;
 /**
  * What is not for her, and what a Koe does with it. A live Koe's names no reply that is none ("no reply: no words, no sound"): told so, she said it aloud ("No response needed."), to what wasn't for her and in place of
- * an answer; told only that it is none of hers, she gives Gemini's own mark for quiet, which annai never plays (real Gemini 3.8 Live, 2026-12-22: docs/lessons-full.md). @param {string} then
+ * an answer; told only that it is none of hers, she gives Gemini's own mark for quiet, which annai never plays (real Gemini 3.8 Live, 2026-12-22: docs/lessons-full.md). In the car and with headphones others' talk cuts
+ * her: told to go on after it, she did in 30 of 56 test talks in the car's mode, to the end in 11; without it 6 and 5 (2026-12-24). @param {string} then
  */
 const LEAVE = (then) => /* en */ `- Not everything you hear is for you. Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak ${then}. Never change language because of a stray word.`;
 /* en */ const GREET = '- A greeting in a language the user speaks gets a greeting; "what?" gets your last words again.';
@@ -36,6 +37,8 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /* en */ const AS_SAID = "what they said, as they said it";
 /* en */ const NOTHING_OWN = "Ask them nothing of your own, and never say it's done until a note says so.";
 /* en */ const NOT_ANSWERED = "[heard, not meant for you] was judged to be people talking among themselves, and [heard, you didn't answer] is what a live session heard and said nothing to: know them, but don't answer them.";
+/** The same for a live session, with no mark quoted: "[heard, not meant for you]", which never reaches one, she read out over other people's talk (14 of 72 test talks, real Gemini 3.8 Live, 2026-12-24). */
+/* en */ const PASSED = "Lines of the conversation so far that were heard and not answered stay so: know them, but don't answer them.";
 /* en */ const TRIGGERS = "- A reminder or trigger: say simple things at once, naming only what the wake and the plan say. At an arrival, say that they arrived, and what is next and when, and nothing about the place itself (its food, seats, view, history) beyond what the wake and the plan say: the rest of it, and anything that needs judgement, waits for Kokoro's note.";
 
 /** Live, her voice is the model's own sound: a code read as it stands (3118800647, SL-20931) came out as another in 16 of 92 answers, 7 of them with the right one in her words on the screen; with this line in 3 of 93 (real Gemini 3.8 Live, 2026-12-24). No code in the line: a model says the words it is shown. */
@@ -56,11 +59,11 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /** Koe's instructions in a live session: it speaks itself, so it has no speak or wait; its sleep closes the session. */
 /* en */ export const KOE_LIVE = [
   `${KOE} in a live voice conversation. ${BEHIND}`, `- ${ANSWER.replace('Answer', 'Answer aloud')} Every word you produce is spoken aloud to the user, so never describe what you are doing. show puts a card on the screen; ask shows buttons, and the user's tap comes as their next turn.`,
-  LEAVE('are none of yours'), GREET,
+  LEAVE('are none of yours, nor is what people ask or tell each other; when talk like that cuts you off, go on with your answer from where you were'), GREET,
   `- Before a tool call other than already_told and sleep, say ${TOOL_WORDS}, then make the call; look in the trip's files (list, read) only after.`, TOLD, OWN_FILES, BOOKING_STATUS,
   `${PASS_ON} say ${WAIT_WORDS}, then tell_kokoro ${AS_SAID}. ${NOTHING_OWN}`, CODES,
   '- <now> and <today> are from when this session opened: for the time or place now, ask Kokoro.', NO_FILLER, NOTE('these instructions end with'),
-  TYPED, `- You may mishear the user, and [heard] lines are speech recognition: both may be wrong and ${SOUNDS_ALIKE} ${NOT_ANSWERED}`,
+  TYPED, `- You may mishear the user, and [heard] lines are speech recognition: both may be wrong and ${SOUNDS_ALIKE} ${PASSED}`,
   TRIGGERS, "- Lines starting with [annai] come from the app, and [the user chose] is a tap on ask's buttons; in the conversation so far, [you said] is what you said and [said to the user] is what Shiori said without you.",
   FOR_KOE,
 ].join('\n');

@@ -11,7 +11,6 @@ import { errorWords, announced, sourceOf } from '../../src/ui/screens/talk.js';
 import { testLive } from '../../src/core/realtime/open.js';
 import { recapError } from '../../src/core/after/recap.js';
 import { AllFailedError } from '../../src/core/llm/fallback.js';
-import { liveKit, at, MONTEREY } from './live-kit.js';
 
 // Outside words end as sentences at the source (the Deferred entry closed by sentences-next): sentences() ends every part but the
 // last itself, so a plugin's or a provider's own words never run into the next sentence and no caller has to remember to end them; a
@@ -154,59 +153,30 @@ test("the microphone's card: the browser's or a plugin's words keep their own en
   assert.equal(body('boom'), 'boom。もう一度お試しください。繰り返し起きる場合は、annaiを再起動してください。');
 });
 
-test("a watch whose trigger hit an error: the trigger's own words keep their end in the Conversation, a question mark and an ellipsis too, in every language", () => {
-  const line = (/** @type {string} */ why) => errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: 'Tea at the inn', why, message: 'x' });
-  assert.equal(line('Really?'), 'The watch for "Tea at the inn" ran into a problem: Really?');
-  assert.equal(line('wait…'), 'The watch for "Tea at the inn" ran into a problem: wait…');
-  assert.equal(line('boom'), 'The watch for "Tea at the inn" ran into a problem: boom.');
-  assert.equal(line('boom.'), 'The watch for "Tea at the inn" ran into a problem: boom.');
+test("a reminder annai no longer has a kind for: its line in the Conversation, in every language, names it by its first words; asSentence keeps annai's English on a Japanese screen", () => {
+  const line = () => errorWords({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here. Mia wants ramen.', message: 'x' });
+  assert.equal(line(), 'The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.');
   screens('ja');
-  assert.equal(line('Really?'), '「Tea at the inn」の見守りで問題が発生しました：Really?');
-  assert.equal(line('boom'), '「Tea at the inn」の見守りで問題が発生しました：boom。');
-  screens('zh-Hans');
-  assert.equal(line('wait…'), '“Tea at the inn”的提醒条件出了问题：wait…');
-  screens('zh-Hant');
-  assert.equal(line('boom'), '「Tea at the inn」的提醒條件出了問題：boom。');
-});
-
-test("a watch whose trigger hit an error: the Trace's English keeps the trigger's own question mark and ellipsis, ends words with no stop of their own with a \".\" and a blank error with the sentence's own, on a Japanese screen too", async () => {
-  /** The Trace's messages for triggers that throw these. @param {string[]} said */
-  const traced = async (said) => {
-    const k = await liveKit();
-    for (const [i, why] of said.entries()) {
-      k.registry.add(`p${i}`, 'trigger', { type: `t${i}`, check() { throw new Error(why); } });
-      await k.live.setWatch(k.trip, { when: { type: `t${i}` }, fallback: 'Low tide.' });
-    }
-    for (let s = 0; s < 3; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
-    return (await k.events(['error'])).map((e) => String(e.data?.message));
-  };
-  const said = ['Is the tide table downloaded?', 'waiting for the orbit…', 'boom', ''];
-  const expected = [/^The t0 watch w-[0-9a-z]+ hit an error in its trigger: Is the tide table downloaded\?$/, /^The t1 watch w-[0-9a-z]+ hit an error in its trigger: waiting for the orbit…$/,
-    /^The t2 watch w-[0-9a-z]+ hit an error in its trigger: boom\.$/, /^The t3 watch w-[0-9a-z]+ hit an error in its trigger\.$/];
-  for (const tag of ['en', 'ja']) {
-    screens(tag);
-    const messages = await traced(said);
-    for (const re of expected) assert.ok(messages.some((m) => re.test(m)), `${tag}: ${re} in\n${messages.join('\n')}`);
-  }
-  // The flag is what keeps the Trace's English on a screen of another language: "." there, not 。.
-  screens('ja');
+  assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。この種類のリマインダーは、もう使えません。');
   assert.equal(asSentence('boom', true), 'boom.');
   assert.equal(asSentence('boom'), 'boom。');
-  assert.equal(asSentence('The watch hit an error in its trigger: ', true), 'The watch hit an error in its trigger.');
+  screens('zh-Hans');
+  assert.equal(line(), '提醒“Look for lunch here”已移除：annai 已不再支持这类提醒。');
+  screens('zh-Hant');
+  assert.equal(line(), '提醒「Look for lunch here」已移除：annai 已不再支援這類提醒。');
 });
 
-test("a frame made with blank words reads as a sentence of its own, in every language, with no row for it: the watch line, the toast, the voice test, the photo that wasn't sent", () => {
+test("a frame made with blank words reads as a sentence of its own, in every language, with no row for it: the toast, the voice test, the photo that wasn't sent", () => {
   /** @type {Record<string, string[]>} */
   const want = {
-    en: ['The watch for "Tea at the inn" ran into a problem.', "Roles updated. Voice A couldn't be switched on. Voice B couldn't be switched on.", "Voice A couldn't speak. Spoken by Voice B.", 'photos/a.jpg. The message went without it.'],
-    ja: ['「Tea at the inn」の見守りで問題が発生しました。','役割を更新しました。Voice Aをオンにできませんでした。Voice Bをオンにできませんでした。', 'Voice Aは話せませんでした。話した声：Voice B。', 'photos/a.jpg。メッセージは写真なしで送られました。'],
-    'zh-Hans': ['“Tea at the inn”的提醒条件出了问题。','已更新角色。Voice A 无法开启。Voice B 无法开启。', 'Voice A 无法朗读。朗读的声音：Voice B。', 'photos/a.jpg。消息已发出，但不含这张照片。'],
-    'zh-Hant': ['「Tea at the inn」的提醒條件出了問題。','已更新角色。Voice A 無法開啟。Voice B 無法開啟。', 'Voice A 無法朗讀。朗讀的聲音：Voice B。', 'photos/a.jpg。訊息已送出，但不含這張照片。'],
+    en: ["Roles updated. Voice A couldn't be switched on. Voice B couldn't be switched on.", "Voice A couldn't speak. Spoken by Voice B.", 'photos/a.jpg. The message went without it.'],
+    ja: ['役割を更新しました。Voice Aをオンにできませんでした。Voice Bをオンにできませんでした。', 'Voice Aは話せませんでした。話した声：Voice B。', 'photos/a.jpg。メッセージは写真なしで送られました。'],
+    'zh-Hans': ['已更新角色。Voice A 无法开启。Voice B 无法开启。', 'Voice A 无法朗读。朗读的声音：Voice B。', 'photos/a.jpg。消息已发出，但不含这张照片。'],
+    'zh-Hant': ['已更新角色。Voice A 無法開啟。Voice B 無法開啟。', 'Voice A 無法朗讀。朗讀的聲音：Voice B。', 'photos/a.jpg。訊息已送出，但不含這張照片。'],
   };
-  for (const [tag, [watch, toast, voice, photo]] of Object.entries(want)) {
+  for (const [tag, [toast, voice, photo]] of Object.entries(want)) {
     screens(tag);
-    // The frames in the shapes their callers make them (talk.js runs; provider.js, voice.js and loop.js are rebuilt here), with a blank error.
-    assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: 'Tea at the inn', why: '', message: 'x' }), watch, tag);
+    // The frames in the shapes their callers make them (provider.js, voice.js and loop.js are rebuilt here), with a blank error.
     assert.equal(sentences(t`Roles updated.`, ...['Voice A', 'Voice B'].map((n) => asSentence(t`${n} couldn't be switched on: ${''}`))), toast, tag);
     assert.equal(sentences(t`${'Voice A'} couldn't speak: ${''}`, t`Spoken by ${'Voice B'}.`), voice, tag);
     assert.equal(sentences(t`${'photos/a.jpg'}: ${''}`, t`The message went without it.`), photo, tag);

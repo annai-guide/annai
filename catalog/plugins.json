@@ -50,7 +50,7 @@
     {
       "id": "gemini-api",
       "name": "Gemini API",
-      "version": "0.10.3",
+      "version": "0.10.4",
       "description": "Talks to Gemini's own API (Interactions) for chat, transcription and voices: every audio format, Gemini 3's thought signatures carried exactly, its usage with cached and thinking tokens, a voice that streams, Google keeping the conversation between turns, so each sends only what is new, and Google Search on a paid key, its answer shown as Google gave it.",
       "category": "developer",
       "keywords": [],
@@ -58,7 +58,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 64614,
+      "size": 62583,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -68,14 +68,13 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "d5cb97bb6850f8d6d59784616999a3f27e21f23c3fdbb63102f33cd3d13037b8",
-        "blocked.js": "0014b538b6efe5e15aedb53dcf51ea335c3d93bf578a0ce0faf4017184428fce",
-        "chat.js": "e9ee89b11bfc7e91568499a39c33c10d8b1cc37defdc3dc4c9f604a9a10b9fda",
+        "annai-plugin.json": "bdc341c2f1e0b2ce4f3a356fe2315b5f2a0afefdb824f75793e2ad1158a1908f",
+        "chat.js": "3cbe46a36e9f8b5d9a8cbf63fe9a83ee7558fc2b7b483f6cffa11957a0a0dd2b",
         "index.js": "d182e8cb345feeb9a50d1249ce0f406e2c612c8338c625a23533c737d782931c",
         "levels.js": "5f7c947cc48559e8a858916a7e206f4d3db9a59b803b4dc57c69ea8d435a38d4",
         "schema.js": "1565a0cb2a53fa22b7061c454c7421be6a5e971e297e651f958f213685f473d6",
         "speech.js": "96f3a7d52297ee45755c99bf36b1d4292703d59cbb1653e76d2f0332a052e42c",
-        "steps.js": "094f1c64c2a2fc168ec659144ced0795533d7e58686b7525bffd8a6a9cc17d10"
+        "steps.js": "b319cf4cad0945a91e65f57b35601684fdf3351c5e6f89aa2e6a6084276380b9"
       }
     },
     {
@@ -280,7 +279,7 @@
     {
       "id": "provider-gemini",
       "name": "Google Gemini",
-      "version": "2.8.2",
+      "version": "2.8.3",
       "description": "Gemini models through Google's own API, with Google Search on a paid key, its transcription and voices, and Gemini Live for a voice conversation.",
       "category": "providers",
       "keywords": [],
@@ -293,7 +292,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 11348,
+      "size": 11284,
       "requires": [
         {
           "id": "gemini-api",
@@ -302,7 +301,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "ef9a152022531e7e885ddb6149baf7f35b8c0b7a85b3fcb6cc85978297325d52"
+        "annai-plugin.json": "6a717896d1be5c66fca6b0ef912ca6966bb0092cd6f7de2acc2aadab32a65c55"
       }
     },
     {
@@ -759,7 +758,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.5",
+      "version": "0.4.6",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -767,7 +766,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 48366,
+      "size": 48641,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -775,15 +774,15 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "c971333f19252e0132a90802df20b6b7a6435f57ba0ce24ab4208d6dc8d5b928",
+        "annai-plugin.json": "8259ad31e0b553befb44e8bc7b025404ee4e42e37f0885f492d82abe212d3719",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "74c2e867c65efa7666002fdffe23c8a7166ee19e670a1a7e0fe92da95d8ea557"
+        "index.js": "c34dbcd18de2c42c0378b307e07a429abd583c20f891116440d0a9dac9ff7a13"
       }
     },
     {
       "id": "storage-github",
       "name": "GitHub",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "description": "Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -791,7 +790,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 31217,
+      "size": 31461,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -799,9 +798,32 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "4b20ff2328553a8a48ae2e79c5fff2d1f3a3e3e38a200df3b6beb03b2aaffe3d",
+        "annai-plugin.json": "e224c7dd81673fe56f04e7529aeb96637ab0f009d6f3837b3b5d123aab1bb6d7",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "5187580af7d43c2a1e78ea095abeb8ac65c2834d09270d81031b74ecff2dd190"
+        "index.js": "79f4eb6f7d69a8988bcce099d324ee677bba9d328e3324a97e8a57f5bb82abba"
+      }
+    },
+    {
+      "id": "storage-gitlab",
+      "name": "GitLab",
+      "version": "0.1.0",
+      "description": "Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.",
+      "category": "backup",
+      "keywords": [],
+      "abilities": [],
+      "free": false,
+      "local": false,
+      "code": true,
+      "size": 14682,
+      "requires": [],
+      "provides": {
+        "storage-type": [
+          "gitlab"
+        ]
+      },
+      "files": {
+        "annai-plugin.json": "ee82fbbbbf4bf3e9df9da553e207e615be1a199445a79ecf02de1720b7804026",
+        "index.js": "9a9db283a927ada56ced8df9729cca3cf740122656f309cca8bc146e2ed0e52c"
       }
     },
     {
@@ -831,7 +853,7 @@
     {
       "id": "storage-webdav",
       "name": "WebDAV",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "description": "Backs up everything to a folder on a WebDAV server that allows browser access, one archive file per backup.",
       "category": "backup",
       "keywords": [],
@@ -839,7 +861,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 10178,
+      "size": 10225,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -847,8 +869,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "fb6246317c01b855c3079445578003f23ec697bec32c637b7dc19a04ec7430cf",
-        "index.js": "7c361a333c64aa59ab2ae3e80df2ac3e762cd45ebebf04d42e57ecd0c5f5e3f0"
+        "annai-plugin.json": "6ebd2e81eecab942fc0948c425ae10af16644d793aeb3434af10e7cecf0ac35c",
+        "index.js": "7929b4e187086011bc81628d3894c0ce8c4b013d80144e7bd0834efcec4bb0e3"
       }
     }
   ]

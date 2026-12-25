@@ -296,18 +296,21 @@ test("Kokoro's words shown by annai draw their links as her cards do; the announ
   const text = `Sample Lake: [Maps](${MAP}) · [Other maps](${OTHER}). After the tunnel, turn off at the **visitor center** sign.`;
   await page.evaluate((text) => /** @type {any} */ (window).agent.remind([{ watch: '', text, answer: true }]), text);
   const line = page.locator('.convo .line-kokoros-words');
-  const said = 'Sample Lake: Maps · Other maps. After the tunnel, turn off at the visitor center sign.';
+  // Each link with where it leads, after its name (link-hosts.spec.js).
+  const names = ['Maps (maps.example.com)', 'Other maps (other-maps.example.com)'];
+  const said = `Sample Lake: ${names.join(' · ')}. After the tunnel, turn off at the visitor center sign.`;
   await expect(line.locator('p')).toHaveText(said);
-  await expect(line.getByRole('link')).toHaveText(['Maps', 'Other maps']);
+  await expect(line.getByRole('link')).toHaveText(names);
   expect(await line.getByRole('link').evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual([MAP, OTHER]);
   await expect(line.locator('strong')).toHaveText('visitor center');
-  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).announced)).toEqual([`Shiori's answer: ${said}`]);
+  // Read out, the links by their names alone: each link has its host in its own name.
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori's answer: Sample Lake: Maps · Other maps. After the tunnel, turn off at the visitor center sign."]);
   const card = page.locator('.notices .notice').filter({ has: page.locator('strong', { hasText: "Shiori's answer" }) });
-  await expect(card.locator(':scope > p')).toHaveText(said);
+  await expect(card.locator(':scope > p')).toHaveText('Sample Lake: Maps · Other maps. After the tunnel, turn off at the visitor center sign.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(420);
   // Drawn again from the log, the same.
   await page.reload();
-  await expect(page.locator('.convo .line-kokoros-words').getByRole('link')).toHaveText(['Maps', 'Other maps']);
+  await expect(page.locator('.convo .line-kokoros-words').getByRole('link')).toHaveText(names);
 });
 
 // The user, 2026-12-22: "each answer once, from the one who looked it up, with its links and numbers as she found them".

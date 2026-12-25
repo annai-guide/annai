@@ -325,7 +325,7 @@ const keepJa = (host, id, words) => host.keepTranslations(id, new Map([['ja', ne
 
 test("a place whose plugin is installed but off is named by that plugin, not its id; annai's own by its own translation; the full-access warning names it", async () => {
   const { createBackups } = await import('../../src/core/backup.js');
-  const { addTarget, setTargetSecret } = await import('../../src/core/backup-targets.js');
+  const { addTarget, setTarget } = await import('../../src/core/backup-targets.js');
   const { keyNames } = await import('../../src/ui/screens/plugin-install.js');
   setWords('ja', {});
   const k = await hostKit();
@@ -338,7 +338,7 @@ test("a place whose plugin is installed but off is named by that plugin, not its
   const a = await addTarget(k.ws, { type: 'acme-vault-kind' });
   const b = await addTarget(k.ws, { type: 'acme-own-kind' });
   assert.deepEqual((await backups.list()).map((p) => p.name), ['Acme Vault', '自分の金庫']);
-  await setTargetSecret(k.store, a, { password: 'hunter2-hunter2' });
+  await setTarget(k.ws, a, {}, { secret: { password: 'hunter2-hunter2' } });
   assert.ok((await keyNames(k.host)).includes('Acme Vault'), 'the warning names the place by its kind');
   assert.ok(b);
 });

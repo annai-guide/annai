@@ -774,6 +774,81 @@ for (const phase of ['being said', 'her own listening for the answer', 'waiting 
   });
 }
 
+// What they are saying as they press the Stop is let go, as with phone dictation (with Koe · Live the words written down by then stay, marked ✂): only a line said whole before it is theirs.
+for (const how of ['asleep before their tap', 'at work as they tapped']) {
+  test(`the Stop while they speak, she ${how}: what they were saying goes nowhere, and she says nothing`, async (t) => {
+    useClock(t);
+    let go = () => {};
+    const door = new Promise((r) => { go = () => r(undefined); });
+    const k = await agentKit([[say('Nothing.'), say('You said something.')]], { voice: { speechIn: ['m-hear'], hears: ['well maybe we'] }, hold: () => door });
+    if (how === 'at work as they tapped') {
+      k.agent.send('Where should we eat?');
+      await until(() => k.requests.length === 1);
+    }
+    const before = k.requests.length;
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening');
+    const line = await clip('where-eat');
+    k.platform.mic.feed(cat(quiet(0.3), line.subarray(0, Math.round(line.length * 0.6))), 16_000);
+    assert.equal(k.agent.state.name, 'hearing');
+    k.agent.stop();
+    go();
+    await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual([k.requests.length - before, k.transcribed, plays(k), (await k.events(['heard'])).length], [0, [], [], 0]);
+    assert.deepEqual([k.agent.state.name, k.platform.mic.isOpen()], ['sleeping', false]);
+    k.agent.tap(); // and the next tap is as any
+    await until(() => k.agent.state.name === 'listening');
+    await hear(k, 'where-eat');
+    await idleAtOnce(k);
+    assert.equal((await k.events(['heard'])).length, 1);
+  });
+}
+
+for (const [what, tool] of /** @type {const} */ ([
+  ['after she spoke', { name: 'speak', input: { text: 'Which day?' } }],
+  ['in her wait', { name: 'wait', input: { seconds: 60 } }],
+  ['in her question', { name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }],
+])) {
+  test(`the Stop while they speak into her own listening, ${what}: what they were saying goes nowhere`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[{ toolCalls: [tool] }, sleep, sleep]], { voice: { speechIn: ['m-hear'], hears: ['well maybe we'] } });
+    k.agent.send('Plan our day');
+    await until(() => k.agent.state.name === 'listening');
+    const line = await clip('where-eat');
+    k.platform.mic.feed(cat(quiet(0.3), line.subarray(0, Math.round(line.length * 0.6))), 16_000);
+    await until(() => k.agent.state.name === 'hearing');
+    const before = k.requests.length;
+    k.agent.stop();
+    await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual([k.requests.length - before, k.transcribed, (await k.events(['heard'])).length, k.platform.mic.isOpen()], [0, [], 0, false]);
+  });
+}
+
+test('a line said whole before the Stop, still judged as it comes while another sound is under way, is theirs and is answered; the one under way goes nowhere', async (t) => {
+  useClock(t);
+  let open = () => {};
+  const door = new Promise((r) => { open = () => r(undefined); });
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which beach?' } }] }, say('North it is.')]], {
+    voice: { speechIn: ['m-hear'], hears: ['the north one', 'and then'], decide: [{ toolCalls: [{ name: 'decide', input: { option: 'A' } }] }] },
+    hold: (/** @type {any} */ c) => (c.model.providerId === 'model-d' ? door : Promise.resolve()),
+  });
+  k.agent.send('Take me to the sea');
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'where-eat'); // into her own listening: the quick decision judges it
+  await until(() => (k.sent['model-d'] ?? []).length === 1);
+  const line = await clip('where-eat');
+  k.platform.mic.feed(cat(quiet(0.3), line.subarray(0, Math.round(line.length * 0.6))), 16_000);
+  assert.equal(k.agent.state.name, 'hearing');
+  k.agent.stop();
+  open();
+  await new Promise((r) => setTimeout(r, 300));
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['the north one']);
+  assert.deepEqual(plays(k), ['Which beach?', 'North it is.']);
+});
+
 // The Stop puts the dock to sleep at once (Agent.stop); the turn it stopped winds down after that (its next request prepared, its last writes), and nothing of that sets Thinking…
 // and the sign's Stop again: the loop checks the Stop before it says Thinking… and before it asks her model, and a tap in the wind-down shows no work of the stopped turn.
 test('the Stop between her steps (her next request being prepared): the dock stays sleeping, no Thinking… and no new request after it', async (t) => {

@@ -5,6 +5,7 @@ import { StreamResampler } from '../../src/core/voice/pcm.js';
 import { Detector } from '../../src/core/voice/detector.js';
 import { clip, quiet, cat, mix, burst, room, hum, brown, detect, RATE } from './voice-kit.js';
 import { VoiceLevel } from '../../src/core/voice/level.js';
+import { inTime } from './agent-kit.js';
 
 const lunch = await clip('where-lunch');
 const gas = await clip('gas-station');
@@ -1032,5 +1033,28 @@ test('the level check: with nothing playing (floors up to -72 dB: a still room, 
     r.feed(cat(at(lunch, -12 - under), playing(1.5, floor)), RATE);
     assert.equal(starts(), 3, `${under} dB under, over ${floor} dB`);
     r.input.stop();
+  }
+});
+
+test("a stop while nobody answers the phone's question: start() is over at once; a microphone let open after it is closed at once and heard by no one, and one refused after it tells no one", async () => {
+  for (const late of ['opens', 'is refused']) {
+    /** @type {any} */
+    let asked = null;
+    let closed = 0;
+    /** @type {any[]} */
+    const told = [];
+    const mic = { open: (/** @type {any} */ c) => new Promise((yes, no) => { asked = { c, yes, no }; }) };
+    const input = new LiveInput({ mic: /** @type {any} */ (mic), send: { activity: (edge) => told.push(edge), audio: () => told.push('sound') }, onError: (e) => told.push(e) });
+    let over = false;
+    const start = input.start().then(() => { over = true; });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(over, false, 'it waits for the answer');
+    input.stop();
+    await inTime(start, 'start() still waits for the microphone after the stop', 500);
+    if (late === 'opens') asked.yes({ close: () => { closed++; } });
+    else asked.no(new Error('Permission denied'));
+    await new Promise((r) => setTimeout(r, 20)); // a refusal nobody takes would fail this test as an unhandled rejection
+    if (late === 'opens') asked.c.onFrames(up3(lunch), 48_000);
+    assert.deepEqual([closed, told], [late === 'opens' ? 1 : 0, []], late);
   }
 });

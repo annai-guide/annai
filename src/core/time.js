@@ -72,15 +72,18 @@ export function instantOf(w, tz) {
   return valid.length ? Math.min(...valid) : guess - offsets[0] * 60_000;
 }
 
+/** The moments read as a time: a day is "YYYY-MM-DD", so its year has four digits on every zone's clock (a day in from each end). */
+const [FIRST, LAST] = [Date.UTC(1000, 0, 2), Date.UTC(9999, 11, 31)];
 /**
  * A stored time as an instant, the one reading every screen uses: its own offset, or, with none written ("2026-11-20T15:00": the format
- * check asks for one, but an imported trip or a restored version may lack it), its wall clock in tz. NaN when it isn't a time.
+ * check asks for one, but an imported trip or a restored version may lack it), its wall clock in tz. NaN when it isn't a time (FIRST, LAST).
  * @param {unknown} at @param {string} tz
  */
 export function instantAt(at, tz) {
   if (typeof at !== 'string') return NaN;
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/.exec(at);
-  return m ? instantOf({ year: +m[1], month: +m[2], day: +m[3], hour: +m[4], minute: +m[5], second: +(m[6] ?? 0) }, tz) : Date.parse(at);
+  const t = m ? instantOf({ year: +m[1], month: +m[2], day: +m[3], hour: +m[4], minute: +m[5], second: +(m[6] ?? 0) }, tz) : Date.parse(at);
+  return t >= FIRST && t < LAST ? t : NaN;
 }
 
 /* en */ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -105,12 +108,12 @@ function ms(at) {
   return Number.isFinite(t) ? t : null;
 }
 
-/** The day, "YYYY-MM-DD", of a moment in tz. @param {string | number} at @param {string} tz */
+/** The day, "YYYY-MM-DD", of a moment in tz: always a date every reader of one takes, so a year past 9999 is 9999. @param {string | number} at @param {string} tz */
 export function dayIn(at, tz) {
   const t = ms(at);
   if (t === null) return null;
   const w = wallClock(t, tz);
-  return `${w.year}-${pad(w.month)}-${pad(w.day)}`;
+  return `${String(Math.min(w.year, 9999)).padStart(4, '0')}-${pad(w.month)}-${pad(w.day)}`;
 }
 
 /** The first instant of the day after at, in tz: its midnight, or where a clock change moves it. @param {number} at @param {string} tz */

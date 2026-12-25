@@ -22,11 +22,13 @@ export const MD_MAX = 20_000;
 // A `\` before ASCII punctuation is CommonMark's escape and reads as the mark alone, outside a code span, an address, and an emphasis opened before it (which has taken the star).
 const WORD = String.raw`[\p{Script=Latin}\p{N}]`;
 const IN_ADDRESS = String.raw`[^\s<>()\[\]{}|${ADDRESS_ENDS}]`;
-const PAIR = String.raw`\(${IN_ADDRESS}*\)`;
 const LINK_CHAR = String.raw`(?!\s['"])[^()\n"]`; // no quote, and no space before one: that is a title's
 const LINK_ADDRESS = String.raw`(?:${LINK_CHAR}|\((?:${LINK_CHAR})*\))+`;
-const BARE = String.raw`https?:\/\/(?:${IN_ADDRESS}|${PAIR})*(?:[^\s<>()\[\]{}|.,;:!?'"${ADDRESS_ENDS}]|${PAIR})`;
-const ADDRESSES = new RegExp(`(${BARE})`, 'u');
+/** A bare address. @param {string} char one character of it @param {string} stops the marks that can't be its last */
+const bare = (char, stops) => String.raw`https?:\/\/(?:${char}|\((?:${char})*\))*(?:(?![${stops}])${char}|\((?:${char})*\))`;
+const BARE = bare(IN_ADDRESS, String.raw`.,;:!?'"`);
+// In a line of hers as said, her marks stay words, so they end an address too: a backtick, a star that no ASCII letter, digit, _ or / follows, and annai's ✂ at its end (a cut line's mark, live.js).
+const HERS = new RegExp(`(${bare(String.raw`(?!\x60|\*(?![\w/]))${IN_ADDRESS}`, String.raw`✂.,;:!?'"`)})`, 'u');
 const INLINE = new RegExp([
   '`([^`\\n]+)`',
   String.raw`\*\*(?!\s)((?:[^*\n]|\*(?!\*)|(?<![*\s])\*(?=\*\*(?!\*)))+)(?<!\s)\*\*`,
@@ -37,14 +39,29 @@ const INLINE = new RegExp([
   String.raw`\\([!-\/:-@\[-\x60{-~])`,
 ].join('|'), 'gu');
 
-/** An http(s) address, or null. @param {string} href */
-function safeHref(href) {
+/** An http(s) address, or null: one with a name before its host (`https://inn.example@maps.example/`) is none, as the fetch tool has it. @param {string} href */
+export function safeHref(href) {
   try {
     const u = new URL(href);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+    return (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password ? u.href : null;
   } catch {
     return null;
   }
+}
+
+/** The addresses of annai's own maps links (links.js mapsLinks, cards.js mapsUrl): each opens a map at a place and nothing else, so its name says enough. */
+const MAPS = /^https:\/\/(?:maps\.apple\.com\/\?|www\.google\.com\/maps\/(?:dir|search)\/\?api=1&)/;
+/** A host without its `www.`, which is its owner's too. @param {string} host */
+const site = (host) => host.replace(/^www\.(?=.+\.)/, '');
+
+/**
+ * Where a web link leads, to be shown beside its name: its host as the browser reads it (letters outside ASCII as `xn--…`), without a leading `www.`; '' for
+ * annai's own maps links (MAPS), and when the name is an address there itself (`inn.example/menu`, with its scheme and `www.` or without).
+ * @param {string} name @param {string} href safeHref's
+ */
+export function leadsTo(name, href) {
+  const host = site(new URL(href).host);
+  return MAPS.test(href) || site(name.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase()) === host ? '' : host;
 }
 
 /**
@@ -95,18 +112,10 @@ export function parseInline(s, inLink = false) {
   return out;
 }
 
-/**
- * A line of hers as said, bare addresses alone links: a model's words, so a link shows what it opens. Her marks stay words, so they end an address here:
- * a backtick, or a star that no ASCII letter, digit, _ or / follows, with all that follows it (read again for the next address), and at its end a sentence's stop
- * or annai's ✂ (a cut line's mark, live.js).
- * @param {string} s @returns {Inline[]}
- */
+/** A line of hers as said, bare addresses alone links (HERS): a model's words, so a link shows what it opens. @param {string} s @returns {Inline[]} */
 export function addressLinks(s) {
   const text = (/** @type {string} */ v) => /** @type {Inline} */ ({ t: 'text', v });
-  return s.split(ADDRESSES).flatMap((part, i) => {
-    const href = i % 2 ? part.split(/\*(?![\w/])|`/)[0].replace(/[✂.,;:!?'"]+$/, '') : '';
-    return safeHref(href) ? [{ t: /** @type {const} */ ('a'), href, c: [text(href)] }, ...addressLinks(part.slice(href.length))] : [text(part)];
-  }).filter((x) => x.t !== 'text' || x.v);
+  return s.split(HERS).map((part, i) => (i % 2 && safeHref(part) ? { t: /** @type {const} */ ('a'), href: part, c: [text(part)] } : text(part))).filter((x) => x.t !== 'text' || x.v);
 }
 
 /** @param {string} src @returns {Block[]} */
