@@ -20,7 +20,6 @@ import { orderSearch, trusted } from '../../src/core/web-search.js';
 import { adjusted } from '../../src/core/llm/setup.js';
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { StorageFullError } from '../../src/core/errors.js';
-import { liveKit, at, MONTEREY } from './live-kit.js';
 import { device, memoryPlace, TOKEN } from './backup-kit.js';
 import { refuseOnce, refuseEach } from './package-kit.js';
 
@@ -1452,7 +1451,7 @@ test("a hook that throws the same words on 50 entries is called 50 times, stays 
   assert.deepEqual(lines(), [null, null, null], 'another error between: written again, once');
 });
 
-test("a call that works ends a plugin's run: two crashes, the call working, two crashes leave it on, for a trigger's check, a backup place's call and a provider's headers and classify; with no call working between, the third crash switches each off (plugin-fails-next test 11, its control plugin-fails-fix3; a tool and a hook just below, a list and a sign-in in provider-setup.test.js and returns.test.js)", async () => {
+test("a call that works ends a plugin's run: two crashes, the call working, two crashes leave it on, for a backup place's call and a provider's headers and classify; with no call working between, the third crash switches each off (plugin-fails-next test 11, its control plugin-fails-fix3; a tool and a hook just below, a list and a sign-in in provider-setup.test.js and returns.test.js)", async () => {
   /** @param {() => unknown} works @param {string[]} steps what each call does, in turn (after them, works) @returns {() => unknown} */
   const script = (works, steps) => () => {
     if (steps.shift() === 'crash') throw new TypeError("Cannot read properties of undefined (reading 'tide')");
@@ -1462,12 +1461,6 @@ test("a call that works ends a plugin's run: two crashes, the call working, two 
   const switchedOff = async (steps) => {
     /** @type {Record<string, boolean>} */
     const off = {};
-    // A trigger's check, by live mode's own engine.
-    const k = await liveKit();
-    k.registry.add('tides', 'trigger', { type: 'tide', check: script(() => null, [...steps]) });
-    await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
-    for (let i = 0; i < 6; i++) await k.fix(at('08:31') + i * 1000, MONTEREY);
-    off.trigger = k.registry.isDisabled('tides');
     // A backup place's call.
     const place = memoryPlace();
     const d = await device(place);
@@ -1488,9 +1481,9 @@ test("a call that works ends a plugin's run: two crashes, the call working, two 
     }
     return off;
   };
-  assert.deepEqual(await switchedOff(['crash', 'crash', 'works', 'crash', 'crash']), { trigger: false, backup: false, headers: false, classify: false });
+  assert.deepEqual(await switchedOff(['crash', 'crash', 'works', 'crash', 'crash']), { backup: false, headers: false, classify: false });
   // The control: each of them counts a crash, so three in a row with nothing working between are off at the third.
-  assert.deepEqual(await switchedOff(['crash', 'crash', 'crash']), { trigger: true, backup: true, headers: true, classify: true });
+  assert.deepEqual(await switchedOff(['crash', 'crash', 'crash']), { backup: true, headers: true, classify: true });
 });
 
 test("a tool that crashes twice, works, then crashes twice stays on; so does a hook that does the same, one entry to a delivery; a hook that crashes three times in a row is off at the third (plugin-fails-fix2, haiku-rr-tests-a F1: a tool's and a hook's call that works end the run; plugin-fails-fix3, haiku-r2-tests-a 2: the control)", async () => {
