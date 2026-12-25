@@ -659,7 +659,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Free time is said only at an item's end
 - **Kind:** known limitation.
-- **What the traveller sees:** the free time before the next leave is in Shiori's add-on at an item's end when there is time to fill (annai's line says what is next and when to leave, not the free minutes); no free-time moment comes where no item ends, beyond what she may say as a drive starts, or what a prepared stop's piece says: the morning before the first item, after a spot, after a flight, a train, a ferry, a bus or a coach, or after an item with no end time. Nor on arriving: a count made then left out the drive to the next stop.
+- **What the traveller sees:** the free time before the next leave is in Shiori's add-on at an item's end when there is time to fill (annai's line says what is next and when to leave, not the free minutes); no free-time moment comes where no item ends: the morning before the first item, after a spot, after a flight, a train, a ferry, a bus or a coach, or after an item with no end time (she may still speak of it as a drive starts, or in a prepared stop's piece). Nor on arriving: a count made then left out the drive to the next stop.
 - **Why:** one event, one rule: the agreed shape's two moments ("an item ended" and "free time before the next one") are one, and the gaps in the user's examples ("after eating, have to say we are done and what's the next plan"; "when there is some time to burn", 2026-11-29) are item ends. A free-time moment between other items is a rule of its own for gaps, more to build and test.
 - **Revisit when:** a real drive shows free time missed where no item ended, or the user asks for a moment between items.
 - **Approved:** 2026-12-01, the user's pick (U193, through chief's dialog), Q-BJ 2 with Q-BK 4: "One moment at an item's end (Recommended)".
@@ -709,7 +709,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### After a switch, the new place's missed piece isn't marked "Not heard" when the first place's piece was heard
 - **Kind:** known limitation.
 - **What the traveller sees:** they heard the first place's piece, switched, and annai was off screen as they reached the new place: the Itinerary shows no "Not heard" beside the new place's piece. Its details still show it, with Say it.
-- **Why:** "Not heard" reads whether an item's piece was heard by the item (the user's "Keep the mark", Q-BF 2). The said record also keeps the item's title, which a switch exchanges, so a few lines could tell the two pieces apart; it is too rare for them.
+- **Why:** "Not heard" reads whether an item's piece was heard by the item (the user's "Keep the mark", Q-BF 2). The said record also keeps the item's title, which a switch exchanges; matching on it would also mark a heard piece "Not heard" after a rename.
 - **Revisit when:** a drive shows it, or a piece's said state is read by its path and place (see the entry "A piece said again once when its item gains or loses a place", a known limitation too).
 - **Approved:** 2026-12-01, chief's decision C376 (not the user's words), Q-BP 5 option (a); undo: "key the mark by place".
 
@@ -778,10 +778,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Someone already inside a place can be told "you entered" as its watch starts
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori's "tell me when we get there" reminder (an enter watch) that doesn't yet know which side of its circle they are on (set with no usable fix, or after a page reload) counts a reading in the margin just outside the circle (out from its edge by a quarter of its radius, at least 25 m: 200 to 250 m from the point of a 200 m circle) as outside. So someone already inside whose first reading lands there (at 180 m, a fix that reads 210 m; or a reload whose last kept point was there) is told "you entered" at the next fix inside.
-- **Why:** the cost of telling the far likelier case, someone who asks just short of the place: before 2026-12-08 a watch set in the margin was never told on coming in. A look's jitter sweep found no more double tellings than for a watch set from farther out.
-- **Revisit when:** a traveller reports being told they arrived at a place they were already in.
-- **Approved:** 2026-12-08, chief's decision C594 (not the user's words), Q-CZ 1 option (a); undo: "a margin reading never decides a watch's start".
+- **What the traveller sees:** Shiori's "tell me when we get there" reminder (an enter watch) that doesn't yet know which side of its circle they are on (set with no usable fix, or after a page reload) counts a reading in the margin just outside the circle (out from its edge by a quarter of its radius, at least 25 m: 200 to 250 m from the point of a 200 m circle) as outside. So someone already inside whose first reading lands there (at 180 m, a fix that reads 210 m; or a reload whose last kept point was there, unless the reminder was told after that point) is told "you entered" at the next fix inside, so a repeating one can be told twice in one visit. And a repeating one told after the last point annai kept counts them as still inside after any page reload, even days later: if the first fix then is already inside, that arrival isn't told (a repeating "tell me when we leave" one likewise counts them as still outside, so a second exit before that fix isn't told).
+- **Why:** the cost of telling the far likelier case, someone who asks just short of the place: before 2026-12-08 a watch set in the margin was never told on coming in. A look's jitter sweep found no more double tellings than for a watch set from farther out. The side a reminder was told on outlasts a reload so that one visit isn't told twice; a time limit on it would add a number and tell it twice again after a long stay.
+- **Revisit when:** a traveller reports being told they arrived at a place they were already in, or a repeating reminder saying nothing at a later arrival.
+- **Approved:** 2026-12-08, chief's decision C594 (not the user's words), Q-CZ 1 option (a); undo: "a margin reading never decides a watch's start". (widened 2026-12-25: PENDING)
 
 ### An enter watch set with no usable fix isn't told when the first usable fix is already inside
 - **Kind:** known limitation.
