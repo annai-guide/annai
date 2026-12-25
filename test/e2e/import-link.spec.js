@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import { once } from 'node:events';
-import { FIRST_DRAW, openApp, waitForServiceWorker } from './helpers.js';
+import { FIRST_DRAW, openApp, goHome, waitForServiceWorker } from './helpers.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
@@ -32,12 +32,12 @@ async function site(answer) {
   return s;
 }
 
-/** A made-up trip's Share, encrypted with a passphrase if one is given. @param {string} [passphrase] */
-async function share(passphrase) {
+/** A made-up trip's Share, encrypted with a passphrase if one is given. @param {string} [passphrase] @param {{ start?: string, end?: string }} [dates] */
+async function share(passphrase, dates = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
-  const id = await createTrip(ws, { title: 'Shared Big Sur' });
+  const id = await createTrip(ws, { title: 'Shared Big Sur', ...dates });
   await ws.write(id, '/notes/bixby.md', 'Bixby Bridge, 1932', { author: 'user' });
   const { blob } = await exportArchive(store, { kind: 'trip', scopes: [id], include: PRESETS.share, passphrase, iterations: 100_000, app: '0.1.0' });
   return Buffer.from(await blob.arrayBuffer());
@@ -128,6 +128,33 @@ test("a link's key opens the file with no question and goes to no server; opened
     s.close();
   }
 });
+
+/** A day this many days from today: the screen asks by the real clock. @param {number} n */
+const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+for (const going of [true, false]) {
+  test(`someone else's trip ahead is asked about once: ${going ? 'going on it, it is on the timeline' : 'only to look at, it is in Archived, and the screen says the way back'}`, async ({ page }) => {
+    const s = await site(gives(await share(undefined, { start: day(20), end: day(23) })));
+    try {
+      await openApp(page, linkTo(`${s.url}/a.annai.zip`));
+      const tick = page.getByLabel("I'm going on this trip: remind me of it");
+      await expect(tick).toBeChecked();
+      await tick.setChecked(going);
+      await page.getByRole('button', { name: 'Import' }).click();
+      await expect(page.getByText('Imported.')).toBeVisible();
+      await expect(page.getByText("It's in Archived, where nothing reminds you of it. If you're going after all, open it and tap Unarchive.")).toHaveCount(going ? 0 : 1);
+      await goHome(page);
+      await expect(page.locator('.rows .trip-card', { hasText: 'Shared Big Sur' })).toHaveCount(going ? 1 : 0);
+      if (going) await expect(page.getByText(/^Archived \(/)).toHaveCount(0);
+      else {
+        await page.getByText('Archived (1)').click();
+        await expect(page.getByRole('link', { name: /Shared Big Sur/ })).toBeVisible();
+      }
+    } finally {
+      s.close();
+    }
+  });
+}
 
 test('Open a link on Trips takes a pasted message; a link that was cut says so, and takes the whole one', async ({ page }) => {
   const s = await site(gives(await share(KEY)));
