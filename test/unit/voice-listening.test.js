@@ -135,6 +135,8 @@ test('dictation that failed rests 3 minutes where something else hears, whatever
   for (const code of ['network', 'audio-capture']) {
     await failDictation(k, code);
     assert.equal(await next(), 'record', `${code}: the transcription model hears meanwhile`);
+    await hearLunch(k);
+    assert.equal(await next(), 'record', 'a line the recording hears ends no rest');
     now += 3 * 60_000;
   }
   offline(t);
@@ -181,7 +183,9 @@ test("with no connection an iPhone's dictation that fails or hears nothing leave
   assert.equal(await listenOnce(() => k.platform.dictation.say('where should we stop')), 'dictation');
   assert.equal(await listenOnce(() => {}), 'dictation', 'it gave words last time');
   assert.equal(await listenOnce(() => {}), 'record', 'it heard nothing, and said so to nobody');
-  now += 3 * 60_000;
+  now += 2 * 60_000;
+  assert.equal(await listenOnce(() => {}), 'record', 'still resting');
+  now += 60_000; // 3 minutes from the one that heard nothing: the recordings between extend nothing
   assert.equal(await listenOnce(() => k.platform.dictation.fail('service-not-allowed')), 'dictation');
   assert.equal(k.platform.log.at(-2), 'mic open', 'a failure records');
   assert.equal(await listenOnce(() => {}), 'record');
