@@ -6,6 +6,7 @@ import { altered } from './archive-kit.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { exportArchive, importArchive, peekArchive, PRESETS, ArchiveError } from '../../src/core/archive.js';
 import { SYS_PLUGINS, COMING } from '../../src/core/scopes.js';
+import { utf8 } from '../../src/core/bytes.js';
 
 // annai's own plugins come only from annai's catalog, checked by hash (spec §5.3, §12.3): a file brings their names, and a third party's with its files.
 const ran = /** @type {any} */ (globalThis);
@@ -49,6 +50,8 @@ test("a restore on a new phone: annai's own plugins come from its catalog, whate
   assert.deepEqual(await b.state(), { tides: false });
   assert.deepEqual((await b.ws.list(SYS_PLUGINS, '/')).map((f) => f.path), ['/coming.json', '/installed.json', '/tides/annai-plugin.json', '/tides/index.js']);
   assert.deepEqual(await b.coming(), { pages: { name: 'Own pages', on: true }, quiet: { name: 'Own quiet', on: false } });
+  // The plugins' log says so, which an automatic backup reads to know they changed.
+  assert.deepEqual((await b.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS_PLUGINS))).map((e) => [e.type, e.data.mine]), [['import', true]]);
   ran.ranNow = [];
   assert.deepEqual(await b.llm.restorePlugins({ imported: true }), { installed: [], listed: ['Own pages', 'Own quiet'], failed: [], later: false });
   assert.deepEqual(await b.state(), { pages: true, quiet: false, tides: false });
@@ -133,6 +136,15 @@ test("settings restored alone, with no connection: the plugins their providers u
   await restore(c, await altered(await a.backup(), { 'system/plugins/installed.json': (s) => ({ ...s, gone: { version: '1.0.0', name: 'Long gone', enabled: true, installed: 1, source: 'official' } }) }));
   assert.deepEqual(await c.llm.restorePlugins(), { installed: [], listed: ['Proto hi', 'Provider provider-hi'], failed: ["Long gone: It isn't in annai's catalog."], later: false });
   assert.equal(await c.coming(), undefined);
+});
+
+test("a plugin list on this phone that can't be read stops no import: what the file brings takes its place", async () => {
+  const at = await site(CATALOG);
+  const b = await phone(at);
+  await b.ws.write(SYS_PLUGINS, '/installed.json', utf8('{"pages":'), { author: 'system', type: 'text/plain' });
+  await restore(b, await (await old(at)).backup());
+  await b.llm.restorePlugins({ imported: true });
+  assert.deepEqual(await b.state(), { pages: true, quiet: false, tides: false });
 });
 
 test("settings restored alone keep the names a restore before it still has to come", async () => {
