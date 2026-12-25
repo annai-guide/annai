@@ -483,6 +483,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
     ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
     ['a line said, then one typed, which takes its place, both read; then a note', ['heard', 'typed', '|', 'note'], false],
     ['the typed line passed on word for word, after one said since that she had read too', ['typed', 'heard', '|', 'older'], false],
+    ['the same with another typed line before it', ['typed first', 'typed', 'heard', '|', 'older'], false],
     ['the same, then a note about what they said', ['typed', 'heard', '|', 'older', 'note'], true],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
     ["a yes said to a card of Kokoro's since, then a late note about the typed line", ['typed', '|', 'yes', 'note'], false],
@@ -495,7 +496,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
       let to = 0;
       for (const [i, x] of log.entries()) {
         if (x === '|') continue;
-        const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
+        const e = await record(store, SCOPE, x.startsWith('typed') ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', x === 'typed' ? 'Is it open?' : 'Good morning.']] }
           : ['note', 'own', 'older'].includes(x) ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', x === 'older' ? 'Is it open?' : 'they ask']] }
             : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: x === 'yes' ? 'kokoro' : 'koe', text: 'And the museum?', ...(x === 'yes' ? { answer: 'c1' } : x === 'aside' ? { dismissed: true } : {}) } });
         if (i < log.indexOf('|')) to = e.seq;
