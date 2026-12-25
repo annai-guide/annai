@@ -179,6 +179,9 @@ test('with no connection an iPhone\'s dictation is asked first wherever it is li
     k.voice.where = where;
     assert.equal((await k.voice.howToListen()).kind, 'record', where);
   }
+  k.voice.where = 'ios';
+  await updateAppSettings(k.ws, { languages: { spoken: ['en', 'ja'] } });
+  assert.equal((await k.voice.howToListen()).kind, 'record', 'two languages listed: dictation hears only the first');
 });
 
 test("with no connection an iPhone's dictation that fails or hears nothing leaves the next lines to a recording, until 3 minutes pass; one that gives words stays first (spec §10.3)", async (t) => {

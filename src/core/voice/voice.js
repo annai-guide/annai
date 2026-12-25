@@ -850,7 +850,7 @@ export class Voice {
     this.registry.onChange(() => follow(true));
   }
 
-  /** An iPhone with no connection: its dictation, which knows many languages by itself, is asked first wherever it is listed, so the words are in the chat at once. */
+  /** An iPhone with no connection, where dictation, which knows many languages by itself, is all that can write a line down at once. */
   #phoneAlone() {
     return this.where === 'ios' && !deviceOnline();
   }
@@ -867,8 +867,10 @@ export class Voice {
     const free = (/** @type {string} */ id) => this.llm.bench.until(id) <= now;
     const mainId = chatCandidates(cfg, role).find((/** @type {string} */ id) => cfg.models[id] && free(id));
     const listed = cfg.roles['speech-in']?.models ?? [];
+    // There it is asked first wherever it is listed, so the words are in the chat at once; with one language listed, as it hears one: the first.
+    const first = this.#phoneAlone() && listed.includes('dictation') && (await this.languages()).spoken.length === 1;
     const kind = (/** @type {boolean} */ dictation) => listenKind({
-      list: this.#phoneAlone() && listed.includes('dictation') ? ['dictation', ...listed] : listed,
+      list: first ? ['dictation', ...listed] : listed,
       model: mainId ? modelOf(cfg.models[mainId]) : null,
       asr: (id) => speechKind(cfg, types, id) === 'in' && free(id),
       dictation,
