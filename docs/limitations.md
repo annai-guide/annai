@@ -204,10 +204,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A stop right after reopening can fire "stops" early
 - **Kind:** known limitation.
-- **What the user sees:** annai was closed on the road and reopened on the road. A stop of over a minute right after that, such as a long light, can fire a one-time "when I stop" reminder, and voice is off at that point, so the reminder is shown, not spoken.
+- **What the user sees:** annai was closed on the road and reopened on the road. A stop of over a minute right after that, such as a long light, can fire a one-time "when I stop" reminder, and voice is off at that point, so the reminder is shown, not spoken. With annai open all along, a light or queue of over a minute does the same.
 - **Why:** after a gap, annai fires the late "stops" once the first readings confirm a stop, so that a reminder missed by a closed app isn't lost. A long light reads the same as parking.
 - **Revisit when:** a drive trace shows it. The user was told "a light of 30 to 60 s"; it now takes a stop of over 60 s, which is narrower than what they accepted.
-- **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)".
+- **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)". (widened 2026-12-25: PENDING)
 
 ### A "when I stop" reminder comes when annai is next opened, however late
 - **Kind:** known limitation.

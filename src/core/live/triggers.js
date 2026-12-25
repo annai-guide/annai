@@ -175,7 +175,7 @@ function startSide(w, m, mem) {
 
 /** @type {TriggerType} */
 /* en */ const ACTIVITY = {
-  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops: moving-fast\'s stop is the end of a drive); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
+  type: 'activity', gps: true, summary: 'activity {activity: still | walking | moving-fast, edge?: start | stop}: when it starts (or, with edge stop, stops: moving fast stops after about a minute standing, at a long light or a queue too); moving fast starting again under 5 min after it ended (a red light) doesn\'t count as starting',
   validate: (w) => {
     if (!['still', 'walking', 'moving-fast'].includes(w?.activity)) /* en */ return 'activity is still, walking or moving-fast';
     /* en */ return w.edge === undefined || w.edge === 'start' || w.edge === 'stop' ? null : 'edge is start or stop';
