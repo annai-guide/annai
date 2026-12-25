@@ -269,11 +269,11 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
           plugged,
-          result.settings || result.plugins ? restartPanel(ctx) : null,
           result.pluginsOff.length ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
           ran,
           result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
           ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
+          result.settings || result.plugins ? restartPanel(ctx) : null, // below what is said: a tap on it leaves the screen
           from ? h('p', { class: 'sub', text: t`annai's next backup to that place builds on this one.` }) : null));
       } catch (e) {
         if (quit.signal.aborted) return; // the user is gone: nothing was imported, and there is no one to tell

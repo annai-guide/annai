@@ -161,6 +161,7 @@ test('from a git place, whose backups are plain: everything is back, the keys to
   assert.ok(got.said.includes('Imported.'), got.said.join('\n'));
   assert.ok(got.said.includes('Imported plugins arrive switched off. Turn on the ones you trust in Plugins.'), got.said.join('\n'));
   assert.ok(got.said.includes(RUN_AT) && got.said.includes(TYPE_AGAIN), got.said.join('\n'));
+  assert.ok(got.said.indexOf(TYPE_AGAIN) < got.said.indexOf('Restart annai to use the imported settings and plugins.'), 'what is said stands above the button that leaves it');
   assert.deepEqual(await has(b), ALL);
   const now = await restarted(b, a.id);
   assert.deepEqual([now.plugins, now.failures], [PLUGINS, []]);
