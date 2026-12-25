@@ -585,7 +585,7 @@ async function signalGoes(t, { kind = 'unreachable', back = Infinity, only = '',
       if (leaves) k.agent.leaving(true);
       asked?.(k);
     }
-    await new Promise((ok, no) => { const h = setTimeout(ok, 20); signal?.addEventListener('abort', () => { clearTimeout(h); no(signal.reason); }, { once: true }); });
+    await new Promise((ok, no) => { const h = setTimeout(ok, only && who === 'koe' ? 40 : 20); signal?.addEventListener('abort', () => { clearTimeout(h); no(signal.reason); }, { once: true }); });
     if (!on && who.startsWith(only)) throw new ProviderError(kind, 'no signal');
     const calls = who === 'koe' ? koe(request, {}) : kokoro(request, { goesOn });
     for (const c of calls) yield { type: 'tool_call', id: `c${id++}`, ...c };
