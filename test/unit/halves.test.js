@@ -2583,6 +2583,21 @@ for (const late of [false, true]) test(`Koe's note lands after Kokoro's request 
   assert.deepEqual([gap, await p.told()], [true, ['Check-in is at 3.', 'Parking is free.']]);
 });
 
+// The mark is a place in one conversation's log: kept into another, whose log is shorter, no call of hers there would reach it.
+test("a line she never read in the conversation left holds nothing in the one opened: Koe asking again about what she has told takes no turn there", async (t) => {
+  const p = await byHand(t, [tells('It is at 3.'), tells('Again: it is at 3.')]);
+  const { k } = p;
+  for (let i = 1; i <= 5; i++) await p.heard(`h-${i}`, `and line ${i}`); // nothing wakes her for these
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  await k.agent.open(other);
+  await until(() => k.agent.koe.scope === other);
+  for (const _ of [1, 2]) {
+    await p.note('When is check-in?');
+    await idleAtOnce(k, 1e6);
+  }
+  assert.equal(k.requests.length, 1);
+});
+
 test("she answered both lines at once and says nothing at Koe's late note: a later check of hers that fails isn't told as one they asked for", async (t) => {
   /** @type {any} */
   let p = null;
