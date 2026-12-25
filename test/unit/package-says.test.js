@@ -103,7 +103,7 @@ test("a package whose provider holds a credential is refused at its install and 
   await assert.rejects(k.host.install(keyed, from('good.example')), says);
   const byQuery = maple('2.0.0', 'https://api.good.example/v1?key=made-up');
   await assert.rejects(k.host.install(byQuery, from('good.example')), /\$\.baseUrl: an address carries no credential/);
-  await assert.rejects(updateFromAddress(k.host, 'maple-llm', { fetch: async (url) => new Response(keyed.get(String(url).split('/').pop() ?? '')) }), says);
+  await assert.rejects(updateFromAddress(k.host, 'maple-llm', { fetch: async (url) => new Response(/** @type {any} */ (keyed.get(String(url).split('/').pop() ?? ''))) }), says);
   assert.equal((await k.host.installed())['maple-llm'].version, '1.0.0');
   // Here from before: its stored manifest holds the header, and it starts.
   await k.ws.write(SYS_PLUGINS, '/maple-llm/annai-plugin.json', new TextDecoder().decode(keyed.get('annai-plugin.json')), { author: 'system' });
