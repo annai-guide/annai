@@ -161,6 +161,8 @@ async function check(g) {
 /** annai's packages, newest first; GitLab's filter by name finds longer names too, and 100 is the most it gives at once. @param {G} g @param {string} [query] */
 async function packages(g, query = '') {
   const res = await call(g, 'GET', `/packages?package_type=generic&package_name=${PACKAGE}&order_by=created_at&sort=desc&per_page=100${query}`);
+  // A registry switched off answers 403 too, and annai lists before it puts: ask the project what it is before the token is blamed.
+  if (res.status === 403) await onlyPrivate(g);
   if (!res.ok) throw await failure(g, res);
   const all = await json(g, res);
   if (!Array.isArray(all)) throw notGitLab(g);

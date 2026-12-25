@@ -160,6 +160,17 @@ test('a project others can read is refused at the test and before every backup, 
   await type.put(ctx(lab), archive(named(3)), opts);
 }));
 
+test('a package registry switched off is told as that through annai, which lists before it puts, not as a fault of the token', () => withLab({}, async (lab) => {
+  const p = await phone(page);
+  const id = await p.backups.add('gitlab');
+  await p.backups.update(id, { config: { project: `${lab.origin}/${PROJECT}` }, secret: { token: TOKEN } });
+  await p.backups.check(id);
+  lab.project().registry = 'disabled';
+  const words = /^The package registry of me\/annai-backup is off, /;
+  await assert.rejects(p.backups.backUp(id), refused('refused', words)); // Back up now, and the automatic one
+  await assert.rejects(p.backups.remote(id), refused('refused', words)); // "Show the backups here"
+}));
+
 test('the token goes to the address given and nowhere else: a renamed project and a server with its files in another store are told in words', async () => {
   await withLab({ projects: { 'me/new-name': { was: [PROJECT] } }, tokens: { [TOKEN]: { scope: 'api' } } }, async (lab) => {
     const { type } = labType();
