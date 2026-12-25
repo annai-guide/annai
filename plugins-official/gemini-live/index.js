@@ -147,7 +147,7 @@ export function activate(annai) {
         ready,
         audio: (/** @type {Uint8Array} */ chunk) => send({ realtimeInput: { audio: { data: base64.encode(chunk), mimeType: `audio/pcm;rate=${setup.audioIn.rate}` } } }),
         activity: (/** @type {'start' | 'end'} */ edge) => send({ realtimeInput: edge === 'start' ? { activityStart: {} } : { activityEnd: {} } }),
-        // A text turn while Gemini speaks cuts it off, as an immediate note should; annai sends an append only once the turn has ended.
+        // A text turn while Gemini makes a turn cuts it off: annai sends one then to cut in (a line they send, an urgent note) or over a reply their tap stopped; an append waits.
         text: (/** @type {string} */ text) => send({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } }),
         // A photo joins the conversation; the words or speech that follow ask about it.
         image: (/** @type {{ mediaType: string, data: string }} */ i) => send({ clientContent: { turns: [{ role: 'user', parts: [{ inlineData: { mimeType: i.mediaType, data: i.data } }] }], turnComplete: false } }),
