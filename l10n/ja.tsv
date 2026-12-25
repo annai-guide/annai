@@ -853,7 +853,7 @@ hdsgog	ok	OpenStreetMap between {0} and {1}	{0}と{1}の間のOpenStreetMap	src/
 i9ok5g	ok	Wikipedia between {0} and {1}	{0}と{1}の間のWikipedia	src/core/pack/download.js:100	{0} = a; {1} = b
 1qn6l15	ok	{0} didn't answer in time.	{0}から時間内に応答がありませんでした。	src/core/pack/download.js:106	{0} = s.where
 16rip5y	ok	{0} stopped early: {1}.	{0}が途中で止まりました：{1}。	src/core/pack/download.js:107	{0} = s.where; {1} = s.remark; Note: {1} is the server's own words, in English.
-dfyj2z	draft	annai stopped asking all of its servers for the rest of this download	今回のダウンロードでは、annaiはどのサーバーにも問い合わせるのをやめました	src/core/pack/download.js:109	
+dfyj2z	draft	annai stopped asking all of its servers for the rest of this download	今回のダウンロードでは、すべてのサーバーへの問い合わせを打ち切りました	src/core/pack/download.js:109	
 cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMapから応答がありませんでした（{0}）。	src/core/pack/download.js:110	{0} = why.replace(/[.。]$/u, '')
 rhruvr	ok	{0} said: {1}.	{0}の応答：{1}。	src/core/pack/download.js:112	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
 nejb7z	ok	{0} sent no text for {1}.	{0}から{1}の本文が届きませんでした。	src/core/pack/download.js:115	{0} = where; {1} = s.title

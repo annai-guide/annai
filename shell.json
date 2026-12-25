@@ -1,5 +1,5 @@
 {
-  "build": "26055aa32cc5",
+  "build": "0f1d761fb64b",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d784dd39e9bf",
-    "/l10n/zh-Hans.json": "2de6a89246ef",
-    "/l10n/zh-Hant.json": "88e8117c633a"
+    "/l10n/ja.json": "2fa762b76f0c",
+    "/l10n/zh-Hans.json": "5bd622355b8b",
+    "/l10n/zh-Hant.json": "3459ce4be9a7"
   }
 }
