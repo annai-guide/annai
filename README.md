@@ -182,7 +182,7 @@ memories afterwards.
 - **Bring your own model.** You add the providers you have keys for, or point annai at your own server.
 - **A trip is a project,** the way a repo is a project to a coding agent.
 - **Your data is portable.** Export a trip or everything to an archive and
-  import it on another device. For a file of your own, tick "My own backup" and its trips
+  import it on another device. For a backup of your own, tick "My own backup" and its trips
   come back as they were, reminders too; in a trip from someone else Shiori starts fresh.
 
 ## Domains
