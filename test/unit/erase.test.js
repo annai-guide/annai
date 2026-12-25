@@ -157,6 +157,17 @@ test("Erase with a connection leaves nothing: every cache, the worker, the notif
   }
 });
 
+test("a worker the browser won't take away keeps none of the caches here", async () => {
+  const p = phone();
+  try {
+    /** @type {any} */ (navigator).serviceWorker.getRegistrations = async () => { throw new Error('not now'); };
+    assert.deepEqual(await eraseAll(p.ctx), { reminders: false, files: false });
+    assert.deepEqual([...p.held], []);
+  } finally {
+    p.done();
+  }
+});
+
 for (const [what, site] of /** @type {[string, () => Promise<Response>][]} */ ([
   ['with no connection', async () => { throw new TypeError('Failed to fetch'); }],
   ["behind a Wi-Fi's sign-in page", async () => new Response('<!doctype html><title>Sign in</title>', { headers: { 'Content-Type': 'text/html' } })],

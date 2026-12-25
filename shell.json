@@ -1,5 +1,5 @@
 {
-  "build": "fa90a3ed2643",
+  "build": "85a4fe16c30a",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -275,7 +275,7 @@
     "/src/ui/screens/provider.js": "66c2be05c47c",
     "/src/ui/screens/recap.js": "117626d8f971",
     "/src/ui/screens/replay.js": "e4648e86a038",
-    "/src/ui/screens/settings.js": "293264aa05bb",
+    "/src/ui/screens/settings.js": "6aa2032fe137",
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
     "/src/ui/screens/sees.js": "6a674fc473ae",

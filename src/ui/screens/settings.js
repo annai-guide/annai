@@ -220,19 +220,18 @@ export async function eraseAll(ctx) {
   await eraseDatabase();
   let files = false;
   try {
-    // The worker before its files: a new one then fetches its own.
     if (online) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-    for (const name of await caches.keys()) {
-      if (online || !name.startsWith('annai-shell-')) await caches.delete(name);
-      else files = true;
-    }
-  } catch { /* no worker, no caches */ }
+  } catch { /* no worker */ }
+  try {
+    for (const name of await caches.keys()) if (online || !name.startsWith('annai-shell-')) await caches.delete(name);
+    files = (await caches.keys()).length > 0;
+  } catch { /* no caches */ }
   // What annai keeps in the browser goes too, a sign-in waiting among it (its verifier), as on a new device; this
   // tab's scroll positions as it goes, after the shell has kept them.
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith('annai.')) localStorage.removeItem(k);
   } catch { /* storage blocked */ }
-  return { reminders: notified && !silent, files };
+  return { reminders: Boolean(notified) && !silent, files };
 }
 
 /** What Erase couldn't end, in words; '' when nothing is left. @param {{ reminders: boolean, files: boolean }} left */
