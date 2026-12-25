@@ -56,7 +56,8 @@ Demilitarized Zone 38.27 127.52 ko|Northern Limit Line 37.67 125.69 ko|North Bor
 W. Sahara 25.24 -13.68 ar|W. Sahara, east of the wall 23.97 -12.63 ar|Somaliland 9.44 46.73 ar,so|Ilemi Triangle 4.79 35.18 sw|Doumera 12.72 43.15 ar|Mbane 0.81 9.38 es,fr|Mayotte -12.77 45.15 fr|Baykonur 45.98 63.38 kk,ru
 Belize 16.57 -88.60 es|Sapodilla Cayes 16.11 -88.26 es|Lawa Headwaters 2.57 -54.17 fr,nl|Brazilian Island -30.19 -57.62 es,pt|Corner of Artigas -31.01 -55.95 es,pt|Southern Patagonian Ice Field -49.51 -73.31 es
 Falkland Is., east -51.69 -57.86 es|Falkland Is., west -51.61 -58.74 es|Essequibo 5.12 -58.94 es|Lethem 3.38 -59.8 es,pt|Courantyne Headwaters 1.5 -57.5 nl|Guantanamo 19.9 -75.1 es
-Woody Island, Paracels 16.83 112.34 vi,zh|Paracel Is. 15.78 111.2 vi,zh|Thitu, Spratlys 11.05 114.28 ms,tl,vi,zh|Spratly Is. 10.73 115.82 ms,tl,vi,zh`), []);
+Woody Island, Paracels 16.83 112.34 vi,zh|Paracel Is. 15.78 111.2 vi,zh|Thitu, Spratlys 11.05 114.28 ms,tl,vi,zh|Spratly Is. 10.73 115.82 ms,tl,vi,zh
+Rockall 57.596 -13.687 da,ga,gd,is`), []);
 });
 
 test("claimed land where nobody lives, soldiers and stations' staff aside, has none, never one side's alone", () => {
