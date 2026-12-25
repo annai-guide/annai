@@ -218,7 +218,7 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trip that was used yet (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
+ * @param {boolean} fresh this device has no trips but ones from a file that nobody used (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
  * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
  *   its sender may have made anew;
  *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
@@ -241,7 +241,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   const retold = [];
   const retell = () => { for (const again of retold) again(); };
   me?.input.addEventListener('change', retell);
-  // On a phone with no trip used yet, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
+  // On a phone as good as new, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
   own?.input.addEventListener('change', () => {
     for (const box of fresh ? [me, settings, plugins, keys] : []) if (box) box.input.checked = own.input.checked;
     retell();
