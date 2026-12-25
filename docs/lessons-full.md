@@ -1810,14 +1810,14 @@ entries go last, in the same commit as the change:
 - API changes: none.
 
 ## 2026-12-25 A place's own Wikipedia is one more listed language, there alone
-- Changed: after the traveller's languages, `nearby` and the offline pack read the Wikipedias of the languages official around the place (`editionsAt`, src/core/wiki.js). There is no setting, nothing is stored, and no request asks which they are.
+- Changed: after the traveller's languages, `nearby` and the offline pack read the Wikipedias of the place's main languages, picked by hand (`editionsAt`, src/core/wiki.js). There is no setting, nothing is stored, and no request asks which they are.
 - Why we had to change: the user, 2026-11-19: "can we pull the english and their edition?" Around Pitigliano an English reader had 17 articles. Now there are 18, and the nearest 32 that only Italian has.
 - Original design was wrong because: an edition was read only when the traveller could read its language, and a small place is often written up in its own alone.
 - Lesson: a source added beside those a person chose comes last. Theirs fill the room first and the new one gets what they leave, with a cut, a reach and a share of the time of its own, so a slow one takes nothing from theirs. Then count what it costs where it costs most: near borders an offline pack asks Wikipedia far more (a trip of six stops in Tuscany 88 times, before 22).
 - API changes: a place or an article in `nearby` can carry its titles in the local editions too.
 
 ## 2026-12-25 A place two sides claim holds every side's language, or none
-- Changed: which languages a place has is a table of judgements, one line each with its reason (scripts/place-editions.tsv), laid on the map in cells of one degree (src/core/place-editions.js). Any land in a cell counts. Where more than one side claims a place, its cells hold every side's language, or none where nobody lives.
+- Changed: which languages a place has is a table of judgements, one line each with its reason (scripts/place-editions.tsv), laid on the map in cells of one degree (src/core/place-editions.js). Any land in a cell counts. Where more than one side claims a place, its cells hold every side's language, or none where nobody lives; this holds for the places Natural Earth lists.
 - Why we had to change: the user, 2026-11-19: "want to avoid potential conflicts caused by language based biases orz".
 - Original design was wrong because: map data says who holds the land today, so by it alone a claimed place reads as one side's.
 - Lesson: write the rule down first and follow it line by line, and let each line that departs from the source say why. Go by area, not by point, as a border runs through a cell. Check the result on all the data (here 7,316 towns and 99 disputed areas), not on the places you thought of.

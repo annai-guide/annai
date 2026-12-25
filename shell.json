@@ -1,5 +1,5 @@
 {
-  "build": "d98df1340624",
+  "build": "e5b30562d1fa",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -144,7 +144,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "a8d9880cd5d0",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/place-editions.js": "a63d5c2e62bc",
+    "/src/core/place-editions.js": "7e22ea8b959a",
     "/src/core/plan.js": "7a0d0db70b07",
     "/src/core/plugins.js": "9f43329a4274",
     "/src/core/push/mirror.js": "0d30f621c5a3",
