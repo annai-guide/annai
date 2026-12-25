@@ -249,8 +249,8 @@ export class Transcript {
       this.lastCall = null;
       this.from = e.seq;
       // Koe starts again with its window; Kokoro has the summary.
-      if (!koe && d.mode === 'fresh') /* en */ this.#add('user', [{ type: 'text', text: `[Started fresh: ${d.file ? 'this came in a file, and what was said in it was not said to you:' : "at the user's request,"} the conversation before this point (events ${d.from}–${d.to}) is not in your context. It is all still in the log, and recall brings back the exact words]` }]);
-      else if (!koe) /* en */ this.#add('user', [{ type: 'text', text: `[Earlier conversation, summarized (events ${d.from}–${d.to}); recall brings back the exact words]\n${texts.summary ?? ''}` }]);
+      if (!koe && d.mode === 'fresh') /* en */ this.#add('user', [{ type: 'text', text: `[Started fresh: ${d.file ? 'this came in a file, and what was said in it was not said to you:' : "at the user's request,"} the conversation before this point (events ${d.from}–${d.to}) is not in your context. It is all still in the log, and recall brings back the exact words]`, summary: true }]);
+      else if (!koe) /* en */ this.#add('user', [{ type: 'text', text: `[Earlier conversation, summarized (events ${d.from}–${d.to}); recall brings back the exact words]\n${texts.summary ?? ''}`, summary: true }]);
     } else if (e.type === 'wake') {
       if (!this.#mine(d)) return;
       const reasons = Array.isArray(d.reasons) ? d.reasons : [];
@@ -309,6 +309,7 @@ export class Transcript {
     } else if (e.type === 'model.turn' && d.tag === (koe ? KOE_TAG : TALK_TAG) && texts.parts) {
       /** @type {Part[]} */
       const parts = JSON.parse(texts.parts);
+      if (d.stop === 'refusal') for (const p of parts) if (p.type === 'text') p.refused = true; // the message before it can be kept from who refused it (contract.js)
       for (const p of parts) if (p.type === 'tool_call') {
         this.#calls.set(p.id, p.name);
         this.#answered.delete(p.id); // a server may use an id again

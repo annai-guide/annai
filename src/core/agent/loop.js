@@ -2363,6 +2363,10 @@ export class Agent {
     const old = await this.#load(this.scope, { before: cut });
     // Words written down since (by housekeeping, just now) count for the part summarized.
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['heard.text'], after: cut - 1 }))) old.apply(e, { texts: {}, images: [] });
+    // A line can be logged before the wake that answers it (Koe's turn logs it first), so the cut can part a refused message from its reply. Only a
+    // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
+    const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
+    if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
     // Half the utility model's window, in characters, leaves room for the instructions and the summary.
     const window = (await this.#roleModel('utility'))?.contextWindow;
     const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
@@ -3156,7 +3160,7 @@ export class Agent {
       // reply keeps the now block its request ended with and the reply as it came, until the turn ends or the requests have carried KEPT_SENT_MAX.
       if (result.reply.natives) stopThinking();
       const keep = thinking && result.reply.native ? { now: tail, native: result.reply.native } : null;
-      await this.#applyTurn(result.reply.parts, wakeId, keep);
+      await this.#applyTurn(result.reply, wakeId, keep);
       if (thinking && (keptSent += this.transcript.keptBytes()) > KEPT_SENT_MAX) stopThinking();
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
@@ -3567,10 +3571,10 @@ export class Agent {
 
   /**
    * Adds the reply from the model.turn the trace just wrote (this half's, by tag and wake), or from the
-   * reply itself if that write failed; then the other half's events of the call. @param {any[]} parts @param {string} wakeId
+   * reply itself if that write failed; then the other half's events of the call. @param {import('../llm/call.js').Reply} reply @param {string} wakeId
    * @param {{ now: string, native: import('../llm/call.js').Native } | null} [keep] what the reply keeps for the rest of its turn (Transcript.carry)
    */
-  async #applyTurn(parts, wakeId, keep = null) {
+  async #applyTurn(reply, wakeId, keep = null) {
     await this.#serially(async () => {
       this.transcript.carry(keep);
       const recent = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], reverse: true, limit: 8 }));
@@ -3585,7 +3589,7 @@ export class Agent {
       } else {
         // Only when its write failed: the stored turn found is an earlier step's.
         this.#flush();
-        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true } }, { texts: { parts: JSON.stringify(parts) }, images: [] });
+        this.transcript.apply({ seq: this.transcript.to + 1, type: 'model.turn', data: { tag: this.#half.tag, wake: wakeId, endLogged: true, stop: reply.stop } }, { texts: { parts: JSON.stringify(reply.parts) }, images: [] });
       }
       this.transcript.carry(null); // a reply read from the log already: it keeps nothing
       this.#calling = false;
