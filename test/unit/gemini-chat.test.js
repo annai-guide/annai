@@ -335,6 +335,7 @@ test("only Google's own block leaves a message out: neither another provider's r
   assert.ok(sentOf(conversation([line(LINE), reply("I can't help with that.", 'refusal'), line('Why not?')])).includes(LINE), "another provider's refusal");
   assert.ok(sentOf(conversation([line(LINE), reply(`It said: ${BLOCKED}`), line('Why?')])).includes(LINE), 'a reply that quotes the words');
   assert.ok(!sentOf(conversation([line(LINE), reply(`The wall says\n\n${BLOCKED}`, 'refusal'), line('Why?')])).includes(LINE), 'a block after some words of hers');
+  assert.ok(sentOf([user(words(LINE)), { role: 'assistant', parts: [words(BLOCKED)] }, user(words('Why?'))]).includes(LINE), 'an annai from before the marks gives none, so nothing is left out there');
 });
 
 test("a blocked tool result keeps its call answered: its result says it was left out, and nothing of it goes; a block mid-stream starts its words on a new paragraph", async () => {

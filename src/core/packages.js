@@ -31,10 +31,9 @@ import { size, sentences, list } from './intl.js';
 
 /**
  * The newest plugin API this annai runs; it runs every older one too. 2 adds annai.l10n: a plugin that reads it says api 2, so an annai
- * from before refuses it in words ("was made for plugin API 2") instead of running it without its words. 3 marks a refused reply's words and a
- * summary's line in a request's messages (contract.js, `refused` and `summary`), which gemini-api reads.
+ * from before refuses it in words ("was made for plugin API 2") instead of running it without its words.
  */
-export const API_VERSION = 3;
+export const API_VERSION = 2;
 export const MANIFEST_FILE = 'annai-plugin.json';
 /** A plugin package may unpack to at most this much. */
 export const PLUGIN_MAX_BYTES = 64 * 1024 * 1024;
