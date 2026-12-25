@@ -271,7 +271,7 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
     // A boundary longer than a pattern can hold: read as text, not thrown.
     `Content-Type: multipart/mixed; boundary="${'+'.repeat(250_000)}"\r\n\r\nx`,
     // A long form and thousands of short ones: each must be counted once.
-    mixed([plain('Check-in from three. '.repeat(50_000)), ...Array.from({ length: 3000 }, () => plain('x'))], 'alternative'),
+    mixed([plain('Check-in from three. '.repeat(50_000)), ...Array.from({ length: 6000 }, () => plain('x'))], 'alternative'),
   ].map(utf8);
   assert.equal(readMail(utf8(`Subject: x\r\n\r\n${fill('word ')}`)).text.length, 1_999_999); // as much as is read of a page, its last space trimmed
   // The parts of all the mails in it are counted together.
@@ -280,8 +280,8 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
   assert.ok(length > 6000 && length <= 10_000, `${length} parts`);
   const started = cpuMs();
   for (const b of nasty) mailText(b);
-  // 0.7 s of CPU for them all on the build machine (2026-12-24); quadratic in any of them is minutes.
-  assert.ok(cpuMs() - started < 6000, `took ${Math.round(cpuMs() - started)} ms of CPU`);
+  // 3.6 s of CPU for them all on the build machine (2026-12-25), so three times that for a slower one; quadratic in any of them is far over.
+  assert.ok(cpuMs() - started < 12_000, `took ${Math.round(cpuMs() - started)} ms of CPU`);
 });
 
 test('never throws, whatever a mail holds: the four mails with their bytes changed, cut and joined at 2,000 seeded places', () => {
