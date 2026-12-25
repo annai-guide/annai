@@ -413,7 +413,7 @@ const SIGN = 'What does the sign say?';
  * asked: who made each request (a side job has no tools), whether it was blocked, and its input.
  * blocks may answer 'fail' for a server error in place of an answer.
  * @param {(input: string, down: boolean, who: 'koe' | 'kokoro' | 'side') => boolean | 'fail'} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, plain?: string, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
- *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori); plain: a line whose request she answers in words, with no call
+ *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori); plain: a line whose request she answers in words, with no call, and annai's cue after it in words too
  */
 async function shiori(blocks, { keep = false, logged = true, koe = false, plain, kit = {} } = {}) {
   const block = JSON.parse(await fixture('safety-block-400.json'));
@@ -430,7 +430,8 @@ async function shiori(blocks, { keep = false, logged = true, koe = false, plain,
     if (down) return { text: SIGN };
     if (!body.tools?.length || input.includes('[annai: housekeeping]')) return { text: 'They planned dinner.' };
     if (body.input.at(-1).type === 'function_result') return { text: 'Done.' };
-    if (plain && JSON.stringify(body.input.at(-1)).includes(plain)) return { text: 'Sure.' };
+    const last = JSON.stringify(body.input.at(-1));
+    if (plain && (last.includes(plain) || last.includes("hasn't been answered"))) return { text: 'Sure.' };
     return { calls: [...(koe && who === 'kokoro' ? [] : [{ name: 'speak', input: { text: 'Here you are.' } }]), { name: 'sleep', input: {} }] };
   }] });
   const gemini = { ability: { type: 'gemini', baseUrl: s.url, tunables: { keep } } };
@@ -562,13 +563,13 @@ test("a summary cut at the wake of a turn that failed, before the one Google ref
   }
 });
 
-test('a summary ending with her reply in words keeps the line it answered, though the line after the cut was blocked', async () => {
+test("a summary ending with her reply in words keeps what that reply answered, annai's cue here, though the line after the cut was blocked", async () => {
   const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { plain: 'Dinner' });
   try {
     for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
     assert.equal(await k.agent.compact('cold', { forced: true, keepTokens: 0 }), true);
     const request = asked.findLast((a) => a.who === 'side')?.input ?? '';
-    assert.ok(request.includes('Dinner at Nepenthe tonight.') && request.includes('Sure.') && !request.includes(SIGN), request);
+    assert.ok(request.includes("hasn't been answered") && request.includes('Sure.') && !request.includes(SIGN), request);
   } finally {
     await s.close();
   }
