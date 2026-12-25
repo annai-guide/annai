@@ -108,7 +108,9 @@ function parse(s, left, up = '', deep = 0) {
   if (!type.startsWith('multipart/') || !params.boundary || params.boundary.length > 200) return p; // RFC 2046 has at most 70; a pattern of 250,000 characters throws
   const mark = `\\r?\\n--${params.boundary.replace(/\W/g, '\\$&')}(?=(?:--)?[ \\t]*(?:\\r?\\n|$))`;
   for (const x of `\n${raw}`.split(new RegExp(mark), left.parts + 1).slice(1)) {
-    if (x.startsWith('--') || left.parts <= 0) break;
+    if (left.parts <= 0) break;
+    // What follows a closing line is no part. A later line of the boundary still starts one: a mailer may give an inner multipart the outer one's boundary.
+    if (x.startsWith('--')) continue;
     (p.parts ??= []).push(parse(x.replace(/^[ \t]*(?:\r?\n|$)/, ''), left, type, deep + 1));
   }
   return p;

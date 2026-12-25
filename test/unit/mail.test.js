@@ -229,6 +229,9 @@ test('what breaks the format still reads: cut off part way, a boundary that neve
   assert.equal(readMail(utf8(lines)).text, 'Room 12\n--bxy\n--bed and breakfast--');
   // A boundary with marks a pattern would read as its own.
   assert.equal(readMail(utf8(`From: a@example.com\r\nContent-Type: multipart/mixed; boundary="a+(b)?[c]"\r\n\r\n--a+(b)?[c]\r\n${plain('Room 12')}\r\n--a+(b)?[c]--\r\nafter`)).text, 'Room 12');
+  // One boundary for the mail and for its two forms, against the standard: the file after the inner closing line is still found.
+  const same = ['Content-Type: multipart/mixed; boundary=X', '', '--X', 'Content-Type: multipart/alternative; boundary=X', '', '--X', plain('Room 12'), '--X--', '', '--X', pdf('attachment; filename="t.pdf"'), '--X--', ''].join('\r\n');
+  assert.deepEqual(files(readMail(utf8(same))), [['t.pdf', 'application/pdf', true]]);
   // What a mailing list adds after the last boundary is no part of the mail, its own blank line or not.
   assert.equal(readMail(utf8(`${mixed([plain('Room 12')])}\r\nYou get this as a member.\r\n\r\nUnsubscribe\r\n`)).text, 'Room 12');
   assert.equal(readMail(utf8('Subject: only this')).head, 'Subject: only this');
