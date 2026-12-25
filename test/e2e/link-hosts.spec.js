@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { openApp, startTrip, writeEvent, atConversation } from './helpers.js';
 
-// Where a link of hers leads stands beside its name (markdown.js webLink): under it in a button, after it in a line of text, small. The cards here are of the
-// kinds she makes: maps buttons (maps_link's names), a restaurant's own site, a booking's link, an article's source, in each of annai's languages. Made-up
-// places; no link is followed.
+// Where a link of hers leads stands beside its name (markdown.js webLink): under it in a button, after it in a line of text, small; annai's own maps links
+// say their name alone. The cards here are of the kinds she makes: maps buttons (maps_link's names), a restaurant's own site, a booking's link, an article's
+// source, in each of annai's languages. Made-up places; no link is followed.
 const by = { name: 'Model One', first: null, tried: false };
 const APPLE = 'https://maps.apple.com/?daddr=36.6%2C-121.9&dirflg=d';
 const GOOGLE = 'https://www.google.com/maps/dir/?api=1&destination=36.6%2C-121.9&travelmode=driving';
@@ -42,12 +42,12 @@ for (const scheme of /** @type {const} */ (['light', 'dark'])) {
       await atConversation(page);
       const cards = page.locator('.convo .card');
       await expect(cards).toHaveCount(CARDS.length);
-      await expect(cards.nth(0).getByRole('link')).toHaveText(['Its menu (www.harbor-table.example)', 'Wikipedia (en.wikipedia.org)', 'Apple Maps (maps.apple.com)', 'Google Maps (www.google.com)', 'Harbor Table (www.harbor-table.example)', 'Your booking (reservations.tables-and-more.example)']);
+      await expect(cards.nth(0).getByRole('link')).toHaveText(['Its menu (harbor-table.example)', 'Wikipedia (en.wikipedia.org)', 'Apple Maps', 'Google Maps', 'Harbor Table (harbor-table.example)', 'Your booking (reservations.tables-and-more.example)']);
       // Said to a screen reader in one breath, the host apart from the name.
-      await expect(cards.nth(1).getByRole('link', { name: 'Google Maps (www.google.com)', exact: true })).toHaveCount(1);
+      await expect(cards.nth(1).getByRole('link', { name: '港食堂 (minato-shokudo.example)', exact: true })).toHaveCount(1);
       // An address written out, as text or as a button's name, is said once.
       await expect(cards.nth(4).getByRole('link')).toHaveText(['https://www.harbor-table.example/menu', /^Tickets \(tickets\./, 'https://www.harbor-table.example/']);
-      await expect(page.locator('.convo > li.note a')).toHaveText('Harbor Table (www.harbor-table.example)');
+      await expect(page.locator('.convo > li.note a')).toHaveText('Harbor Table (harbor-table.example)');
       const seen = await page.evaluate(() => {
         const rgb = (/** @type {string} */ c) => (c.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
         const lum = (/** @type {number[]} */ c) => { const [r, g, b] = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

@@ -49,13 +49,19 @@ export function safeHref(href) {
   }
 }
 
+/** The addresses of annai's own maps links (links.js mapsLinks, cards.js mapsUrl): each opens a map at a place and nothing else, so its name says enough. */
+const MAPS = /^https:\/\/(?:maps\.apple\.com\/\?|www\.google\.com\/maps\/(?:dir|search)\/\?api=1&)/;
+/** A host without its `www.`, which is its owner's too. @param {string} host */
+const site = (host) => host.replace(/^www\.(?=.+\.)/, '');
+
 /**
- * Where a web link leads, to be shown beside its name: its host as the browser reads it (letters outside ASCII as `xn--…`), whole, `www.` too; '' only when
- * the name is an address there itself (`inn.example/menu`, with its scheme or without). @param {string} name @param {string} href safeHref's
+ * Where a web link leads, to be shown beside its name: its host as the browser reads it (letters outside ASCII as `xn--…`), without a leading `www.`; '' for
+ * annai's own maps links (MAPS), and when the name is an address there itself (`inn.example/menu`, with its scheme and `www.` or without).
+ * @param {string} name @param {string} href safeHref's
  */
 export function leadsTo(name, href) {
-  const { host } = new URL(href);
-  return name.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase() === host ? '' : host;
+  const host = site(new URL(href).host);
+  return MAPS.test(href) || site(name.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase()) === host ? '' : host;
 }
 
 /**

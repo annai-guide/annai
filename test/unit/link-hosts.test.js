@@ -1,29 +1,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { standInPage } from './page-kit.js';
 import { addressLinks, leadsTo, parseInline, safeHref } from '../../src/core/markdown.js';
+import { mapsLinks } from '../../src/core/links.js';
 
 standInPage('#/trip/trip-x/talk');
 const { renderCard } = await import('../../src/ui/cards.js');
 const { inlineMarkdown, linkedAddresses, webLink } = await import('../../src/ui/markdown.js');
 const { h } = await import('../../src/ui/dom.js');
+const { mapsUrl } = await import('../../src/ui/cards.js');
 
 /** What each link of a node says, and where it goes. @param {any} node @returns {[string, string | null][]} */
 const links = (node) => node.querySelectorAll('a').map((/** @type {any} */ a) => [a.textContent, a.getAttribute('href')]);
 const ctx = { agent: { trip: 'trip-x' }, registry: { entries: () => [] } };
 
-test('where a link leads: its host, whole, unless its name is an address there itself', () => {
+test('where a link leads: its host without a leading www., unless its name is an address there itself', () => {
   for (const [name, href, want] of [
     ['Harbor Inn: your booking', 'https://booking.harbor-inn.example/r/1', 'booking.harbor-inn.example'],
-    ['Google Maps', 'https://www.google.com/maps/dir/?api=1', 'www.google.com'],
+    ['Google Maps', 'https://www.google.com/travel/flights?q=x', 'google.com'],
+    ['x', 'https://www.com/', 'www.com'],
     // The name is an address there: nothing to add, however it is written.
     ['https://harbor-inn.example/checkin', 'https://harbor-inn.example/checkin', ''],
     ['harbor-inn.example', 'https://harbor-inn.example/', ''],
+    ['harbor-inn.example', 'https://www.harbor-inn.example/', ''],
+    ['https://www.harbor-inn.example/checkin', 'https://harbor-inn.example/checkin', ''],
     [' HTTP://Harbor-Inn.example/menu?x=1 ', 'https://harbor-inn.example/', ''],
     ['nas.example:8443/x', 'https://nas.example:8443/x', ''],
     // The name is another place's address, or begins as one: the host all the same.
     ['https://www.harbor-inn.example/checkin', 'https://harbor-inn.example.maps.example/?b=1', 'harbor-inn.example.maps.example'],
-    ['harbor-inn.example', 'https://www.harbor-inn.example/', 'www.harbor-inn.example'],
     ['harbor-inn.example (maps.example)', 'https://maps.example/', 'maps.example'],
     ['harbor-inn.example', 'https://harbor-inn.example:8443/', 'harbor-inn.example:8443'],
     ['maps.example\u200b/x', 'https://maps.example/x', 'maps.example'],
@@ -31,6 +36,18 @@ test('where a link leads: its host, whole, unless its name is an address there i
     // As the browser reads it: letters outside ASCII are said as such.
     ['https://caf\u00e9.example/menu', 'https://caf\u00e9.example/menu', 'xn--caf-dma.example'],
   ]) assert.equal(leadsTo(name, href), want, `${name} -> ${href}`);
+});
+
+test("annai's own maps links say their name alone; any other address there says where it leads", () => {
+  const catalog = JSON.parse(readFileSync(new URL('../../catalog/links.json', import.meta.url), 'utf8'));
+  for (const mode of ['drive', 'walk', 'transit', 'bike']) {
+    for (const { label, url } of mapsLinks(catalog, { destination: '36.6,-121.9', mode })) assert.equal(leadsTo(label, url), '', url);
+  }
+  for (const on of ['ios', 'android']) assert.equal(leadsTo('Harbor Inn', mapsUrl({ name: 'Harbor Inn', lat: 36.6, lng: -121.9 }, on)), '', on);
+  for (const [href, want] of [
+    ['https://www.google.com/maps/d/viewer?mid=x', 'google.com'], ['https://www.google.com/url?q=x', 'google.com'],
+    ['https://maps.apple.com.maps.example/?q=x', 'maps.apple.com.maps.example'], ['https://www.google.com.maps.example/maps/dir/?api=1&x=1', 'google.com.maps.example'],
+  ]) assert.equal(leadsTo('Google Maps', href), want, href);
 });
 
 test('an address with a name before its host is no link, as the fetch tool reads none', () => {
@@ -42,17 +59,17 @@ test('an address with a name before its host is no link, as the fetch tool reads
   assert.equal(webLink('https://harbor-inn.example@maps.example/x', ['Get a key']), null);
 });
 
-test("a card's buttons and its text, and a reminder's, say where each link leads; annai's own maps button and an address written out stay as they are", () => {
+test("a card's buttons and its text, and a reminder's, say where each link leads; annai's own maps buttons and an address written out stay as they are", () => {
   const card = renderCard({
     title: 'Harbor Inn', text: 'Check in at [the inn](https://harbor-inn.example/checkin), read [its *page*](https://en.wikipedia.org/wiki/Inn) or https://harbor-inn.example/menu.',
     place: { name: 'Harbor Inn', lat: 36.6, lng: -121.9 },
-    links: [{ label: 'Google Maps', url: 'https://www.google.com/maps/dir/?api=1' }, { label: 'https://harbor-inn.example/rooms', url: 'https://harbor-inn.example/rooms' }, { url: 'https://harbor-inn.example/bar' }, { label: 'Call', url: 'tel:+1' },
+    links: [{ label: 'Google Maps', url: 'https://www.google.com/maps/dir/?api=1&destination=36.6%2C-121.9&travelmode=driving' }, { label: 'https://harbor-inn.example/rooms', url: 'https://harbor-inn.example/rooms' }, { url: 'https://harbor-inn.example/bar' }, { label: 'Call', url: 'tel:+1' },
       { label: 'Harbor Inn', url: 'https://harbor-inn.example@maps.example/' }],
   }, { ctx });
   assert.deepEqual(links(card), [
     ['the inn (harbor-inn.example)', 'https://harbor-inn.example/checkin'], ['its page (en.wikipedia.org)', 'https://en.wikipedia.org/wiki/Inn'], ['https://harbor-inn.example/menu', 'https://harbor-inn.example/menu'],
     ['Open in Maps', 'https://www.google.com/maps/search/?api=1&query=36.6%2C-121.9'],
-    ['Google Maps (www.google.com)', 'https://www.google.com/maps/dir/?api=1'], ['https://harbor-inn.example/rooms', 'https://harbor-inn.example/rooms'], ['https://harbor-inn.example/bar', 'https://harbor-inn.example/bar'],
+    ['Google Maps', 'https://www.google.com/maps/dir/?api=1&destination=36.6%2C-121.9&travelmode=driving'], ['https://harbor-inn.example/rooms', 'https://harbor-inn.example/rooms'], ['https://harbor-inn.example/bar', 'https://harbor-inn.example/bar'],
   ]);
   // The host is a piece of its own, read left to right whatever the name before it holds.
   const host = card.querySelectorAll('bdi')[0];
