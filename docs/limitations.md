@@ -2654,11 +2654,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the marks are made for parts that hold a value (`checkOf`, src/core/bookings.js); a name in `unsure` with nothing behind it is passed over.
 - **Revisit when:** the next version: such a part shown as missing, to fill in.
 
-### With Koe · Live, a confirmation code can now and then be read aloud wrong
-- **Kind:** deferred.
-- **What the traveller sees:** they ask for a booking's code in the live voice, and now and then one letter comes out as another: "W O 0 I 1 7" with a Y for its W, twice in one talk, and "R E S" without a clear E (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24; 16 of 92 before she was told to say a code one character at a time). Her words on the screen have it right (93 of 93), and so has the booking; asked again, she can say the same wrong one. In Koe · Chat, Gemini's voice left the 0 out of the first of these codes (1 of 8 codes, each read once).
-- **Why:** the voice is the model's own sound, and annai gets the words beside it, not what was heard, so it can't tell.
-- **Revisit when:** the next version: the code on a card beside her words, measured.
+### With Koe · Live, a letter of a confirmation code can now and then be said wrong
+- **Kind:** known limitation.
+- **What the traveller sees:** they ask for a booking's code in the live voice, and one letter comes out as another: "Y O 0 I 1 7" for WO0I17 (3 of 93 answers, real Gemini 3.8 Live, 2026-12-24). Asked again, she can say the same wrong one. Her words on the screen and the booking have it right. In Koe · Chat, Gemini's voice left the 0 out of the same code (1 of 8 codes, each read once).
+- **Why:** the voice is the model's own sound; annai gets her words, which were right in all 93, so it can't tell.
+- **Revisit when:** a new live model, or a traveller is given a wrong code.
+- **Approved:** 2026-12-24, chief's decision C1284 (not the user's words), Q-IN option (a); undo: "build the card with the code".
 
 ### A card of Kokoro's can go up with nothing said about it
 - **Kind:** known limitation.
