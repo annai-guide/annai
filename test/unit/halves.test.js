@@ -1674,7 +1674,7 @@ test("Start fresh in the first moments of Koe's turn for Kokoro's note, before i
 
 // Opening another conversation while Koe · Classic still owes Kokoro's words for the user (in its running call,
 // or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). What annai showed is settled for Koe too, so
-// coming back says nothing more where Koe waits for Kokoro or has the note queued, as in every row here (a turn cut with more than its `wait` to run is taken up,
+// coming back says nothing more where the note ended her wait or is queued, as in every row here (a turn cut with more than its `wait` to run is taken up,
 // and may say the words again). A card of hers is there already, and annai's ask for a word about it is owed to nobody then.
 const FUEL = 'The fuel station ahead is open until ten tonight.';
 const FUEL_CARD = { title: 'Fuel', text: 'Open until ten tonight.' };

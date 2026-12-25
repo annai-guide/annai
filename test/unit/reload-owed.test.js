@@ -150,7 +150,9 @@ async function run(k, o, at, talk) {
   const had = await log();
   const line = had.findLast((/** @type {any} */ e) => e.type === 'out.speak');
   const cut = dead && line && !had.some((/** @type {any} */ e) => e.type === 'tool.result' && e.data.name === 'speak' && e.seq > line.seq) ? line : null;
-  const held = nums(JSON.stringify(had.filter((/** @type {any} */ e) => ['msg.held', 'msg.user', 'heard'].includes(e.type)).map((/** @type {any} */ e) => e.data.text)), 'Q'); // what the log had of theirs
+  // What the log had of theirs. A line heard in her wait counts once the wait's result has it: between the two writes the words are in no request of hers (main the same).
+  const taken = (/** @type {any} */ e) => e.type !== 'heard' || !e.data.answer || had.some((/** @type {any} */ r) => r.type === 'tool.result' && r.data.id === e.data.answer);
+  const held = nums(JSON.stringify(had.filter((/** @type {any} */ e) => ['msg.held', 'msg.user', 'heard'].includes(e.type) && taken(e)).map((/** @type {any} */ e) => e.data.text)), 'Q');
   /** @type {any[]} */
   let first = [];
   if (dead) {
@@ -178,17 +180,22 @@ async function run(k, o, at, talk) {
   return { cut, told: nums(JSON.stringify(had.filter((/** @type {any} */ e) => e.type === 'note' && e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.text)), 'A'), all, answered: Object.fromEntries(sent.filter((q) => held.includes(q)).map((q) => [q, [count(dead ? first : all, q), count(all, q)]])) };
 }
 
-/** What the traveller does: lines [at ms, spoken], numbered as they come. @param {[number, boolean?][]} says */
+/** What the traveller does: lines [at ms, spoken, how long they speak in ms], numbered as they come. @param {[number, boolean?, number?][]} says */
 const saying = (says) => async (/** @type {any} */ k, /** @type {number[]} */ sent, /** @type {() => boolean} */ gone) => {
   const t0 = Date.now();
-  for (const [i, [at, spoken]] of says.entries()) {
+  for (const [i, [at, spoken, lasts]] of says.entries()) {
     await wait(Math.max(1, at - (Date.now() - t0)));
     if (gone()) return;
     if (spoken) {
-      k.agent.tap();
+      if (!lasts) k.agent.tap(); // else into the wait she listens in
       for (let w = 0; w < 200 && k.agent.state.name !== 'listening'; w++) await wait(2);
       if (gone()) return;
-      k.platform.dictation.say(`Q${i + 1} line`);
+      if (lasts) {
+        k.platform.dictation.begin();
+        await wait(lasts);
+        if (gone()) return;
+        k.platform.dictation.late(`Q${i + 1} line`);
+      } else k.platform.dictation.say(`Q${i + 1} line`);
     } else k.agent.send(`Q${i + 1} line`);
     sent.push(i + 1);
   }
@@ -202,14 +209,15 @@ const TALKS = {
   "Koe · Chat, Kokoro's turn going on after she told Koe": { says: [[0]], k: [80, 100], koe: [15, 60], goesOn: true },
   "Koe · Chat, Kokoro's answer come while Koe's word on the next line was being made": { says: [[0], [70]], k: [80, 60], koe: [15, 60, 30], sleeps: true },
   'Koe · Chat, a second line spoken while her last request is out': { says: [[0], [140, true]], k: [80, 80, 60], koe: [15, 20, 30], look: true },
-  'Koe · Chat, a line spoken as she waits, the first answer come while she says "One moment" for it': { says: [[0], [4000, true]], k: [4500, 60], koe: [15, 20, 30], playMs: 1000 },
+  'Koe · Chat, a second line spoken, the first answer come while she says "One moment" for it': { says: [[0], [4000, true]], k: [4500, 60], koe: [15, 20, 30], playMs: 1000 },
+  'Koe · Chat, a line spoken into her wait, the first answer come while they speak': { says: [[0], [100, true, 500]], k: [300, 60], koe: [15, 20, 30] },
 };
 for (const [name, talk] of Object.entries(TALKS)) for (const offline of 'one' in talk ? [false] : [false, true]) {
   const o = { ...talk, offline };
   test(`${name}${offline ? ', no signal at the first opening' : ''}: the page dies after any one entry of the talk, and ${offline ? "each answer Kokoro had told Koe is there at the first opening" : 'each question in the log is answered at the first opening'}, and twice only where its line was not said`, async (t) => {
     useClock(t);
     const kit = () => agentKit([[{ text: '' }]], 'one' in o ? { halves: true } : { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'], ...('playMs' in o ? { playMs: o.playMs } : {}) } });
-    const says = saying(/** @type {[number, boolean?][]} */ (o.says));
+    const says = saying(/** @type {[number, boolean?, number?][]} */ (o.says));
     const whole = await kit();
     const before = (await whole.events()).length;
     const lived = await run(whole, o, 0, says);
@@ -472,6 +480,9 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
   const rows = [
     ['told, never said', () => [typed(), reply(1), note(1)], 'A1', true], // her turn was cut at something else
     ['told as she waited for it', () => [typed(), reply(1, 'wait'), note(1)], 'A1', false],
+    ['told as she waited, with a sleep after the wait', () => [typed(), reply(1, 'wait', 'sleep'), note(1)], 'A1', false],
+    ['told as she waited, with words of hers after the wait', () => [typed(), reply(1, 'wait', 'speak'), note(1)], 'A1', true],
+    ['told as they spoke into her wait', () => [typed(), reply(1, 'wait'), note(1), ev('heard', { half: 'koe', id: 'h9', answer: 'c1.0', text: 'And parking?' }), ev('tool.result', { half: 'koe', id: 'c1.0', name: 'wait', ok: true, heard: ['h9'] }, { content: 'The user said:' })], 'A1', true],
     // Not begun: her wait stands behind a call still running, and what that turn had still to do (their next line, to pass on) is hers to take up.
     ['told as she says her word on their next line, not yet passed on', () => [heard(), reply(1, 'speak', 'tell_kokoro', 'wait'), note(1)], 'A1', true],
     ['told as she still says the answer before', () => [typed(), reply(1, 'speak', 'wait'), note(1)], 'A1', true],
@@ -507,7 +518,6 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     }
   }
 });
-after(() => { setTimeout(() => process.exit(), 300).unref(); }); // a dead page leaves waits that nothing ends
 test('Koe · Chat, voice on: a reminder owed beside an answer is still said aloud, the answer not', async (t) => {
   useClock(t);
   const k = await agentKit([[{ text: '' }]], { open: false, koe: { type: [{ text: '' }] }, voice: {} });
@@ -523,3 +533,32 @@ test('Koe · Chat, voice on: a reminder owed beside an answer is still said alou
   assert.deepEqual([k.said, await shown(k)], [['Leave now'], ['reminder A1', 'reminder aloud Leave now']]);
   a.agent.leaving(true);
 });
+
+test('Koe · Chat, voice on: they speak into her wait as the first answer comes and open another conversation while she thinks on it: coming back, that line is answered', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ text: '' }]], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] } });
+  let id = 0;
+  const made = { koe: 0, kokoro: 0 };
+  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request, signal }) {
+    const who = model.providerId === 'model-koe' ? 'koe' : 'kokoro';
+    const ms = who === 'koe' ? [15, 2000, 30][Math.min(made.koe++, 2)] : [300, 60][Math.min(made.kokoro++, 1)];
+    await new Promise((ok, no) => { const h = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(h); no(signal.reason); }, { once: true }); });
+    for (const c of who === 'kokoro' ? kokoro(request, {}) : koe(request, {})) yield { type: 'tool_call', id: `c${id++}`, ...c };
+    yield { type: 'stop', reason: 'tool' };
+  };
+  k.agent.send('Q1 line');
+  await until(() => k.agent.state.name === 'listening' && k.agent.koe.busy);
+  k.platform.dictation.begin();
+  while (!(await k.events(['note'])).some((/** @type {any} */ e) => e.data.from === 'kokoro')) await wait(2);
+  await wait(20);
+  k.platform.dictation.late('Q2 line');
+  await until(() => made.koe === 2);
+  await wait(300); // her request on it is out
+  const left = k.trip;
+  await k.agent.open(await createTrip(k.ws, { title: 'Carmel' }));
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(left);
+  await idleAtOnce(k, 1e6);
+  assert.ok((await shown(k, left)).some((x) => /A2/.test(x)), JSON.stringify(await shown(k, left)));
+});
+after(() => { setTimeout(() => process.exit(), 300).unref(); }); // a dead page leaves waits that nothing ends

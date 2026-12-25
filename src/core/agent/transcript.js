@@ -364,12 +364,12 @@ export class Transcript {
       // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
-      // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait still open is
-      // over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
+      // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait (and the sleep
+      // after it) still open is over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
       if (!koe || !answerIn(d.why, texts.forUser, texts.text)) {
         this.unanswered = true;
         this.waiting = 'wake';
-      } else if (this.open().length && this.open().every((c) => c.name === 'wait')) this.#underway = false;
+      } else if (this.open().length && this.open().every((c) => c.name === 'wait' || c.name === 'sleep')) this.#underway = false;
     } else if (e.type === 'halves') {
       if (this.half !== 'kokoro') return;
       this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }]);
@@ -449,6 +449,7 @@ export class Transcript {
       if (d.answer && own) {
         this.#heard.set(d.id, speech);
         if (d.dismissed && this.half !== 'one') this.#aside.add(d.id);
+        else if (koe) this.unanswered = true; // said into her wait: hers to answer, though an answer of Kokoro's that came meanwhile ended the turn that waited
         return;
       }
       // A line Kokoro's card took reads as its answer, as a tap does, never [heard]: that marks a line Koe owes.
@@ -495,7 +496,7 @@ export class Transcript {
           : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user'
             : d.budget === 'quietHours' ? "it came due in the user's quiet hours, when annai doesn't wake you"
               : d.budget === 'wakesPerHour' ? 'annai had already woken you as often this hour as the user allows' : "you couldn't be reached";
-      const user = ended ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared || d.answer ? ' The user has it; there is nothing more to tell them about it.' : '';
+      const user = ended || d.answer ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
       this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {
