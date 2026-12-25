@@ -1,4 +1,4 @@
-import { SYS, SYS_SETTINGS } from '../scopes.js';
+import { SYS } from '../scopes.js';
 import { abilityName, readConfig, getKey, endpointOf, modelOf, markVerified, saveProvider, providerOf, providerBase, sendKey, removeProviderRecords, splitOldKoe } from './config.js';
 import { ROLE_KINDS, OLD_KOE } from './provider-desc.js';
 import { decide as decideWith } from './decide.js';
@@ -259,10 +259,7 @@ export function createLlm({
   };
   /** Removes annai's own provider plugins no provider comes from (the featured start's, once another is added), unless turned off. */
   const tidy = async () => {
-    const files = await ws.list(SYS_SETTINGS, '/llm/providers/');
     const cfg = await readConfig(ws);
-    // readConfig leaves out a record it can't read, which is a provider still: nothing is tidied then.
-    if (files.length > Object.keys(cfg.providers).length) return;
     for (const [id, s] of Object.entries(await plugins.installed())) {
       if (s.source !== 'official' || s.enabled === false || Object.values(cfg.providers).some((p) => p.plugin === id)) continue;
       if ((await plugins.manifestOf(id))?.provider) await drop(id, 'system');

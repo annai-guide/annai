@@ -1136,16 +1136,6 @@ test('a provider whose record, or key, the phone refuses to read is left out alo
   }
 });
 
-test("a provider whose record can't be read just then keeps its plugin, though another provider is added meanwhile", async () => {
-  const k = await serviceKit();
-  const id = await k.llm.addProvider('provider-y', {});
-  const back = unreadable(k.store, await recordHash(k.ws, id));
-  await k.llm.addProvider('provider-x', { key: 'sk-x' });
-  back();
-  assert.ok((await k.host.installed())['provider-y']);
-  assert.deepEqual(Object.values((await k.llm.config()).providers).map((p) => p.plugin).sort(), ['provider-x', 'provider-y']);
-});
-
 test('a call that waits out a limit goes on where it began, with the key of there; the next one goes where the provider goes now', async () => {
   const k = await hostKit();
   /** @type {string[]} */
