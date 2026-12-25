@@ -6,6 +6,7 @@ import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, ensureBaseScopes, isDeviceSecret } from '../../src/core/scopes.js';
 import { CORE_SCHEMAS } from '../../src/plugins/core-schemas/schemas.js';
 import { exportArchive, peekArchive, importArchive, PRESETS, MANIFEST_NAME } from '../../src/core/archive.js';
+import { encrypt } from '../../src/core/archive-crypto.js';
 import { ZipWriter, readZip } from '../../src/core/zip.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { utf8, text } from '../../src/core/bytes.js';
@@ -46,6 +47,6 @@ test("an archive that holds push tokens anyway (made elsewhere) doesn't bring th
   await zip.add('system/secrets.json', body);
   await zip.add(MANIFEST_NAME, utf8(JSON.stringify(manifest)));
   const b = await device();
-  await importArchive(b.store, await peekArchive(zip.finish()), { secrets: true });
+  await importArchive(b.store, await peekArchive(await encrypt(zip.finish(), 'p', 100_000), 'p'), { secrets: true });
   assert.deepEqual(await b.store.tx(['secrets'], 'readonly', (t) => t.listSecretIds()), ['endpoint:y']);
 });

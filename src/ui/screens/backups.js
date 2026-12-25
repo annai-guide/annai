@@ -216,7 +216,7 @@ async function renderPlace(ctx, id) {
         say(all.length ? '' : t`There are no backups here yet.`);
         list.replaceChildren(...all.slice(0, 10).map((/** @type {any} */ r) => h('li', { class: 'card' },
           h('span', { class: 'name', text: when(r.at) }),
-          h('span', { class: 'sub', text: [r.label ? fromDevice(r.label) : null, r.encrypted ? t`encrypted` : null, relTime(r.at)].filter(Boolean).join(' · ') }),
+          h('span', { class: 'sub', text: [r.label ? fromDevice(r.label) : null, r.encrypted === false ? t`not encrypted` : null, relTime(r.at)].filter(Boolean).join(' · ') }),
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => restoreFrom(ctx, target, r, say, { signal: leaving.signal }) }, t`Open`)))));
       } catch (e) {
         say(failed(e));

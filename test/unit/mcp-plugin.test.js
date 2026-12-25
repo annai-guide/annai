@@ -55,6 +55,9 @@ test('a server added with a bearer token: its tools registered as mcp_<server>_<
     assert.deepEqual(await k.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:mcp:trail')), { token: TOKEN });
     const [row] = await k.servers.list();
     assert.deepEqual([row.name, row.auth, row.tools.length], ['trail', 'token', 6]);
+    // Without it, as after a restore that brought the server alone, the card says so.
+    await k.store.tx(['secrets'], 'readwrite', (t) => t.deleteSecret('plugin:mcp:trail'));
+    assert.equal((await k.servers.list())[0].auth, 'gone');
   } finally {
     await s.stop();
   }

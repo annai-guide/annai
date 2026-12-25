@@ -16,6 +16,9 @@ import { OFFICIAL_NAMES } from '../official-names.js';
  *   keepOff: ensureNow stops at a plugin the user switched off, before any write, saying how to turn it on
  */
 
+/** A failure of the connection or of annai's site, which the same try may get past later (restorePlugins). @param {PluginError} e */
+const passing = (e) => Object.assign(e, { again: true });
+
 const defaultFetch = (/** @type {string} */ url, /** @type {RequestInit | undefined} */ init) => fetch(url, init);
 
 /**
@@ -45,9 +48,9 @@ export async function officialPlugins({ fetch: get = defaultFetch, base = '', wo
   try {
     res = await fetchWhole(get, `${base}/catalog/plugins.json`);
   } catch {
-    throw new PluginError('catalog', /* en */ "annai's list of plugins couldn't be loaded. Check the connection and try again.", { shown: t`annai's list of plugins couldn't be loaded. Check the connection and try again.` });
+    throw passing(new PluginError('catalog', /* en */ "annai's list of plugins couldn't be loaded. Check the connection and try again.", { shown: t`annai's list of plugins couldn't be loaded. Check the connection and try again.` }));
   }
-  if (!res.bytes) throw new PluginError('catalog', /* en */ `annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.`, { shown: t`annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.` });
+  if (!res.bytes) throw passing(new PluginError('catalog', /* en */ `annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.`, { shown: t`annai's list of plugins couldn't be loaded (HTTP ${res.status}). Try again later.` }));
   await naming;
   const json = jsonOf(res.bytes);
   return Array.isArray(json?.plugins) ? json.plugins : [];
@@ -167,10 +170,10 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
     try {
       res = await fetchWhole(get, url);
     } catch {
-      throw new PluginError(entry.id, /* en */ "couldn't be downloaded. Check the connection and try again.", { shown: t`The plugin couldn't be downloaded. Check the connection and try again.` });
+      throw passing(new PluginError(entry.id, /* en */ "couldn't be downloaded. Check the connection and try again.", { shown: t`The plugin couldn't be downloaded. Check the connection and try again.` }));
     }
     const { bytes } = res;
-    if (!bytes) throw new PluginError(entry.id, /* en */ `couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.`, { shown: t`The plugin couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.` });
+    if (!bytes) throw passing(new PluginError(entry.id, /* en */ `couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.`, { shown: t`The plugin couldn't be downloaded (${name}: HTTP ${res.status}). Try again later.` }));
     if ((await sha256Hex(bytes)) !== entry.files[name]) throw new PluginError(entry.id, /* en */ `wasn't installed: ${name} doesn't match annai's catalog`, { shown: t`The plugin wasn't installed: ${name} doesn't match annai's catalog.` });
     got.set(name, bytes);
   };
