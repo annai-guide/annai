@@ -36,17 +36,40 @@ test("on iPhone the install warning says the Home Screen app keeps trips of its 
   await expect(banner.getByRole('listitem').last()).toContainText('Open an annai file');
 });
 
-test('only one tab runs annai at a time', async ({ page, context }) => {
+/**
+ * Holds a page's next load, for what the old one does until it goes: `asked` once it is asked for; `go` lets it come. For a page no service worker serves yet.
+ * @param {import('@playwright/test').Page} page
+ */
+async function heldLoad(page) {
+  /** @type {() => void} */
+  let go = () => {};
+  const gate = new Promise((resolve) => { go = () => resolve(undefined); });
+  const load = { asked: false, go };
+  await page.route((url) => url.pathname === '/', async (route) => {
+    load.asked = true;
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  return load;
+}
+
+test('only one tab runs annai at a time: the one another took annai over from loads again and asks, never taking it back by itself; Use it here brings it back', async ({ page, context }) => {
   await openApp(page);
   const second = await context.newPage();
   await second.goto('/#/trips');
   await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
+  const loaded = page.waitForEvent('load');
   await second.getByRole('button', { name: 'Use it here' }).click();
   await expect(second.getByRole('heading', { name: 'Trips' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+  await loaded;
+  await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Trips' }), 'the tab that took annai over keeps it').toBeVisible();
+  await page.getByRole('button', { name: 'Use it here' }).click();
+  await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab that loses the lock while it is still opening the database stops there: its screen stays the blocking one and its connection closes', async ({ page, context }) => {
+test('a tab that loses the lock while it is still opening the database stops there: annai never starts in it, its connection closes, and it loads again', async ({ page, context }) => {
   // A connection that ignores versionchange, as a service worker mid-read can, holds a delete of the database: the opens behind it wait, as a slow first open does.
   await context.route('**/holder.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>holder</title>' }));
   const holder = await context.newPage();
@@ -73,10 +96,11 @@ test('a tab that loses the lock while it is still opening the database stops the
   });
   await page.goto('/#/trips');
   await page.waitForFunction(() => /** @type {any} */ (window).opening > 0); // the lock is held and the first open is waiting
+  const load = await heldLoad(page);
   const second = await context.newPage();
   await second.goto('/#/trips');
   await second.getByRole('button', { name: 'Use it here' }).click();
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+  await expect.poll(() => load.asked).toBe(true);
   await holder.evaluate(() => /** @type {any} */ (window).held.close());
   await expect(second.getByRole('heading', { name: 'Trips', exact: true })).toBeVisible(FIRST_DRAW);
   // The first tab's open came first (the second tab's waited behind it): it opened, and closed as it did; annai never started in it.
@@ -92,11 +116,12 @@ test('a tab that loses the lock while it is still opening the database stops the
     }).length };
   });
   expect(connections).toEqual({ opened: 1, open: 0 });
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
   await expect(page.locator('main.view')).toHaveCount(0);
+  load.go();
+  await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab taken over before it has read its settings stays on the blocking screen: it does not say annai couldn\'t start', async ({ page, context }) => {
+test('a tab taken over before it has read its settings does not say annai couldn\'t start: it loads again and asks', async ({ page, context }) => {
   // Its personalities requests are held, so the tab is still starting (the store is open, the settings not yet read) when the other takes annai over.
   /** @type {() => void} */
   let release = () => {};
@@ -109,20 +134,23 @@ test('a tab taken over before it has read its settings stays on the blocking scr
   });
   await page.goto('/#/trips');
   await expect.poll(() => reached).toBe(true);
+  const load = await heldLoad(page);
   const second = await context.newPage();
   await second.goto('/#/trips');
-  await second.getByRole('button', { name: 'Use it here' }).click();
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
-  // Its start-up goes on when released and fails at its next read of the closed store: boot's last word is a console error.
+  // Its start-up goes on when released (WebKit lets the held requests go by itself, as the page is asked to load again) and fails at its next read of the
+  // closed store: boot's last word is a console error.
   const ended = page.waitForEvent('console', (m) => m.type() === 'error' && m.text().includes('StoppedError'));
+  await second.getByRole('button', { name: 'Use it here' }).click();
+  await expect.poll(() => load.asked).toBe(true);
   release();
   await ended;
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
   await expect(page.getByRole('heading', { name: "annai couldn't start" })).toHaveCount(0);
   await expect(page.locator('main.view')).toHaveCount(0);
+  load.go();
+  await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
-test('a tab taken over after its last start-up read draws no shell over the blocking screen', async ({ page, context }) => {
+test('a tab taken over after its last start-up read draws no shell: it loads again and asks', async ({ page, context }) => {
   // The steps after the settings read go on past their own errors, so only boot's last check (before the shell) stops the shell. To take the tab over then, a
   // second connection of the page holds a read-write transaction over every store when the first transaction of backfillTrips (the first after that read) starts:
   // it waits behind it, and the tab is taken over meanwhile.
@@ -159,16 +187,18 @@ test('a tab taken over after its last start-up read draws no shell over the bloc
   });
   await page.goto('/#/trips');
   await page.waitForFunction(() => /** @type {any} */ (window).held);
+  const load = await heldLoad(page);
   const second = await context.newPage();
   await second.goto('/#/trips');
   await second.getByRole('button', { name: 'Use it here' }).click();
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+  await expect.poll(() => load.asked).toBe(true);
   await page.evaluate(() => { /** @type {any} */ (window).release = true; });
   // The held transaction ends, and the rest of boot's steps, which fail at the closed store, follow in the same turn: one turn later boot has reached its last check.
   await page.waitForFunction(() => /** @type {any} */ (window).heldDone);
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
   await expect(page.locator('main.view')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
+  load.go();
+  await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
 
 test('an unexpected error shows a card and annai keeps running', async ({ page }) => {

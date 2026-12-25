@@ -1,5 +1,5 @@
 import { h, crumb, linkIn, field, twoStep, jsonField, messageOf, showError, englishIn, savedField, savedCheck, savedRadios, autosave, savingNote, queueSave, whenGone, t, plural, otherLang } from '../dom.js';
-import { providerOf, abilityName, providerBase, modelOf, saveProvider, setKey, diffLayer, SPEECH_ROLES } from '../../core/llm/config.js';
+import { providerOf, abilityName, providerBase, modelBase, modelOf, saveProvider, setKey, diffLayer, SPEECH_ROLES } from '../../core/llm/config.js';
 import { mergePatch } from '../../core/patch.js';
 import { officialPlugins, officialName, pluginName as shownPluginName } from '../../core/llm/official.js';
 import { testPanel } from '../model-check.js';
@@ -544,7 +544,7 @@ function modelsPart(ctx, id, abilityId, models) {
         const rec = cfg.models[made];
         add.disabled = false; // as the add ends, not with the draw
         // A free name where another has the name it would have had (addModelById): said.
-        const wanted = (cfg.providers[id] && providerOf(cfg.providers[id]).abilities[abilityId]?.modelDefaults?.name) || modelId;
+        const wanted = (rec && modelBase(rec).name) || (cfg.providers[id] && providerOf(cfg.providers[id]).abilities[abilityId]?.modelDefaults?.name) || modelId;
         const name = rec ? modelOf(rec).name : wanted;
         if (name.toLowerCase() !== wanted.toLowerCase()) ctx.notices.toast(t`Added as "${name}": "${wanted}" is already used by another model.`);
         ctx.render();
