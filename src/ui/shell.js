@@ -533,14 +533,14 @@ export function startShell(root, core) {
 /**
  * A full-screen message with one action, used for the single-instance lock.
  * @param {HTMLElement} root
- * @param {{ title: string, body: string, action: string, onAction?: () => void }} msg
+ * @param {{ title: string, body: string, action: string }} msg
  * @returns {Promise<boolean>} resolves true when the action is chosen
  */
-export function showBlocking(root, { title, body, action, onAction }) {
+export function showBlocking(root, { title, body, action }) {
   return new Promise((resolve) => {
     root.replaceChildren(h('div', { class: 'blocking' },
       h('h1', { class: 'title', text: title }),
       h('p', { text: body }),
-      h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { onAction?.(); resolve(true); } }, action))));
+      h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: () => resolve(true) }, action))));
   });
 }
