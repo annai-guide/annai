@@ -293,6 +293,21 @@ test("her own listening's dictation that keeps failing, nothing else to hear, sa
   assert.deepEqual(cards(), ['Phone dictation stopped', 'Phone dictation stopped', 'Phone dictation stopped'], 'it heard a line since: told again');
 });
 
+test("a tap's dictation that fails with nothing else to hear leaves annai's own card waiting, and its button answers it (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[]], { voice: { mode: 'on', speechIn: ['send-audio', 'dictation'], dictation: true } });
+  const got = k.agent.confirm({ id: 'c1', wake: 'w1' }, { question: 'Remove the booked dinner?', options: ['Remove it', 'Not now'] });
+  await until(() => k.agent.state.name === 'waiting' && !k.voice.speaker.speaking, 40_000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.fail('network');
+  await until(() => k.notices.length > 0);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Phone dictation stopped']);
+  assert.equal(k.agent.cardWaits, true);
+  k.agent.answer(/** @type {string} */ (k.agent.pendingId), 'Remove it');
+  assert.deepEqual(await got, { chosen: 'Remove it', how: 'tap' });
+});
+
 test('sound that gets stuck under her own listening is said each time, one card already up or not (spec §10.1)', async (t) => {
   useClock(t);
   const turn = (/** @type {string} */ text) => [speakOnly(text), { toolCalls: [{ name: 'sleep', input: {} }] }];
