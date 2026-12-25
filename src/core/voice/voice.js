@@ -853,6 +853,7 @@ export class Voice {
   /**
    * How to listen now (spec §10.3), against the first model of the role that hears (Koe's, or main) that isn't resting; with dictation, records: whether
    * something else could hear a recording, should it fail. @param {string} [role]
+   * @returns {Promise<{ kind: 'record' | 'dictation', records?: boolean } | { kind: null, why: string, words: string }>}
    */
   async howToListen(role = 'main') {
     const cfg = await this.llm.config();

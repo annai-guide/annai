@@ -949,8 +949,14 @@ h8lp19	ok	On Android: tap the icon left of the address (in the installed app: ho
 1av5abe	ok	No microphone found	マイクが見つかりません	src/core/voice/mic.js:20	
 10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	通話やボイスレコーダーなど、別のアプリがマイクを使用中です。そのアプリを閉じてから、もう一度お試しください。	src/core/voice/mic.js:21	Note: a voice recorder is ボイスレコーダー, the device's name; the glossary's voice (声) is one Shiori speaks with.
 1kv2ch5	ok	The microphone is busy	マイクが使用中です	src/core/voice/mic.js:21	
-1mv2ac5	ok	Try again; if it keeps happening, restart annai.	もう一度お試しください。繰り返し起きる場合は、annaiを再起動してください。	src/core/voice/mic.js:24	
-8ycwt2	ok	The microphone didn't start	マイクをオンにできませんでした	src/core/voice/mic.js:24	
+1ohnfw8	ok	It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.	オフになっている可能性があります。iPhoneの「設定 → 一般 → キーボード」で「音声入力を有効にする」をオンにしてください。オンの場合は、話す言語によっては通信が必要です。	src/core/voice/mic.js:23	
+99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	「設定 → 言語」の最初の言語に対応していません。別の言語を最初にするか、「設定 → モデル」で文字起こしモデルを追加してください。	src/core/voice/mic.js:24	
+epjr94	ok	Phone dictation isn't available	端末の音声入力を使えません	src/core/voice/mic.js:25	
+13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	別のアプリがマイクを使用している可能性があります。Shioriをタップして、もう一度お試しください。	src/core/voice/mic.js:26	
+gz280c	ok	On this phone it needs a connection. Type to Shiori, or tap her again once you're online.	この端末では通信が必要です。Shioriに文字で送るか、オンラインになってからもう一度Shioriをタップしてください。	src/core/voice/mic.js:26	
+u3adgj	ok	Phone dictation stopped	端末の音声入力が停止しました	src/core/voice/mic.js:27	
+1mv2ac5	ok	Try again; if it keeps happening, restart annai.	もう一度お試しください。繰り返し起きる場合は、annaiを再起動してください。	src/core/voice/mic.js:31	
+8ycwt2	ok	The microphone didn't start	マイクをオンにできませんでした	src/core/voice/mic.js:31	
 46l9so	ok	Voice off	音声オフ	src/core/voice/mode.js:54	
 1o81qfq	ok	Voice on	音声オン	src/core/voice/mode.js:55	
 d3i18u	ok	Voice on · driving	音声オン · 運転中	src/core/voice/mode.js:55	
@@ -963,28 +969,25 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 1oy92m8	ok	This browser has no phone dictation either.	このブラウザでは端末の音声入力も使えません。	src/core/voice/resolve.js:166	
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	「設定 → モデル」で、OpenAIやGroqなどの文字起こしモデルか、音声を受け付けるメインのモデルを追加してください。	src/core/voice/resolve.js:166	
 m5s9f4	ok	This browser can't play a voice as it arrives.	このブラウザでは、声をストリーミング再生できません。	src/core/voice/speaker.js:135	
-jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:510	
-ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:554	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:892	
-pib2vo	ok	Your browser's own speech service hears it: on Android usually Google's servers, on iPhone Apple's (sometimes on the phone itself). annai doesn't send this request, so the trace can't show it.	ブラウザに組み込まれた音声サービスが聞き取ります。Androidでは多くの場合Googleのサーバー、iPhoneではAppleのサーバーで処理されます（端末上で処理されることもあります）。このリクエストはannaiが送るものではないため、記録には表示されません。	src/core/voice/where.js:15	
-m93xm3	ok	On this phone only: the browser recognizes your speech on the device.	ブラウザがこの端末上で音声を認識します。端末の外には送られません。	src/core/voice/where.js:16	
-1m5zm0a	ok	Phone dictation	端末の音声入力	src/core/voice/where.js:18	
-1vi25zs	ok	Send audio to the model	音声をモデルに送る	src/core/voice/where.js:18	
-742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:18	
-2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:37	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
-jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:56	{0} = list(places, 'or')
-l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いまメインとクイック判定のモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:56	
-ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:59	
-1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:61	
-1y3s50o	ok	As sound, to {0}, to be written down.	音声のまま{0}に送られ、文字に起こされます。	src/core/voice/where.js:61	{0} = placeOf(cfg, id)
-2o1a5s	ok	This browser has no voice of its own: it is skipped.	このブラウザには独自の声がないため、スキップされます。	src/core/voice/where.js:75	
-1pvxdq0	ok	The browser's choice of voice: annai can't tell whether it speaks on this phone or sends her words to a service.	ブラウザが選んだ声です。この端末上で読み上げるのか、言葉をサービスに送るのかは、annaiからはわかりません。	src/core/voice/where.js:76	
-11mo7a8	ok	Spoken on this phone ({0}): her words stay on it.	この端末上で読み上げます（{0}）。言葉は端末の外に出ません。	src/core/voice/where.js:77	{0} = voice.name
-ihf6hd	ok	Her words go to the service behind {0} (Google's), to be spoken; they aren't spoken on this phone.	{0}を提供するGoogleのサービスに言葉が送られ、音声に変換されます。この端末内では変換しません。	src/core/voice/where.js:78	{0} = voice.name
-1tsyo5q	ok	Her words go to the service behind {0} (Microsoft's), to be spoken; they aren't spoken on this phone.	{0}を提供するMicrosoftのサービスに言葉が送られ、音声に変換されます。この端末内では変換しません。	src/core/voice/where.js:79	{0} = voice.name
-14jkvn5	ok	Her words go to the service behind {0}, to be spoken; they aren't spoken on this phone.	{0}を提供するサービスに言葉が送られ、音声に変換されます。この端末内では変換しません。	src/core/voice/where.js:80	{0} = voice.name
-i7rrx1	ok	This voice is gone: it is skipped.	この声はもうないため、スキップされます。	src/core/voice/where.js:82	
-mf44l1	ok	Her words go to {0}, which sends back the sound.	言葉は{0}に送られ、音声になって返ってきます。	src/core/voice/where.js:82	{0} = placeOf(cfg, id)
+jo5o9d	ok	This browser can't play sound here.	このブラウザでは、ここで音声を再生できません。	src/core/voice/voice.js:499	
+ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは、ここでマイクを使えません。	src/core/voice/voice.js:543	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	音声が止まったため、声を聞き取れません。画面をタップすると再開します。	src/core/voice/voice.js:889	
+1m5zm0a	ok	Phone dictation	端末の音声入力	src/core/voice/where.js:16	
+1vi25zs	ok	Send audio to the model	音声をモデルに送る	src/core/voice/where.js:16	
+742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:16	
+2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:35	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
+jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:54	{0} = list(places, 'or')
+l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いまメインとクイック判定のモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:54	
+ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:57	
+y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	ブラウザの音声入力が聞き取ります。iPhoneでは多くの言語が端末上で認識され、それ以外の言語はAppleに送られます。ChromeはGoogleの音声サービスを使います。どちらで処理されたかはannaiにはわからず、「記録」にも表示されません。	src/core/voice/where.js:57	
+1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:59	
+1y3s50o	ok	As sound, to {0}, to be written down.	音声のまま{0}に送られ、文字に起こされます。	src/core/voice/where.js:59	{0} = placeOf(cfg, id)
+vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}の言葉は、この端末上で読み上げます（{1}）。端末の外には出ません。	src/core/voice/where.js:80	{0} = names; {1} = voices
+1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}の言葉は、{1}を提供するオンラインサービスに送られます。	src/core/voice/where.js:81	{0} = names; {1} = voices
+exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}の声は、ブラウザが選びます。この端末上で読み上げるのか、オンラインのサービスを使うのかは、annaiからはわかりません。	src/core/voice/where.js:82	{0} = names
+2o1a5s	ok	This browser has no voice of its own: it is skipped.	このブラウザには独自の声がないため、スキップされます。	src/core/voice/where.js:97	
+i7rrx1	ok	This voice is gone: it is skipped.	この声はもうないため、スキップされます。	src/core/voice/where.js:100	
+mf44l1	ok	Her words go to {0}, which sends back the sound.	言葉は{0}に送られ、音声になって返ってきます。	src/core/voice/where.js:100	{0} = placeOf(cfg, id)
 jy2arc	draft	Waiting with Shiori	Shioriに預けたファイル	src/core/waiting.js:46	context: a conversation's name; Note: the name annai gives the conversation the files handed to Shiori while no trip was open move into (timeline stage 7); a chat's name, so no です・ます; 預けた (handed to her to keep), as 預かる names the old list.
 1izzjz4	ok	Trip record checks	旅データのチェック	src/plugins/core-schemas/index.js:7	
 19upcdj	ok	Checks trip.json, itinerary items, bookings and watches when they are saved.	trip.json、旅程の項目、予約、見守りを保存するときにチェックします。	src/plugins/core-schemas/index.js:10	Note: A watch is what live mode watches for (a time, a place, a change); no screen names one yet, so ja ウォッチ and zh 监测项 are a first pick.
@@ -1030,7 +1033,6 @@ wp5yx4	ok	Voice on this device	この端末の音声	src/plugins/voice-browser/i
 elkw42	ok	The voice's audio couldn't be played.	読み上げの音声を再生できませんでした。	src/plugins/voice-browser/index.js:530	Note: The voice is a Speech out voice: the glossary's 読み上げ / 朗读.
 9gdjo3	ok	The browser voice couldn't speak ({0}).	ブラウザの声で読み上げられませんでした（{0}）。	src/plugins/voice-browser/index.js:589	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
 1mrk9hl	ok	The microphone stopped.	マイクが停止しました。	src/plugins/voice-browser/index.js:654	
-1l4zitw	ok	Phone dictation stopped ({0}).	端末の音声入力が停止しました（{0}）。	src/plugins/voice-browser/index.js:766	{0} = e.error; Note: Phone dictation as its row in Settings → Voice says (端末の音声入力 / 手机语音输入); {0} is the browser's error code, such as network.
 1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia、Nominatim	src/plugins/web/free.js:146	
 scnz2y	ok	Web tools	Webツール	src/plugins/web/index.js:15	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
 eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetchはWebページを読み込みます。サイトがWebアプリからの読み込みを許可していないときは、Jina ReaderかExaを経由します。web_searchは検索プロバイダーで検索します。順番は「設定 → ツール」で決まり、初期状態では無料のものが先です。	src/plugins/web/index.js:18	
@@ -1486,28 +1488,29 @@ zymqne	ok	Only update if you trust where it came from.	入手元を信頼でき�
 1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:167	
 15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:169	
 vq7cdg#other	ok	# pages	#ページ	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
-1cjjnaq	ok	Kept on this device.	この端末に保存。	src/ui/privacy.js:21	
-tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅、ファイル、設定、キーは、この端末のこのブラウザに保存されます。annaiにはアカウントがなく、旅やキーを保存するannaiのサーバーもありません。	src/ui/privacy.js:21	
-14xwlem	ok	Sent only where it's needed.	必要な所にだけ送信。	src/ui/privacy.js:22	
-5ycw8s	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	Shioriへの質問は、回答に必要な旅の情報と一緒に、接続したモデルのプロバイダーに送られます。話した内容は、「設定 → 音声」に表示されている送信先に送られます。Shioriが場所を調べるときは、調べる場所が「設定 → 情報」に記載されている提供元に送られます。annaiがShioriのために送るリクエスト（モデルの呼び出し、ツール、オフラインパック）は、すべて「記録」で確認できます。	src/ui/privacy.js:22	Note: "she" and "her" are written as Shiori, as elsewhere: 彼女 reads distant in Japanese; the Trace is 記録 per the glossary.
-mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai本体は、annai.guideからCloudflareを通じて配信されます。ほかのWebサイトを開くときと同じように、配信元のCloudflareにはIPアドレス、使用中のブラウザ、アクセス日時、annaiのどのファイルが読み込まれたかが伝わりますが、このとき旅や会話、キーが送られることはありません。	src/ui/privacy.js:23	
-1g2tvlf	ok	Your keys stay yours.	キーは自分のもの。	src/ui/privacy.js:24	
-1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	モデルのキーはこの端末のストレージに保存され、対応するプロバイダーにだけ送られます。キーはShioriのモデルに渡す内容には含まれず、「記録」では伏せられ、エクスポートにも含まれません。ただし、暗号化したバックアップには、選んだ場合に限り含めることができます。	src/ui/privacy.js:24	
-12t6czb	ok	No tracking.	トラッキングなし。	src/ui/privacy.js:25	
-5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annaiには分析も広告もありません。ほかのサイトからスクリプトを読み込まず、コンテンツセキュリティポリシーで、annai自身のアドレスにあるスクリプトだけを実行します。例外はインストールしたコード付きプラグインで、annaiが自分で保存して配信します。	src/ui/privacy.js:25	
-1e9jheb	ok	Reminders stay sealed.	リマインダーは暗号化したまま。	src/ui/privacy.js:26	
-1yjwapp	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.	通知をオンにすると、プッシュ中継は時刻指定のリマインダーを、この端末で暗号化したまま預かります。中継が保持するのは、端末のプッシュアドレス、それぞれの予定時刻、待っている件数と、そのほかわずかな情報（それぞれの取り消しコードと、この端末のプッシュサービスが通知を受け付けたという記録）だけです。場所のリマインダー（到着、出発、近く）は端末から外に出ません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。	src/ui/privacy.js:26	
-13wlc44	ok	Open code.	オープンソース。	src/ui/privacy.js:27	
-1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annaiのコードはAGPL-3.0で公開されていて、誰でも{0}で読めます。	src/ui/privacy.js:27	{0} = REPO.replace('https://', '')
-1q2zxy5	ok	Where this stops	注意点	src/ui/privacy.js:28	Note: "Where this stops" as one noun heading.
-1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	インストールしたコード付きプラグインは、制限なしで動作します。旅やキーを読み取ることができ、そのリクエストが「記録」に残らないこともあります。信頼できるプラグインだけをインストールしてください。	src/ui/privacy.js:30	
-19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	モデル自身の検索やページ取得（「設定 → ツール」）を使うと、検索やページの読み込みはプロバイダーのサーバーで行われ、「記録」にはモデルとのやり取りしか残りません。	src/ui/privacy.js:31	
-426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	キーの安全性は、この端末の安全性しだいです。この端末でこのブラウザを使える人なら、誰でもキーにアクセスできます。端末はロックしておいてください。	src/ui/privacy.js:32	
-ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	iPhoneでは、Safariとホーム画面のアプリでデータが別々です。片方で追加したキーや旅は、もう片方にはありません。	src/ui/privacy.js:33	
-mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annaiはフリーソフトウェアです。{0}（AGPL-3.0）のもとで、法律で認められる範囲において一切の保証なく、現状のまま提供されます。	src/ui/privacy.js:40	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
-19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	ShioriはAIなので、間違えることがあります。予約、料金、営業時間、ルート、安全に関する情報は、ご自身で確認してください。	src/ui/privacy.js:41	
-5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	運転中はハンズフリーで使い、道路状況に注意して、現地の交通ルールを守ってください。	src/ui/privacy.js:42	
-hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	接続したモデルのプロバイダーの利用料金は、利用者の負担です。読み込んだもの、取得したもの、接続したものについては、利用者の責任となります。	src/ui/privacy.js:43	
+m5di7l	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included. Their page in Settings → Models says how long, and has the switch.	GoogleやOpenAIなど一部のプロバイダーは、次のやり取りのために会話を保持します（写真や話した音声も含みます）。保持期間とオン/オフの切り替えは、「設定 → モデル」のそのプロバイダーのページにあります。	src/ui/privacy.js:14	
+1cjjnaq	ok	Kept on this device.	この端末に保存。	src/ui/privacy.js:23	
+tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅、ファイル、設定、キーは、この端末のこのブラウザに保存されます。annaiにはアカウントがなく、旅やキーを保存するannaiのサーバーもありません。	src/ui/privacy.js:23	
+14xwlem	ok	Sent only where it's needed.	必要な所にだけ送信。	src/ui/privacy.js:24	
+1q9lmw8	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	Shioriへの質問は、回答に必要な旅の情報（GPSがオンのときは現在地も）と一緒に、接続したモデルのプロバイダーに送られます。話した内容は、「設定 → 音声」に表示されている送信先に送られます。Shioriが場所を調べるときは、調べる場所が「設定 → 情報」に記載されている提供元に送られます。annaiがShioriのために送るリクエスト（モデルの呼び出し、ツール、オフラインパック）は、すべて「記録」で確認できます。	src/ui/privacy.js:24	Note: "she" and "her" are written as Shiori, as elsewhere: 彼女 reads distant in Japanese; the Trace is 記録 per the glossary.
+mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai本体は、annai.guideからCloudflareを通じて配信されます。ほかのWebサイトを開くときと同じように、配信元のCloudflareにはIPアドレス、使用中のブラウザ、アクセス日時、annaiのどのファイルが読み込まれたかが伝わりますが、このとき旅や会話、キーが送られることはありません。	src/ui/privacy.js:25	
+1g2tvlf	ok	Your keys stay yours.	キーは自分のもの。	src/ui/privacy.js:26	
+1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	モデルのキーはこの端末のストレージに保存され、対応するプロバイダーにだけ送られます。キーはShioriのモデルに渡す内容には含まれず、「記録」では伏せられ、エクスポートにも含まれません。ただし、暗号化したバックアップには、選んだ場合に限り含めることができます。	src/ui/privacy.js:26	
+12t6czb	ok	No tracking.	トラッキングなし。	src/ui/privacy.js:27	
+5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annaiには分析も広告もありません。ほかのサイトからスクリプトを読み込まず、コンテンツセキュリティポリシーで、annai自身のアドレスにあるスクリプトだけを実行します。例外はインストールしたコード付きプラグインで、annaiが自分で保存して配信します。	src/ui/privacy.js:27	
+1e9jheb	ok	Reminders stay sealed.	リマインダーは暗号化したまま。	src/ui/privacy.js:28	
+amru32	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	通知をオンにすると、プッシュ中継は時刻指定のリマインダーを、この端末で暗号化したまま預かります。中継が保持するのは、端末のプッシュアドレス、それぞれの予定時刻、待っている件数と、そのほかわずかな情報（それぞれの取り消しコードと、この端末のプッシュサービスが通知を受け付けたという記録）だけです。場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。	src/ui/privacy.js:28	
+13wlc44	ok	Open code.	オープンソース。	src/ui/privacy.js:29	
+1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annaiのコードはAGPL-3.0で公開されていて、誰でも{0}で読めます。	src/ui/privacy.js:29	{0} = REPO.replace('https://', '')
+1q2zxy5	ok	Where this stops	注意点	src/ui/privacy.js:30	Note: "Where this stops" as one noun heading.
+1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	インストールしたコード付きプラグインは、制限なしで動作します。旅やキーを読み取ることができ、そのリクエストが「記録」に残らないこともあります。信頼できるプラグインだけをインストールしてください。	src/ui/privacy.js:32	
+19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	モデル自身の検索やページ取得（「設定 → ツール」）を使うと、検索やページの読み込みはプロバイダーのサーバーで行われ、「記録」にはモデルとのやり取りしか残りません。	src/ui/privacy.js:33	
+426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	キーの安全性は、この端末の安全性しだいです。この端末でこのブラウザを使える人なら、誰でもキーにアクセスできます。端末はロックしておいてください。	src/ui/privacy.js:34	
+ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	iPhoneでは、Safariとホーム画面のアプリでデータが別々です。片方で追加したキーや旅は、もう片方にはありません。	src/ui/privacy.js:35	
+mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annaiはフリーソフトウェアです。{0}（AGPL-3.0）のもとで、法律で認められる範囲において一切の保証なく、現状のまま提供されます。	src/ui/privacy.js:42	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
+19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	ShioriはAIなので、間違えることがあります。予約、料金、営業時間、ルート、安全に関する情報は、ご自身で確認してください。	src/ui/privacy.js:43	
+5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	運転中はハンズフリーで使い、道路状況に注意して、現地の交通ルールを守ってください。	src/ui/privacy.js:44	
+hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	接続したモデルのプロバイダーの利用料金は、利用者の負担です。読み込んだもの、取得したもの、接続したものについては、利用者の責任となります。	src/ui/privacy.js:45	
 1pejr	ok	{0} can't add a provider at {1}: it sends keys to no address.	{0}では {1} のプロバイダーを追加できません。キーを送れる宛先がありません。	src/ui/provider-setup.js:79	{0} = who; {1} = at; Note: the English "sends keys only to none" read as "sends keys nowhere".
 rq1jha	ok	{0} can't add a provider at {1}: it sends keys only to {2}.	{0}では {1} のプロバイダーを追加できません。キーを送れるのは {2} だけです。	src/ui/provider-setup.js:79	{0} = who; {1} = at; {2} = list(where, 'plain')
 1st0ijv	ok	That provider no longer exists. Add it again in Settings → Models.	そのプロバイダーはもうありません。「設定 → モデル」でもう一度追加してください。	src/ui/provider-setup.js:90	
@@ -1932,8 +1935,8 @@ qx3inn	ok	Koe uses it while voice is on and the Live chip is on. When none here 
 1foujjt	draft	7 days	過去7日間	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight. 過去7日間 as phones list a week.
 1sawk0u	draft	Today	今日	src/ui/screens/models.js:34	
 xy0wl5	draft	30 days	過去30日間	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight.
-1aj4x3y	ok	the browser's own; your voice usually goes to Google or Apple	ブラウザの機能。音声は通常、GoogleかAppleに送られます	src/ui/screens/models.js:36	
 1w4m41d	ok	the browser's own; some voices go online	ブラウザの機能。オンラインで動く声もあります	src/ui/screens/models.js:36	Note: オンラインで動く: some voices run online (not "come online").
+1xda1xi	ok	the browser's own; your voice may stay on the phone, or go to Google or Apple	ブラウザの機能。音声は端末上で処理されるか、GoogleかAppleに送られます	src/ui/screens/models.js:36	
 ce8br5	ok	when the model takes audio	モデルが音声を受け付けるとき	src/ui/screens/models.js:36	
 jrbfa0	ok	Where Shiori thinks: the providers annai calls, their models, which models each role tries, in order, and what her requests may cost.	Shioriが考えるためのしくみ：annaiが呼び出すプロバイダーとそのモデル、各役割が順に試すモデル、リクエストにかけられる費用。	src/ui/screens/models.js:53	
 o0a9z9	draft	Spending	利用額	src/ui/screens/models.js:75	Note: the section of Settings → Models with what was spent and Spend per day; 利用額 as in the glossary's 1日の利用額.
@@ -2004,7 +2007,7 @@ rdqlke	ok	Relay address	中継のアドレス	src/ui/screens/notifications.js:16
 mkq4y8	ok	What the relay learns	中継に伝わる情報	src/ui/screens/notifications.js:162	
 u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	すべてのリマインダーはこの端末で暗号化され、同じサイズにそろえられます。中継は内容を読めず、長さの違いも分かりません。	src/ui/screens/notifications.js:163	
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	中継に伝わるのは、この端末のプッシュ通知用のアドレス（配信を担うApple、Google、Mozillaのもの）、各リマインダーの予定時刻、送信待ちの件数です。また、ほかのサーバーと同様に、端末の接続元のIPアドレスも見えます。	src/ui/screens/notifications.js:164	
-45t143	ok	Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は端末の外に出ません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:165	
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	場所のリマインダー（到着、出発、近く）は中継には送られません。旅程の「そろそろ出発」のリマインダーは、時刻とともに中継へ送られます。この時刻はannaiが最後に確認したときの現在地から計算するため、旅程も知っている人には、そのときおよそどれくらい離れていたかが分かります。中継は旅程を知りません。	src/ui/screens/notifications.js:165	
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	リマインダーは、送信された時点で中継から削除されます。取り消したとき、通知をオフにしたとき、その旅を削除したときも削除されます。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annaiを画面に開いているときは、annaiがその場でリマインダーを伝え、中継からの通知は取り消されます。二重に届くことはありません。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	中継へのリクエストはすべて、「記録」の「システム · この端末」で確認できます。	src/ui/screens/notifications.js:168	Note: "This device" is the system scope's title, made by core (scopes.js); kept here as its drafts will say it.
@@ -2753,70 +2756,70 @@ cdoxxa	ok	A new version of annai	annaiの新しいバージョン	src/ui/screens
 1ng2wty	ok	It is ready, and annai uses it the next time it starts. Restart now to use it at once: if Shiori is in the middle of something, annai restarts once she has finished.	準備ができました。次にannaiを起動したときから使われます。すぐに使うには「今すぐ再起動」をタップしてください。Shioriが作業の途中なら、終わってから再起動します。	src/ui/screens/updates.js:59	
 1wl12tq	ok	It is downloading. Restart now shows here once it is ready.	ダウンロード中です。準備ができると、ここに「今すぐ再起動」が表示されます。	src/ui/screens/updates.js:61	
 1t0nu5g	ok	Plugins installed from a file have nowhere to check for updates: {0}.	ファイルからインストールしたプラグインは、更新を確認できません：{0}。	src/ui/screens/updates.js:67	{0} = fromFile
-1rehz51	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0} (recorded: {1}). Played here: {2}.	音声は、各サービスが受け付けるいちばん小さい形式でこの端末から送られます。この端末で作れる形式：{0}（録音：{1}）。再生できる形式：{2}。	src/ui/screens/voice.js:35	{0} = made; {1} = list(records, 'plain'); {2} = played
-1jptowo	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0}. Played here: {1}.	音声は、各サービスが受け付けるいちばん小さい形式でこの端末から送られます。この端末で作れる形式：{0}。再生できる形式：{1}。	src/ui/screens/voice.js:36	{0} = made; {1} = played
-8wro44	ok	Voice is off.	音声はオフです。	src/ui/screens/voice.js:46	
-sns8o2	ok	Voice is on.	音声はオンです。	src/ui/screens/voice.js:46	
-fceyoz	ok	Voice	音声	src/ui/screens/voice.js:47	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
-12k3pw4	ok	Show what she says	話した言葉を表示	src/ui/screens/voice.js:54	
-3gprw9	ok	Keep voice clips	音声クリップを保存	src/ui/screens/voice.js:55	
-1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPSがオンの間とShioriの作業中は、画面を消さない	src/ui/screens/voice.js:61	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 作業中 as the dock's Working on … (作業中…); the comma after both conditions (the native re-read, 2026-12-06); the plain switch form 画面を消さない
-o7g54g	ok	Cut her off by speaking	話しかけて割り込む	src/ui/screens/voice.js:62	
-mylzwr	draft	Keep my music playing	音楽を流したままにする	src/ui/screens/voice.js:64	Note: a switch, so a plain verb phrase (ja-style.md rule 4); 流したまま: the music the phone already plays keeps going.
-1maeag1	ok	Speaking…	話しています…	src/ui/screens/voice.js:72	
-m6lqjc	ok	{0} couldn't speak: {1}	{0}は話せませんでした：{1}	src/ui/screens/voice.js:78	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
-1v88hol	ok	{0}, then {1}	{0}、次に{1}	src/ui/screens/voice.js:80	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
-1w6xnpw	ok	Spoken by {0}.	話した声：{0}。	src/ui/screens/voice.js:80	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
-1l6oe5c	ok	Test the voice	声をテスト	src/ui/screens/voice.js:87	
-1bbvn6f	ok	Automatic: one on this phone when there is one	自動（この端末の声があればそれを使用）	src/ui/screens/voice.js:94	
-1swzhj6	ok	{0} ({1}, online)	{0}（{1}、オンライン）	src/ui/screens/voice.js:95	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
-1er0uz6	ok	How loud the microphone hears you	マイクの入力レベル	src/ui/screens/voice.js:105	
-1v58i1s	ok	Say something…	何か話してください…	src/ui/screens/voice.js:111	
-bjwya4	ok	Hearing you…	聞き取り中…	src/ui/screens/voice.js:115	
-1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15秒間、音声が聞き取れませんでした。マイクがオンになっていて、ほかのアプリが使っていないことを確認してから、もう一度お試しください。	src/ui/screens/voice.js:117	
-1plbhzy	ok	Heard {0} of speech.	{0}の音声を聞き取りました。	src/ui/screens/voice.js:120	{0} = seconds(seg.ms, 'long')
-u495xc	ok	Writing it down…	文字起こし中…	src/ui/screens/voice.js:123	
-1fnqjaw	ok	{0} heard: "{1}"	{0}の文字起こし：「{1}」	src/ui/screens/voice.js:127	{0} = name; {1} = text
-1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0}は音声を受け取りましたが、文字起こしの結果は空でした。	src/ui/screens/voice.js:127	{0} = name; Note: "wrote nothing down" is the transcription: 文字にする, not 書き出す (export).
-1rec7os	ok	Add a transcription model in Settings → Models to see the words.	言葉を表示するには、「設定 → モデル」で文字起こしモデルを追加してください。	src/ui/screens/voice.js:129	
-5uf1sa	ok	Test the microphone	マイクをテスト	src/ui/screens/voice.js:140	
-1du6nik	ok	Settings → Models	設定 → モデル	src/ui/screens/voice.js:142	
-1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shioriの話し方と聞き取り方の設定です。使う声と文字起こしモデル、その順番は、「設定 → モデル」で決められます。	src/ui/screens/voice.js:146	
-1nt5zac	ok	On or off	オン/オフ	src/ui/screens/voice.js:147	
-u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	オン：Shioriが声に出して話し、返事を聞き取ります。オフ：文字で答えます。Shioriをタップすると、どちらの設定でもそのやり取りが終わるまで音声がオンになります。文字で入力するときはキーボードのボタンを使います。GPSがオンなら、運転中は音声がオンになります。運転が終わったときやヘッドホンの接続が切れたときは、自動でオフになります。ドックの音声ボタンでも切り替えられます。	src/ui/screens/voice.js:148	
-1hwskdv	ok	Listen for 2 to 60 seconds.	2〜60秒にしてください。	src/ui/screens/voice.js:151	
-qyfmia	ok	Listen for an answer (seconds)	返事を待つ時間（秒）	src/ui/screens/voice.js:151	
-1f9vvmr	ok	Wait for her first words (seconds)	Shioriの最初の言葉を待つ時間（秒）	src/ui/screens/voice.js:152	
-1sz04rq	ok	Wait 5 to 120 seconds.	5〜120秒にしてください。	src/ui/screens/voice.js:152	
-nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	オン：Shioriが話している間も、音楽は音量を下げずに流れ続けます。消音モード中はShioriの声は聞こえず、話し終えたあとに自動で聞き取ることもありません。答えるときはShioriをタップしてください（音楽は止まります）。ライブ音声では、Shioriが自分から始めたセッションは聞き取りをせず、タップで始めたセッションは閉じるまで聞き取りを続けます（この場合も音楽は止まります）。	src/ui/screens/voice.js:154	Note: 消音モード for the phone's silent mode (not yet checked against the iPhone's own word); 音量を下げずに says the English's "at its own volume" (not lowered); 止まります says "stops" (the music doesn't start again by itself); 聞き取り is the one word for her listening in this line; 閉じるまで, "until it closes" (with music nothing goes quiet).
-17b2a79	ok	On the screen	画面での表示	src/ui/screens/voice.js:155	
-4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	オン：Shioriが声に出して話した言葉が、「読み上げ」の印付きで会話に表示され、話している間はShioriの上に吹き出しでも表示されます。オフ：画面は静かなままです。読み上げた言葉は、「話した言葉を見る」をタップするまで会話の中でたたまれます。	src/ui/screens/voice.js:157	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
-y61lbz	ok	Shiori's voice	Shioriの声	src/ui/screens/voice.js:158	
-1879vb9	ok	Voices, tried in order: none.	声（この順に試します）：なし。	src/ui/screens/voice.js:159	
-1su08w7	ok	Voices, tried in order: {0}.	声（この順に試します）：{0}。	src/ui/screens/voice.js:159	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
-1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	ブラウザに内蔵の声です。端末内で話す声もあります。「オンライン」と表示された声は、Shioriの言葉をそのサービスに送ります。	src/ui/screens/voice.js:162	
-t9jotl	ok	This browser has no voice of its own.	このブラウザには内蔵の声がありません。	src/ui/screens/voice.js:162	
-154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速さは0.5（ゆっくり）から2（速い）までです。1が標準です。	src/ui/screens/voice.js:165	
-1r7xlh3	ok	Speed (0.5 to 2)	速さ（0.5〜2）	src/ui/screens/voice.js:165	
-1hnhxk8	ok	Listening	聞き取り	src/ui/screens/voice.js:166	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
-rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	少し間を置くと、annaiは文が終わったと判断します。長めにすると文の途中で考える余裕ができ、短めにすると早く答えが返ってきます。	src/ui/screens/voice.js:167	
-11q2yij	ok	Pause that ends a sentence (ms)	文の終わりとみなす間（ミリ秒）	src/ui/screens/voice.js:168	
-mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	間は300〜3000ミリ秒です。標準は700です。	src/ui/screens/voice.js:168	
-d3o3oq	ok	Off: what the microphone hears is sent to be written down, then let go. On: each clip is kept with the conversation, and in backups.	オフ：マイクが拾った音は文字起こしのために送られ、その後は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:171	
-1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	ライブオン：Shioriがライブモデルを使い、1つのストリームで聞きながら答えます。ライブオフ：話した言葉を文字にしてから答えます。ドックのライブボタンで切り替えられます。	src/ui/screens/voice.js:174	
-byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のまま{0}に直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:176	{0} = list(live, 'or')
-8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のままそのプロバイダーに直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:177	
-lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	Shioriが聞いている間に、iPhoneの音量ボタンで声の音量を調整してください。iPhoneでは、この音量が音楽やビデオの音量と別に設定されることがあります。	src/ui/screens/voice.js:179	
-18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	やり取りがないまま閉じるまでの時間を、10〜300秒の範囲で入力してください。	src/ui/screens/voice.js:180	
-csv386	ok	Close a live session after (seconds with no exchange)	やり取りがないときにライブセッションを閉じるまでの時間（秒）	src/ui/screens/voice.js:180	
-w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	ヘッドホンかカーオーディオのときだけ使えます。端末のスピーカーではマイクがShioriの声を拾ってしまうため、タップでしか割り込めません。オフ：どこでもタップだけで割り込みます。スピーカーの音がマイクに戻ってしまう車向けです。	src/ui/screens/voice.js:182	Note: car audio is the glossary's カーオーディオ, as on the voice chip.
-10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
-rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	ドックのGPSボタンでGPSのオン/オフを切り替えられます。画面をつけたままにするとバッテリーの消費が増えます。数分ごとに繰り返すリマインダーがあると、annaiが画面に表示されている間、ずっと自動ロックがかからないことがあります。この設定で防げるのは自動ロックだけです。サイドボタンでロックしたり、ほかのアプリに切り替えたりすると、オフでロックしたときと同じく、現在地を追えなくなり、Shioriの作業も一時停止します。	src/ui/screens/voice.js:185	Note: the note under that switch; リマインダー as the glossary's reminder; 自動ロック as iOS names auto-lock; annaiが画面に表示されている as the app's "on screen"; 一時停止 for pauses (paused, not ended); "This only keeps auto-lock away" as この設定で防げるのは自動ロックだけ, the setting named (オンでも could read as GPS on), as do1m5o's この設定; what still stops her in the 〜たり form, then オフでロックしたときと同じく (the native re-read, 2026-12-06)
-ph6h35	ok	Where your voice goes	声の送り先	src/ui/screens/voice.js:186	
-rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	話した言葉は、この中で聞き取れる最初のものに送られます。Shioriの言葉は、使える最初の声で読み上げられます。順番は「{0}」で変更できます。	src/ui/screens/voice.js:187	{0} = models
-283rev	ok	What you say	話した言葉	src/ui/screens/voice.js:188	
-127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	声を端末の外に出したくないときは、キーボードのマイクキーで音声入力してください。iPhoneと多くのAndroidのキーボードは、端末上で音声入力できます。	src/ui/screens/voice.js:190	
-bewa4v	ok	What she says	Shioriの言葉	src/ui/screens/voice.js:191	
+1rehz51	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0} (recorded: {1}). Played here: {2}.	音声は、各サービスが受け付けるいちばん小さい形式でこの端末から送られます。この端末で作れる形式：{0}（録音：{1}）。再生できる形式：{2}。	src/ui/screens/voice.js:36	{0} = made; {1} = list(records, 'plain'); {2} = played
+1jptowo	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0}. Played here: {1}.	音声は、各サービスが受け付けるいちばん小さい形式でこの端末から送られます。この端末で作れる形式：{0}。再生できる形式：{1}。	src/ui/screens/voice.js:37	{0} = made; {1} = played
+8wro44	ok	Voice is off.	音声はオフです。	src/ui/screens/voice.js:47	
+sns8o2	ok	Voice is on.	音声はオンです。	src/ui/screens/voice.js:47	
+fceyoz	ok	Voice	音声	src/ui/screens/voice.js:48	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
+12k3pw4	ok	Show what she says	話した言葉を表示	src/ui/screens/voice.js:55	
+3gprw9	ok	Keep voice clips	音声クリップを保存	src/ui/screens/voice.js:56	
+1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPSがオンの間とShioriの作業中は、画面を消さない	src/ui/screens/voice.js:62	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 作業中 as the dock's Working on … (作業中…); the comma after both conditions (the native re-read, 2026-12-06); the plain switch form 画面を消さない
+o7g54g	ok	Cut her off by speaking	話しかけて割り込む	src/ui/screens/voice.js:63	
+mylzwr	draft	Keep my music playing	音楽を流したままにする	src/ui/screens/voice.js:65	Note: a switch, so a plain verb phrase (ja-style.md rule 4); 流したまま: the music the phone already plays keeps going.
+1maeag1	ok	Speaking…	話しています…	src/ui/screens/voice.js:73	
+m6lqjc	ok	{0} couldn't speak: {1}	{0}は話せませんでした：{1}	src/ui/screens/voice.js:79	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
+1v88hol	ok	{0}, then {1}	{0}、次に{1}	src/ui/screens/voice.js:81	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
+1w6xnpw	ok	Spoken by {0}.	話した声：{0}。	src/ui/screens/voice.js:81	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
+1l6oe5c	ok	Test the voice	声をテスト	src/ui/screens/voice.js:88	
+1bbvn6f	ok	Automatic: one on this phone when there is one	自動（この端末の声があればそれを使用）	src/ui/screens/voice.js:95	
+1swzhj6	ok	{0} ({1}, online)	{0}（{1}、オンライン）	src/ui/screens/voice.js:96	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
+1er0uz6	ok	How loud the microphone hears you	マイクの入力レベル	src/ui/screens/voice.js:106	
+1v58i1s	ok	Say something…	何か話してください…	src/ui/screens/voice.js:112	
+bjwya4	ok	Hearing you…	聞き取り中…	src/ui/screens/voice.js:116	
+1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15秒間、音声が聞き取れませんでした。マイクがオンになっていて、ほかのアプリが使っていないことを確認してから、もう一度お試しください。	src/ui/screens/voice.js:118	
+1plbhzy	ok	Heard {0} of speech.	{0}の音声を聞き取りました。	src/ui/screens/voice.js:121	{0} = seconds(seg.ms, 'long')
+u495xc	ok	Writing it down…	文字起こし中…	src/ui/screens/voice.js:124	
+1fnqjaw	ok	{0} heard: "{1}"	{0}の文字起こし：「{1}」	src/ui/screens/voice.js:128	{0} = name; {1} = text
+1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0}は音声を受け取りましたが、文字起こしの結果は空でした。	src/ui/screens/voice.js:128	{0} = name; Note: "wrote nothing down" is the transcription: 文字にする, not 書き出す (export).
+1rec7os	ok	Add a transcription model in Settings → Models to see the words.	言葉を表示するには、「設定 → モデル」で文字起こしモデルを追加してください。	src/ui/screens/voice.js:130	
+5uf1sa	ok	Test the microphone	マイクをテスト	src/ui/screens/voice.js:141	
+1du6nik	ok	Settings → Models	設定 → モデル	src/ui/screens/voice.js:143	
+1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shioriの話し方と聞き取り方の設定です。使う声と文字起こしモデル、その順番は、「設定 → モデル」で決められます。	src/ui/screens/voice.js:147	
+1nt5zac	ok	On or off	オン/オフ	src/ui/screens/voice.js:148	
+u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	オン：Shioriが声に出して話し、返事を聞き取ります。オフ：文字で答えます。Shioriをタップすると、どちらの設定でもそのやり取りが終わるまで音声がオンになります。文字で入力するときはキーボードのボタンを使います。GPSがオンなら、運転中は音声がオンになります。運転が終わったときやヘッドホンの接続が切れたときは、自動でオフになります。ドックの音声ボタンでも切り替えられます。	src/ui/screens/voice.js:149	
+1hwskdv	ok	Listen for 2 to 60 seconds.	2〜60秒にしてください。	src/ui/screens/voice.js:152	
+qyfmia	ok	Listen for an answer (seconds)	返事を待つ時間（秒）	src/ui/screens/voice.js:152	
+1f9vvmr	ok	Wait for her first words (seconds)	Shioriの最初の言葉を待つ時間（秒）	src/ui/screens/voice.js:153	
+1sz04rq	ok	Wait 5 to 120 seconds.	5〜120秒にしてください。	src/ui/screens/voice.js:153	
+nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	オン：Shioriが話している間も、音楽は音量を下げずに流れ続けます。消音モード中はShioriの声は聞こえず、話し終えたあとに自動で聞き取ることもありません。答えるときはShioriをタップしてください（音楽は止まります）。ライブ音声では、Shioriが自分から始めたセッションは聞き取りをせず、タップで始めたセッションは閉じるまで聞き取りを続けます（この場合も音楽は止まります）。	src/ui/screens/voice.js:155	Note: 消音モード for the phone's silent mode (not yet checked against the iPhone's own word); 音量を下げずに says the English's "at its own volume" (not lowered); 止まります says "stops" (the music doesn't start again by itself); 聞き取り is the one word for her listening in this line; 閉じるまで, "until it closes" (with music nothing goes quiet).
+17b2a79	ok	On the screen	画面での表示	src/ui/screens/voice.js:156	
+4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	オン：Shioriが声に出して話した言葉が、「読み上げ」の印付きで会話に表示され、話している間はShioriの上に吹き出しでも表示されます。オフ：画面は静かなままです。読み上げた言葉は、「話した言葉を見る」をタップするまで会話の中でたたまれます。	src/ui/screens/voice.js:158	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
+y61lbz	ok	Shiori's voice	Shioriの声	src/ui/screens/voice.js:159	
+1879vb9	ok	Voices, tried in order: none.	声（この順に試します）：なし。	src/ui/screens/voice.js:160	
+1su08w7	ok	Voices, tried in order: {0}.	声（この順に試します）：{0}。	src/ui/screens/voice.js:160	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
+1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	ブラウザに内蔵の声です。端末内で話す声もあります。「オンライン」と表示された声は、Shioriの言葉をそのサービスに送ります。	src/ui/screens/voice.js:163	
+t9jotl	ok	This browser has no voice of its own.	このブラウザには内蔵の声がありません。	src/ui/screens/voice.js:163	
+154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速さは0.5（ゆっくり）から2（速い）までです。1が標準です。	src/ui/screens/voice.js:166	
+1r7xlh3	ok	Speed (0.5 to 2)	速さ（0.5〜2）	src/ui/screens/voice.js:166	
+1hnhxk8	ok	Listening	聞き取り	src/ui/screens/voice.js:167	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
+rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	少し間を置くと、annaiは文が終わったと判断します。長めにすると文の途中で考える余裕ができ、短めにすると早く答えが返ってきます。	src/ui/screens/voice.js:168	
+11q2yij	ok	Pause that ends a sentence (ms)	文の終わりとみなす間（ミリ秒）	src/ui/screens/voice.js:169	
+mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	間は300〜3000ミリ秒です。標準は700です。	src/ui/screens/voice.js:169	
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	オフ：この端末には話した言葉だけが残り、音声は保存されません。オン：音声クリップを会話と一緒に保存し、バックアップにも含めます。	src/ui/screens/voice.js:172	
+1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	ライブオン：Shioriがライブモデルを使い、1つのストリームで聞きながら答えます。ライブオフ：話した言葉を文字にしてから答えます。ドックのライブボタンで切り替えられます。	src/ui/screens/voice.js:175	
+byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のまま{0}に直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:177	{0} = list(live, 'or')
+8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	ライブセッションが聞いている間、話した言葉は音声のままそのプロバイダーに直接送られます。送られるのは誰かが話している間だけで、ボタンには「ライブで聞き取り中」と表示されます。セッションは、下の時間だけやり取りがなかったとき、Shioriに休むよう頼んだとき、音声をオフにしたとき、annaiが画面から離れたときに閉じます。音楽のように音が鳴り続けるときは、いつ休むかをShioriが判断します。	src/ui/screens/voice.js:178	
+lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	Shioriが聞いている間に、iPhoneの音量ボタンで声の音量を調整してください。iPhoneでは、この音量が音楽やビデオの音量と別に設定されることがあります。	src/ui/screens/voice.js:180	
+18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	やり取りがないまま閉じるまでの時間を、10〜300秒の範囲で入力してください。	src/ui/screens/voice.js:181	
+csv386	ok	Close a live session after (seconds with no exchange)	やり取りがないときにライブセッションを閉じるまでの時間（秒）	src/ui/screens/voice.js:181	
+w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	ヘッドホンかカーオーディオのときだけ使えます。端末のスピーカーではマイクがShioriの声を拾ってしまうため、タップでしか割り込めません。オフ：どこでもタップだけで割り込みます。スピーカーの音がマイクに戻ってしまう車向けです。	src/ui/screens/voice.js:183	Note: car audio is the glossary's カーオーディオ, as on the voice chip.
+10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:184	
+rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	ドックのGPSボタンでGPSのオン/オフを切り替えられます。画面をつけたままにするとバッテリーの消費が増えます。数分ごとに繰り返すリマインダーがあると、annaiが画面に表示されている間、ずっと自動ロックがかからないことがあります。この設定で防げるのは自動ロックだけです。サイドボタンでロックしたり、ほかのアプリに切り替えたりすると、オフでロックしたときと同じく、現在地を追えなくなり、Shioriの作業も一時停止します。	src/ui/screens/voice.js:186	Note: the note under that switch; リマインダー as the glossary's reminder; 自動ロック as iOS names auto-lock; annaiが画面に表示されている as the app's "on screen"; 一時停止 for pauses (paused, not ended); "This only keeps auto-lock away" as この設定で防げるのは自動ロックだけ, the setting named (オンでも could read as GPS on), as do1m5o's この設定; what still stops her in the 〜たり form, then オフでロックしたときと同じく (the native re-read, 2026-12-06)
+ph6h35	ok	Where your voice goes	声の送り先	src/ui/screens/voice.js:187	
+rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	話した言葉は、この中で聞き取れる最初のものに送られます。Shioriの言葉は、使える最初の声で読み上げられます。順番は「{0}」で変更できます。	src/ui/screens/voice.js:188	{0} = models
+283rev	ok	What you say	話した言葉	src/ui/screens/voice.js:189	
+127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	声を端末の外に出したくないときは、キーボードのマイクキーで音声入力してください。iPhoneと多くのAndroidのキーボードは、端末上で音声入力できます。	src/ui/screens/voice.js:191	
+bewa4v	ok	What she says	Shioriの言葉	src/ui/screens/voice.js:192	
 12fg67m	ok	Searching the web	Web検索	src/ui/screens/welcome.js:20	
 13sqoog	ok	Shiori, Koe and Kokoro	Shiori、Koe、Kokoro	src/ui/screens/welcome.js:20	
 1okgje1	ok	What annai can do	annaiでできること	src/ui/screens/welcome.js:20	

@@ -949,8 +949,14 @@ h8lp19	ok	On Android: tap the icon left of the address (in the installed app: ho
 1av5abe	ok	No microphone found	找不到麦克风	src/core/voice/mic.js:20	
 10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	其他应用正在使用麦克风，例如通话或录音机。请关闭后再试一次。	src/core/voice/mic.js:21	Note: "voice recorder" is a recording app (录音机), not a voice she speaks with.
 1kv2ch5	ok	The microphone is busy	麦克风正被占用	src/core/voice/mic.js:21	
-1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:24	
-8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:24	
+1ohnfw8	ok	It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.	可能没有开启：请打开 iPhone 的设置 → 通用 → 键盘，开启“启用听写”。如果已经开启，你的语言可能需要联网。	src/core/voice/mic.js:23	
+99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	不支持设置 → 语言中的第一种语言。请把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:24	
+epjr94	ok	Phone dictation isn't available	无法使用手机语音输入	src/core/voice/mic.js:25	
+13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	可能有其他应用正在使用麦克风。请轻点 Shiori 再试一次。	src/core/voice/mic.js:26	
+gz280c	ok	On this phone it needs a connection. Type to Shiori, or tap her again once you're online.	在这部手机上，它需要联网。可以打字发给 Shiori，或等联网后再轻点她。	src/core/voice/mic.js:26	
+u3adgj	ok	Phone dictation stopped	手机语音输入已停止	src/core/voice/mic.js:27	
+1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:31	
+8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:31	
 46l9so	ok	Voice off	语音关闭	src/core/voice/mode.js:54	
 1o81qfq	ok	Voice on	语音开启	src/core/voice/mode.js:55	
 d3i18u	ok	Voice on · driving	语音开启 · 驾驶中	src/core/voice/mode.js:55	
@@ -963,28 +969,25 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 1oy92m8	ok	This browser has no phone dictation either.	这个浏览器也不支持手机语音输入。	src/core/voice/resolve.js:166	
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	请在设置 → 模型中添加语音转文字模型（例如 OpenAI 或 Groq），或添加一个能接受音频的主要模型。	src/core/voice/resolve.js:166	
 m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:135	
-jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:510	
-ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:554	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:892	
-pib2vo	ok	Your browser's own speech service hears it: on Android usually Google's servers, on iPhone Apple's (sometimes on the phone itself). annai doesn't send this request, so the trace can't show it.	由浏览器自带的语音服务识别：Android 上通常是 Google 的服务器，iPhone 上是 Apple 的（有时直接在手机上完成）。这个请求不是 annai 发出的，所以“记录”中看不到。	src/core/voice/where.js:15	
-m93xm3	ok	On this phone only: the browser recognizes your speech on the device.	只在这部手机上：浏览器直接在本机识别你的语音。	src/core/voice/where.js:16	
-1m5zm0a	ok	Phone dictation	手机语音输入	src/core/voice/where.js:18	
-1vi25zs	ok	Send audio to the model	把音频发给模型	src/core/voice/where.js:18	
-742sn5	ok	Browser voice	浏览器声音	src/core/voice/where.js:18	
-2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:37	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
-jyk16a	ok	As sound, to the model that hears it: {0}.	以音频形式发给负责听的模型：{0}。	src/core/voice/where.js:56	{0} = list(places, 'or')
-l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	只会发给支持音频的模型，但目前听你说话的模型都不支持音频，所以不会发送任何内容。	src/core/voice/where.js:56	
-ppm2mg	ok	This browser has no dictation: it is skipped.	这个浏览器不支持语音输入，已跳过。	src/core/voice/where.js:59	
-1ed9jam	ok	This model is gone: it is skipped.	这个模型已不存在，已跳过。	src/core/voice/where.js:61	
-1y3s50o	ok	As sound, to {0}, to be written down.	以音频形式发给 {0}，转成文字。	src/core/voice/where.js:61	{0} = placeOf(cfg, id)
-2o1a5s	ok	This browser has no voice of its own: it is skipped.	这个浏览器没有自带的声音，已跳过。	src/core/voice/where.js:75	
-1pvxdq0	ok	The browser's choice of voice: annai can't tell whether it speaks on this phone or sends her words to a service.	声音由浏览器选择：无法判断是在这部手机上朗读，还是把她的话发给某个服务。	src/core/voice/where.js:76	
-11mo7a8	ok	Spoken on this phone ({0}): her words stay on it.	在这部手机上朗读（{0}），她的话不会离开手机。	src/core/voice/where.js:77	{0} = voice.name
-ihf6hd	ok	Her words go to the service behind {0} (Google's), to be spoken; they aren't spoken on this phone.	她的话会发给 {0} 背后的服务（Google）来朗读，而不是在这部手机上朗读。	src/core/voice/where.js:78	{0} = voice.name
-1tsyo5q	ok	Her words go to the service behind {0} (Microsoft's), to be spoken; they aren't spoken on this phone.	她的话会发给 {0} 背后的服务（Microsoft）来朗读，而不是在这部手机上朗读。	src/core/voice/where.js:79	{0} = voice.name
-14jkvn5	ok	Her words go to the service behind {0}, to be spoken; they aren't spoken on this phone.	她的话会发给 {0} 背后的服务来朗读，而不是在这部手机上朗读。	src/core/voice/where.js:80	{0} = voice.name
-i7rrx1	ok	This voice is gone: it is skipped.	这个声音已不存在，已跳过。	src/core/voice/where.js:82	
-mf44l1	ok	Her words go to {0}, which sends back the sound.	她的话会发给 {0}，由它把声音传回。	src/core/voice/where.js:82	{0} = placeOf(cfg, id)
+jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:499	
+ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:543	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:889	
+1m5zm0a	ok	Phone dictation	手机语音输入	src/core/voice/where.js:16	
+1vi25zs	ok	Send audio to the model	把音频发给模型	src/core/voice/where.js:16	
+742sn5	ok	Browser voice	浏览器声音	src/core/voice/where.js:16	
+2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:35	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
+jyk16a	ok	As sound, to the model that hears it: {0}.	以音频形式发给负责听的模型：{0}。	src/core/voice/where.js:54	{0} = list(places, 'or')
+l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	只会发给支持音频的模型，但目前听你说话的模型都不支持音频，所以不会发送任何内容。	src/core/voice/where.js:54	
+ppm2mg	ok	This browser has no dictation: it is skipped.	这个浏览器不支持语音输入，已跳过。	src/core/voice/where.js:57	
+y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	由浏览器自带的语音输入识别。iPhone 会直接在手机上识别多种语言，其他语言则发送给 Apple；Chrome 使用 Google 的语音服务。annai 无法得知用的是哪一种，“记录”中也看不到。	src/core/voice/where.js:57	
+1ed9jam	ok	This model is gone: it is skipped.	这个模型已不存在，已跳过。	src/core/voice/where.js:59	
+1y3s50o	ok	As sound, to {0}, to be written down.	以音频形式发给 {0}，转成文字。	src/core/voice/where.js:59	{0} = placeOf(cfg, id)
+vu3geq	ok	In {0}, spoken on this phone ({1}): her words stay on it.	{0}：在这部手机上朗读（{1}），她的话不会离开手机。	src/core/voice/where.js:80	{0} = names; {1} = voices
+1ee2b69	ok	In {0}, her words go to the online service behind {1}.	{0}：她的话会发给 {1} 背后的在线服务。	src/core/voice/where.js:81	{0} = names; {1} = voices
+exzct3	ok	In {0}, the browser picks the voice: annai can't tell whether it speaks on this phone or online.	{0}：声音由浏览器选择，annai 无法判断是在这部手机上朗读，还是通过在线服务朗读。	src/core/voice/where.js:82	{0} = names
+2o1a5s	ok	This browser has no voice of its own: it is skipped.	这个浏览器没有自带的声音，已跳过。	src/core/voice/where.js:97	
+i7rrx1	ok	This voice is gone: it is skipped.	这个声音已不存在，已跳过。	src/core/voice/where.js:100	
+mf44l1	ok	Her words go to {0}, which sends back the sound.	她的话会发给 {0}，由它把声音传回。	src/core/voice/where.js:100	{0} = placeOf(cfg, id)
 jy2arc	draft	Waiting with Shiori	交给 Shiori 的文件	src/core/waiting.js:46	context: a conversation's name; Note: the name annai gives the conversation the files handed to Shiori while no trip was open move into (timeline stage 7); a name, short; 交给 (handed to), 文件 for files.
 1izzjz4	ok	Trip record checks	旅行数据检查	src/plugins/core-schemas/index.js:7	
 19upcdj	ok	Checks trip.json, itinerary items, bookings and watches when they are saved.	保存时检查 trip.json、行程项目、预订和提醒条件。	src/plugins/core-schemas/index.js:10	Note: A watch is what live mode watches for (a time, a place, a change); no screen names one yet, so ja ウォッチ and zh 监测项 are a first pick.
@@ -1030,7 +1033,6 @@ wp5yx4	ok	Voice on this device	本机语音	src/plugins/voice-browser/index.js:6
 elkw42	ok	The voice's audio couldn't be played.	无法播放这个声音的音频。	src/plugins/voice-browser/index.js:530	Note: The voice is a Speech out voice (声音).
 9gdjo3	ok	The browser voice couldn't speak ({0}).	浏览器声音无法朗读（{0}）。	src/plugins/voice-browser/index.js:589	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
 1mrk9hl	ok	The microphone stopped.	麦克风已停止。	src/plugins/voice-browser/index.js:654	
-1l4zitw	ok	Phone dictation stopped ({0}).	手机语音输入已停止（{0}）。	src/plugins/voice-browser/index.js:766	{0} = e.error; Note: Phone dictation as its row in Settings → Voice says (端末の音声入力 / 手机语音输入); {0} is the browser's error code, such as network.
 1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia 和 Nominatim	src/plugins/web/free.js:146	
 scnz2y	ok	Web tools	网页工具	src/plugins/web/index.js:15	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
 eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可读取任何网页，遇到不允许网页应用读取的网站时，改用 Jina Reader 或 Exa；web_search 按设置 → 工具中的顺序使用各搜索提供商，先用免费的。	src/plugins/web/index.js:18	
@@ -1486,28 +1488,29 @@ zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源�
 1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:167	
 15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:169	
 vq7cdg#other	ok	# pages	# 页	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
-1cjjnaq	ok	Kept on this device.	保存在此设备上。	src/ui/privacy.js:21	
-tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、文件、设置和密钥都保存在这台设备上的这个浏览器里。annai 没有账户系统，annai 的任何服务器也都不会保存你的旅行或密钥。	src/ui/privacy.js:21	
-14xwlem	ok	Sent only where it's needed.	只发送到需要的地方。	src/ui/privacy.js:22	
-5ycw8s	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你问 Shiori 的内容，连同她需要的旅行信息，会发送给你连接的模型提供商；你说的话发送到哪里，可在设置 → 语音中查看。她查询的地点会发送给设置 → 关于中注明的数据来源。“记录”中会列出 annai 为 Shiori 发出的每个请求：模型调用、工具和离线包。	src/ui/privacy.js:22	Note: "her" kept where it reads natural; the Trace is 記録/记录 per the glossary.
-mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai 本身托管在 Cloudflare 上，从 annai.guide 加载。和任何网站的托管方一样，Cloudflare 会看到你的 IP 地址、所用的浏览器、访问时间，以及加载了 annai 的哪些文件，但加载时不会发送你的旅行、对话或密钥。	src/ui/privacy.js:23	
-1g2tvlf	ok	Your keys stay yours.	密钥始终归你所有。	src/ui/privacy.js:24	
-1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每个模型密钥都保存在本机存储空间中，只会发送给对应的提供商。Shiori 的模型读取的内容里从不包含密钥；“记录”中的密钥会被遮盖；导出时也不含密钥，除非你选择把它们放进加密备份。	src/ui/privacy.js:24	
-12t6czb	ok	No tracking.	不追踪。	src/ui/privacy.js:25	
-5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annai 不做统计分析，也没有广告。它不加载其他网站的脚本，内容安全策略只允许运行来自 annai 自身地址的脚本；你安装的代码插件除外，这些插件也由 annai 自己存储和提供。	src/ui/privacy.js:25	
-1e9jheb	ok	Reminders stay sealed.	提醒始终保持加密。	src/ui/privacy.js:26	
-1yjwapp	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）始终不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:26	
-13wlc44	ok	Open code.	代码开源。	src/ui/privacy.js:27	
-1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annai 的代码以 AGPL-3.0 协议开源，任何人都可以在 {0} 查看。	src/ui/privacy.js:27	{0} = REPO.replace('https://', '')
-1q2zxy5	ok	Where this stops	注意事项	src/ui/privacy.js:28	Note: "Where this stops" as one noun heading.
-1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	你安装的代码插件拥有完全权限：可以读取你的旅行和密钥，它发出的请求也能绕过“记录”。请只安装你信任的插件。	src/ui/privacy.js:30	Note: "runs with full trust": full access to trips and keys, as the Add screen says it (完全访问).
-19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	如果使用模型自带的搜索或抓取（设置 → 工具），搜索和网页读取都在提供商的服务器上进行，“记录”中只会显示模型的那一轮。	src/ui/privacy.js:31	
-426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	密钥的安全取决于这台设备：任何能在这台设备上使用这个浏览器的人，都能拿到密钥。不用时请锁定设备。	src/ui/privacy.js:32	
-ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	在 iPhone 上，Safari 浏览器和主屏幕上的 App 各自存储数据：在其中一边添加的密钥和旅行，另一边看不到。	src/ui/privacy.js:33	
-mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annai 是自由软件，依据 {0}（AGPL-3.0）授权，在法律允许的范围内按“原样”提供，不提供任何担保。	src/ui/privacy.js:40	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
-19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	Shiori 是 AI，可能会出错。预订、价格、营业时间、路线和安全信息，请自行核实。	src/ui/privacy.js:41	
-5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	开车时请用免提方式和她交流，注意路况，遵守当地交通规则。	src/ui/privacy.js:42	
-hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	你连接的模型提供商收取的费用由你支付。你导入、抓取或连接的内容由你负责。	src/ui/privacy.js:43	
+m5di7l	ok	Some providers, such as Google and OpenAI, keep the conversation between turns, your photos and voice included. Their page in Settings → Models says how long, and has the switch.	有些提供商（例如 Google 和 OpenAI）会在多轮之间保留对话，包括照片和你的语音。保留多久、如何关闭，请看设置 → 模型中该提供商的页面。	src/ui/privacy.js:14	
+1cjjnaq	ok	Kept on this device.	保存在此设备上。	src/ui/privacy.js:23	
+tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、文件、设置和密钥都保存在这台设备上的这个浏览器里。annai 没有账户系统，annai 的任何服务器也都不会保存你的旅行或密钥。	src/ui/privacy.js:23	
+14xwlem	ok	Sent only where it's needed.	只发送到需要的地方。	src/ui/privacy.js:24	
+1q9lmw8	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip and, with GPS on, where you are; what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你问 Shiori 的内容，连同她需要的旅行信息（开启 GPS 时还有你所在的位置），会发送给你连接的模型提供商；你说的话发送到哪里，可在设置 → 语音中查看。她查询的地点会发送给设置 → 关于中注明的数据来源。“记录”中会列出 annai 为 Shiori 发出的每个请求：模型调用、工具和离线包。	src/ui/privacy.js:24	Note: "her" kept where it reads natural; the Trace is 記録/记录 per the glossary.
+mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai 本身托管在 Cloudflare 上，从 annai.guide 加载。和任何网站的托管方一样，Cloudflare 会看到你的 IP 地址、所用的浏览器、访问时间，以及加载了 annai 的哪些文件，但加载时不会发送你的旅行、对话或密钥。	src/ui/privacy.js:25	
+1g2tvlf	ok	Your keys stay yours.	密钥始终归你所有。	src/ui/privacy.js:26	
+1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每个模型密钥都保存在本机存储空间中，只会发送给对应的提供商。Shiori 的模型读取的内容里从不包含密钥；“记录”中的密钥会被遮盖；导出时也不含密钥，除非你选择把它们放进加密备份。	src/ui/privacy.js:26	
+12t6czb	ok	No tracking.	不追踪。	src/ui/privacy.js:27	
+5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annai 不做统计分析，也没有广告。它不加载其他网站的脚本，内容安全策略只允许运行来自 annai 自身地址的脚本；你安装的代码插件除外，这些插件也由 annai 自己存储和提供。	src/ui/privacy.js:27	
+1e9jheb	ok	Reminders stay sealed.	提醒始终保持加密。	src/ui/privacy.js:28	
+amru32	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:28	
+13wlc44	ok	Open code.	代码开源。	src/ui/privacy.js:29	
+1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annai 的代码以 AGPL-3.0 协议开源，任何人都可以在 {0} 查看。	src/ui/privacy.js:29	{0} = REPO.replace('https://', '')
+1q2zxy5	ok	Where this stops	注意事项	src/ui/privacy.js:30	Note: "Where this stops" as one noun heading.
+1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	你安装的代码插件拥有完全权限：可以读取你的旅行和密钥，它发出的请求也能绕过“记录”。请只安装你信任的插件。	src/ui/privacy.js:32	Note: "runs with full trust": full access to trips and keys, as the Add screen says it (完全访问).
+19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	如果使用模型自带的搜索或抓取（设置 → 工具），搜索和网页读取都在提供商的服务器上进行，“记录”中只会显示模型的那一轮。	src/ui/privacy.js:33	
+426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	密钥的安全取决于这台设备：任何能在这台设备上使用这个浏览器的人，都能拿到密钥。不用时请锁定设备。	src/ui/privacy.js:34	
+ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	在 iPhone 上，Safari 浏览器和主屏幕上的 App 各自存储数据：在其中一边添加的密钥和旅行，另一边看不到。	src/ui/privacy.js:35	
+mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annai 是自由软件，依据 {0}（AGPL-3.0）授权，在法律允许的范围内按“原样”提供，不提供任何担保。	src/ui/privacy.js:42	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
+19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	Shiori 是 AI，可能会出错。预订、价格、营业时间、路线和安全信息，请自行核实。	src/ui/privacy.js:43	
+5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	开车时请用免提方式和她交流，注意路况，遵守当地交通规则。	src/ui/privacy.js:44	
+hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	你连接的模型提供商收取的费用由你支付。你导入、抓取或连接的内容由你负责。	src/ui/privacy.js:45	
 1pejr	ok	{0} can't add a provider at {1}: it sends keys to no address.	{0} 无法在 {1} 添加提供商，因为它不会把密钥发送到任何地址。	src/ui/provider-setup.js:79	{0} = who; {1} = at; Note: the English "sends keys only to none" read as "sends keys nowhere".
 rq1jha	ok	{0} can't add a provider at {1}: it sends keys only to {2}.	{0} 无法在 {1} 添加提供商，因为它只会把密钥发送到 {2}。	src/ui/provider-setup.js:79	{0} = who; {1} = at; {2} = list(where, 'plain')
 1st0ijv	ok	That provider no longer exists. Add it again in Settings → Models.	该提供商已不存在。请在设置 → 模型中重新添加。	src/ui/provider-setup.js:90	
@@ -1932,8 +1935,8 @@ qx3inn	ok	Koe uses it while voice is on and the Live chip is on. When none here 
 1foujjt	draft	7 days	近 7 天	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight. 近 7 天 as bills in WeChat and Alipay list it.
 1sawk0u	draft	Today	今天	src/ui/screens/models.js:34	
 xy0wl5	draft	30 days	近 30 天	src/ui/screens/models.js:34	Note: a range in Settings → Models → Spending, beside its amount: today and the days before it, counted from local midnight.
-1aj4x3y	ok	the browser's own; your voice usually goes to Google or Apple	浏览器自带；语音通常会发送到 Google 或 Apple	src/ui/screens/models.js:36	Note: your voice here is what you say, so 语音 (the Voice screen's word), not 声音, which is hers.
 1w4m41d	ok	the browser's own; some voices go online	浏览器自带；有些声音需要联网	src/ui/screens/models.js:36	
+1xda1xi	ok	the browser's own; your voice may stay on the phone, or go to Google or Apple	浏览器自带；语音可能留在手机上，也可能发送到 Google 或 Apple	src/ui/screens/models.js:36	Note: your voice here is what you say, so 语音 (the Voice screen's word), not 声音, which is hers.
 ce8br5	ok	when the model takes audio	当模型接受音频时	src/ui/screens/models.js:36	
 jrbfa0	ok	Where Shiori thinks: the providers annai calls, their models, which models each role tries, in order, and what her requests may cost.	Shiori 的模型：annai 调用的提供商及其模型、每个角色依次尝试的模型，以及她的请求可能产生的费用。	src/ui/screens/models.js:53	Note: "may cost" is an estimate (可能), not what she is allowed to spend.
 o0a9z9	draft	Spending	花费	src/ui/screens/models.js:75	Note: the section of Settings → Models with what was spent and Spend per day; 花费 as in the glossary's 每日花费.
@@ -2004,7 +2007,7 @@ rdqlke	ok	Relay address	中继地址	src/ui/screens/notifications.js:160
 mkq4y8	ok	What the relay learns	中继会知道什么	src/ui/screens/notifications.js:162	
 u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same size: the relay can't read it, or tell a long one from a short one.	annai 会在这部手机上加密每条提醒，并把它们补成相同大小，所以中继既无法读取内容，也分不出长短。	src/ui/screens/notifications.js:163	
 1jsdzhi	ok	It learns this phone's push address (at Apple, Google or Mozilla, whose service delivers it), when each reminder is due, and how many are waiting. Like any server, it sees the internet address the phone connects from.	它会知道这部手机的推送地址（由负责送达的 Apple、Google 或 Mozilla 提供）、每条提醒的发送时间，以及有多少条在等待。和其他服务器一样，它也能看到手机连接时的 IP 地址。	src/ui/screens/notifications.js:164	
-45t143	ok	Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:165	
+3lfrho	ok	Reminders about places (arriving, leaving, nearby) never go to the relay. The itinerary's "leave soon" reminder does go to the relay, with its time: that is worked out from where you were when annai last looked, so it tells roughly how far away you were to someone who also knew your itinerary. The relay doesn't know your itinerary.	地点提醒（到达、离开、附近）不会发送到中继。行程中的“该出发了”提醒会连同时间一起发送到中继。这个时间是根据 annai 最后一次查看时你所在的位置算出的，所以如果有人同时知道你的行程，就能大致推算出你当时离得多远。中继并不知道你的行程。	src/ui/screens/notifications.js:165	
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	每条提醒发送后，或在你取消提醒、关闭通知、移除所属旅行时，都会从中继删除。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annai 在屏幕上打开时会直接说出提醒，并取消中继发送的那一条，所以不会重复收到。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	发往中继的每个请求都可以在“记录”的“系统 · 这台设备”下查看。	src/ui/screens/notifications.js:168	Note: The Trace's own list name, "System · {0}" with the scope "This device" (这台设备).
@@ -2753,70 +2756,70 @@ cdoxxa	ok	A new version of annai	annai 的新版本	src/ui/screens/updates.js:57
 1ng2wty	ok	It is ready, and annai uses it the next time it starts. Restart now to use it at once: if Shiori is in the middle of something, annai restarts once she has finished.	新版本已就绪，annai 下次启动时会使用。若想马上使用，请立即重启；如果 Shiori 正在处理事情，annai 会等她完成后再重启。	src/ui/screens/updates.js:59	
 1wl12tq	ok	It is downloading. Restart now shows here once it is ready.	正在下载。就绪后这里会显示“立即重启”。	src/ui/screens/updates.js:61	
 1t0nu5g	ok	Plugins installed from a file have nowhere to check for updates: {0}.	以下从文件安装的插件无法检查更新：{0}。	src/ui/screens/updates.js:67	{0} = fromFile
-1rehz51	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0} (recorded: {1}). Played here: {2}.	语音从这部手机发出时，会采用各服务能接受的最小格式。本机可生成：{0}（录音格式：{1}）。本机可播放：{2}。	src/ui/screens/voice.js:35	{0} = made; {1} = list(records, 'plain'); {2} = played
-1jptowo	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0}. Played here: {1}.	语音从这部手机发出时，会采用各服务能接受的最小格式。本机可生成：{0}。本机可播放：{1}。	src/ui/screens/voice.js:36	{0} = made; {1} = played
-8wro44	ok	Voice is off.	语音已关闭。	src/ui/screens/voice.js:46	
-sns8o2	ok	Voice is on.	语音已开启。	src/ui/screens/voice.js:46	
-fceyoz	ok	Voice	语音	src/ui/screens/voice.js:47	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
-12k3pw4	ok	Show what she says	显示她说的话	src/ui/screens/voice.js:54	
-3gprw9	ok	Keep voice clips	保留语音片段	src/ui/screens/voice.js:55	Note: Voice clips are recordings of what you said (语音片段), not a voice she speaks with (声音).
-1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPS 开启或 Shiori 工作时保持屏幕常亮	src/ui/screens/voice.js:61	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 工作 as the Shiori screen's Working (工作中); one 时 covering both conditions; 保持屏幕常亮 kept from the switch before.
-o7g54g	ok	Cut her off by speaking	说话即可打断她	src/ui/screens/voice.js:62	
-mylzwr	draft	Keep my music playing	保持音乐播放	src/ui/screens/voice.js:64	Note: a switch label: 保持……播放, as a setting reads.
-1maeag1	ok	Speaking…	正在朗读…	src/ui/screens/voice.js:72	
-m6lqjc	ok	{0} couldn't speak: {1}	{0} 无法朗读：{1}	src/ui/screens/voice.js:78	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
-1v88hol	ok	{0}, then {1}	{0}，然后是 {1}	src/ui/screens/voice.js:80	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
-1w6xnpw	ok	Spoken by {0}.	朗读的声音：{0}。	src/ui/screens/voice.js:80	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
-1l6oe5c	ok	Test the voice	测试声音	src/ui/screens/voice.js:87	
-1bbvn6f	ok	Automatic: one on this phone when there is one	自动：优先使用本机声音	src/ui/screens/voice.js:94	
-1swzhj6	ok	{0} ({1}, online)	{0}（{1}，在线）	src/ui/screens/voice.js:95	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
-1er0uz6	ok	How loud the microphone hears you	麦克风收音音量	src/ui/screens/voice.js:105	
-1v58i1s	ok	Say something…	说点什么…	src/ui/screens/voice.js:111	
-bjwya4	ok	Hearing you…	正在听你说…	src/ui/screens/voice.js:115	
-1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15 秒内没听到声音。请确认麦克风已开启且没有被别的应用占用，然后再试一次。	src/ui/screens/voice.js:117	Note: 应用 for an app on any phone, as the microphone's other rows say it.
-1plbhzy	ok	Heard {0} of speech.	听到了 {0}的语音。	src/ui/screens/voice.js:120	{0} = seconds(seg.ms, 'long')
-u495xc	ok	Writing it down…	正在转成文字…	src/ui/screens/voice.js:123	
-1fnqjaw	ok	{0} heard: "{1}"	{0} 听到：“{1}”	src/ui/screens/voice.js:127	{0} = name; {1} = text
-1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0} 听到了语音，但没有转出任何文字。	src/ui/screens/voice.js:127	{0} = name
-1rec7os	ok	Add a transcription model in Settings → Models to see the words.	在设置 → 模型中添加语音转文字模型，就能看到文字。	src/ui/screens/voice.js:129	
-5uf1sa	ok	Test the microphone	测试麦克风	src/ui/screens/voice.js:140	
-1du6nik	ok	Settings → Models	设置 → 模型	src/ui/screens/voice.js:142	
-1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shiori 说话和听你说话的方式。她使用哪些声音和语音转文字模型、按什么顺序使用，可在设置 → 模型中调整。	src/ui/screens/voice.js:146	
-1nt5zac	ok	On or off	开启或关闭	src/ui/screens/voice.js:147	
-u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	开启：Shiori 会出声说话，并听你回答。关闭：她用文字回答。无论开启还是关闭，轻点 Shiori 都会开启语音，直到这一轮结束；要打字请用键盘按钮。GPS 开启时，驾驶期间语音会开启；驾驶结束或耳机断开时会自动关闭。底栏的语音按钮也可以切换。	src/ui/screens/voice.js:148	Note: voice is the Voice setting (语音), not her voice (声音).
-1hwskdv	ok	Listen for 2 to 60 seconds.	请设为 2 到 60 秒。	src/ui/screens/voice.js:151	
-qyfmia	ok	Listen for an answer (seconds)	等待回答（秒）	src/ui/screens/voice.js:151	
-1f9vvmr	ok	Wait for her first words (seconds)	等待她开口（秒）	src/ui/screens/voice.js:152	
-1sz04rq	ok	Wait 5 to 120 seconds.	请设为 5 到 120 秒。	src/ui/screens/voice.js:152	
-nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	开启：Shiori 说话时，音乐继续以原音量播放。手机处于静音模式时听不到她的声音；她说完后也不会自动聆听，要回答时请轻点 Shiori（音乐将停止）。实时语音中，Shiori 自己开启的实时会话不会收听；轻点开启的实时会话会一直收听，直到会话结束，音乐同样将停止。	src/ui/screens/voice.js:154	Note: 静音模式 for the phone's silent mode (not yet checked against the iPhone's own word); 以原音量 says "at its own volume" (not lowered); 音乐将停止, never 音乐会停止 (read as 音乐会, a concert); 实时会话 as the style page's table; 收听 for a live session's listening, as the Live chip (正在实时收听), 聆听 for the dock's; 直到会话结束, "until it closes".
-17b2a79	ok	On the screen	屏幕显示	src/ui/screens/voice.js:155	
-4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	开启：她出声说的话会显示在对话中，并标为“已朗读”；她说话时，上方的气泡里也会显示。关闭：屏幕保持简洁，她说过的话在对话中收起，轻点“查看她说的话”才会显示。	src/ui/screens/voice.js:157	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
-y61lbz	ok	Shiori's voice	Shiori 的声音	src/ui/screens/voice.js:158	
-1879vb9	ok	Voices, tried in order: none.	依次尝试的声音：无。	src/ui/screens/voice.js:159	
-1su08w7	ok	Voices, tried in order: {0}.	依次尝试的声音：{0}。	src/ui/screens/voice.js:159	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
-1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	浏览器自带的声音。部分声音在本机朗读；标有“在线”的会把她的话发送到相应的服务。	src/ui/screens/voice.js:162	
-t9jotl	ok	This browser has no voice of its own.	此浏览器没有自带声音。	src/ui/screens/voice.js:162	
-154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速度范围为 0.5（慢）到 2（快），1 为正常速度。	src/ui/screens/voice.js:165	
-1r7xlh3	ok	Speed (0.5 to 2)	速度（0.5 到 2）	src/ui/screens/voice.js:165	
-1hnhxk8	ok	Listening	语音识别	src/ui/screens/voice.js:166	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
-rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	你一停顿，annai 就认为这句话说完了。停顿时间设长一点，说到一半可以停下来想想；设短一点，回应更快。	src/ui/screens/voice.js:167	
-11q2yij	ok	Pause that ends a sentence (ms)	断句停顿（毫秒）	src/ui/screens/voice.js:168	
-mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	停顿范围为 300 到 3000 毫秒，一般为 700。	src/ui/screens/voice.js:168	
-d3o3oq	ok	Off: what the microphone hears is sent to be written down, then let go. On: each clip is kept with the conversation, and in backups.	关闭：麦克风录到的声音发去转成文字后即丢弃。开启：每段语音都随对话保存，也会包含在备份中。	src/ui/screens/voice.js:171	
-1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	实时开启：Shiori 用实时模型在同一条音频流中听你说话并回答。实时关闭：先把你说的话转成文字，再回答。底栏的“实时”按钮可以切换。	src/ui/screens/voice.js:174	
-byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给 {0}（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:176	{0} = list(live, 'or'); Note: "on voice off" is the glossary's Voice off mode (关闭语音).
-8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给它的提供商（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:177	Note: "on voice off" is the glossary's Voice off mode (关闭语音).
-lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	她在听的时候，请用 iPhone 的音量键调节她的音量。iPhone 可能会把它和音乐、视频的音量分开。	src/ui/screens/voice.js:179	
-18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	请设为 10 到 300 秒。	src/ui/screens/voice.js:180	
-csv386	ok	Close a live session after (seconds with no exchange)	多久无交流后结束实时会话（秒）	src/ui/screens/voice.js:180	
-w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	仅在使用耳机或车载音响时有效。用手机扬声器时，麦克风会听到她的声音，所以只能轻点打断。关闭：无论在哪里都只能轻点打断，适合扬声器会把她的声音传回麦克风的车。	src/ui/screens/voice.js:182	
-10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
-rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底栏的 GPS 按钮可以开启或关闭 GPS。屏幕常亮会更耗电。如果有每隔几分钟重复一次的提醒，只要 annai 显示在屏幕上，手机就可能一直不会自动锁屏。此设置只能防止自动锁屏。按侧边按钮锁屏或切换到其他应用时，仍会停止追踪你的位置，Shiori 的工作也会暂停，就和关闭此设置时锁屏一样。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自动锁屏 for iOS's auto-lock; 显示在屏幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此设置只能防止自动锁屏, the setting named (开启后 could read as GPS on), as do1m5o's 此设置; 仍 for "still"; 侧边按钮 as Apple names the side button; 其他应用 as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和关闭此设置时锁屏一样 (仍会和关闭时锁屏一样，停止… read as a calque: the final re-read's native reader, 2026-12-06)
-ph6h35	ok	Where your voice goes	语音的去向	src/ui/screens/voice.js:186	
-rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你说的话会交给下面第一个能识别的；她说的话，由第一个能用的声音朗读。要调整顺序，请前往{0}。	src/ui/screens/voice.js:187	{0} = models
-283rev	ok	What you say	你说的话	src/ui/screens/voice.js:188	
-127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	如果不想让语音离开手机，请用键盘上的麦克风键输入。iPhone 和大多数 Android 键盘都能在本机完成语音输入。	src/ui/screens/voice.js:190	Note: "microphone key" is a keyboard key (麦克风键), not an API key (密钥); "your voice" is your own speech.
-bewa4v	ok	What she says	她说的话	src/ui/screens/voice.js:191	
+1rehz51	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0} (recorded: {1}). Played here: {2}.	语音从这部手机发出时，会采用各服务能接受的最小格式。本机可生成：{0}（录音格式：{1}）。本机可播放：{2}。	src/ui/screens/voice.js:36	{0} = made; {1} = list(records, 'plain'); {2} = played
+1jptowo	ok	Speech leaves this phone in the smallest format each service takes. Made here: {0}. Played here: {1}.	语音从这部手机发出时，会采用各服务能接受的最小格式。本机可生成：{0}。本机可播放：{1}。	src/ui/screens/voice.js:37	{0} = made; {1} = played
+8wro44	ok	Voice is off.	语音已关闭。	src/ui/screens/voice.js:47	
+sns8o2	ok	Voice is on.	语音已开启。	src/ui/screens/voice.js:47	
+fceyoz	ok	Voice	语音	src/ui/screens/voice.js:48	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
+12k3pw4	ok	Show what she says	显示她说的话	src/ui/screens/voice.js:55	
+3gprw9	ok	Keep voice clips	保留语音片段	src/ui/screens/voice.js:56	Note: Voice clips are recordings of what you said (语音片段), not a voice she speaks with (声音).
+1l6cm8y	draft	Keep the screen on while GPS is on or Shiori is working	GPS 开启或 Shiori 工作时保持屏幕常亮	src/ui/screens/voice.js:62	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori is at work, whatever started it (not while her question's card waits); 工作 as the Shiori screen's Working (工作中); one 时 covering both conditions; 保持屏幕常亮 kept from the switch before.
+o7g54g	ok	Cut her off by speaking	说话即可打断她	src/ui/screens/voice.js:63	
+mylzwr	draft	Keep my music playing	保持音乐播放	src/ui/screens/voice.js:65	Note: a switch label: 保持……播放, as a setting reads.
+1maeag1	ok	Speaking…	正在朗读…	src/ui/screens/voice.js:73	
+m6lqjc	ok	{0} couldn't speak: {1}	{0} 无法朗读：{1}	src/ui/screens/voice.js:79	{0} = names(f.name); {1} = await speechProblem(ctx.store, f.error, true)
+1v88hol	ok	{0}, then {1}	{0}，然后是 {1}	src/ui/screens/voice.js:81	context: one voice, then the next; {0} = a; {1} = b; Note: voices in the order they spoke: "A, then B, then C".
+1w6xnpw	ok	Spoken by {0}.	朗读的声音：{0}。	src/ui/screens/voice.js:81	{0} = r.voices.map(names).reduce((/** @type {string} */ a, /** @type {string} */ b) => tc('one voice, then the next')`${a}, then ${b}`)
+1l6oe5c	ok	Test the voice	测试声音	src/ui/screens/voice.js:88	
+1bbvn6f	ok	Automatic: one on this phone when there is one	自动：优先使用本机声音	src/ui/screens/voice.js:95	
+1swzhj6	ok	{0} ({1}, online)	{0}（{1}，在线）	src/ui/screens/voice.js:96	{0} = v.name; {1} = v.lang; Note: a browser voice, its language code, and that it sends her words online.
+1er0uz6	ok	How loud the microphone hears you	麦克风收音音量	src/ui/screens/voice.js:106	
+1v58i1s	ok	Say something…	说点什么…	src/ui/screens/voice.js:112	
+bjwya4	ok	Hearing you…	正在听你说…	src/ui/screens/voice.js:116	
+1hsov55	ok	Nothing was heard in 15 seconds. Check that the microphone is on and that no other app is using it, then try again.	15 秒内没听到声音。请确认麦克风已开启且没有被别的应用占用，然后再试一次。	src/ui/screens/voice.js:118	Note: 应用 for an app on any phone, as the microphone's other rows say it.
+1plbhzy	ok	Heard {0} of speech.	听到了 {0}的语音。	src/ui/screens/voice.js:121	{0} = seconds(seg.ms, 'long')
+u495xc	ok	Writing it down…	正在转成文字…	src/ui/screens/voice.js:124	
+1fnqjaw	ok	{0} heard: "{1}"	{0} 听到：“{1}”	src/ui/screens/voice.js:128	{0} = name; {1} = text
+1rgfjj8	ok	{0} heard speech but wrote nothing down.	{0} 听到了语音，但没有转出任何文字。	src/ui/screens/voice.js:128	{0} = name
+1rec7os	ok	Add a transcription model in Settings → Models to see the words.	在设置 → 模型中添加语音转文字模型，就能看到文字。	src/ui/screens/voice.js:130	
+5uf1sa	ok	Test the microphone	测试麦克风	src/ui/screens/voice.js:141	
+1du6nik	ok	Settings → Models	设置 → 模型	src/ui/screens/voice.js:143	
+1tl20ub	ok	How Shiori speaks and hears you. Which voices and which transcription models she uses, and in what order, is in Settings → Models.	Shiori 说话和听你说话的方式。她使用哪些声音和语音转文字模型、按什么顺序使用，可在设置 → 模型中调整。	src/ui/screens/voice.js:147	
+1nt5zac	ok	On or off	开启或关闭	src/ui/screens/voice.js:148	
+u0woti	ok	On: Shiori speaks aloud and listens for your answer. Off: she writes. A tap on Shiori always turns voice on until that exchange ends; the keyboard button is how to type. With GPS on, voice is on while driving. It goes off by itself when a drive ends or headphones disconnect. The chip on the dock changes it too.	开启：Shiori 会出声说话，并听你回答。关闭：她用文字回答。无论开启还是关闭，轻点 Shiori 都会开启语音，直到这一轮结束；要打字请用键盘按钮。GPS 开启时，驾驶期间语音会开启；驾驶结束或耳机断开时会自动关闭。底栏的语音按钮也可以切换。	src/ui/screens/voice.js:149	Note: voice is the Voice setting (语音), not her voice (声音).
+1hwskdv	ok	Listen for 2 to 60 seconds.	请设为 2 到 60 秒。	src/ui/screens/voice.js:152	
+qyfmia	ok	Listen for an answer (seconds)	等待回答（秒）	src/ui/screens/voice.js:152	
+1f9vvmr	ok	Wait for her first words (seconds)	等待她开口（秒）	src/ui/screens/voice.js:153	
+1sz04rq	ok	Wait 5 to 120 seconds.	请设为 5 到 120 秒。	src/ui/screens/voice.js:153	
+nmzc3s	draft	On: your music plays on at its own volume while Shiori speaks. She can't be heard while the phone is in silent mode, and she doesn't listen by herself after speaking: tap her to answer, which stops the music. With Live voice, a session she opens by herself doesn't listen; one you start with a tap listens until it closes, which stops the music too.	开启：Shiori 说话时，音乐继续以原音量播放。手机处于静音模式时听不到她的声音；她说完后也不会自动聆听，要回答时请轻点 Shiori（音乐将停止）。实时语音中，Shiori 自己开启的实时会话不会收听；轻点开启的实时会话会一直收听，直到会话结束，音乐同样将停止。	src/ui/screens/voice.js:155	Note: 静音模式 for the phone's silent mode (not yet checked against the iPhone's own word); 以原音量 says "at its own volume" (not lowered); 音乐将停止, never 音乐会停止 (read as 音乐会, a concert); 实时会话 as the style page's table; 收听 for a live session's listening, as the Live chip (正在实时收听), 聆听 for the dock's; 直到会话结束, "until it closes".
+17b2a79	ok	On the screen	屏幕显示	src/ui/screens/voice.js:156	
+4xxyqf	ok	On: the words of what she says aloud show in the conversation, marked "said aloud", and in a bubble above her while she speaks. Off: a quiet screen. Her spoken lines fold away in the conversation until you tap "Show what she said".	开启：她出声说的话会显示在对话中，并标为“已朗读”；她说话时，上方的气泡里也会显示。关闭：屏幕保持简洁，她说过的话在对话中收起，轻点“查看她说的话”才会显示。	src/ui/screens/voice.js:158	Note: "said aloud" and "Show what she said" are the conversation's own words: they must match those rows.
+y61lbz	ok	Shiori's voice	Shiori 的声音	src/ui/screens/voice.js:159	
+1879vb9	ok	Voices, tried in order: none.	依次尝试的声音：无。	src/ui/screens/voice.js:160	
+1su08w7	ok	Voices, tried in order: {0}.	依次尝试的声音：{0}。	src/ui/screens/voice.js:160	{0} = list(entries.map((/** @type {any} */ e) => names(e.name)), 'plain')
+1oc2cqc	ok	The browser’s own voice. Some of its voices speak on this phone; those marked online send her words to their service.	浏览器自带的声音。部分声音在本机朗读；标有“在线”的会把她的话发送到相应的服务。	src/ui/screens/voice.js:163	
+t9jotl	ok	This browser has no voice of its own.	此浏览器没有自带声音。	src/ui/screens/voice.js:163	
+154la7x	ok	The speed goes from 0.5 (slow) to 2 (fast); 1 is normal.	速度范围为 0.5（慢）到 2（快），1 为正常速度。	src/ui/screens/voice.js:166	
+1r7xlh3	ok	Speed (0.5 to 2)	速度（0.5 到 2）	src/ui/screens/voice.js:166	
+1hnhxk8	ok	Listening	语音识别	src/ui/screens/voice.js:167	context: section; Note: Settings → Voice's section on how annai hears you (the glossary's Speech in), not Shiori's state.
+rwdfwh	ok	annai hears that you finished a sentence when you pause. A longer pause lets you think mid-sentence; a shorter one answers sooner.	你一停顿，annai 就认为这句话说完了。停顿时间设长一点，说到一半可以停下来想想；设短一点，回应更快。	src/ui/screens/voice.js:168	
+11q2yij	ok	Pause that ends a sentence (ms)	断句停顿（毫秒）	src/ui/screens/voice.js:169	
+mfkrny	ok	The pause goes from 300 to 3000 milliseconds; 700 is the usual.	停顿范围为 300 到 3000 毫秒，一般为 700。	src/ui/screens/voice.js:169	
+1iyf0tu	ok	Off: this phone keeps your words, not the sound. On: each clip is kept with the conversation, and in backups.	关闭：这部手机只保留文字，不保留录音。开启：每段语音都随对话保存，也会包含在备份中。	src/ui/screens/voice.js:172	
+1xjm3fg	ok	Live on: Shiori hears you and answers in one stream, with a live model. Live off: what you say is written down, then answered. The Live chip on the dock switches it.	实时开启：Shiori 用实时模型在同一条音频流中听你说话并回答。实时关闭：先把你说的话转成文字，再回答。底栏的“实时”按钮可以切换。	src/ui/screens/voice.js:175	
+byedp9	ok	While a live session listens, what you say goes straight to {0} as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给 {0}（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:177	{0} = list(live, 'or'); Note: "on voice off" is the glossary's Voice off mode (关闭语音).
+8znos	ok	While a live session listens, what you say goes straight to its provider as audio, only while someone speaks, and the chip says "Listening live". It closes after the time below with no exchange, when she's asked to sleep, on voice off, or when annai leaves the screen. With sound that never stops, such as music, Shiori decides when to sleep.	实时会话收听时，你说的话会以音频形式直接发送给它的提供商（仅在有人说话时发送），按钮上会显示“正在实时收听”。超过下方设定的时间没有交流、你让她睡觉、关闭语音，或 annai 离开屏幕时，会话就会结束。如果一直有声音（比如音乐），由 Shiori 决定什么时候睡觉。	src/ui/screens/voice.js:178	Note: "on voice off" is the glossary's Voice off mode (关闭语音).
+lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume buttons: iPhone may keep it apart from the volume of music and videos.	她在听的时候，请用 iPhone 的音量键调节她的音量。iPhone 可能会把它和音乐、视频的音量分开。	src/ui/screens/voice.js:180	
+18jgtvh	ok	Close after 10 to 300 seconds with no exchange.	请设为 10 到 300 秒。	src/ui/screens/voice.js:181	
+csv386	ok	Close a live session after (seconds with no exchange)	多久无交流后结束实时会话（秒）	src/ui/screens/voice.js:181	
+w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	仅在使用耳机或车载音响时有效。用手机扬声器时，麦克风会听到她的声音，所以只能轻点打断。关闭：无论在哪里都只能轻点打断，适合扬声器会把她的声音传回麦克风的车。	src/ui/screens/voice.js:183	
+10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:184	
+rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底栏的 GPS 按钮可以开启或关闭 GPS。屏幕常亮会更耗电。如果有每隔几分钟重复一次的提醒，只要 annai 显示在屏幕上，手机就可能一直不会自动锁屏。此设置只能防止自动锁屏。按侧边按钮锁屏或切换到其他应用时，仍会停止追踪你的位置，Shiori 的工作也会暂停，就和关闭此设置时锁屏一样。	src/ui/screens/voice.js:186	Note: the note under that switch; 提醒 as the glossary's reminder; 自动锁屏 for iOS's auto-lock; 显示在屏幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此设置只能防止自动锁屏, the setting named (开启后 could read as GPS on), as do1m5o's 此设置; 仍 for "still"; 侧边按钮 as Apple names the side button; 其他应用 as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和关闭此设置时锁屏一样 (仍会和关闭时锁屏一样，停止… read as a calque: the final re-read's native reader, 2026-12-06)
+ph6h35	ok	Where your voice goes	语音的去向	src/ui/screens/voice.js:187	
+rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你说的话会交给下面第一个能识别的；她说的话，由第一个能用的声音朗读。要调整顺序，请前往{0}。	src/ui/screens/voice.js:188	{0} = models
+283rev	ok	What you say	你说的话	src/ui/screens/voice.js:189	
+127uny	ok	To keep your voice on the phone, type with your keyboard's microphone key: iPhone and most Android keyboards can dictate on the phone itself.	如果不想让语音离开手机，请用键盘上的麦克风键输入。iPhone 和大多数 Android 键盘都能在本机完成语音输入。	src/ui/screens/voice.js:191	Note: "microphone key" is a keyboard key (麦克风键), not an API key (密钥); "your voice" is your own speech.
+bewa4v	ok	What she says	她说的话	src/ui/screens/voice.js:192	
 12fg67m	ok	Searching the web	网络搜索	src/ui/screens/welcome.js:20	
 13sqoog	ok	Shiori, Koe and Kokoro	Shiori、Koe 和 Kokoro	src/ui/screens/welcome.js:20	
 1okgje1	ok	What annai can do	annai 能做什么	src/ui/screens/welcome.js:20	
