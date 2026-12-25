@@ -35,6 +35,30 @@ export function kindOf(scope) {
 /** A line the user said: typed (a tap on her choices and files sent too: every msg.user), or heard and not dismissed; a hand-over's copy in another trip (data.from) counts too. What "last talked in" counts. @param {{ type: string, data?: any }} e */
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
+/**
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
+ * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
+ * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * neither (cameFromFile knows it).
+ * @param {Tx} t @param {string} scope @returns {Promise<number>}
+ */
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
+  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+
+/**
+ * Whether a trip is someone else's from a file and nobody has talked in it here: till they do, it stays still, as a simulation's is outside its run
+ * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
+ * @param {Store} store @param {ScopeRecord} rec
+ */
+export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked && (await store.tx(['events'], 'readonly', (t) => fileEnd(t, rec.id))));
+
+/**
+ * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
+ * @param {Store} store @param {ScopeRecord} rec
+ */
+export const cameFromFile = async (store, rec) => Boolean(rec.imported)
+  || (await store.tx(['events'], 'readonly', (x) => x.listEvents(rec.id, { types: ['import'] }))).some((e) => e.data?.kind === 'trip' && !e.data.mine);
+
 /** Whether a log entry asked her for something: a line of theirs (talks), or a wake of annai's own (a reminder, new files), never one that only carries a line or her work on. recall cuts the conversation here (except at what came while she worked), and Undo takes back what she changed since the last (plan.js). @param {{ type: string, data?: any }} e */
 export const asks = (e) => talks(e) || (e.type === 'wake' && Boolean(e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
 
@@ -361,9 +385,9 @@ function mirrored(rec, trip) {
 /** The types of the user's lines, typed or heard (talks), as the log's type index is asked for them. */
 const SAID = Object.freeze(['msg.user', 'heard']);
 
-/** When the user last talked in a trip, or in `me`, from its log; null when nobody has. @param {Store} store @param {string} scope @returns {Promise<number | null>} */
+/** When the user last talked in a trip, or in `me`, from its log; null when nobody has (what came in someone else's file isn't theirs). @param {Store} store @param {string} scope @returns {Promise<number | null>} */
 export async function lastTalked(store, scope) {
-  const lines = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...SAID], reverse: true }));
+  const lines = await store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: [...SAID], reverse: true, after: await fileEnd(t, scope) }));
   return lines.find(talks)?.ts ?? null;
 }
 
@@ -377,7 +401,7 @@ export async function lastTalked(store, scope) {
  */
 export const linesSaid = (store, scope, upTo) => store.tx(['events'], 'readonly', async (t) => {
   let said = 0;
-  let after = 0;
+  let after = await fileEnd(t, scope); // the lines of a file's maker light nothing here
   for (;;) {
     const batch = await t.listEvents(scope, { types: [...SAID], after, limit: upTo });
     said += batch.filter(talks).length;
