@@ -599,21 +599,21 @@ iy9qtd	ok	Something on this device changed while exporting, so nothing was expor
 13a6l3r	ok	There is nothing to export.	没有可导出的内容。	src/core/archive.js:70	
 am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整备份才能包含 API 密钥。	src/core/archive.js:70	
 4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此文件已加密。请输入密码短语来打开。	src/core/archive.js:90	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:477	
-q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:481	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:484	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:507	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:509	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:516	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:522	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:538	
-1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:550	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:555	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:581	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:585	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:681	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:783	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:784	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此文件是用较新版本的 annai 创建的。请先更新 annai，再重新打开。	src/core/archive.js:487	
+q7ee2s	ok	This file is damaged: {0}	此文件已损坏：{0}	src/core/archive.js:491	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此文件包含不安全的文件路径（{0}），因此 annai 不会打开它。	src/core/archive.js:494	{0} = path
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此文件不是 annai 文件，或者已损坏（{0}）。	src/core/archive.js:517	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 文件，里面没有 annai-archive.json。	src/core/archive.js:519	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此文件已损坏，无法读取其中的清单。	src/core/archive.js:526	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺少 {0}。	src/core/archive.js:532	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此文件已损坏，无法读取其中的密钥。	src/core/archive.js:548	
+1aqa7w5	ok	This file is damaged ({0}).	此文件已损坏（{0}）。	src/core/archive.js:560	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:565	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:591	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:595	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:691	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:793	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:794	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:46	{0} = name
@@ -1113,27 +1113,28 @@ fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码
 lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:31	
-1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:42	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
-40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:42	
-e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:42	
-1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:63	
-li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:63	
-1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:72	
-e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:83	
-10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:84	
-1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:88	
-ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:88	
-9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:100	{0} = list(result.skipped, 'plain')
-1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:102	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
-fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:102	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
-mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:103	{0} = result.filename; {1} = size(result.blob.size)
-vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:112	
-1sh99lf	ok	Export	导出	src/ui/export-panel.js:113	
-laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:114	{0} = what.title
-xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:114	
-sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:117	
-xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:117	
-kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:118	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者的所有版本。	src/ui/export-panel.js:33	
+1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:53	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
+40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:53	
+e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:53	
+1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:74	
+li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:74	
+1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:83	
+e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:94	
+10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:95	
+1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:99	
+ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:99	
+9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:111	{0} = list(result.skipped, 'plain')
+1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:113	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
+fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:113	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
+mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:114	{0} = result.filename; {1} = size(result.blob.size)
+vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:123	
+1sh99lf	ok	Export	导出	src/ui/export-panel.js:124	
+laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:125	{0} = what.title
+xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:125	
+sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:128	
+xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:128	
+kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:129	
 141racs#other	ok	# bookings	# 笔预订	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	# 个行程项目	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	同时删除 Shiori 从中读取的 {0}。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"

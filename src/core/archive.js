@@ -169,7 +169,8 @@ const EVENT_SCHEMA = {
  * @param {Store} store
  * @param {{ kind: 'trip'|'everything', scopes?: string[], include: Include, secrets?: boolean,
  *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string } }} opts
- *   share: this is a Share (§12.2): photos go only as encoded copies, without older versions; unless places is true, nothing says where
+ *   share: this is a Share (§12.2): no reminders, travel party or voice recordings go (older versions in History, when asked for, hold the
+ *   first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed;
@@ -187,7 +188,9 @@ export async function exportArchive(store, opts) {
 async function buildArchive(store, opts) {
   const now = opts.now ?? Date.now();
   const noPlaces = Boolean(opts.share && !opts.share.places);
-  const include = noPlaces ? { ...opts.include, history: false } : opts.include;
+  // History is every version of the memory too, and the talk it came from: it never goes without Memory (§12.2).
+  const history = opts.include.history && !noPlaces;
+  const include = { ...opts.include, history, memory: opts.include.memory || history };
   if (opts.secrets && (opts.kind !== 'everything' || !opts.passphrase)) {
     throw new ArchiveError(/* en */ `API keys can only be included in an encrypted backup of everything.`, { said: { code: 'keys-plain' } });
   }
@@ -233,17 +236,14 @@ async function buildArchive(store, opts) {
     for (const f of files) {
       // Memory is what she keeps: the memory file, and a trip's to-do list (spec §12.2).
       if (!include.memory && (f.path === '/memory.md' || f.path === TODO_FILE) && scope.kind !== 'sys') continue;
-      if (noPlaces && f.path.startsWith(WATCH_DIR)) continue;
+      if (opts.share && f.path.startsWith(WATCH_DIR)) continue; // reminders are the traveller's own
       const stored = await readBlob(store, scope.id, f);
       if (!stored) return null;
       const name = dir + f.path;
       /** @type {Uint8Array} */
-      let bytes = stored;
-      let hash = f.hash;
-      if (noPlaces && TEXT_FILE.test(f.path)) {
-        const clean = withoutPoints(bytes);
-        if (clean !== bytes) hash = await sha256Hex(bytes = clean);
-      }
+      let bytes = opts.share && f.path === '/trip.json' ? withoutParty(stored) : stored;
+      if (noPlaces && TEXT_FILE.test(f.path)) bytes = withoutPoints(bytes);
+      const hash = bytes === stored ? f.hash : await sha256Hex(bytes);
       // An image is known by its bytes, not by the type it was saved under.
       const sniffed = sniffImageType(bytes);
       if (!include.photos && f.path.startsWith('/files/') && (sniffed !== null || f.type.startsWith('image/'))) continue;
@@ -291,8 +291,8 @@ async function buildArchive(store, opts) {
     const rec = await store.tx(['blobs'], 'readonly', (t) => t.getBlob(hash));
     // A record without its bytes (an older annai stored one so) is not stored content.
     if (!(rec?.data instanceof ArrayBuffer)) continue;
-    // A Share leaves out older versions of images and videos; Photos unticked, older photos too.
-    if (opts.share && (sniffMediaType(new Uint8Array(rec.data)) !== null || /^(image|video)\//.test(rec.type))) continue;
+    // A Share leaves out older versions of images and videos, and voice recordings kept; Photos unticked, older photos too.
+    if (opts.share && (sniffMediaType(new Uint8Array(rec.data)) !== null || /^(audio|image|video)\//.test(rec.type))) continue;
     if (!include.photos && (sniffImageType(new Uint8Array(rec.data)) !== null || rec.type.startsWith('image/'))) continue;
     const name = `blobs/${hash}`;
     await zip.add(name, new Uint8Array(rec.data), { compress: !isCompressedType(rec.type), mtime: now });
@@ -324,6 +324,16 @@ async function buildArchive(store, opts) {
   if (opts.passphrase) blob = await encrypt(blob, opts.passphrase, opts.iterations);
   const title = opts.kind === 'trip' ? scopes[0].scope.title : '';
   return { blob, manifest, skipped, seqs, filename: archiveName({ kind: opts.kind, title, encrypted: Boolean(opts.passphrase), now }) };
+}
+
+/** trip.json as a Share carries it: with no one in its travel party. @param {Uint8Array} bytes @returns {Uint8Array} the same bytes when there is none */
+function withoutParty(bytes) {
+  try {
+    const info = JSON.parse(text(bytes));
+    return info.party?.length ? utf8(JSON.stringify({ ...info, party: [] }, null, 2) + '\n') : bytes;
+  } catch {
+    return bytes; // not JSON, which no annai writes there
+  }
 }
 
 /** A log entry as an archive carries it: a file.delete keeps its `meta` (so a Restore brings the file back) unless Photos is unticked. @param {EventRecord} e @param {Include} include @returns {EventRecord} */

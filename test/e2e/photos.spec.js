@@ -199,6 +199,34 @@ test('a Share without places greys out History, with the reason; places on enabl
   await expect(why).toBeHidden();
 });
 
+test('History brings Memory with it, and a line says what it holds; without it, Memory is as the traveller left it', async ({ page }) => {
+  await openApp(page);
+  await startTrip(page, 'Big Sur');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const history = page.getByLabel('History (every version and the log)');
+  const memory = page.getByLabel('Memory', { exact: true });
+  const why = page.getByText('History holds the whole conversation');
+  await expect(memory).toBeChecked(); // a Backup keeps everything
+  await expect(memory).toBeDisabled();
+  await expect(why).toBeVisible();
+  await page.getByLabel('Share: itinerary, bookings, files and notes').check();
+  await expect(memory).toBeEnabled();
+  await expect(memory).not.toBeChecked();
+  await expect(why).toBeHidden();
+  await history.check();
+  await expect(memory).toBeChecked();
+  await expect(memory).toBeDisabled();
+  await expect(memory).toHaveAttribute('aria-describedby', /** @type {string} */ (await why.getAttribute('id')));
+  await expect(why).toBeVisible();
+  await history.uncheck();
+  await expect(memory).toBeEnabled();
+  await expect(memory).not.toBeChecked();
+  await memory.check();
+  await history.check();
+  await history.uncheck();
+  await expect(memory).toBeChecked(); // theirs, kept
+});
+
 test('photos shared from another app go to the trip you choose', async ({ page }) => {
   await openApp(page);
   await waitForServiceWorker(page);
