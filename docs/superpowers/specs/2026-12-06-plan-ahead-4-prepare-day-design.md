@@ -286,7 +286,7 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
 
 - **The job's turn gets no cap of its own.** RULES #11: "No limit until there is a problem: a cap goes in when something real needs it, never
   in advance." The traveller is there and can stop it, as for anything they type; what bounds any turn still bounds it: the
-  Stop, the stuck check (three identical calls, Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which walks
+  Stop, the stuck check (Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which walks
   the day's items once. A day of a cloud model took 5 to 18 calls in parts 1 and 3's checks (§3.2, a "move lunch" turn included in part 1's),
   and up to 42 in part 4's long day on the substitute model (below).
 - **No 50 for annai's own turns either, a restart included** (the user's U282, 2026-12-06: "Take it out (Recommended)", on Q-CH; its own
@@ -353,8 +353,8 @@ what a second tap fills and names as looked for and not found, and items changed
   spot (step 4 also asks a piece for each spot, but the pick's "each meal or stop" and the design leave spots out: she writes one with its piece),
   a stay, a car, a flight, train, ferry, bus or coach, or an all-day item (the word "all-day", as the Plan's rows read it). The kind is the item's
   as every reader reads it, `kindOf(item, booking)` (the Plan's rows and the reminders': its own word when the table knows it, else its
-  booking's), so a flight, a stay or a car with no kind of its own on its booking is that booking's, and a dinner with none on a restaurant's is
-  a meal. `lacks(item, booking)` is `{ piece, others }` for such an item still without its piece, or, when it is neither fixed nor booked
+  booking's), so a flight, a stay or a car with no kind of its own on its booking is that booking's (but one on a flight's, train's or ride's
+  booking that starts before it leaves is an ordinary stop), and a dinner with none on a restaurant's is a meal. `lacks(item, booking)` is `{ piece, others }` for such an item still without its piece, or, when it is neither fixed nor booked
   (step 5), its other places (an entry with a title), else null. Pure, from the item and its booking alone, asked of the item as stored and of the
   row's booking (null for none, and for an item that is another thing than its booking, as `kindOf` reads it; renderPlan holds the plan's items by
   path, because a set's start row is drawn without its end: asked of that row, a stop that ends after midnight or on another day would read as a stop

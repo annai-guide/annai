@@ -27,7 +27,7 @@
     {
       "id": "chat-completions",
       "name": "Chat Completions",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "description": "Talks to OpenAI-style chat completion endpoints: OpenAI, OpenRouter, Gemini, Groq, DeepSeek, Mistral and local servers.",
       "category": "developer",
       "keywords": [],
@@ -35,7 +35,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 30072,
+      "size": 30342,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -43,8 +43,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "14366a3656325fbb6aa6509ae74e04ac771daf92ba9095102d514e99e3015580",
-        "index.js": "b57617754b1ae43e4ca04a913a6079817327e7d6298d99d5344ec5121e138a42"
+        "annai-plugin.json": "b26d7a676dc739904c166d21f6163a299f20c3e2589d167dd619d6a5ba7829af",
+        "index.js": "b7f2cf3cac6b7ef2955c1610755b331cb9a8e13aadc3beeb6e4024e8c29e66f3"
       }
     },
     {
@@ -104,7 +104,7 @@
     {
       "id": "openai-realtime",
       "name": "OpenAI Realtime",
-      "version": "0.6.6",
+      "version": "0.6.7",
       "description": "Talks to OpenAI's Realtime API: a voice conversation in one stream, both ways, for Koe. It hasn't been tried with OpenAI's service yet.",
       "category": "developer",
       "keywords": [],
@@ -112,7 +112,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25444,
+      "size": 25942,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -120,8 +120,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "648d786202a1bcb3bd647f7b8f889c362f960234667989ba9cf8a780b67f0f3a",
-        "index.js": "5d24b5320ae55cfdf5e3ecb58468aa0333ac0574bf1d7c9dab53d3084913491b"
+        "annai-plugin.json": "ef460b767115593642b21798d0017879f2630e28ea820a16ef856b3fe26e0e74",
+        "index.js": "ca396f0ec53c12a61cd6acc4261c8d6975a1112e2022c2f45336b47765564e59"
       }
     },
     {
@@ -616,7 +616,7 @@
     {
       "id": "remote-trace",
       "name": "Remote trace (for developers)",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "description": "For developers: sends annai's trace, as the Trace screen shows it, to a server you run, while you watch. It sends nothing until you give it a server and a token and turn Send on. The keys annai keeps are blanked.",
       "category": "developer",
       "keywords": [],
@@ -624,12 +624,12 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 38615,
+      "size": 38775,
       "requires": [],
       "provides": {},
       "files": {
-        "annai-plugin.json": "4e995bbb0de030066051ff55cdeeec040284be9ae59af6f687f3727d76510f03",
-        "index.js": "c80889111783839c97a49bf31fc2fda63b3bbf9a60ec1b7c527b4f419e2c3a45"
+        "annai-plugin.json": "69f86d6be5e12593d86410684a516b775b98506a6da9179331c603ea4b8a5495",
+        "index.js": "9f10e33e5d759bceb33304cc26f7a15f628da20aff81487f1bf46900d75f5b15"
       }
     },
     {

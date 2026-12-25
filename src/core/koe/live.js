@@ -1,5 +1,5 @@
 import { LiveInput } from '../realtime/input.js';
-import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
+import { escapeTags, wrapNote, theirs, koeLine, sentWords } from '../agent/blocks.js';
 import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
@@ -1000,7 +1000,7 @@ export class LiveKoe {
   }
 
   /**
-   * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there); the session stays. The user stopped her
+   * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there, and stops making the reply, one with nothing of it heard or come yet too; Gemini has none, and makes it to its end); the session stays. The user stopped her
    * knowing, so what she was saying isn't said again, nor what waits behind it, nor what she makes before the next input (#stopped): written as
    * her answer, after her line, shown, not spoken; of a note for them, what they didn't hear is shown, silently, never lost. A turn of hers still being
    * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete),
@@ -1024,7 +1024,7 @@ export class LiveKoe {
     this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
     this.#input?.tapped();
-    if (t) this.#s?.cut?.(playedMs);
+    this.#s?.cut?.([making, ...behind].some((x) => x?.bytes && !x.stream) ? 0 : playedMs); // 0: a reply of hers has sound that never started, behind the one playing too: a provider takes playedMs for its newest
   }
 
   /**
@@ -1072,12 +1072,12 @@ export class LiveKoe {
 
   /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
-   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o]
+   * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
    */
-  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line } = {}) {
+  async write(text, { photos = [], chose = false, claim, handed = [], handover, scope, line, sent } = {}) {
     this.#exchanged();
     await this.c.held?.(); // typed while Start fresh runs: written below its divider
-    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
+    return this.c.koe.logUser(text, photos, { chose, handed, scope, line, sent, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
   }
 
   /**
@@ -1103,7 +1103,7 @@ export class LiveKoe {
       // Closed meanwhile (the page, a tap, another conversation opened: all close it), a session perhaps open again by now: the line is never queued for it, and Halves places it in its own conversation.
       if (gen !== this.#gen) return false;
       const photos = (takes ? images : []).flatMap((im) => (im.type === 'image' && im.data ? [{ mediaType: im.mediaType, data: im.data }] : []));
-      const line = { text: koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
+      const line = { text: sentWords(e.data) + koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
       this.#moveOn();
       // It goes in at once, cutting in on the note in flight as their spoken start does (#cutIn), but while she looks something up, or where one of theirs waits: then it waits its turn (#idle; speech that begins once she no longer looks something up goes in ahead of it, #activity), and a line that has to wait cuts nothing. With the
       // connection gone it cuts what she still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
@@ -1588,6 +1588,16 @@ export class LiveKoe {
   /** @param {LiveSession} s @param {import('../llm/contract.js').LiveEvent} e */
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
+    // The provider's end of the reply a tap cut (one that takes the cut: OpenAI): what that reply was to answer, or to say after a look-up, waits for it no longer, and is no line she let go.
+    // A look-up that reply itself called for still has its answer to come (goesOn), whether its turn is open still or annai has ended it ahead of this end (#endedEarly).
+    if (e.type === 'turn' && e.end === 'interrupted' && this.#stopped) {
+      if (this.#due && (this.#t ? !this.#t.before && !this.#t.goesOn : this.#due.more && !(this.#endedEarly && this.#trail?.goesOn))) {
+        this.#answer(undefined);
+        this.#answered(false, false);
+        this.#changed();
+      }
+      queueMicrotask(() => this.#idle()); // past this event, which lets the turn go: nothing else is left to send in what waited behind the reply
+    }
     if (e.type === 'turn' && this.#endedEarly) {
       this.#endedEarly = false;
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
@@ -1972,7 +1982,8 @@ export class LiveKoe {
       t.cut = true;
       this.#said(t, shown ? null : 0);
     }
-    return playedMs === undefined ? {} : { playedMs };
+    // As at a tap (interrupt): a reply of hers that never started to sound, behind the one playing, is not told as partly heard.
+    return playedMs === undefined ? {} : { playedMs: [this.#t, ...waiting].some((x) => x?.bytes && !x.stream) ? 0 : playedMs };
   }
 
   /**

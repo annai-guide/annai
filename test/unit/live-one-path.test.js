@@ -1025,6 +1025,21 @@ test('V3: a record saying moving fast with a recent `ended` does not arm the dri
 
 // The hold's own edges
 
+test('ten minutes of stop-and-go at 8 mph: one drive, voice held and nothing told; then parked, "stops" a minute later and the drive\'s end as voice\'s hold runs out', async () => {
+  const { k, stops, starts, y } = await driving();
+  const told = ends(k);
+  const parked = at('09:11:05');
+  const ended = parked + LEAVE_FAST_MS;
+  let there = y;
+  for (let t = at('09:01:05'); t <= parked + 4 * 60_000; t += 5000) {
+    const speed = t < parked && (parked - t) % 40_000 <= 20_000 && (parked - t) % 40_000 > 0 ? 3.6 : 0; // 20 s standing, 20 s rolling
+    await k.fix(t, north(there += speed * 5), { speed });
+    const was = t < ended ? ['moving-fast', true, 0, 0] : t < ended + VOICE_HOLD_MS ? ['still', true, 1, 0] : ['still', false, 1, 1];
+    assert.deepEqual([k.live.activity, held(k), stops(), told()], was, `${(t - parked) / 1000} s after parking`);
+  }
+  assert.equal(starts(), 0);
+});
+
 test('a 3 to 5 m/s crawl inside a hold keeps it, and its bound runs from the crawl: readings still coming are not a dead GPS', async () => {
   const { k, stops, y } = await driving();
   await hide(k);
@@ -1542,6 +1557,26 @@ for (const [way, lockSpeed] of [[2, 14], [4, 6]]) {
   });
 }
 
+// The car goes on at 3 to 5 m/s only: the hold ends and its date goes with it, so the real stop is this watch's
+
+test('killed, reopened at a slow reading at a way of 2 m/s, a "when I stop" set in the hold, a crawl with readings of 4 m/s only, parked: it fires at this stop', async () => {
+  const { k, y } = await driving();
+  await hide(k);
+  const t = at('09:13');
+  await k.to(t);
+  await k.restart();
+  let p = y - LAST + 2 * 720;
+  for (let s = 3; s < 10; s += 5) await k.fix(t + s * 1000, north(p), { speed: 0 });
+  assert.ok(k.keep.get().heldEnd, 'the hold has the record\'s date');
+  const once = await watch(k, 'stop', false);
+  for (let s = 13; s < 53; s += 5) await k.fix(t + s * 1000, north(p += 20), { speed: 4 });
+  assert.equal(k.keep.get().heldEnd, null);
+  await k.stay(north(p), t + 53_000, t + 108_000, 5);
+  assert.equal(once(), 0);
+  await k.stay(north(p), t + 113_000, t + 180_000, 5);
+  assert.equal(once(), 1);
+});
+
 // The bound's end: a hold's date that outlived the hold would put the watch before it
 
 for (const way of [2, 4]) {
@@ -1691,4 +1726,19 @@ test('an old moving-fast record reopened an hour later, a no-speed fix that show
   const change = t.tick(back + 1000 + 125_000);
   assert.equal(change?.to, 'still');
   assert.equal(change?.at, T0 + LEAVE_FAST_MS);
+});
+
+// A change's time is a stale record's alone (above): here the hold is dated from the last fix before a lock, long before the watch was set
+
+test('parked, locked, unlocked in place 9 minutes on: a "when I stop" set then fires at the first slow reading', async () => {
+  const { k, y } = await driving();
+  await k.fix(at('09:01:05'), north(y), { speed: 0 });
+  await hide(k);
+  await k.to(at('09:10'));
+  await show(k);
+  const once = await watch(k, 'stop', false);
+  await k.fix(at('09:10:05'), north(y), { speed: 0 });
+  await k.to(at('09:12'));
+  assert.equal(k.live.activity, 'still');
+  assert.equal(once(), 1);
 });

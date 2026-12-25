@@ -740,3 +740,11 @@ test("Koe's word before a tool, and Kokoro's notes to Koe, are in the language t
   assert.match(KOE_LIVE, /\n- Before a tool call other than already_told and sleep, say a word or two aloud in the language you answer in, then make the call/);
   assert.match(KOKORO_PART, /\n- Tell Koe exactly what to say, in one or two sentences in the language you answer in, each fact with its source/);
 });
+
+// The user, 2026-11-29: "the koe-kokoro split sometimes produce rather redundant results". Told to tell what her answer "leaves out", he went over a whole recap again (instructions.js, KOKORO_PART).
+test('after an answer of Koe\'s, Kokoro tells what is wrong, not answered or to be known in time, and more detail is no reason to; what is his to answer, he answers whole', () => {
+  assert.match(KOKORO_PART, /When Koe has already answered what they asked, more detail on what it named isn't missing, even when they asked for everything in detail\./);
+  assert.match(KOKORO_PART, /Tell it only what it got wrong, what they asked that it didn't answer, or what they must know in time \(when to be there, closing times, warnings\)\. If nothing, sleep: no note that it was right\./);
+  assert.match(KOKORO_PART, /; Koe adds nothing, so when the answer is yours, leave nothing out that the user asked\./);
+  assert.doesNotMatch(KOKORO_PART, /leaves out/);
+});

@@ -917,10 +917,10 @@ test("her instructions' line on a plan item's kind is pinned, and each kind it n
   for (const w of words) assert.equal(KINDS.get(w), w, w); // the table's own word for each, not an alias of another
 });
 
-test("her instructions' line on unsure is pinned and names no old shape: when they say a detail is right, take it out of unsure, and no word of a booking without unsure (booking-say's round 4: a parenthetical \"write unsure: []\" was followed to the letter by an edit that cleared every mark for one checked detail)", () => {
+test("her instructions' line on unsure is pinned and names no old shape: when they give a detail, or say one is right or not needed, take it out of unsure, and no word of a booking without unsure (booking-say's round 4: a parenthetical \"write unsure: []\" was followed to the letter by an edit that cleared every mark for one checked detail)", () => {
   const lines = CORE.split('\n');
   const line = lines.find((l) => l.startsWith('- Write each booking with unsure naming just the fields you are not sure of'));
-  assert.equal(line, '- Write each booking with unsure naming just the fields you are not sure of, and ask the user about only those. When they say one is right, take it out of unsure.');
+  assert.equal(line, '- Write each booking with unsure naming just the fields you are not sure of, and ask the user about only those. When they give you one, or say one is right or not needed, take it out of unsure.');
   assert.doesNotMatch(CORE, /without unsure|no unsure key|write unsure: \[\]/i, 'her instructions tell her nothing of a booking without unsure: annai reads it, and the note names the parts');
 });
 
@@ -950,6 +950,13 @@ test("Koe's instructions, chat and live, say a booking's status is annai's own a
     const lines = k.split('\n');
     assert.ok(lines[lines.indexOf(want) - 1].startsWith("- list and read see only this conversation's files"), "after the line about the files she reads with read");
   }
+});
+
+test('a live Koe is told to say a confirmation code one character at a time, with no code in the line for it to say; a chat Koe, whose words are read on the screen, is not', async () => {
+  const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
+  const said = KOE_LIVE.split('\n').filter((l) => /confirmation code/.test(l));
+  assert.deepEqual(said, ['- Say a confirmation code one character at a time, each letter and each digit by itself, never as numbers or words.']);
+  assert.doesNotMatch(KOE_CORE, /confirmation code|one character at a time/);
 });
 
 test("the name typed in Settings → Shiori reaches her next wake with the cache warm: the field's save is the user's own edit of the profile (the timeline design, 'Nickname and \"From Mia\"')", async () => {

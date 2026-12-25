@@ -1599,3 +1599,68 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: half-duplex was kept by whoever began to speak, and nothing asked at the moment a microphone opened.
 - Lesson: put the check where the forbidden thing starts, once, and where the other thing begins, once. In 10,300 replies of test talks the first fault was never seen; it was mended because the mend took parts away.
 - API changes: a `wait` before a `speak` in one reply counts its seconds from the end of her words.
+
+## 2026-12-24 What one half hands the other is owed until the other has said it
+- Changed: what the log owes the traveller (`Transcript.owedReminders`) holds Kokoro's answers Koe never said, beside the reminders, and the open that shows the reminders shows them too, on the silent card "Shiori's answer", with Koe · Chat and Koe · Live alike. An answer is a note of Kokoro's with words for the user; it is owed from its note until a whole line, card or question of Koe's after it (a chat Koe's: from a reply whose request held the note; a live Koe's: any written after it), a line Kokoro says itself, a newer immediate note, or annai's card with its words. Koe owes nothing for such a note, and a turn of hers with only its wait still open is over, so nobody is woken for it; a line they spoke into that wait is owed like any other. The card, and its line in the chat, say when the answer was written, once that is two minutes ago. Kokoro and a chat Koe read that the traveller has it, and not to say it again unless they ask.
+- Why we had to change: a page that closed after Kokoro had told Koe and before Koe had said it left the answer unsaid and unshown at the next opening, and for good with no signal there or with Koe · Live. In made-up talks ended after every single log entry (710 such ends, 957 questions), 117 were unanswered at the first opening with signal and 736 at one without; now 44 and 572, what is left being notes with no words for the user, questions Kokoro had not answered yet, and a second line passed on late (Deferred).
+- Original design was wrong because: a restart was the only way back for an answer, so it needed a model, signal and a voice to give words that were already on the phone; and "answered" was one flag for whatever stood before a reply, read or not.
+- The route not taken: a list of its own in Koe's reading, which woke a chat Koe or made a card for a live one. Three rounds of reviews found twelve slips in it, each in "which entry settles which note": two ways to give an answer back needed two sets of ends.
+- Lesson: as the line above.
+- API changes: a `reminder` entry with `answer` can have `sent` (when Kokoro wrote it, ISO with its zone's offset), as a late `msg.user` has, and the living page's answer card holds the whole answer however long (it was cut at 4,000 characters). Older logs are read by the same rule: only answers after the last thing Koe said come up, once, with their time.
+
+## 2026-12-24 A provider's call id is good only inside its own reply
+- Changed: a reply the server ends inside a call gives the call it had begun, so her turn goes on (`callOnce` in src/core/llm/call.js); each reply's call gets its own result, though the id was used before; Chat Completions 0.12.1 makes an id where the server gives none, and takes a name as the beginning of a call when there is neither an id nor an index; three replies in a row that hold a call cut short or broken end the turn, a `task`'s helper too (`Stuck.cut` in src/core/agent/tools.js).
+- Why we had to change: with some self-hosted servers she stayed at "Speaking" until a tap, or never saw a result after her first call. A cut call that was given was asked for again without end, each time in other words.
+- Original design was wrong because: it took the server's id for the call's identity across the whole conversation, and the repeat check compared words, which differ at every try.
+- The route not taken: matching a call by its place in the reply, for vLLM 0.14 to 0.16, which gives one call two ids. llama.cpp gave no place until 2026-10-20, so two calls of a reply got one id and the second result was lost.
+- Lesson: neither an id nor a place is always given, so depend on neither beyond the reply; and bound a retry by what failed, not by what was said.
+- API changes: for a plugin, a call's pieces (`tool_input`) come under the id its `tool_call` will have, and a call with no id from the server needs one of the plugin's own.
+
+## 2026-12-24 A model annai describes is annai's own however it is added
+- Changed: a chat model the provider's running plugin lists in `models`, added by id or from the provider's list, takes that description's record (`described` in src/core/llm/providers.js) and follows its updates. It no longer takes the ability's `modelDefaults`, nor what the list said.
+- Why we had to change: a model removed and added again came back with no prices, context window or thinking levels, and followed no update; only removing the provider brought annai's back.
+- Original design was wrong because: it went by how a model was added, not by which model it is.
+- Lesson: whatever road adds a thing that is already described, it takes the description; a default meant for the undescribed doesn't reach the described.
+- API changes: for a provider plugin, `modelDefaults` no longer reach a chat model its `models` lists, added by id or from a list: a key such a model needs goes in its own entry. In annai's own descriptions every `modelDefaults` key is already in every described chat model (the sa review checked).
+
+## 2026-12-24 No update is refused for what needs the old version
+- Changed: `refuseBreaking` is gone (src/core/requires.js): an update of one of annai's own goes in though an installed plugin needs the old major, as a third party's always did; Settings → Plugins then says whose need isn't met. The updates card applies first those that require something, and one already the catalog's is not downloaded again.
+- Why we had to change: a protocol's next major and the two providers that need it refused one another, so none of the three could update.
+- Original design was wrong because: a check at each door sees one package at a time, and updates that belong together have no order that passes it.
+- Lesson: don't refuse at a door what only the whole batch can judge: let it in, put first what brings its requirements with it, and say afterwards what doesn't fit.
+- API changes: none in a plugin's interface; a third party's plugin that needs annai's protocol `^N` can now find it at N+1 after an update or install of annai's own.
+
+## 2026-12-24 An older annai opens a newer database as it is
+- Changed: a database of a higher version than this annai knows is opened as it stands (`openDatabase` in src/core/store-idb.js). A step up only adds stores and indexes, never a unique index, and content that only a new store or a new field names is named by a file or a log entry too: an older annai frees every other one as a trip is removed.
+- Why we had to change: after a release that raised the version, the release before it could not open the traveller's trips, so nothing could be rolled back.
+- Original design was wrong because: it read a higher version as damage, where every step so far had only added.
+- Lesson: let the older reader open the newer store from the first version, and keep steps to additions. It has to ship a release ahead of the first raise.
+- API changes: the storage's rule for steps, as above.
+
+## 2026-12-24 A whole clip is asked for with `stream: false`
+- Changed: a whole clip (one made ahead, or one before a tap has unlocked sound) is asked for with the tunable `stream` as `false`, whatever the provider's Stream switch says (src/core/llm/speech.js); docs/plugins.md says so.
+- Why we had to change: with the Stream switch on, a clip made ahead came as raw audio, three to five times the data, for a file nobody listens to yet.
+- Original design was wrong because: one setting served two uses, and only one of them gains from it.
+- Lesson: a setting that helps one way of using an answer is turned off by the caller for the other ways.
+- API changes: for a provider plugin, a speech call's tunables can hold `stream: false` where the traveller switched Stream on.
+
+## 2026-12-25 "Replace mine" is the default only for a copy that came by a link
+- Changed: a trip can be opened by a link someone sent (`#import=`, the file's address percent-encoded, which may end in `#` and the file's key: spec §12.3). The log's `import` entry gains `link: true` when the trip came that way, and opening a newer copy starts on "Replace mine" only for such a trip with nothing of the traveller's in it since: no line said, no walk with GPS, no file written or deleted. Every other trip starts on "Add as a new one". A link with a key opens only an encrypted file.
+- Why we had to change: the import screen had one default for every file of a trip, and a trip opened again by its link would have put the traveller's own changes away.
+- Original design was wrong because: it told a copy of someone else's trip by the kind of file it looks like; a Backup, a full Share and the traveller's own trip are trips' files too, with more in them than the new one.
+- Lesson: a default that puts something of theirs away rests on a mark written when the thing came, never on what the file looks like; an old entry without the mark reads as not, the side that puts nothing away. A screen that starts work when it is drawn gives the same screen back when drawn again, or the work runs twice.
+- API changes: the link's form, as above; the `import` entry's `link: true`, which an older annai ignores.
+
+## 2026-12-25 After an answer of Koe's, Kokoro tells what matters, not what is left out
+- Changed: `KOKORO_PART` (src/core/koe/instructions.js): once Koe has answered, Kokoro tells it only what it got wrong, what they asked that it didn't answer, or what they must know in time (when to be there, closing times, warnings), and sleeps when there is nothing.
+- Why we had to change: asked for "everything, in detail", he went over Koe's whole answer again for each small thing it had left out (Claude Sonnet 5.6, 6 of 6 test talks).
+- Original design was wrong because: told to tell what an answer "leaves out", a model finds something in every answer; two answers to one question are the cost of two halves, and the words asked for the second.
+- Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it, and in each language: "or leaves unanswered" changed nothing (4 of 4 told again), two more wordings stopped it in English, and only one of those in Japanese; on a small model none held in Japanese.
+- API changes: none.
+
+## 2026-12-25 What cuts her tells the live service, sounding or not
+- Changed: a tap, the Stop, or a prepared piece said in annai's own voice calls a realtime protocol's `cut(playedMs)` while a reply is only being made too, with 0 for a reply nobody has heard; OpenAI Realtime's driver answers it with `response.cancel`. When the cancelled reply's end comes, annai lets go of the look-up's answer that waited for it and sends in what was waiting behind it (src/core/koe/live.js).
+- Why we had to change: with OpenAI Realtime a tap before her first sound cancelled nothing there, so the reply the traveller had stopped was made whole, and paid for.
+- Original design was wrong because: annai told the service of a cut only where sound was playing, and took "nothing to hear" for "nothing going on".
+- Lesson: tell the other side to stop wherever its work goes on, not only where its output shows; and when it says it has stopped, let go of what waited for that work and send in what waited behind it.
+- API changes: for a realtime plugin, `cut` can come with `playedMs` 0, before any audio of the turn was played (docs/plugins.md).

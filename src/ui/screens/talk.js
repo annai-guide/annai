@@ -248,7 +248,7 @@ export function errorWords(d, { names } = {}) {
   // own: a stop by annai's own 50-call limit on a turn nobody watched, taken out by the user's U282 (2026-12-06): shown as stored.
   if (d.kind === 'budget' && !d.own && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
   if (d.kind === 'silent') return t`Her model finished without saying anything to you.`;
-  if (d.kind === 'stuck') return t`Three identical tool calls in a row with identical results.`;
+  if (d.kind === 'stuck') return asSentence(t`Shiori stopped: she got stuck`);
   // A watch is named briefly, as the user knows it, never by its id or its trigger's code: a plan watch by its item's title, another
   // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
   const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
