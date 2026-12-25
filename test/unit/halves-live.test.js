@@ -99,12 +99,12 @@ for (const third of ['leaves it out', 'answers it']) test(`Koe live: Koe says th
 });
 
 // The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so.
-for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on ${late}, after they took it back aloud and Koe said so: one turn of hers, and coming back takes nothing up`, async () => {
-  const stale = 'Please move our dinner tonight to eight.';
+for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on in Koe's words ${late}, after they took it back aloud and Koe said so: one turn of hers, and coming back takes nothing up`, async () => {
+  const stale = 'They want dinner tonight at eight.';
   const { k, w, all, back } = await byHand([LOOKS, TELLS('Dinner stays at seven.'), sleep, sleep, TELLS('Dinner is moved to eight.')],
     (n, w) => (n === 1 ? w.heard('h-1', 'No, keep it at seven.') : n === 3 && late === 'while her request is out' ? w.asks(stale) : undefined));
   try {
-    await w.typed(stale);
+    await w.typed('Please move our dinner tonight to eight.');
     await soon(async () => (await k.events(['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ x) => x.text === 'Koe answered the user')), 20_000);
     if (late === 'once her turn is over') {
       await all();
