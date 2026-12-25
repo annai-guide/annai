@@ -243,7 +243,8 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   // Someone else's trip is one the user is going on too, or one to look at: nothing in a file says which, so it is asked once, here. Not of what reminds
   // of nothing, a chat, a finished trip or one the file has in Archived, nor of their own backup, which comes back as it was.
   const ahead = desc.trips.filter((/** @type {any} */ trip) => !trip.archived && trip.dated !== false && phaseOf(trip, Date.now()) !== 'past');
-  const going = ahead.length && !vouched ? checkbox(plural(ahead.length, "I'm going on this trip: remind me of it", "I'm going on these trips: remind me of them"), true) : null;
+  // Off where each of them is here only in Archived: a newer file or link of a trip they put away is one more to look at.
+  const going = ahead.length && !vouched ? checkbox(plural(ahead.length, "I'm going on this trip: remind me of it", "I'm going on these trips: remind me of them"), !ahead.every((/** @type {any} */ trip) => trip.putAway)) : null;
   if (going) retold.push(() => { going.el.hidden = ownFile(); });
   me?.input.addEventListener('change', retell);
   // On a phone as good as new, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.

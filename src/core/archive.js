@@ -694,12 +694,15 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
     const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
     // A backup of everything can hold a trip its device had archived: it comes in beside what is here, and nothing is asked about it.
     const archived = manifest.kind === 'everything' && s.record.status === 'archived';
-    const mine = archived ? [] : local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
+    const here = local.filter((l) => l.kind === 'trip' && l.tripId && l.tripId === s.record.tripId);
+    const mine = archived ? [] : here.filter((l) => l.status === 'active');
     const when = await dates(s.record.id);
     trips.push({
       scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length, archived,
       bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
       existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: when && Boolean(when.start), ...when,
+      // Here only in Archived: the user put it away, or said at its import that they only look at it.
+      putAway: here.length > 0 && here.every((l) => l.status === 'archived'),
       // Any of them: "Replace mine" archives every one.
       changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
       // Every copy here came in someone else's file, as far as annai knows, and nobody has said a line in one.

@@ -452,6 +452,16 @@ test('a trip held twice in one backup, the second copy archived: the way back af
   assert.deepEqual((await phone.held()).active, ['Ferry week']);
 });
 
+test('a newer file of a trip that is here only in Archived has the box off; with a trip the phone lacks beside it, on', async () => {
+  const { all, one } = await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD });
+  const looked = await keptPhone();
+  await looked.take(await one('Ferry week'), false, { going: false });
+  await looked.take(await one('Ferry week'), false); // the box as it comes
+  assert.deepEqual(await looked.held(), { active: [], archived: ['Ferry week', 'Ferry week'] });
+  await looked.take(all, false);
+  assert.deepEqual((await looked.held()).active, ['Ferry week (sent)', 'Hill week (sent)']);
+});
+
 test('two copies of a trip in one file replace the copy here, never each other', async () => {
   const file = await twice(false);
   const phone = await keptPhone();
