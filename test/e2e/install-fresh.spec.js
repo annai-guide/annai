@@ -35,6 +35,8 @@ test('installing fresh from another place names the providers it removes, and re
     // Saving draws the screen again: its key field says a key is saved.
     await expect(page.getByLabel('API key')).toHaveAttribute('placeholder', /^saved/, { timeout: 30_000 });
     expect(await keysKept(page)).toHaveLength(1);
+    await goToHash(page, '#/models');
+    await expect(page.getByRole('link', { name: /^Maple LLM/ })).toHaveCount(1);
     // The same id from a file: another place than the address.
     const zip = await zipOf({ 'annai-plugin.json': Buffer.from(maple('1.0.1', 'https://llm.else.example/v1')) });
     await pickFile(page, { name: 'maple.zip', mimeType: 'application/zip', buffer: zip });

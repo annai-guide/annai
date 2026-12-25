@@ -284,7 +284,7 @@ test('an update from an address whose provider sends keys to a new origin asks f
   await applyUpdates({ plugins: host, notices }, offers, { addressFetch: get, reload: () => {} });
   assert.equal((await host.installed()).kit.version, '1.0.0');
   const [ask] = notices.cards;
-  assert.match(ask.body, /sends keys you give it to http:\/\/localhost:9931/);
+  assert.match(ask.body, /now sends what you and Shiori say, your trips' details and any key you give it to http:\/\/localhost:9931/);
   assert.doesNotMatch(ask.body, /full access/);
   // The screen names what it adds (shown); the log's English says that it adds parts.
   await assert.rejects(updateFromAddress(host, 'kit', { fetch: get }), (/** @type {any} */ e) => /haven't agreed to: a provider that sends keys to http:\/\/localhost:9931/.test(e.shown) && /haven't agreed to\. /.test(e.message));
