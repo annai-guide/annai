@@ -250,6 +250,23 @@ test('an address Shiori names is the place\'s, and a date the start\'s: each mar
   assert.deepEqual(checkOf({ ...folded, fields: { date: 'the 18th?' } }).fields, ['date'], 'a detail of that name is itself');
 });
 
+test("other words a model wrote in unsure mark the part they stand for: `time` and `start.at` the start, `departure time` as `departure` by the booking's kind, `booking_ref` the confirmation number (unread-part-next)", () => {
+  const ride = { kind: 'flight', start: LEAVES, end: LEAVES, confirmation: 'TESTQ1' };
+  const marks = (/** @type {string} */ name, b = ride) => checkOf({ ...b, unsure: [name] }).fields;
+  assert.deepEqual(marks('time'), ['start']);
+  assert.deepEqual(marks('start.at'), ['start']);
+  assert.deepEqual(marks('departure time'), ['start']);
+  assert.deepEqual(marks('departure time', { ...ride, kind: 'lodging' }), ['end'], "a stay's departure is its check-out");
+  assert.deepEqual(marks('booking_ref'), ['confirmation']);
+  // With nothing behind them they are missing, and a code a model kept in `fields` is the confirmation's line.
+  assert.deepEqual(missingOf({ kind: 'flight', unsure: ['time', 'booking_ref'] }), ['start', 'confirmation']);
+  assert.deepEqual(checkOf({ kind: 'flight', unsure: ['booking_ref'], fields: { confirmation: 'TESTQ1' } }).fields, ['confirmation']);
+  // A detail of the very name is itself, and a word that only holds one is no part.
+  const own = { time: '7 pm', 'start.at': '7', 'departure time': 'noon', booking_ref: 'TESTQ2' };
+  assert.deepEqual(checkOf({ ...ride, unsure: Object.keys(own), fields: own }).fields, Object.keys(own));
+  assert.deepEqual(checkOf({ ...ride, unsure: ['timezone', 'daytime', 'start.tz', 'booking'] }).fields, []);
+});
+
 test('checkOf: an unsure name that is no field, or an unsure that is not a list, marks nothing and throws nothing', () => {
   assert.deepEqual(checkOf({ kind: 'other', status: 'unverified', unsure: ['wings'] }), { fields: [] });
   assert.deepEqual(checkOf({ kind: 'other', status: 'unverified', unsure: 'seat' }), { fields: [] });

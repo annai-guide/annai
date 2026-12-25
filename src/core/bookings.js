@@ -57,6 +57,14 @@ export function dropsAtPlace(b) {
 }
 
 /**
+ * Other words a model wrote in `unsure` for a part (test talks with photos, 2026-12-24 and 25: each marked nothing), read as that part unless
+ * the booking has a detail of the very name; whole names only. An `address` is the place's; a `date`, a `time` and a `start.at` the start's (a
+ * fold over a dinner's date, named `date`, left the wrong day standing as fact); a `booking_ref` the confirmation number's. A `departure time`
+ * is read as `departure` is, by the booking's kind (fieldOf).
+ */
+const SAID = /** @type {Record<string, string>} */ ({ address: 'place', date: 'start', time: 'start', 'start.at': 'start', 'departure time': 'departure', booking_ref: 'confirmation' });
+
+/**
  * What of a booking the screens mark for the user to check: the names in `unsure` of fields it has (its own, or keys of `fields`, as
  * written or with `fields.` in front: a model wrote `fields.total`), once each. A key of `fields` named like one of its own fields is that
  * part when the booking has none of its own (a model wrote `fields.place`), and the same part, marked once, when it has (the details draw
@@ -66,14 +74,13 @@ export function dropsAtPlace(b) {
  * place too) marks the part it stands for (fieldOf) where the booking has it, its own or a detail named like it (the details draw that
  * detail as the part's line when the part draws nothing: a flight with `fields.start` draws "Departs: <the detail>", her `departure`'s
  * time) and no detail of the name's own (a blank one is none), whoever stored it and however its time was written; nothing is written
- * back. A restaurant's or an event's names are read as written: one for a time marks nothing unless a detail has that name (the open
+ * back. A restaurant's or an event's names from TIMES are read as written: one marks nothing unless a detail has that name (the open
  * Deferred entry, "written with only an arrival", whose revisit is U80). A record from before (no `unsure` key) not confirmed reads as if
  * `unsure` named every part it has: its own fields that `unsure` may name, then the keys of `fields`, through the same rule as a new
  * booking. Reading only: nothing is stored, so the file keeps no `unsure` until she writes one (booking-say's round 4: a mark of the whole
  * booking was a second answer for one old shape, and every reader carried a branch for it). Anything odd marks nothing, and nothing throws.
  * A part `unsure` names that the booking has no value for is marked too, where canMiss says so (missingOf): Shiori couldn't read it, or it
- * isn't on the paper, and left it out. An `address` is the place's, and a `date` the start's: a fold over a
- * dinner's date, named so, marked nothing, and the wrong day stood as fact (a test talk of 2026-12-24).
+ * isn't on the paper, and left it out. A few other words for a part are read as that part (SAID).
  * @param {any} b @returns {{ fields: string[] }}
  */
 export function checkOf(b) {
@@ -88,10 +95,9 @@ export function checkOf(b) {
   const fields = [];
   for (const name of named) {
     let k = typeof name === 'string' && !has(name) ? name.replace(/^fields\./, '') : name;
+    if (typeof k === 'string' && Object.hasOwn(SAID, k) && !has(k)) k = SAID[k];
     if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
-    if (k === 'address' && !has(k)) k = 'place';
-    if (k === 'date' && !has(k)) k = 'start';
     if (typeof k !== 'string' || fields.includes(k)) continue;
     if (has(k) || (named === b.unsure && canMiss(k, b.kind))) fields.push(k);
   }
