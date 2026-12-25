@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { STALE_MS, guideFile, downloadPack, MANIFEST, pathOf } from '../../src/core/pack/download.js';
-import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
+import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, INLAND, inlandAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { SIZES, planFor } from '../../src/core/pack/plan.js';
 import { readFile } from 'node:fs/promises';
@@ -511,15 +511,15 @@ test('a plan change while an update annai began by itself runs: once it ends, th
 });
 
 test("a change of languages is noticed: on Wi-Fi the new edition's files come by themselves, Japanese moved before English brings nothing, and live mode's names follow the order and the files", async () => {
-  const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const agent = fakeAgent(t.trip);
-  const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+  const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => inlandAnswer(url) });
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'wifi', fetch: net.fetch, quietMs: 10, pokeMs: 5, autoMs: 30, gapMs: 0 });
   try {
     await keeper.download(t.trip); // by hand: the hour is 30 ms here
-    const station = { lat: 33.2626, lng: 131.3551 };
+    const station = { lat: 33.2626, lng: INLAND.lng - 0.0002 };
     // 湯布院町 is a Japanese article alone: English Wikipedia names another place at its point.
-    const town = { lat: 33.26442, lng: 131.35558 };
+    const town = { lat: 33.26442, lng: INLAND.lng + 0.00028 };
     await until(() => keeper.name(station)?.name === 'Yufuin Station');
     assert.equal(keeper.name(town)?.name, 'Yufuin Onsen');
     assert.equal((await keeper.status(t.trip)).why, null);

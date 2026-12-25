@@ -5,7 +5,7 @@ import { downloadPack, MANIFEST, pathOf, morePath, guideFile } from '../../src/c
 import { planFor } from '../../src/core/pack/plan.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readingEditions } from '../../src/core/wiki.js';
-import { packTrip, services, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer } from './pack-kit.js';
+import { packTrip, services, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, INLAND, inlandAnswer } from './pack-kit.js';
 import { readFile } from 'node:fs/promises';
 
 test('meters from a point to a line, or to a point', () => {
@@ -159,15 +159,15 @@ test("a summary is cut to about as much as 200 characters of English say, after 
 });
 
 test("a language taken off the list is no more read, though its files stay until the next download, which removes them; put back, it is read again", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
-  const net = () => services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
+  const net = () => services({ overpass: () => ({ elements: [] }), wikipedia: (url) => inlandAnswer(url) });
   await updateAppSettings(ws, { languages: { spoken: ['ja'], answer: 'follow' } });
   // The editions as the app reads them from the settings, as the keeper hands them to the download.
   await downloadPack({ ws, scope: trip, ...net(), version: '1.0.0', editions: await readingEditions(ws, 'en-US'), gapMs: 0 });
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
   const wikipediaFiles = async () => (await ws.list(trip, '/offline/')).map((f) => f.path).filter((path) => path.includes('/wikipedia/')).sort();
   assert.deepEqual(await wikipediaFiles(), [pathOf(part, 'ja'), pathOf(part), morePath(part, ['ja', 'en'])].sort());
-  const town = { lat: 33.26442, lng: 131.35558 };
+  const town = { lat: 33.26442, lng: INLAND.lng + 0.00028 };
   const named = async () => {
     const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
     return { name: pack.name(town, await readingEditions(ws, 'en-US'))?.name, titles: pack.pages(town, 10_000, await readingEditions(ws, 'en-US')).map((r) => r[0]) };
