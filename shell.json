@@ -1,5 +1,5 @@
 {
-  "build": "e5047c8a43f3",
+  "build": "b3427f505331",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -124,10 +124,10 @@
     "/src/core/markdown.js": "f38ec8fa407a",
     "/src/core/now.js": "819606ac4c4c",
     "/src/core/names.js": "0d8fc0903f5c",
-    "/src/core/official-names.js": "13fd35baa42b",
+    "/src/core/official-names.js": "6d81313b8e2d",
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "5007510822b0",
-    "/src/core/requires.js": "b8d673e216d8",
+    "/src/core/requires.js": "969f64164d48",
     "/src/core/pack/download.js": "2435915f6f36",
     "/src/core/pack/keeper.js": "be0863d19df9",
     "/src/core/pack/osm.js": "758b9dbf29f2",
@@ -142,7 +142,7 @@
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/plan.js": "87a8167a0e01",
-    "/src/core/plugins.js": "5393c9749271",
+    "/src/core/plugins.js": "b80687b97bd9",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
     "/src/core/push/webpush.js": "7273918284c6",
@@ -268,7 +268,7 @@
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
     "/src/ui/screens/plan.js": "1a07ef268f3c",
-    "/src/ui/screens/plugin-install.js": "7ac4017d0255",
+    "/src/ui/screens/plugin-install.js": "ee1e6f7ab418",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "5317e3ca667a",
     "/src/ui/screens/provider.js": "88b82814c8c0",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "c014d157e5ac",
-    "/l10n/zh-Hans.json": "d8bf944db539",
-    "/l10n/zh-Hant.json": "4b7009f37718"
+    "/l10n/ja.json": "bce7dff13639",
+    "/l10n/zh-Hans.json": "3a25c7d55992",
+    "/l10n/zh-Hant.json": "4b1ccecbd76a"
   }
 }

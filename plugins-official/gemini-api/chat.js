@@ -402,6 +402,7 @@ async function* read(res, h) {
     } catch {
       continue;
     }
+    if (!e || typeof e !== 'object') continue; // no event: a server's null
     const type = e.event_type ?? event;
     if (type === 'interaction.created' && h.keep && e.interaction?.id) yield { type: 'kept', id: String(e.interaction.id) };
     else if (type === 'step.start') yield* steps.start(e.index, e.step ?? {});

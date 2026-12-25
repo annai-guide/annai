@@ -30,7 +30,7 @@ A plugin's manifest:
   - `version`: semantic, like `1.0.0`.
   - `api`: the plugin API it was made for: `1`, or `2` if it uses anything API 2 added: `annai.l10n` (see Translations) and `annai.helpers.addressShown`. annai runs its own API and every older one; a plugin made for a newer one is refused, naming it, so an older annai never runs a plugin without the API it needs.
 - **Optional fields:**
-  - `description` (up to 500 characters), `author`, `homepage`.
+  - `description` (up to 500 characters), `author` (you, as you call yourself: a package whose author reads "annai" is refused, as one whose name does), `homepage`.
   - `entry`: an ES module inside the package, ending in `.js` or `.mjs`.
   - `skills`: skill folders in the package, each holding a `SKILL.md` (`"."` is the package's top).
   - `personalities`: Markdown files, each a personality named by its file (`ranger.md` is "ranger"). Settings → Shiori offers them; Add makes a copy the user owns.

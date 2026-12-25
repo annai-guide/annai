@@ -214,6 +214,8 @@ export class PluginHost {
     if ([/* en */ 'annai', ...[...this.builtins.values()].map((m) => m.name)].some((n) => plain(n) === plain(pkg.name))) {
       throw new PluginError(id, /* en */ `its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.`, { shown: t`Its name, "${pkg.name}", is annai's own name, or the name of one of its parts. Ask its author to rename it.` });
     }
+    // Nor is one from elsewhere by annai: its own plugins name no author.
+    if (plain(pkg.author ?? '') === 'annai') throw new PluginError(id, /* en */ "says annai made it, and it didn't. Ask its author to give their own name.", { shown: t`It says annai made it, and it didn't. Ask its author to give their own name.` });
     const had = (await this.installed())[id];
     if (had && kindOfState(had) !== pkg.kind) {
       /* en */
@@ -592,7 +594,7 @@ export class PluginHost {
     const tools = new Set(entries('tool').map((e) => String(e.item?.name)));
     // Its search providers' ids: those it registered, and those its record and manifest name (it may not be running).
     const searches = new Set(entries('search').map((e) => String(e.item?.id)));
-    for (const x of [...(this.#known[id]?.provides?.search ?? []), (await this.#stored(id).catch(() => null))?.search?.id]) if (typeof x === 'string') searches.add(x);
+    for (const x of [this.#known[id]?.provides?.search, (await this.#stored(id).catch(() => null))?.search?.id].flat()) if (typeof x === 'string') searches.add(x);
     const state = await this.installed();
     const was = state[id];
     for (const t of was?.tools ?? []) tools.add(t);

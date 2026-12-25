@@ -5,10 +5,10 @@ chat-completions:@name	ok	Chat Completions	Chat Completions	plugins-official/cha
 chat-completions:@description	ok	Talks to OpenAI-style chat completion endpoints: OpenAI, OpenRouter, Gemini, Groq, DeepSeek, Mistral and local servers.	串接與 OpenAI 相容的 Chat Completions 端點：OpenAI、OpenRouter、Gemini、Groq、DeepSeek、Mistral 和本機伺服器。	plugins-official/chat-completions/annai-plugin.json:7	
 gemini-api:@name	ok	Gemini API	Gemini API	plugins-official/gemini-api/annai-plugin.json:3	
 gemini-api:@description	ok	Talks to Gemini's own API (Interactions) for chat, transcription and voices: every audio format, Gemini 3's thought signatures carried exactly, its usage with cached and thinking tokens, a voice that streams, Google keeping the conversation between turns, so each sends only what is new, and Google Search on a paid key, its answer shown as Google gave it.	透過 Gemini 原生 API（Interactions）提供對話、語音轉文字和聲音：支援所有音訊格式，原樣保留 Gemini 3 的思考簽名，用量統計包含快取和思考 token，聲音可串流播放；對話由 Google 在輪次之間保留，所以每次只傳送新內容；付費金鑰還可使用 Google 搜尋，答案按 Google 給出的原樣顯示。	plugins-official/gemini-api/annai-plugin.json:7	Note: chat → 對話, as annai names the Chat ability (kindWords).
-gemini-api:14fnhz7	ok	Phone quality, 8 kHz (about 0.8 MB a minute)	電話音質，8 kHz（每分鐘約 0.8 MB）	plugins-official/gemini-api/speech.js:205	
-gemini-api:1dvvwok	ok	Sound	音質	plugins-official/gemini-api/speech.js:205	
-gemini-api:e230no	ok	Full quality (the most data: about 4 MB a minute of speech)	最高音質（資料量最大：每分鐘語音約 4 MB）	plugins-official/gemini-api/speech.js:205	
-gemini-api:1naj6ho	ok	Stream her voice, so she starts sooner (off: each sentence arrives whole first)	串流播放她的聲音，開口更快（關閉：每句完整收到後才播放）	plugins-official/gemini-api/speech.js:206	
+gemini-api:14fnhz7	ok	Phone quality, 8 kHz (about 0.8 MB a minute)	電話音質，8 kHz（每分鐘約 0.8 MB）	plugins-official/gemini-api/speech.js:206	
+gemini-api:1dvvwok	ok	Sound	音質	plugins-official/gemini-api/speech.js:206	
+gemini-api:e230no	ok	Full quality (the most data: about 4 MB a minute of speech)	最高音質（資料量最大：每分鐘語音約 4 MB）	plugins-official/gemini-api/speech.js:206	
+gemini-api:1naj6ho	ok	Stream her voice, so she starts sooner (off: each sentence arrives whole first)	串流播放她的聲音，開口更快（關閉：每句完整收到後才播放）	plugins-official/gemini-api/speech.js:207	
 gemini-live:@name	ok	Gemini Live	Gemini Live	plugins-official/gemini-live/annai-plugin.json:3	
 gemini-live:@description	ok	Talks to Gemini's Live API: a voice conversation in one stream, both ways, for Koe.	串接 Gemini 的 Live API，為 Koe 提供語音對話，聽和說同時進行。	plugins-official/gemini-live/annai-plugin.json:7	
 openai-realtime:@name	ok	OpenAI Realtime	OpenAI Realtime	plugins-official/openai-realtime/annai-plugin.json:3	
@@ -869,14 +869,15 @@ sksosh	ok	Car	租車	src/core/plan.js:82	Note: A kind of booking: a car, nearly 
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:211	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
-15gukav	ok	A plugin with this id is installed already. Remove it first.	已安裝了相同 ID 的外掛程式，請先移除。	src/core/plugins.js:221	
-masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝了相同 ID 的技能，請先移除。	src/core/plugins.js:221	
-1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:272	{0} = name
-7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:274	{0} = name
-1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有存在這支手機上。請重新從該網址安裝。	src/core/plugins.js:378	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:477	Note: Remove → 移除, as annai's Remove buttons say.
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:646	Note: Remove → 移除, as annai's Remove buttons say.
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:869	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+66s794	ok	It says annai made it, and it didn't. Ask its author to give their own name.	它的作者寫著「annai」，但並非 annai 製作。請聯絡作者改用自己的名字。	src/core/plugins.js:218	
+15gukav	ok	A plugin with this id is installed already. Remove it first.	已安裝了相同 ID 的外掛程式，請先移除。	src/core/plugins.js:223	
+masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝了相同 ID 的技能，請先移除。	src/core/plugins.js:223	
+1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:274	{0} = name
+7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:276	{0} = name
+1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有存在這支手機上。請重新從該網址安裝。	src/core/plugins.js:380	
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:479	Note: Remove → 移除, as annai's Remove buttons say.
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:648	Note: Remove → 移除, as annai's Remove buttons say.
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:871	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:76	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:77	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
@@ -915,17 +916,17 @@ oabrye	ok	Turn it on in Settings → Plugins, then try again.	請在設定 → �
 u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。請重新啟動 annai 來執行新版本。	src/core/registry.js:130	
 mzoa87	ok	It is switched off after repeated errors.	因多次出錯，已自動關閉。	src/core/registry.js:313	
 dhg5k6	ok	Starting failed: {0}	啟動失敗：{0}	src/core/registry.js:331	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
-19bu7pw	ok	Version {0} would stop {1} working: it needs {2} {3}. Update {4} first, or keep this version.	版本 {0} 會導致 {1} 無法運作，因為它需要 {2} {3}。請先更新 {4}，或保留目前的版本。	src/core/requires.js:52	{0} = version; {1} = them; {2} = it; {3} = r.version; {4} = them
-14dda2r	draft	It needs {0}, which is turned off.	需要 {0}，但它已關閉。	src/core/requires.js:79	{0} = shown
-8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安裝。請先從 {1} 安裝，然後再試一次。	src/core/requires.js:82	{0} = r.id; {1} = r.homepage
-1cft9l	ok	It needs {0}, which isn't installed. Install it first, then try again.	需要 {0}，但尚未安裝。請先安裝，然後再試一次。	src/core/requires.js:84	{0} = r.id
-16mdg7x	ok	It needs {0} {1}, and version {2} is installed. Update it, then try again.	需要 {0} {1}，但已安裝的是版本 {2}。請更新後再試一次。	src/core/requires.js:86	{0} = r.id; {1} = r.version; {2} = s.version
-zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安裝的 {2} 來自其他來源，不是 annai 官方的。請在設定 → 外掛程式中移除它，然後再試一次。	src/core/requires.js:90	{0} = shown; {1} = r.id; {2} = r.id; Note: Remove → 移除, as annai's Remove buttons say.
-t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}（已安裝 {3}）。請等 annai 提供合適的版本後再試。	src/core/requires.js:93	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
-10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}。請等 annai 提供合適的版本後再試。	src/core/requires.js:95	{0} = shown; {1} = r.version; {2} = e.version
-ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:224	
-4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:227	Note: Remove → 移除, as annai's Remove buttons say.
-1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:229	{0} = officialName(entry.id, entry.name)
+19bu7pw	ok	Version {0} would stop {1} working: it needs {2} {3}. Update {4} first, or keep this version.	版本 {0} 會導致 {1} 無法運作，因為它需要 {2} {3}。請先更新 {4}，或保留目前的版本。	src/core/requires.js:53	{0} = version; {1} = them; {2} = it; {3} = r.version; {4} = them
+14dda2r	draft	It needs {0}, which is turned off.	需要 {0}，但它已關閉。	src/core/requires.js:80	{0} = shown
+8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安裝。請先從 {1} 安裝，然後再試一次。	src/core/requires.js:83	{0} = r.id; {1} = r.homepage
+1cft9l	ok	It needs {0}, which isn't installed. Install it first, then try again.	需要 {0}，但尚未安裝。請先安裝，然後再試一次。	src/core/requires.js:85	{0} = r.id
+16mdg7x	ok	It needs {0} {1}, and version {2} is installed. Update it, then try again.	需要 {0} {1}，但已安裝的是版本 {2}。請更新後再試一次。	src/core/requires.js:87	{0} = r.id; {1} = r.version; {2} = s.version
+zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安裝的 {2} 來自其他來源，不是 annai 官方的。請在設定 → 外掛程式中移除它，然後再試一次。	src/core/requires.js:91	{0} = shown; {1} = r.id; {2} = r.id; Note: Remove → 移除, as annai's Remove buttons say.
+t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}（已安裝 {3}）。請等 annai 提供合適的版本後再試。	src/core/requires.js:94	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
+10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}。請等 annai 提供合適的版本後再試。	src/core/requires.js:96	{0} = shown; {1} = r.version; {2} = e.version
+ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:225	
+4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:228	Note: Remove → 移除, as annai's Remove buttons say.
+1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:230	{0} = officialName(entry.id, entry.name)
 stkvyf	ok	Me	我	src/core/scopes.js:120	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
 1imxpae	ok	System log	系統日誌	src/core/scopes.js:121	
 ktdb8o	ok	Settings	設定	src/core/scopes.js:122	

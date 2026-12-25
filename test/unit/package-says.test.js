@@ -4,7 +4,11 @@ import { hostKit, files, refuseEach } from './package-kit.js';
 import { site, PROTO } from './provider-kit.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { getKey, providerOf } from '../../src/core/llm/config.js';
-import { installWith } from '../../src/core/requires.js';
+import { installWith, checkPackageId } from '../../src/core/requires.js';
+import { OFFICIAL_IDS } from '../../src/core/official-names.js';
+import { officialManifests } from './provider-kit.js';
+import { installPending } from '../../src/ui/screens/plugin-install.js';
+import { setPendingPackage, pendingPackage } from '../../src/ui/plugin-pending.js';
 import { fetchPackage } from '../../src/core/packages.js';
 import { checkPlugins, offerCard, applyUpdates, offerWords, offeredName } from '../../src/ui/plugin-updates.js';
 
@@ -65,6 +69,39 @@ test("a package's updates are looked for at the address its screens show: a kept
       else await assert.rejects(k.host.address('tide-notes'), (/** @type {any} */ e) => /The key in its address isn't kept on this phone\. Install it again from its address\./.test(e.shown), at);
     }
   }
+});
+
+test("annai's ids are its own offline too, each official plugin's; a package that says annai made it is refused, in any writing of the name", async () => {
+  const k = await hostKit();
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  assert.deepEqual([...OFFICIAL_IDS], (await officialManifests()).map((m) => m.id).sort());
+  for (const id of OFFICIAL_IDS) for (const source of ['file', 'url']) await assert.rejects(checkPackageId(k.host, id, source, { fetch: offline }), /annai's own plugin uses this name/, id);
+  await checkPackageId(k.host, 'tide-notes', 'file', { fetch: offline });
+  await checkPackageId(k.host, 'provider-openai', 'official', { fetch: offline });
+  for (const author of ['annai', 'Annai ', 'ａｎｎａｉ', 'an\u200bnai']) await assert.rejects(k.host.inspect(files(notes('1.0.0', { author }))), (/** @type {any} */ e) => /^It says annai made it, and it didn't\./.test(e.shown), author);
+  assert.equal((await k.host.inspect(files(notes('1.0.0', { author: 'Annai Tours' })))).author, 'Annai Tours');
+});
+
+test('a package can be removed whatever its manifest says it provides', async () => {
+  for (const provides of [{ search: 1 }, { search: {} }, { search: 'one' }, 'x', { search: ['a', 2] }]) {
+    const k = await hostKit();
+    await k.host.install(files(notes('1.0.0', { provides })), { source: 'file' });
+    await k.host.start('tide-notes');
+    await k.host.uninstall('tide-notes');
+    assert.deepEqual(Object.keys(await k.host.installed()), [], JSON.stringify(provides));
+  }
+});
+
+test('Install installs the package its screen shows, though another came to wait since; that one waits on', async () => {
+  const k = await hostKit();
+  const one = async (/** @type {string} */ id) => { const f = files({ 'annai-plugin.json': JSON.stringify({ id, name: id, version: '1.0.0', api: 1 }) }); return { files: f, pkg: await k.host.inspect(f), from: { source: /** @type {const} */ ('file'), file: `${id}.zip` } }; };
+  const [drawn, later] = [await one('drawn-one'), await one('later-one')];
+  const ctx = { plugins: k.host, notices: { card: (/** @type {any} */ c) => assert.fail(c.body), toast() {} }, go() {} };
+  setPendingPackage(later);
+  await installPending(ctx, [], { p: drawn });
+  assert.deepEqual([Object.keys(await k.host.installed()), pendingPackage() === later], [['drawn-one'], true]);
+  await installPending(ctx, [], {});
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), pendingPackage()], [['drawn-one', 'later-one'], null]);
 });
 
 /** A site at tides.example/notes/ holding files by name; set changes them. @param {Record<string, string>} now */

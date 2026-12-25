@@ -294,7 +294,7 @@ export async function renderPluginInstall(ctx) {
       [owners.join() === 'annai' ? (risk ? t`Install anyway, keep annai's` : t`Install, keep annai's`) : (risk ? t`Install anyway, keep what's used now` : t`Install, keep what's used now`), {}]]
       : [[risk ? t`Install anyway` : t`Install`, {}]];
   /** @type {HTMLButtonElement[]} */
-  const buttons = picks.map(([label, o], i) => h('button', { class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken), onclick: () => installPending(ctx, buttons, /** @type {any} */ (o)) }, /** @type {string} */ (label)));
+  const buttons = picks.map(([label, o], i) => h('button', { class: i ? 'btn' : /* en */ 'btn pri', type: 'button', disabled: !needs.ok || Boolean(taken), onclick: () => installPending(ctx, buttons, { ...o, p }) }, /** @type {string} */ (label)));
   return h('div', { class: 'screen plugin-install' }, back,
     h('h1', { class: 'title', text: t`Install ${pkg.name}?` }),
     h('p', { class: 'sub', text: line }),
@@ -330,11 +330,11 @@ export async function renderPluginInstall(ctx) {
 
 /**
  * Installs the package on screen, then starts it; each step that fails says so. use: the names it replaces that the
- * user chose it for; fresh: what the installed one keeps goes with the install, in its one write. Both before it starts.
- * @param {any} ctx @param {HTMLButtonElement[]} buttons @param {{ use?: { kind: string, name: string }[], fresh?: boolean }} o
+ * user chose it for; fresh: what the installed one keeps goes with the install, in its one write. Both before it starts. p: the package the
+ * screen drew, as another can be waiting by the tap.
+ * @param {any} ctx @param {HTMLButtonElement[]} buttons @param {{ use?: { kind: string, name: string }[], fresh?: boolean, p?: import('../plugin-pending.js').PendingPackage | null }} o
  */
-export async function installPending(ctx, buttons, { use = [], fresh = false }) {
-  const p = pendingPackage();
+export async function installPending(ctx, buttons, { use = [], fresh = false, p = pendingPackage() }) {
   if (!p) return;
   const { pkg } = p;
   buttons.forEach((b) => { b.disabled = true; });
@@ -355,7 +355,7 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
     buttons.forEach((b) => { b.disabled = false; });
     return;
   }
-  setPendingPackage(null);
+  if (pendingPackage() === p) setPendingPackage(null);
   const how = await startUpdated(ctx.plugins, pkg.id, pkg.requires);
   // A new version of one that is off stays off, and its code doesn't run.
   if (how === 'started' && (await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
