@@ -420,8 +420,49 @@ for (const [what, o] of /** @type {[string, any][]} */ ([
   });
 }
 
-// OpenAI applies what was heard to the newest reply's audio: one that waits behind the voice playing was heard not at all.
-for (const [how, cuts] of /** @type {[string, (k: any) => unknown][]} */ ([['taps her', (k) => k.agent.tap()], ['speaks over her', speaks]])) {
+// The look-up outlasts the reply that called it: that reply has ended by itself, so the one the tap cuts is the answer's, and no answer is to come.
+test('OpenAI Realtime: a tap while the answer to a look-up that outlasted the reply calling it is being made: nothing waits for that answer', async () => {
+  const { k, t0, w } = await quietSession([LOOKS, CONT, { said: PASS, audio: tone(0.8) }, OKAY], OPENAI);
+  try {
+    const koe = k.agent.koe;
+    const call = koe.liveCall.bind(koe);
+    koe.liveCall = async (/** @type {any[]} */ ...a) => {
+      await wait(1500);
+      return call(.../** @type {[any, string]} */ (a));
+    };
+    await k.agent.send('What reminders do I have?');
+    await soon(async () => told(k, 'conversation.item.create').some((/** @type {any} */ m) => m.item.type === 'function_call_output'), 8000);
+    await wait(500);
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now() - t0;
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 15_000);
+    await idleAtOnce(k);
+    const went = w.at(/pass closes/) - tapped;
+    assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap: the user's 2 s, not the 8 s of an answer that isn't coming`);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// OpenAI applies what was heard to the newest reply's audio: what was heard of the one playing when that is the newest, and nothing of one waiting behind it.
+const CUTS = /** @type {[string, (k: any) => unknown][]} */ ([['taps her', (k) => k.agent.tap()], ['speaks over her', speaks]]);
+for (const [how, cuts] of CUTS) {
+  test(`OpenAI Realtime: the user ${how} while her reply is still being made: OpenAI is told how much of it was heard`, async () => {
+    const { k, w } = await start({ ...OPENAI, pace: 1, note: false, turns: [PIER, OKAY] });
+    try {
+      await wait(800);
+      await cuts(k);
+      await soon(async () => told(k, 'conversation.item.truncate').length === 1, 8000);
+      const [{ audio_end_ms: heard }] = told(k, 'conversation.item.truncate');
+      assert.ok(heard > 0 && heard < 4000, `${heard} ms of 4000`);
+    } finally {
+      w.stop();
+      await k.done();
+    }
+  });
+
   test(`OpenAI Realtime: the user ${how} while the answer to a line typed meanwhile waits behind her voice: OpenAI is told none of that one was heard`, async () => {
     const { k, w } = await start({ ...OPENAI, note: false, turns: [PIER, { said: 'Yes, the station is open until ten.', audio: tone(4) }, OKAY] });
     try {
