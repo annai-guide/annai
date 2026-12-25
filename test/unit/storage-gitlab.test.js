@@ -77,6 +77,21 @@ test('a private GitLab project takes backups as files, lists them newest first b
   }
 }));
 
+test('a project full of other packages: the newest backup is listed, and an old one no page shows is still deleted', () => withLab({}, async (lab) => {
+  const { type } = labType();
+  const others = async (/** @type {number} */ from, /** @type {number} */ to) => {
+    for (let i = from; i < to; i++) await fetch(`${lab.origin}/api/v4/projects/${encodeURIComponent(PROJECT)}/packages/generic/annai-backup-notes/${i}/x`, { method: 'PUT', headers: { 'private-token': TOKEN }, body: 'x' });
+  };
+  await type.put(ctx(lab), archive(named(1)), opts);
+  await others(0, 25);
+  assert.deepEqual((await type.list(ctx(lab))).map((/** @type {any} */ b) => b.id), [named(1)], 'past the 20 GitLab gives unasked');
+  await others(25, 105);
+  await type.put(ctx(lab), archive(named(2)), opts);
+  assert.deepEqual((await type.list(ctx(lab))).map((/** @type {any} */ b) => b.id), [named(2)]);
+  await type.delete(ctx(lab), named(1));
+  assert.equal(lab.packages().has(`annai-backup ${named(1)}`), false);
+}));
+
 test("the project's address is understood as people paste it, and anything else is a setup problem in plain words", async () => {
   /** @type {string[]} */
   const asked = [];
@@ -160,6 +175,9 @@ test('the token goes to the address given and nowhere else: a renamed project an
     await assert.rejects(type.get(ctx(lab), named(1), opts), refused('setup', words));
     assert.deepEqual(lab.stored, [], 'the store was never asked');
   });
+  await withLab({ elsewhere: 'or proxy' }, async (lab) => {
+    assert.match((await labType().type.check(ctx(lab))).note, /^Works/, 'where its owner lets a client choose, GitLab sends the file itself');
+  });
   // As a browser shows a redirect that isn't followed: no status, no address.
   const opaque = /** @type {any} */ ({ type: 'opaqueredirect', status: 0, ok: false, headers: new Headers(), body: null });
   const { type } = labType(async () => opaque);
@@ -190,6 +208,8 @@ test('what GitLab refuses comes back in plain words, with what to do', async () 
       lab.answerNext({ method: 'GET', ...answer });
       await assert.rejects(type.list(ctx(lab)), refused(kind, words));
     }
+    lab.answerNext({ method: 'GET', status: 500, body: '{"message":"500 Internal Server Error"}' });
+    await assert.rejects(type.get(ctx(lab), named(1), opts), refused('other', /HTTP 500/));
     // An upload too large: said by a server that lets a page read it, or only seen as no answer.
     const words = /The upload to 127\.0\.0\.1:\d+ \(\d+ bytes\) didn't go through\. .* takes no uploads this large: its limit must go up \(for nginx, client_max_body_size\)\.$/;
     lab.answerNext({ method: 'PUT', status: 413, body: '<html></html>', type: 'text/html' });
@@ -231,6 +251,12 @@ test("an answer that isn't GitLab's, a sign-in page or a broken one, is told in 
   lab.answerNext({ method: 'GET', status: 200, body: JSON.stringify([{ id: '2/../..', name: 'annai-backup', version: named(2) }]) });
   await type.delete(ctx(lab), named(2));
   assert.deepEqual(lab.log.filter((r) => r.method === 'DELETE').map((r) => r.path), [`/api/v4/projects/${encodeURIComponent(PROJECT)}/packages/NaN`]);
+  // Such a page in the place of an upload's answer, or of the file: neither is a backup.
+  lab.answerNext({ method: 'PUT', ...signIn });
+  await assert.rejects(type.put(ctx(lab), archive(named(4)), opts), refused('other', /refused this \(HTTP 200\)/));
+  const swapped = labType(async (url, init) => (url.includes('download_mode') ? new Response(signIn.body) : page(url, init)));
+  await assert.rejects(swapped.type.check(ctx(lab)), refused('setup', /didn't answer as GitLab does/));
+  assert.deepEqual([...lab.packages().keys()], [`annai-backup ${named(2)}`]);
 }));
 
 test('a backup cut off halfway leaves nothing listed, one whose answer was lost is there whole, and a stop is a stop', () => withLab({}, async (lab) => {

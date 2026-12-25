@@ -138,7 +138,7 @@ const fileAt = (name) => `/packages/generic/${PACKAGE}/${encodeURIComponent(name
 async function send(g, name, body, signal) {
   const res = await call(g, 'PUT', fileAt(name), { body, signal });
   if (res.status === 413) throw notTaken(g, 'refused', body);
-  if (!res.ok) throw await failure(g, res);
+  if (res.status !== 201) throw await failure(g, res);
 }
 
 /**
@@ -151,7 +151,7 @@ async function check(g) {
   const name = `test-${Date.now()}`; // no backup's name, so never listed
   await send(g, name, new Blob(['annai']));
   try {
-    await get(g, name);
+    if (await (await get(g, name)).text() !== 'annai') throw notGitLab(g);
   } finally {
     await remove(g, name);
   }
@@ -164,7 +164,7 @@ async function packages(g, query = '') {
   if (!res.ok) throw await failure(g, res);
   const all = await json(g, res);
   if (!Array.isArray(all)) throw notGitLab(g);
-  return all.filter((p) => p?.name === PACKAGE && typeof p.version === 'string');
+  return all.filter((p) => p?.name === PACKAGE);
 }
 
 /** The backups in the project, newest first; other packages are left alone. @param {G} g */

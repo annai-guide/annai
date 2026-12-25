@@ -36,9 +36,9 @@ export const fine = (without = [], projects = [PROJECT]) => ({ may: RIGHTS.filte
 
 /**
  * @param {{ projects?: Record<string, { visibility?: string, registry?: string, was?: string[] }>, tokens?: Record<string, Token>,
- *   elsewhere?: boolean, maxBody?: number }} [o]
- *   elsewhere: the files are in object storage, at another address, as such a server is set up by default; maxBody: a proxy in front refuses
- *   larger requests, with an answer no web page may read
+ *   elsewhere?: boolean | 'or proxy', maxBody?: number }} [o]
+ *   elsewhere: the files are in object storage, at another address, as such a server is set up by default; "or proxy": its owner lets
+ *   download_mode decide; maxBody: a proxy in front refuses larger requests, with an answer no web page may read
  */
 export async function startGitLab({ projects = { [PROJECT]: {} }, tokens = { [TOKEN]: fine() }, elsewhere = false, maxBody = Infinity } = {}) {
   /** @type {Project[]} */
@@ -140,7 +140,7 @@ export async function startGitLab({ projects = { [PROJECT]: {} }, tokens = { [TO
       }
       const f = had?.files.findLast((x) => x.name === fileName);
       if (!f) return no(404, '404 Not Found');
-      if (elsewhere) return reply(302, '', { location: `${storeOrigin}/packages/${had?.id}?X-Amz-Signature=stand-in` });
+      if (elsewhere === true || (elsewhere && url.searchParams.get('download_mode') !== 'proxy')) return reply(302, '', { location: `${storeOrigin}/packages/${had?.id}?X-Amz-Signature=stand-in` });
       return reply(200, f.data, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${fileName}"` });
     }
     if (one && method === 'DELETE') {
