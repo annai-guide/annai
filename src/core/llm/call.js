@@ -350,9 +350,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   const linked = signal ? anySignal([signal, timer.signal]) : timer.signal;
   /** @type {Part[]} */
   const parts = [];
-  /** The last piece of a call not given yet, and the ids of the pieces so far. @type {any} */
+  /** The last piece of a call not given yet. @type {any} */
   let begun = null;
-  const ids = new Set();
   /** @type {{ token: string, logprob: number }[] | undefined} */
   let logprobs;
   /** @type {{ url: string, title?: string }[]} */
@@ -398,10 +397,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       parts.push({ type: 'reasoning', text: ev.text, ...(ev.signature ? { signature: ev.signature } : {}), ...(ev.redacted ? { redacted: ev.redacted } : {}), model: model.providerId });
     } else if (ev.type === 'tool_input') {
       begun = ev;
-      ids.add(ev.id);
     } else if (ev.type === 'tool_call') {
-      // It ends what was begun, under its pieces' id (vLLM 0.12 to 0.16 gives another).
-      if (begun?.id && !ids.has(ev.id)) return take({ ...ev, id: begun.id });
       begun = null;
       // What the provider wrote on the call to have back (Gemini 3's thought signature) goes back only to this model.
       parts.push({ type: 'tool_call', id: ev.id, name: ev.name, input: ev.input, ...(ev.extra !== undefined ? { extra: ev.extra, model: model.providerId } : {}) });

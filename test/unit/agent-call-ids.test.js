@@ -135,7 +135,7 @@ function assertPaired(has, plan) {
 /** @type {[string, string, (calls: Call[], n: number) => string][]} */
 const SERVERS = [
   ['its own ids (vLLM now)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `call_a${n}`])],
-  ['another id on a call than on its pieces (vLLM 0.12 to 0.16 with gpt-oss)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `fc_b${n}`])],
+  ['another id on a call than on its pieces (vLLM 0.14 to 0.16 with gpt-oss)', 'openai-responses', viaResponses((n) => [`call_a${n}`, `fc_b${n}`])],
   ['neither an id nor an index (mlx_lm.server to 0.30.0)', 'chat-completions', viaChat(() => ({ id: null }), true)],
   ['no ids, in pieces', 'chat-completions', viaChat((n) => ({ index: own(n).index }))],
 ];

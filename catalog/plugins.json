@@ -127,7 +127,7 @@
     {
       "id": "openai-responses",
       "name": "OpenAI Responses",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "description": "Talks to OpenAI's Responses API and to servers that speak it, OpenAI keeping the conversation between turns, so each sends only what is new, and the stored responses deleted when annai is told to.",
       "category": "developer",
       "keywords": [],
@@ -135,7 +135,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25753,
+      "size": 25907,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -143,8 +143,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "af689f565baeafd5a105b3fe70ff7704e69082d2098b681f29e6a6e334f9b630",
-        "index.js": "37edd795e572e441c8bcaa952ccf80db3e2a6c4782ed46f05d399dcce8cbfb01"
+        "annai-plugin.json": "026ab2a9e3b9745fc00d1a23b368cfea16505015f4752a8f42da88f41dab39f7",
+        "index.js": "0923adae51c28c4f418f5ea6c4062cf4abb2141cb7127acc62f741da417713a2"
       }
     },
     {

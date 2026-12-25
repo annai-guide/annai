@@ -198,17 +198,16 @@ test('the caller can stop a call, and what it said so far is kept with a cut-off
   await assert.rejects(callOnce({ type: cut, endpoint: endpoint(), model: model(), key: null, request }), (e) => e instanceof ProviderError && e.kind === 'network' && e.partial === 'Kyoto is');
 });
 
-// A call is known by its place in the reply, not by its id (spec §10.1): what is begun, the next call given ends, under the id it was begun with; what no call ended
-// is given at the reply's end as far as it came, which doesn't run (agent-call-ids.test.js: each server, end to end).
-test("a call the reply began and never gave is given at its end with its text so far; one given is given once, under its pieces' id where the server gives it another; a reply that failed or was stopped gives none", async () => {
+// What is begun, the next call given ends; what no call ended is given at the reply's end as far as it came, which doesn't run (spec §10.1; agent-call-ids.test.js:
+// each server, end to end).
+test("a call the reply began and never gave is given at its end with its text so far; one given is given once; a reply that failed or was stopped gives none", async () => {
   const piece = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ partial) => ({ type: 'tool_input', id, name, partial });
   const given = (/** @type {string} */ id, /** @type {string} */ name, /** @type {any} */ input) => ({ type: 'tool_call', id, name, input });
   const end = { type: 'stop', reason: 'length' };
   /** @type {[string, any[], any[]][]} what it is, the reply's events, its calls */
   const replies = [
     ['cut after a whole call', [piece('c1', 'show', '{"card":'), given('c1', 'show', { card: {} }), piece('c2', 'speak', '{"text":"Where'), piece('c2', 'speak', '{"text":"Where to'), end], [given('c1', 'show', { card: {} }), given('c2', 'speak', '{"text":"Where to')]],
-    ['two ids, twice', [piece('call_a', 'speak', '{"text":'), given('fc_a', 'speak', { text: 'Hi.' }), piece('call_b', 'sleep', ''), given('fc_b', 'sleep', {}), end], [given('call_a', 'speak', { text: 'Hi.' }), given('call_b', 'sleep', {})]],
-    ['two ids, the second call with no pieces', [piece('call_a', 'speak', '{"text":'), given('fc_a', 'speak', { text: 'Hi.' }), given('fc_b', 'sleep', {}), end], [given('call_a', 'speak', { text: 'Hi.' }), given('fc_b', 'sleep', {})]],
+    ['a call with no pieces after one with them', [piece('c1', 'speak', '{"text":'), given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {}), end], [given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {})]],
     ['every call after every piece', [piece('c1', 'speak', '{}'), piece('c2', 'sleep', '{}'), given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {}), end], [given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {})]],
     ["pieces with no id (Chat Completions 0.12.0, not updated yet)", [piece('', 'speak', '{}'), given('call_0', 'speak', { text: 'Hi.' }), end], [given('call_0', 'speak', { text: 'Hi.' })]],
   ];
