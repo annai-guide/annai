@@ -9,6 +9,7 @@ import { addressShown, localNote } from '../../core/llm/provider-desc.js';
 import { platform } from '../platform.js';
 import { pricesAt } from '../../core/llm/cost.js';
 import { list, money, num, sentences, asSentence } from '../format.js';
+import { webLink } from '../markdown.js';
 import { drawPanel, isProviderEntry, installMissing, sayFilled } from '../provider-setup.js';
 import { OFFICIAL_NAMES } from '../../core/official-names.js';
 import { setupOf } from '../../core/llm/setup.js';
@@ -126,8 +127,7 @@ export async function renderProvider(ctx, id) {
           if (wrong) throw new Error(wrong);
           const typed = key?.value.trim() ?? '';
           const write = async () => {
-            await saveFields({ baseUrl: url.value.trim(), headers: headers.read() });
-            if (typed) await setKey(ctx.store, id, typed);
+            await saveFields({ baseUrl: url.value.trim(), headers: headers.read() }, typed);
           };
           // A new key or address: what the provider keeps is deleted first, with the old one (G2).
           if (url.value.trim() !== p.baseUrl || (typed && typed !== await ctx.llm.keyFor(id))) await asking(status, () => ctx.llm.reconnect(id, write));
@@ -191,7 +191,7 @@ export async function renderProvider(ctx, id) {
       panel,
       key ? field(t`API key`, key) : null,
       desc?.note || desc?.keyUrl
-        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? h('a', { href: desc.keyUrl, target: '_blank', rel: 'noopener' }, t`Get a key`) : null)
+        ? h('p', { class: 'sub' }, desc.note ? h('span', { lang: shownIn, text: desc.note }) : '', desc.note && desc.keyUrl ? ' ' : '', desc.keyUrl ? webLink(desc.keyUrl, [t`Get a key`]) : null)
         : null,
       serverNote.el,
       desc?.freeTier ? savedCheck(freeTierLabel(desc.freeTier, pluginName ?? p.name), p.free, async (on) => {
@@ -316,9 +316,9 @@ async function missingPlugin(ctx, plugin, installed, catalog) {
  * Saves fields into the user's layer of the provider, or of one ability, as it is now (a function works
  * a value out from it), and puts its models back in use: what failed may be fixed. Gives what it saved.
  * @param {any} ctx @param {string} id @param {(type: string) => Record<string, any>} tunablesFor @param {string | null} abilityId
- * @returns {(fields: Record<string, any>) => Promise<any>}
+ * @returns {(fields: Record<string, any>, key?: string) => Promise<any>} key: a new one for the provider, saved with them
  */
-const saver = (ctx, id, tunablesFor, abilityId) => async (fields) => {
+const saver = (ctx, id, tunablesFor, abilityId) => async (fields, key) => {
   const now = (await ctx.llm.config()).providers[id];
   if (!now) throw new Error(t`This provider no longer exists.`);
   const pick = (/** @type {any} */ p) => (abilityId ? p.abilities[abilityId] : p);
@@ -327,7 +327,7 @@ const saver = (ctx, id, tunablesFor, abilityId) => async (fields) => {
   for (const k of Object.keys(values)) delete mine[k];
   const layer = { ...mine, ...diffLayer(values, pick(providerBase(now, tunablesFor))) };
   const next = { ...now, user: abilityId ? { ...now.user, abilities: { ...now.user?.abilities, [abilityId]: layer } } : layer };
-  await saveProvider(ctx.ws, next);
+  await saveProvider(ctx.ws, next, [], null, { key });
   await ctx.llm.unbench(id);
   return pick(providerOf(next, tunablesFor));
 };

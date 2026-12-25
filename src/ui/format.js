@@ -1,5 +1,5 @@
 import { validZone, dayIn, instantAt } from '../core/time.js';
-import { checkOf, there, written, TOP, dropsAtPlace } from '../core/bookings.js';
+import { checkOf, missingOf, there, written, TOP, dropsAtPlace } from '../core/bookings.js';
 import { BOOKING_FILE, PLAN_FILE, record, kindWord, CARRIERS } from '../core/plan.js';
 import { isGivenFile } from '../core/paths.js';
 import { TIMINGS } from '../core/backup-auto.js';
@@ -208,7 +208,8 @@ const OTHER = ['start', 'end', 'place', 'confirmation', 'cost'];
  */
 export function bookingFacts(b, o = {}) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return [];
-  const fields = b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields) ? b.fields : {};
+  // A part Shiori named and left out (missingOf) is drawn as a detail of its name is, with the word "Missing" as its value.
+  const fields = { ...record(b.fields), ...Object.fromEntries(missingOf(b).map((k) => [k, tc('booking')`Missing`])) };
   const marked = new Set(checkOf(b).fields);
   // A detail drawn is a value that is there, as checkOf marks them: a null or a blank is no line ("null" is never words).
   const has = (/** @type {string} */ k) => Object.hasOwn(fields, k) && there(fields[k]);

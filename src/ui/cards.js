@@ -1,5 +1,6 @@
 import { h, t } from './dom.js';
-import { renderMarkdown } from './markdown.js';
+import { renderMarkdown, webLink } from './markdown.js';
+import { safeHref } from '../core/markdown.js';
 import { platform } from './platform.js';
 import { bookingHref } from './format.js';
 import { mount } from './slots.js';
@@ -22,16 +23,6 @@ export function tripPath(path) {
   const m = /^\/(trip|me)(\/.+)$/.exec(String(path ?? ''));
   return m ? { root: /** @type {'trip' | 'me'} */ (m[1]), path: m[2] } : null;
 }
-
-/** An http(s) URL or null. @param {string} url */
-const httpUrl = (url) => {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
-  } catch {
-    return null;
-  }
-};
 
 /** The running plugin's type a card names, or null. @param {any} ctx @param {any} card */
 const typeOf = (ctx, card) => (typeof card?.type === 'string' ? (ctx?.registry?.entries('ui:card-type') ?? []).find((/** @type {any} */ e) => e.item?.type === card.type) ?? null : null);
@@ -76,8 +67,8 @@ export function renderCard(card, { ctx, onChoice, say = () => ({}), ours = false
       h('span', { ...say(String(where)), text: where }),
       h('a', { class: 'btn', href: mapsUrl(p, platform()), target: '_blank', rel: 'noopener noreferrer' }, t`Open in Maps`)));
   }
-  const links = (Array.isArray(card.links) ? card.links : []).map((/** @type {any} */ l) => ({ label: String(l?.label ?? l?.url ?? ''), url: httpUrl(String(l?.url ?? '')) })).filter((/** @type {any} */ l) => l.url);
-  if (links.length) parts.push(h('div', { class: 'acts' }, ...links.map((/** @type {any} */ l) => h('a', { ...say(l.label), class: 'btn', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.label }))));
+  const links = (Array.isArray(card.links) ? card.links : []).map((/** @type {any} */ l) => ({ label: String(l?.label ?? l?.url ?? ''), url: safeHref(String(l?.url ?? '')) })).filter((/** @type {any} */ l) => l.url);
+  if (links.length) parts.push(h('div', { class: 'acts' }, ...links.map((/** @type {any} */ l) => webLink(l.url, [l.label], { ...say(l.label), class: 'btn' }))));
   const booking = card.booking ? tripPath(card.booking) : null;
   if (booking?.root === 'trip' && ctx.agent?.trip) parts.push(h('a', { class: 'btn', href: bookingHref(ctx.agent.trip, booking.path, location.hash) }, t`Open the booking`));
   const image = card.image ? tripPath(card.image) : null;

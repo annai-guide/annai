@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openApp, pastWelcome, allFiles, startTrip, goToHash } from './helpers.js';
 import { startS3, ACCESS, SECRET } from '../fakes/s3.js';
 import { startWebDAV, USER, PASSWORD } from '../fakes/webdav.js';
+import { startGitLab, PROJECT, TOKEN } from '../fakes/gitlab.js';
 
 /** Automatic backups on a short clock. @param {import('@playwright/test').Page} page */
 async function fastBackups(page) {
@@ -80,6 +81,59 @@ test('S3: encrypted automatic backups, and a wiped phone restores one with its p
     await expect(page.getByLabel('Content')).toHaveValue('Bixby Bridge, 1932');
   } finally {
     await s3.stop();
+  }
+});
+
+test('GitLab: an encrypted backup goes to the project, a wiped phone restores it, and a project opened up later is refused (spec §12.4)', async ({ page }) => {
+  const lab = await startGitLab();
+  const fields = { 'Project address': `${lab.origin}/${PROJECT}`, 'Access token': TOKEN };
+  try {
+    await fastBackups(page);
+    await openApp(page);
+    await tripWithNote(page, 'Big Sur', '/notes/bixby.md', 'Bixby Bridge, 1932');
+    await addPlace(page, 'GitLab', fields);
+    await expect(page.getByRole('link', { name: 'Make a token on gitlab.com' })).toHaveAttribute('href', 'https://gitlab.com/-/user_settings/personal_access_tokens/granular/new');
+    await expect(page.getByRole('heading', { name: 'Browser access' })).toHaveCount(0);
+    await page.getByLabel('Encrypt backups with a passphrase').check();
+    await page.getByLabel('Passphrase', { exact: true }).fill('pine needle');
+    await page.getByLabel('Repeat passphrase').fill('pine needle');
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByText(`Works: annai can keep its backups in ${PROJECT}, a private project.`)).toBeVisible();
+    await expect(page.getByText(/^Last backup/)).toBeVisible({ timeout: 30_000 });
+    const [name, bytes] = [...lab.packages()][0];
+    expect(name).toMatch(/^annai-backup annai-backup-\d{8}T\d{9}Z-(android-phone|iphone)-[0-9a-z]{8,}\.annai$/);
+    expect(bytes.subarray(0, 10).toString()).toBe('ANNAI-ENC2');
+
+    // This phone is wiped; the same project brings the trip back, with the passphrase.
+    await goToHash(page, '#/settings');
+    await page.getByLabel('Type ERASE to confirm').fill('ERASE');
+    await page.getByRole('button', { name: 'Erase now' }).click();
+    await pastWelcome(page);
+    await expect(page.getByText('Tap + to talk to Shiori.')).toBeVisible();
+    await addPlace(page, 'GitLab', fields);
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.getByRole('heading', { name: 'A backup is already here' })).toBeVisible();
+    await page.getByRole('button', { name: 'Import it as a copy' }).click();
+    await expect(page.getByRole('heading', { name: 'Open an annai file' })).toBeVisible({ timeout: 30_000 });
+    await page.getByLabel('Passphrase').fill('pine needle');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await page.getByRole('button', { name: 'Import' }).click();
+    await page.getByRole('link', { name: 'Open Big Sur' }).click();
+    await allFiles(page);
+    await page.getByRole('link', { name: /bixby\.md/ }).click();
+    await expect(page.getByLabel('Content')).toHaveValue('Bixby Bridge, 1932');
+
+    lab.project().visibility = 'public';
+    await goToHash(page, '#/backups');
+    await page.getByRole('link', { name: /^GitLab · / }).click();
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.locator('.screen').getByRole('status').filter({ hasText: `${PROJECT} isn't private` })).toBeVisible();
+    // A renamed project: a real browser's redirect that isn't followed.
+    Object.assign(lab.project(), { visibility: 'private', was: [PROJECT], path: 'me/renamed' });
+    await page.getByRole('button', { name: 'Save and test' }).click();
+    await expect(page.locator('.screen').getByRole('status').filter({ hasText: 'If the project was renamed or moved, paste its new address.' })).toBeVisible();
+  } finally {
+    await lab.stop();
   }
 });
 

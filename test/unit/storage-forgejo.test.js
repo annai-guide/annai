@@ -19,6 +19,7 @@ import { text } from '../../src/core/bytes.js';
 import { startForgejo, READ_TOKEN, USER_TOKEN } from '../fakes/forgejo.js';
 import { browserFetch as browserAt } from '../fakes/browser-fetch.js';
 import { everything } from './backup-kit.js';
+import { tracedFetch } from '../../src/core/agent/net.js';
 import { pluginWords } from './l10n-kit.js';
 
 const REPO = 'me/annai-backup';
@@ -834,6 +835,42 @@ test("a restore from a git backup keeps a trip's imported mark (someone else's t
     const { trips } = await importArchive(fresh, await peekArchive(await type.get(ctx(fj), put.id, { onProgress: () => {} })), { mine: true }); // as the import screen says of a backup place's
     const recs = await fresh.tx(['scopes'], 'readonly', (/** @type {any} */ t) => Promise.all(trips.map((id) => t.getScope(id))));
     assert.deepEqual(recs.map((/** @type {any} */ r) => [r.title, r.imported]).sort(), [['Big Sur', true], ['Lake week', undefined]]);
+  } finally {
+    await fj.stop();
+  }
+});
+
+/**
+ * annai's traced fetch to a stand-in where the repository me/old-name was renamed: its old name answers with a redirect to the new one, as the server
+ * itself does. @param {(url: string, init?: RequestInit) => Promise<Response>} ask @param {{ url: string, method: string }[]} sent
+ */
+function afterRename(ask, sent) {
+  return tracedFetch(createMemoryStore(), 'sys', { tool: 'plugin:x' }, async (/** @type {string} */ url, /** @type {RequestInit} */ init = {}) => {
+    sent.push({ url: new URL(url).pathname, method: init.method ?? 'GET' });
+    if (!new URL(url).pathname.includes('/repos/me/old-name')) return ask(url, init);
+    if (init.redirect === 'manual') return new Response(null, { status: 307, headers: { location: url.replace('/repos/me/old-name', '/repos/me/annai-backup') } });
+    return ask(url.replace('/repos/me/old-name', '/repos/me/annai-backup'), init);
+  });
+}
+
+test("a renamed repository goes on as before: reads follow the server to its new name, and a backup is sent there; an upload answered with a redirect says so", async () => {
+  const fj = await startForgejo({ repos: { [REPO]: {} }, cors: ORIGIN });
+  try {
+    /** @type {{ url: string, method: string }[]} */
+    const sent = [];
+    const net = afterRename((url, init) => browserFetch(url, init), sent);
+    const { type } = forgejo({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: net } }) });
+    const c = ctx(fj, { repo: 'old-name' });
+    assert.match((await type.check(c)).note, /me\/annai-backup on/);
+    const d = await device();
+    const put = await type.put(c, await archive(d), opts());
+    assert.deepEqual((await type.list(c)).map((/** @type {any} */ b) => b.id), [put.id]);
+    const writes = sent.filter((x) => x.method !== 'GET');
+    assert.ok(writes.length > 0 && writes.every((x) => x.url.startsWith('/api/v1/repos/me/annai-backup/')), JSON.stringify(writes));
+    // A server that sends uploads elsewhere.
+    const { type: other } = forgejo({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: tracedFetch(createMemoryStore(), 'sys', { tool: 'plugin:x' }, async (url, init) => (init?.body ? new Response(null, { status: 308 }) : browserFetch(url, init))) } }) });
+    await d.ws.write(d.trip, '/notes/new.md', 'New', { author: 'user' });
+    await assert.rejects(other.put(ctx(fj), await archive(d), opts({ base: put.id })), (/** @type {any} */ e) => e.kind === 'redirect' && /answered with a redirect/.test(e.message));
   } finally {
     await fj.stop();
   }

@@ -106,17 +106,19 @@ for (const [what, o] of /** @type {[string, any][]} */ ([['Gemini Live', {}], ['
   }));
 }
 
-test('Koe live: she speaks on after a drop for good: she finishes, then the card comes, and the session is closed', () => on(dropped([]), async (k) => {
-  const gone = k.server.stop();
-  await wait(1000);
-  assert.deepEqual([k.agent.live.view.name, k.notices.length], ['speaking', 0], 'no card over her voice');
-  await until(() => k.agent.live.state === 'closed', 15_000);
-  await idleAtOnce(k);
-  assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
-  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Koe's live voice was interrupted"]);
-  assert.ok((await blocks(k)).includes('live-dropped'), 'Kokoro is told');
-  await gone;
-}));
+for (const [name, mic, cards] of /** @type {[string, boolean, string[]][]} */ ([['the microphone listening', true, ['Tap to try again.']], ['no microphone', false, []]])) {
+  test(`Koe live: she speaks on after a drop for good, ${name}: she finishes, ${mic ? 'then the card comes' : 'and no card asks for the line she answered again'}, and the session is closed`, () => on(dropped([], { mic }), async (k) => {
+    const gone = k.server.stop();
+    await wait(1000);
+    assert.deepEqual([k.agent.live.view.name, k.notices.length], ['speaking', 0], 'no card over her voice');
+    await until(() => k.agent.live.state === 'closed', 15_000);
+    await idleAtOnce(k);
+    assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.body), cards);
+    assert.ok((await blocks(k)).includes('live-dropped'), 'Kokoro is told');
+    await gone;
+  }));
+}
 
 // Where the provider's refusal rests her model, Koe · Chat finishes an answer the drop cut; one she said to its end is finished.
 for (const [what, turn, asked] of /** @type {[string, any, number][]} */ ([['all made', { said: ANSWER, audio: tone(2) }, 0], ['still arriving', { said: ANSWER, audio: tone(5), ...ARRIVING }, 1]])) {

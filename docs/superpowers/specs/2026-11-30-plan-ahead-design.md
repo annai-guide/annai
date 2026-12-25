@@ -422,9 +422,9 @@ The user's pick: annai says it as written; Live is told it was said.
   3.6 s after `already_told`, 2 of 2). What neither can stop: a reply of hers all still on its way when the told text goes in, or an
   urgent note between the told text and her `already_told`, can leave a note on a silent card (C213's shape; not lost).
 - **A session busy with something else, or none, is not told** (a known limitation proposed to chief, not yet approved): a live session reads the
-  conversation only as lines when it opens without a handle (heard, said, shown, asked), never a `reminder` entry, so a later session
-  doesn't know of the piece either. Asked about it, Koe says she is checking and asks Kokoro (`tell_kokoro`), whose transcript has the
-  entry: a few seconds slower than a session that was told.
+  conversation only as it opens. A later one has the piece among its last lines (`#recent`, since 2026-12-25). Asked about it in a
+  session that was not told, she names another place of the plan first (5 of 6 times, real Gemini 3.8 Live, 2026-12-25) or asks Kokoro
+  (`tell_kokoro`), whose transcript has the entry: the right answer comes a few seconds later, with his note.
 
 ### 6.3 Voice modes, music, no voice, no connection
 
@@ -512,7 +512,8 @@ on the link.
   moving). On a day that isn't prepared, the strip is as today: the next three stops.
 - **Directions skip spots** (the main session's call). The maps card and "How long?" (drive.js:25, 86-95, checked: today `stops[0]`)
   take `nextStop(…)`, a new helper in now.js: the first of `routeStrip(rows, here, now, activity, Infinity)` that isn't a spot (a passed spot changes nothing: it is never the answer),
-  so it is found past the strip's own length (the check's finding: three spots ahead left no stop for directions).
+  so it is found past the strip's own length (the check's finding: three spots ahead left no stop for directions). Since 2026-12-24 the name in what "How long?" sends is
+  quoted (`How long until we reach "…"?`, or "our next stop" with none): what a tap sends is the traveller's own line, and the name is the plan's, a calendar's or a file's.
 - **"Where are you?"** lists no spots (§3).
 - **The latest card** shows a said piece as its conversation line, since Driving draws `reminder` entries already (drive.js:17).
 
