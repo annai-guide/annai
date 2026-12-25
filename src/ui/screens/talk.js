@@ -535,9 +535,12 @@ export async function renderTalk(ctx, route) {
         for (const b of buttons) b.disabled = true;
         agent.answer(d.tap ?? d.id, o);
       } }, String(o)));
+      const acts = h('div', { class: ['acts', d.own ? 'over' : ''] }, ...buttons);
+      // annai's own question gives leave, so its buttons ignore taps a moment, as its cards at the top do (.over, notices.js): a tap meant for what stood there is no answer.
+      if (d.own) setTimeout(() => acts.classList.remove('over'), MOVED_MS);
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
-      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), h('div', { class: 'acts' }, ...buttons), d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
+      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), acts, d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
       asks.add({ ask: e, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;

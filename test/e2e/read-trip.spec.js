@@ -2,7 +2,7 @@
 // tapped; the conversation shows a quiet line, the Trace lists the read, and Settings → Shiori holds Always. The stand-in model plays her
 // part. Synthetic data only: Testville is made up.
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, addProvider, startModelServer, anthropicToolReply, startTrip, writeRecords, filterTrace, savedBy, atConversation } from './helpers.js';
+import { openApp, waitForServiceWorker, addProvider, startModelServer, anthropicToolReply, startTrip, writeRecords, filterTrace, savedBy, atConversation, catchAgent } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const NOTE = 'Ramen at the corner of 3rd and Elm.';
@@ -90,6 +90,40 @@ test('from a chat, Shiori reads Testville after a tap on annai\'s own card; the 
   } finally {
     await server.stop();
   }
+});
+
+// annai's own question gives leave, and it comes where her buttons were as the conversation scrolls to its end: what is under the finger there is no button of its
+// for 400 ms (notices.js, MOVED_MS), looked at in each frame; then a tap answers it.
+test("annai's own question takes no tap for a moment as it comes, then takes one", async ({ page }) => {
+  await openApp(page, '#/trips');
+  await catchAgent(page);
+  await startTrip(page, 'Sample trip');
+  await page.goto('/#/talk');
+  await atConversation(page);
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.looks = [];
+    new MutationObserver((_, me) => {
+      const allow = document.querySelector('.tap-hint')?.parentElement?.querySelector('.acts button');
+      if (!allow) return;
+      me.disconnect();
+      const came = performance.now();
+      const look = () => {
+        const r = allow.getBoundingClientRect();
+        const ms = performance.now() - came;
+        w.looks.push({ ms, on: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === allow });
+        if (!w.looks.at(-1).on && ms < 5000) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }).observe(document.body, { childList: true, subtree: true });
+    w.answer = w.agent.confirm({ id: 'q1', wake: 'w1' }, { question: 'Read Testville?', options: ['Allow', 'Not now'] });
+  });
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).looks.at(-1)?.on)).toBe(true);
+  const looks = await page.evaluate(() => /** @type {any} */ (window).looks);
+  expect(looks[0].on, 'as it comes').toBe(false);
+  expect(looks.at(-1).ms, 'how long it took none').toBeGreaterThan(350); // 400, less what drawing it took
+  await page.locator('.convo').getByRole('button', { name: 'Allow', exact: true }).click();
+  expect(await page.evaluate(() => /** @type {any} */ (window).answer)).toMatchObject({ chosen: 'Allow', how: 'tap' });
 });
 
 // annai's own card ends at the first tap: a second tap on Allow before the read's result arrives is no line of the user's (it would be sent as

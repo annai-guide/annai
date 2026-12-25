@@ -158,7 +158,7 @@ pre.code { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--pap
    or slides into the place of one that went, ignores taps a moment (.over, notices.js), as the rows do when it moves them. */
 body.home .notices:not(:empty) { position: sticky; top: var(--top); z-index: 4; background: var(--paper); --lifted: calc((100svh - var(--top)) / 2); }
 body.home .notices.scrolls { overscroll-behavior-y: contain; }
-.notices.over > .notice { pointer-events: none; }
+.notices.over > .notice, .acts.over { pointer-events: none; } /* .acts.over: annai's own question in the conversation (talk.js) */
 /* A card came below what is read in the box (notices.js): a mark, not words, at its bottom edge. Its margin gives back the gap and its height: nothing moves. */
 .notices.below::after { content: ''; position: sticky; bottom: 8px; align-self: flex-end; flex-shrink: 0; box-sizing: border-box; width: 10px; height: 10px; margin: -18px 12px 0; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); pointer-events: none; }
 /* A toast floats above the dock for a moment; a tap goes through it to what is under it. */
