@@ -1144,8 +1144,8 @@ export class LiveKoe {
   }
 
   /**
-   * #hers' `cut`, where what waits goes on (#idle, owesAnswer): a reply the tap cut, its line written, holds nothing, as the provider ends it only when all of it would
-   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is.
+   * #hers' `cut` for #idle, where what waits goes on: a reply the tap cut, its line written, holds nothing there, as the provider ends it only when all of it would
+   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is. owesAnswer counts it until the provider ends it.
    */
   get #cutCounts() { return !(this.#stopped && this.#t?.logged); }
 
@@ -1662,7 +1662,7 @@ export class LiveKoe {
     else if (e.type === 'made' && this.#t && this.#makes) { // all made: never a turn of its own, as it comes after what it ends
       this.#t.made = true;
       if (this.#t.endBy && !this.#t.calls) this.#endNow(this.#t); // its calls answered: nothing more of it can come
-      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so it holds nothing (#cutCounts).
+      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so what waits goes in (#cutCounts).
       else if (this.#stopped && this.#t.cut && !this.#t.calls && !this.#t.stream && this.#t.spoken) { this.#t.done = true; this.#said(this.#t, null); }
     }
     else if (e.type === 'tool') this.#tool(s, (this.#t ??= this.#begin(due)), e, due);
