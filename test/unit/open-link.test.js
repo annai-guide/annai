@@ -144,7 +144,12 @@ test("a site that lets no other page read its file, one that isn't there, and no
 
 test('a site that goes quiet is waited for as long as every other server, then says so', async (ctx) => {
   ctx.mock.timers.enable({ apis: ['setTimeout'] });
-  env.fetch = (/** @type {string} */ _u, /** @type {RequestInit} */ init) => new Promise((_, no) => { init.signal?.addEventListener('abort', () => no(init.signal?.reason)); });
+  /** @type {AbortSignal[]} */
+  const requests = [];
+  env.fetch = (/** @type {string} */ _u, /** @type {{ signal: AbortSignal }} */ { signal }) => new Promise((_, no) => {
+    requests.push(signal);
+    signal.addEventListener('abort', () => no(signal.reason));
+  });
   ctx.after(() => { env.fetch = asBrowser; });
   let done = false;
   const got = get().finally(() => { done = true; });
@@ -154,6 +159,7 @@ test('a site that goes quiet is waited for as long as every other server, then s
   assert.equal(done, false);
   ctx.mock.timers.tick(1);
   assert.equal((await got).words, `${new URL(site).host} stopped answering. Check the connection and try again.`);
+  assert.deepEqual(requests.map((s) => s.aborted), [true], 'the request itself is ended, and none is made after it');
 });
 
 test('a file larger than any annai file is refused before it comes', async () => {
