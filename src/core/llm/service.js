@@ -410,7 +410,7 @@ export function createLlm({
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
       await splitOldKoe(ws).catch(() => {}); // an old backup's one Koe list, written split as at start-up (spec §9.6)
-      await keepConnections(ws).catch(() => {}); // what its providers' records say of their connections, kept as at start-up (spec §9.9)
+      await keepConnections(ws).catch(() => {}); // its providers' extra headers, moved as at start-up (spec §9.9)
       await pluginsCanLoad();
       const had = await plugins.installed();
       /** @type {import('./official.js').CatalogPlugin[] | Error} */

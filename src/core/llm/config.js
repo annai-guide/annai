@@ -5,10 +5,7 @@ import { ValidationError, NotFoundError } from '../workspace.js';
 import { SYS_SETTINGS, newId } from '../scopes.js';
 import { APP, readAppSettings } from '../settings.js';
 import { forgetWith } from '../forget.js';
-import { parted, joined, lacks, wordsOf } from './connection.js';
-import { KEY_BLANK } from '../address.js';
-import { blankAll } from '../agent/net.js';
-import { text } from '../bytes.js';
+import { parted, joined, lacks } from './connection.js';
 import { LEVELS, ROLE_LEVELS } from './reasoning.js';
 import { kindWords } from './contract.js';
 
@@ -94,8 +91,8 @@ const modelPath = (/** @type {string} */ id) => /* en */ `/llm/models/${id}.json
 const ROLES_PATH = '/llm/roles.json';
 const UPLOADS_PATH = '/llm/uploads.json';
 const secretId = (/** @type {string} */ providerId) => `llm:${providerId}`;
-/** Where the rest a provider's connection keeps like its key is (connection.js). An id of its own, so an annai from before it still reads the key. */
-const connectionId = (/** @type {string} */ providerId) => `llm:${providerId}:connection`;
+/** Where its extra headers' values are (connection.js). An id of its own, so an annai from before it still reads the key. */
+const connectionId = (/** @type {string} */ providerId) => `llm:${providerId}:headers`;
 /** What each kind of ability is called when its description gives no name, in annai's English: a model and the log read it. */
 /* en */
 const KIND_NAMES = /** @type {Record<string, string>} */ ({ chat: 'Chat', transcription: 'Transcription', voice: 'Voice', realtime: 'Live voice' });
@@ -279,12 +276,10 @@ export function providerBase(rec, tunablesFor = () => ({})) {
 export function endpointOf(rec, abilityId, tunableDefaults = {}) {
   const p = providerOf(rec, () => tunableDefaults);
   const a = p.abilities[abilityId];
-  const address = a?.baseUrl ?? p.baseUrl;
   return {
     id: `${rec.id}/${abilityId}`, provider: rec.id, ability: abilityId, type: a?.type ?? '', name: p.name,
-    // What isn't on this device (connection.js) is never sent as its blank: no address then, which a call refuses in words, and no such header.
-    baseUrl: address.includes(KEY_BLANK) ? '' : address, headers: Object.fromEntries(Object.entries(p.headers).filter(([, value]) => value)),
-    tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
+    // A header whose value isn't on this device (connection.js) is not sent.
+    baseUrl: a?.baseUrl ?? p.baseUrl, headers: Object.fromEntries(Object.entries(p.headers).filter(([, value]) => value)), tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
   };
 }
 
@@ -343,7 +338,7 @@ async function storedProviders(ws) {
   return out;
 }
 
-/** A stored record with the rest of its connection from its secret (connection.js). @param {Workspace} ws @param {ProviderRecord} rec */
+/** A stored record with its extra headers' values from their secret (connection.js). @param {Workspace} ws @param {ProviderRecord} rec */
 const whole = async (ws, rec) => (lacks(rec) ? joined(rec, await ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret(connectionId(rec.id)))) : rec);
 
 /**
@@ -425,7 +420,7 @@ function rolesFrom(saved, cfg) {
 }
 
 /**
- * Saves a provider, what its connection keeps like a key in its secret (connection.js), and any of its models and the roles given, in one transaction.
+ * Saves a provider, its extra headers' values in their secret (connection.js), and any of its models and the roles given, in one transaction.
  * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles]
  */
 export async function saveProvider(ws, rec, models = [], roles = null) {
@@ -439,40 +434,9 @@ export async function saveProvider(ws, rec, models = [], roles = null) {
   ], { stores: ['secrets'], inTx: (t) => (kept ? t.putSecret(connectionId(rec.id), kept) : t.deleteSecret(connectionId(rec.id))) });
 }
 
-/** The log entries that say what a server was asked and answered, and their fields for its address and its words, which the Trace blanks (trace.js). */
-const TRACED = ['net.request', 'model.turn', 'live.session', 'error', 'plugin.error'];
-const QUOTES = new Set(['url', 'error', 'why', 'message', 'stack']);
-
-/** Every word any version of a provider's record kept whole that its secret keeps now, from its history. @param {import('../types.js').Tx} t @returns {Promise<string[]>} */
-async function wordsBefore(t) {
-  const history = (await t.listEvents(SYS_SETTINGS, { types: ['file.write', 'file.delete'] })).filter((e) => String(e.data?.path).startsWith(PROVIDERS));
-  /** @type {string[]} */
-  const words = [];
-  for (const hash of new Set(history.flatMap((e) => [e.data.old, e.data.new]))) {
-    const blob = typeof hash === 'string' ? await t.getBlob(hash) : null;
-    try {
-      if (blob) words.push(...wordsOf(parted(JSON.parse(text(new Uint8Array(blob.data)))).kept));
-    } catch {
-      // not a record annai can read: nothing to take from it
-    }
-  }
-  return words;
-}
-
-/** Blanks words in what the Trace kept, as it blanks them now; a conversation's own words stay as they are. @param {import('../types.js').Tx} t @param {string[]} words longest first */
-async function blankTrace(t, words) {
-  const forms = words.flatMap((w) => [w, encodeURIComponent(w)]);
-  for (const { id } of words.length ? await t.listScopes() : []) {
-    for (const e of await t.listEvents(id, { types: TRACED })) {
-      const data = JSON.stringify(e.data ?? {});
-      if (forms.some((w) => data.includes(w))) await t.putEvent({ ...e, data: JSON.parse(data, (k, v) => (typeof v === 'string' && QUOTES.has(k) ? blankAll(v, words) : v)) });
-    }
-  }
-}
-
 /**
- * Takes what the records of an annai from before, or of its backup, still say whole of their connections to the providers' secrets, blanks it in the
- * Trace, and forgets every earlier version of a provider's record, those of providers removed since too (spec §4.9). At start-up and after a restore: one
+ * Takes the extra headers that the records of an annai from before, or of its backup, still hold to the providers' secrets, and forgets every earlier
+ * version of a provider's record, those of providers removed since too (spec §4.9). At start-up and after a restore: one
  * transaction where there is something to do, noted in the app's settings, which a restore of older ones brings back without the note.
  * @param {Workspace} ws @returns {Promise<boolean>} whether it did anything
  */
@@ -488,7 +452,6 @@ export async function keepConnections(ws) {
     stores: ['secrets'],
     inTx: async (t) => {
       for (const { id, kept } of parts) await t.putSecret(connectionId(id), kept);
-      await blankTrace(t, [...new Set([...parts.flatMap(({ kept }) => wordsOf(kept)), ...await wordsBefore(t)])].sort((a, b) => b.length - a.length));
       await forgetWith(t, SYS_SETTINGS, { history: (p) => p.startsWith(PROVIDERS) });
     },
   });
