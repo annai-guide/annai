@@ -249,11 +249,11 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         if (from) await ctx.backups?.accept(from.target, from.remote).catch(() => {});
         // Live mode takes in the trips that came and lets go of those archived (their reminders leave the relay).
         if (result.trips.length || result.archived.length) await ctx.live?.tripsChanged().catch(() => {});
-        // The plugins the providers that came use, in the same step (spec §12.3).
-        if (result.settings) status.textContent = t`Installing the plugins your providers use…`;
+        // The plugins the providers that came use, and annai's own the file listed, in the same step (spec §12.3).
+        if (result.settings || result.plugins) status.textContent = t`Installing plugins…`;
         // The screens' language came with the settings: its device copy is written before the restart.
         if (result.settings) await keepUiFrom(ctx.ws);
-        const plugged = result.settings && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
+        const plugged = (result.settings || result.plugins) && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
         const whose = async (/** @type {string[]} */ ids) => (ids.length ? keyNames(ctx.plugins, ids) : []);
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.
@@ -266,7 +266,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
           plugged,
           result.settings || result.plugins ? restartPanel(ctx) : null,
-          result.plugins ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
+          result.pluginsOff.length ? h('p', { class: 'sub', text: t`Imported plugins arrive switched off. Turn on the ones you trust in Plugins.` }) : null,
           result.keptSecrets.length ? h('p', { class: 'sub', text: keptKeys(result.keptSecrets.length, await whose(result.keptSecrets)) }) : null,
           ...keysToType(await whose(result.droppedSecrets), await whose(result.missingSecrets)).map((text) => h('p', { class: 'sub', text })),
           from ? h('p', { class: 'sub', text: t`annai's next backup to that place builds on this one.` }) : null));
@@ -309,15 +309,16 @@ function restartPanel(ctx) {
   return h('div', {}, h('p', { class: 'sub', text: t`Restart annai to use the imported settings and plugins.` }), h('div', { class: 'acts' }, b));
 }
 
-/** imported: the plugins came with it, switched off. @param {any} ctx @param {boolean} imported @returns {Promise<{ installed: string[], failed: string[] }>} */
-const restorePlugins = (ctx, imported) => ctx.llm.restorePlugins({ imported }).catch((/** @type {any} */ e) => ({ installed: [], failed: [asSentence(messageOf(e))] }));
+/** imported: a third party's plugins came with it, switched off. @param {any} ctx @param {boolean} imported @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>} */
+const restorePlugins = (ctx, imported) => ctx.llm.restorePlugins({ imported }).catch((/** @type {any} */ e) => ({ installed: [], listed: [], failed: [asSentence(messageOf(e))], later: false }));
 
-/** What the restore installed for its providers, and Try again for what it couldn't. @param {any} ctx @param {{ installed: string[], failed: string[] }} got @param {boolean} imported */
+/** What the restore installed for its providers, and Try again for what it couldn't. @param {any} ctx @param {Awaited<ReturnType<typeof restorePlugins>>} got @param {boolean} imported */
 function pluginsBrought(ctx, got, imported) {
   const el = h('div', {});
-  const draw = (/** @type {{ installed: string[], failed: string[] }} */ g) => el.replaceChildren(
+  const draw = (/** @type {typeof got} */ g) => el.replaceChildren(
     ...(g.installed.length ? [h('p', { class: 'sub', text: t`Installed what your providers use: ${list(g.installed, 'plain')}.` })] : []),
-    ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed) }),
+    ...(g.listed.length ? [h('p', { class: 'sub', text: t`Installed from annai's catalog, as in this file: ${list(g.listed, 'plain')}.` })] : []),
+    ...(g.failed.length ? [h('p', { class: 'error', role: 'alert', text: sentences(...g.failed, ...(g.later ? [t`What is missing comes by itself once annai has a connection.`] : [])) }),
       h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: async () => draw(await restorePlugins(ctx, imported)) }, t`Try again`))] : []));
   draw(got);
   return el;

@@ -14,6 +14,11 @@ export const SYS = 'sys';
 export const SYS_SETTINGS = 'sys:settings';
 export const SYS_PLUGINS = 'sys:plugins';
 /**
+ * A restore whose plugins aren't all here yet (sys:plugins): annai's own that the file listed, by id, each with its name and whether it was on. The import
+ * writes it with what it brings (archive.js); LlmService.restorePlugins gets them from annai's catalog, now or once there is a connection, and then it goes.
+ */
+export const COMING = '/coming.json';
+/**
  * Once where what the user handed Shiori while no trip was open waited, outside every trip and outside /me/. Nothing handed goes here now (the open conversation takes
  * it, the draft when nothing else is open): only an Undo whose files have no trip to go back to, and an old backup's import, fill it, and an older annai's files are
  * in it at the first start. waiting.js moves what is here into a chat of its own.

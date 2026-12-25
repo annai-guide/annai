@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -15,6 +15,7 @@ import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
 import { AHEAD_DIR } from './voice/ahead.js';
 import { keyAddresses, keyOwner } from './key-addresses.js';
+import { forgetWith } from './forget.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -666,14 +667,14 @@ export async function importArchive(store, opened, choices = {}) {
   const { manifest, encrypted, zip } = opened;
   const now = choices.now ?? Date.now();
   const mine = choices.mine === true || choices.me === 'replace';
-  /** @type {{ rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[]} */
+  /** @type {Part[]} */
   const plan = [];
   /** @type {Map<string, { bytes: Uint8Array, hash: string }>} */
   const overrides = new Map();
   for (const s of manifest.scopes) {
     const rec = s.record;
     /** @type {string} */ let target;
-    /** @type {'new'|'replace'|'system'|'add'} */ let mode;
+    /** @type {Mode} */ let mode;
     if (rec.kind === 'trip') {
       const choice = choices.trips?.[rec.id] ?? 'new';
       if (choice === 'skip') continue;
@@ -688,7 +689,7 @@ export async function importArchive(store, opened, choices = {}) {
     } else if (rec.id === SYS_SETTINGS && choices.settings === 'replace') {
       target = SYS_SETTINGS; mode = 'system';
     } else if (rec.id === SYS_PLUGINS && choices.plugins === 'replace') {
-      target = SYS_PLUGINS; mode = 'system';
+      target = SYS_PLUGINS; mode = 'plugins';
     } else {
       continue; // kept, or the system log or this device's own scope, which belong to the device they came from
     }
@@ -701,22 +702,18 @@ export async function importArchive(store, opened, choices = {}) {
         if (quoted) overrides.set(f.name, { bytes: utf8(quoted), hash: await sha256Hex(utf8(quoted)) });
       }
     }
+    if (mode === 'plugins') {
+      const f = files.find((x) => x.path === INSTALLED);
+      plan.push({ rec, target, mode, events: [], ...(await pluginsIn(store, files, f ? text(await readChecked(zip, f.name, f.hash)) : '{}', { mine, now, overrides })) });
+      continue;
+    }
     const events = s.events && mode !== 'add' ? await logOf(opened, s.events) : [];
     plan.push({ rec, target, mode, files, events });
-    // Imported plugins arrive switched off: running their code must be an explicit choice
-    // on the plugins screen, with its "full access" warning (spec §5.1).
-    if (target === SYS_PLUGINS) {
-      for (const f of files) {
-        if (f.path !== '/installed.json') continue;
-        /** @type {Record<string, any>} */
-        let state = {};
-        const body = text(await readChecked(zip, f.name, f.hash));
-        try { state = JSON.parse(body); } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
-        const off = Object.fromEntries(Object.entries(state ?? {}).map(([id, s]) => [id, { ...s, enabled: false }]));
-        const bytes = utf8(JSON.stringify(off, null, 2) + '\n');
-        overrides.set(f.name, { bytes, hash: await sha256Hex(bytes) });
-      }
-    }
+  }
+  // Settings alone bring providers, whose plugins come from annai's catalog too: marked in the same step, so a restore cut short or made offline is finished.
+  const settings = plan.find((p) => p.target === SYS_SETTINGS);
+  if (settings && !plan.some((p) => p.target === SYS_PLUGINS)) {
+    plan.push({ rec: settings.rec, target: SYS_PLUGINS, mode: 'coming', files: [await made(COMING, {}, { now, overrides })], events: [] });
   }
   /** Keys are only ever in an encrypted backup (exportArchive), so a file that wasn't encrypted brings none. @type {{ id: string, value: any }[]} */
   const secrets = (choices.secrets && encrypted && manifest.secrets ? keysOf(text(await readChecked(zip, manifest.secrets, hashOf(manifest, manifest.secrets)))) : [])
@@ -725,6 +722,8 @@ export async function importArchive(store, opened, choices = {}) {
 
   const result = {
     trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
+    /** a third party's plugins the file brought, by name: they arrive switched off */
+    pluginsOff: plan.flatMap((p) => p.off ?? []),
     /** ids of API keys in the file that were not imported because this device already has a key with that id */
     keptSecrets: /** @type {string[]} */ ([]),
     /** ids of this device's keys let go of, as what the import put in their owner's place sends them to an address they weren't given for */
@@ -812,6 +811,72 @@ export async function importArchive(store, opened, choices = {}) {
 }
 
 /**
+ * @typedef {'new' | 'replace' | 'system' | 'add' | 'plugins' | 'coming'} Mode
+ * @typedef {{ rec: ScopeRecord, target: string, mode: Mode, files: ManifestFile[], events: EventRecord[], own?: string[], was?: string, off?: string[] }} Part
+ *   one part of an import. The plugins' (pluginsIn): own, the ids of annai's own on this device, which stay; was, the hash of the device's list as read;
+ *   off, the names of those that arrive switched off
+ */
+
+const INSTALLED = '/installed.json';
+
+/** A JSON file of the import's own for sys:plugins, as a file of the archive is listed. @param {string} path @param {any} value @param {{ now: number, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o @returns {Promise<ManifestFile>} */
+async function made(path, value, { now, overrides }) {
+  const bytes = utf8(JSON.stringify(value, null, 2) + '\n');
+  const hash = await sha256Hex(bytes);
+  const name = `made here:${path}`;
+  overrides.set(name, { bytes, hash });
+  return { name, scope: SYS_PLUGINS, path, hash, size: bytes.byteLength, type: 'application/json', author: 'system', created: now, modified: now };
+}
+
+/**
+ * What "Replace my plugins" brings (spec §12.3). A third party's come with their files, switched off: running their code must be an explicit choice on the
+ * plugins screen, with its "full access" warning (§5.1). annai's own come only from annai's catalog (§5.3): this device's stay as they are, and the others
+ * the file lists are named in COMING, on when they were on in the user's own backup.
+ * @param {Store} store @param {ManifestFile[]} files @param {string} list the file's installed.json
+ * @param {{ mine: boolean, now: number, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o
+ * @returns {Promise<Pick<Part, 'files' | 'own' | 'was' | 'off'>>}
+ */
+async function pluginsIn(store, files, list, { mine, now, overrides }) {
+  /** @type {Record<string, any>} */
+  let state;
+  try { state = JSON.parse(list) ?? {}; } catch { throw new ArchiveError(/* en */ `This file is damaged: its plugin list is not readable.`, { shown: t`This file is damaged: its plugin list is not readable.` }); }
+  const here = await store.tx(['files', 'blobs'], 'readonly', async (t) => {
+    const f = await t.getFile(SYS_PLUGINS, INSTALLED);
+    return { hash: f?.hash, data: f && (await t.getBlob(f.hash))?.data };
+  });
+  /** @type {Record<string, any>} */
+  let had = {};
+  try { had = JSON.parse(text(new Uint8Array(/** @type {ArrayBuffer} */ (here.data)))) ?? {}; } catch { /* none yet, or not readable: nothing here to keep */ }
+  const official = (/** @type {Record<string, any>} */ all) => Object.entries(all).filter(([, s]) => s?.source === 'official');
+  const own = Object.fromEntries(official(had));
+  const theirs = Object.fromEntries(Object.entries(state).filter(([id, s]) => s && s.source !== 'official' && !Object.hasOwn(own, id)).map(([id, s]) => [id, { ...s, enabled: false }]));
+  const coming = Object.fromEntries(official(state).filter(([id]) => !Object.hasOwn(own, id)).map(([id, s]) => [id, { name: String(s.name ?? id), on: mine && s.enabled !== false }]));
+  const o = { now, overrides };
+  return {
+    files: [...files.filter((f) => Object.hasOwn(theirs, f.path.split('/')[1])), await made(INSTALLED, { ...own, ...theirs }, o), await made(COMING, coming, o)],
+    own: Object.keys(own), was: here.hash, off: Object.entries(theirs).map(([id, s]) => String(s.name ?? id)),
+  };
+}
+
+/**
+ * The plugins' part in the import's transaction, after every other part has named its content: what it brings is written, then a third party's plugin it
+ * doesn't bring is forgotten with its history. mode 'coming': only the mark, and one already there keeps its names.
+ * @param {import('./types.js').Tx} t @param {Part} p @param {{ sizes: Map<string, number>, overrides: Map<string, { bytes: Uint8Array, hash: string }> }} o
+ */
+async function putPlugins(t, p, { sizes, overrides }) {
+  if (p.mode === 'coming' && (await t.getFile(SYS_PLUGINS, COMING))) return;
+  if (p.mode === 'plugins' && (await t.getFile(SYS_PLUGINS, INSTALLED))?.hash !== p.was) throw changedMeanwhile();
+  for (const f of p.files) {
+    const hash = overrides.get(f.name)?.hash ?? f.hash;
+    await t.putFile({ scope: SYS_PLUGINS, path: f.path, hash, size: /** @type {number} */ (sizes.get(hash)), type: f.type, author: f.author, created: f.created, modified: f.modified });
+  }
+  if (p.mode === 'coming') return;
+  const stay = new Set(p.files.map((f) => f.path));
+  const gone = (/** @type {string} */ path) => !stay.has(path) && !p.own?.includes(path.split('/')[1]);
+  await forgetWith(t, SYS_PLUGINS, { files: gone, history: gone });
+}
+
+/**
  * @typedef {{ i: number, path?: string }} Use  a part of the import (by plan index) that names the content: as its file at path, or in its log
  * @typedef {{ name: string, type: string, bytes?: Uint8Array, uses: Use[] }} Content
  */
@@ -823,7 +888,7 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
 /**
  * The last step of an import, in one transaction: scopes, files, history and keys appear together or not at all.
  * @param {Store} store
- * @param {{ manifest: Manifest, mine: boolean, plan: { rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add', files: ManifestFile[], events: EventRecord[] }[],
+ * @param {{ manifest: Manifest, mine: boolean, plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
@@ -846,7 +911,7 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
     }
     const carried = new Set(content.keys());
     const before = await keyAddresses(t);
-    for (const p of plan) {
+    for (const p of plan.filter((x) => x.target !== SYS_PLUGINS)) {
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
       if (p.mode === 'replace') {
@@ -885,7 +950,12 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       if (p.rec.kind === 'trip') result.trips.push(p.target);
       else if (p.target === ME) result.me = true;
       else if (p.target === SYS_SETTINGS) result.settings = true;
-      else if (p.target === SYS_PLUGINS) result.plugins = true;
+    }
+    for (const p of plan.filter((x) => x.target === SYS_PLUGINS)) {
+      await putPlugins(t, p, { sizes, overrides });
+      if (p.mode !== 'plugins') continue;
+      await t.appendEvent(SYS_PLUGINS, { ts: now, type: 'import', actor: 'user', data: { created: manifest.created, app: manifest.app, kind: manifest.kind, mine } });
+      result.plugins = true;
     }
     // A key stays with the address it was given for: one whose owner's record now names another goes, and the file's own, if it has one, takes its place.
     const after = await keyAddresses(t);
@@ -938,10 +1008,10 @@ async function addWaiting(t, p, { now, sizes, overrides }) {
 
 /**
  * The scopes an import's part replaces: "me", the settings or the plugins in place, or a trip's active copies ("Replace mine").
- * @param {import('./types.js').Tx} t @param {{ rec: ScopeRecord, target: string, mode: 'new'|'replace'|'system'|'add' }} p @returns {Promise<string[]>}
+ * @param {import('./types.js').Tx} t @param {Pick<Part, 'rec' | 'target' | 'mode'>} p @returns {Promise<string[]>}
  */
 async function replacedBy(t, p) {
-  if (p.mode === 'system') return [p.target];
+  if (p.mode === 'system' || p.mode === 'plugins') return [p.target];
   if (p.mode !== 'replace') return [];
   return (await t.listScopes()).filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === p.rec.tripId).map((l) => l.id);
 }
