@@ -170,8 +170,9 @@ if (total > BUDGET) {
   process.exit(1);
 }
 // A language's words (l10n/<tag>.json) are not in the shell: one language is fetched once a version. Each has a budget of its own,
-// so a catalog can't grow unseen (localization design, section 3).
-const CATALOG = 200 * 1024;
+// so a catalog can't grow unseen (localization design, section 3). 212: Japanese, the largest, was 192 KiB in the release of 2026-12-24 and 204 with the words of the
+// builds of 2026-12-24 and 25; the branches still to come add about 3, and each language is fetched once a version (about a quarter of it, compressed).
+const CATALOG = 212 * 1024;
 for (const f of (await readdir(new URL('l10n/', root)).catch(() => /** @type {string[]} */ ([]))).filter((n) => n.endsWith('.json') && n !== 'languages.json')) {
   const size = (await stat(new URL(`l10n/${f}`, root))).size;
   console.log(`l10n/${f}: ${(size / 1024).toFixed(1)} KiB (budget ${CATALOG / 1024} KiB)`);
