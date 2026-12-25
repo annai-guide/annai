@@ -2673,3 +2673,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the words' note takes the card to Koe, so the question's note no longer knows of it. Putting the question first ended the second buttons, but Koe · Live then talked on after her question in 4 of 4.
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
+
+### With no connection, a restore says annai tries again for a third party's provider too
+- **Kind:** deferred.
+- **What the traveller sees:** they restore their settings with no connection, and a model provider of theirs comes from a third party's plugin that isn't on the phone. It is named in the same line as annai's own plugins still to come, which ends "annai tries again by itself once it has a connection." For annai's own that is so. The third party's one isn't installed by that try: it is installed again from where it came from, and Try again says so once there is a connection.
+- **Why:** telling them apart takes annai's catalog, which can't be read with no connection.
+- **Revisit when:** the next version: with annai's own plugin ids known on the device, a plugin that isn't one of them is named, with no connection too, as one to install again from where it came from.
