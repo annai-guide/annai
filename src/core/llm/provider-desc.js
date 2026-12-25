@@ -31,7 +31,7 @@ export const ROLE_KINDS = Object.freeze({
 export const OLD_KOE = Object.freeze({ koe: Object.freeze(['chat', 'realtime']) });
 
 const ABILITY_ID = /^[a-z][a-z0-9-]{0,30}$/;
-/** A header's or a query value's name that says it carries a credential: never a package's own (credentialIn), and never in the trace. */
+/** A header's or a query value's name that says it carries a credential: never a package's own (credentialIn; config.js leaves one here from before out). */
 export const CREDENTIAL_HEADER = /auth|key|token|secret|cookie|session|password/i;
 /** The tunables protocols join onto an ability's address. */
 const PATH_TUNABLES = ['path', 'listPath'];
