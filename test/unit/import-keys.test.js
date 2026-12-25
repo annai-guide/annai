@@ -129,14 +129,15 @@ const before = (blob) => altered(blob, { 'annai-archive.json': (m) => {
   delete m.keys;
 } });
 
-test('an older backup, then the newest again: no key whose address never changed is lost, and one whose owner comes back at another address goes', async () => {
+test("an older backup, then the newest again: a provider's key stays, its id being random; an MCP server's and Remote trace's are asked for again", async () => {
+  const ASKED = ['plugin:mcp:trail', 'plugin:remote-trace:token'];
   const p = await phone();
   const newest = await p.backup();
-  const had = await p.secrets();
   assert.deepEqual(await restore(p, await before(newest)), NONE);
-  assert.deepEqual(await restore(p, newest), NONE);
-  assert.deepEqual(await p.secrets(), had);
+  assert.deepEqual(await restore(p, newest), { ...NONE, missingSecrets: ASKED });
+  assert.deepEqual(Object.keys(await p.secrets()).sort(), [p.key, 'plugin:web:jina'].sort());
   assert.deepEqual(await p.ask(), [{ to: 'api.deepseek.com', key: true }]);
+  // With an owner that comes back at another address: a provider's key follows its record, which the screen names; the others are asked for again.
   const q = await phone();
   const moved = await altered(await q.backup(), {
     [`system/settings/llm/providers/${q.id}.json`]: (v) => ({ ...v, user: { ...v.user, baseUrl: 'https://other.example/v1' } }),
@@ -144,9 +145,17 @@ test('an older backup, then the newest again: no key whose address never changed
     'system/settings/plugin-settings/remote-trace.json': (v) => ({ ...v, server: 'https://other.example/in' }),
   });
   assert.deepEqual(await restore(q, await before(await q.backup())), NONE);
-  assert.deepEqual((await restore(q, moved)).droppedSecrets, [q.key, 'plugin:mcp:trail', 'plugin:remote-trace:token'].sort());
-  // What is noted stays on the device.
-  assert.equal((await peekArchive(await q.backup())).manifest.files.some((/** @type {any} */ f) => f.path === '/key-addresses.json'), false);
+  assert.deepEqual(await restore(q, moved), { ...NONE, missingSecrets: ASKED });
+  assert.ok((await q.secrets())[q.key]);
+});
+
+test('a key restored alone, on a phone with no provider yet, stays when the settings of the same file follow', async () => {
+  const a = await phone();
+  const sealed = await a.backup({ secrets: true, passphrase: 'p', iterations: FAST });
+  const b = /** @type {any} */ (await hostKit());
+  await restore(b, sealed, { settings: 'keep', secrets: true }, 'p');
+  assert.deepEqual(await restore(b, sealed, {}, 'p'), { ...NONE, missingSecrets: ['plugin:mcp:trail', 'plugin:remote-trace:token'] });
+  assert.ok(await b.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(a.key)));
 });
 
 test("a third party's provider package in the file with another address takes the key of the providers made from it with it", async () => {

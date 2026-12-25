@@ -16,7 +16,7 @@ import { WATCH_DIR } from './live/watches.js';
 import { BREAKS } from './tsv.js';
 import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
-import { keyAddresses, keyOwner, noteAddresses, originsIn } from './key-addresses.js';
+import { keyAddresses, keyOwner, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
 import { forgetWith } from './forget.js';
 import { providerOf } from './llm/config.js';
@@ -887,9 +887,7 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    // A record of a key's owner can only go or move when the settings are replaced.
-    const noted = settings ? await noteAddresses(new Workspace(store)) : new Map();
-    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes, noted });
+    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -984,12 +982,12 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
  * @param {Store} store
  * @param {{ manifest: Manifest, mine: boolean, link?: boolean, plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
- *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>, noted: import('./key-addresses.js').KeyAddresses,
+ *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
  *     droppedSecrets: string[], missingSecrets: string[] } }} job
- *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size; noted: noteAddresses
+ *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
-async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes, noted }) {
+async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
     Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
@@ -1004,7 +1002,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       if (!(await vouched(t, h, /** @type {Content} */ (content.get(h)).uses, replacing))) throw changedMeanwhile();
     }
     const carried = new Set(content.keys());
-    const before = new Map([...noted, ...await keyAddresses(t)]); // an owner that is here now counts as it is now
+    const before = await keyAddresses(t);
     for (const p of plan.filter((x) => x.target !== SYS_PLUGINS)) {
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
@@ -1062,9 +1060,11 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
     const after = await keyAddresses(t);
     for (const id of await t.listSecretIds()) {
       const had = before.get(keyOwner(id));
+      // No provider here had it: one went with an earlier import, or the key came alone. Ids are random, so a provider that comes with it is its own.
+      if (!had && id.startsWith('llm:')) continue;
       if ([...(after.get(keyOwner(id)) ?? [])].every((at) => had?.has(at))) continue; // a device secret has no owner, so none of these goes
       await t.deleteSecret(id);
-      if (!secrets.some((s) => s.id === id)) result.droppedSecrets.push(id);
+      if (!secrets.some((s) => s.id === id)) (had ? result.droppedSecrets : result.missingSecrets).push(id);
     }
     // Keys already on this device always win: an archive must never swap in someone else's key.
     for (const s of secrets) {
@@ -1076,7 +1076,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       result.secrets++;
     }
     for (const id of result.settings ? manifest.keys ?? [] : []) {
-      if (!isDeviceSecret(id) && !result.droppedSecrets.includes(id) && (await t.getSecret(id)) === undefined) result.missingSecrets.push(id);
+      if (!isDeviceSecret(id) && ![...result.droppedSecrets, ...result.missingSecrets].includes(id) && (await t.getSecret(id)) === undefined) result.missingSecrets.push(id);
     }
   });
 }

@@ -1938,13 +1938,13 @@ entries go last, in the same commit as the change:
 - API changes: none.
 
 ## 2026-12-25 A key stays with the address it was given for
-- Changed: after an import that replaces the settings, a key goes on only where its owner (a provider, an MCP server, a plugin) still names an address it named before. Where it doesn't, the key is let go, and the result says whose it was and to type it again if the address is right. A backup of everything lists whose keys the device had, by their ids alone, so a new phone says which to type (src/core/key-addresses.js).
+- Changed: after an import that replaces the settings, a key goes on only where its owner (a provider, an MCP server, a plugin) still names an address it named before (save a provider's key with no provider here before). Where it doesn't, the key is let go, and the result says whose it was and to type it again if the address is right. A backup of everything lists whose keys the device had, by their ids alone, so a new phone says which to type (src/core/key-addresses.js).
 - Why we had to change: a key is kept by its owner's name, and the address stands in the owner's record. An import puts another record there, so the two no longer belonged together, and nothing said so.
 - Original design was wrong because: it took a name for the whole of what the key had been given for.
 - The route not taken: the address inside each stored key. Every key would have changed its form, an older annai would have lost them, and each writer would have had to remember it.
-- What the first build lacked: an older backup restored first, and then the newest, lost a key whose address had never changed, since its owner was gone in between.
-- Lesson: when one record holds a thing by name and another says where it goes, whatever replaces the second whole compares it before and after, in the same transaction. To compare it with an owner that isn't there now, write the address down before the step that can take owners away.
-- API changes: the manifest's `keys` (ids, never values); `/key-addresses.json` in this device's own scope, which no file carries. For a plugin: keep the whole address (`https://…`) in the setting that names where a secret goes (docs/plugins.md).
+- What the first build lacked: an older backup restored first, and then the newest, lost a provider's key whose address had never changed, since its provider was gone in between. A provider's id is random, so no other file names it: a provider's key with no provider here stays.
+- Lesson: when one record holds a thing by name and another says where it goes, whatever replaces the second whole compares it before and after, in the same transaction.
+- API changes: the manifest's `keys` (ids, never values). For a plugin: keep the whole address (`https://…`) in the setting that names where a secret goes (docs/plugins.md).
 
 ## 2026-12-25 annai's own plugins come back by name, from annai's catalog
 - Changed: "Replace my plugins" replaces the third parties' plugins. Of annai's own, a file gives the names alone, and annai's catalog brings them, each file checked. Those on the device stay as they are. The names still to come are written in the import's one transaction (`/coming.json`) and fetched at the next start, or as the connection comes back.

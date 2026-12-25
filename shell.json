@@ -1,5 +1,5 @@
 {
-  "build": "c80719c685e1",
+  "build": "664d0f138c21",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "0b3255d57707",
-    "/src/core/archive.js": "22c803d85a40",
+    "/src/core/archive.js": "870c8714da70",
     "/src/core/backup.js": "e6f8d666bc3f",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "a306aec986c7",
@@ -112,7 +112,7 @@
     "/src/core/imports.js": "a9874ed57d1c",
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
-    "/src/core/key-addresses.js": "2ffaf7e88175",
+    "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "58d043ec9c6f",
     "/src/core/koe/instructions.js": "85c079af5a96",
     "/src/core/koe/live.js": "4c6c48d5a1eb",
