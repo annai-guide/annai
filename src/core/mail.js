@@ -70,7 +70,7 @@ function base64(b) {
 /** @param {number} c a hex digit's code @returns {number} its value, or -1 */
 const hex = (c) => (c >= 48 && c <= 57 ? c - 48 : (c | 32) >= 97 && (c | 32) <= 102 ? (c | 32) - 87 : -1);
 
-/** Bytes written as a mark and two hex digits (quoted-printable's "=", an address's "%"), and "=" at a line's end, which joins it to the next; any other mark stays. @param {Uint8Array} b @param {number} mark */
+/** Bytes written as a mark and two hex digits (quoted-printable's "=", RFC 2231's "%"), and "=" at a line's end, which joins it to the next; any other mark stays. @param {Uint8Array} b @param {number} mark */
 function escaped(b, mark) {
   const out = new Uint8Array(b.length);
   let n = 0;

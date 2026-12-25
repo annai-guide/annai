@@ -196,7 +196,7 @@ test('a huge or hostile mail is read in time by its size: 10,000 parts, parts an
   assert.ok(length > 6000 && length <= 10_000, `${length} parts`);
   const started = cpuMs();
   for (const b of nasty) mailText(b);
-  // 0.6 s of CPU for them all on the build machine (2026-12-24); quadratic in any of them is minutes.
+  // 0.7 s of CPU for them all on the build machine (2026-12-24); quadratic in any of them is minutes.
   assert.ok(cpuMs() - started < 6000, `took ${Math.round(cpuMs() - started)} ms of CPU`);
 });
 
