@@ -1,7 +1,6 @@
 import { h, t, field } from './dom.js';
-import { size, sentences } from './format.js';
-import { isStandalone, platform, storageStatus } from './platform.js';
-import { storageFullSteps } from './storage-full.js';
+import { size } from './format.js';
+import { isStandalone, platform } from './platform.js';
 import { quietly, answerWords } from '../core/answer.js';
 import { anySignal } from '../core/signals.js';
 import { addressLinks } from '../core/markdown.js';
@@ -21,14 +20,15 @@ export const FILE_MAX = 4 * 1024 ** 3 + 64 * 1024 ** 2;
 
 /**
  * A link's file: where it is, and its key (null: it has none). Throws words for the screen. What a chat adds after a whole key is left out; a key that
- * ends early, or an address that ends inside an escape, was cut on its way. What follows a "#" and is a word is no key, only a part of a page's address.
+ * ends early, or an address that ends inside an escape, was cut on its way. What follows a "#" and is a word or a path is no key, only a part of a page's
+ * address.
  * @param {string} address what followed `#import=`, decoded @returns {{ url: URL, key: string | null }}
  */
 export function linkedFile(address) {
   const [at] = address.split('#', 1);
   const after = address.slice(at.length + 1);
   const key = /^[0-9a-f]{32}/i.exec(after)?.[0].toLowerCase() ?? null;
-  if (/%[0-9a-f]?$/i.test(at) || (at !== address && !key && /^[0-9a-f]*(?![\w-])/i.test(after))) throw new Error(t`This link was cut: copy all of it.`);
+  if (/%[0-9a-f]?$/i.test(at) || (at !== address && !key && /^(?:$|[0-9a-f]+(?![\w-]))/i.test(after))) throw new Error(t`This link was cut: copy all of it.`);
   /** @type {URL} */
   let url;
   try {
@@ -97,18 +97,14 @@ export function homeScreenLine(ctx) {
 
 /**
  * Downloads a link's file. Throws words for the screen, whatever went wrong; an AbortError once signal (the user left) ends it. A file larger than any
- * annai file, or than the room this device gives annai, is stopped there; what comes is put away in Blobs of 1 MiB, as an encrypted file's parts are
- * (archive-crypto.js), so the page's own memory never holds the whole file.
- * @param {URL} url @param {{ signal: AbortSignal, onProgress: (came: number, total: number) => void }} o total: 0 when the site doesn't say
+ * annai file is stopped there; what comes is put away in Blobs of 1 MiB, as an encrypted file's parts are (archive-crypto.js), so the page's own memory
+ * never holds the whole file.
+ * @param {URL} url @param {{ signal: AbortSignal, onProgress: (came: number) => void }} o
  * @returns {Promise<Blob>}
  */
 export async function download(url, { signal, onProgress }) {
   const { host, href } = url;
-  const { quota, usage } = await storageStatus();
-  const room = quota ? Math.max(0, quota - usage) : Infinity; // no quota: this browser doesn't say
-  const max = Math.min(room, FILE_MAX);
-  const tooLarge = () => new Error(room < FILE_MAX ? sentences(t`This file is larger than the room annai has left on this device (${size(room)}).`, storageFullSteps())
-    : t`This file is larger than an annai file can be, so annai stopped downloading it.`);
+  const tooLarge = () => new Error(t`This file is larger than an annai file can be, so annai stopped downloading it.`);
   /** @param {string} u @param {RequestInit} init */
   const ask = (u, init) => fetch(u, { ...init, signal: anySignal([/** @type {AbortSignal} */ (init.signal), signal]) });
   let answered = false;
@@ -116,8 +112,8 @@ export async function download(url, { signal, onProgress }) {
   /** What the site's answer gives: the file, or why there is none. @param {Response} res @returns {Promise<Blob | Error>} */
   const read = async (res) => {
     answered = true;
-    const total = Number(res.headers.get('content-length'));
-    if (!res.ok || total > max) {
+    // The size the site gives may be the compressed one (GitHub's raw host): it stops a file too large at once, and the screen never shows it.
+    if (!res.ok || Number(res.headers.get('content-length')) > FILE_MAX) {
       res.body?.cancel().catch(() => {});
       return res.ok ? tooLarge() : new Error(refusal(host, res.status));
     }
@@ -131,7 +127,7 @@ export async function download(url, { signal, onProgress }) {
       const { value } = (await reader?.read()) ?? {};
       if (!value) return new Blob([...blobs, ...parts]);
       came += value.byteLength;
-      if (came > max) {
+      if (came > FILE_MAX) {
         reader?.cancel().catch(() => {});
         return tooLarge();
       }
@@ -142,7 +138,7 @@ export async function download(url, { signal, onProgress }) {
         parts = [];
         held = 0;
       }
-      onProgress(came, total);
+      onProgress(came);
     }
   };
   /** @type {Blob | Error} */
@@ -154,10 +150,8 @@ export async function download(url, { signal, onProgress }) {
     if (navigator.onLine === false) throw new Error(t`This device is offline.`);
     if (/** @type {any} */ (e)?.said) throw e; // nothing came for a while (quietly)
     if (answered) throw new Error(t`The download from ${host} broke off after ${size(came)}.`);
-    // A browser doesn't say whether the site refused other pages or never answered: asked again without reading the answer, only a site that is there gives one.
-    const there = await quietly(ask, href, async () => true, { method: 'HEAD', mode: 'no-cors' }).catch(() => false);
-    signal.throwIfAborted();
-    throw new Error(there ? t`${host} doesn't let other web apps download this file. Ask whoever sent it for the file itself.` : answerWords({ code: 'unreachable', where: host }));
+    // A browser doesn't say whether the site refused other pages or never answered.
+    throw new Error(t`annai couldn't download it from ${host}: the site can't be reached, or it doesn't let other web apps download its files.`);
   }
   if (got instanceof Error) throw got;
   return got;

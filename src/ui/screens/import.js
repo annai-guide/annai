@@ -17,9 +17,9 @@ import { keepUiFrom } from '../languages.js';
 import { FOLD_OVER } from '../../core/timeline.js';
 import { decodeSafe } from '../../core/agent/net.js';
 
-/** The file to open. A Blob, never its bytes: archives are read a piece at a time (spec §12.1). @typedef {{ name: string, blob: Blob, from?: import('../import-state.js').From | null, link?: { key: string | null, again: () => void } }} Source
+/** The file to open. A Blob, never its bytes: archives are read a piece at a time (spec §12.1). @typedef {{ name: string, blob: Blob, from?: import('../import-state.js').From | null, link?: { key: string | null, again: () => void, left: AbortSignal } }} Source
  *   from: the backup place it came from (spec §12.4)
- *   link: it came by a link (spec §12.3): the key the link carries, if any, and its download again */
+ *   link: it came by a link (spec §12.3): the key the link carries, if any, its download again, and the signal that the user left its screen */
 
 /** @typedef {{ key: Request | null, file: File }} InboxFile  key: its entry in the share inbox, if it came that way */
 
@@ -82,13 +82,14 @@ const notOpen = (ctx, e, other, again) => [
 
 /**
  * The link's screen on show. Drawn again at its address (a plugin that starts draws the screen anew), it is this same one, so its file is downloaded
- * once; the user leaving lets go of it. @type {{ address: string, screen: HTMLElement } | null}
+ * once; the user leaving lets go of it. @type {{ hash: string, screen: HTMLElement } | null}
  */
 let onShow = null;
 
 /** A link's file (spec §12.3): the screen at once, then the download, on it; a link that names no file, or was cut, is asked for again. @param {any} ctx @param {string} address */
 function linkScreen(ctx, address) {
-  if (onShow?.address === address) return onShow.screen;
+  // By the address as it stands: written another way, it decodes the same, but the screen on show is being left.
+  if (onShow?.hash === location.hash) return onShow.screen;
   const body = h('div', { class: 'screen' });
   const screen = (/** @type {any[]} */ ...above) => h('div', { class: 'screen' },
     h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), ...above, body);
@@ -100,7 +101,7 @@ function linkScreen(ctx, address) {
     body.append(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), linkForm(ctx));
     return screen();
   }
-  const mine = onShow = { address, screen: screen(...homeScreenLine(ctx)) };
+  const mine = onShow = { hash: location.hash, screen: screen(...homeScreenLine(ctx)) };
   const { signal } = leaveSignal();
   signal.addEventListener('abort', () => { if (onShow === mine) onShow = null; });
   openLink(ctx, body, file, signal);
@@ -115,14 +116,14 @@ async function openLink(ctx, body, file, signal) {
   body.replaceChildren(h('p', { text: t`Downloading from ${url.host}…` }), status, h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#/trips' }, t`Cancel`)));
   let said = 0;
   try {
-    const blob = await download(url, { signal, onProgress: (came, total) => {
+    const blob = await download(url, { signal, onProgress: (came) => {
       if (Date.now() - said < 1000) return; // a live region: at most once a second, as Import's
       said = Date.now();
-      status.textContent = came <= total ? t`${size(came)} of ${size(total)}` : t`${size(came)} so far`;
+      status.textContent = t`${size(came)} so far`;
     } });
     // The address's last part, decoded run by run: a "%" that starts no escape ("50%off.pdf") stays as written.
     const name = decodeSafe(url.pathname.split('/').pop() || t`file`);
-    await step(ctx, body, { name, blob, link: { key, again } }, key ?? undefined);
+    await step(ctx, body, { name, blob, link: { key, again, left: signal } }, key ?? undefined);
   } catch (e) {
     if (!signal.aborted) body.replaceChildren(...notOpen(ctx, e, t`Choose a file instead`, again));
   }
@@ -146,7 +147,8 @@ async function step(ctx, body, source, passphrase) {
     const opened = await peekArchive(source.blob, passphrase, { sealed: Boolean(link?.key) });
     const { active, archived } = await listTrips(ctx.store);
     const desc = await describeArchive(ctx.store, opened, { changes: Boolean(link) });
-    body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, !active.length && !archived.length, { link: Boolean(link) }));
+    // A link's screen left meanwhile takes no preview: it would hold the file until the next move.
+    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, !active.length && !archived.length, { link: Boolean(link) }));
   } catch (e) {
     if (e instanceof PassphraseError && link?.key) e.shown = t`This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.`;
     else if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {

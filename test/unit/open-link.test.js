@@ -26,8 +26,8 @@ test('an address gives the file, and the key after its "#"; what a chat adds aft
   assert.deepEqual(read(at), [at, null]);
   for (const after of ['', '.', '…', ' see you there', '）です', 'abc', '#more']) assert.deepEqual(read(`${at}#${KEY}${after}`), [at, KEY], after);
   assert.deepEqual(read(`${at}#${KEY.toUpperCase()}`), [at, KEY]);
-  // A word is a part of a page's address, as it always was: the file opens as one with no key.
-  for (const name of ['section', 'facts', 'deck-2']) assert.deepEqual(read(`${at}#${name}`), [at, null], name);
+  // A word or a path is a part of a page's address, as it always was (annai's own screens too): the file opens as one with no key.
+  for (const name of ['section', 'facts', 'deck-2', '/trips', '!/x']) assert.deepEqual(read(`${at}#${name}`), [at, null], name);
   assert.deepEqual(read('/shared/50%off.annai.zip'), [`${PAGE}/shared/50%off.annai.zip`, null], 'a relative one is read against the page');
   // annai's pages may ask http of this device alone.
   assert.deepEqual(read('http://files.example.test/a.annai'), ['https://files.example.test/a.annai', null]);
@@ -93,24 +93,24 @@ function browserSays(ctx, says) {
 }
 /** Downloads /a.annai: the file, or the words of what went wrong; and how far it said it was, each time. @param {{ signal?: AbortSignal }} [o] */
 async function get({ signal = new AbortController().signal } = {}) {
-  /** @type {[number, number][]} */
+  /** @type {number[]} */
   const steps = [];
-  const got = await download(new URL('/a.annai', site), { signal, onProgress: (came, total) => { steps.push([came, total]); } })
+  const got = await download(new URL('/a.annai', site), { signal, onProgress: (came) => { steps.push(came); } })
     .then((blob) => ({ blob, words: null, name: '' }), (e) => ({ blob: null, words: messageOf(e), name: e.name }));
   return { ...got, steps };
 }
 
-test('the file comes whole, in order, and says how far it is and of how much', async () => {
+test('the file comes whole, in order, and says how much has come', async () => {
   const bytes = Buffer.alloc(2_500_000, 'annai file ');
   answer = (_req, res) => { res.writeHead(200, { ...OPEN, 'Content-Length': bytes.length }); res.end(bytes); };
   const { blob, steps } = await get();
   assert.ok(blob && Buffer.from(await blob.arrayBuffer()).equals(bytes));
-  assert.deepEqual(steps.at(-1), [bytes.length, bytes.length]);
-  assert.ok(steps.length > 1 && steps.every(([n], i) => i === 0 || n > steps[i - 1][0]));
+  assert.equal(steps.at(-1), bytes.length);
+  assert.ok(steps.length > 1 && steps.every((n, i) => i === 0 || n > steps[i - 1]));
   answer = (_req, res) => { res.writeHead(200, OPEN); res.write('abc'); res.end('def'); };
   const chunked = await get();
   assert.equal(await chunked.blob?.text(), 'abcdef');
-  assert.deepEqual(chunked.steps.at(-1), [6, 0], "a site that doesn't say how much there is");
+  assert.equal(chunked.steps.at(-1), 6, "a site that doesn't say how much there is");
 });
 
 test('a link that leads nowhere any more, a busy site and any other refusal each say so', async () => {
@@ -131,13 +131,14 @@ test('a download that breaks off says after how much', async () => {
   assert.equal((await get()).words, `The download from ${new URL(site).host} broke off after 2.0 kB.`);
 });
 
-test("a site that lets no other page read its file, one that isn't there, and no connection are told apart", async (ctx) => {
+test("a site that lets no other page read its file and one that can't be reached are told in one sentence, asked once; no connection apart", async (ctx) => {
   answer = (_req, res) => { res.writeHead(200); res.end('a file'); };
-  const { host } = new URL(site);
-  assert.equal((await get()).words, `${host} doesn't let other web apps download this file. Ask whoever sent it for the file itself.`);
-  assert.deepEqual(asked, ['GET /a.annai', 'HEAD /a.annai'], 'asked again without its content');
+  const either = `annai couldn't download it from ${new URL(site).host}: the site can't be reached, or it doesn't let other web apps download its files.`;
+  assert.equal((await get()).words, either);
   answer = (req) => { req.socket.destroy(); };
-  assert.equal((await get()).words, `annai couldn't reach ${host}. Is the device offline, or the server down?`);
+  assert.equal((await get()).words, either);
+  // A connection that drops is not asked about again: an answer to a second request would say nothing of why the first had none.
+  assert.deepEqual(asked, ['GET /a.annai', 'GET /a.annai']);
   browserSays(ctx, { onLine: false });
   assert.equal((await get()).words, 'This device is offline.');
 });
@@ -162,7 +163,31 @@ test('a site that goes quiet is waited for as long as every other server, then s
   assert.deepEqual(requests.map((s) => s.aborted), [true], 'the request itself is ended, and none is made after it');
 });
 
+test('a download that stalls half way is given up on after as long, and says the site stopped answering', async (ctx) => {
+  ctx.mock.timers.enable({ apis: ['setTimeout'] });
+  env.fetch = async (/** @type {string} */ _u, /** @type {{ signal: AbortSignal }} */ { signal }) => new Response(new ReadableStream({
+    start(c) {
+      c.enqueue(new Uint8Array(2048));
+      signal.addEventListener('abort', () => c.error(signal.reason));
+    },
+  }), { headers: { 'Content-Length': '5000000' } });
+  ctx.after(() => { env.fetch = asBrowser; });
+  let words = '';
+  const got = get().then((g) => { words = g.words ?? 'the file came'; return g; });
+  const spin = async () => { for (let i = 0; i < 50; i++) await new Promise((r) => { setImmediate(r); }); };
+  await spin();
+  ctx.mock.timers.tick(QUIET_MS - 1);
+  await spin();
+  assert.equal(words, '');
+  ctx.mock.timers.tick(1);
+  await spin();
+  assert.equal(words, `${new URL(site).host} stopped answering. Check the connection and try again.`);
+  assert.deepEqual((await got).steps, [2048]);
+});
+
 test('a file larger than any annai file is refused before it comes', async () => {
+  // Room for all a zip without zip64 holds, so a trip with its photos is never refused.
+  assert.ok(FILE_MAX > 4 * 1024 ** 3);
   let closed = Promise.resolve([]);
   answer = (_req, res) => {
     closed = /** @type {any} */ (once(res, 'close'));
@@ -175,29 +200,16 @@ test('a file larger than any annai file is refused before it comes', async () =>
   await closed; // the connection is let go of
 });
 
-test("a file larger than this device's room is stopped where it passes it, whether or not its size was said", async (ctx) => {
-  browserSays(ctx, { storage: { estimate: async () => ({ quota: 1_000_000, usage: 900_000 }) } });
-  const words = 'This file is larger than the room annai has left on this device (98 kB). Free up space on this device, then try again. Removing a trip you no longer need also makes room in annai (back it up first).';
-  answer = (_req, res) => { res.writeHead(200, { ...OPEN, 'Content-Length': 100_001 }); res.end(Buffer.alloc(100_001)); };
-  const said = await get();
-  assert.deepEqual([said.words, said.steps], [words, []]);
-  // It never says, and never ends.
-  let sent = 0;
-  let closed = Promise.resolve([]);
-  answer = (_req, res) => {
-    closed = /** @type {any} */ (once(res, 'close'));
-    res.writeHead(200, OPEN);
-    const more = () => { if (!res.destroyed) { sent += 16_384; res.write(Buffer.alloc(16_384), () => setImmediate(more)); } };
-    more();
-  };
-  const endless = await get();
-  assert.equal(endless.words, words);
-  assert.ok(/** @type {number[]} */ (endless.steps.at(-1))[0] <= 100_000);
-  await closed;
-  assert.ok(sent < 50_000_000, `${sent} bytes were sent`);
-  // One that fits comes.
-  answer = (_req, res) => { res.writeHead(200, { ...OPEN, 'Content-Length': 100_000 }); res.end(Buffer.alloc(100_000)); };
-  assert.equal((await get()).blob?.size, 100_000);
+test("one that passes the most as it comes is stopped there, when the site didn't say its size", async (ctx) => {
+  let cancelled = () => {};
+  const let_go = new Promise((r) => { cancelled = () => r(null); });
+  // A part that counts for more than a whole file, with none of its bytes.
+  env.fetch = async () => new Response(new ReadableStream({ start(c) { c.enqueue({ byteLength: FILE_MAX + 1 }); }, cancel: cancelled }));
+  ctx.after(() => { env.fetch = asBrowser; });
+  const { words, steps } = await get();
+  assert.equal(words, 'This file is larger than an annai file can be, so annai stopped downloading it.');
+  assert.deepEqual(steps, []);
+  await let_go;
 });
 
 test('leaving ends the request, before its answer or in the middle of the file', async () => {

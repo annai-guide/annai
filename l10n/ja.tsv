@@ -1458,12 +1458,11 @@ n2c664	draft	An annai link, or the address of an annai file	annaiのリンク、
 cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	コピーできませんでした。選択してあるので、手動でコピーしてください。	src/ui/open-link.js:89	
 1sov84r	draft	Have annai on your Home Screen? A trip opened here may not show there. Copy the link, then tap Open a link there.	ホーム画面にannaiがある場合、ここで開いた旅はそちらに表示されないことがあります。リンクをコピーして、ホーム画面のannaiで「リンクを開く」をタップしてください。	src/ui/open-link.js:93	
 9zccf0	draft	Copy link	リンクをコピー	src/ui/open-link.js:95	
-15dydm5	draft	This file is larger than the room annai has left on this device ({0}).	このファイルは、この端末でannaiが使える残りの容量（{0}）を超えています。	src/ui/open-link.js:110	{0} = size(room)
-llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	annaiのファイルとしては大きすぎるため、ダウンロードを中止しました。	src/ui/open-link.js:111	
-1ctlk0n	draft	The download from {0} broke off after {1}.	{0}からのダウンロードが途中で切れました（{1}まで受信）。	src/ui/open-link.js:156	{0} = host; {1} = size(came)
-1moh1jd	draft	{0} doesn't let other web apps download this file. Ask whoever sent it for the file itself.	{0}は、ほかのWebアプリからこのファイルをダウンロードすることを許可していません。送った人にファイルそのものをもらってください。	src/ui/open-link.js:160	{0} = host
-18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	このリンクの旅はもうありません。送った人に新しいリンクをもらってください。	src/ui/open-link.js:168	
-zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0}へのアクセスが集中しています。数分後にもう一度お試しください。	src/ui/open-link.js:169	{0} = host
+llz5e7	draft	This file is larger than an annai file can be, so annai stopped downloading it.	annaiのファイルとしては大きすぎるため、ダウンロードを中止しました。	src/ui/open-link.js:107	
+1ctlk0n	draft	The download from {0} broke off after {1}.	{0}からのダウンロードが途中で切れました（{1}まで受信）。	src/ui/open-link.js:152	{0} = host; {1} = size(came)
+sy6nh1	draft	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files.	{0}からダウンロードできませんでした。サイトに接続できないか、サイトがほかのWebアプリからのダウンロードを許可していません。	src/ui/open-link.js:154	{0} = host
+18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	このリンクの旅はもうありません。送った人に新しいリンクをもらってください。	src/ui/open-link.js:162	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0}へのアクセスが集中しています。数分後にもう一度お試しください。	src/ui/open-link.js:163	{0} = host
 ow6fak	ok	This browser could not draw the photo.	このブラウザでは写真を描画できませんでした。	src/ui/photo-codec.js:85	
 11dn6um	ok	This browser could not write {0}.	このブラウザでは{0}形式で書き出せませんでした。	src/ui/photo-codec.js:93	{0} = type
 1l0xxoj	ok	Close	閉じる	src/ui/photo-viewer.js:32	
@@ -1795,55 +1794,54 @@ w8mx56	ok	Deleted by {0} {1}	{0}が削除（{1}）	src/ui/screens/file.js:285	{0
 1azyvjt	ok	Choose a file instead	代わりにファイルを選ぶ	src/ui/screens/import.js:56	
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	開くには、annaiのファイル（.annai.zip または .annai）を選んでください。	src/ui/screens/import.js:69	
 s6np2n	ok	Choose a file	ファイルを選ぶ	src/ui/screens/import.js:69	
-1izhl51	draft	Downloading from {0}…	{0}からダウンロード中…	src/ui/screens/import.js:115	{0} = url.host
-12zohic	draft	{0} so far	ここまで{0}	src/ui/screens/import.js:121	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
-dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/import.js:121	{0} = size(came); {1} = size(total); Note: a step of the welcome, such as 2 of 7, or how much of a download has come, 1.2 MB of 3.4 MB.
-1bf856r	ok	file	ファイル	src/ui/screens/import.js:124	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	{0}を読み込み中…	src/ui/screens/import.js:144	{0} = source.name
-sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	このリンクのキーではファイルを開けないか、ファイルが壊れています。送った人に新しいリンクをもらってください。	src/ui/screens/import.js:151	
-9pczbj	ok	Choose another file	別のファイルを選ぶ	src/ui/screens/import.js:156	
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得中に、このバックアップがサーバー上で変更されました。「バックアップ」からもう一度開いてください。	src/ui/screens/import.js:190	
-t5o4f	ok	{0} is encrypted.	{0}は暗号化されています。	src/ui/screens/import.js:202	{0} = source.name
-17ezgqd	ok	Unlock	ロックを解除	src/ui/screens/import.js:205	
-bqwneo#other	ok	# conversations	会話#件	src/ui/screens/import.js:225	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	新しく追加	src/ui/screens/import.js:228	
-voh4dn	ok	You already have some of them	このうちいくつかはすでにあります	src/ui/screens/import.js:228	
-w63stp	ok	Replace mine (yours move to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:228	
-mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:239	
-1z02pm0	ok	You already have "{0}"	「{0}」はすでにあります	src/ui/screens/import.js:241	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:241	
-d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:241	
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	この端末のものには、このファイルにない写真や変更、Shioriとの会話が含まれている可能性があります。置き換えても、それらは「アーカイブ済み」に移るコピーに残ります。	src/ui/screens/import.js:243	
-1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:253	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-1og8gcf	ok	Replace my profile and memory with the ones in this file	プロフィールと記憶を、このファイルのものに置き換える	src/ui/screens/import.js:256	Note: Shiori's memory is 記憶, as on the export list.
-rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:257	
-1ai6503	ok	Replace my plugins	プラグインを置き換える	src/ui/screens/import.js:258	
-z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを復元（この端末にあるキーはそのまま）	src/ui/screens/import.js:259	
-tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:268	
-jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:281	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-i4v1g5	ok	Installing the plugins your providers use…	プロバイダーが使うプラグインをインストール中…	src/ui/screens/import.js:296	
-3wbwnq	ok	Open it	開く	src/ui/screens/import.js:307	
-1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:308	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:311	
-3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:313	
-o7fto4	ok	Import	読み込む	src/ui/screens/import.js:321	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:324	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:324	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:325	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:325	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
-7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:328	
-1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:344	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:349	
-1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:359	{0} = list(g.installed, 'plain')
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:368	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:369	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:417	{0} = trip.title
-f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:434	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:447	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:458	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
-1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:477	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:497	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:501	{0} = a.file.name
+1izhl51	draft	Downloading from {0}…	{0}からダウンロード中…	src/ui/screens/import.js:116	{0} = url.host
+12zohic	draft	{0} so far	ここまで{0}	src/ui/screens/import.js:122	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+1bf856r	ok	file	ファイル	src/ui/screens/import.js:125	Note: A file's name when its address has none.
+1i00iqj	ok	Reading {0}…	{0}を読み込み中…	src/ui/screens/import.js:145	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	このリンクのキーではファイルを開けないか、ファイルが壊れています。送った人に新しいリンクをもらってください。	src/ui/screens/import.js:153	
+9pczbj	ok	Choose another file	別のファイルを選ぶ	src/ui/screens/import.js:158	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	取得中に、このバックアップがサーバー上で変更されました。「バックアップ」からもう一度開いてください。	src/ui/screens/import.js:192	
+t5o4f	ok	{0} is encrypted.	{0}は暗号化されています。	src/ui/screens/import.js:204	{0} = source.name
+17ezgqd	ok	Unlock	ロックを解除	src/ui/screens/import.js:207	
+bqwneo#other	ok	# conversations	会話#件	src/ui/screens/import.js:227	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	新しく追加	src/ui/screens/import.js:230	
+voh4dn	ok	You already have some of them	このうちいくつかはすでにあります	src/ui/screens/import.js:230	
+w63stp	ok	Replace mine (yours move to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:230	
+mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:241	
+1z02pm0	ok	You already have "{0}"	「{0}」はすでにあります	src/ui/screens/import.js:243	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:243	
+d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:243	
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	この端末のものには、このファイルにない写真や変更、Shioriとの会話が含まれている可能性があります。置き換えても、それらは「アーカイブ済み」に移るコピーに残ります。	src/ui/screens/import.js:245	
+1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:255	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+1og8gcf	ok	Replace my profile and memory with the ones in this file	プロフィールと記憶を、このファイルのものに置き換える	src/ui/screens/import.js:258	Note: Shiori's memory is 記憶, as on the export list.
+rfnd00	ok	Replace my settings	設定を置き換える	src/ui/screens/import.js:259	
+1ai6503	ok	Replace my plugins	プラグインを置き換える	src/ui/screens/import.js:260	
+z9765v	ok	Restore API keys (keys already on this device are kept)	APIキーを復元（この端末にあるキーはそのまま）	src/ui/screens/import.js:261	
+tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:270	
+jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:283	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+i4v1g5	ok	Installing the plugins your providers use…	プロバイダーが使うプラグインをインストール中…	src/ui/screens/import.js:298	
+3wbwnq	ok	Open it	開く	src/ui/screens/import.js:309	
+1xgy3zf#other	ok	# older copies moved to Archived.	古いコピー#件を「アーカイブ済み」に移動しました。	src/ui/screens/import.js:310	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+j0c8lo	ok	Imported plugins arrive switched off. Turn on the ones you trust in Plugins.	読み込んだプラグインはオフの状態で追加されます。信頼できるものだけを「プラグイン」でオンにしてください。	src/ui/screens/import.js:313	
+3qem9k	ok	annai's next backup to that place builds on this one.	次回その場所にバックアップするときは、これをもとにします。	src/ui/screens/import.js:315	
+o7fto4	ok	Import	読み込む	src/ui/screens/import.js:323	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:326	{0} = ago; {1} = app; Note: {0} is a relative time (たった今, 3日前), which can't always take に, so it goes in brackets.
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	すべてを含むバックアップです。annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:326	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+12hmses	ok	Exported {0} from annai {1}, encrypted.	annai {1}からエクスポート（{0}）、暗号化済み。	src/ui/screens/import.js:327	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+3kii3s	ok	Exported {0} from annai {1}.	annai {1}からエクスポート（{0}）。	src/ui/screens/import.js:327	{0} = ago; {1} = app; Note: {0} is a relative time, in brackets.
+7itrym	ok	There are no trips or conversations in this file.	このファイルには旅も会話もありません。	src/ui/screens/import.js:330	
+1y35b48	ok	Restarting…	再起動中…	src/ui/screens/import.js:346	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	読み込んだ設定とプラグインを使うには、annaiを再起動してください。	src/ui/screens/import.js:351	
+1p9jpyr	ok	Installed what your providers use: {0}.	プロバイダーが使うものをインストールしました：{0}。	src/ui/screens/import.js:361	{0} = list(g.installed, 'plain')
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	{0}のAPIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:370	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	APIキーは、この端末のものを残しました。ファイル内のキーは使っていません。	src/ui/screens/import.js:371	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+ci7mt7	ok	Add to {0}	{0}に追加	src/ui/screens/import.js:419	{0} = trip.title
+f30m7u#other	ok	and # more photos	ほか#枚の写真	src/ui/screens/import.js:436	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.js:449	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	{0}と、カレンダーから旅程の項目#件を追加しました	src/ui/screens/import.js:460	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added, in words ("ファイル", "ファイル3件", "2枚の写真"), never a path.
+1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:479	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:499	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:503	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:36	Note: a link to the trip's Itinerary (旅程).
 1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.
@@ -2882,6 +2880,7 @@ s3y93q	ok	Then	次に	src/ui/screens/welcome.js:124
 1hpqu3m	ok	Skip	スキップ	src/ui/screens/welcome.js:140	
 186hb75	ok	Look around first	まず見てみる	src/ui/screens/welcome.js:145	
 zzldle	ok	Set up a model	モデルを設定	src/ui/screens/welcome.js:146	
+dndycx	ok	{0} of {1}	{0}/{1}	src/ui/screens/welcome.js:152	{0} = num(n); {1} = num(LAST); Note: a step of the welcome, such as 2 of 7.
 1iyh2ad	ok	Free search sends your searches to Exa, Parallel or Firecrawl: just the words searched, not your files or your location. When no other reader can read a page, Exa reads it, and so gets that page's address. Parallel also gets a random id for each conversation, to count its free searches. They are free tiers that can change or stop, and Exa and Parallel may use what is searched to train their models, so keep names and addresses out of your searches. Behind them, a last resort that stays on whatever you tick asks Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) the same words when nothing else answers; Search via: Off stops it, and so does your model's own search, when the model has one.	無料検索では、検索キーワードがExa、Parallel、Firecrawlのいずれかに送られます。ファイルや現在地は送られません。ほかの方法では読めないページはExaが読み込むため、そのページのアドレスがExaに送られます。Parallelには、会話ごとのランダムなIDも送られます（無料枠の利用回数を数えるためです）。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず働く最後の手段として、同じキーワードでWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。	src/ui/search-panel.js:12	Note: "Search via: Off" as the choice is named on this screen.
 4ri1lf	ok	The ones you leave ticked get the words she searches for, not your files or your location. Exa also gets the addresses of pages it reads for her, and Parallel gets a random id for each conversation. They're free tiers that can change or stop, and Exa and Parallel may use searches to train their models, so keep names and addresses out of them. Behind them, Wikimedia (Wikivoyage and Wikipedia) and OpenStreetMap (Nominatim) are asked as a last resort, whatever you tick, when nothing else answers; Settings → Tools → Search via: Off stops that, and so does your model's own search, when the model has one. You can change all this there.	チェックが入っているサービスには、Shioriの検索キーワードが送られます。ファイルや現在地は送られません。Exaには、Shioriのために読むページのアドレスも、Parallelには、会話ごとのランダムなIDも送られます。いずれも無料枠のサービスで、内容が変わったり終了したりすることがあります。ExaとParallelは検索内容をモデルの学習に使うことがあるため、検索に名前や住所を含めないでください。どれからも結果が得られなかったときは、チェックの有無にかかわらず、最後の手段としてWikimedia（WikivoyageとWikipedia）とOpenStreetMap（Nominatim）に問い合わせます。これを止めるには、「設定 → ツール」で「検索方法」を「オフ」にします。モデルに独自の検索機能があれば、それを使った場合も止まります。これらの設定はすべてそこで変更できます。	src/ui/search-panel.js:15	Note: "she" is written as Shiori: 彼女 reads distant in Japanese.
 1fn0bdg	ok	Use	使う	src/ui/search-panel.js:31	

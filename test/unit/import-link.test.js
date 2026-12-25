@@ -131,7 +131,8 @@ async function until(there, said = () => '') {
 }
 /** The import screen at a link. @param {any} ctx @param {string} address the file's, with its key if any */
 async function at(ctx, address) {
-  env.location.href = `${PAGE}/#import=${encodeURIComponent(address)}`;
+  env.location.hash = `#import=${encodeURIComponent(address)}`;
+  env.location.href = `${PAGE}/${env.location.hash}`;
   const screen = /** @type {any} */ (await renderImport(ctx, { params: { url: address } }));
   const button = (/** @type {string} */ name) => screen.all.find((/** @type {El} */ e) => (e.tag === 'button' || e.tag === 'a') && e.textContent === name);
   return {
@@ -204,7 +205,7 @@ test('the screen is there before the file: whose site it comes from, how much ha
   const reply = /** @type {http.ServerResponse} */ (/** @type {unknown} */ (res));
   reply.writeHead(200, { ...OPEN, 'Content-Length': file.length });
   reply.write(file.subarray(0, 100));
-  await s.wait(/100 bytes of \d/);
+  await s.wait(/100 bytes so far/);
   // Said at most once a second: a screen reader reads it out.
   const said = s.words();
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
@@ -234,6 +235,45 @@ test('drawn again at its address, it is the same screen and the same download; c
   leave();
 });
 
+test('a link left while its sealed file is being read draws no preview', async (t) => {
+  answer = gives(await (await sender()).share(KEY));
+  const { ctx } = await device();
+  const replace = El.prototype.replaceChildren;
+  t.after(() => { El.prototype.replaceChildren = replace; });
+  // Left as the screen says it is reading, before the file is open.
+  El.prototype.replaceChildren = function (...cs) {
+    replace.call(this, ...cs);
+    if (/Reading a\.annai…/.test(this.textContent)) leave();
+  };
+  const s = await at(ctx, `http://${site}/a.annai#${KEY}`);
+  await s.wait(/Reading a\.annai…/);
+  await new Promise((r) => { setTimeout(r, 500); }); // far longer than opening this file takes
+  assert.ok(!s.button('Import'), s.words());
+});
+
+test('another link drawn before this one is let go, even the same address written another way, has a screen of its own', async () => {
+  answer = gives(await (await sender()).share());
+  const { ctx } = await device();
+  const url = `http://${site}/a.annai.zip`;
+  const first = await at(ctx, url);
+  await first.wait(/Shared Big Sur/);
+  // As the shell does it: it draws the new screen in its hashchange listener, before the old screen's own listener runs. A listener added while an
+  // event is dispatched does not hear it, so the new screen's go to a target of their own here.
+  const { addEventListener, removeEventListener } = env;
+  const later = new EventTarget();
+  Object.assign(env, { addEventListener: later.addEventListener.bind(later), removeEventListener: later.removeEventListener.bind(later) });
+  env.location.hash = env.location.hash.replace('%3A', '%3a');
+  const second = /** @type {any} */ (await renderImport(ctx, { params: { url } }));
+  Object.assign(env, { addEventListener, removeEventListener });
+  leave();
+  assert.notEqual(second, first.screen);
+  assert.equal(await renderImport(ctx, { params: { url } }), second, 'drawn again, it is the same screen');
+  await until(() => /Shared Big Sur/.test(second.textContent), () => second.textContent);
+  assert.equal(asked.length, 2);
+  later.dispatchEvent(new Event('hashchange'));
+  leave();
+});
+
 test('leaving stops the download, and the screen left says nothing more', async () => {
   let closed = Promise.resolve([]);
   answer = (_req, res) => {
@@ -243,7 +283,7 @@ test('leaving stops the download, and the screen left says nothing more', async 
   };
   const { ctx } = await device();
   const s = await at(ctx, `http://${site}/a.annai.zip`);
-  await s.wait(/2\.0 kB of/);
+  await s.wait(/2\.0 kB so far/);
   const words = s.words();
   leave();
   await closed;
@@ -259,8 +299,7 @@ test('each way a download can fail says what it is, and Try again gets the file'
     [(_q, r) => { r.writeHead(404, OPEN); r.end(); }, /There is no trip at this link any more\. Ask whoever sent it for a new one\./],
     [(_q, r) => { r.writeHead(429, OPEN); r.end(); }, /is getting too many requests\. Try again in a few minutes\./],
     [(_q, r) => { r.writeHead(200, { ...OPEN, 'Content-Length': 9999 }); r.write('half', () => r.destroy()); }, /broke off after 4 bytes\./],
-    [(_q, r) => { r.writeHead(200); r.end('x'); }, /doesn't let other web apps download this file\./],
-    [(q) => { q.socket.destroy(); }, /annai couldn't reach 127\.0\.0\.1:\d+\. Is the device offline, or the server down\?/],
+    [(_q, r) => { r.writeHead(200); r.end('x'); }, /couldn't download it from 127\.0\.0\.1:\d+: the site can't be reached, or it doesn't let other web apps/],
     [(_q, r) => { r.writeHead(200, OPEN); r.end('<!doctype html>'); }, /This file isn't an annai file, or it is damaged/],
   ])) {
     answer = bad;
@@ -286,7 +325,16 @@ test("a link's key opens its file with no question, and goes to no server", asyn
   // Without one, the file asks for its passphrase, as it always did.
   const asks = await at(ctx, `http://${site}/a.annai`);
   await asks.wait(/a\.annai is encrypted\./);
-  assert.ok(asks.button('Unlock'));
+  const unlock = (/** @type {string} */ words) => {
+    asks.screen.all.find((/** @type {any} */ e) => e.attrs.type === 'password').value = words;
+    asks.screen.all.find((/** @type {El} */ e) => e.tag === 'form').on.submit[0]({ preventDefault() {} });
+  };
+  // A passphrase that is wrong is asked for again: there is no key here to blame.
+  unlock('not it');
+  await until(() => asks.screen.all.some((/** @type {El} */ e) => e.attrs.role === 'alert'), asks.words);
+  assert.ok(asks.button('Unlock'), asks.words());
+  unlock(KEY);
+  await asks.wait(/Shared Big Sur/);
   leave();
 });
 

@@ -4,7 +4,7 @@ const SAFE = new Set(['accept', 'accept-language', 'content-language']);
 /**
  * fetch as a browser on a page at origin makes it, for Node tests: a request that isn't simple is
  * asked about first (a preflight), and an answer without the server's leave to read it is a failure
- * without an answer, as "Failed to fetch" is in Chromium; asked for with no-cors, it is an answer that can't be read. Content-Type is counted as unsafe, as it is
+ * without an answer, as "Failed to fetch" is in Chromium. Content-Type is counted as unsafe, as it is
  * for application/json.
  * @param {string} origin @returns {(url: string, init?: RequestInit) => Promise<Response>}
  */
@@ -26,7 +26,6 @@ export function browserFetch(origin) {
       if (e?.name === 'AbortError') throw e;
       throw blocked();
     });
-    if (init.mode === 'no-cors') return Response.error(); // answered, and nothing of it to read: a status of 0, as an opaque answer's
     const from = res.headers.get('access-control-allow-origin');
     if (from !== origin && from !== '*') throw blocked();
     return res;
