@@ -228,9 +228,12 @@ test("the signal coming back ends the rest an offline iPhone's dictation takes a
 test("a card for each way phone dictation fails, by the browser's code (spec §17 rule 3)", async () => {
   const card = (/** @type {string} */ code, /** @type {'ios' | 'android' | 'desktop'} */ where = 'ios') => { const { title, body } = micProblem(Object.assign(new Error('x'), { code }), where); return [title, body]; };
   const other = ['Phone dictation stopped', 'Another app may be using the microphone. Tap Shiori to try again.'];
-  assert.deepEqual(card('network'), ['Phone dictation stopped', "On this phone it needs a connection. Type to Shiori, or tap her again once you're online."]);
-  assert.deepEqual(card('service-not-allowed'), ["Phone dictation isn't available", 'It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.']);
-  assert.deepEqual(card('service-not-allowed', 'android'), other, "an iPhone's steps are for an iPhone");
+  assert.deepEqual(card('network'), ['Phone dictation stopped', "It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models."]);
+  assert.deepEqual(card('service-not-allowed'), ["Phone dictation isn't available", "It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models."]);
+  // An iPhone's steps are for an iPhone.
+  for (const where of /** @type {const} */ (['android', 'desktop'])) {
+    assert.deepEqual(card('service-not-allowed', where), ["Phone dictation isn't available", "Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models."], where);
+  }
   assert.deepEqual(card('language-not-supported'), ["Phone dictation isn't available", "It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models."]);
   assert.deepEqual(card('audio-capture'), other);
   assert.deepEqual(card('not-allowed'), ["annai can't use the microphone", "It wasn't allowed. On iPhone: open Settings → Apps → Safari → Microphone, choose Ask or Allow, then come back and try again."]);

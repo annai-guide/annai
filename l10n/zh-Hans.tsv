@@ -552,19 +552,19 @@ qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的�
 1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3515	
 1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4454	
 8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4718	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4983	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4984	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4985	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4986	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4987	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4988	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4998	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5006	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5006	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5016	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5017	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5018	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5019	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4985	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4986	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4987	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4988	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4989	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4990	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:5000	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5008	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:5008	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5018	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5019	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:5020	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:5021	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:131	
@@ -947,14 +947,15 @@ h8lp19	ok	On Android: tap the icon left of the address (in the installed app: ho
 1av5abe	ok	No microphone found	找不到麦克风	src/core/voice/mic.js:20	
 10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	其他应用正在使用麦克风，例如通话或录音机。请关闭后再试一次。	src/core/voice/mic.js:21	Note: "voice recorder" is a recording app (录音机), not a voice she speaks with.
 1kv2ch5	ok	The microphone is busy	麦克风正被占用	src/core/voice/mic.js:21	
-1ohnfw8	ok	It may be off: open Settings → General → Keyboard and turn on Enable Dictation. If it is on, your language may need a connection.	可能没有开启：请打开 iPhone 的设置 → 通用 → 键盘，开启“启用听写”。如果已经开启，你的语言可能需要联网。	src/core/voice/mic.js:23	
-99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	不支持设置 → 语言中的第一种语言。请把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:24	
-epjr94	ok	Phone dictation isn't available	无法使用手机语音输入	src/core/voice/mic.js:25	
-13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	可能有其他应用正在使用麦克风。请轻点 Shiori 再试一次。	src/core/voice/mic.js:26	
-gz280c	ok	On this phone it needs a connection. Type to Shiori, or tap her again once you're online.	在这部手机上，它需要联网。可以打字发给 Shiori，或等联网后再轻点她。	src/core/voice/mic.js:26	
-u3adgj	ok	Phone dictation stopped	手机语音输入已停止	src/core/voice/mic.js:27	
-1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:31	
-8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:31	
+1gjw167	ok	It may be off or not allowed. On iPhone: turn on Enable Dictation in Settings → General → Keyboard, and allow Speech Recognition in Settings → Privacy & Security. Or it can't do your first language here: in annai, put another first in Settings → Languages, or add a transcription model in Settings → Models.	可能没有开启或未获许可。请在 iPhone 的设置 → 通用 → 键盘中开启“启用听写”，并在设置 → 隐私与安全 → 语音识别中允许使用。也可能是这里无法识别第一种语言：请在 annai 的设置 → 语言中把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:25	
+f3p8i2	ok	Its dictation is turned off or not allowed here. Turn it on in the browser's or device's settings, or add a transcription model in Settings → Models.	这里的语音输入已关闭或未获许可。请在浏览器或设备的设置中开启，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:26	
+99az1p	ok	It doesn't know the first language in Settings → Languages. Put another first, or add a transcription model in Settings → Models.	不支持设置 → 语言中的第一种语言。请把另一种语言排到最前面，或在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:28	
+epjr94	ok	Phone dictation isn't available	无法使用手机语音输入	src/core/voice/mic.js:29	
+acfumf	ok	It couldn't reach its speech service. Type to Shiori, or tap her again once you're online. If you are online, add a transcription model in Settings → Models.	无法连接到语音识别服务。可以打字发给 Shiori，或等联网后再轻点她。如果已经联网，请在设置 → 模型中添加语音转文字模型。	src/core/voice/mic.js:31	
+13mgf4l	ok	Another app may be using the microphone. Tap Shiori to try again.	可能有其他应用正在使用麦克风。请轻点 Shiori 再试一次。	src/core/voice/mic.js:32	
+u3adgj	ok	Phone dictation stopped	手机语音输入已停止	src/core/voice/mic.js:33	
+1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:37	
+8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:37	
 46l9so	ok	Voice off	语音关闭	src/core/voice/mode.js:54	
 1o81qfq	ok	Voice on	语音开启	src/core/voice/mode.js:55	
 d3i18u	ok	Voice on · driving	语音开启 · 驾驶中	src/core/voice/mode.js:55	
@@ -969,7 +970,7 @@ l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Gr
 m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:135	
 jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:499	
 ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:543	
-55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:896	
+55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:900	
 1m5zm0a	ok	Phone dictation	手机语音输入	src/core/voice/where.js:16	
 1vi25zs	ok	Send audio to the model	把音频发给模型	src/core/voice/where.js:16	
 742sn5	ok	Browser voice	浏览器声音	src/core/voice/where.js:16	
