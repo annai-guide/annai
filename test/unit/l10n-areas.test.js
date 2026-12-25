@@ -78,7 +78,7 @@ test("the Offline pack panel's lines of plan ahead's part 5, in each shipped lan
   const expect = {
     en: ["Shiori's voice for what she says at each stop from today on: 12 of 14 kept on this phone, for when there's no connection.", "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi."],
     ja: ['今日以降の各立ち寄り先での案内は、14件中12件がShioriの声でこの端末に保存済みです。オフラインでも再生できます。', 'このブラウザではWi-Fiかどうかを確認できないため、この会話を開いている間は、どの接続でも自動で最新の状態に保たれます。'],
-    'zh-Hans': ['今天及以后每一站的讲解已用 Shiori 的声音保存在这部手机上（12/14 段），没有网络时也能播放。', '此浏览器无法告诉 annai 是否连着 Wi-Fi，所以只要这个对话开着，annai 在任何网络下都会自动更新离线包。'],
+    'zh-Hans': ['今天及以后每一站的讲解已用 Shiori 的声音保存在这部手机上（12/14 段），没有网络时也能播放。', '此浏览器无法判断是否使用 Wi-Fi，所以只要这个对话开着，无论用什么网络，annai 都会自动更新离线包。'],
     'zh-Hant': ['今天及之後每一站的導覽已用 Shiori 的聲音儲存在這支手機上（12/14 段），沒有網路時也能播放。', '此瀏覽器無法告訴 annai 是否連上 Wi-Fi，所以只要這個對話開著，annai 在任何網路下都會自動更新離線資料包。'],
   };
   for (const [tag, [voice, any]] of Object.entries(expect)) {

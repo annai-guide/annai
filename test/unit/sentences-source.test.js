@@ -161,7 +161,7 @@ test("a reminder annai no longer has a kind for: its line in the Conversation, i
   assert.equal(asSentence('boom', true), 'boom.');
   assert.equal(asSentence('boom'), 'boom。');
   screens('zh-Hans');
-  assert.equal(line(), '提醒“Look for lunch here”已移除：annai 没有这类提醒。');
+  assert.equal(line(), '已移除提醒“Look for lunch here”，因为 annai 不支持这类提醒。');
   screens('zh-Hant');
   assert.equal(line(), '提醒「Look for lunch here」已移除：annai 沒有這類提醒。');
 });
