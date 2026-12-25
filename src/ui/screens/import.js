@@ -362,6 +362,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
           h('div', { class: 'acts' }, ...(result.trips.length > MANY ? [h('a', { class: 'btn pri', href: '#/trips' }, t`Go to Trips`)]
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,
+          result.unpacked.length ? h('p', { class: 'sub', text: plural(result.unpacked.length, 'The new copy has no offline pack until you open it and tap Download under Offline pack.', 'The new copies have no offline pack until you open each and tap Download under Offline pack.') }) : null,
           plugged,
           result.pluginsOff.length ? h('p', { class: 'sub', text: t`Switched off as they arrive: ${list(result.pluginsOff, 'plain')}. Turn on the ones you trust in Plugins.` }) : null,
           at,

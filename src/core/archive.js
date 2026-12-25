@@ -16,6 +16,7 @@ import { WATCH_DIR } from './live/watches.js';
 import { BREAKS } from './tsv.js';
 import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
+import { MANIFEST as PACK } from './pack/download.js';
 import { keyAddresses, keyOwner, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
 import { forgetWith } from './forget.js';
@@ -822,7 +823,9 @@ export async function importArchive(store, opened, choices = {}) {
     .filter((/** @type {any} */ s) => typeof s?.id === 'string' && !isDeviceSecret(s.id));
 
   const result = {
-    trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
+    trips: /** @type {string[]} */ ([]), archived: /** @type {string[]} */ ([]),
+    /** the trips that came in the place of a copy with an offline pack, and brought none (a link carries none) */
+    unpacked: /** @type {string[]} */ ([]), me: false, settings: false, plugins: false, secrets: 0,
     /** the plugins that arrive switched off, by name: a third party's the file brought, and, from someone else's file, annai's own it lists */
     pluginsOff: plan.flatMap((p) => p.off ?? []),
     /** ids of API keys in the file that were not imported because this device already has a key with that id */
@@ -997,13 +1000,13 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
  * @param {{ manifest: Manifest, mine: boolean, link?: boolean, looking?: string[], plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
- *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
+ *   result: { trips: string[], archived: string[], unpacked: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
  *     droppedSecrets: string[], missingSecrets: string[] } }} job
  *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
 async function commitImport(store, { manifest, mine, link, looking = [], plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
-    Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
+    Object.assign(result, { trips: [], archived: [], unpacked: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
     for (const h of content.keys()) {
       if (!(await t.hasBlob(h))) throw goneMeanwhile();
@@ -1027,6 +1030,7 @@ async function commitImport(store, { manifest, mine, link, looking = [], plan, o
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
           result.archived.push(old.id);
+          if ((await t.getFile(id, PACK)) && !p.files.some((f) => f.path === PACK) && !result.unpacked.includes(p.target)) result.unpacked.push(p.target);
           // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
           // copies replaced, one moves and the other stays with its copy: none is forgotten.
           const made = await t.getSecret(linkSecret(id));
