@@ -447,3 +447,14 @@ test('a card of links alone is written whole too: a second button far along is f
   const { recall } = await talk([['user: Send me those.', `card: ${JSON.stringify({ links })}`], ...chatter(3)]);
   assert.match(await recall('tasting hours'), / — Tasting hours — https:\/\/example\.org\/h\n/);
 });
+
+test('recall finds what annai said or showed itself: a piece of the drive, a reminder', async () => {
+  const { recall, add } = await talk([['user: Off we go.', 'her: Have a good drive.']], null);
+  const said = await add('reminder', { watch: 'plan:kestrel:near', aloud: true }, [['text', 'Coming up is Kestrel Bridge, the long white arch over the gorge.']]);
+  const showed = await add('reminder', { watch: 'w-1' }, [['text', 'Tea at the pier at 15:30.']]);
+  await add('wake', { id: 'w-9', reasons: [{ kind: 'user', text: 'typed' }] });
+  await add('msg.user', { wake: 'w-9' }, [['text', 'What was the bridge called?']]);
+  const out = await recall('bridge');
+  assert.match(out, new RegExp(`^#${said} annai said: Coming up is Kestrel Bridge, the long white arch over the gorge\\.$`, 'm'));
+  assert.match(out, new RegExp(`^#${showed} annai showed: Tea at the pier at 15:30\\.$`, 'm'));
+});

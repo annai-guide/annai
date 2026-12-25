@@ -163,7 +163,7 @@ function formsOf(word) {
 async function recall(agent, i, half = 'kokoro') {
   // A search is of everything: 7 of 18 a small model wrote came with a range it made up, events 1 to 50 or 100 (gemini-3.5-flash-lite, 2026-12-22).
   if (i.query) i = { query: i.query, start: i.start };
-  const shown = ['wake', 'msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'tool.call', 'tool.result'];
+  const shown = ['wake', 'msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'reminder', 'tool.call', 'tool.result'];
   // By type: a day of location points isn't walked. A range bounds the lines shown, not the words written down for one later.
   const from = i.from ? { after: i.from - 1 } : {};
   const [listed, written] = await agent.store.tx(['events'], 'readonly', async (t) => [
@@ -198,6 +198,7 @@ async function recall(agent, i, half = 'kokoro') {
         /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`); // with none of these, a plugin's card: what it holds
       }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
+      else if (e.type === 'reminder') /* en */ out.push(`#${e.seq} annai ${t.aloud ? 'said' : 'showed'}: ${t.text}`);
       else if (e.type === 'tool.call' && !QUIET.includes(t.name)) out.push(`#${e.seq} ${t.name} ${inputText(t)}`);
       else if (e.type === 'tool.result' && !QUIET.includes(t.name)) out.push(`#${e.seq} → ${String(t.content ?? '').slice(0, 1500)}${photos}`);
       else if (e.type === 'wake') {
