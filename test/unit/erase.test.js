@@ -72,7 +72,8 @@ test('after Erase nothing more goes to the relay: the rest of a sync that was se
     k.net.gate = new Promise((r) => { go = r; });
     for (const time of ['12:00', '13:00', '14:00']) await k.live.setWatch(k.trip, { when: { type: 'time', at: iso(time) }, fallback: `At ${time}.` });
     const sending = k.mirror.sync();
-    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    // The sync signs and encrypts first, which takes its own time: wait for the request itself, not a count of turns.
+    for (let i = 0; i < 4000 && k.net.calls.at(-1)?.method !== 'POST'; i++) await new Promise((r) => setTimeout(r, 1));
     const calls = k.net.calls.length;
     assert.equal(k.net.calls.at(-1)?.method, 'POST', 'one is on its way');
     await k.mirror.erase();
