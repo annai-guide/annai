@@ -198,12 +198,14 @@ test('an update from an address is offered and asked about by the installed name
   assert.match(code.offer, /^New versions: Tide notes \(tides\.example\/notes\/annai-plugin\.json\) 1\.0\.0 → 1\.0\.1 /);
   assert.equal(code.ask.title, `${NAME} 1.0.1 brings something new`);
   assert.match(code.ask.body, /^This plugin gets full access to your trips and API keys\. It can read every key saved in annai and send it anywhere\. New in this version: Code that runs in annai\. /);
+  assert.equal(code.ask.whole, true, 'the question comes open, its words shown');
   assert.doesNotMatch(JSON.stringify(cards), /Tide maps/);
   // Where keys go stands before a skill's description, however long.
   const long = 'What to do by the sea, hour by hour. '.repeat(25).trim();
   const keys = await ask(notes('1.0.2', { skills: ['skills/tides', 'skills/sea'], personalities: ['personalities/ranger.md'], provider: LLM('https://api.tides.example/v1') },
     { 'skills/sea/SKILL.md': `---\nname: sea\ndescription: ${long}\n---\nx`, 'personalities/ranger.md': 'Calm.' }));
   assert.match(keys.ask.body, /^New in this version: Its provider now sends what you and Shiori say, your trips' details and any key you give it to https:\/\/api\.tides\.example; Skill "sea": What to do [^;]+; Personality "ranger"\. /);
+  assert.equal(keys.ask.whole, true);
   // A description that ends in a stop ends the sentence: no second one.
   const skill = await ask(notes('1.0.3', { skills: ['skills/tides', 'skills/sea'] }, { 'skills/sea/SKILL.md': '---\nname: sea\ndescription: By the sea.\n---\nx' }));
   assert.equal(skill.ask.body, 'New in this version: Skill "sea": By the sea. Nothing changes until you tap Update.');

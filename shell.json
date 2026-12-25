@@ -1,5 +1,5 @@
 {
-  "build": "e736ac502441",
+  "build": "92a341b85f58",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -235,7 +235,7 @@
     "/src/ui/media-keys.js": "ccbcaec9e9c4",
     "/src/ui/mic-help.js": "845ccacb506a",
     "/src/ui/model-check.js": "389e5f3b2c08",
-    "/src/ui/notices.js": "0ca655fcc398",
+    "/src/ui/notices.js": "f8943773f37a",
     "/src/ui/offline-pack.js": "cb14f9377cda",
     "/src/ui/open-file.js": "0d6655f94391",
     "/src/ui/open-link.js": "1606219877f3",
@@ -248,7 +248,7 @@
     "/src/ui/plugin-cards.js": "a2525e4fbe63",
     "/src/ui/plugin-pending.js": "d0de6d23ce7b",
     "/src/ui/provider-setup.js": "d8eda799c01f",
-    "/src/ui/plugin-updates.js": "3aab96af3cd7",
+    "/src/ui/plugin-updates.js": "96c9853fcb62",
     "/src/ui/push.js": "5cd1775505bf",
     "/src/ui/resume.js": "3daeff3debff",
     "/src/ui/router.js": "317b60c010be",

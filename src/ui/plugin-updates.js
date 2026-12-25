@@ -166,7 +166,7 @@ async function askFirst(ctx, u, env) {
   // New code from an address, not annai's: what it can do with the keys saved now, by name.
   const risk = added.code ? keysRisk(await keyNames(ctx.plugins).catch(() => [])) : '';
   ctx.notices.card({
-    tone: added.code ? 'risk' : 'warn',
+    tone: added.code ? 'risk' : 'warn', whole: true,
     title: t`${offeredName(u)} ${u.available} brings something new`,
     body: sentences(added.code ? FULL_ACCESS : '', risk, t`New in this version: ${semicolons(whatItBrings(added))}`, added.code ? t`Only update if you trust where it came from.` : '',
       t`Nothing changes until you tap Update.`),
