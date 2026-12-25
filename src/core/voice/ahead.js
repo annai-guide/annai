@@ -6,7 +6,7 @@ import { shownWithoutSecrets } from '../agent/net.js';
 import { keepBlob } from '../workspace.js';
 import { ProviderError } from '../llm/contract.js';
 import { StorageFullError } from '../errors.js';
-import { SYS_SETTINGS, kindOf } from '../scopes.js';
+import { SYS_SETTINGS, kindOf, staysStill } from '../scopes.js';
 import { onItsOwn } from '../pack/keeper.js';
 import { planOf, windowCloses } from '../live/plan-watches.js';
 
@@ -261,6 +261,9 @@ export class VoiceAhead {
         // none is made and none deleted; the kept ones play again once their voice is first and can speak.
         const first = await this.o.voice.firstVoice();
         if (!first) return false;
+        // Someone else's pieces are said, and their clips made, once somebody has talked in the trip (live.js).
+        const rec = await this.o.store.tx(['scopes'], 'readonly', (t) => t.getScope(scope));
+        if (rec && (await staysStill(this.o.store, rec))) return false;
         const wanted = await this.#wanted(scope, first);
         const have = await this.#have(scope);
         const next = wanted.find((w) => !have.has(w.path) && !this.#skipped.has(w.path) && !passed.has(w.path));

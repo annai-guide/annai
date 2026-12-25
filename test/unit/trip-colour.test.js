@@ -116,8 +116,8 @@ test('linesSaid counts up to what the top step needs in whole batches of it: a f
   for (const [scope, said, most] of cases) {
     const spy = counting(store);
     assert.equal(await linesSaid(spy.store, scope, 80), said, scope);
-    assert.ok(spy.reads() <= most, `${scope}: ${spy.reads()} reads, at most ${most}`);
-    assert.ok(spy.limits().every((l) => l === 80), `${scope}: reads asked for ${spy.limits()}`);
+    assert.ok(spy.reads() <= most + 1, `${scope}: ${spy.reads()} reads, at most ${most} of its lines and one of where this phone's log begins`);
+    assert.ok(spy.limits().filter((l) => l !== undefined).every((l) => l === 80), `${scope}: reads asked for ${spy.limits()}`);
   }
   assert.equal(await linesSaid(store, 'long', 5), 5);
   assert.equal(await linesSaid(store, 'aside-first', 5), 5);

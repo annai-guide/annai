@@ -15,7 +15,11 @@ import { forGemini, toGeminiArgs } from './schema.js';
  * with this it answers. Calls in earlier turns go unsigned, as Gemini accepts them (test/fixtures/gemini/current-turn).
  */
 export const STAND_IN_SIGNATURE = 'skip_thought_signature_validator';
-/** What a blocked tool result says in its place, so its call stays answered (blocked.js). */
+/**
+ * How chat.js words a safety block, and how toInput knows a refused reply is Google's. Never reworded: every log that holds a block since 2026-10-19 holds these words.
+ */
+export const BLOCKED = 'Google blocked this reply for safety';
+/** What a blocked tool result says in its place, so its call stays answered. */
 export const LEFT_OUT = "[Left out: Google's safety filter blocked what was here.]";
 /** Audio by the names Gemini's API takes: the phone's AAC in MP4 is m4a there. @type {Record<string, string>} */
 const AUDIO = { 'audio/mp4': 'audio/m4a', 'audio/x-m4a': 'audio/m4a', 'audio/x-wav': 'audio/wav' };
@@ -49,14 +53,17 @@ export function toolSchema(t) {
  * The conversation as steps. A user message's tool results come first, then the rest as one
  * user_input. An assistant message keeps its order: thoughts this model signed, its words, its
  * calls with their signatures, and its own server-tool steps. The now block goes last, in the final
- * user_input, or in one of its own after tool results. A user message Google's safety filter blocked
- * (leave) is left out: its tool results say so, and the rest of it goes nowhere. from: the first message
- * to send, after a turn Google keeps (the steps before it are on its side); the steps are worked out on
+ * user_input, or in one of its own after tool results. A user message Google's safety filter blocked is
+ * left out of every later request, or each would be refused too: it is the one before a reply annai marks
+ * as a refusal (`refused`, from its log) in this plugin's own words (BLOCKED), so another provider's
+ * refusal leaves nothing out. Its tool results say so, and the rest of it goes nowhere, but for annai's
+ * own summary of what came before, when it begins with one (`summary`). from: the first message to
+ * send, after a turn Google keeps (the steps before it are on its side); the steps are worked out on
  * the whole conversation all the same, so a result is named by its call and the current turn is Gemini's. tools: those offered,
  * whose free-form objects in a call go back as the JSON text Gemini gives them (schema.js).
- * @param {any[]} messages @param {{ model: string, tail?: string, leave?: (m: any) => boolean, from?: number, tools?: { name: string, input: any }[] }} o @returns {Step[]}
+ * @param {any[]} messages @param {{ model: string, tail?: string, from?: number, tools?: { name: string, input: any }[] }} o @returns {Step[]}
  */
-export function toInput(messages, { model, tail, leave, from = 0, tools = [] }) {
+export function toInput(messages, { model, tail, from = 0, tools = [] }) {
   /** Each offered tool's input schema, by name: a call goes back as Gemini fills it (schema.js). */
   const inputs = new Map(tools.map((t) => [t.name, t.input]));
   /** @type {Map<string, string>} */
@@ -70,7 +77,7 @@ export function toInput(messages, { model, tail, leave, from = 0, tools = [] }) 
   for (const [i, m] of messages.entries()) {
     if (i === from) first = steps.length;
     if (m.role !== 'assistant') {
-      steps.push(...userSteps(m.parts, names, leave?.(m) ?? false));
+      steps.push(...userSteps(m.parts, names, Boolean(messages[i + 1]?.parts.some((p) => p.refused && p.text.includes(BLOCKED)))));
       continue;
     }
     const own = assistantSteps(m.parts, model, inputs);
@@ -100,7 +107,7 @@ function userSteps(parts, names, left) {
   const out = parts.filter((p) => p.type === 'tool_result').map((p) => ({
     type: 'function_result', call_id: p.id, name: names.get(p.id) ?? 'tool', result: [{ type: 'text', text: left ? LEFT_OUT : p.content }], ...(p.isError && !left ? { is_error: true } : {}),
   }));
-  const content = left ? [] : parts.flatMap((p) => (p.type === 'tool_result' ? [] : [toContent(p)].filter((c) => c !== null)));
+  const content = (left ? parts.filter((p) => p.summary) : parts).flatMap((p) => (p.type === 'tool_result' ? [] : [toContent(p)].filter((c) => c !== null)));
   if (content.length) out.push({ type: 'user_input', content });
   return out;
 }

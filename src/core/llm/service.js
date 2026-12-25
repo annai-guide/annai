@@ -640,6 +640,7 @@ export function createLlm({
       const r = await callRole({
         role: 'try', models: [modelId], level: config.roles.main?.level, request, config, types: types(), keyFor: async (id) => keys.get(id) ?? null, bench: new Bench(),
         fetch: get, signal, onEvent, trace: modelTrace(store, SYS), registry: plugins.registry, uploads, tally: ws,
+        record: { keepParts: true }, // declining is its answer here: a person reads the words
       });
       bench.clear(modelId);
       return r;

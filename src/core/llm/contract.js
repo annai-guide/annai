@@ -6,7 +6,7 @@ import { list } from '../intl.js';
  * streamed reply is made of, normalized usage and normalized errors. Endpoint-type plugins
  * translate between this and one wire protocol; the core contains no protocol.
  *
- * @typedef {{ type: 'text', text: string, heard?: string, now?: true }
+ * @typedef {{ type: 'text', text: string, heard?: string, now?: true, refused?: true, summary?: true }
  *   | { type: 'image', mediaType: string, data: string, hash?: string, path?: string, region?: number[], page?: number, fileId?: string, missing?: boolean }
  *   | { type: 'document', mediaType: string, data: string, hash?: string, name?: string, path?: string, missing?: boolean }
  *   | { type: 'audio', mediaType: string, data: string, heard?: string }
@@ -24,6 +24,8 @@ import { list } from '../intl.js';
  *   segment (spec §10.3): annai resolves it for each model attempt into audio or words; text is its words once written down, clip a kept voice clip's hash.
  *   heard: the segment a text or audio part was resolved from (G2); sent as any text or audio. now: an earlier step's now block, kept where it
  *   was sent within a turn (the keep-reasoning design §2); a type that returns natives renders it exactly as it rendered the request's tail.
+ *   refused: the words of a reply that was a refusal (its log entry's `stop`), so a type can leave the message before it out of what its provider is sent
+ *   (Gemini's); summary: annai's own line for what came before (a summary's, a fresh start's), which such a message can begin with. Both sent as any text.
  *   native: a reply as its provider returned it (Anthropic Messages' content array, Chat Completions' reasoning_details), first among the reply's parts,
  *   standing for the covers parts after it; endpoint: the endpoint and key it came from (call.js nativeKey), the only one it is sent to;
  *   prefix: a fingerprint of what was sent before it (call.js). Only the transcript puts one there, and only for a turn (the design §4).
@@ -146,7 +148,7 @@ function shown(kind, provider) {
  * One of annai's own provider errors, as data: a call's attempt keeps it, and the screens make its words (saidWords), while message
  * is the log's and a model's English (the shown rule; the design's "Store data, not words"). kind: the kind's words say it.
  * @typedef {{ code: 'kind' | 'late' | 'paused' | 'send' | 'stalled' | 'held' | 'zdr' | 'model-gone' | 'no-plugin' | 'not-in' | 'not-out' | 'not-live'
- *   | 'provider-gone' | 'provider-off' | 'provider-removed' | 'cors' | 'unreachable' | 'no-list' | 'formats' | 'origin' | 'no-address' | 'not-heard',
+ *   | 'provider-gone' | 'provider-off' | 'provider-removed' | 'cors' | 'unreachable' | 'no-list' | 'formats' | 'origin' | 'no-address' | 'not-heard' | 'declined',
  *   name?: string, ability?: string, abilityKind?: string, host?: string, formats?: string[], to?: string, want?: string, seconds?: number }} Said
  * ability: the ability's name where its description gives one; abilityKind: its kind, which the screens name otherwise.
  */
@@ -193,6 +195,7 @@ export function saidWords(s, kind, provider) {
       : t`${name}'s ${ability} built a request to an address that isn't one, not its address ${s.want}. Check its tunables.`;
     case 'no-address': return t`${name}'s ${ability} has no working address. Give its address in Settings → Models.`;
     case 'not-heard': return t`Nothing in the speech-in list worked for ${name}.`;
+    case 'declined': return t`It declined to answer.`;
     default: return shown(kind, provider) ?? '';
   }
 }
@@ -498,8 +501,8 @@ export function safeId(id) {
  *   native is kept for, so a model outside the scope is sent exactly what it was before natives
  * @property {(body: string) => number | undefined} [retryAfter]  ms an error response's words ask to wait, when no header says
  * @property {(status: number, body: string, c: CallSpec) => string | null} [refusal]  an error response that is the model declining (a safety block):
- *   its words, which end the turn as a reply that stops with 'refusal', so no other model is tried; null for any other error. c: the call,
- *   so the type can keep what was blocked out of its later requests (Gemini's)
+ *   its words, a reply that stops with 'refusal': her turn ends with them and no other model is tried, while a side job asks the next
+ *   (fallback.js); null for any other error. c: the call
  * @property {(c: { endpoint: import('./config.js').Endpoint, key: string | null }) => { url: string, headers: Record<string, string> }} [listRequest]
  * @property {(json: any) => ListedModel[]} [readList]
  * @property {(c: { endpoint: import('./config.js').Endpoint, key: string | null, tunables: Record<string, any>, bytes: Uint8Array, mediaType: string, name: string, expiresInSeconds: number }) => { url: string, headers: Record<string, string>, body: FormData }} [uploadRequest]

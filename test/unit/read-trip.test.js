@@ -1094,14 +1094,14 @@ test("imported: a trip's file stamps the trip it makes, and an everything restor
   assert.equal((await recordOf(mine.store, got)).imported, true);
   assert.equal((await recordOf(mine.store, own)).imported, undefined);
   assert.equal((await recordOf(sam.store, shared)).imported, undefined, "on the phone it came from, it is that user's own");
-  // Replacing a trip of its own from a trip's file marks it too: annai can't tell whose file it was.
+  // Replacing a trip of its own from a file marks it too, unless the user says the file is their own: annai can't tell whose file it was.
   const opened = await peekArchive(new Uint8Array(await file.blob.arrayBuffer()));
   const [replaced] = (await importArchive(mine.store, opened, { trips: { [opened.manifest.scopes[0].record.id]: 'replace' } })).trips;
   assert.equal((await recordOf(mine.store, replaced)).imported, true);
   // Everything, backed up and restored on a new phone: each trip as it was.
   const backup = await exportArchive(mine.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
   const next = await device();
-  const back = (await importArchive(next.store, await peekArchive(new Uint8Array(await backup.blob.arrayBuffer())))).trips;
+  const back = (await importArchive(next.store, await peekArchive(new Uint8Array(await backup.blob.arrayBuffer())), { mine: true })).trips;
   const marks = new Map();
   for (const id of back) marks.set((await recordOf(next.store, id)).title, (await recordOf(next.store, id)).imported);
   assert.deepEqual([...marks.entries()].sort(), [['Lake week', undefined], ['Testville', true]]);
