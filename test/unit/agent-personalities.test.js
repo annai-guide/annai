@@ -95,6 +95,16 @@ test('with no record of its original, an edited personality is never overwritten
   assert.deepEqual(offered.map((o) => o.name), ['shiori']);
 });
 
+test("a review whose model declines is told as declined, with the model's words, not as a model out of reach", async () => {
+  const declined = { text: "I can't help with that.", stop: 'refusal' };
+  const k = await agentKit([[tune('# Shiori\nChanged.\n', 'change'), sleep]], { utility: [declined, declined] });
+  await syncPersonalities({ ws: k.ws, presets: k.presets });
+  k.agent.send('Go');
+  await idleAtOnce(k);
+  assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), k.presets.shiori);
+  assert.equal((await k.events(['tool.result'])).find((e) => e.data.name === 'tune_personality').data.content, "Not changed: the review couldn't run (model-u: I can't help with that.). Try again later.");
+});
+
 test('the review fails closed: no clear approval from its tool, no change', async () => {
   const k = await agentKit([[tune('# Shiori\nChanged.\n', 'change'), sleep]], { utility: [{ text: 'Approve? No, this adds facts about the user.' }] });
   await syncPersonalities({ ws: k.ws, presets: k.presets });
@@ -115,7 +125,7 @@ test('a review model that refuses the forced tool (it thinks) is asked again wit
   assert.deepEqual(reviews.map((r) => r.toolChoice), ['review', undefined]);
 });
 
-test("a review that couldn't run tells Shiori only annai's words, never a provider's, so a key it echoes can't reach her (spec §9.9)", async () => {
+test("a review that couldn't run tells Shiori why, with every saved key blanked from what the provider said (spec §9.9)", async () => {
   const KEY = 'sk-ant-SECRETKEY1234567890';
   const bad = { error: 'bad-request', status: 400, message: `Invalid x-api-key: ${KEY}` };
   const k = await agentKit([[tune('# Shiori\nChanged.\n', 'change'), sleep]], { utility: [bad, bad] });
@@ -124,5 +134,7 @@ test("a review that couldn't run tells Shiori only annai's words, never a provid
   k.agent.send('Go');
   await idleAtOnce(k);
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), k.presets.shiori);
-  assert.equal((await k.events(['tool.result'])).find((e) => e.data.name === 'tune_personality').data.content, "Not changed: the review couldn't run (Shiori can't reach her model.). Try again later.");
+  const told = (await k.events(['tool.result'])).find((e) => e.data.name === 'tune_personality').data.content;
+  assert.ok(!told.includes(KEY));
+  assert.equal(told, "Not changed: the review couldn't run (model-u: Invalid x-api-key: «key».). Try again later.");
 });

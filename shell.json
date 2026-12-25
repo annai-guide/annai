@@ -1,5 +1,5 @@
 {
-  "build": "fcf0a8733b90",
+  "build": "029300fb408a",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -47,7 +47,7 @@
     "/src/core/agent/log.js": "58b0e11f6639",
     "/src/core/agent/loop.js": "6edf125e2f6d",
     "/src/core/agent/reading.js": "cd78d0e42b41",
-    "/src/core/agent/personalities.js": "e0ee2bcfeb63",
+    "/src/core/agent/personalities.js": "f2d3a9eb82c7",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "5c20ed2d5a5e",
