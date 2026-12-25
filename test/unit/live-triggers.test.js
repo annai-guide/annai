@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRIGGERS, margin } from '../../src/core/live/triggers.js';
-import { readWatches, saveWatch, removeWatch, expired, newWatchId, watchPath } from '../../src/core/live/watches.js';
+import { readWatches, saveWatch, removeWatch, expired, newWatchId, watchPath, repeats } from '../../src/core/live/watches.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
@@ -68,7 +68,7 @@ test('enter and leave: the first fix only says where it is; a crossing fires; ji
   assert.equal(T.enter.check(w, moment({ now: T0 + 40_000, fix: at(BIXBY, T0).fix }), mem), null); // no new fix (a clock check): nothing moves
 });
 
-test('dwell fires once per visit after its minutes inside, at a look whose fix finds them inside (U303): none with no fix in the moment, a fix too vague or in the margin; leaving starts again; a catch-up first look does not fire it', () => {
+test('dwell fires after its minutes inside, at a look whose fix finds them inside (U303): none with no fix in the moment, a fix too vague or in the margin; leaving starts again; a catch-up first look does not fire it', () => {
   const w = { ...BIXBY, radius: 200, minutes: 10, name: 'Bixby Bridge' };
   const mem = {};
   T.dwell.start?.(w, at(off(BIXBY, 0, 1000), T0), mem);
@@ -80,7 +80,6 @@ test('dwell fires once per visit after its minutes inside, at a look whose fix f
   assert.equal(T.dwell.check(w, moment({ now: T0 + 11 * MIN, fix: held && { ...held, accuracy: 300 } }), mem), null, 'a fix too vague for the circle');
   assert.equal(T.dwell.check(w, at(off(BIXBY, 0, 230), T0 + 11 * MIN), mem), null, 'in the margin: can\'t tell');
   assert.deepEqual(T.dwell.check(w, moment({ now: T0 + 11 * MIN, fix: held }), mem), { text: "you've been at Bixby Bridge for 10 min", at: T0 + 11 * MIN, place: { name: 'Bixby Bridge', lat: 36.3715, lng: -121.9017 } });
-  assert.equal(T.dwell.check(w, moment({ now: T0 + 30 * MIN, fix: held }), mem), null);
   T.dwell.check(w, at(off(BIXBY, 0, 1000), T0 + 31 * MIN), mem); // out
   T.dwell.check(w, at(BIXBY, T0 + 32 * MIN), mem); // in again
   assert.equal(T.dwell.check(w, moment({ now: T0 + 42 * MIN, fix: at(BIXBY, T0 + 32 * MIN).fix }), mem)?.at, T0 + 42 * MIN);
@@ -134,6 +133,12 @@ test("a stored watch file never carries `prepared`: a file that says it is a pie
   const w = { id: 'w-forged', owner: 'shiori', when: { type: 'moved', km: 15 }, repeat: true, fallback: 'Look out for Point Sur on the right.', created: '2026-11-27T17:00:00.000Z' };
   await ws.write(trip, '/watches/w-forged.json', { ...w, prepared: { path: '/trip/plan/point-sur.json', title: 'Point Sur' } }, { author: 'shiori' });
   assert.deepEqual((await readWatches(ws, trip)).watches, [{ ...w, path: '/watches/w-forged.json' }]);
+});
+
+test('what repeats: every always, a time or a stay never, whatever was asked or its file says; the others when asked', () => {
+  const answers = (/** @type {unknown} */ asked) => TRIGGERS.filter((t) => repeats(t.type, asked)).map((t) => t.type);
+  assert.deepEqual(answers(true), ['every', 'enter', 'leave', 'moved', 'activity']);
+  assert.deepEqual([answers(false), answers(undefined)], [['every'], ['every']]);
 });
 
 test('watch records: kept as /watches/<id>.json with a format check; broken ones are counted, not read', async () => {

@@ -31,6 +31,8 @@ export const WATCH_SCHEMA = {
 };
 
 export const newWatchId = () => newId('w');
+/** Whether a watch repeats: every always does, a time or a stay (dwell) never, whatever its file says, the others when asked. @param {string} type @param {unknown} asked */
+export const repeats = (type, asked) => type === 'every' || (type !== 'time' && type !== 'dwell' && Boolean(asked));
 /** @param {string} id */
 export const watchPath = (id) => `${WATCH_DIR}${id}.json`;
 
@@ -47,7 +49,7 @@ export async function readWatches(ws, scope) {
     const w = await ws.readJSON(scope, f.path).catch(notJSON);
     if (w && typeof w === 'object' && typeof w.id === 'string' && typeof w.when?.type === 'string' && typeof w.fallback === 'string' && w.fallback.trim()) {
       const { prepared: _, ...stored } = w; // only the plan's own watches carry a piece: a file that says so is no piece (it would be said as written, with no wake)
-      watches.push({ ...stored, path: f.path });
+      watches.push({ ...stored, repeat: repeats(w.when.type, w.repeat), path: f.path });
     } else broken++;
   }
   // In the order they were set (ties by id): simultaneous firings keep one order.

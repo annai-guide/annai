@@ -77,10 +77,6 @@ function side(w, fix, band = null) {
  */
 function crossing(w, m, mem) {
   if (m.past || !m.fix) return null;
-  // A repeat dwell's told stay ends when a fix finds them outside the circle it was told in, beyond its margin, whatever circle it watches now (a
-  // page start keeps nothing of it: C525): through GPS off, a break, an edit with no fix, or a rewrite away and back, it may go on; any such fix
-  // the watch looks at ends it (the first fix in a place it was moved to, too).
-  if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
   const s = side(w, m.fix, mem.inside === undefined ? false : null);
   if (s === null) return null;
   const was = mem.inside;
@@ -147,19 +143,17 @@ function startSide(w, m, mem) {
 
 /** @type {TriggerType} */
 /* en */ const DWELL = {
-  type: 'dwell', gps: true, summary: 'dwell {lat, lng, radius?, minutes, name?}: after that long inside a place, once a visit',
+  type: 'dwell', gps: true, summary: 'dwell {lat, lng, radius?, minutes, name?}: after that long inside a place, once',
   validate: (w) => placeWrong(w) ?? minutesWrong(w),
   describe: (w) => `after ${w.minutes} min at ${named(w)}`,
   start: startSide,
-  next: (w, m, mem) => (mem.inside && !mem.told && mem.since ? mem.since + w.minutes * MIN : null),
+  next: (w, m, mem) => (mem.inside && mem.since ? mem.since + w.minutes * MIN : null),
   check: (w, m, mem) => {
     crossing(w, m, mem);
     // Told only where annai sees them there (U303): at a look whose fix (of the last 10 minutes, or a place they gave) finds them inside. What it
     // didn't see (GPS quiet or off, a lock, a break, its conversation closed, or open while its trip is happening) keeps the count; only a fix that finds them outside ends it. A
-    // reload starts its count and what it told again; a rewrite of its circle counts again from where they are then, and what it told goes on
-    // (Live.#memFor).
-    if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
-    mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
+    // reload starts its count again; a rewrite of its circle counts again from where they are then (Live.#memFor).
+    if (m.past || !m.fix || side(w, m.fix) !== true || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
     // How long annai has counted them there: one told late (no fix to place them until now) says so.
     /* en */ return { text: `you've been at ${named(w)} for ${Math.round((m.now - mem.since) / MIN)} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
   },

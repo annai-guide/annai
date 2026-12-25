@@ -4,14 +4,12 @@ import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 import { ME } from '../../src/core/scopes.js';
 
 // Her at-a-place watch rewritten under its id (her patch on its file, the user's editor, an Undo): its count is for its circle (its radius as read),
-// so a circle moved counts its minutes again from where the user is then (what it told goes on, until a fix finds them beyond the margin of the
-// circle it was told in); the words, a rename or the minutes keep it (Live.#memFor). Each look reads where annai knows they are (a fix of the last 10
+// so a circle moved counts its minutes again from where the user is then; the words, a rename or the minutes keep it (Live.#memFor). Each look reads where annai knows they are (a fix of the last 10
 // minutes, or a place they gave), so a watch annai didn't look at (in a conversation other than the trip in play, unless it is open and its trip
 // isn't happening, broken, or with GPS off) finds its side when it is looked at again (crossing in triggers.js), and keeps what it remembered until
 // then (Live.#look; a mend to another circle is a rewrite). A dwell keeps its count, and is told only at a look whose fix finds them inside (U303),
-// saying how long it has counted ("for 30 min" when told 10 minutes late); a repeat told in a stay is told again only once annai has seen them
-// beyond the margin of the circle it was told in (mem.told). An enter or a leave keeps its side, so one found on the other side when it is looked at
-// again is told then (true, late); a lock keeps the count.
+// saying how long it has counted ("for 30 min" when told 10 minutes late). An enter or a leave keeps its side, so one found on the other side when it
+// is looked at again is told then (true, late); a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -20,13 +18,13 @@ const C = { ...off(A, 150, 0), name: 'Cafe C' }; // 150 m east: a 200 m circle r
 
 /**
  * A watch set at 09:55 a kilometre north of Cafe A, then the user sits in A (or at the point given) from 10:00, a fix a minute to 10:10.
- * @param {Record<string, any>} when @param {boolean} [repeat] @param {{ lat: number, lng: number }} [seat]
+ * @param {Record<string, any>} when @param {{ lat: number, lng: number }} [seat]
  */
-async function sitting(when, repeat = false, seat = A) {
+async function sitting(when, seat = A) {
   const k = await liveKit({ start: at('09:50') });
   await k.fix(at('09:50'), off(A, 0, 1000));
   await k.to(at('09:55'));
-  const w = await k.live.setWatch(k.trip, { when, repeat, fallback: 'A reminder.' });
+  const w = await k.live.setWatch(k.trip, { when, fallback: 'A reminder.' });
   for (let t = at('10:00'); t <= at('10:10'); t += MIN) await k.fix(t, seat);
   /** Her wakes for this watch, by what fired. */
   const told = () => k.agent.wakes.filter((x) => x.text.includes(w.id)).map((x) => String(x.text).replace(/^.* fired: (.*?)\. Its reminder: .*$/s, '$1'));
@@ -47,8 +45,6 @@ const fixes = async (k, t0, t1, p, o = {}) => {
 const AWAY = off(A, 0, 1000);
 /** A dwell's words, told N minutes into the stay (on 1e84940d3 and before, always its own minutes). @param {string} place @param {number} [n] */
 const stayed = (place, n = 20) => `you've been at ${place} for ${n} min`;
-/** A repeat dwell told once, at 10:20 in Cafe A. */
-const ONCE = ["you've been at Cafe A for 20 min"];
 
 test('a dwell edited to a café 600 m away, GPS silent to 10:50: nothing while they sit in the first; in the new one, counted from the first fix there (10:51): with a fix a minute there, told at 11:11; with GPS quiet after that fix, at the next fix there, 11:21, "for 30 min"', async () => {
   for (const quiet of [false, true]) {
@@ -129,7 +125,7 @@ test('a dwell with no radius, then its 200 m default written: the same circle, s
 
 test("a dwell's radius shrunk from 200 to 50 m while they sit 100 m from its point, GPS silent to 10:40: not told from the 200 m count; counted from the first fix inside the 50 m circle (10:41): with a fix a minute there, told at 11:01; with GPS quiet after that fix, at the next fix inside, 11:11, \"for 30 min\"", async () => {
   for (const quiet of [false, true]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, false, off(A, 100, 0));
+    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, off(A, 100, 0));
     await edit({ when: { radius: 50 } });
     await k.to(at('10:40'));
     assert.deepEqual(told(), [], 'outside the 50 m circle');
@@ -146,50 +142,6 @@ test("a dwell's radius shrunk from 200 to 50 m while they sit 100 m from its poi
     assert.deepEqual(told(), []);
     await k.to(at('11:01'));
     assert.deepEqual(told(), ["you've been at Cafe A for 20 min"], '20 min after the first fix inside the 50 m circle');
-  }
-});
-
-test('a repeat dwell told in this stay, edited to another circle that holds them too: not told again in the stay; told on the next visit', async () => {
-  for (const changes of [{ radius: 150 }, { lat: C.lat, lng: C.lng, name: C.name }]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:30'), A);
-    await edit({ when: changes });
-    await fixes(k, at('10:31'), at('11:00'), A);
-    assert.deepEqual(told(), ["you've been at Cafe A for 20 min"], `${JSON.stringify(changes)}: told at 10:20, not again at 10:50`);
-    await k.fix(at('11:01'), AWAY);
-    await fixes(k, at('11:10'), at('11:30'), A);
-    assert.deepEqual(told(), ["you've been at Cafe A for 20 min", `you've been at ${changes.name ?? 'Cafe A'} for 20 min`], 'a new visit: 20 min into it');
-  }
-});
-
-test('a repeat dwell told in Cafe A, edited to Cafe B while they sit on in A: told 20 min after they reach B, with fixes in A after the edit or with GPS silent', async () => {
-  for (const way of [true, false]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:25'), A);
-    await edit({ when: { lat: B.lat, lng: B.lng, name: B.name } });
-    if (way) await fixes(k, at('10:26'), at('10:34'), A);
-    await fixes(k, at('10:35'), at('10:54'), B);
-    assert.deepEqual(told(), ONCE);
-    await k.to(at('10:55'));
-    assert.deepEqual(told(), [...ONCE, "you've been at Cafe B for 20 min"], `${way ? 'fixes in A after the edit' : 'GPS silent from the edit to B'}: the first fix in B finds them outside Cafe A, where it was told, so B is a new visit`);
-  }
-});
-
-test('a repeat dwell told in Cafe A, edited to Cafe B after they walked there: a new stay counted from the edit (10:30), told at 10:50 with a fix a minute in B; with GPS quiet from the edit, at the next fix in B, 10:55, "for 25 min"', async () => {
-  for (const quiet of [false, true]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:24'), A);
-    await fixes(k, at('10:25'), at('10:30'), B);
-    await edit({ when: { lat: B.lat, lng: B.lng, name: B.name } });
-    if (!quiet) await fixes(k, at('10:31'), at('10:49'), B);
-    await k.to(at('10:50') - 1000);
-    assert.deepEqual(told(), ONCE);
-    await k.to(at('10:50'));
-    if (quiet) {
-      assert.deepEqual(told(), ONCE, 'GPS quiet from the edit: no fix of the last 10 minutes at 10:50, so it waits (U303; on 5e69eca47: told at 10:50 by the clock)');
-      await k.fix(at('10:55'), B);
-    }
-    assert.deepEqual(told(), [...ONCE, stayed('Cafe B', quiet ? 25 : 20)], `the stay in A ended before the edit: B is a new one (${quiet ? 'at the next fix in B, 25 min after the edit' : 'at 10:50, by the fix of 10:49'})`);
   }
 });
 
@@ -260,76 +212,6 @@ test('GPS switched off and on while they sit on in Cafe A: the switch keeps the 
   assert.equal(lock.k.agent.wakes.at(-1).fallbacks[0].text, 'Time for the cake.');
 });
 
-test('a repeat dwell told in Cafe A, GPS switched off and on while they sit on: not told again in the stay', async () => {
-  for (const on of ['10:30', '10:40']) {
-    const { k, told } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:25'), A);
-    await k.live.setLive(false);
-    await k.to(at(on));
-    await k.live.setLive(true);
-    await fixes(k, at(on) + MIN, at('11:30'), A);
-    assert.deepEqual(told(), ONCE, `on at ${on}: told at 10:20 only (on a0ec18b03: again 20 min after the first fix back)`);
-  }
-});
-
-test('a repeat dwell told in Cafe A, broken and mended while they sit on: not told again in the stay', async () => {
-  for (const [breaks, mends] of [[{ lat: null, lng: null }, { lat: A.lat, lng: A.lng }], [{ radius: 10 }, { radius: 200 }]]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:30'), A);
-    await edit({ when: breaks });
-    await fixes(k, at('10:31'), at('10:35'), A);
-    await edit({ when: mends });
-    await fixes(k, at('10:36'), at('11:30'), A);
-    assert.deepEqual(told(), ONCE, `${JSON.stringify(breaks)}: told at 10:20 only (on a0ec18b03: again 20 min after the mend)`);
-  }
-});
-
-test('a repeat dwell told in Cafe A, edited to a circle that holds them with no fix to place them by: not told again in the stay', async () => {
-  /** @type {[string, (k: any) => Promise<void>][]} */
-  const before = [
-    ['GPS silent over 10 min', (k) => k.to(at('10:35'))],
-    ['a fix too vague for the circle', (k) => k.fix(at('10:35'), A, { accuracy: 250 })],
-    ['GPS off', async (k) => { await k.live.setLive(false); await k.to(at('10:35')); }],
-  ];
-  for (const [how, then] of before) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:20'), A);
-    await then(k);
-    await edit({ when: { radius: 150 } });
-    await k.live.setLive(true);
-    await fixes(k, at('10:36'), at('11:30'), A);
-    assert.deepEqual(told(), ONCE, `${how}: told at 10:20 only (on a0ec18b03: again 20 min after the first fix inside)`);
-  }
-});
-
-test('the cost: a repeat dwell told in Cafe A, GPS off while they leave and come back unseen: not told for that return; told for a visit seen', async () => {
-  const { k, told } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-  await fixes(k, at('10:11'), at('10:25'), A);
-  await k.live.setLive(false);
-  await k.to(at('11:30')); // out and back in with GPS off
-  await k.live.setLive(true);
-  await fixes(k, at('11:31'), at('12:00'), A);
-  assert.deepEqual(told(), ONCE, 'annai never saw them outside: the stay told at 10:20 may go on (on a0ec18b03: told again at 11:51)');
-  await k.fix(at('12:01'), AWAY);
-  await fixes(k, at('12:10'), at('12:30'), A);
-  assert.deepEqual(told(), [...ONCE, ...ONCE], 'a visit seen from outside: 20 min into it');
-});
-
-test('a repeat dwell told in Cafe A, seen to leave, then GPS off or broken while they come back: a new visit, told 20 min after the first fix back', async () => {
-  for (const how of ['GPS off', 'broken']) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:25'), A);
-    await k.fix(at('10:30'), AWAY);
-    await (how === 'GPS off' ? k.live.setLive(false) : edit({ when: { radius: 10 } }));
-    await k.to(at('10:40'));
-    await (how === 'GPS off' ? k.live.setLive(true) : edit({ when: { radius: 200 } }));
-    await fixes(k, at('10:41'), at('11:00'), A);
-    assert.deepEqual(told(), ONCE);
-    await k.to(at('11:01'));
-    assert.deepEqual(told(), [...ONCE, ...ONCE], `${how}: seen to leave at 10:30, so a new visit, told 20 min after the first fix back inside`);
-  }
-});
-
 test('a leave: GPS switched off in Cafe A, on again, first fix 1 km away: "left" at that fix (true, late); the switch keeps its side, as it keeps the count of a dwell', async () => {
   const { k, told } = await sitting({ type: 'leave', ...circle(A) });
   await k.live.setLive(false);
@@ -340,7 +222,7 @@ test('a leave: GPS switched off in Cafe A, on again, first fix 1 km away: "left"
 });
 
 test('an enter: GPS switched off 1 km out, on again, first fix inside Cafe A: "entered" at that fix (true, late); the switch keeps its side, as it keeps the count of a dwell', async () => {
-  const { k, told } = await sitting({ type: 'enter', ...circle(A) }, false, AWAY);
+  const { k, told } = await sitting({ type: 'enter', ...circle(A) }, AWAY);
   await k.live.setLive(false);
   await k.to(at('10:30'));
   await k.live.setLive(true);
@@ -351,7 +233,7 @@ test('an enter: GPS switched off 1 km out, on again, first fix inside Cafe A: "e
 test('a leave and an enter broken and mended: one found on the other side by the fix annai holds at the mend is told then, else at the first fix after (true, late)', async () => {
   for (const { type, seat, there, words } of [{ type: 'leave', seat: A, there: AWAY, words: 'you left Cafe A, now 1.0 km away' }, { type: 'enter', seat: AWAY, there: A, words: 'you entered Cafe A' }]) {
     for (const quiet of [false, true]) {
-      const { k, told, edit } = await sitting({ type, ...circle(A) }, false, seat);
+      const { k, told, edit } = await sitting({ type, ...circle(A) }, seat);
       await edit({ when: { lat: null, lng: null } });
       await fixes(k, at('10:11'), at('10:20'), there); // crossed while it was broken, unseen by it
       if (quiet) await k.to(at('10:31')); // GPS quiet: the fix of 10:20 no longer places them
@@ -447,7 +329,7 @@ test("a dwell in a quick chat, they leave while the trip's conversation is open 
 
 test('a dwell broken on screen, mended while the phone is locked, back on screen with the first fix inside: a stay it saw begin goes on through the break and the lock (told at that fix, late, "for 40 min"); one it saw them outside of counts from that fix, not from the fix before the lock, which a catch-up\'s first look sees (crossing\'s m.past)', async () => {
   for (const inside of [true, false]) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, false, inside ? A : AWAY); // fixes to 10:10
+    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, inside ? A : AWAY); // fixes to 10:10
     await edit({ when: { lat: null, lng: null } }); // broken at 10:10, on screen: it keeps what it remembered
     await k.fix(at('10:11'), A); // in Cafe A (so far all along, or just come in): unseen by the broken watch
     k.sensors.visible(false); // the phone locked: a catch-up's first look sees the fix of 10:11
@@ -475,7 +357,7 @@ test('a mend that moves the circle counts as a rewrite does, from where they are
   const N = off(A, 0, 33); // the point moved 33 m north: another circle, which holds Cafe A too
   for (const [mend, moved] of /** @type {[Record<string, any>, boolean][]} */ ([[{ lat: A.lat, lng: A.lng }, false], [{ lat: N.lat, lng: N.lng }, true]])) {
     const how = moved ? 'mended 33 m north' : 'mended to the same circle';
-    const enter = await sitting({ type: 'enter', ...circle(A) }, false, AWAY);
+    const enter = await sitting({ type: 'enter', ...circle(A) }, AWAY);
     await enter.edit({ when: { lat: null, lng: null } });
     await fixes(enter.k, at('10:11'), at('10:15'), A); // they come in while it is broken, unseen by it
     await enter.edit({ when: mend });
@@ -504,7 +386,7 @@ test('U303 (Q-CO 2 answered): with GPS on but quiet, a stay reminder is told onl
   await k.to(at('10:20'));
   assert.deepEqual(told(), ["you've been at Cafe A for 20 min"], 'no fix says they left, and the fix of 10:10 is of the last 10 minutes: told, 9 minutes after they left (the cost the entry "A stay or \'arrived somewhere new\' reminder is told only while annai sees them there" names; why a fix stands for now so long: the Deferred entry "A position from before the phone was locked…", its Why)');
 
-  const quiet = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, false, AWAY); // north of Cafe A to 10:10
+  const quiet = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, AWAY); // north of Cafe A to 10:10
   await quiet.k.fix(at('10:15'), A); // the one fix in Cafe A: GPS quiet after
   await quiet.k.to(at('10:44'));
   assert.deepEqual(quiet.told(), [], 'its minutes ran out at 10:35 with no fix of the last 10 minutes: nothing (on 5e69eca47: told at 10:35 by the clock)');
@@ -532,79 +414,4 @@ test('a dwell broken and mended to the same circle while they sit on quietly in 
   assert.deepEqual(quiet.told(), [], 'no fix of the last 10 minutes at the mend or after: it waits');
   await quiet.k.fix(at('10:40'), A);
   assert.deepEqual(quiet.told(), [stayed('Cafe A', 40)], 'at the next fix inside, counted from 10:00 (on 5e69eca47, which forgot at a break: 11:00)');
-});
-
-test('a repeat dwell told in Cafe A, rewritten away and back while they sit on: not told again in the stay; told on the next visit seen', async () => {
-  for (const how of ['to Cafe B and back', 'radius 50 and back, 100 m off its point', 'to Cafe B with GPS off, and back']) {
-    const seat = how.startsWith('radius') ? off(A, 100, 0) : A;
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true, seat);
-    await fixes(k, at('10:11'), at('10:25'), seat);
-    if (how.includes('GPS off')) await k.live.setLive(false);
-    await edit({ when: how.startsWith('radius') ? { radius: 50 } : { lat: B.lat, lng: B.lng, name: B.name } });
-    if (how.includes('GPS off')) await k.live.setLive(true);
-    await fixes(k, at('10:26'), at('10:29'), seat); // outside the circle as rewritten, inside the one it was told in
-    await edit({ when: how.startsWith('radius') ? { radius: 200 } : { lat: A.lat, lng: A.lng, name: A.name } });
-    await fixes(k, at('10:30'), at('11:00'), seat);
-    assert.deepEqual(told(), ONCE, `${how}: told at 10:20 only (on main: again 20 min after it was set back)`);
-    await k.fix(at('11:01'), AWAY);
-    await fixes(k, at('11:10'), at('11:30'), seat);
-    assert.deepEqual(told(), [...ONCE, ...ONCE], `${how}: a visit seen from outside, 20 min into it`);
-  }
-});
-
-test('a repeat dwell told in Cafe A, moved to Cafe B with no fix to place them by, then they sit in B: a new visit, told 20 min after the first fix there', async () => {
-  const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-  await fixes(k, at('10:11'), at('10:25'), A);
-  await k.to(at('10:36')); // GPS quiet: the fix of 10:25 no longer places them
-  await edit({ when: { lat: B.lat, lng: B.lng, name: B.name } });
-  await fixes(k, at('10:37'), at('10:56'), B);
-  assert.deepEqual(told(), ONCE);
-  await k.fix(at('10:57'), B);
-  assert.deepEqual(told(), [...ONCE, "you've been at Cafe B for 20 min"], 'the first fix in B finds them outside Cafe A, where it was told (on main: never while they sit in B)');
-});
-
-test('a repeat dwell told in Cafe A, moved to Cafe B while annai was blind (GPS off, or the watch broken), first fix back in B: a new visit, told 20 min after', async () => {
-  for (const how of ['GPS off', 'broken']) {
-    const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-    await fixes(k, at('10:11'), at('10:25'), A);
-    if (how === 'GPS off') {
-      await k.live.setLive(false);
-      await k.to(at('10:28'));
-      await edit({ when: { lat: B.lat, lng: B.lng, name: B.name } });
-      await k.to(at('10:30'));
-      await k.live.setLive(true);
-      await k.fix(at('10:30'), B);
-    } else {
-      await edit({ when: { lat: null, lng: null } });
-      await fixes(k, at('10:26'), at('10:30'), B); // they walk to Cafe B, unseen by the broken watch
-      await edit({ when: { lat: B.lat, lng: B.lng, name: B.name } }); // mended to where they sit now
-    }
-    await fixes(k, at('10:31'), at('10:49'), B);
-    assert.deepEqual(told(), ONCE);
-    await k.fix(at('10:50'), B);
-    assert.deepEqual(told(), [...ONCE, "you've been at Cafe B for 20 min"], `${how}: outside Cafe A, where it was told, at the first fix back (on main: never while they sit in B)`);
-  }
-});
-
-test('a repeat dwell told in Cafe A, the page reloaded while they sit on: told again 20 min after the first fix after the reload (C525: what it told is not kept across a start, and a page start counts from a fix of now)', async () => {
-  const { k, told } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-  await fixes(k, at('10:11'), at('10:25'), A);
-  await k.reload();
-  await fixes(k, at('10:26'), at('10:45'), A);
-  assert.deepEqual(told(), ONCE, 'not counted from the restart at 10:25 (on 5e69eca47: told again at 10:45)');
-  await k.fix(at('10:46'), A);
-  assert.deepEqual(told(), [...ONCE, ...ONCE], 'counted from the first fix after the restart, 10:26');
-});
-
-test('a repeat dwell told in Cafe A, moved to Cafe C (150 m east) while they sit on in A: a fix 370 m east of A, in the margin of C, ends the stay told in A, so C\'s count from the move is told', async () => {
-  const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
-  await fixes(k, at('10:11'), at('10:25'), A);
-  await edit({ when: { lat: C.lat, lng: C.lng, name: C.name } }); // inside C too: its count starts at 10:25
-  await fixes(k, at('10:26'), at('10:40'), A);
-  assert.deepEqual(told(), ONCE, 'the stay told in A goes on');
-  await k.fix(at('10:41'), off(A, 370, 0)); // 220 m from C: in its margin, so its count goes on; outside A's 200 m and its margin
-  await fixes(k, at('10:42'), at('10:44'), A);
-  assert.deepEqual(told(), ONCE);
-  await k.fix(at('10:45'), A);
-  assert.deepEqual(told(), [...ONCE, "you've been at Cafe C for 20 min"], 'seen outside A, where it was told: 20 min after the move');
 });

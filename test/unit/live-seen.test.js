@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { liveKit, at, off, NEPENTHE } from './live-kit.js';
+import { readWatches } from '../../src/core/live/watches.js';
+import { liveKit, at, iso, off, NEPENTHE } from './live-kit.js';
 
 // A stay reminder is told only where annai sees them there (the user's U303, 2026-12-07): at a look whose fix (a GPS
 // fix of the last 10 minutes, or a place they gave) puts them there. What annai didn't see (the phone locked, GPS quiet or off, the reminder broken,
@@ -127,15 +128,43 @@ test('a place given by hand counts as where they are, at any age: GPS quiet sinc
   assert.deepEqual(told(), [TOLD]);
 });
 
-test('a repeat told once: a fix 220 m out (in its margin) keeps the stay told; one 260 m out ends it, told again 20 min into the next stay (as on 5e69eca47)', async () => {
-  for (const [out, again] of /** @type {[number, boolean][]} */ ([[220, false], [260, true]])) {
-    const { k, told } = await cafe({ until: '10:20', repeat: true });
-    assert.deepEqual(told(), [TOLD]);
-    await k.fix(at('10:25'), off(A, out, 0));
-    await fixes(k, at('10:26'), at('10:45'), A);
-    assert.deepEqual(told(), [TOLD], `${out} m out`);
-    await fixes(k, at('10:46'), at('10:50'), A);
-    assert.deepEqual(told(), again ? [TOLD, TOLD] : [TOLD], `${out} m out: ${again ? 'told again at 10:46' : 'the same stay'}`);
+test('a stay is told once, asked to repeat or not: 20 minutes in, then never for a later visit; set so, its answer has no "every time" and its file is gone once told', async () => {
+  const { k, w, told } = await cafe({ until: '10:19', repeat: true });
+  assert.equal(w.repeat, false);
+  assert.doesNotMatch(k.live.watchText(w), /every time/);
+  assert.match(await k.live.listWatches(k.trip), /\tafter 20 min at Cafe A\tno\tA reminder\./);
+  await k.fix(at('10:20'), A);
+  assert.deepEqual(told(), [TOLD]);
+  assert.deepEqual((await readWatches(k.ws, k.trip)).watches, [], 'told, it is gone');
+  await k.fix(at('10:30'), AWAY);
+  await fixes(k, at('10:40'), at('11:10'), A);
+  assert.deepEqual(told(), [TOLD], 'the next visit');
+});
+
+test('a stay reminder an older annai stored as repeating: listed as told once, told once more, 20 minutes into the stay annai sees after its start, then gone', async () => {
+  const k = await liveKit({ start: at('09:50') });
+  k.live.dispose();
+  await k.ws.write(k.trip, '/watches/w-old.json', { id: 'w-old', owner: 'shiori', when: { ...DWELL }, repeat: true, fallback: 'Stretch your legs.', created: iso('08:00') }, { author: 'shiori' });
+  await k.restart();
+  assert.match(await k.live.listWatches(k.trip), /\nw-old\tshiori\tafter 20 min at Cafe A\tno\tStretch your legs\./);
+  await fixes(k, at('10:00'), at('10:20'), A);
+  assert.deepEqual(firedOf(k, { id: 'w-old' }), [TOLD]);
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.gone), [], 'told, not taken off');
+  await k.fix(at('10:30'), AWAY);
+  await fixes(k, at('10:40'), at('11:10'), A);
+  await k.restart();
+  await fixes(k, at('11:11'), at('11:40'), A);
+  assert.deepEqual([firedOf(k, { id: 'w-old' }), (await readWatches(k.ws, k.trip)).watches], [[TOLD], []], 'never again, a page start later too');
+});
+
+test('a fix 220 m out (in its margin) keeps the count of a stay; one 260 m out ends it: told 20 min into the next', async () => {
+  for (const [out, when] of /** @type {[number, string][]} */ ([[220, '10:20'], [260, '10:31']])) {
+    const { k, told } = await cafe({ until: '10:09' });
+    await k.fix(at('10:10'), off(A, out, 0));
+    await fixes(k, at('10:11'), at(when) - MIN, A);
+    assert.deepEqual(told(), [], `${out} m out`);
+    await k.fix(at(when), A);
+    assert.deepEqual(told(), [TOLD], `${out} m out: told at ${when}`);
   }
 });
 
@@ -154,15 +183,12 @@ test('a page start counts a stay from the first fix that finds them inside after
   }
 });
 
-test('the page ended at the café and started again after they left, with no fix: nothing (on 5e69eca47: told 20 min after the start, where they weren\'t); a repeat already told isn\'t told again either (on 5e69eca47: again 20 min after the start)', async () => {
-  for (const repeat of [false, true]) {
-    const { k, told } = await cafe({ until: repeat ? '10:20' : '10:10', repeat });
-    const before = told();
-    k.sensors.visible(false);
-    await k.settle();
-    await k.to(at('10:30'));
-    await k.restart();
-    await k.to(at('11:30'));
-    assert.deepEqual(told(), before, repeat ? 'told at 10:20 only' : 'never');
-  }
+test('the page ended at the café and started again after they left, with no fix: nothing (on 5e69eca47: told 20 min after the start, where they weren\'t)', async () => {
+  const { k, told } = await cafe({ until: '10:10' });
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at('10:30'));
+  await k.restart();
+  await k.to(at('11:30'));
+  assert.deepEqual(told(), []);
 });

@@ -189,6 +189,8 @@ test('Shiori sets, lists and cancels watches with her Time tools (spec §7.2)', 
   assert.deepEqual(set.input.properties.when.properties.type.enum, ['time', 'every', 'enter', 'leave', 'dwell', 'moved', 'activity']);
   assert.match(set.description, /fallback \(required\)/);
   assert.match(set.description, /need GPS on/);
+  assert.match(set.description, /moving-fast's stop is the end of a drive/, 'what she has for "tell me when we stop"');
+  assert.match(set.description, /every always repeats; time and dwell never do/);
   assert.doesNotMatch(set.description, /live mode/i, 'the mode is called GPS wherever Shiori is told');
   assert.ok(k.requests[0].tools.some((/** @type {any} */ t) => t.name === 'watch_list') && k.requests[0].tools.some((/** @type {any} */ t) => t.name === 'watch_cancel'));
 });

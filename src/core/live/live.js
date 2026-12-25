@@ -2,7 +2,7 @@ import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planOf, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
-import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
+import { readWatches, saveWatch, removeWatch, newWatchId, repeats, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
 import { notJSON } from '../workspace.js';
@@ -497,7 +497,7 @@ export class Live {
     if (type.type === 'time' && Date.parse(when.at) <= now) throw new Error(/* en */ `${when.at} has already passed. Give a time ahead.`);
     /** @type {Watch} */
     const w = {
-      id: newWatchId(), owner, when: { ...when }, repeat: type.type === 'every' || (type.type !== 'time' && i.repeat === true), ...(i.urgent === true ? { urgent: true } : {}),
+      id: newWatchId(), owner, when: { ...when }, repeat: repeats(type.type, i.repeat), ...(i.urgent === true ? { urgent: true } : {}),
       fallback: fallback.slice(0, 500), ...(i.expires ? { expires: i.expires } : {}), created: new Date(now).toISOString(),
       ...(type.type === 'moved' ? { setAt: { ...(here ? { lat: round6(here.lat), lng: round6(here.lng) } : {}), km: round3(this.odometer) } } : {}),
     };
@@ -1362,8 +1362,7 @@ export class Live {
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    // A repeat dwell told in this stay isn't told again in it for a new circle: the circle it was told in goes on until a fix finds them outside it (triggers.js crossing).
-    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, told: mem?.told };
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt };
     this.#mem.set(key, mem);
     type.start?.(w.when, m, mem);
     return mem;
@@ -1642,7 +1641,7 @@ export class Live {
       }
       done.push(x);
       // A one-time watch goes; a watch file that can't be removed is told, and the reminder still comes.
-      if (x.watch.owner !== 'system' && (x.watch.when.type === 'time' || (!x.watch.repeat && x.watch.when.type !== 'every'))) await this.#drop(x.scope, x.watch).catch((e) => this.#fail(e));
+      if (x.watch.owner !== 'system' && !x.watch.repeat) await this.#drop(x.scope, x.watch).catch((e) => this.#fail(e));
       // Said on screen (made with the page in view, the one write point; a card given out of view was seen by no one): a notification for it from now on is a double (one shown while away was read first).
       if (this.shown) {
         this.#said.set(this.#keyOf(x.scope, x.watch), this.clock.now());
