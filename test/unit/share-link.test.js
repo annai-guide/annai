@@ -147,6 +147,28 @@ test('no signal half way: it says so, and trying again goes on at the same gist,
   assert.deepEqual([...e.gh.gists.values()].map((g) => g.versions.length), [1, 2]);
 });
 
+test('the boxes of a send that breaks off, or whose answer is lost, are noted: the panel opened again puts nothing back', async (ctx) => {
+  const all = { history: true, memory: true, places: true, madeBy: true };
+  const none = { history: false, memory: false, places: false, madeBy: false };
+  for (const done of [false, true]) {
+    const d = await device(ctx);
+    const send = async (/** @type {typeof all} */ choices) => sendLink(d.store, d.trip, await d.share(), d.way, { choices });
+    const noted = async () => (await linkOf(d.store, d.trip))?.choices;
+    // A first send, then a second, neither of which the trip reaches.
+    d.gh.drop('PATCH');
+    await failure(send(all));
+    assert.deepEqual(await noted(), all);
+    d.gh.drop('PATCH');
+    await failure(send(none));
+    assert.deepEqual(await noted(), none, 'as asked the second time');
+    // An update of a link that is there.
+    await send(all);
+    d.gh.drop('PATCH', { done });
+    await failure(send(none));
+    assert.deepEqual(await noted(), none, `the answer lost ${done}`);
+  }
+});
+
 test('leaving the screen stops it; a server that says nothing is given its silence and the time the body takes, then said to have stopped', async (ctx) => {
   const d = await device(ctx);
   const came = d.gh.hang('PATCH');

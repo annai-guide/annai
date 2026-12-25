@@ -62,7 +62,7 @@ export function exportPanel(ctx, what) {
   for (const box of [places, history]) box.input.addEventListener('change', syncHistory);
   memory.input.addEventListener('change', () => { memoryWanted = memory.input.checked; });
   syncHistory();
-  /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
+  /** Ticks the boxes as last asked for the trip's link, when it has one (spec §12.2). */
   const asSent = () => linkOf(ctx.store, scope).then((l) => {
     const was = mode === 'link' ? l?.choices : null;
     if (!was) return;
