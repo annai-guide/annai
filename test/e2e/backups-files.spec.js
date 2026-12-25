@@ -92,7 +92,7 @@ test('GitLab: an encrypted backup goes to the project, a wiped phone restores it
     await openApp(page);
     await tripWithNote(page, 'Big Sur', '/notes/bixby.md', 'Bixby Bridge, 1932');
     await addPlace(page, 'GitLab', fields);
-    await expect(page.getByRole('link', { name: 'Make a token on gitlab.com' })).toHaveAttribute('href', 'https://gitlab.com/-/user_settings/personal_access_tokens');
+    await expect(page.getByRole('link', { name: 'Make a token on gitlab.com' })).toHaveAttribute('href', 'https://gitlab.com/-/user_settings/personal_access_tokens/granular/new');
     await expect(page.getByRole('heading', { name: 'Browser access' })).toHaveCount(0);
     await page.getByLabel('Encrypt backups with a passphrase').check();
     await page.getByLabel('Passphrase', { exact: true }).fill('pine needle');

@@ -42,8 +42,8 @@ export function activate(annai) {
     stores: 'file',
     fields: [{ key: 'project', label: t`Project address`, placeholder: 'https://gitlab.com/you/annai-backup' }],
     secret: [{ key: 'token', label: t`Access token` }],
-    help: t`First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.`,
-    helpUrl: 'https://gitlab.com/-/user_settings/personal_access_tokens',
+    help: t`First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.`,
+    helpUrl: 'https://gitlab.com/-/user_settings/personal_access_tokens/granular/new',
     helpLabel: t`Make a token on gitlab.com`,
     where: (/** @type {any} */ config) => {
       const { host, path } = projectOf(config.project);
