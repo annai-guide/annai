@@ -22,9 +22,9 @@ export class SkillError extends Error {
   }
 }
 
-const KEY = /^([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$/;
-const MAP_KEY = /^[ \t]+([A-Za-z0-9_.-]+):(?:[ \t]+(.*))?$/;
-const ITEM = /^[ \t]*-(?:[ \t]+(.*))?$/;
+const KEY = /^([A-Za-z0-9_-]+):(?:[ \t]+(?![ \t])(.*))?$/;
+const MAP_KEY = /^[ \t]+([A-Za-z0-9_.-]+):(?:[ \t]+(?![ \t])(.*))?$/;
+const ITEM = /^[ \t]*-(?:[ \t]+(?![ \t])(.*))?$/;
 const indentOf = (/** @type {string} */ l) => (/^[ \t]*/.exec(l)?.[0].length ?? 0);
 const blank = (/** @type {string} */ l) => /^\s*$/.test(l);
 
@@ -133,7 +133,11 @@ function blockScalar(fold, more) {
   const lines = more.map((l) => (blank(l) ? '' : l.slice(Math.min(cut, indentOf(l)))));
   if (!fold) return lines.join('\n').trim();
   let out = '';
-  for (const l of lines) out += l === '' ? '\n' : `${out && !out.endsWith('\n') ? ' ' : ''}${l}`;
+  let open = false; // a line waits for the space before the next one
+  for (const l of lines) {
+    out += l === '' ? '\n' : `${open ? ' ' : ''}${l}`;
+    open = l !== '';
+  }
   return out.trim();
 }
 

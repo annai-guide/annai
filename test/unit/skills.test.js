@@ -89,6 +89,22 @@ test("a SKILL.md's links are read in a time that grows with its length alone, wh
   }
 });
 
+test("a SKILL.md's front matter is read in a time that grows with its length alone: a folded block of many short lines, and a line of many spaces wherever a value begins", () => {
+  const spaces = `${' '.repeat(80_000)}\u2028`; // U+2028: white space that "." doesn't take
+  const texts = {
+    'a folded block': `notes: >\n${'  a\n'.repeat(100_000)}`,
+    'a key\'s line': `note:${spaces}\n`,
+    'a map\'s line': `metadata:\n  k:${spaces}\n`,
+    'a list\'s line': `allowed-tools:\n  -${spaces}\n`,
+  };
+  for (const [what, front] of Object.entries(texts)) {
+    const t = performance.now();
+    frontMatter(`---\n${front}---\n`);
+    assert.ok(performance.now() - t < 1000, `${what}: ${Math.round(performance.now() - t)} ms (at most 150 ms when written; several seconds where a line or the text so far is read again at each step)`);
+  }
+  assert.deepEqual(frontMatter('---\nnote: >\n  one\n  two\n\n  three\n---\n').data, { note: 'one two\nthree' });
+});
+
 test("a skill's version: digits made semantic, anything else 0.0.0", () => {
   assert.deepEqual(['2', '1.2', '1.2.3', 'v1', '1.2.3.4', undefined].map((v) => skillVersion(v === undefined ? {} : { version: v })), ['2.0.0', '1.2.0', '1.2.3', '0.0.0', '0.0.0', '0.0.0']);
 });
