@@ -90,7 +90,7 @@ test('no version in range: the install stops and says which and what annai has',
   await assert.rejects(checkRequires(host, [{ id: 'proto-q', version: '^0' }], s.entries), /needs proto-q, which isn't installed/);
 });
 
-test("an update that changes requires installs what it needs on Update; an update of a protocol to a major an installed plugin doesn't accept stops and names that plugin, before anything is downloaded or written, the protocol still running", async () => {
+test("an update that changes requires installs what it needs on Update and leaves what is in range as it is; an update of a protocol to a major an installed plugin doesn't accept goes in (limits-1: Settings → Plugins says it)", async () => {
   const { host } = await hostKit();
   const s = await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0'), 'provider-w': PROVIDER('provider-w', [{ id: 'proto-a', version: '^0' }], ['type-a']) });
   await addFromCatalog(host, 'provider-w', { fetch: s.fetch });
@@ -99,14 +99,12 @@ test("an update that changes requires installs what it needs on Update; an updat
     'provider-w': PROVIDER('provider-w', [{ id: 'proto-a', version: '^0' }, { id: 'proto-b', version: '^0' }], ['type-a', 'type-b'], '1.1.0'),
   });
   const entry = (/** @type {string} */ id) => /** @type {any} */ (next.entries.find((e) => e.id === id));
-  await assert.rejects(updateOfficial(host, entry('proto-a'), { fetch: next.fetch }), /Provider provider-w.*\^0/s);
-  assert.equal((await host.installed())['proto-a'].version, '0.3.0');
-  // Refused before anything is downloaded or written, with the plugin still running (the one door with this check, plugin-outcome-next round 1).
-  assert.deepEqual([next.asked.filter((p) => p.startsWith('/plugins-official/')), host.active.has('proto-a')], [[], true]);
   // provider-w 1.1.0 needs proto-b too, and proto-a ^0: proto-a stays at 0.3.0, which is in range.
   assert.equal(await updateOfficial(host, entry('provider-w'), { fetch: next.fetch }), 'started');
   const installed = await host.installed();
   assert.deepEqual([installed['provider-w'].version, installed['proto-b']?.version, installed['proto-a'].version], ['1.1.0', '0.2.0', '0.3.0']);
+  assert.equal(await updateOfficial(host, entry('proto-a'), { fetch: next.fetch }), 'restart');
+  assert.equal((await host.installed())['proto-a'].version, '1.0.0');
 });
 
 test("prune removes official protocol plugins nothing requires and no ability uses; a third-party protocol plugin stays; each is logged as annai's own take-out (system), the user's Remove as the user's", async () => {

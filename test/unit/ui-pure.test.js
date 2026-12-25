@@ -61,7 +61,8 @@ test('parseHash: a mangled link opens Trips instead of failing', () => {
   const trips = { name: 'trips', parts: ['trips'], params: {} };
   assert.deepEqual(parseHash('#/trip/%E6'), trips);
   assert.deepEqual(parseHash('#/trip/trip-1/file?path=%E6%A1'), { name: 'file', parts: ['trip', 'trip-1', 'file'], params: { path: '�' } });
-  assert.deepEqual(parseHash('#import=%ZZ'), trips);
+  // A shared trip's link cut inside an escape still opens the import screen, which says so.
+  assert.deepEqual(parseHash('#import=https%3A%2F%2Fexample.com%2Fa.annai%2'), { name: 'import', parts: ['import'], params: { url: 'https://example.com/a.annai%2' } });
 });
 
 test('the conversation has an address', () => {
@@ -465,15 +466,15 @@ test("bookingFacts: a detail whose value is null or blank is no line, as checkOf
 
 test('bookingFacts: text of only spaces and an empty list are not there, as null is not: no blank Route, Place or Confirmation line, no blank detail, no check on one (words-next)', () => {
   const labels = (/** @type {any} */ b) => bookingFacts(b).map((x) => [x.key, x.value]);
-  // A route of blank parts has no line; one blank part leaves the other.
+  // A route of blank parts has no line; one she named stands as missing beside the other.
   assert.deepEqual(labels({ kind: 'flight', unsure: [], fields: { from: '  ', to: '  ' } }), []);
-  assert.deepEqual(labels({ kind: 'flight', unsure: ['from', 'to'], fields: { from: '  ', to: 'Osaka' } }), [['route', 'Osaka']]);
+  assert.deepEqual(labels({ kind: 'flight', unsure: ['from', 'to'], fields: { from: '  ', to: 'Osaka' } }), [['route', 'Missing → Osaka']]);
   // A place with a blank name has no line, and a blank address is not added after a name.
   assert.deepEqual(labels({ kind: 'lodging', unsure: [], place: { name: '  ' } }), []);
   assert.deepEqual(labels({ kind: 'lodging', unsure: [], place: { name: 'Hotel Aurora Test', address: '  ' } }), [['place', 'Hotel Aurora Test']]);
   assert.deepEqual(labels({ kind: 'lodging', unsure: [], confirmation: '  ' }), []);
-  // An empty list is no detail either (travellers: []), and no check lands on it.
-  assert.deepEqual(labels({ kind: 'flight', unsure: ['travellers'], fields: { travellers: [], seat: '14C' } }), [['seat', '14C']]);
+  // An empty list is no detail either (travellers: []): missing where she named it.
+  assert.deepEqual(labels({ kind: 'flight', unsure: ['travellers'], fields: { travellers: [], seat: '14C' } }), [['seat', '14C'], ['travellers', 'Missing']]);
   assert.deepEqual(bookingFacts({ kind: 'flight', status: 'unverified', fields: { travellers: [], seat: '14C' } }).filter((x) => x.unsure).map((x) => x.key), ['seat']);
   assert.equal(checkCount({ kind: 'flight', status: 'unverified', fields: { travellers: [], seat: '14C' } }), 1);
   // A list with something in it still draws.
@@ -740,11 +741,46 @@ test("bookingFacts: a doubt she names as fields.total marks the total (typed-boo
   assert.deepEqual(bookingFacts(b).filter((x) => x.unsure).map((x) => x.key), ['total']);
   assert.deepEqual([checkOf(b).fields, checkCount(b), checkWords(b)], [['total'], 1, 'not sure the total was read right']);
   assert.deepEqual(checkOf({ ...b, unsure: ['total', 'fields.total'] }).fields, ['total'], 'once, beside the key as written');
-  // In front of a part of its own too; a key that is not there marks nothing, and one really called so is itself.
-  assert.deepEqual(checkOf({ ...b, confirmation: 'TESTQ1', unsure: ['fields.confirmation', 'fields.gate'] }).fields, ['confirmation']);
+  // In front of a part of its own too; a key of hers that is not there marks nothing, and one really called so is itself.
+  assert.deepEqual(checkOf({ ...b, confirmation: 'TESTQ1', unsure: ['fields.confirmation', 'fields.wifi'] }).fields, ['confirmation']);
   assert.deepEqual(checkOf({ ...b, unsure: ['fields.total'], fields: { total: '$120', 'fields.total': '$130' } }).fields, ['fields.total']);
   // A drop-off written so that names the booking's own place is that place, as a drop-off written plain is.
   assert.deepEqual(checkOf({ ...b, unsure: ['fields.dropoff'], place: { name: 'Testville Airport' }, fields: { dropoff: 'Testville Airport' } }).fields, ['place']);
+});
+
+test("bookingFacts: a part Shiori named and left out is drawn as a detail of its name is, its value Missing, with a check, which the chip counts; it is the value's line once there is one, and no booking without such a name draws one (unread-part-next)", () => {
+  const LA = 'America/Los_Angeles';
+  const at = { at: '2027-04-12T07:25:00-07:00', tz: LA };
+  const lines = (/** @type {any} */ b) => bookingFacts(b).map((x) => `${x.label}: ${x.value}${x.unsure ? ' (check)' : ''}`);
+  const starts = 'Mon, Apr 12, 7:25 AM (PT)';
+  // The boarding pass with glare over its departure: before Arrives, after the route.
+  const pass = { kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: LA }, confirmation: 'QX4M8T', fields: { from: 'SFO', to: 'SEA', seat: '14C' } };
+  assert.deepEqual(lines(pass), ['Route: SFO → SEA', 'Departs: Missing (check)', 'Arrives: Mon, Apr 12, 9:40 AM (PT)', 'Seat: 14C', 'Confirmation: QX4M8T']);
+  assert.equal(checkCount(pass), 1);
+  assert.equal(checkCount({ ...pass, unsure: ['start', 'seat', 'title'] }), 3, 'beside doubted ones, each once');
+  assert.deepEqual(lines({ ...pass, start: at, unsure: [] }).slice(0, 2), ['Route: SFO → SEA', `Departs: ${starts}`]);
+  // A stay's check-out cut off, a car's return: each says which; a ride's arrival, a dinner's and a tour's end say nothing.
+  for (const [kind, label] of [['lodging', 'Check-out'], ['car', 'Ends']]) {
+    const b = { kind, unsure: ['end'], start: at };
+    assert.deepEqual([lines(b)[1], checkCount(b)], [`${label}: Missing (check)`, 1], kind);
+  }
+  for (const kind of ['flight', 'rail', 'ferry', 'bus', 'restaurant', 'event']) assert.deepEqual([lines({ kind, unsure: ['end'], start: at }).length, checkCount({ kind, unsure: ['end'], start: at })], [1, 0], kind);
+  // Both of a stay's times (named the other way round), of a flight's only the departure, a place, a hidden origin, a name (after the rest: the
+  // heading says only Stay).
+  assert.deepEqual(lines({ kind: 'lodging', unsure: ['end', 'start'] }), ['Check-in: Missing (check)', 'Check-out: Missing (check)']);
+  assert.deepEqual(lines({ kind: 'flight', unsure: ['end', 'start'], fields: { flight: 'OA 482' } }), ['Departs: Missing (check)', 'Flight: OA 482']);
+  assert.deepEqual(lines({ kind: 'lodging', unsure: ['place'], start: at }), ['Place: Missing (check)', `Check-in: ${starts}`]);
+  assert.deepEqual(lines({ kind: 'flight', unsure: ['from'], fields: { to: 'SEA' } }), ['Route: Missing → SEA (check)']);
+  const inn = { kind: 'lodging', unsure: ['title'], start: at };
+  assert.deepEqual(lines(inn), [`Check-in: ${starts}`, 'Name: Missing (check)']);
+  assert.equal(checkCount(inn), 1);
+  // A detail with no place in the kind's order is last, under its label; a kind's own word for it (a train's car); a stay's nights are counted.
+  assert.deepEqual(lines({ kind: 'flight', unsure: ['gate'], fields: { seat: '14C', wifi: 'yes' } }), ['Seat: 14C', 'wifi: yes', 'Gate: Missing (check)']);
+  assert.deepEqual(lines({ kind: 'rail', unsure: ['car'], fields: { seat: '12E' } }), ['Seat: 12E', 'Car: Missing (check)']);
+  assert.deepEqual(lines({ kind: 'lodging', unsure: ['nights'], start: at, end: { at: '2027-04-14T11:00:00-07:00', tz: LA } }).filter((l) => /^Nights/.test(l)), ['Nights: 2']);
+  // As before: one from before unsure, one she is sure of, a name annai has no words for.
+  const { unsure, ...before } = pass;
+  for (const b of [before, { ...before, status: 'confirmed' }, { ...pass, unsure: [] }, { ...pass, unsure: ['wifi'] }]) assert.doesNotMatch(lines(b).join('\n'), /Missing/, JSON.stringify(b));
 });
 
 test("checkCount: the checks the details draw, which the Plan's chip says: a flight's from and to are one Route line, one check; an old flight with a route says one fewer than the parts it marks (booking-say's round 4, fix 1)", () => {
@@ -1065,8 +1101,8 @@ test('the Offline pack panel: the estimate before anything is downloaded, then w
   const none = packWords(/** @type {any} */ (base), 'unknown');
   assert.equal(none.button, 'Download (about 120 kB)');
   assert.match(none.lines[0], /^For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's 2 stops and along the way between them\./);
-  // Wikidata is named for what happens (with a language besides English: English is always read, so one language of the traveller's is two editions) and with what it gets: Wikidata item ids, never a place.
-  assert.equal(none.lines[1], "Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; with a language besides English, it also sends Wikidata item ids to Wikidata.");
+  // Wikidata is named for what happens (where Wikipedia is read in more than English: with a language of the traveller's or of the place's besides it) and with what it gets: Wikidata item ids, never a place.
+  assert.equal(none.lines[1], "Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; where Wikipedia is read in more than English, it also sends Wikidata item ids to Wikidata.");
   assert.deepEqual(packWords(/** @type {any} */ ({ ...base, stops: 0 }), 'wifi'), { lines: ['The pack follows the itinerary: once the itinerary has places, it can be downloaded here.'], button: null });
   assert.deepEqual(packWords(/** @type {any} */ ({ ...base, running: { done: 2, total: 6, label: 'Wikipedia near Nepenthe' } }), 'wifi'), { lines: ['Downloading 3 of 6: Wikipedia near Nepenthe…'], button: null });
   const manifest = { at: new Date().toISOString(), bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm', items: 1300 }, { kind: 'wikipedia', items: 45 }, { kind: 'wikivoyage', items: 1 }], guides: [{ title: 'Big Sur', also: [] }], voyage: ['en'], failed: [], stopped: false };

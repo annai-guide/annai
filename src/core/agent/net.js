@@ -25,6 +25,16 @@ const SECRET_MIN = 8;
 /* en */ const BLANK = '«key»';
 
 /**
+ * The token of a provider's extra header where it may be a key, else '': one as long as annai's blanking starts at, under a name that says so (Cookie
+ * too), or with a digit in it. Anything else ("true", "travel guide") is words a conversation may use, and stays as it is (spec §9.9).
+ * @param {string} name @param {unknown} value
+ */
+export function headerKey(name, value) {
+  const token = String(value).replace(/^(?:Bearer|Basic)\s+/i, '');
+  return token.length >= SECRET_MIN && (CREDENTIAL.test(name) || /cookie/i.test(name) || /\d/.test(token)) ? token : '';
+}
+
+/**
  * Every secret value annai keeps (keys for models and plugins), longest first; null when they can't be read: unknown, never none, so
  * each reader keeps nothing it can't check (spec §9.9). strict: reject instead (annai.secrets.blank, for what leaves the device).
  * @param {Store} store @param {{ strict?: boolean }} [o] @returns {Promise<string[] | null>}
@@ -34,14 +44,19 @@ export async function knownSecrets(store, { strict = false } = {}) {
   const out = new Set();
   const add = (/** @type {unknown} */ v) => {
     if (typeof v === 'string') {
-      if (v.length >= SECRET_MIN) out.add(v);
+      // A header's value kept whole ("Bearer …") is also its token alone, as a server says it back.
+      for (const s of [v, v.replace(/^(?:Bearer|Basic)\s+/i, '')]) if (s.length >= SECRET_MIN) out.add(s);
     } else if (v && typeof v === 'object') {
       for (const x of Object.values(v)) add(x);
     }
   };
   try {
     await store.tx(['secrets'], 'readonly', async (t) => {
-      for (const id of await t.listSecretIds()) add(await t.getSecret(id));
+      for (const id of await t.listSecretIds()) {
+        const v = await t.getSecret(id);
+        // Of a provider's extra headers (llm/config.js), the values that may be keys, as a model call's trace learns them.
+        add(id.startsWith('llm:') && id.endsWith(':headers') ? Object.entries(v ?? {}).filter(([name, value]) => headerKey(name, value)).map(([, value]) => value) : v);
+      }
     });
   } catch (e) {
     if (strict) throw new Error(/* en */ "annai couldn't read the keys it keeps, so it couldn't blank them. Try again.", { cause: e }); // a plugin's
@@ -116,14 +131,14 @@ const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/
  * bits take), a Basic value of 6 or more base64 characters that decode to UTF-8 text with a colon (RFC 7617's user:password; "Basic
  * authentication" and "Basic Economy/Main" stay; 6, as words of 2 to 4 letters such as "Only" decode to one), a presigned URL's signature, credential and
  * token, and an address's name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each
- * is as narrow as its credential allows.
+ * is as narrow as its credential allows. A least length is written before its run ({8}, then *): V8 can't match one written {8,} over some millions of characters.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
  */
 const SHAPES = [
   [USERINFO, (_, from) => `${from}${BLANK}@`],
   [/\bAWS4-HMAC-SHA256\s+Credential=[^\s,]+(?:,\s*SignedHeaders=[^\s,]+)?(?:,\s*Signature=[0-9a-f]+)?/gi, () => `AWS4-HMAC-SHA256 ${BLANK}`],
-  [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8,})/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
-  [/\b(Basic)\s+([A-Za-z0-9+/]{6,}={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],
+  [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8}[A-Za-z0-9._~+/=-]*)/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
+  [/\b(Basic)\s+([A-Za-z0-9+/]{6}[A-Za-z0-9+/]*={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],
   [/\b(Signature|X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token)=[^&\s"'<>]+/gi, (_, name) => `${name}=${BLANK}`],
 ];
 
@@ -328,7 +343,20 @@ function quotedAs(words, url, traced) {
   return words.replace(any, () => traced);
 }
 
+/** The statuses that send a request on to another address (the Fetch standard's); a browser that follows none shows only that there was one (opaqueredirect). */
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
 /**
+ * Whether a redirect would take on what a request carries, to whatever address it names: a body, or a key in a header of its own. Authorization
+ * alone stays behind at another origin (the Fetch standard; test/e2e/redirect.spec.js, in Chromium and Linux WebKit; not measured on an iPhone),
+ * so a plain read with a token follows one, as to a renamed repository. @param {RequestInit} init
+ */
+const carries = (init) => (init.body ?? null) !== null || [...new Headers(init.headers).keys()].some((n) => n !== 'authorization' && CREDENTIAL.test(n));
+
+/**
+ * annai's fetch for tools and plugins, each request traced. One that carries a body or a key goes only to the address it was given: a redirect is
+ * an error in words (kind 'redirect'), as it is for a model's requests. A caller that names init.redirect itself has it as it says, and a no-cors
+ * request, which browsers send only if it may follow one, stays as it is.
  * @param {Store} store @param {string} scope
  * @param {{ tool: string, wake?: string, blank?: string[] }} who blank: keys that aren't secrets yet, such as those
  *   in an address being tried, blanked as secrets are
@@ -340,11 +368,17 @@ export function tracedFetch(store, scope, who, get = (url, init) => fetch(url, i
     const known = await knownSecrets(store);
     const secrets = [...new Set([...known ?? [], ...(who.blank ?? []).filter((k) => typeof k === 'string' && k)])].sort((a, b) => b.length - a.length);
     const base = { kind: 'web', tool: who.tool, ...(who.wake ? { wake: who.wake } : {}), url: traceUrl(url, secrets, !known), method: init.method ?? 'GET' };
+    // No host when the keys couldn't be read, or when it held one (the trace's blanked host would read back as punycode).
+    const host = known && !leaks(hostOf(String(url)), secrets) ? hostOf(base.url) : THE_ADDRESS;
+    /* en */
+    const redirected = `${host} answered with a redirect, which annai doesn't follow with your keys or data. Check its address.`;
     try {
-      const res = await get(url, init);
+      const stay = !init.redirect && init.mode !== 'no-cors' && carries(init);
+      const res = await get(url, stay ? { ...init, redirect: 'manual' } : init);
+      const away = stay && (res.type === 'opaqueredirect' || REDIRECTS.has(res.status));
       const bytes = Number(res.headers.get('content-length')) || undefined;
-      await logEvent(store, scope, { type: 'net.request', data: { ...base, status: res.status, ms: Date.now() - started, ...(bytes ? { bytes } : {}) } }).catch(() => {});
-      return res;
+      await logEvent(store, scope, { type: 'net.request', data: { ...base, status: res.status, ms: Date.now() - started, ...(bytes ? { bytes } : {}), ...(away ? { error: redirected } : {}) } }).catch(() => {});
+      if (!away) return res;
     } catch (e) {
       // A request called off with a reason (a timeout's, a race's) says it: WebKit's own words are "Fetch is aborted" for all. A stop
       // with none (the engine's plain AbortError) keeps the browser's words.
@@ -360,8 +394,6 @@ export function tracedFetch(store, scope, who, get = (url, init) => fetch(url, i
       if (/** @type {any} */ (e)?.name === 'AbortError') throw e;
       // No answer at all (offline, blocked, no such host): the tool's answer, not a crash in its code (spec §17).
       // Marked a network failure (what a search provider rests on), with the browser's own error kept as its cause.
-      // No host when the keys couldn't be read, or when it held one (the trace's blanked host would read back as punycode).
-      const host = known && !leaks(hostOf(String(url)), secrets) ? hostOf(base.url) : THE_ADDRESS;
       /* en */
       const en = `annai couldn't reach ${host}${held ? '' : ` (${said})`}. Is the device offline, or the server down?`;
       // What it was goes with it (answer.js's vocabulary): a hold or a pack's failure keeps it, and a screen says it in its words.
@@ -369,5 +401,8 @@ export function tracedFetch(store, scope, who, get = (url, init) => fetch(url, i
       const what = { code: 'unreachable', where: host, ...(held ? {} : { info: said }) };
       throw Object.assign(new Error(en, held ? undefined : { cause: e }), { kind: 'network', said: what, shown: answerWords(what) });
     }
+    /** @type {import('../answer.js').AnswerSaid} */
+    const what = { code: 'redirect', where: host };
+    throw Object.assign(new Error(redirected), { kind: 'redirect', said: what, shown: answerWords(what) });
   };
 }

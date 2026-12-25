@@ -794,6 +794,43 @@ test("a reminder for another conversation while a live session's voice plays: sh
   }
 });
 
+test("a reminder from another conversation is inside its quotes in what the session is told, a quote mark of its own written \\\"", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: 'The mill opens at ten.', audio: tone(0.2) }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await k.agent.remind([{ watch: 'w', text: 'The "mill" opens' }], 'elsewhere');
+    await soon(async () => texts(k).some((x) => x.includes('from another of their conversations')));
+    const told = String(texts(k).find((x) => x.includes('from another of their conversations')));
+    assert.ok(JSON.parse(told.slice('[annai] '.length)).includes('conversations: "The \\"mill\\" opens"'), told);
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+  } finally {
+    await k.done();
+  }
+});
+
+test("a live session's text turns, a wake and a line annai has given, write every kind of line break as an escape", async () => {
+  const [LS, PS, NEL] = [0x2028, 0x2029, 0x85].map((c) => String.fromCharCode(c));
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: 'Lunch soon.', audio: tone(0.2) }, { said: 'Noted.', audio: tone(0.2) }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.wake({ kind: 'trigger', text: `Plan: lunch${LS}at the mill`, fallbacks: [] });
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await idleAtOnce(k);
+    await k.agent.remind([{ watch: 'plan:gull:near', text: `Gull Point:${PS}seals${NEL}below.`, prepared: { path: '/trip/plan/gull.json', title: 'Gull Point' } }], k.trip, { aloud: true });
+    await soon(async () => texts(k).some((x) => x.includes('word for word, written ahead')));
+    const told = texts(k).filter((x) => x.includes('at the mill') || x.includes('below.'));
+    assert.equal(told.length, 2, told.join(' | '));
+    for (const x of told) assert.ok(![LS, PS, NEL].some((b) => x.includes(b)), JSON.stringify(x));
+  } finally {
+    await k.done();
+  }
+});
+
 test("a plan's cue from another conversation stays out of a voiced session: it's shown, and hers to let pass; a reminder beside it still goes in", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(1) }, { said: 'Check-out is at eleven.', audio: tone(0.2) }]);
   const clock = new ManualClock(at('08:30'));

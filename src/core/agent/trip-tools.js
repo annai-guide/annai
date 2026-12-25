@@ -1,4 +1,4 @@
-import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks } from '../scopes.js';
+import { createTrip, listTrips, kindOf, tripMirror, scopeTitle, talks, cameFromFile, fileEnd } from '../scopes.js';
 import { resolvePath, rootOf, RESULT_MAX, READ_ON } from './tools.js';
 import { cut as cutAt } from '../web-search.js';
 import { storedTexts, record } from './log.js';
@@ -188,7 +188,7 @@ export function tripTools(app) {
     let events = [];
     // Back a page at a time: a drive's set-aside lines can fill one.
     for (let before = 0; ;) {
-      const page = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.ask', 'conversation.moved'], reverse: true, limit: 50, ...(before ? { before } : {}) }));
+      const page = await store.tx(['events'], 'readonly', async (t) => t.listEvents(scope, { types: ['msg.user', 'heard', 'heard.text', 'out.ask', 'conversation.moved'], reverse: true, limit: 50, after: await fileEnd(t, scope), ...(before ? { before } : {}) }));
       events = [...page.reverse(), ...events];
       /** @type {Map<string, unknown[]>} annai's own cards, by id, with their options */
       const cards = new Map(events.filter((e) => e.type === 'out.ask' && e.data?.own).map((e) => [e.data.id, Array.isArray(e.data.options) ? e.data.options : []]));
@@ -378,18 +378,20 @@ export function tripTools(app) {
     return dates ? t`Carry on in ${title}, ${dates}?` : talked ? t`Carry on in ${title}, last talked ${talked}?` : t`Carry on in ${title}?`;
   };
   /**
-   * By annai alone (RULES 9: no model's words, tool result or file may grant): a grant in this log, Always for the user's own, else annai's card.
+   * By annai alone (RULES 9: no model's words, tool result or file may grant): a grant in this log, Always for the user's own trips read from their own, else annai's card.
    * @param {import('../types.js').ScopeRecord} rec @param {ToolCall} call @returns {Promise<null | string | import('./tools.js').ToolOutput>} null: allowed; else her result
    */
   const allowed = async (rec, call) => {
     // Only one given after the log's last import: an archive's log can name this phone's ids.
     const log = await store.tx(['events'], 'readonly', (x) => x.listEvents(call.scope, { types: ['trip.grant', 'import'] }));
     if (log.slice(log.findLastIndex((e) => e.type === 'import') + 1).some((e) => e.data?.trip === rec.id)) return null;
-    if (!rec.imported && (await readAppSettings(ws)).readMyTrips === true) return null;
+    const here = await store.tx(['scopes'], 'readonly', (x) => x.getScope(call.scope));
+    const own = !rec.imported && !(here && (await cameFromFile(store, here)));
+    if (own && (await readAppSettings(ws)).readMyTrips === true) return null;
     const [allow, always, no] = [t`Allow`, t`Always for my trips`, t`Not now`];
     // Answered by tap only (the user's stop rule, 2026-11-13): confirm takes a no list only, so no spoken line grants; a spoken no still declines.
     const got = await app.confirm(call, {
-      question: await asking(rec), options: rec.imported ? [allow, no] : [allow, always, no], no: (heard) => (spokenNo(heard) ? no : null),
+      question: await asking(rec), options: own ? [allow, always, no] : [allow, no], no: (heard) => (spokenNo(heard) ? no : null),
     });
     if (got.stopped) return { content: STOPPED, isError: true };
     if (got.chosen === allow || got.chosen === always) {
@@ -443,8 +445,7 @@ export function tripTools(app) {
       run: async (/** @type {any} */ i, /** @type {ToolCall} */ call) => {
         check(READ, i);
         const found = await otherTrip(i.trip, call);
-        // From a file: marked, or (older than the mark) by its log's import entry.
-        const rec = found.imported || !(await store.tx(['events'], 'readonly', (x) => x.listEvents(found.id, { types: ['import'] }))).some((e) => e.data?.kind === 'trip') ? found : { ...found, imported: /** @type {const} */ (true) };
+        const rec = (await cameFromFile(store, found)) ? { ...found, imported: /** @type {const} */ (true) } : found;
         const path = typeof i.path === 'string' ? pathIn(i.path) : null;
         const no = await allowed(rec, call);
         if (no !== null) return no;

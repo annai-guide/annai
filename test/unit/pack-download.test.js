@@ -1,11 +1,11 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadPack, readManifest, failWords, partWords, guideFile, MANIFEST, pathOf, morePath, STALE_MS } from '../../src/core/pack/download.js';
+import { downloadPack, readManifest, failWords, partWords, guideFile, MANIFEST, pathOf, morePath, wanted, lacksIds, STALE_MS } from '../../src/core/pack/download.js';
 import { planFor, packPlan } from '../../src/core/pack/plan.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { loadPack, packNamer } from '../../src/core/pack/read.js';
 import { readFile } from 'node:fs/promises';
-import { packTrip, services, overpass, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
+import { packTrip, services, overpass, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, INLAND, inlandAnswer, inlandWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
 import { keepClip } from '../../src/core/voice/ahead.js';
 import { packWords } from '../../src/ui/offline-pack.js';
 
@@ -269,9 +269,10 @@ test("Japanese and English listed: each edition's nearest rows in a file of its 
   const again = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['en', 'ja'], gapMs: 0 });
   assert.deepEqual(again.asked.filter((a) => !a.url.includes('wikivoyage')), []);
-  // English alone again: the Japanese files go.
+  // English alone again: Japanese is still read there, as the place's own, so its files stay and nothing is asked.
   await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['en'], gapMs: 0 });
-  assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikipedia/')), [pathOf(part)]);
+  assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikipedia/')), [pathOf(part, 'ja'), pathOf(part), morePath(part, ['ja', 'en'])].sort());
+  assert.deepEqual(again.asked.filter((a) => !a.url.includes('wikivoyage')), []);
 });
 
 test('the same article in two parts that overlap, in one edition here and another there, shows once', async () => {
@@ -525,17 +526,17 @@ test("Wikidata that never answers is left after three parts in a row, as an edit
 });
 
 test("a language added or taken off keeps the part's former second stage until the new one comes, whether the run stopped or failed: offline, rows keep every edition's summary they had", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
   const stages = async () => (await files(ws, trip)).filter((p) => p.includes('.x.'));
-  const net = (/** @type {Record<string, any>} */ o = {}) => services({ overpass: quiet, wikipedia: yufuinWikipedia, wikidata: wikidataOf(), ...o });
+  const net = (/** @type {Record<string, any>} */ o = {}) => services({ overpass: quiet, wikipedia: inlandWikipedia, wikidata: wikidataOf(), ...o });
   await downloadPack({ ws, scope: trip, ...net(), version: V, editions: ['ja', 'en'], gapMs: 0 });
   const two = morePath(part, ['ja', 'en']);
   assert.deepEqual(await stages(), [two]);
   /** How many of the rows the pack gives for the stop carry two editions' summaries of the editions read. @param {string[]} read */
   const both = async (read) => {
     const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
-    return pack.pages(YUFUIN, 10_000, read).filter((r) => String(r[6]).split(' · ').length > 1).length;
+    return pack.pages(INLAND, 10_000, read).filter((r) => String(r[6]).split(' · ').length > 1).length;
   };
   const before = await both(['ja', 'en']);
   assert.ok(before >= 9, `${before} rows with two editions`);
@@ -567,10 +568,10 @@ test("a language added or taken off keeps the part's former second stage until t
 });
 
 test("the second stage follows the editions read: a language added is a new file, the old one going at that download; one taken off, the same; English alone has none", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
   const stages = async () => (await files(ws, trip)).filter((p) => p.includes('.x.'));
-  const net = () => services({ overpass: quiet, wikipedia: yufuinWikipedia, wikidata: wikidataOf() });
+  const net = () => services({ overpass: quiet, wikipedia: inlandWikipedia, wikidata: wikidataOf() });
   // English alone: no second stage, and Wikidata is never asked.
   const en = net();
   const e = await downloadPack({ ws, scope: trip, fetch: en.fetch, version: V, editions: ['en'], gapMs: 0 });
@@ -590,7 +591,7 @@ test("the second stage follows the editions read: a language added is a new file
   assert.ok(stageAsked(zh.asked).some(([host, what]) => host === 'zh.wikipedia.org' && String(what).split('|').includes('由布院站')));
   assert.ok(z.files.some((f) => f.kind === 'wikipedia-editions' && f.path.endsWith('.x.en.ja.zh.json')));
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
-  assert.match(String(pack.pages(YUFUIN, 10_000, ['ja', 'zh', 'en']).find((r) => r[0] === '由布院駅')?.[6]), / https:\/\/ja\.wikipedia\.org\/wiki\/由布院駅 · 由布院站: its summary on zh\.wikipedia\.org\. https:\/\/zh\.wikipedia\.org\/wiki\/由布院站 · Yufuin Station /);
+  assert.match(String(pack.pages(INLAND, 10_000, ['ja', 'zh', 'en']).find((r) => r[0] === '由布院駅')?.[6]), / https:\/\/ja\.wikipedia\.org\/wiki\/由布院駅 · 由布院站: its summary on zh\.wikipedia\.org\. https:\/\/zh\.wikipedia\.org\/wiki\/由布院站 · Yufuin Station /);
   // Chinese taken off: the two's file again, the three's gone.
   await downloadPack({ ws, scope: trip, ...net(), version: V, editions: ['ja', 'en'], gapMs: 0 });
   assert.deepEqual(await stages(), [morePath(part, ['ja', 'en'])]);
@@ -634,7 +635,7 @@ test('a pack written before editions: read as English; nothing asked for English
 /** A request that never answers, until it is stopped. @param {string} _url @param {any} init */
 const hangs = (_url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
 /** Stops 33 km apart: each its own Wikipedia part, and a part between. @param {number} n */
-const farStops = (n) => Object.fromEntries(Array.from({ length: n }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: 33.2627 + k * 0.3, lng: 131.3553 }, k + 1)]));
+const farStops = (n) => Object.fromEntries(Array.from({ length: n }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: INLAND.lat + k * 0.3, lng: INLAND.lng }, k + 1)]));
 const noOsm = () => ({ elements: [] });
 /** The saved answers as if every part asked at the station: parts of one size. @param {string} url */
 const same = (url) => yufuinAnswer(url.replace(/ggscoord=[^&]+/, `ggscoord=${YUFUIN.lat}%7C${YUFUIN.lng}`));
@@ -787,9 +788,9 @@ test("what the pack lacks after real downloads: nothing where no list came or ev
   assert.equal(await lacksOf(swap.ws, swap.trip, two), false, 'the next download brings the lists back');
 });
 
-test("a download that stopped before its manifest: the files it left keep the edition their path says and no file is read as another edition's; with no manifest at all English's file is asked again once, its ids not being known", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
-  const net = () => services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url) });
+test("a download that stopped before its manifest: the files it left keep the edition their path says and no file is read as another edition's; with no manifest at all too, where English's file, which the manifest never named, isn't taken for one written before editions", async () => {
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
+  const net = () => services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) });
   await downloadPack({ ws, scope: trip, fetch: net().fetch, version: V, editions: EN, gapMs: 0 });
   // Japanese listed; the page is closed after the files are written and before the manifest is.
   const anyWs = /** @type {any} */ (ws);
@@ -806,12 +807,12 @@ test("a download that stopped before its manifest: the files it left keep the ed
   assert.deepEqual(wikiHosts(next.asked), []);
   assert.deepEqual(n.files.filter((f) => f.kind === 'wikipedia').map((f) => [f.path, f.edition]).sort(), [[pathOf(part), 'en'], [pathOf(part, 'ja'), 'ja']].sort());
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
-  assert.match(String(pack.pages(YUFUIN, 10_000, ['ja', 'en']).find((r) => r[0] === '由布院駅')?.[6]), / https:\/\/ja\.wikipedia\.org\/wiki\/由布院駅 · .+ https:\/\/en\.wikipedia\.org\/wiki\/Yufuin_Station$/);
-  // No manifest at all: the Japanese file is still Japanese and kept; the English one's edition is unknown, so it is asked again, once.
+  assert.match(String(pack.pages(INLAND, 10_000, ['ja', 'en']).find((r) => r[0] === '由布院駅')?.[6]), / https:\/\/ja\.wikipedia\.org\/wiki\/由布院駅 · .+ https:\/\/en\.wikipedia\.org\/wiki\/Yufuin_Station$/);
+  // No manifest at all: the Japanese file is still Japanese and the English one, which holds ids, English: neither is asked again.
   await ws.writeMany(trip, [{ path: MANIFEST, content: null }], { author: 'system' });
   const lost = net();
   const l = await downloadPack({ ws, scope: trip, fetch: lost.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
-  assert.deepEqual(wikiHosts(lost.asked), ['en.wikipedia.org']);
+  assert.deepEqual(wikiHosts(lost.asked), []);
   assert.deepEqual(l.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition).sort(), ['en', 'ja']);
   const again = net();
   await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -819,8 +820,8 @@ test("a download that stopped before its manifest: the files it left keep the ed
 });
 
 test('a pack made with English alone takes Japanese listed first: only Japanese is asked, and English stays as it is; listed second, the same', async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
-  const net = () => services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
+  const net = () => services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url) });
   await downloadPack({ ws, scope: trip, fetch: net().fetch, version: V, editions: EN, gapMs: 0 });
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
   const english = await ws.readText(trip, pathOf(part));
@@ -831,7 +832,7 @@ test('a pack made with English alone takes Japanese listed first: only Japanese 
   assert.deepEqual(m.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition).sort(), ['en', 'ja']);
   assert.equal(m.summaries, 26);
   // Listed second: Japanese is asked for all the same (and a pack that has it already asks nothing).
-  const other = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const other = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   await downloadPack({ ws: other.ws, scope: other.trip, fetch: net().fetch, version: V, editions: EN, gapMs: 0 });
   const second = net();
   await downloadPack({ ws: other.ws, scope: other.trip, fetch: second.fetch, version: V, editions: ['en', 'ja'], gapMs: 0 });
@@ -875,7 +876,7 @@ test("an edition whose host never answers is left after three parts in a row, so
   const { ws, trip } = await packTrip(farStops(4));
   const wikis = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia');
   assert.ok(wikis.length >= 4);
-  const net = services({ overpass: noOsm, wikipedia: (url, init) => (url.includes('zh.wikipedia.org') ? hangs(url, init) : yufuinAnswer(url)) });
+  const net = services({ overpass: noOsm, wikipedia: (url, init) => (url.includes('zh.wikipedia.org') ? hangs(url, init) : inlandAnswer(url)) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['zh', 'en'], gapMs: 0, answerMs: 30 });
   assert.equal(wikiHosts(net.asked).filter((h) => h === 'zh.wikipedia.org').length, 3);
   assert.equal(wikiHosts(net.asked).filter((h) => h === 'en.wikipedia.org').length, wikis.length);
@@ -909,7 +910,7 @@ test("a source that refuses is left after three parts in a row, the rest counted
   const osmParts = plan.parts.filter((p) => p.kind === 'osm').length;
   assert.equal(osmParts, 7);
   // Every Overpass server refuses every part: the first three parts ask all three servers, the other four are never asked.
-  const refusing = services({ overpass: () => new Response('', { status: 503 }), wikipedia: (url) => yufuinAnswer(url) });
+  const refusing = services({ overpass: () => new Response('', { status: 503 }), wikipedia: (url) => inlandAnswer(url) });
   const m = await downloadPack({ ws, scope: trip, fetch: refusing.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(osmUrls(refusing.asked).length, 9);
   assert.equal(m.failed.length, osmParts, 'all seven are parts that didn\'t download');
@@ -919,7 +920,7 @@ test("a source that refuses is left after three parts in a row, the rest counted
   assert.equal(m.files.filter((f) => f.kind === 'wikipedia').length, plan.parts.filter((p) => p.kind === 'wikipedia').length, 'Wikipedia is another source');
   // Refused, refused, answered, refused, refused, answered, refused: never three in a row, so every part is asked.
   let n = 0;
-  const flaky = services({ overpass: noOsm, wikipedia: (url) => ([3, 6].includes(++n) ? yufuinAnswer(url) : new Response('', { status: 503 })) });
+  const flaky = services({ overpass: noOsm, wikipedia: (url) => ([3, 6].includes(++n) ? inlandAnswer(url) : new Response('', { status: 503 })) });
   const other = await packTrip(farStops(4));
   const f = await downloadPack({ ws: other.ws, scope: other.trip, fetch: flaky.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(n, 7, 'every Wikipedia part asked');
@@ -933,7 +934,7 @@ test("an answer annai can't use (a query that timed out, an unreadable body, an 
   const osmParts = plan.parts.filter((p) => p.kind === 'osm').length;
   const wikiParts = plan.parts.filter((p) => p.kind === 'wikipedia').length;
   // Overpass: every server says a query ran too long (HTTP 200 with a remark), for seven parts.
-  const remark = services({ overpass: () => ({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' }), wikipedia: (url) => yufuinAnswer(url) });
+  const remark = services({ overpass: () => ({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' }), wikipedia: (url) => inlandAnswer(url) });
   const m = await downloadPack({ ws, scope: trip, fetch: remark.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(osmUrls(remark.asked).length, 3 * osmParts, 'every part asked every server');
   assert.equal(m.failed.length, osmParts);
@@ -942,7 +943,7 @@ test("an answer annai can't use (a query that timed out, an unreadable body, an 
   assert.equal(m.files.filter((f) => f.kind === 'osm').length, 0);
   assert.equal(m.files.filter((f) => f.kind === 'wikipedia').length, wikiParts);
   // An answer that isn't JSON, from every server.
-  const html = services({ overpass: () => new Response('<html>Overpass is busy</html>'), wikipedia: (url) => yufuinAnswer(url) });
+  const html = services({ overpass: () => new Response('<html>Overpass is busy</html>'), wikipedia: (url) => inlandAnswer(url) });
   const second = await packTrip(farStops(4));
   const u = await downloadPack({ ws: second.ws, scope: second.trip, fetch: html.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(osmUrls(html.asked).length, 3 * osmParts);
@@ -979,10 +980,10 @@ const everyName = (down) => (/** @type {string} */ url) => {
 test("Wikivoyage is left after three guides in a row that fail: the others are not asked for", async () => {
   // As many guides as names have one: far more than the 12 a pack once held.
   const whole = await manyNames();
-  const found = (await downloadPack({ ws: whole.ws, scope: whole.trip, fetch: services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: everyName(() => false) }).fetch, version: V, editions: EN, gapMs: 0 })).guides.length;
+  const found = (await downloadPack({ ws: whole.ws, scope: whole.trip, fetch: services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage: everyName(() => false) }).fetch, version: V, editions: EN, gapMs: 0 })).guides.length;
   assert.ok(found > 12, String(found));
   const { ws, trip } = await manyNames();
-  const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: everyName(() => true) });
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage: everyName(() => true) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   const texts = net.asked.filter((a) => a.url.includes('wikivoyage') && new URL(a.url).searchParams.get('prop') === 'extracts');
   assert.equal(texts.length, 3);
@@ -999,13 +1000,13 @@ test("Wikivoyage left after three guides that failed: the guides the pack alread
   const { ws, trip } = await manyNames();
   let down = false;
   const wikivoyage = everyName(() => down);
-  const first = await downloadPack({ ws, scope: trip, fetch: services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage }).fetch, version: V, editions: EN, gapMs: 0 });
+  const first = await downloadPack({ ws, scope: trip, fetch: services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage }).fetch, version: V, editions: EN, gapMs: 0 });
   assert.ok(first.guides.length > 12);
   // The first three guides in found order are gone, and Wikivoyage stops answering: those three fail, Wikivoyage is left, and the rest are fresh.
   const lost = first.guides.slice(0, 3);
   for (const g of lost) await ws.delete(trip, g.path, { author: 'system' });
   down = true;
-  const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage });
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(net.asked.filter((a) => a.url.includes('wikivoyage') && new URL(a.url).searchParams.get('prop') === 'extracts').length, 3);
   assert.deepEqual(m.failed.map((f) => /** @type {any} */ (f.part).title), lost.map((g) => g.title), 'only the three it lacked');
@@ -1073,7 +1074,7 @@ test("when every Overpass server was left (VK's switch turned off after the othe
 
 test("an error answer to Wikivoyage's names lookup is a failure that says so, and no guide is looked for", async () => {
   const { ws, trip } = await packTrip();
-  const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: () => ({ error: { code: 'maxlag', info: 'Waiting for a database server.' } }) });
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage: () => ({ error: { code: 'maxlag', info: 'Waiting for a database server.' } }) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.deepEqual(m.failed.map((f) => f.why), ['Wikivoyage said: Waiting for a database server.']);
   assert.ok(!('path' in m.failed[0]), "the guides' lookup is no plan file");
@@ -1085,7 +1086,7 @@ test("Overpass's 429 twice for one part fails that server for the part: the next
   const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'osm').length;
   assert.equal(parts, 5);
   // overpass-api.de says "too many requests" every time: each part waits once, asks again, is told so again, and z. answers.
-  const busy = services({ overpass: (url, init) => (url.includes('//overpass-api.de') ? new Response('', { status: 429 }) : overpass(url, init)), wikipedia: (url) => yufuinAnswer(url) });
+  const busy = services({ overpass: (url, init) => (url.includes('//overpass-api.de') ? new Response('', { status: 429 }) : overpass(url, init)), wikipedia: (url) => inlandAnswer(url) });
   const m = await downloadPack({ ws, scope: trip, fetch: busy.fetch, version: V, editions: EN, gapMs: 0, busyMs: 1 });
   assert.deepEqual(osmUrls(busy.asked).slice(0, 3).map((a) => new URL(a.url).hostname), ['overpass-api.de', 'overpass-api.de', 'z.overpass-api.de'], 'the first part');
   assert.equal(osmUrls(busy.asked).filter((a) => new URL(a.url).hostname === 'overpass-api.de').length, 6, 'three parts, twice each; then it is left');
@@ -1095,12 +1096,12 @@ test("Overpass's 429 twice for one part fails that server for the part: the next
   // Refused, refused, answered, refused, refused: never three in a row for it, so it is asked for every part.
   const third = await packTrip(farStops(3));
   let m429 = 0;
-  const flaky = services({ overpass: (url, init) => (url.includes('//overpass-api.de') && ++m429 !== 3 ? new Response('', { status: 503 }) : overpass(url, init)), wikipedia: (url) => yufuinAnswer(url) });
+  const flaky = services({ overpass: (url, init) => (url.includes('//overpass-api.de') && ++m429 !== 3 ? new Response('', { status: 503 }) : overpass(url, init)), wikipedia: (url) => inlandAnswer(url) });
   await downloadPack({ ws: third.ws, scope: third.trip, fetch: flaky.fetch, version: V, editions: EN, gapMs: 0, busyMs: 1 });
   assert.equal(osmUrls(flaky.asked).filter((a) => new URL(a.url).hostname === 'overpass-api.de').length, parts);
   // A server that never answers: asked three times (an answer time each), then left; z. answers every part.
   const second = await packTrip(farStops(3));
-  const hung = services({ overpass: (url, init) => (url.includes('//overpass-api.de') ? hangs(url, init) : overpass(url, init)), wikipedia: (url) => yufuinAnswer(url) });
+  const hung = services({ overpass: (url, init) => (url.includes('//overpass-api.de') ? hangs(url, init) : overpass(url, init)), wikipedia: (url) => inlandAnswer(url) });
   const h = await downloadPack({ ws: second.ws, scope: second.trip, fetch: hung.fetch, version: V, editions: EN, gapMs: 0, answerMs: 20 });
   assert.equal(osmUrls(hung.asked).filter((a) => new URL(a.url).hostname === 'overpass-api.de').length, 3);
   assert.equal(osmUrls(hung.asked).filter((a) => new URL(a.url).hostname === 'z.overpass-api.de').length, parts);
@@ -1257,7 +1258,7 @@ test("a trip longer than a pack once held (100 OpenStreetMap parts, 100 Wikipedi
   const plan = packPlan({ trip: null, items: Object.entries(farStops(120)).map(([path, item]) => ({ path, item })) });
   assert.ok(plan.parts.filter((p) => p.kind === 'osm').length > 100 && plan.parts.filter((p) => p.kind === 'wikipedia').length > 100);
   const { ws, trip } = await packTrip(farStops(120));
-  const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: everyName(() => false) });
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage: everyName(() => false) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.deepEqual(m.failed, []);
   assert.equal(m.files.filter((f) => f.kind !== 'wikivoyage').length, plan.parts.length);
@@ -1957,7 +1958,7 @@ test("progress reaches its total when an edition is given up: its guides left af
   /** @type {any[]} */
   const progress = [];
   // Every guide English has links to a Japanese one, and Japanese Wikivoyage refuses every text: three fail, the rest are left.
-  const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: (url) => {
+  const net = services({ overpass: noOsm, wikipedia: (url) => inlandAnswer(url), wikivoyage: (url) => {
     const u = new URL(url);
     const titles = (u.searchParams.get('titles') ?? '').split('|');
     if (u.hostname === 'ja.wikivoyage.org') return u.searchParams.get('prop') === 'pageprops' ? { query: { pages: titles.map((title) => ({ title, missing: true })) } } : new Response('', { status: 503 });
@@ -2013,7 +2014,7 @@ test("what says a source is down: no answer, a 429 or a 5xx, a request that was 
 });
 
 test("a Wikipedia request that never answers is given up after 25 s, the foreground's, so it holds one of the app's Wikimedia turns no longer; Overpass's keep their two minutes", async () => {
-  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
+  const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', INLAND, 1) });
   const net = services({ overpass: hangs, wikipedia: hangs, wikivoyage: hangs });
   /** Lets what has started run for a few turns (real time: the timers are faked). */
   const turns = async () => {
@@ -2068,4 +2069,131 @@ test("her voice kept for the plan's pieces shares /offline/ and is no part of th
   await ws.delete(trip, '/plan/bixby.json', { author: 'user' });
   await downloadPack({ ws, scope: trip, fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(new TextDecoder().decode((await ws.read(trip, clip))?.bytes), 'kept voice');
+});
+
+// The place's own language: a part is read in its place's own Wikipedia too, last (wiki.js editionsAt).
+
+const PITIGLIANO = { lat: 42.6350, lng: 11.6690 };
+/** Pitigliano's real answers to the pack's query, 10 km, 20 at most (2026-12-24; text under CC BY-SA 4.0), and Wikidata's real answer for its articles. */
+const PITIGLIANO_WIKI = Object.fromEntries(await Promise.all(['en', 'it'].map(async (e) => [e, JSON.parse(await readFile(new URL(`../fixtures/places/wiki-pack-pitigliano-${e}.json`, import.meta.url), 'utf8'))])));
+const PITIGLIANO_ITEMS = JSON.parse(await readFile(new URL('../fixtures/places/wikidata-pitigliano.json', import.meta.url), 'utf8')).entities;
+const pitiglianoNet = (/** @type {Record<string, any>} */ o = {}) => services({ overpass: noOsm, wikidata: wikidataOf(PITIGLIANO_ITEMS),
+  wikipedia: (url) => (new URL(url).searchParams.has('titles') ? summariesFrom(PITIGLIANO_ITEMS)(url) : PITIGLIANO_WIKI[new URL(url).hostname.split('.')[0]] ?? { batchcomplete: true }), ...o });
+const pitiglianoTrip = () => packTrip({ '/plan/town.json': yufuinStop('Pitigliano', PITIGLIANO, 1) });
+const wikiPart = async (/** @type {any} */ ws, /** @type {string} */ trip) => /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
+/** What a download asked of Wikipedia and Wikidata: each list by its edition, "wikidata", and each by-title request. @param {{ url: string }[]} asked */
+const wikiAsks = (asked) => asked.filter((a) => /wikipedia|wikidata/.test(a.url)).map((a) => (a.url.includes('wikidata.org') ? 'wikidata' : `${new URL(a.url).hostname.split('.')[0]}${new URL(a.url).searchParams.has('titles') ? ' by title' : ''}`));
+
+test("English alone in Italy: the part has English's list, Italian's and their second stage; in the United States, English's list and nothing more", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const net = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
+  const part = await wikiPart(ws, trip);
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => [f.path, f.items]), [[pathOf(part), 17], [pathOf(part, 'it'), 20], [`/offline/wikipedia/${part.id}.x.en.it.json`, 16]]);
+  // The stage: Italian on the 15 of English's 17 its own list lacks, and English on one of Italian's 20.
+  // What it costs: one list, one Wikidata request and a by-title request for each edition.
+  assert.deepEqual(wikiAsks(net.asked), ['en', 'it', 'wikidata', 'en by title', 'it by title']);
+  // No guide is looked for by an Italian title, and Italian Wikivoyage is never asked: the guides are the traveller's languages' alone.
+  const voyage = net.asked.filter((a) => a.url.includes('wikivoyage'));
+  assert.deepEqual([...new Set(voyage.map((a) => new URL(a.url).hostname))], ['en.wikivoyage.org']);
+  assert.ok(voyage.every((a) => !decodeURIComponent(a.url).includes('Duomo di Pitigliano')));
+  assert.deepEqual(m.voyage, ['en']);
+  // The pack's rows: English's own articles, each with Italian's part beside it, and those only Italian has.
+  const rows = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip)).pages(PITIGLIANO, 10_000, EN);
+  assert.equal(rows.filter((r) => r[6]).length, 18);
+  assert.ok(rows.some((r) => r[0] === 'Pitigliano Cathedral' && r[6].includes('https://en.wikipedia.org/') && r[7].endsWith('https://it.wikipedia.org/wiki/Duomo_di_Pitigliano')));
+  assert.ok(rows.some((r) => !r[6] && r[7].includes('https://it.wikipedia.org/')));
+  // The United States: as before.
+  const home = await packTrip();
+  const there = services();
+  const h = await downloadPack({ ws: home.ws, scope: home.trip, fetch: there.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(there.asked), ['en', 'en']);
+  assert.deepEqual(h.files.filter((f) => f.kind === 'wikipedia-editions'), []);
+});
+
+test("English alone in Italy, the download closed before its manifest: the next one asks Wikipedia and Wikidata nothing, the lists and the stage it wrote being whole", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const anyWs = /** @type {any} */ (ws);
+  const writeMany = anyWs.writeMany;
+  anyWs.writeMany = async () => { throw new Error('the page closed'); };
+  await assert.rejects(downloadPack({ ws, scope: trip, ...pitiglianoNet(), version: V, editions: EN, gapMs: 0 }), /the page closed/);
+  anyWs.writeMany = writeMany;
+  const next = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), []);
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => [f.kind, f.edition]), [['wikipedia', 'en'], ['wikipedia', 'it'], ['wikipedia-editions', undefined]]);
+});
+
+test("a pack made before the place's own edition was read lacks it, and the next download brings that alone: Italian's list and the second stage, English's list as it is", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  await downloadPack({ ws, scope: trip, ...pitiglianoNet(), version: V, editions: EN, gapMs: 0 });
+  const part = await wikiPart(ws, trip);
+  // As the version before left it: English's list alone, in the manifest and in the folder.
+  const m = await ws.readJSON(trip, MANIFEST);
+  const gone = [pathOf(part, 'it'), morePath(part, ['en', 'it'])];
+  await ws.writeMany(trip, [...gone.map((path) => ({ path, content: null })), { path: MANIFEST, content: JSON.stringify({ ...m, files: m.files.filter((/** @type {any} */ f) => !gone.includes(f.path)) }) }], { author: 'system' });
+  assert.equal(await lacksOf(ws, trip, EN), true);
+  const english = await ws.readText(trip, pathOf(part));
+  const next = pitiglianoNet();
+  await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), ['it', 'wikidata', 'en by title', 'it by title']);
+  assert.equal(next.asked.some((a) => a.url.endsWith('/api/interpreter')), false, 'nothing of OpenStreetMap');
+  assert.equal(await ws.readText(trip, pathOf(part)), english);
+  assert.equal(await lacksOf(ws, trip, EN), false);
+  // Italian listed since, first or last: the files are the same ones, so nothing of Wikipedia is asked.
+  for (const editions of [['it', 'en'], ['en', 'it']]) {
+    const listed = pitiglianoNet();
+    await downloadPack({ ws, scope: trip, fetch: listed.fetch, version: V, editions, gapMs: 0 });
+    assert.deepEqual(wikiAsks(listed.asked), []);
+    assert.equal(await lacksOf(ws, trip, editions), false);
+  }
+});
+
+test("a leg across borders: each part is read in its own place's editions, beside the traveller's", async () => {
+  const { ws, trip } = await packTrip({ '/plan/a.json': yufuinStop('Munich', { lat: 48.1374, lng: 11.5755 }, 1), '/plan/b.json': yufuinStop('Verona', { lat: 45.4384, lng: 10.9916 }, 2) });
+  const plan = await planFor(ws, trip);
+  const read = plan.parts.filter((p) => p.kind === 'wikipedia').map((p) => ({ where: p.label, editions: wanted(plan, ['ja', 'en']).filter((w) => w.part === p && w.edition).map((w) => w.edition).join(' ') }));
+  assert.equal(read.find((r) => r.where === 'near Munich')?.editions, 'ja en de');
+  assert.equal(read.find((r) => r.where === 'near Verona')?.editions, 'ja en it');
+  assert.ok(read.some((r) => r.where.startsWith('between') && r.editions === 'ja en de it'), 'both sides, near the border');
+  // Each part's second stage is named by its own set.
+  assert.ok(wanted(plan, ['ja', 'en']).filter((w) => w.editions).every((w) => w.path === morePath(w.part, /** @type {string[]} */ (w.editions))));
+});
+
+test("the traveller's lists and the guides come no later for the place's own edition: its lists come after them, then the second stages; OpenStreetMap comes before them for a reader of one edition, after them for a reader of more", async () => {
+  // Three stops in Japan: for an English reader, then a French and English one.
+  for (const [editions, order] of /** @type {[string[], string[]][]} */ ([[EN, ['theirs', 'guides', 'osm', 'ja', 'stage']], [['fr', 'en'], ['theirs', 'guides', 'ja', 'stage', 'osm']]])) {
+    const { ws, trip } = await packTrip(Object.fromEntries(Array.from({ length: 3 }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: YUFUIN.lat + k * 0.3, lng: YUFUIN.lng }, k + 1)])));
+    const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').length;
+    const net = services({ overpass: noOsm, wikipedia: same });
+    const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions, gapMs: 0 });
+    assert.deepEqual(m.failed, []);
+    const kinds = net.asked.map((a) => (a.url.endsWith('/api/interpreter') ? 'osm' : a.url.includes('wikivoyage') ? 'guides' : a.url.includes('wikidata') ? 'stage' : new URL(a.url).hostname.split('.')[0]))
+      .map((k) => (editions.includes(k) ? 'theirs' : k));
+    assert.deepEqual(kinds.filter((k, i) => k !== kinds[i - 1]), order, `${editions}`);
+    assert.deepEqual([kinds.filter((k) => k === 'theirs').length, kinds.filter((k) => k === 'ja').length], [parts * editions.length, parts]);
+  }
+});
+
+test("the place's own list failing: the traveller's list is there all the same, the part's second stage waits as for a listed language, and the next download brings both", async () => {
+  const { ws, trip } = await pitiglianoTrip();
+  const part = await wikiPart(ws, trip);
+  const whole = pitiglianoNet();
+  const m = await downloadPack({ ws, scope: trip, fetch: async (url, init) => (url.includes('it.wikipedia.org') ? new Response('', { status: 503 }) : whole.fetch(url, init)), version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(m.files.filter((f) => f.kind.startsWith('wikipedia')).map((f) => f.path), [pathOf(part)]);
+  assert.deepEqual(m.failed.map((f) => [f.path, f.why]), [[pathOf(part, 'it'), 'it.wikipedia.org answered 503.'], [morePath(part, ['en', 'it']), 'it.wikipedia.org answered 503.']]);
+  assert.equal(await lacksOf(ws, trip, EN), true, 'and nearby says a row may leave an edition out');
+  const next = pitiglianoNet();
+  await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: EN, gapMs: 0 });
+  assert.deepEqual(wikiAsks(next.asked), ['it', 'wikidata', 'en by title', 'it by title']);
+});
+
+test("English's rows from before editions, with no ids to merge by, are asked again where the place has an edition of its own, and only there", () => {
+  const old = /** @type {any} */ ({ kind: 'wikipedia' });
+  const at = (/** @type {{ lat: number, lng: number }} */ p) => /** @type {any} */ ({ kind: 'wikipedia', at: [p.lat, p.lng] });
+  assert.equal(lacksIds(old, at(PITIGLIANO), EN), true);
+  assert.equal(lacksIds(old, at(INLAND), EN), false);
+  assert.equal(lacksIds(old, at(INLAND), ['ja', 'en']), true);
+  assert.equal(lacksIds({ ...old, edition: 'en' }, at(PITIGLIANO), EN), false);
 });

@@ -6,6 +6,7 @@ import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
+import { isDate } from './schema.js';
 import { NotFoundError } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
 
@@ -75,7 +76,7 @@ function whenOf(start, fallbackTz) {
   const s = record(start);
   const at = s?.at;
   const tz = validZone(s?.tz) ? s?.tz : fallbackTz;
-  if (typeof at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(at)) {
+  if (typeof at === 'string' && isDate(at)) {
     const ms = instantAt(`${at}T00:00`, tz);
     return { at: Number.isFinite(ms) ? ms : null, day: at };
   }

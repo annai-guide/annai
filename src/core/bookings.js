@@ -33,6 +33,9 @@ export const there = (v) => v !== undefined && v !== null && !(typeof v === 'str
  */
 const ownPart = (b, k) => TOP.includes(k) && (k === 'place' ? there(b.place?.name) || there(b.place?.address) : there(b[k]));
 
+/** Whether a booking has a value for a part: its own, or its detail of that name in `fields`. @param {any} b @param {string} k @returns {boolean} */
+const hasPart = (b, k) => ownPart(b, k) || (Object.hasOwn(record(b.fields) ?? {}, k) && there(b.fields[k]));
+
 /** A place's name and address as one text, as unalias files an end's place: each as written, an address that is the name once. @param {string[]} parts */
 const joined = (parts) => [...new Set(parts)].join(', ');
 
@@ -54,6 +57,14 @@ export function dropsAtPlace(b) {
 }
 
 /**
+ * Other words a model wrote in `unsure` for a part (test talks with photos, 2026-12-24 and 25: each marked nothing), read as that part unless
+ * the booking has a detail of the very name; whole names only. An `address` is the place's; a `date`, a `time` and a `start.at` the start's (a
+ * fold over a dinner's date, named `date`, left the wrong day standing as fact); a `booking_ref` the confirmation number's. A `departure time`
+ * is read as `departure` is, by the booking's kind (fieldOf).
+ */
+const SAID = /** @type {Record<string, string>} */ ({ address: 'place', date: 'start', time: 'start', 'start.at': 'start', 'departure time': 'departure', booking_ref: 'confirmation' });
+
+/**
  * What of a booking the screens mark for the user to check: the names in `unsure` of fields it has (its own, or keys of `fields`, as
  * written or with `fields.` in front: a model wrote `fields.total`), once each. A key of `fields` named like one of its own fields is that
  * part when the booking has none of its own (a model wrote `fields.place`), and the same part, marked once, when it has (the details draw
@@ -63,11 +74,13 @@ export function dropsAtPlace(b) {
  * place too) marks the part it stands for (fieldOf) where the booking has it, its own or a detail named like it (the details draw that
  * detail as the part's line when the part draws nothing: a flight with `fields.start` draws "Departs: <the detail>", her `departure`'s
  * time) and no detail of the name's own (a blank one is none), whoever stored it and however its time was written; nothing is written
- * back. A restaurant's or an event's names are read as written: one for a time marks nothing unless a detail has that name (the open
+ * back. A restaurant's or an event's names from TIMES are read as written: one marks nothing unless a detail has that name (the open
  * Deferred entry, "written with only an arrival", whose revisit is U80). A record from before (no `unsure` key) not confirmed reads as if
  * `unsure` named every part it has: its own fields that `unsure` may name, then the keys of `fields`, through the same rule as a new
  * booking. Reading only: nothing is stored, so the file keeps no `unsure` until she writes one (booking-say's round 4: a mark of the whole
  * booking was a second answer for one old shape, and every reader carried a branch for it). Anything odd marks nothing, and nothing throws.
+ * A part `unsure` names that the booking has no value for is marked too, where canMiss says so (missingOf): Shiori couldn't read it, or it
+ * isn't on the paper, and left it out. A few other words for a part are read as that part (SAID).
  * @param {any} b @returns {{ fields: string[] }}
  */
 export function checkOf(b) {
@@ -75,19 +88,34 @@ export function checkOf(b) {
   const extra = b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields) ? b.fields : {};
   const named = 'unsure' in b ? b.unsure : b.status !== 'confirmed' ? [...TOP, ...Object.keys(extra)] : [];
   if (!Array.isArray(named)) return { fields: [] };
-  const has = (/** @type {string} */ k) => ownPart(b, k) || (Object.hasOwn(extra, k) && there(extra[k]));
+  const has = (/** @type {string} */ k) => hasPart(b, k);
   const atPlace = dropsAtPlace(b);
   const readsTimes = b.kind !== 'restaurant' && b.kind !== 'event';
   /** @type {string[]} */
   const fields = [];
   for (const name of named) {
     let k = typeof name === 'string' && !has(name) ? name.replace(/^fields\./, '') : name;
+    if (typeof k === 'string' && Object.hasOwn(SAID, k) && !has(k)) k = SAID[k];
     if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
-    if (typeof k === 'string' && !fields.includes(k) && has(k)) fields.push(k);
+    if (typeof k !== 'string' || fields.includes(k)) continue;
+    if (has(k) || (named === b.unsure && canMiss(k, b.kind))) fields.push(k);
   }
   return { fields };
 }
+
+/**
+ * Whether a part with no value is marked as missing: one annai has words for, by its own name (a key of her own says nothing with no value
+ * beside it, and another name for a part, OWN, is not read as missing by itself). An end only where the paper gives one: a stay's check-out
+ * and a hired car's return. A dinner, a tour or a ride often prints none, and she names it all the same: of 48 names with nothing behind
+ * them in 368 test talks with photos, 21 were such ends (a ferry's 15, a tour's 5, a restaurant's 1), none on the paper, where a stay's 18
+ * check-outs were on it and unreadable (2026-12-24); on made-up papers with no arrival she named `end` in 14 of 16 runs on a boarding pass
+ * and 3 of 4 on a train ticket (2026-12-25). Never the nights, which annai counts. @param {string} k @param {unknown} kind
+ */
+const canMiss = (k, kind) => (k === 'end' ? ['lodging', 'car'].includes(String(kind)) : k !== 'nights' && !Object.hasOwn(OWN, k) && partWords(k, kind) !== OTHER);
+
+/** The parts checkOf marks that the booking has no value for: the screens draw them as missing, to fill in. @param {any} b @returns {string[]} */
+export const missingOf = (b) => checkOf(b).fields.filter((k) => !hasPart(b, k));
 
 /**
  * A booking's parts as a model is told them: by what each is, never the field's name, which a model says, translated (「未確認」, 2026-11-14).
@@ -128,14 +156,15 @@ function partWords(key, kind) {
  * What a model is shown of a booking's check, beside it: what the screens mark (checkOf), never the `status` word, which Koe translated
  * (「未確認」 on bookings with nothing to check, 2026-11-14). It names each part marked, as the screens mark each beside its value, so she can
  * say which to check: an old booking's parts too, with no phrase for the whole booking (a phrase for the whole record hides which part to
- * check). Nothing when nothing is marked, as for a confirmed one. @param {any} b
+ * check). Of a part with no value (missingOf) she is told that nothing is written for it: "still missing" read as something to ask for again
+ * at each read. Nothing when nothing is marked, as for a confirmed one. @param {any} b
  */
 export function checkWords(b) {
-  const c = checkOf(b);
-  if (!c.fields.length) return '';
-  const parts = [...new Set(c.fields.map((k) => partWords(k, b.kind)))]; // the other-detail phrase once, however many keys
+  const gone = missingOf(b);
+  const parts = [...new Set(checkOf(b).fields.filter((k) => !gone.includes(k)).map((k) => partWords(k, b.kind)))]; // the other-detail phrase once, however many keys
   // With several parts the verb agrees with the last, as it does after "or".
-  /* en */ return `not sure ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : parts[0]} ${MANY.has(parts.at(-1) ?? '') ? 'were' : 'was'} read right`;
+  /* en */ const doubt = parts.length ? `not sure ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ${parts.at(-1)}` : parts[0]} ${MANY.has(parts.at(-1) ?? '') ? 'were' : 'was'} read right` : '';
+  /* en */ return [doubt, gone.length ? `nothing is written for ${gone.map((k) => partWords(k, b.kind)).join(' and ')}` : ''].filter(Boolean).join('; ');
 }
 
 /** A trip's booking record. @param {string} scope @param {string} path */
@@ -241,8 +270,8 @@ function timeOf(name, v, beside, zones, to, far) {
   const tz = [o?.tz, arrives ? '' : beside, !far && zones.length === 1 ? zones[0] : ''].find((z) => typeof z === 'string' && z) ?? '';
   /* en */ const how = `write ${to} as ${WHEN}${name.includes('[') || name === to ? '' : ` in place of ${name}`}`;
   const w = written(raw);
-  // "+25:00" and "-08:60" fit the pattern but are no instant (Date.parse: NaN).
-  /* en */ if (!w || !Number.isFinite(Date.parse(w.at))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
+  // "+25:00" and "-08:60" fit the pattern but are no instant (instantAt: NaN), as is a year before 1000.
+  /* en */ if (!w || !Number.isFinite(instantAt(w.at, 'UTC'))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
   const { at, m } = w;
   /* en */ if (tz && !validZone(tz)) throw new Error(`${name} ${JSON.stringify(raw)} is in ${JSON.stringify(tz)}, no time zone annai knows: write its IANA name (Area/City).`);
   if (!validZone(tz)) {

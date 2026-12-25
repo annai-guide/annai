@@ -60,8 +60,11 @@ export function tryPanel(ctx, model) {
           modelId: model.id, request: { system: SYSTEM, messages, maxOutput: Math.min(4096, model.maxOutput ?? 4096) }, signal: running.signal,
           onEvent: (/** @type {any} */ ev) => { if (ev.type === 'text') reply.textContent += ev.text; },
         });
-        reply.textContent = result.reply.text;
-        messages.push({ role: 'assistant', parts: result.reply.parts });
+        const declined = result.reply.stop === 'refusal';
+        reply.textContent = result.reply.text || (declined ? t`It declined to answer.` : '');
+        // Declined: their line goes no more, or a provider that blocked it would refuse every line after.
+        if (declined) messages.pop();
+        else messages.push({ role: 'assistant', parts: result.reply.parts });
         meta.textContent = metaLine(result);
       } catch (err) {
         messages.pop();

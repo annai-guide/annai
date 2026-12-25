@@ -4,7 +4,7 @@ import { cut as cutAt } from '../../core/web-search.js';
 import { isTextType } from '../../core/paths.js';
 import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
-import { photoLine, healRegion } from '../../core/request-photos.js';
+import { photoLine, healRegion, sourceOf } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
 import { fileText } from '../../core/mail.js';
 import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
@@ -243,7 +243,7 @@ export function activate(annai) {
         if (entry.type.startsWith('image/')) {
           // For a model that can't see photos, the loop has one that can describe it.
           const m = entry.meta ?? {};
-          const source = { hash: entry.hash, type: entry.type, width: m.width ?? null, height: m.height ?? null, size: entry.size };
+          const source = sourceOf(entry);
           if (i.region) {
             // A closer look (spec §7.2): a crop, always a copy kept in the conversation, never among the trip's files.
             if (!m.width || !m.height) return `${i.path}'s size isn't known, so it can't be cropped. read it whole instead.`;

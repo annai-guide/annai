@@ -4,6 +4,7 @@
  * @typedef {import('../types.js').Store} Store
  * @typedef {import('./loop.js').Budgets} Budgets
  */
+import { fileEnd } from '../scopes.js';
 import { t } from '../l10n.js';
 import { money, num } from '../intl.js';
 import { wallClock, instantOf } from '../time.js';
@@ -70,10 +71,11 @@ export async function spentIn(store, now, timeZone, days) {
     const sums = since.map(() => 0);
     let unpriced = 0;
     for (const s of await t.listScopes()) {
+      const after = await fileEnd(t, s.id); // what a file says was spent, its maker spent
       /** @type {number | undefined} */
       let before;
       for (let limit = from === -Infinity ? Infinity : FIRST; ; limit = PAGE) {
-        const page = await t.listEvents(s.id, { types: ['model.turn', 'net.request'], reverse: true, limit, ...(before ? { before } : {}) });
+        const page = await t.listEvents(s.id, { types: ['model.turn', 'net.request'], reverse: true, limit, after, ...(before ? { before } : {}) });
         const inside = page.filter((e) => e.ts >= from);
         for (const e of inside.filter(priced)) {
           const cost = e.data?.cost;
@@ -94,15 +96,16 @@ export async function spentToday(store, now, timeZone) {
   return (await spentIn(store, now, timeZone, [1])).sums[0];
 }
 
-/** The cost of a conversation, per wake and in all. @param {Store} store @param {string} scope */
+/** The cost of a conversation, per wake and in all: what was spent on this phone in all, and each wake's own, a file's too (the Trace shows the trip's past). @param {Store} store @param {string} scope */
 export async function costs(store, scope) {
-  const turns = (await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['model.turn', 'net.request'] }))).filter(priced);
+  const [turns, own] = await store.tx(['events'], 'readonly', async (t) => [
+    (await t.listEvents(scope, { types: ['model.turn', 'net.request'] })).filter(priced), await fileEnd(t, scope)]);
   /** @type {Map<string, number>} */
   const byWake = new Map();
   let total = 0;
   for (const e of turns) {
     const c = typeof e.data?.cost === 'number' ? e.data.cost : 0;
-    total += c;
+    if (e.seq > own) total += c;
     if (e.data?.wake) byWake.set(e.data.wake, (byWake.get(e.data.wake) ?? 0) + c);
   }
   return { total, byWake };

@@ -151,7 +151,7 @@ old time), and she patched none of the stale pieces (0 of 2)).
   Itinerary's marks read (`lacks`, core plan.js, §4.1, asked of each item as stored), for the day's rows still ahead (on today's tab, those
   not over: `isOver`, as the "Not heard" marks read it): "Please prepare Sat, Apr 3 for us. Still missing: what Shiori says at Test Lighthouse;
   other places for Lunch at Cliffside Diner." (one sentence of its own when only one kind is missing), by each row's name as the
-  Itinerary shows it, joined as the screens' language joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line
+  Itinerary shows it (in the line sent, since 2026-12-24, each quoted, whole: the names are the plan's, not the traveller's words), joined as the screens' language joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line
   alone. It is worked out at the tap from the day's rows, nothing stored; in the line's language (`asUser`, as the line). Before the tap the
   button's own line says the same sentence first, in the screens' language, then "Keep annai on screen until Shiori is done." in place of what
   the tap does (§4.1; the gaps-next review of 2026-12-08 read the pick's "on the button" as the button, not only its tap: the main session's
@@ -353,8 +353,8 @@ what a second tap fills and names as looked for and not found, and items changed
   spot (step 4 also asks a piece for each spot, but the pick's "each meal or stop" and the design leave spots out: she writes one with its piece),
   a stay, a car, a flight, train, ferry, bus or coach, or an all-day item (the word "all-day", as the Plan's rows read it). The kind is the item's
   as every reader reads it, `kindOf(item, booking)` (the Plan's rows and the reminders': its own word when the table knows it, else its
-  booking's), so a flight, a stay or a car with no kind of its own on its booking is that booking's, and a dinner with none on a restaurant's is
-  a meal. `lacks(item, booking)` is `{ piece, others }` for such an item still without its piece, or, when it is neither fixed nor booked
+  booking's), so a flight, a stay or a car with no kind of its own on its booking is that booking's (but one on a flight's, train's or ride's
+  booking that starts before it leaves is an ordinary stop), and a dinner with none on a restaurant's is a meal. `lacks(item, booking)` is `{ piece, others }` for such an item still without its piece, or, when it is neither fixed nor booked
   (step 5), its other places (an entry with a title), else null. Pure, from the item and its booking alone, asked of the item as stored and of the
   row's booking (null for none, and for an item that is another thing than its booking, as `kindOf` reads it; renderPlan holds the plan's items by
   path, because a set's start row is drawn without its end: asked of that row, a stop that ends after midnight or on another day would read as a stop
