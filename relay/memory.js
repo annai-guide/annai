@@ -2,11 +2,12 @@
  * Durable Objects in memory, for running the relay in Node (relay/serve.mjs) and for its tests: a
  * namespace whose objects keep their storage in a Map, and whose alarms fire on timers (or, with
  * timers off, when runDue is called by a test that moves its own clock). Values are copied in and
- * out, as Cloudflare's storage does. Given a file, every change is written there before it is
- * answered, and load() brings it all back after a restart. Not used on Cloudflare.
+ * out, as Cloudflare's storage does. Given a file's name, every change is written before it is
+ * answered, each object to a file of its own, as Cloudflare keeps each apart, and load() brings it
+ * all back after a restart. Not used on Cloudflare.
  */
-import { readFile, open, rename, mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { readFile, readdir, open, rename, mkdir, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 /** The longest wait setTimeout holds; a longer one is waited in steps. */
 const LONGEST = 2 ** 31 - 1;
@@ -89,9 +90,9 @@ export class MemoryStorage {
   keys() {
     return [...this.#data.keys()].sort();
   }
-  /** What is stored and the alarm, as plain data for a file. */
+  /** What is stored and the alarm, as plain data for a file; null when there is neither. */
   snapshot() {
-    return { data: Object.fromEntries(this.#data), alarm: this.alarm };
+    return this.#data.size || this.alarm !== null ? { data: Object.fromEntries(this.#data), alarm: this.alarm } : null;
   }
   /** Puts back what snapshot() gave, without saving it again. @param {{ data?: Record<string, any>, alarm?: number | null }} s */
   restore(s) {
@@ -101,8 +102,9 @@ export class MemoryStorage {
 }
 
 /**
- * Writes what a namespace holds to a file, readable by its owner alone: each change waits for a
- * write that began after it, and changes made while one is being written share the next.
+ * Writes what an object holds to a file, readable by its owner alone, or removes the file when it
+ * holds nothing: each change waits for a write that began after it, and changes made while one is
+ * being written share the next.
  * @param {string} file @param {() => any} contents
  */
 function fileSaver(file, contents) {
@@ -116,15 +118,20 @@ function fileSaver(file, contents) {
   const write = async () => {
     const dir = dirname(file);
     await mkdir(dir, { recursive: true, mode: 0o700 });
-    const tmp = `${file}.${process.pid}.tmp`;
-    const fh = await open(tmp, 'w', 0o600);
-    try {
-      await fh.writeFile(JSON.stringify(contents()));
-      await fh.sync();
-    } finally {
-      await fh.close();
+    const kept = contents();
+    if (kept) {
+      const tmp = `${file}.${process.pid}.tmp`;
+      const fh = await open(tmp, 'w', 0o600);
+      try {
+        await fh.writeFile(JSON.stringify(kept));
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+      await rename(tmp, file);
+    } else {
+      await rm(file, { force: true });
     }
-    await rename(tmp, file);
     const folder = await open(dir, 'r');
     try {
       await folder.sync();
@@ -147,24 +154,15 @@ function fileSaver(file, contents) {
 /**
  * @param {any} Class a Durable Object class: new Class({ storage }, env), with fetch(req) and alarm()
  * @param {any} env @param {{ now?: () => number, timers?: boolean, file?: string }} [o]
- *   file: where everything is kept, so a restart (load()) forgets nothing
+ *   file: where everything is kept, so a restart (load()) forgets nothing: in the folder of that name with .d after it, a file for each object
  */
 export function memoryNamespace(Class, env, { now = () => Date.now(), timers = true, file } = {}) {
-  /** @typedef {{ obj: any, storage: MemoryStorage, timer: ReturnType<typeof setTimeout> | null }} Entry */
+  /** @typedef {{ obj: any, storage: MemoryStorage, save: () => Promise<void>, timer: ReturnType<typeof setTimeout> | null }} Entry */
   /** @type {Map<string, Entry>} */
   const objects = new Map();
   /** Alarms running now, which close() waits for. @type {Set<Promise<void>>} */
   const running = new Set();
   let closed = false;
-  const save = file
-    ? fileSaver(file, () => ({
-      v: 1,
-      objects: Object.fromEntries([...objects].flatMap(([name, o]) => {
-        const s = o.storage.snapshot();
-        return Object.keys(s.data).length || s.alarm !== null ? [[name, s]] : [];
-      })),
-    }))
-    : async () => {};
   /** @param {Entry} o */
   const arm = (o) => {
     if (!timers || closed) return;
@@ -192,8 +190,8 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
     const had = objects.get(name);
     if (had) return had;
     /** @type {Entry} */
-    const o = { obj: null, storage: /** @type {any} */ (null), timer: null };
-    o.storage = new MemoryStorage(() => arm(o), save);
+    const o = { obj: null, storage: /** @type {any} */ (null), save: file ? fileSaver(join(`${file}.d`, `${name}.json`), () => o.storage.snapshot()) : async () => {}, timer: null };
+    o.storage = new MemoryStorage(() => arm(o), o.save);
     o.obj = new Class({ storage: o.storage }, env);
     objects.set(name, o);
     return o;
@@ -207,20 +205,35 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
       return { fetch: (/** @type {Request} */ req) => o.obj.fetch(req) };
     },
     objects,
-    /** Brings back what the file holds, and arms each alarm (one already due fires at once). */
+    /** Brings back what the files hold, and arms each alarm (one already due fires at once). */
     async load() {
       if (!file) return;
-      /** @type {any} */
-      let kept;
-      try {
-        kept = JSON.parse(await readFile(file, 'utf8'));
-      } catch (e) {
-        if (/** @type {any} */ (e)?.code === 'ENOENT') return;
-        throw new Error(`The relay's data file ${file} can't be read (${e instanceof Error ? e.message : e}). Move it aside to start empty.`);
+      const none = (/** @type {any} */ e) => {
+        if (e?.code === 'ENOENT') return null;
+        throw e;
+      };
+      const read = async (/** @type {string} */ path) => {
+        try {
+          return JSON.parse((await readFile(path, 'utf8').catch(none)) ?? 'null');
+        } catch (e) {
+          throw new Error(`The relay's data file ${path} can't be read (${e instanceof Error ? e.message : e}). Move it aside to start without it.`);
+        }
+      };
+      for (const n of (await readdir(`${file}.d`).catch(none)) ?? []) {
+        if (n.endsWith('.json')) object(n.slice(0, -5)).storage.restore(await read(join(`${file}.d`, n)));
       }
-      for (const [name, s] of Object.entries(kept?.objects ?? {})) {
-        const o = object(name);
-        o.storage.restore(/** @type {any} */ (s));
+      // Until December 2026 one file held every object. Each gets its own, then that one goes; no alarm runs before, so a stop on the way starts over from it.
+      const old = await read(file);
+      if (old) {
+        for (const [name, s] of Object.entries(old.objects ?? {})) {
+          const o = object(name);
+          o.storage.restore(/** @type {any} */ (s));
+          await o.save();
+        }
+        await rm(file);
+      }
+      for (const o of objects.values()) {
+        o.storage.alarm ??= now(); // stopped while its alarm ran: it runs again, as Cloudflare's would, and sets its next time
         arm(o);
       }
     },
@@ -252,26 +265,6 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
         o.timer = null;
       }
       await Promise.all(running);
-    },
-  };
-}
-
-/**
- * A limit per key like Cloudflare's rate-limit binding: at most limit calls in each period (ms).
- * @param {{ limit?: number, period?: number, now?: () => number }} [o]
- */
-export function memoryLimiter({ limit = 60, period = 60_000, now = () => Date.now() } = {}) {
-  /** @type {Map<string, number[]>} */
-  const seen = new Map();
-  return {
-    /** @param {{ key: string }} o */
-    async limit({ key }) {
-      const t = now();
-      const recent = (seen.get(key) ?? []).filter((x) => x > t - period);
-      const success = recent.length < limit;
-      if (success) recent.push(t);
-      seen.set(key, recent);
-      return { success };
     },
   };
 }

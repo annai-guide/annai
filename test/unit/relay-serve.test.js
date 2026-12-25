@@ -1,19 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, stat, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, stat, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { startRelay } from '../../relay/serve.mjs';
+import { startRelay, PER_DAY } from '../../relay/serve.mjs';
+import { subscriptionName } from '../../relay/src/relay.js';
 import { memoryNamespace } from '../../relay/memory.js';
 import { newVapidJwk } from '../../relay/src/vapid.js';
 import { toB64u } from '../../relay/src/b64.js';
+import { bytes, token } from './relay-kit.js';
 import { startPushService } from '../fakes/push-service.js';
 import { encryptPush } from '../../src/core/push/webpush.js';
 import { utf8 } from '../../src/core/bytes.js';
 
 const serve = fileURLToPath(new URL('../../relay/serve.mjs', import.meta.url));
+const MIN = 60_000;
+/** A push service that takes everything, with nothing sent. */
+const taken = async () => new Response(null, { status: 201 });
+const phone = (/** @type {number} */ n) => `https://web.push.apple.com/phone${n}`;
+/** A reminder posted for a phone; its answer. @param {{ origin: string, key: string }} r @param {number} n @param {number} sendAt @param {string} [ip] */
+const post = async (r, n, sendAt, ip = '198.51.100.7') => {
+  const tok = token();
+  const res = await fetch(`${r.origin}/v1/schedule`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'X-Forwarded-For': ip }, body: JSON.stringify({ endpoint: phone(n), key: r.key, sendAt, payload: bytes(200) }) });
+  return { status: res.status, tok, ...(await res.json()) };
+};
 
 test('the Node runner: the same relay over HTTP, its key in a file only its owner can read, kept across restarts', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
@@ -118,7 +130,10 @@ test('with a data file, the reminders waiting and their times survive a restart,
     } finally {
       await a.close();
     }
-    assert.equal((await stat(data)).mode & 0o777, 0o600);
+    const [own, ...more] = await readdir(`${data}.d`);
+    assert.deepEqual(more, [], 'one phone, one file');
+    assert.equal((await stat(join(`${data}.d`, own))).mode & 0o777, 0o600);
+    assert.equal((await stat(`${data}.d`)).mode & 0o777, 0o700);
     const b = await startRelay({ jwk, data, extraPushOrigins: [service.origin] });
     try {
       for (let i = 0; i < 60 && service.received.length < 2; i++) await new Promise((done) => setTimeout(done, 100));
@@ -129,6 +144,135 @@ test('with a data file, the reminders waiting and their times survive a restart,
   } finally {
     await service.stop();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("each phone's reminders are in a file of their own: another phone's change leaves it alone, and it goes with the last of them", async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  const r = await startRelay({ jwk: await newVapidJwk(), data, send: taken, timers: false });
+  try {
+    const file = async (/** @type {number} */ n) => join(`${data}.d`, `${await subscriptionName(phone(n))}.json`);
+    const first = await post(r, 1, Date.now() + 5 * MIN);
+    assert.equal(first.status, 201);
+    const was = await stat(await file(1), { bigint: true });
+    for (let i = 0; i < 3; i++) assert.equal((await post(r, 2, Date.now() + 5 * MIN)).status, 201);
+    const is = await stat(await file(1), { bigint: true });
+    assert.deepEqual([is.ino, is.mtimeNs], [was.ino, was.mtimeNs], 'not written again');
+    assert.equal((await readdir(`${data}.d`)).length, 2);
+    assert.equal((await fetch(`${r.origin}/v1/schedule/${first.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${first.tok}` } })).status, 204);
+    assert.deepEqual(await readdir(`${data}.d`), [`${await subscriptionName(phone(2))}.json`], 'nothing waits for the first phone, so nothing is kept of it');
+    assert.equal((await fetch(`${r.origin}/v1/schedule/${await subscriptionName(phone(3))}.${bytes(16)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token()}` } })).status, 404);
+    assert.equal((await readdir(`${data}.d`)).length, 1, 'nor of a phone that has nothing here');
+  } finally {
+    await r.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('the one file that held every phone (until December 2026) is taken over at the first start: every reminder waiting still comes, and the file goes', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  const jwk = await newVapidJwk();
+  let t = Date.now();
+  /** @type {string[]} */
+  const sent = [];
+  const start = () => startRelay({ jwk, data, now: () => t, timers: false, send: async (url) => { sent.push(url); return taken(); } });
+  try {
+    // As relay/serve.mjs wrote it: { v: 1, objects: { <the phone's name>: { data, alarm } } }.
+    /** @type {Record<string, any>} */
+    const objects = {};
+    for (const n of [1, 2, 3]) {
+      const name = await subscriptionName(phone(n));
+      const id = `${name}.${bytes(16)}`;
+      const sendAt = t + n * 60 * MIN;
+      objects[name] = { data: { confirmed: { at: t - MIN }, [`m:${id}`]: { id, endpoint: phone(n), sendAt, next: sendAt, ttl: 3600, urgency: 'high', token: token(), tries: 0 }, [`p:${id}`]: bytes(200) }, alarm: sendAt };
+    }
+    await writeFile(data, JSON.stringify({ v: 1, objects }));
+    // A stop part way through an earlier start left one phone's file already written: the one that held them all still stands for it.
+    await mkdir(`${data}.d`);
+    const [name] = Object.keys(objects);
+    await writeFile(join(`${data}.d`, `${name}.json`), JSON.stringify(objects[name]));
+    const a = await start();
+    assert.equal((await a.env.RELAY.waiting()).length, 3);
+    await a.close();
+    assert.deepEqual(await readdir(dir), ['relay.json.d']);
+    for (const [n, o] of Object.entries(objects)) assert.deepEqual(JSON.parse(await readFile(join(`${data}.d`, `${n}.json`), 'utf8')), o);
+    const b = await start();
+    try {
+      for (let i = 0; i < 3; i++) {
+        t += 60 * MIN;
+        await b.env.RELAY.runDue();
+      }
+      assert.deepEqual(sent, [phone(1), phone(2), phone(3)], 'each at its time, once');
+    } finally {
+      await b.close();
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('stopped at once while a reminder is being sent, the relay still sends it, and the others, after it starts again', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  const jwk = await newVapidJwk();
+  let t = Date.now();
+  /** @type {() => void} */
+  let began = () => {};
+  const begun = new Promise((done) => { began = () => done(undefined); });
+  let answer = () => {};
+  /** Its second send isn't answered until the test says so. */
+  let sends = 0;
+  const slow = () => (++sends !== 2 ? taken() : new Promise((/** @type {(r: Response) => void} */ done) => { answer = () => done(new Response(null, { status: 201 })); began(); }));
+  const a = await startRelay({ jwk, data, now: () => t, timers: false, send: slow });
+  /** @type {any} */
+  let b = null;
+  try {
+    for (const at of [0, 5, 60]) assert.equal((await post(a, 1, t + at * MIN)).status, 201);
+    await a.env.RELAY.objects.get(await subscriptionName(phone(1))).storage.delete('jwt'); // so the next send writes a new one first, as after 11 hours
+    t += 5 * MIN;
+    const cut = a.env.RELAY.runDue();
+    await begun;
+    // What a power cut leaves: the files as they are now, read by another relay.
+    let again = 0;
+    b = await startRelay({ jwk, data, now: () => t, timers: false, send: async () => { again++; return taken(); } });
+    await b.env.RELAY.runDue();
+    assert.equal(again, 1, 'the one that was being sent');
+    t += 55 * MIN;
+    await b.env.RELAY.runDue();
+    assert.equal(again, 2, 'and the one after it, at its time');
+    answer();
+    await cut;
+  } finally {
+    answer();
+    await a.close();
+    await b?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('one address has 3,000 requests a day here, where every phone shares the memory; another address goes on, and the first again the next day', async () => {
+  let t = Date.now();
+  const r = await startRelay({ jwk: await newVapidJwk(), now: () => t, timers: false, limit: PER_DAY });
+  try {
+    const get = async (/** @type {string} */ ip) => {
+      const res = await fetch(`${r.origin}/v1/vapid`, { headers: { 'X-Forwarded-For': ip } });
+      return [res.status, res.headers.get('Retry-After'), (await res.json()).error];
+    };
+    const ok = [200, null, undefined];
+    for (let i = 0; i < PER_DAY; i++) {
+      if (i % 1000 === 0) t += MIN; // three minutes of them
+      const [status] = await get('198.51.100.7');
+      if (status !== 200) assert.fail(`${status} at request ${i + 1}`);
+    }
+    t += 60 * MIN;
+    assert.deepEqual(await get('198.51.100.7'), [429, '60', 'rate'], 'as at the limit a minute: annai tries again by itself');
+    assert.deepEqual(await get('198.51.100.8'), ok);
+    t += 23 * 60 * MIN;
+    assert.deepEqual(await get('198.51.100.7'), ok);
+  } finally {
+    await r.close();
   }
 });
 
