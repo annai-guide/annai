@@ -37,8 +37,9 @@ test("a realtime model first in Koe's list: Koe is live; resting, the text model
 /**
  * Koe · Live, a talk whose entries are written by hand: what they say, what Koe passes on; Koe says each note of Kokoro's. @param {any[]} replies Kokoro's
  * @param {(n: number, w: { heard: (id: string, text: string) => Promise<any>, typed: (text: string) => Promise<any>, asks: (text: string) => Promise<any> }) => Promise<unknown> | void} during while her nth request is out
+ * @param {number} [delayMs] how long Koe takes to say a note
  */
-async function byHand(replies, during) {
+async function byHand(replies, during, delayMs = 0) {
   let calls = 0;
   /** @type {any} */
   let k = null;
@@ -49,7 +50,7 @@ async function byHand(replies, during) {
   };
   k = await liveKit([], {
     kokoro: [replies],
-    server: { onText: { match: /from_kokoro/, turn: { said: 'Here it is.', audio: tone(0.3) } } },
+    server: { onText: { match: /from_kokoro/, turn: { said: 'Here it is.', audio: tone(0.3), delayMs } } },
     hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await during(++calls, w); },
   });
   assert.equal(k.agent.koeState, 'live');
@@ -98,9 +99,9 @@ for (const third of ['leaves it out', 'answers it']) test(`Koe live: Koe says th
   }
 });
 
-// The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so.
-for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on in Koe's words ${late}, after they took it back aloud and Koe said so: one turn of hers, and coming back takes nothing up`, async () => {
-  const stale = 'They want dinner tonight at eight.';
+// The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so. Word for word, annai knows it for the typed line: no word of theirs since.
+for (const own of [false, true]) for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on ${own ? "in Koe's words" : 'word for word'} ${late}, after they took it back aloud and Koe said so: ${own ? 'one turn' : 'no turn'} of hers, and coming back takes nothing up`, async () => {
+  const stale = own ? 'They want dinner tonight at eight.' : 'Please move our dinner tonight to eight.';
   const { k, w, all, back } = await byHand([LOOKS, TELLS('Dinner stays at seven.'), sleep, sleep, TELLS('Dinner is moved to eight.')],
     (n, w) => (n === 1 ? w.heard('h-1', 'No, keep it at seven.') : n === 3 && late === 'while her request is out' ? w.asks(stale) : undefined));
   try {
@@ -110,8 +111,24 @@ for (const late of ['while her request is out', 'once her turn is over']) test(`
       await all();
       await w.asks(stale);
     }
-    const after = [['Dinner stays at seven.'], 4];
+    const after = [['Dinner stays at seven.'], own ? 4 : 3];
     assert.deepEqual(await all(), after);
+    assert.deepEqual(await back(), after, 'nothing taken up');
+  } finally {
+    await k.done();
+  }
+});
+
+test("Koe live: a typed question Kokoro has left to Koe, passed on word for word once she has told Koe what they said since: the note itself wakes nobody, Koe's next word does, and she answers it", async () => {
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Parking is free.'), TELLS('Your trip is nine days.'), sleep], (n, w) => (n === 1 ? w.heard('h-1', 'and is there parking') : undefined), 700);
+  try {
+    await w.typed('How many days is this trip?');
+    await soon(async () => (await k.events(['note'])).length > 0 && !k.agent.kokoro.busy, 10_000);
+    await w.asks('How many days is this trip?');
+    await soon(async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').length > 1, 10_000);
+    const after = [['Parking is free.', 'Your trip is nine days.'], 3];
+    assert.deepEqual(await all(), after);
+    assert.deepEqual((await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => e.data.reasons.map((/** @type {any} */ x) => x.kind)), [['user'], ['cue']]);
     assert.deepEqual(await back(), after, 'nothing taken up');
   } finally {
     await k.done();
