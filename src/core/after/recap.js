@@ -58,16 +58,13 @@ export const RECAP_SYSTEM = /* en */ 'You write the recap of a trip for the trav
   + 'Never write coordinates: name a stop that has no name by what the record says around it, or call it a stop. Shiori may read the recap aloud, so write sentences that are easy to say. '
   + `Write in the language the record names at its start. ${NATIVE} Reply with the recap only.`;
 
-/**
- * What goes to the model, as the Recap screen says it (spec §11.7: it must be true). Photos go as Shiori's
- * own photos do: a copy made smaller has no metadata, but a photo kept as taken that fits goes as it is.
- */
+/** What goes to the model, as the Recap screen says it (spec §11.7: it must be true). Photos go as Shiori's own photos do, with no metadata. */
 export const RECAP_SENDS = Object.freeze([
   t`Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.`,
   t`How far you drove or walked between, the stamps, and the itinerary.`,
   t`Shiori's cards and your words, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
-  t`Up to ${RECAP_PHOTOS} photos, if the model takes photos. A photo kept as taken (Settings → Photos → Keep originals) can still hold where it was taken.`,
+  t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 
 /** What Shiori is woken with when the user asks to hear the recap. */
@@ -227,7 +224,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
       const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
       try {
         const c = copies
-          ? await copies.copy({ hash: ph.hash, type: ph.type, width: ph.width, height: ph.height, size: ph.size }, limits)
+          ? await copies.copy(ph, limits)
           : { hash: ph.hash, mediaType: ph.type, data: undefined };
         const data = c.data ?? toBase64(/** @type {Uint8Array} */ ((await blobBytes(store, trip, c.hash, { via: 'recap' })) ?? new Uint8Array()));
         if (!data || used + data.length > PHOTO_ROOM) continue;

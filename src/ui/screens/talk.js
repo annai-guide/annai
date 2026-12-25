@@ -249,11 +249,9 @@ export function errorWords(d, { names } = {}) {
   if (d.kind === 'budget' && !d.own && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
   if (d.kind === 'silent') return t`Her model finished without saying anything to you.`;
   if (d.kind === 'stuck') return asSentence(t`Shiori stopped: she got stuck`);
-  // A watch is named briefly, as the user knows it, never by its id or its trigger's code: a plan watch by its item's title, another
-  // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
-  const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
-  // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-  if (name) return asSentence(t`The watch for "${name}" ran into a problem: ${String(d.why ?? '')}`);
+  // A reminder of a kind annai no longer has (live.js #retire), named briefly by its first words, as plain words (the line draws no link). A trigger's own
+  // error, which plugins' trigger types could give (gone 2026-12-24), is shown as stored.
+  if (d.kind === 'trigger' && d.gone) return t`The reminder "${brief(plainReminder({ text: String(d.reminder) }))}" was removed: annai doesn't have this kind of reminder.`;
   return null;
 }
 

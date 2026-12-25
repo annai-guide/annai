@@ -8,7 +8,7 @@ import { notJSON } from '../workspace.js';
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {{ id: string, owner: string, when: { type: string, [k: string]: any }, repeat?: boolean, urgent?: boolean, fallback: string, expires?: string, created?: string, setAt?: { lat?: number, lng?: number, km?: number }, path?: string,
  *   say?: import('./plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Watch
- *   owner: shiori, system or plugin:<id>; setAt: where the user was at the set (arrived: its first good fix, maybe after), and the odometer's km (read tolerantly: anything else is no place, and no km); path: where it is stored (not part of the record); urgent: its alert loses its point if late, so
+ *   owner: shiori, system or plugin:<id>; setAt: a moved watch's: where the user was at the set, and the odometer's km (read tolerantly: anything else is no place, and no km); path: where it is stored (not part of the record); urgent: its alert loses its point if late, so
  *   live Koe says it at once (drive-test design §7); prepared: a plan watch that carries its item's piece (plan ahead): the item's path, as her tools write it,
  *   and its title; never stored (readWatches drops it from a file: the plan makes these, a file may say anything)
  */
@@ -31,6 +31,8 @@ export const WATCH_SCHEMA = {
 };
 
 export const newWatchId = () => newId('w');
+/** Whether a watch repeats: every always does, a time or a stay (dwell) never, whatever its file says, the others when asked. @param {string} type @param {unknown} asked */
+export const repeats = (type, asked) => type === 'every' || (type !== 'time' && type !== 'dwell' && Boolean(asked));
 /** @param {string} id */
 export const watchPath = (id) => `${WATCH_DIR}${id}.json`;
 
@@ -47,7 +49,7 @@ export async function readWatches(ws, scope) {
     const w = await ws.readJSON(scope, f.path).catch(notJSON);
     if (w && typeof w === 'object' && typeof w.id === 'string' && typeof w.when?.type === 'string' && typeof w.fallback === 'string' && w.fallback.trim()) {
       const { prepared: _, ...stored } = w; // only the plan's own watches carry a piece: a file that says so is no piece (it would be said as written, with no wake)
-      watches.push({ ...stored, path: f.path });
+      watches.push({ ...stored, repeat: repeats(w.when.type, w.repeat), path: f.path });
     } else broken++;
   }
   // In the order they were set (ties by id): simultaneous firings keep one order.

@@ -793,11 +793,7 @@ test("a piece annai said as written (plan ahead, §5) reads, for one Shiori, Kok
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:kestrel:near', text: 'Coming up is Kestrel Bridge. Look left.', prepared, aloud: true } });
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:gull:near', text: 'Gull Point: seals below.', prepared: { path: '/trip/plan/gull.json', title: 'Gull "Point"' } } });
   const line = (/** @type {string} */ how, /** @type {string} */ title, /** @type {string} */ path, /** @type {string} */ said) => `[annai] ${how} by annai itself, since it is the piece you wrote ahead for ${title} (${path}): ${said} The user has it; there is nothing more to tell them about it.`;
-  assert.deepEqual(texts(one).flat().filter((x) => x.startsWith('[annai]')), [
-    line('Shown and said aloud', '"Kestrel Bridge"', '/trip/plan/kestrel.json', '"Coming up is Kestrel Bridge. Look left."'),
-    line('Shown', '"Gull "Point""', '/trip/plan/gull.json', '"Gull Point: seals below."'),
-  ]);
-  for (const t of [kokoro, koe]) {
+  for (const t of [one, kokoro, koe]) {
     assert.deepEqual(texts(t).flat().filter((x) => x.startsWith('[annai]')), [
       line('Shown and said aloud', '"Kestrel Bridge"', '/trip/plan/kestrel.json', '"Coming up is Kestrel Bridge. Look left."'),
       line('Shown', '"Gull \\"Point\\""', '/trip/plan/gull.json', '"Gull Point: seals below."'),

@@ -190,6 +190,8 @@ export class PushMirror {
   /** @type {any} */
   #retryTimer = null;
   #retries = 0;
+  /** When a failure last made it subscribe again, this run. */
+  #renewedAt = -Infinity;
   /** @type {Set<() => void>} */
   #listeners = new Set();
   /** @type {(() => void)[]} */
@@ -688,15 +690,18 @@ export class PushMirror {
   }
 
   /**
-   * What a failure means: a new relay key or a gone subscription, subscribe again; passing, try again
-   * later with growing waits; otherwise, note it for the user. @param {State} st @param {RelayError} e
+   * What a failure means: a new relay key or a gone subscription, subscribe again, at most once a minute (refused again sooner, it is waited
+   * out as a passing one); passing, try again later with growing waits; otherwise, note it for the user. @param {State} st @param {RelayError} e
    */
   async #trouble(st, e) {
     const now = this.clock.now();
-    if (e.code === 'key' || e.code === 'gone') {
+    const renew = e.code === 'key' || e.code === 'gone';
+    const early = renew && now - this.#renewedAt < MIN;
+    if (renew && !early) {
       try {
         const key = e.code === 'key' ? await this.#client(st.relay).vapid() : st.key;
         if (!key) throw e;
+        this.#renewedAt = now;
         await this.source.unsubscribe().catch(() => {});
         const sub = await this.source.subscribe(key);
         st.key = key;
@@ -710,10 +715,11 @@ export class PushMirror {
     // The "notifications are on" never arrived (the relay forgot this phone): another, next time.
     if (e.code === 'unconfirmed' && st.hello && now - st.hello.at > MIN) st.hello = null;
     const message = await withoutSecrets(this.store, e.message);
-    if (e.passing) {
+    if (e.passing || early) {
       // In the background, there is nothing for the user to do; one at an old relay says it keeps trying itself.
       st.problem = { message, said: e.said, at: now, needsYou: false, ...(e.said.why === 'old' ? {} : { again: true }) };
-      const wait = e.retryAfter ? e.retryAfter * 1000 : Math.min(30 * MIN, MIN * 2 ** this.#retries);
+      // A Retry-After is whole seconds: under one, it is read as one.
+      const wait = e.retryAfter ? Math.max(1, e.retryAfter) * 1000 : Math.min(30 * MIN, MIN * 2 ** this.#retries);
       this.#retries++;
       // The retry is the next sync: a sooner one already waiting would only fail again.
       if (this.#soonTimer !== null) this.clock.clear(this.#soonTimer);
