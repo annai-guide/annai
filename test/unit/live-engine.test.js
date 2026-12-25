@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { NO_FIX_BACK_MS } from '../../src/core/live/activity.js';
 import assert from 'node:assert/strict';
 import { dueWords } from '../../src/core/time.js';
-import { liveKit, at, iso, off, LA, MONTEREY, BIXBY, NEPENTHE, CAMBRIA, HEARST } from './live-kit.js';
+import { liveKit, at, iso, off, LA, MONTEREY, BIXBY, NEPENTHE, RIVER_INN, CAMBRIA, HEARST } from './live-kit.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { readWatches } from '../../src/core/live/watches.js';
 import { watchTools } from '../../src/core/live/watch-tools.js';
@@ -136,6 +136,17 @@ test('a watch that is broken or expired is skipped; the others still fire', asyn
   await k.to(at('10:00'));
   assert.deepEqual(k.agent.wakes.map((w) => w.fallbacks.map((/** @type {any} */ f) => f.watch)), [[ok.id]]);
   assert.deepEqual((await readWatches(k.ws, k.trip)).watches, []); // the expired one went, unfired
+});
+
+test("a stored stay reminder whose name is no text is told by its point, and holds nothing up: the plan's reminder after it still comes", async () => {
+  const k = await liveKit({ plan: { nepenthe: NEP }, start: at('11:00') });
+  k.live.dispose(); // annai writes no such file
+  await k.ws.write(k.trip, '/watches/w-odd.json', { id: 'w-odd', owner: 'shiori', when: { type: 'dwell', ...RIVER_INN, name: { toString: 1 }, minutes: 5 }, fallback: 'Stretch.', created: iso('10:00') }, { author: 'shiori' });
+  await k.restart();
+  await k.stay(RIVER_INN, at('11:00'), at('11:35'));
+  const fired = (await k.events(['trigger.fired'])).map((e) => e.data);
+  assert.match(String(fired.find((f) => f.watch === 'w-odd')?.text), /^you've been at the place at 36\.\d{4}, -121\.\d{4} for 5 min$/);
+  assert.ok(fired.some((f) => f.watch === 'plan:nepenthe:leave'), 'looked at after the odd one');
 });
 
 /** The lines a conversation's log keeps of reminders that were removed. @param {any} k @param {string} [scope] */

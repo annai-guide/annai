@@ -54,9 +54,9 @@ export const circleOf = (w) => `${w.lat},${w.lng},${radius(w)}`;
 /** GPS jitter at the edge doesn't refire a circle (spec §11.3): inside within the radius, outside only beyond this margin. @param {number} r */
 export const margin = (r) => Math.max(25, r / 4);
 /** @param {any} w */
-const named = (w) => (w.name ? String(w.name) : /* en */ `the place at ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}`);
+const named = (w) => (typeof w.name === 'string' && w.name ? w.name : /* en */ `the place at ${w.lat.toFixed(4)}, ${w.lng.toFixed(4)}`);
 /** @param {any} w @returns {Place} */
-const placeOf = (w) => ({ ...(w.name ? { name: String(w.name) } : {}), lat: w.lat, lng: w.lng });
+const placeOf = (w) => ({ ...(typeof w.name === 'string' && w.name ? { name: w.name } : {}), lat: w.lat, lng: w.lng });
 /** @param {string} a */
 const words = (a) => (a === 'moving-fast' ? /* en */ 'moving fast' : a === 'unknown' ? /* en */ 'not known yet' : a);
 
