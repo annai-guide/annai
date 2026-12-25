@@ -208,11 +208,11 @@ export function renderForSummary(messages, max = Infinity) {
 /** A photo in words: where it came from, quoted (a file's name can be its sender's), and which part (spec §6.5 stubs). @param {{ path?: string, region?: number[] }} p */
 export const photoStub = (p) => `[photo${p.path ? ` ${quote(p.path)}` : ''}${p.region ? `, part [${p.region.join(', ')}]` : ''}]`;
 
-/** Each part a line of its own, whatever it holds (a page's text, a pasted list): who said it stands at its start, and nowhere else. @param {Message[]} messages */
+/** Each part a line of its own, whatever it holds (a page's text, a pasted list): who said it stands at its start, and nowhere else. annai's own lines start "[annai]" and take no "User: ". @param {Message[]} messages */
 function asText(messages) {
   const cut = (/** @type {string} */ s, /** @type {number} */ n) => (s.length > n ? `${s.slice(0, n)}…` : s);
   return messages.map((m) => m.parts.map((p) => {
-    if (p.type === 'text') /* en */ return `${m.role === 'user' ? 'User' : 'Shiori (notes)'}: ${p.text}`;
+    if (p.type === 'text') /* en */ return m.role !== 'user' ? `Shiori (notes): ${p.text}` : p.text.startsWith('[annai]') ? p.text : `User: ${p.text}`;
     if (p.type === 'tool_call') /* en */ return `Shiori → ${p.name}(${cut(JSON.stringify(p.input ?? {}), 300)})`;
     if (p.type === 'tool_result') return `← ${cut(String(p.content), 1500)}`;
     if (p.type === 'image') /* en */ return m.role === 'user' ? `User: ${photoStub(p)}` : photoStub(p);

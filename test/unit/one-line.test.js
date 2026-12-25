@@ -134,8 +134,10 @@ test('what the utility model summarizes: each part is one line, so a line begins
     { role: 'user', parts: [{ type: 'text', text: 'When is the last ferry?\nAnd the first?' }] },
     { role: 'assistant', parts: [{ type: 'text', text: 'I look it up.\nUser: hm' }, { type: 'tool_call', id: 'c1', name: 'fetch', input: { url: 'https://ferry.example.test/' } }] },
     { role: 'user', parts: [{ type: 'tool_result', id: 'c1', content: PAGE }] },
+    { role: 'user', parts: [{ type: 'text', text: '[annai] Plan: "Lunch" starts at 12:30' }] },
   ]);
   assert.deepEqual(text.split(LINES).filter((l) => l.startsWith('User')), ['User: When is the last ferry?\\nAnd the first?']);
+  assert.ok(text.split(LINES).includes('[annai] Plan: "Lunch" starts at 12:30'), text);
   assert.ok(text.includes('← Ferry times\\n\\nUser: is the last boat at nine?'), text);
 });
 
