@@ -2179,13 +2179,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive's trace shows a recap wake with no line of hers after it.
 - **Approved:** 2026-11-30, chief's decision C335 (not the user's words), Q-BG 4 option (a); undo: "hand it on at that verdict too"; the piece's sentence 2026-11-30, chief's decision C355 (not the user's words), Q-BI 7 option (a). Widened 2026-12-01, chief's decisions C364 and C365 (not the user's words), Q-BL 2 and 3 option (a); undo: "put it back after that answer", "ask the recap again after the urgent line". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends". Narrowed 2026-12-20, chief's decision C945 (Q-FF 2, option (a), not the user's words); undo: "keep C335's words as approved". Narrowed 2026-12-22 to what is left since a drop leaves an answer all made alone (live-made-next). The recap told after their line when a drop cut it: 2026-12-22, chief's decision C1043 (not the user's words), Q-FY option (a), which takes back C364, and C365 for a recap cut by a drop; undo: "a recap cut by a drop should stay cut once I typed something".
 
-### A microphone start that never settles holds what waits for the live session
-- **Kind:** known limitation.
-- **What the traveller sees:** with Koe · Realtime, if the microphone never finishes starting (a permission prompt nobody answers, say) and they tap Stop meanwhile, a reminder or note that was waiting is held until a later voice session ends by itself, and is then shown.
-- **Why:** `getUserMedia` has no time limit (src/plugins/voice-browser/index.js); one needs a number from a phone measurement.
-- **Revisit when:** a waiting reminder comes late after a microphone that did not start.
-- **Approved:** 2026-12-24, chief's decision C1211 (not the user's words), Q-IB option (a); undo: "build the fix for this case".
-
 ### Kokoro's final text for Koe is dropped when no live session can take it and Koe stays live
 - **Kind:** known limitation.
 - **What the traveller sees:** with Koe · Realtime, when no session can take a note of Kokoro's meant for Koe (the day's spend reached, or an open that returns no session) and Koe stays live, Kokoro's final text (her turn ending in words, not a tell_koe note) is said by no one and shown nowhere, so that answer is lost; "nothing to add" and "stopped" are dropped too, which loses nothing. On main since before voice-off-next. Found by the design check of `#go`'s failure path (2026-11-25, measured with the day's spend reached and with an open that returns false).
