@@ -2066,11 +2066,14 @@ for (const [name, at, own] of /** @type {[string, { lat: number, lng: number }, 
     assert.deepEqual(wikiHostsOf(asked), ['en.wikipedia.org', `${own}.wikipedia.org`]);
     assert.deepEqual(rowsOf(out).map((r) => [r[0], r[2], r[6]]), Array.from({ length: 50 }, (_, k) => [`Article ${k}`, String(100 + 5 * k), `https://en.wikipedia.org/wiki/Article_${k}`]), "English's 50, as before");
     assert.deepEqual(endings(out), ["These are the nearest 50 Wikipedia articles in the user's languages (out to 345 m); farther ones within 1000 m aren't listed.",
-      'There are also articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.']);
+      'There may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.']);
     // 20 of theirs: all of them, and the nearest 30 of the place's own in the room left, each list with its own reach.
     const roomy = await run('nearby', at, (/** @type {string} */ url) => (url.includes('en.wikipedia.org') ? southOf(at, 'Article', 20, 100, 5) : answer(url)));
     assert.deepEqual([rowsOf(roomy).filter((r) => r[0].startsWith('Article')).length, rowsOf(roomy).filter((r) => r[0].startsWith('Own')).map((r) => r[0])], [20, Array.from({ length: 30 }, (_, k) => `Own ${k}`)]);
     assert.deepEqual(endings(roomy), ["These are the nearest 30 articles only a language spoken around there has (out to 39 m); farther ones within 1000 m aren't listed."]);
+    // The place's own are all farther than theirs' 50th: no smaller circle would bring one, so none is said to be missing for want of room.
+    const far = await run('nearby', at, (/** @type {string} */ url) => (url.includes(`${own}.wikipedia.org`) ? southOf(at, 'Own', 10, 400, 5, 5000) : answer(url)));
+    assert.deepEqual(endings(far), [reachLine(null, [50, 345])]);
   });
 }
 
@@ -2179,7 +2182,7 @@ test("an answer too long for a tool result gives up the place's own part first: 
   const beside = rows.filter((r) => r[6].includes('https://ja.wikipedia.org/')).length;
   assert.ok(beside > 0 && beside < 45, `${beside} with the place's own beside them`);
   assert.deepEqual(rows.map((r) => r[6].includes('https://ja.wikipedia.org/')), rows.map((_, k) => k < beside), 'the nearest keep it');
-  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, 'There are also articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.',
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS, 'There may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.',
     'For want of room, some rows leave out the edition in a language spoken around there.']);
 });
 
@@ -2205,14 +2208,15 @@ test("nearby's description says whose an article none of the traveller's languag
 
 /**
  * A trip's pack at Kiyomizu-dera for an English reader: n articles English has, from 100 m, and more only Japanese has, from 10 m, 1 m apart, with short
- * summaries; with OpenStreetMap's 5 km around, or no part of it. @param {any} ws @param {string} trip @param {{ english: number, own: number, osm: boolean }} o
+ * summaries; with OpenStreetMap's 5 km around, or no part of it. ownFrom: how far the nearest of Japanese's are. @param {any} ws @param {string} trip
+ * @param {{ english: number, own: number, osm: boolean, ownFrom?: number }} o
  */
-async function ownPack(ws, trip, { english, own, osm }) {
+async function ownPack(ws, trip, { english, own, osm, ownFrom = 10 }) {
   const at = [KIYOMIZU.lat, KIYOMIZU.lng];
   const pages = (/** @type {string} */ name, /** @type {number} */ n, /** @type {number} */ from, /** @type {number} */ first) => Array.from({ length: n }, (_, k) => [`${name} ${k}`, KIYOMIZU.lat - (from + k) / 111_195, KIYOMIZU.lng, 'Short.', `Q${first + k}`]);
   const write = (/** @type {string} */ path, /** @type {any} */ v) => ws.write(trip, path, JSON.stringify(v), { author: 'system' });
   await write('/offline/wikipedia/w1.json', { at, radius: 10000, pages: pages('Article', english, 100, 1000) });
-  await write('/offline/wikipedia/w1.ja.json', { at, radius: 10000, pages: pages('記事', own, 10, 5000) });
+  await write('/offline/wikipedia/w1.ja.json', { at, radius: 10000, pages: pages('記事', own, ownFrom, 5000) });
   await write('/offline/wikipedia/w1.x.en.ja.json', { at, pages: [] });
   if (osm) await write('/offline/osm/o1.json', { area: { points: [at], radius: 5000 }, rows: [] });
   await write('/offline/pack.json', { format: 1, key: 'k', at: '2026-11-19T09:00:00.000Z', failed: [], stopped: false, bytes: 1, guides: [], files: [
@@ -2228,6 +2232,14 @@ test("from the pack, 50 articles in all: every one of the traveller's, and the n
   const names = rowsOf(out).map((r) => r[0]);
   assert.deepEqual([names.filter((n) => n.startsWith('Article')).length, names.filter((n) => n.startsWith('記事'))], [45, ['記事 0', '記事 1', '記事 2', '記事 3', '記事 4']]);
   assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
+});
+
+test("from the pack too: the place's own farther than theirs' 50th are left out altogether, and no line says they have no room", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 50, own: 5, osm: true, ownFrom: 200 });
+  const out = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); });
+  assert.equal(rowsOf(out).length, 50);
+  assert.deepEqual(endings(out), [FROM_PACK, HOLDS]);
 });
 
 test("a list filled from the pack keeps its summaries: English down while the place's own edition answers, and the place's own down while English answers", async () => {

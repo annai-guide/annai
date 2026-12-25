@@ -190,10 +190,15 @@ const NONE_LISTED = { rows: [], cut: false };
  */
 /** @type {Articles} */
 const NO_ARTICLES = { theirs: NONE_LISTED, own: NONE_LISTED };
-/** ARTICLES in all: the traveller's editions' nearest, then, in the room they leave, the nearest only the place's own have, which so never push one of theirs out. @param {any[][]} rows @returns {Articles} */
+/**
+ * ARTICLES in all: the traveller's editions' nearest, then, in the room they leave, the nearest only the place's own have, which so never push one of theirs
+ * out. Once theirs fill it, the place's own farther than their last are left out altogether: no smaller circle would bring one, so none is counted as
+ * having no room. @param {any[][]} rows @returns {Articles}
+ */
 const nearestArticles = (rows) => {
   const theirs = nearestOf(rows.filter((r) => r[6]), ARTICLES);
-  return { theirs, own: nearestOf(rows.filter((r) => !r[6]), ARTICLES - theirs.rows.length) };
+  const far = theirs.rows[ARTICLES - 1]?.[2] ?? Infinity;
+  return { theirs, own: nearestOf(rows.filter((r) => !r[6] && r[2] <= far), ARTICLES - theirs.rows.length) };
 };
 /**
  * The line naming each list that was cut, as its nearest so many and how far the last of them is; '' for none (docs/lessons.md, 2026-11-17: a
@@ -208,7 +213,7 @@ function reach(places, { theirs, own, beside = Infinity }, radius) {
   /* en */
   const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
   /* en */
-  const left = own.cut && !own.rows.length ? '\nThere are also articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.' : '';
+  const left = own.cut && !own.rows.length ? '\nThere may also be articles only a language spoken around there has, with no room for them here; a smaller radius may bring them.' : '';
   /* en */
   const bare = theirs.rows.slice(beside).some((r) => r[7]) ? '\nFor want of room, some rows leave out the edition in a language spoken around there.' : '';
   /* en */
@@ -390,8 +395,10 @@ export function activate(annai) {
           const answered = got.flatMap((g) => (g.status === 'fulfilled' ? [g.value] : []));
           const packed = quiet.length && pack ? pack.articles(i, Math.min(radius, GEOSEARCH_MAX_M), quiet).flatMap((a) => [a, ...a.also]) : [];
           const all = merged([...answered.flatMap((g) => g.rows), ...packed], editions).map((a) => ({ a, m: Math.round(meters(i.lat, i.lng, a.lat, a.lng)) })).sort((x, y) => x.m - y.m);
-          // A merged row is under the first edition of the order that lists it, and the traveller's come first in it.
-          const [mine, own] = [all.filter(({ a }) => theirs.includes(a.edition)), all.filter(({ a }) => !theirs.includes(a.edition))];
+          // A merged row is under the first edition of the order that lists it, and the traveller's come first in it. The place's own farther than the
+          // traveller's last one are left out (nearestArticles): Wikidata wasn't asked whether theirs have those.
+          const mine = all.filter(({ a }) => theirs.includes(a.edition));
+          const own = all.filter(({ a, m }) => !theirs.includes(a.edition) && m <= (mine[ARTICLES - 1]?.m ?? Infinity));
           const kept = [...mine.slice(0, ARTICLES), ...own.slice(0, Math.max(0, ARTICLES - mine.length))];
           // Which editions have each article kept, and its title there: an edition's list names it only among that edition's own nearest (at Tokyo
           // Station Japanese's lists 36 of the 60 English articles Japanese has: the editions design, 2026-11-20). One Wikidata request, in the same limit.
