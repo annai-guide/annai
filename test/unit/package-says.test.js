@@ -7,7 +7,7 @@ import { getKey, providerOf } from '../../src/core/llm/config.js';
 import { installWith, checkPackageId } from '../../src/core/requires.js';
 import { OFFICIAL_IDS } from '../../src/core/official-names.js';
 import { officialManifests } from './provider-kit.js';
-import { installPending } from '../../src/ui/screens/plugin-install.js';
+import { installPending, renderPluginInstall } from '../../src/ui/screens/plugin-install.js';
 import { setPendingPackage, pendingPackage } from '../../src/ui/plugin-pending.js';
 import { fetchPackage } from '../../src/core/packages.js';
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
@@ -55,6 +55,43 @@ test('Install fresh over a provider plugin takes the providers made from it, wit
   await kept.host.start('maple-llm');
   await kept.llm.syncProviders();
   assert.deepEqual([providerOf((await kept.llm.config()).providers[kept.made[0]]).baseUrl, await getKey(kept.store, kept.made[0])], ['https://api.else.example/v1', 'made-up-key-one']);
+});
+
+/** The words a screen shows, rendered with the least DOM that h touches. @param {() => Promise<any>} render @returns {Promise<string[]>} */
+async function shown(render) {
+  class Node {}
+  class El extends Node {
+    /** @type {any[]} */ children = [];
+    classList = { toggle() {}, add() {} };
+    /** @param {...any} cs */ append(...cs) { this.children.push(...cs); }
+    setAttribute() {}
+    addEventListener() {}
+    set textContent(v) { this.children = [{ text: v }]; }
+    /** @type {string} */ get textContent() { return this.children.map((c) => c.text ?? c.textContent).join(''); }
+  }
+  Object.assign(globalThis, { Node, document: { createElement: () => new El(), createTextNode: (/** @type {string} */ text) => ({ text }), documentElement: { lang: 'en' } } });
+  try {
+    const screen = await render();
+    await new Promise((r) => setTimeout(r, 0)); // words counted after the screen is built
+    const lines = (/** @type {any} */ el) => [el.text ?? el.textContent, ...(el.children ?? []).flatMap(lines)];
+    return lines(screen);
+  } finally {
+    Reflect.deleteProperty(globalThis, 'Node');
+    Reflect.deleteProperty(globalThis, 'document');
+  }
+}
+
+test('the install screen of another place names the providers that installing fresh removes, and what they keep at their maker', async () => {
+  const k = await mapled();
+  const f = maple('1.0.1', 'https://api.else.example/v1');
+  setPendingPackage({ files: f, pkg: await k.host.inspect(f), from: from('else.example') });
+  /** @type {any[]} */
+  const counted = [];
+  const llm = { keptCount: async (/** @type {any} */ o) => { counted.push(o); return { turns: 2, waiting: 0, days: 55, who: ['Maple'] }; } };
+  const lines = await shown(() => renderPluginInstall({ plugins: k.host, llm, go() {} }));
+  assert.ok(lines.some((l) => l.endsWith('Installing fresh also removes Maple LLM and Maple LLM (2), with their keys and models.')), lines.join('\n'));
+  assert.ok(lines.includes("First, annai asks Maple to delete the 2 turns of your conversations it keeps; any it can't in 10 seconds, Maple keeps until they expire, up to 55 days."), lines.join('\n'));
+  assert.deepEqual(counted, [{ plugin: 'maple-llm' }]);
 });
 
 test("a package's updates are looked for at the address its screens show: a kept address that is another is not used, whichever secret holds it, and one whose key isn't kept says so", async () => {

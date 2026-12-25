@@ -873,10 +873,10 @@ wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts.
 masbkh	ok	A skill with this id is installed already. Remove it first.	同じIDのスキルがすでにインストールされています。先に削除してください。	src/core/plugins.js:223	
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0}には入力したキーが渡されるため、annai公式のものを使い、なければ最初にインストールしたものを使います。	src/core/plugins.js:274	{0} = name
 7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0}はannaiに組み込まれたものなので、プラグインで置き換えることはできません。	src/core/plugins.js:276	{0} = name
-1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	アドレスのキーがこの端末に保存されていません。同じアドレスからインストールし直してください。	src/core/plugins.js:380	
-1863007	ok	It is being removed.	削除中です。	src/core/plugins.js:479	
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	設定ではなくMCPサーバーを保存しています。サーバーはそれぞれの画面で削除してください。	src/core/plugins.js:648	
-1k8fwg2#other	ok	It didn't finish within # seconds.	#秒以内に完了しませんでした。	src/core/plugins.js:871	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	アドレスのキーがこの端末に保存されていません。同じアドレスからインストールし直してください。	src/core/plugins.js:381	
+1863007	ok	It is being removed.	削除中です。	src/core/plugins.js:480	
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	設定ではなくMCPサーバーを保存しています。サーバーはそれぞれの画面で削除してください。	src/core/plugins.js:649	
+1k8fwg2#other	ok	It didn't finish within # seconds.	#秒以内に完了しませんでした。	src/core/plugins.js:872	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知がオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:76	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知が再びオンになりました。annaiを閉じているときは、リマインダーがこのように届きます。	src/core/push/mirror.js:77	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	リマインダーがあります。annaiを開いて確認してください。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
@@ -2052,90 +2052,90 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	元に戻しました。{0}は旅程
 1qeof2p	ok	Changed by Shiori · Undo	Shioriが変更 · 元に戻す	src/ui/screens/plan.js:386	
 pgaz5s	ok	≈ {0} apart	距離：約{0}	src/ui/screens/plan.js:397	{0} = distance(km)
 1gjwkfv	ok	Directions	経路	src/ui/screens/plan.js:398	
-1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:17	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:44	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:45	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	プラグインの読み込みに必要なannaiのオフラインサービスが、まだ動いていません。annaiを再読み込みして、もう一度お試しください。	src/ui/screens/plugin-install.js:48	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	オフラインで使えるよう準備しています…準備ができたら自動で続行します。	src/ui/screens/plugin-install.js:50	
-w5due	ok	{0}; {1}	{0}、{1}	src/ui/screens/plugin-install.js:64	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	annai内で動作するコード	src/ui/screens/plugin-install.js:73	
-vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:74	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:75	
-hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:78	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:79	{0} = list(searches, 'plain')
-17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:80	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:81	{0} = p.name
-yqw4or	ok	Nothing annai uses yet	annaiが使うものはまだ含まれていません	src/ui/screens/plugin-install.js:82	
-vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	Shioriとの会話、旅の詳細、このプロバイダーに入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
-k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	Shioriとの会話、旅の詳細、このプロバイダーに入力したキーは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:97	
-mo569l	ok	Its author decides what goes with each request.	リクエストごとに何を一緒に送るかは、作者が決めます。	src/ui/screens/plugin-install.js:97	Note: after the sentence on where what is said and the keys are sent; the author is the package's
-ee5xfy	ok	Your search words are sent only to the address you give it.	検索キーワードは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:101	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	検索キーワードと入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:102	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	検索キーワードは{0}に送信されます。	src/ui/screens/plugin-install.js:102	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（インストール済み）	src/ui/screens/plugin-install.js:125	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（annai公式・一緒にインストール）	src/ui/screens/plugin-install.js:125	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	必要なもの：{0}。	src/ui/screens/plugin-install.js:126	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	必要なものを確認するためのannaiのカタログを読み込めませんでした。インターネットに接続して、もう一度お試しください。	src/ui/screens/plugin-install.js:128	
-1914xwr	ok	chat	チャット	src/ui/screens/plugin-install.js:133	
-almzup	ok	live voice	ライブ音声	src/ui/screens/plugin-install.js:133	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	文字起こし	src/ui/screens/plugin-install.js:133	
-zen9ix	ok	voice	声	src/ui/screens/plugin-install.js:133	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
-w2ndgc	ok	nothing yet	まだ何もありません	src/ui/screens/plugin-install.js:137	
-1vmhfh0	ok	From a file: {0}	ファイルから：{0}	src/ui/screens/plugin-install.js:174	{0} = value
-62wi84	ok	From annai	annaiから	src/ui/screens/plugin-install.js:175	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	現在バージョン{0}がインストールされています。インストールすると置き換わります。	src/ui/screens/plugin-install.js:187	{0} = v
-11t6hui	ok	an address	アドレス	src/ui/screens/plugin-install.js:190	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	ファイル（{0}）	src/ui/screens/plugin-install.js:190	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	ファイル	src/ui/screens/plugin-install.js:190	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …": no count.
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	現在インストールされているバージョン{0}は{1}から入手したもので、これとは入手元が異なります。	src/ui/screens/plugin-install.js:191	{0} = v; {1} = place
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	引き継ぐと、設定、キー、「名前」で選んだ内容がこちらに移ります。新しくインストールすると、それらは削除されます。	src/ui/screens/plugin-install.js:192	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	新しくインストールすると、{0}も、そのキーとモデルごと削除されます。	src/ui/screens/plugin-install.js:193	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
-19apr1m	ok	the kind of backup place {0}	バックアップ先の種類「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
-cdbbto	ok	the tool {0}	ツール「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
-o0687u	ok	the protocol {0}	プロトコル「{0}」	src/ui/screens/plugin-install.js:208	{0} = n
-540qyj	ok	the search provider {0}	検索プロバイダー「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
-snr298	ok	the card type {0}	カードの種類「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
-18lyuvn	ok	the dock	ドック	src/ui/screens/plugin-install.js:211	
-18ybxd9	ok	how Shiori looks	Shioriの見た目	src/ui/screens/plugin-install.js:211	
-1na8xe5	ok	how the itinerary's rows look	旅程の行の見た目	src/ui/screens/plugin-install.js:211	
-nm66h2	draft	the top of today's itinerary	今日の旅程の上部	src/ui/screens/plugin-install.js:211	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	パーツ「{0}」	src/ui/screens/plugin-install.js:213	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	annaiを再起動するまで、ブラウザは古いコードを使い続けます。	src/ui/screens/plugin-install.js:229	
-5nx73t	ok	Restart annai to run the new version of {0}.	{0}の新しいバージョンに切り替えるには、annaiを再起動してください。	src/ui/screens/plugin-install.js:229	{0} = name
-19ojpuq	ok	A model provider · has code	モデルのプロバイダー · コードあり	src/ui/screens/plugin-install.js:250	
-c2ihd5	ok	A skill	スキル	src/ui/screens/plugin-install.js:250	
-i0bxaj	ok	A model provider · data only	モデルのプロバイダー · データのみ	src/ui/screens/plugin-install.js:250	
-39jdhh	ok	A package without code	コードのないパッケージ	src/ui/screens/plugin-install.js:251	
-5cnrzb	ok	A plugin	プラグイン	src/ui/screens/plugin-install.js:251	
-kfpex	ok	version {0}	バージョン{0}	src/ui/screens/plugin-install.js:252	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:252	{0} = p.author
-mska2u	ok	Go back to Add.	「追加」に戻る。	src/ui/screens/plugin-install.js:266	
-8sh8rg	ok	Nothing to install	インストールするものはありません	src/ui/screens/plugin-install.js:267	
-1irgo0m	ok	There's nothing to install.	インストールするものはありません。	src/ui/screens/plugin-install.js:268	
-15gtrui	ok	Install anyway, keep its settings and keys	それでもインストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:292	
-6o0r6s	ok	Install fresh	新しくインストール	src/ui/screens/plugin-install.js:292	
-r9by73	ok	Install, keep its settings and keys	インストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:292	
-vxrnjh	ok	Install fresh anyway	それでも新しくインストール	src/ui/screens/plugin-install.js:292	
-3lj040	ok	Install anyway and use it	それでもインストールして使う	src/ui/screens/plugin-install.js:293	
-pq5i3n	ok	Install and use it	インストールして使う	src/ui/screens/plugin-install.js:293	
-4it78t	ok	Install anyway, keep what's used now	それでもインストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:294	
-c455yu	ok	Install, keep annai's	インストール（annaiのものを残す）	src/ui/screens/plugin-install.js:294	
-s0ybug	ok	Install, keep what's used now	インストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:294	
-wjgdl3	ok	Install anyway, keep annai's	それでもインストール（annaiのものを残す）	src/ui/screens/plugin-install.js:294	
-1eg7xgh	ok	Install anyway	それでもインストール	src/ui/screens/plugin-install.js:295	
-3i7of3	ok	Install {0}?	{0}をインストールしますか？	src/ui/screens/plugin-install.js:299	{0} = pkg.name
-1kg68qt	ok	What it brings	含まれるもの	src/ui/screens/plugin-install.js:307	
-owkvwp	ok	What it replaces	置き換えるもの	src/ui/screens/plugin-install.js:311	
-170p2zc	ok	It replaces {0} from {1}.	{1}の{0}を置き換えます。	src/ui/screens/plugin-install.js:313	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	入手元を信頼できる場合だけインストールしてください。	src/ui/screens/plugin-install.js:315	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	プログラムは実行できません。annaiがモデルのプロバイダーに接続する方法を記したデータです。	src/ui/screens/plugin-install.js:318	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	スキルはShioriへの指示書です。依頼内容に合うときにShioriが読み、書かれているとおりに動くため、信頼できるスキルだけをインストールしてください。annaiがスキルの中身を実行することはありません。	src/ui/screens/plugin-install.js:319	
-1q0ylpv	ok	Get a key	キーを取得	src/ui/screens/plugin-install.js:321	
-syby9s	ok	New in this version	このバージョンで追加されるもの	src/ui/screens/plugin-install.js:324	
-6kb5j4	ok	Updated {0}. It stays off.	{0}をアップデートしました。オフのままです。	src/ui/screens/plugin-install.js:361	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0}をインストールしましたが、起動しませんでした	src/ui/screens/plugin-install.js:369	{0} = name
-orcwpv	ok	Installed {0}.	{0}をインストールしました。	src/ui/screens/plugin-install.js:370	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	「設定 → プラグイン」で、オン/オフの切り替えや削除ができます。	src/ui/screens/plugin-install.js:374	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 切り替え keeps the sentence true for both.
+1a9dl1b	ok	This plugin gets full access to your trips and API keys.	このプラグインは、旅とAPIキーのすべてにアクセスできます。	src/ui/screens/plugin-install.js:18	
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。現在保存されているのは{0}のキーです。	src/ui/screens/plugin-install.js:45	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	annaiに保存されているキーをすべて読み取り、どこへでも送信できます。	src/ui/screens/plugin-install.js:46	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	プラグインの読み込みに必要なannaiのオフラインサービスが、まだ動いていません。annaiを再読み込みして、もう一度お試しください。	src/ui/screens/plugin-install.js:49	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	オフラインで使えるよう準備しています…準備ができたら自動で続行します。	src/ui/screens/plugin-install.js:51	
+w5due	ok	{0}; {1}	{0}、{1}	src/ui/screens/plugin-install.js:65	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	annai内で動作するコード	src/ui/screens/plugin-install.js:74	
+vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:75	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:76	
+hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:79	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:80	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:81	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:82	{0} = p.name
+yqw4or	ok	Nothing annai uses yet	annaiが使うものはまだ含まれていません	src/ui/screens/plugin-install.js:83	
+vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	Shioriとの会話、旅の詳細、このプロバイダーに入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:97	{0} = list(origins)
+k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	Shioriとの会話、旅の詳細、このプロバイダーに入力したキーは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:98	
+mo569l	ok	Its author decides what goes with each request.	リクエストごとに何を一緒に送るかは、作者が決めます。	src/ui/screens/plugin-install.js:98	Note: after the sentence on where what is said and the keys are sent; the author is the package's
+ee5xfy	ok	Your search words are sent only to the address you give it.	検索キーワードは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:102	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	検索キーワードと入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:103	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	検索キーワードは{0}に送信されます。	src/ui/screens/plugin-install.js:103	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（インストール済み）	src/ui/screens/plugin-install.js:126	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（annai公式・一緒にインストール）	src/ui/screens/plugin-install.js:126	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	必要なもの：{0}。	src/ui/screens/plugin-install.js:127	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	必要なものを確認するためのannaiのカタログを読み込めませんでした。インターネットに接続して、もう一度お試しください。	src/ui/screens/plugin-install.js:129	
+1914xwr	ok	chat	チャット	src/ui/screens/plugin-install.js:134	
+almzup	ok	live voice	ライブ音声	src/ui/screens/plugin-install.js:134	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	文字起こし	src/ui/screens/plugin-install.js:134	
+zen9ix	ok	voice	声	src/ui/screens/plugin-install.js:134	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
+w2ndgc	ok	nothing yet	まだ何もありません	src/ui/screens/plugin-install.js:138	
+1vmhfh0	ok	From a file: {0}	ファイルから：{0}	src/ui/screens/plugin-install.js:175	{0} = value
+62wi84	ok	From annai	annaiから	src/ui/screens/plugin-install.js:176	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	現在バージョン{0}がインストールされています。インストールすると置き換わります。	src/ui/screens/plugin-install.js:188	{0} = v
+11t6hui	ok	an address	アドレス	src/ui/screens/plugin-install.js:191	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	ファイル（{0}）	src/ui/screens/plugin-install.js:191	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	ファイル	src/ui/screens/plugin-install.js:191	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …": no count.
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	現在インストールされているバージョン{0}は{1}から入手したもので、これとは入手元が異なります。	src/ui/screens/plugin-install.js:192	{0} = v; {1} = place
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	引き継ぐと、設定、キー、「名前」で選んだ内容がこちらに移ります。新しくインストールすると、それらは削除されます。	src/ui/screens/plugin-install.js:193	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	新しくインストールすると、{0}も、そのキーとモデルごと削除されます。	src/ui/screens/plugin-install.js:194	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
+19apr1m	ok	the kind of backup place {0}	バックアップ先の種類「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
+cdbbto	ok	the tool {0}	ツール「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
+o0687u	ok	the protocol {0}	プロトコル「{0}」	src/ui/screens/plugin-install.js:209	{0} = n
+540qyj	ok	the search provider {0}	検索プロバイダー「{0}」	src/ui/screens/plugin-install.js:210	{0} = n
+snr298	ok	the card type {0}	カードの種類「{0}」	src/ui/screens/plugin-install.js:210	{0} = n
+18lyuvn	ok	the dock	ドック	src/ui/screens/plugin-install.js:212	
+18ybxd9	ok	how Shiori looks	Shioriの見た目	src/ui/screens/plugin-install.js:212	
+1na8xe5	ok	how the itinerary's rows look	旅程の行の見た目	src/ui/screens/plugin-install.js:212	
+nm66h2	draft	the top of today's itinerary	今日の旅程の上部	src/ui/screens/plugin-install.js:212	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	パーツ「{0}」	src/ui/screens/plugin-install.js:214	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	annaiを再起動するまで、ブラウザは古いコードを使い続けます。	src/ui/screens/plugin-install.js:230	
+5nx73t	ok	Restart annai to run the new version of {0}.	{0}の新しいバージョンに切り替えるには、annaiを再起動してください。	src/ui/screens/plugin-install.js:230	{0} = name
+19ojpuq	ok	A model provider · has code	モデルのプロバイダー · コードあり	src/ui/screens/plugin-install.js:251	
+c2ihd5	ok	A skill	スキル	src/ui/screens/plugin-install.js:251	
+i0bxaj	ok	A model provider · data only	モデルのプロバイダー · データのみ	src/ui/screens/plugin-install.js:251	
+39jdhh	ok	A package without code	コードのないパッケージ	src/ui/screens/plugin-install.js:252	
+5cnrzb	ok	A plugin	プラグイン	src/ui/screens/plugin-install.js:252	
+kfpex	ok	version {0}	バージョン{0}	src/ui/screens/plugin-install.js:253	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:253	{0} = p.author
+mska2u	ok	Go back to Add.	「追加」に戻る。	src/ui/screens/plugin-install.js:267	
+8sh8rg	ok	Nothing to install	インストールするものはありません	src/ui/screens/plugin-install.js:268	
+1irgo0m	ok	There's nothing to install.	インストールするものはありません。	src/ui/screens/plugin-install.js:269	
+15gtrui	ok	Install anyway, keep its settings and keys	それでもインストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:296	
+6o0r6s	ok	Install fresh	新しくインストール	src/ui/screens/plugin-install.js:296	
+r9by73	ok	Install, keep its settings and keys	インストール（設定とキーを引き継ぐ）	src/ui/screens/plugin-install.js:296	
+vxrnjh	ok	Install fresh anyway	それでも新しくインストール	src/ui/screens/plugin-install.js:296	
+3lj040	ok	Install anyway and use it	それでもインストールして使う	src/ui/screens/plugin-install.js:297	
+pq5i3n	ok	Install and use it	インストールして使う	src/ui/screens/plugin-install.js:297	
+4it78t	ok	Install anyway, keep what's used now	それでもインストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:298	
+c455yu	ok	Install, keep annai's	インストール（annaiのものを残す）	src/ui/screens/plugin-install.js:298	
+s0ybug	ok	Install, keep what's used now	インストール（いま使っているものを残す）	src/ui/screens/plugin-install.js:298	
+wjgdl3	ok	Install anyway, keep annai's	それでもインストール（annaiのものを残す）	src/ui/screens/plugin-install.js:298	
+1eg7xgh	ok	Install anyway	それでもインストール	src/ui/screens/plugin-install.js:299	
+3i7of3	ok	Install {0}?	{0}をインストールしますか？	src/ui/screens/plugin-install.js:303	{0} = pkg.name
+1kg68qt	ok	What it brings	含まれるもの	src/ui/screens/plugin-install.js:311	
+owkvwp	ok	What it replaces	置き換えるもの	src/ui/screens/plugin-install.js:315	
+170p2zc	ok	It replaces {0} from {1}.	{1}の{0}を置き換えます。	src/ui/screens/plugin-install.js:317	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	入手元を信頼できる場合だけインストールしてください。	src/ui/screens/plugin-install.js:319	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	プログラムは実行できません。annaiがモデルのプロバイダーに接続する方法を記したデータです。	src/ui/screens/plugin-install.js:322	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	スキルはShioriへの指示書です。依頼内容に合うときにShioriが読み、書かれているとおりに動くため、信頼できるスキルだけをインストールしてください。annaiがスキルの中身を実行することはありません。	src/ui/screens/plugin-install.js:323	
+1q0ylpv	ok	Get a key	キーを取得	src/ui/screens/plugin-install.js:325	
+syby9s	ok	New in this version	このバージョンで追加されるもの	src/ui/screens/plugin-install.js:329	
+6kb5j4	ok	Updated {0}. It stays off.	{0}をアップデートしました。オフのままです。	src/ui/screens/plugin-install.js:366	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0}をインストールしましたが、起動しませんでした	src/ui/screens/plugin-install.js:374	{0} = name
+orcwpv	ok	Installed {0}.	{0}をインストールしました。	src/ui/screens/plugin-install.js:375	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	「設定 → プラグイン」で、オン/オフの切り替えや削除ができます。	src/ui/screens/plugin-install.js:379	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 切り替え keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	設定（{0}）とシークレット（{1}）を消去しました。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	設定とシークレット（{0}）を消去しました。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	設定（{0}）を消去しました。	src/ui/screens/plugin.js:32	{0} = keys

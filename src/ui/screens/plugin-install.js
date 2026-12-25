@@ -12,6 +12,7 @@ import { readConfig, providerOf } from '../../core/llm/config.js';
 import { listTargets } from '../../core/backup-targets.js';
 import { kindNames } from '../../core/backup.js';
 import { comingNow, controllerReady } from '../../app/claim.js';
+import { warnKept } from './provider.js';
 
 /** The spec's own words for a package with code (§5.1). */
 export const FULL_ACCESS = t`This plugin gets full access to your trips and API keys.`;
@@ -287,6 +288,9 @@ export async function renderPluginInstall(ctx) {
   const made = elsewhere ? Object.values((await readConfig(ctx.plugins.ws)).providers).filter((x) => x.plugin === pkg.id).map((x) => providerOf(x).name) : [];
   // Code that isn't annai's own (here, from a file or an address): what it can do with the keys saved now, by name.
   const risk = pkg.code ? keysRisk(await keyNames(ctx.plugins)) : null;
+  // Those providers may keep turns at the provider, which fresh deletes first where it can: said as Remove says it.
+  const kept = made.length ? h('p', { class: 'sub' }) : null;
+  if (kept) warnKept(ctx, kept, { plugin: pkg.id });
   /** @type {[string, { use?: typeof mine, fresh?: boolean }][]} */
   // With the risk said, every way to install says "anyway": "Install anyway, keep its settings and keys", "Install fresh anyway".
   const picks = elsewhere ? [[risk ? t`Install anyway, keep its settings and keys` : t`Install, keep its settings and keys`, {}], [risk ? t`Install fresh anyway` : t`Install fresh`, { fresh: true }]]
@@ -320,6 +324,7 @@ export async function renderPluginInstall(ctx) {
     // A search plugin's free-tier line is its own words (L7's); the link is annai's.
     keyInfo ? h('p', { class: 'sub' }, h('span', { text: keyInfo.text, lang: shownIn }), ' ', keyInfo.url ? h('a', { href: keyInfo.url, target: '_blank', rel: 'noopener noreferrer', text: t`Get a key` }) : null) : null,
     pkg.previous ? h('p', { class: elsewhere ? 'risk-note' : 'sub', text: overLine(pkg.previous, from, made) }) : null,
+    kept,
     // What a new version adds is said on its own, so nothing new slips in with an update.
     pkg.previous && addsAnything(pkg.previous.added) ? h('section', { class: 'panel', 'aria-label': t`New in this version` },
       h('h2', { class: 'section', text: t`New in this version` }),
