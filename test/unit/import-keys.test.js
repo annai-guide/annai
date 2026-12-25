@@ -200,6 +200,8 @@ test("on a new phone, the keys the old one had and the file doesn't bring are na
   const all = [a.key, ...Object.keys(KEYS)].sort();
   const plain = await a.backup();
   assert.deepEqual([...((await peekArchive(plain)).manifest.keys ?? [])].sort(), all, "by their ids, and none of this phone's own sign-ins");
+  const trip = await createTrip(a.ws, { title: 'Ferry week' });
+  assert.equal((await peekArchive(await a.backup({ kind: 'trip', scopes: [trip] }))).manifest.keys, undefined);
   const fresh = async () => /** @type {any} */ (await hostKit());
   assert.deepEqual(await restore(await fresh(), plain), { ...NONE, missingSecrets: all });
   assert.deepEqual(await restore(await fresh(), plain, { settings: 'keep' }), NONE);

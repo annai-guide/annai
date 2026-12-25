@@ -14,7 +14,7 @@ import { ME, SYS_SETTINGS, createTrip, listTrips } from '../../src/core/scopes.j
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { addFromCatalog } from '../../src/core/requires.js';
 import { logEvent } from '../../src/core/events.js';
-import { setKey } from '../../src/core/llm/config.js';
+import { setKey, readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { setPendingImport, takePendingImport } from '../../src/ui/import-state.js';
 import { restoreFrom } from '../../src/ui/auto-backup.js';
 const { renderImport } = await import('../../src/ui/screens/import.js');
@@ -70,6 +70,8 @@ async function lost() {
   await updateAppSettings(p.ws, { units: 'metric' });
   const id = await app.llm.addProvider('provider-deepseek', { key: KEY });
   await app.llm.addModelById(id, 'chat', 'made-up-chat');
+  const cfg = await readConfig(p.ws);
+  await saveRoles(p.ws, { ...cfg.roles, main: { models: [Object.values(cfg.models).find((m) => m.provider === id)?.id ?? ''], level: 'off' } });
   await addFromCatalog(app.plugins, 'search-tavily', { fetch: p.fetch });
   await app.plugins.install(codePlugin('tides', "globalThis.tidesRan = (globalThis.tidesRan ?? 0) + 1;"), { source: 'url', url: 'https://tides.example/annai-plugin.json' });
   await p.ws.write(SYS_SETTINGS, '/mcp/trail.json', { name: 'trail', shown: 'https://mcp.trails.example/mcp', auth: 'token', tools: [], more: 0, added: 1, refreshed: 1 }, { author: 'plugin:mcp' });
@@ -84,7 +86,11 @@ function backupsAt(p, place) {
   p.registry.add('memory-place', 'storage-type', place.type);
   return createBackups({ store: p.store, ws: p.ws, registry: p.registry, app: 'test', label: 'iPhone', noun: 'phone' });
 }
-/** Reads the import screen's preview (its passphrase given when asked), ticks every box offered, and imports. @param {any} app @param {string} [passphrase] @param {{ installing?: boolean }} [o] installing: give the result as it is while the plugins install */
+/**
+ * Reads the import screen's preview (its passphrase given when asked) and presses Import, with the screen's own ticks or every box ticked.
+ * @param {any} app @param {string} [passphrase] @param {{ all?: boolean, installing?: boolean }} [o] all: every box offered ticked first; installing: give
+ *   the result as it is while the plugins install
+ */
 async function open(app, passphrase, o = {}) {
   const screen = /** @type {any} */ (await renderImport(app, { params: {} }));
   if (passphrase) {
@@ -97,7 +103,7 @@ async function open(app, passphrase, o = {}) {
   const preview = screen.lines;
   const boxes = screen.all.filter((/** @type {any} */ e) => e.tag === 'label' && e.all[0]?.tag === 'input').map((/** @type {any} */ e) => ({ words: e.textContent, input: e.all[0] }));
   const ticked = boxes.filter((/** @type {any} */ b) => b.input.checked).map((/** @type {any} */ b) => b.words);
-  for (const b of boxes) b.input.checked = true;
+  if (o.all) for (const b of boxes) b.input.checked = true;
   await go.on.click();
   if (!o.installing) await until(() => !screen.lines.includes('Installing plugins…'));
   return { screen, preview, boxes: boxes.map((/** @type {any} */ b) => b.words), ticked, said: screen.lines };
@@ -117,8 +123,8 @@ const ALL = {
   trips: [['Ferry week', false], ['What to pack', false]], plan: 'Ferry to the islands', reminder: 'The tide turns.', said: ['Do I need boots?'],
   memory: '# Memory\n\n- Likes window seats.\n', profile: '# Profile\n\n- What to call me: Alex\n', units: 'metric',
 };
-/** annai restarted: each plugin's switch, whether annai's own are its catalog's, and what a line to Shiori's model sends. @param {any} p @param {string} id the provider's */
-async function restarted(p, id) {
+/** annai restarted: each plugin's switch, whether annai's own are its catalog's, and what a line to Shiori sends. @param {any} p */
+async function restarted(p) {
   const app = await p.start();
   const catalog = JSON.parse(await readFile(new URL('catalog/plugins.json', root), 'utf8')).plugins;
   /** @type {Record<string, string>} */
@@ -129,9 +135,7 @@ async function restarted(p, id) {
   }
   return { app, plugins, failures: app.failures, ask: async () => {
     p.sent.length = 0;
-    const [model] = Object.values((await app.llm.config()).models).filter((/** @type {any} */ m) => m.provider === id);
     await app.llm.call({ role: 'main', request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'hi' }] }] } }).catch(() => {});
-    if (!p.sent.length) await app.llm.callModel({ modelId: /** @type {any} */ (model).id, request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'hi' }] }] } }).catch(() => {});
     return p.sent[0];
   } };
 }
@@ -165,7 +169,7 @@ test('from a git place, whose backups are plain: everything is back, the keys to
   assert.ok(got.said.includes(RUN_AT) && got.said.includes(TYPE_AGAIN), got.said.join('\n'));
   assert.ok(got.said.indexOf(TYPE_AGAIN) < got.said.indexOf('Restart annai to use the imported settings and plugins.'), 'what is said stands above the button that leaves it');
   assert.deepEqual(await has(b), ALL);
-  const now = await restarted(b, a.id);
+  const now = await restarted(b);
   assert.deepEqual([now.plugins, now.failures], [PLUGINS, []]);
   assert.deepEqual(await now.ask(), { to: 'api.deepseek.com', key: false });
   await setKey(b.store, a.id, KEY);
@@ -205,7 +209,7 @@ test('from a place that keeps whole files, encrypted with the keys: everything i
   assert.equal(got.said.some((/** @type {string} */ l) => /Type (it|them|each) again/.test(l)), false, got.said.join('\n'));
   assert.equal(got.said.includes(RUN_AT), false, 'said once, in the preview');
   assert.deepEqual(await has(b), ALL);
-  const now = await restarted(b, a.id);
+  const now = await restarted(b);
   assert.deepEqual([now.plugins, now.failures], [PLUGINS, []]);
   assert.deepEqual(await now.ask(), { to: 'api.deepseek.com', key: true });
 });
@@ -218,7 +222,7 @@ for (const passphrase of [undefined, 'pine needle']) {
     const app = await b.start();
     b.net.online = false;
     setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
-    const got = await open(app, passphrase);
+    const got = await open(app, passphrase, { all: true });
     assert.ok(got.boxes.includes('My own backup: Shiori carries on, and reminders come back'));
     assert.ok(got.preview.includes(RUN_AT));
     const missing = got.said.find((/** @type {string} */ l) => /couldn't be loaded/.test(l)) ?? '';
@@ -226,10 +230,10 @@ for (const passphrase of [undefined, 'pine needle']) {
     assert.ok(got.said.includes(TYPE_AGAIN), got.said.join('\n'));
     assert.deepEqual(await has(b), ALL);
     // annai restarts, still with no connection: nothing fails, and the plugins aren't here yet.
-    const still = await restarted(b, a.id);
+    const still = await restarted(b);
     assert.deepEqual([still.plugins, still.failures], [{ tides: 'off' }, []]);
     b.net.online = true;
-    const now = await restarted(b, a.id);
+    const now = await restarted(b);
     assert.deepEqual([now.plugins, now.failures], [PLUGINS, []]);
     await setKey(b.store, a.id, KEY);
     assert.deepEqual(await now.ask(), { to: 'api.deepseek.com', key: true });
@@ -263,6 +267,20 @@ test("the result is there while annai's plugins download, saying it is installin
   assert.ok(got.screen.lines.some((/** @type {string} */ l) => l.startsWith("Installed from annai's catalog: ")), got.screen.lines.join('\n'));
 });
 
+test("a file opened by hand, with the screen's own ticks: nothing is taken for the traveller's own until they say so, so the trips come as someone else's", async () => {
+  const a = await lost();
+  const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
+  const b = await phone();
+  const app = await b.start();
+  setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
+  const got = await open(app);
+  assert.deepEqual(got.ticked, []);
+  const { active } = await listTrips(b.store);
+  assert.deepEqual(active.map((t) => [t.title, t.imported ?? false]).sort(), [['Ferry week', true], ['What to pack', true]]);
+  assert.deepEqual([await b.ws.readText(ME, '/memory.md'), (await readConfig(b.ws)).providers, await app.plugins.installed()], ['# Memory\n', {}, {}]);
+  assert.equal(got.said.some((/** @type {string} */ l) => /Type (it|them|each) again|Restart annai/.test(l)), false, got.said.join('\n'));
+});
+
 test("a git place's backup whose provider's address or annai's own plugin changed there: the result names the address before a key is typed for it, and annai's own code is what runs", async () => {
   const a = await lost();
   const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: 'test' });
@@ -275,7 +293,7 @@ test("a git place's backup whose provider's address or annai's own plugin change
   setPendingImport([new File([changed], 'backup.annai.zip')], { archive: true, from: { target: 'bt-1', remote: { id: 'r-1', at: 1 } } });
   const got = await open(app);
   assert.ok(got.preview.includes('The servers in these settings are at https://mcp.trails.example and https://other.example.'), got.preview.join('\n'));
-  const now = await restarted(b, a.id);
+  const now = await restarted(b);
   assert.deepEqual(now.plugins, PLUGINS);
   assert.deepEqual(await now.ask(), { to: 'other.example', key: false });
   assert.equal(/** @type {any} */ (globalThis).changedRan, undefined);
