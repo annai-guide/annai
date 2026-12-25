@@ -20,7 +20,7 @@ for (const ui of /** @type {const} */ (['en', 'ja', 'zh-Hans', 'zh-Hant'])) {
       await page.setViewportSize({ width, height });
       if (ui !== 'en') await page.addInitScript((tag) => { try { localStorage.setItem('annai.ui', tag); } catch { /* storage blocked */ } }, ui);
       await openApp(page, '#/settings');
-      await expect(page.locator('html')).toHaveAttribute('lang', ui);
+      await expect(page.locator('html')).toHaveAttribute('lang', ui === 'en' ? /^en/ : ui);
       await page.evaluate(() => document.fonts.ready);
       for (const kind of /** @type {const} */ (['key', 'code'])) {
         const seen = await page.evaluate(async ({ brings, words }) => {

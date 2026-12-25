@@ -1,4 +1,4 @@
-import { utf8, concat, ownBuffer } from './bytes.js';
+import { utf8, concat, ownBuffer, toBase64, fromBase64 } from './bytes.js';
 import { t } from './l10n.js';
 
 /**
@@ -102,6 +102,36 @@ export async function decrypt(file, passphrase) {
       parts.push(new Blob([await crypto.subtle.decrypt({ name: 'AES-GCM', iv: chunkIv(i, i === n - 1), additionalData: ownBuffer(header) }, key, ownBuffer(sealed))]));
     } catch {
       /* en */ throw i === 0 ? new PassphraseError('Wrong passphrase, or the file is damaged.', t`Wrong passphrase, or the file is damaged.`) : new PassphraseError('This file is damaged.', t`This file is damaged.`);
+    }
+  }
+  return new Blob(parts);
+}
+
+/** How every encrypted file begins as base64: MAGIC and the first byte of the iterations, which is 0 up to MAX_ITERATIONS (12 bytes, so 16 characters). */
+const TEXT_START = toBase64(concat([MAGIC, new Uint8Array(1)]));
+/** Bytes turned to text at a time: whole groups of 3 (of 4 characters back), so the pieces join into one text. */
+const PIECE = 3 * 256 * 1024;
+
+/** An encrypted file as text, for a place that keeps only text (a gist, share-link.js): its base64 (RFC 4648 §4, padded) and nothing else. @param {Blob} file @returns {Promise<Blob>} */
+export async function toText(file) {
+  /** @type {Blob[]} */
+  const parts = [];
+  for (let i = 0; i < file.size; i += PIECE) parts.push(new Blob([toBase64(await bytesOf(file.slice(i, i + PIECE)))]));
+  return new Blob(parts);
+}
+
+/** The encrypted file such a text is; any other file as it is. @param {Blob} file @returns {Promise<Blob>} */
+export async function fromText(file) {
+  if ((await file.slice(0, TEXT_START.length).text()) !== TEXT_START) return file;
+  const step = PIECE / 3 * 4;
+  /** @type {BlobPart[]} */
+  const parts = [];
+  for (let i = 0; i < file.size; i += step) {
+    const piece = await file.slice(i, i + step).text();
+    try {
+      parts.push(new Blob([ownBuffer(fromBase64(piece))]));
+    } catch {
+      /* en */ throw new PassphraseError('This file is damaged.', t`This file is damaged.`);
     }
   }
   return new Blob(parts);

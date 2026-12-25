@@ -3,7 +3,8 @@ import http from 'node:http';
 import { FIRST_DRAW } from './helpers.js';
 
 // What a browser does with a redirect, which net.js's rule for tools' and plugins' requests rests on: a token in Authorization stays behind at
-// another origin and goes on within one, and a request that is to follow none shows only that there was one. Node's fetch does the same by the
+// another origin (within one it goes on in Chromium; Linux WebKit leaves it behind there too), and a request that is to follow none shows only that
+// there was one. Node's fetch does the same by the
 // standard (test/unit/request-redirect.test.js); this is the engines themselves.
 
 /** A server on this machine that any web app may call, answering with redirects where told to; seen: what reached it. @param {(path: string) => string | null} [to] */
@@ -30,7 +31,7 @@ async function server(to = () => null) {
   };
 }
 
-test("a tool's or plugin's request with a body or a key follows no redirect; a read with a token does, and leaves the token behind at another origin", async ({ page }) => {
+test("a tool's or plugin's request with a body or a key follows no redirect; a read with a token does, and leaves the token behind at another origin", async ({ page, browserName }) => {
   const other = await server();
   const first = await server((path) => (path === '/away' ? `${other.origin}/there` : path === '/moved' ? '/here' : null));
   try {
@@ -55,7 +56,7 @@ test("a tool's or plugin's request with a body or a key follows no redirect; a r
     }, first.origin);
     expect(got).toEqual({ upload: 'redirect', key: 'redirect', nearby: 'redirect', plain: 200, readAway: 200, readMoved: 200 });
     expect(other.seen).toEqual([{ method: 'GET', path: '/there', authorization: null, body: '' }]);
-    expect(first.seen.filter((r) => r.path === '/here').map((r) => [r.method, r.authorization])).toEqual([['POST', null], ['GET', 'Bearer made-up-token-1']]);
+    expect(first.seen.filter((r) => r.path === '/here').map((r) => [r.method, r.authorization])).toEqual([['POST', null], ['GET', browserName === 'webkit' ? null : 'Bearer made-up-token-1']]);
   } finally {
     first.close();
     other.close();

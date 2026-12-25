@@ -10,6 +10,7 @@ import { SYS } from '../../core/scopes.js';
 import { relTime, size, num, numField, list, sentences } from '../format.js';
 import { storageStatus, requestPersist, platform, isStandalone } from '../platform.js';
 import { exportPanel } from '../export-panel.js';
+import { hasLink } from '../../core/share-link.js';
 import { openFileButton } from '../open-file.js';
 import { slotEntries } from '../slots.js';
 import { warnKept, keptWords } from './provider.js';
@@ -268,8 +269,12 @@ function eraseControls(ctx) {
     go.disabled = input.value.trim() !== ERASE;
     warnKept(ctx, keptWarn); // what providers keep, counted as Erase is typed (G2)
   });
+  // Erase takes annai's note of a link with it, not the link: said first, where there is one.
+  const linked = h('p', { class: 'sub', hidden: true, text: t`Links you made go on working: take them back first, under each trip's Export → Link.` });
+  hasLink(ctx.store).then((has) => { linked.hidden = !has; }, () => {});
   return h('div', { class: 'screen' },
     h('p', { class: 'sub', text: t`Deletes every trip, file, setting and key on this device. Export a backup first.` }),
+    linked,
     keptWarn,
     field(t`Type ${ERASE} to confirm`, input),
     h('div', { class: 'acts' }, go),

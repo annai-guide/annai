@@ -334,19 +334,19 @@ storage-forgejo:2o5148	ok	annai filled in its owner, {0}.	已自動填入擁有�
 storage-forgejo:gg50v4	ok	It is the only private repository this token can change, so annai filled it in.	這是該權杖唯一能修改的私人儲存庫，已自動填入。	plugins-official/storage-forgejo/index.js:367	
 storage-forgejo:1i52hlb	ok	{0} holds more files than annai reads, so annai can't use it. Choose a new private repository.	{0} 中的檔案數量超出了 annai 能讀取的上限，無法使用。請選擇一個新的私人儲存庫。	plugins-official/storage-forgejo/index.js:390	{0} = named(g)
 storage-forgejo:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-forgejo/index.js:483	{0} = name; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
-storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:509	{0} = repo.full_name
-storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:521	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:550	
-storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:558	{0} = format.size(bytes)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:601	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:609	{0} = repo.full_name
-storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:610	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:614	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:643	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:648	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:657	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:674	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:696	{0} = shown(name); {1} = named(g)
+storage-forgejo:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-forgejo/index.js:511	{0} = repo.full_name
+storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, and {1} is {2}. Remove it from annai, or back up to another kind of place.	annai 傳送到這類備份位置的檔案最大為 {0}，而 {1} 有 {2}。請把它從 annai 中移除，或改用其他類型的備份位置。	plugins-official/storage-forgejo/index.js:523	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	這個備份缺少 annai-archive.json，所以沒有上傳。稍後會自動重試。	plugins-official/storage-forgejo/index.js:552	
+storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-forgejo/index.js:560	{0} = format.size(bytes)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因為它或它前面的代理伺服器不接受這麼大的上傳。請調高上傳上限（nginx 為 client_max_body_size），然後再備份一次。	plugins-official/storage-forgejo/index.js:603	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時刻備份到了 {0}。	plugins-official/storage-forgejo/index.js:611	{0} = repo.full_name
+storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	備份期間 {0} 發生了變化。稍後會自動重試。	plugins-official/storage-forgejo/index.js:612	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	備份期間 {1} 的分支 {0} 被刪除了，這次備份已停止。請在 {2} 上重新建立該分支，或把「分支」留空以備份到 {3}，然後再備份一次。	plugins-official/storage-forgejo/index.js:616	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中沒有這個備份。	plugins-official/storage-forgejo/index.js:645	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	這個提交屬於一次中途中斷的備份，只有一部分，無法開啟。請開啟完整的備份。	plugins-official/storage-forgejo/index.js:650	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:659	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-forgejo/index.js:676	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此備份已損壞，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:698	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有內容備份到 GitHub 私人儲存庫。每次備份就是一次提交，只上傳有變更的檔案。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	「{0}」無法存入 git，因為路徑中有空的部分，或有名為「.」或「..」的部分。請在 annai 中重新命名後再備份。	plugins-official/storage-github/git.js:28	{0} = e.path
@@ -374,16 +374,16 @@ storage-github:9ozxm2	ok	The access token can read {0} but not change it. Give i
 storage-github:12syvsv	ok	Works: annai can reach {0}, a private repository.	測試通過：可以存取私人儲存庫 {0}。	plugins-official/storage-github/index.js:224	{0} = r.full_name
 storage-github:1qqlp9q	ok	{0} holds other files ({1}), so annai won't back up into it. Make a new private repository for annai's backups.	{0} 裡已有其他檔案（{1}），無法用來備份。請為 annai 的備份建立一個私人儲存庫。	plugins-official/storage-github/index.js:240	{0} = g.repo; {1} = g.l10n.format.list(foreign.slice(0, 3), 'plain')
 storage-github:flhq1f	ok	{0} holds more files than GitHub lists at once, so annai can't use it. Choose a new private repository.	{0} 裡的檔案數量超過 GitHub 一次能列出的上限，無法使用。請改用新的私人儲存庫。	plugins-official/storage-github/index.js:249	{0} = g.repo
-storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:299	{0} = g.repo
-storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:310	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
-storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:329	{0} = format.size(bytes)
-storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:351	
-storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:360	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:373	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:396	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:410	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:412	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:433	{0} = shown(name)
+storage-github:998w7o	ok	There is a newer backup in {0}.	{0} 中有較新的備份。	plugins-official/storage-github/index.js:301	{0} = g.repo
+storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remove it from annai, or back up to another kind of place.	GitHub 無法存放超過 {0} 的檔案，而 {1} 有 {2}。請在 annai 中移除它，或改用其他類型的備份位置。	plugins-official/storage-github/index.js:312	{0} = format.size(maxFile); {1} = shown(path); {2} = format.size(n); Note: Remove → 移除, as annai's Remove buttons say.
+storage-github:1cm4kmv	ok	This backup would upload {0}.	此次備份將上傳 {0}。	plugins-official/storage-github/index.js:331	{0} = format.size(bytes)
+storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上儲存的內容與傳送的不一致，因此沒有保留這次備份。稍後會自動重試。	plugins-official/storage-github/index.js:353	
+storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台裝置在同一時間也備份到了 {0}。	plugins-official/storage-github/index.js:362	{0} = g.repo
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上儲存的 {0} 與傳送的不一致。稍後會自動重試。	plugins-official/storage-github/index.js:375	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此備份已損壞，無法讀取其中的 annai-archive.json。	plugins-official/storage-github/index.js:398	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中沒有這個備份。	plugins-official/storage-github/index.js:412	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	這個提交不是 annai 的備份。	plugins-official/storage-github/index.js:414	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此備份已損壞，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:435	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有內容備份到 gitlab.com 或自己的 GitLab 伺服器上的私人專案，每次備份是一個封存檔，儲存在該專案的套件儲存庫中。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	專案網址	plugins-official/storage-gitlab/index.js:43	
@@ -522,15 +522,15 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:134	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花費已達上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	這次喚醒最多可以做 {0} 步（設定 → Shiori → 她主動行動的頻率），她已經做完了。想讓她繼續，告訴她就好。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告訴她), not the glossary's Ask, Safari's 詢問 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步數已達上限	src/core/agent/budgets.js:142	
-8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:507	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:750	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:851	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:857	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1098	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1098	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1270	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1504	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1704	
+8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:509	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:752	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:853	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:859	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1100	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1100	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1272	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1506	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1706	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:173	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:173	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:173	
@@ -548,46 +548,46 @@ guullf	ok	Tap the screen so Shiori can speak	點一下螢幕，讓 Shiori 能說
 1h2ina6	ok	Shiori couldn't speak aloud	Shiori 無法朗讀	src/core/agent/loop.js:226	
 1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	設定 → 模型 → 朗讀中的聲音都無法使用，原因見「記錄」。她說的話在對話裡。	src/core/agent/loop.js:226	
 19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	這個瀏覽器要點一下才能播放聲音。她說的話在對話裡。	src/core/agent/loop.js:227	
-vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:866	
-19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1580	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1986	
-oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1986	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2222	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2444	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2444	
-h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2444	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2451	
-e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2662	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
-nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2689	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2689	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2689	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2788	
-1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3239	
-275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3239	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3284	
-2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3288	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3443	{0} = names
-plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3512	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3513	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3513	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3514	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3515	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3522	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4462	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4726	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4993	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4994	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4995	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4996	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4997	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4998	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5008	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5016	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5016	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5026	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5027	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5028	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5029	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+vjxaph	ok	Your turn	輪到你了	src/core/agent/loop.js:864	
+19793n8	ok	Shiori skipped a wake	Shiori 跳過了一次喚醒	src/core/agent/loop.js:1578	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 無法整理對話	src/core/agent/loop.js:1984	
+oeaxaa	ok	She will try again later.	她稍後會再試。	src/core/agent/loop.js:1984	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 無法總結對話	src/core/agent/loop.js:2220	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2442	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2442	
+h9wcnp	ok	Prepared by Shiori	Shiori 預先準備的導覽	src/core/agent/loop.js:2442	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+11trkwd	ok	Say it	朗讀	src/core/agent/loop.js:2449	
+e7liir	ok	Something for Shiori wasn't saved	給 Shiori 的內容未能儲存	src/core/agent/loop.js:2659	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Taiwan wording: topic first, then 未能儲存 (as the rows for a file that was not kept or saved say it).
+nxpady	ok	The message went without it.	訊息已送出，但不含這張照片。	src/core/agent/loop.js:2686	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2686	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一張照片沒有傳給 Shiori	src/core/agent/loop.js:2686	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 剛才的事還沒做完，你回來後她會接著做。	src/core/agent/loop.js:2785	
+1juejlk	ok	Shiori stopped: she got stuck	Shiori 已停止：她卡住了	src/core/agent/loop.js:3235	
+275uhj	ok	Ask her to go on, or ask again in other words.	可以請她繼續，或換個說法再問。	src/core/agent/loop.js:3235	Note: "Ask" is the verb (請, 問), not the glossary's Ask, Safari's 詢問 choice.
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什麼也沒對你說就結束了。	src/core/agent/loop.js:3280	
+2bgbpn	ok	Shiori didn't answer	Shiori 沒有回答	src/core/agent/loop.js:3284	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	這個模型只接受 {0} 格式的照片，但這個瀏覽器無法產生。可以在設定 → 模型中換一個模型。	src/core/agent/loop.js:3439	{0} = names
+plw9ns	draft	a PDF without a name	一份沒有名稱的 PDF	src/core/agent/loop.js:3508	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次總結對話或重新開始之前，Shiori 會略過該 PDF，繼續對話。	src/core/agent/loop.js:3509	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 該 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒絕了包含 {0} 的請求。	src/core/agent/loop.js:3509	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁當作照片傳送。	src/core/agent/loop.js:3510	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3511	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3518	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4458	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4722	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4989	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4990	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4991	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4992	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4993	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4994	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5004	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5012	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5012	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5022	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5023	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5024	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5025	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:132	
@@ -616,28 +616,28 @@ n6hn1l	ok	Open	開啟	src/core/agent/trip-tools.js:496
 1bw0b6k	ok	This file is not encrypted.	這個檔案沒有加密。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	這個檔案已損壞。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	密碼片語錯誤，或檔案已損壞。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	無法產生可以重新開啟的檔案：{0}	src/core/archive.js:75	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	儲存空間中找不到 {0} 的內容，因此無法匯出。	src/core/archive.js:76	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	匯出期間，本裝置上的內容發生了變化，因此沒有匯出任何內容。請重試。	src/core/archive.js:77	
-13a6l3r	ok	There is nothing to export.	沒有可匯出的內容。	src/core/archive.js:78	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整備份才能包含 API 金鑰。	src/core/archive.js:78	
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此檔案已加密。請輸入密碼片語來開啟。	src/core/archive.js:98	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此檔案是用較新版本的 annai 建立的。請先更新 annai，再重新開啟。	src/core/archive.js:500	
-q7ee2s	ok	This file is damaged: {0}	此檔案已損壞：{0}	src/core/archive.js:504	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此檔案包含不安全的檔案路徑（{0}），因此 annai 不會開啟它。	src/core/archive.js:507	{0} = path
-1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	這個連結帶有金鑰，但連結中的檔案沒有加密，不是對方分享的那個檔案。請對方重新傳一個連結。	src/core/archive.js:527	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此檔案不是 annai 檔案，或者已損壞（{0}）。	src/core/archive.js:535	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 檔案，裡面沒有 annai-archive.json。	src/core/archive.js:537	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	此檔案已損壞，無法讀取其中的清單。	src/core/archive.js:544	
-lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺少 {0}。	src/core/archive.js:550	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	此檔案已損壞，無法讀取其中的金鑰。	src/core/archive.js:566	
-1aqa7w5	ok	This file is damaged ({0}).	此檔案已損壞（{0}）。	src/core/archive.js:578	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	此檔案已損壞，{0} 被改動過。	src/core/archive.js:583	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此檔案已損壞，無法讀取 {1} 的第 {0} 行。	src/core/archive.js:609	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此檔案已損壞，{1} 第 {0} 行：{2}	src/core/archive.js:613	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:904	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:952	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:953	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	無法產生可以重新開啟的檔案：{0}	src/core/archive.js:79	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	儲存空間中找不到 {0} 的內容，因此無法匯出。	src/core/archive.js:80	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	匯出期間，本裝置上的內容發生了變化，因此沒有匯出任何內容。請重試。	src/core/archive.js:81	
+13a6l3r	ok	There is nothing to export.	沒有可匯出的內容。	src/core/archive.js:82	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	只有加密的完整備份才能包含 API 金鑰。	src/core/archive.js:82	
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	此檔案已加密。請輸入密碼片語來開啟。	src/core/archive.js:102	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	此檔案是用較新版本的 annai 建立的。請先更新 annai，再重新開啟。	src/core/archive.js:522	
+q7ee2s	ok	This file is damaged: {0}	此檔案已損壞：{0}	src/core/archive.js:526	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	此檔案包含不安全的檔案路徑（{0}），因此 annai 不會開啟它。	src/core/archive.js:529	{0} = path
+1p3jxm7	draft	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	這個連結帶有金鑰，但連結中的檔案沒有加密，不是對方分享的那個檔案。請對方重新傳一個連結。	src/core/archive.js:549	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	此檔案不是 annai 檔案，或者已損壞（{0}）。	src/core/archive.js:557	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	此 zip 不是 annai 檔案，裡面沒有 annai-archive.json。	src/core/archive.js:559	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	此檔案已損壞，無法讀取其中的清單。	src/core/archive.js:566	
+lfeohr#other	ok	This file is damaged: {0} are missing.	此檔案已損壞，缺少 {0}。	src/core/archive.js:572	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	此檔案已損壞，無法讀取其中的金鑰。	src/core/archive.js:588	
+1aqa7w5	ok	This file is damaged ({0}).	此檔案已損壞（{0}）。	src/core/archive.js:600	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	此檔案已損壞，{0} 被改動過。	src/core/archive.js:605	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此檔案已損壞，無法讀取 {1} 的第 {0} 行。	src/core/archive.js:631	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此檔案已損壞，{1} 第 {0} 行：{2}	src/core/archive.js:635	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此檔案已損壞，無法讀取其中的外掛程式清單。	src/core/archive.js:926	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案的部分內容已從本裝置中刪除，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:974	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	匯入期間，此檔案要替換的內容在本裝置上發生了變化，因此沒有匯入任何內容。請重新匯入。	src/core/archive.js:975	
 e0756x	ok	annai tries again later.	稍後會自動重試。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的外掛程式沒有在執行。請到設定 → 備份中進入這個備份位置，開啟外掛程式。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	請輸入 {0} 加密備份的密碼片語，然後儲存。	src/core/backup.js:47	{0} = name
@@ -952,11 +952,19 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}。請等 annai 提供合適的版本後再試。	src/core/requires.js:77	{0} = shown; {1} = r.version; {2} = e.version
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:208	Note: Remove → 移除, as annai's Remove buttons say.
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:210	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:160	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系統日誌	src/core/scopes.js:161	
-ktdb8o	ok	Settings	設定	src/core/scopes.js:162	
-13w3r95	ok	This device	這台裝置	src/core/scopes.js:164	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:165	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
+stkvyf	ok	Me	我	src/core/scopes.js:161	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系統日誌	src/core/scopes.js:162	
+ktdb8o	ok	Settings	設定	src/core/scopes.js:163	
+13w3r95	ok	This device	這台裝置	src/core/scopes.js:165	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暫存的檔案	src/core/scopes.js:166	Note: Taiwan wording: 檔案 for files (glossary Files), 暫存 for held for now.
+17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	這不是 GitHub 權杖。請重新完整複製。	src/core/share-link.js:70	
+436oi1	ok	That was already removed.	已經移除過了。	src/core/share-link.js:76	
+1t1175d	draft	This needs a GitHub token first.	需要先設定 GitHub 權杖。	src/core/share-link.js:89	
+1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHub 沒有接受這個權杖，它可能已過期。請建立新的權杖，貼到這裡。	src/core/share-link.js:106	
+zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0} 收到的請求過多。請過幾分鐘再試。	src/core/share-link.js:109	{0} = where
+ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	這個權杖沒有儲存 Gist 的權限。請建立新的權杖，貼到這裡。	src/core/share-link.js:112	
+x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	連結屬於另一個 GitHub 帳號，或者這個權杖沒有更改它的權限。請貼上建立該連結的帳號的權杖。	src/core/share-link.js:124	
+ytoefy	draft	This is {0}, and a link holds up to {1}.	大小為 {0}，連結最多只能傳送 {1}。	src/core/share-link.js:163	{0} = size(sealed.size); {1} = size(Math.floor(TEXT_MAX * 0.75 / 1_048_576 * 10) / 10 * 1_048_576)
 ulzb3n	ok	Midnight sun	極晝	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1028,7 +1036,7 @@ x0tv1f	ok	The MCP server {0} answered {1}.	MCP 伺服器「{0}」傳回了 {1}�
 g27u66	ok	The MCP server {0} was removed.	MCP 伺服器「{0}」已被移除。	src/plugins/mcp/client.js:176	{0} = this.server
 3qa9yv	ok	The MCP server {0} said: {1}	MCP 伺服器「{0}」回覆：{1}	src/plugins/mcp/client.js:226	{0} = this.server; {1} = String(said); Note: {1} is the server's own words, as it sent them.
 kslyd9	ok	The MCP server {0} answered with an error.	MCP 伺服器「{0}」傳回了錯誤。	src/plugins/mcp/client.js:226	{0} = this.server
-116qlr6	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.	MCP 伺服器「{0}」傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。如果它的網址變了，請先移除，再用新網址新增一次。	src/plugins/mcp/client.js:248	{0} = this.server
+jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.	MCP 伺服器「{0}」傳回了重新導向，annai 不會帶著你的金鑰或資料跳轉。請檢查它的網址：已新增的伺服器要變更網址，須先移除再重新新增。	src/plugins/mcp/client.js:248	{0} = this.server
 3m1fxi	ok	annai couldn't reach the MCP server {0}: this device is offline. Try again once it is online.	這台裝置已離線，無法連線到 MCP 伺服器「{0}」。請連網後再試一次。	src/plugins/mcp/client.js:253	{0} = this.server
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	無法連線到 MCP 伺服器「{0}」。請檢查網址是否正確、伺服器是否在執行，以及是否允許網頁應用程式呼叫（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 伺服器「{0}」會檢查請求來源（Origin），不接受 {1} 上的 annai 發出的請求。請把 {2} 加入它允許的來源清單。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
@@ -1135,36 +1143,40 @@ snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:356	{0} = scopeTitle(typeo
 1a791in	ok	{0} has to be an object: { … }.	「{0}」必須是物件：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在儲存…	src/ui/dom.js:268	
 12ek4is	ok	Saved	已儲存	src/ui/dom.js:316	
-fj0t7x	ok	History (every version and the log)	歷史（所有版本和日誌）	src/ui/export-panel.js:21	
-oopaku	ok	Memory	記憶	src/ui/export-panel.js:22	Note: What Shiori remembers about you (her memory), not the device's.
-1l4mw9c	ok	Photos	照片	src/ui/export-panel.js:23	
-fz72ei	ok	Include API keys (needs a passphrase)	包含 API 金鑰（需要密碼片語）	src/ui/export-panel.js:24	
-lq7cxe	ok	Include where photos were taken and where you went	包含照片拍攝地點和去過的地方	src/ui/export-panel.js:25	
-1t3l6e	ok	Show who made it	顯示建立者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
-18keknu	ok	History holds where you were, so it needs places.	歷史裡有你去過的地方，所以需要一併包含地點。	src/ui/export-panel.js:31	
-ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	歷史裡有完整的對話、Shiori 從其他旅行中查到的內容，以及她的記憶、你的提醒和同行者名單的所有版本。	src/ui/export-panel.js:47	
-1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	歷史裡有她記憶的所有版本，所以記憶也會一併包含。	src/ui/export-panel.js:48	
-1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、預訂、檔案和筆記	src/ui/export-panel.js:56	Note: 分享 here (sending a trip to someone), as Taiwan's iPhone names its Share button too.
-40d3tk	ok	What to include	要包含的內容	src/ui/export-panel.js:56	
-e1v954	ok	Backup: everything	備份：全部	src/ui/export-panel.js:56	
-1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:77	
-li1zvd	ok	Saved to your downloads.	已儲存到下載資料夾。	src/ui/export-panel.js:77	
-1rtc92m	ok	Save file	儲存檔案	src/ui/export-panel.js:86	
-e8bmvg	ok	The passphrases don't match.	兩次輸入的密碼片語不一致。	src/ui/export-panel.js:97	
-10xxtpg	ok	API keys can only be exported with a passphrase.	匯出 API 金鑰時必須設定密碼片語。	src/ui/export-panel.js:98	
-1vdabwr	ok	Building…	正在產生…	src/ui/export-panel.js:102	
-ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在產生並加密，需要幾秒鐘…	src/ui/export-panel.js:102	
-9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	這個瀏覽器無法移除拍攝地點，所以未包含以下照片：{0}。	src/ui/export-panel.js:114	{0} = list(result.skipped, 'plain')
-1qjrpe7	ok	It says it's from {0}.	檔案中會註明建立者是 {0}。	src/ui/export-panel.js:116	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
-fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	設定 → Shiori 中還沒有填寫稱呼，因此檔案中不會註明建立者。	src/ui/export-panel.js:116	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
-mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已準備好：{0}（{1}）。請點一下「儲存檔案」。	src/ui/export-panel.js:117	{0} = result.filename; {1} = size(result.blob.size)
-vkn7z3	ok	Build file	產生檔案	src/ui/export-panel.js:126	
-1sh99lf	ok	Export	匯出	src/ui/export-panel.js:127	
-laav31	ok	Export {0}	匯出「{0}」	src/ui/export-panel.js:128	{0} = what.title
-xyot5w	ok	Export everything	匯出全部	src/ui/export-panel.js:128	
-sxjkia	ok	Repeat passphrase	再次輸入密碼片語	src/ui/export-panel.js:131	
-xyveyo	ok	Passphrase (optional)	密碼片語（選填）	src/ui/export-panel.js:131	
-kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	設定密碼片語後，檔案會被加密。不設定的話，拿到檔案的人都能讀取。	src/ui/export-panel.js:132	
+fj0t7x	ok	History (every version and the log)	歷史（所有版本和日誌）	src/ui/export-panel.js:27	
+oopaku	ok	Memory	記憶	src/ui/export-panel.js:28	Note: What Shiori remembers about you (her memory), not the device's.
+1l4mw9c	ok	Photos	照片	src/ui/export-panel.js:29	
+fz72ei	ok	Include API keys (needs a passphrase)	包含 API 金鑰（需要密碼片語）	src/ui/export-panel.js:30	
+lq7cxe	ok	Include where photos were taken and where you went	包含照片拍攝地點和去過的地方	src/ui/export-panel.js:31	
+1t3l6e	ok	Show who made it	顯示建立者	src/ui/export-panel.js:33	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
+18keknu	ok	History holds where you were, so it needs places.	歷史裡有你去過的地方，所以需要一併包含地點。	src/ui/export-panel.js:45	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	歷史裡有完整的對話、Shiori 從其他旅行中查到的內容，以及她的記憶、你的提醒和同行者名單的所有版本。	src/ui/export-panel.js:56	
+1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	歷史裡有她記憶的所有版本，所以記憶也會一併包含。	src/ui/export-panel.js:57	
+13ij9l	draft	Photos don't go with a link: choose Share, then Build file, to send them.	連結無法附上照片。要傳送照片，請選擇「分享」，再點一下「產生檔案」。	src/ui/export-panel.js:61	
+1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、預訂、檔案和筆記	src/ui/export-panel.js:76	Note: 分享 here (sending a trip to someone), as Taiwan's iPhone names its Share button too.
+1univj2	draft	Link: the same as Share, without photos	連結：內容與「分享」相同，不含照片	src/ui/export-panel.js:76	
+40d3tk	ok	What to include	要包含的內容	src/ui/export-panel.js:76	
+e1v954	ok	Backup: everything	備份：全部	src/ui/export-panel.js:76	
+1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:103	
+li1zvd	ok	Saved to your downloads.	已儲存到下載資料夾。	src/ui/export-panel.js:103	
+1rtc92m	ok	Save file	儲存檔案	src/ui/export-panel.js:112	
+9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	這個瀏覽器無法移除拍攝地點，所以未包含以下照片：{0}。	src/ui/export-panel.js:127	{0} = list(result.skipped, 'plain')
+1qjrpe7	ok	It says it's from {0}.	檔案中會註明建立者是 {0}。	src/ui/export-panel.js:129	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
+fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	設定 → Shiori 中還沒有填寫稱呼，因此檔案中不會註明建立者。	src/ui/export-panel.js:129	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
+e8bmvg	ok	The passphrases don't match.	兩次輸入的密碼片語不一致。	src/ui/export-panel.js:135	
+10xxtpg	ok	API keys can only be exported with a passphrase.	匯出 API 金鑰時必須設定密碼片語。	src/ui/export-panel.js:136	
+1vdabwr	ok	Building…	正在產生…	src/ui/export-panel.js:140	
+ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在產生並加密，需要幾秒鐘…	src/ui/export-panel.js:140	
+mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已準備好：{0}（{1}）。請點一下「儲存檔案」。	src/ui/export-panel.js:145	{0} = result.filename; {1} = size(result.blob.size)
+vkn7z3	ok	Build file	產生檔案	src/ui/export-panel.js:154	
+sxjkia	ok	Repeat passphrase	再次輸入密碼片語	src/ui/export-panel.js:158	
+xyveyo	ok	Passphrase (optional)	密碼片語（選填）	src/ui/export-panel.js:158	
+kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	設定密碼片語後，檔案會被加密。不設定的話，拿到檔案的人都能讀取。	src/ui/export-panel.js:159	
+9sfnbq	draft	Choose Share, then Build file, to send it.	要傳送，請選擇「分享」，再點一下「產生檔案」。	src/ui/export-panel.js:169	
+lb4ifb	draft	Untick History, or choose Share, then Build file.	請取消勾選「歷史」，或選擇「分享」後點一下「產生檔案」。	src/ui/export-panel.js:169	
+1sh99lf	ok	Export	匯出	src/ui/export-panel.js:178	
+laav31	ok	Export {0}	匯出「{0}」	src/ui/export-panel.js:179	{0} = what.title
+xyot5w	ok	Export everything	匯出全部	src/ui/export-panel.js:179	
 141racs#other	ok	# bookings	# 筆預訂	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	# 個行程項目	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	同時刪除 Shiori 從中讀取的 {0}。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"
@@ -1485,7 +1497,7 @@ r91312	ok	Offline pack: downloaded {0}.	離線資料包：{0}下載。	src/ui/of
 zv2uv2	draft	This link was cut: copy all of it.	連結不完整，請複製完整的連結。	src/ui/open-link.js:31	
 qtrawe	draft	There is no link in that. Paste an annai link, or the address of an annai file.	找不到連結。請貼上 annai 連結或 annai 檔案的網址。	src/ui/open-link.js:46	
 n2c664	draft	An annai link, or the address of an annai file	annai 連結或 annai 檔案的網址	src/ui/open-link.js:69	
-13equ89	draft	Link	連結	src/ui/open-link.js:80	Note: a field that holds a link to copy by hand; read by a screen reader.
+13equ89	draft	Link	連結	src/ui/open-link.js:80	
 13bzcw5	ok	Copied	已複製	src/ui/open-link.js:84	
 cdidgs	ok	Copying didn't work here: it is selected, so copy it yourself.	無法自動複製。內容已選取，請手動複製。	src/ui/open-link.js:89	
 1sov84r	draft	Have annai on your Home Screen? A trip opened here may not show there. Copy the link, then tap Open a link there.	主畫面上已有 annai？在這裡開啟的旅行可能不會顯示在那裡。請複製連結，再到主畫面上的 annai 中點一下「開啟連結」。	src/ui/open-link.js:93	
@@ -1494,7 +1506,6 @@ llz5e7	draft	This file is larger than an annai file can be, so annai stopped dow
 1ctlk0n	draft	The download from {0} broke off after {1}.	從 {0} 下載時中斷了（已下載 {1}）。	src/ui/open-link.js:152	{0} = host; {1} = size(came)
 197p09b	ok	annai couldn't download it from {0}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.	無法從 {0} 下載：網站連不上，或網站不允許其他網頁應用程式下載它的檔案。請檢查網路連線後重試，或請對方把檔案傳過來。	src/ui/open-link.js:154	{0} = host
 18rziit	draft	There is no trip at this link any more. Ask whoever sent it for a new one.	這個連結中的旅行已不存在。請對方重新傳一個連結。	src/ui/open-link.js:162	
-zpzlv6	draft	{0} is getting too many requests. Try again in a few minutes.	{0} 收到的請求過多。請過幾分鐘再試。	src/ui/open-link.js:163	{0} = host
 ow6fak	ok	This browser could not draw the photo.	此瀏覽器無法處理這張照片。	src/ui/photo-codec.js:85	
 11dn6um	ok	This browser could not write {0}.	此瀏覽器無法產生 {0} 格式。	src/ui/photo-codec.js:93	{0} = type
 1l0xxoj	ok	Close	關閉	src/ui/photo-viewer.js:32	
@@ -2105,89 +2116,89 @@ kmmqyh	ok	Undone: {0} is off the itinerary.	已復原，「{0}」已從行程中
 pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:399	{0} = distance(km)
 1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:400	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此外掛程式可以完整存取所有旅行和 API 金鑰。	src/ui/screens/plugin-install.js:21	
-h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:49	{0} = list(names)
-7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:50	
-g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	外掛程式需要透過 annai 的離線服務載入，但這項服務尚未執行。請重新載入 annai 後再試一次。	src/ui/screens/plugin-install.js:53	
-brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在準備離線使用… 準備好後會自動繼續。	src/ui/screens/plugin-install.js:55	
-w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:69	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
-u9eus5	ok	Code that runs in annai	在 annai 中執行的程式碼	src/ui/screens/plugin-install.js:78	
-vq8vn6	ok	A model provider: {0}	模型供應商：{0}	src/ui/screens/plugin-install.js:79	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search 的搜尋供應商	src/ui/screens/plugin-install.js:80	
-bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的供應商現在會把你與 Shiori 的對話、旅行詳情以及你填入的金鑰傳送到 {0}	src/ui/screens/plugin-install.js:83	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	它的搜尋請求現在會傳送到 {0}	src/ui/screens/plugin-install.js:84	{0} = list(searches, 'plain')
-17rzkwp	ok	Skill "{0}": {1}	技能「{0}」：{1}	src/ui/screens/plugin-install.js:85	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:86	{0} = p.name
-yqw4or	ok	Nothing annai uses yet	暫時沒有 annai 會用到的內容	src/ui/screens/plugin-install.js:87	
-vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你與 Shiori 的對話、旅行詳情以及填入此供應商的金鑰都會傳送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(origins)
-k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你與 Shiori 的對話、旅行詳情以及填入此供應商的金鑰只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:102	
-mo569l	ok	Its author decides what goes with each request.	每次請求還附帶哪些內容，由作者決定。	src/ui/screens/plugin-install.js:102	Note: after the sentence on where what is said and the keys are sent; the author is the package's
-ee5xfy	ok	Your search words are sent only to the address you give it.	搜尋字詞只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:106	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	搜尋字詞和你填入的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:107	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	搜尋字詞會傳送到 {0}。	src/ui/screens/plugin-install.js:107	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（已安裝）	src/ui/screens/plugin-install.js:130	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（來自 annai，會一併安裝）	src/ui/screens/plugin-install.js:130	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:131	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	無法載入 annai 的目錄來查詢所需內容。請連上網路後再試一次。	src/ui/screens/plugin-install.js:133	
-1914xwr	ok	chat	對話	src/ui/screens/plugin-install.js:138	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note.
-almzup	ok	live voice	即時語音	src/ui/screens/plugin-install.js:138	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	語音轉文字	src/ui/screens/plugin-install.js:138	
-zen9ix	ok	voice	聲音	src/ui/screens/plugin-install.js:138	Note: A provider's ability to speak: the glossary's voice (聲 / 聲音), not the Voice screen.
-w2ndgc	ok	nothing yet	尚無	src/ui/screens/plugin-install.js:142	
-1vmhfh0	ok	From a file: {0}	來自檔案：{0}	src/ui/screens/plugin-install.js:179	{0} = value
-62wi84	ok	From annai	來自 annai	src/ui/screens/plugin-install.js:180	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	目前已安裝版本 {0}，安裝後會取代它。	src/ui/screens/plugin-install.js:192	{0} = v
-11t6hui	ok	an address	某個網址	src/ui/screens/plugin-install.js:195	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	檔案 {0}	src/ui/screens/plugin-install.js:195	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	檔案	src/ui/screens/plugin-install.js:195	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (來源：檔案): no count, unlike "a file" of a hand-over (1 個檔案).
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	目前已安裝的是版本 {0}（來源：{1}），和這次的來源不同。	src/ui/screens/plugin-install.js:196	{0} = v; {1} = place; Note: the value comes after a full-width colon (來源：{1}), so it reads right for a host, 檔案, 檔案 x.zip, 某個網址 and annai alike: no space to get wrong.
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的設定、金鑰以及你在「名稱」中的選擇都會轉到這個版本；全新安裝則會刪除這些內容。	src/ui/screens/plugin-install.js:197	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安裝還會移除 {0} 及其金鑰和模型。	src/ui/screens/plugin-install.js:198	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
-19apr1m	ok	the kind of backup place {0}	備份位置類型 {0}	src/ui/screens/plugin-install.js:203	{0} = n
-cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:203	{0} = n
-o0687u	ok	the protocol {0}	協定 {0}	src/ui/screens/plugin-install.js:203	{0} = n
-540qyj	ok	the search provider {0}	搜尋供應商 {0}	src/ui/screens/plugin-install.js:204	{0} = n
-snr298	ok	the card type {0}	卡片類型 {0}	src/ui/screens/plugin-install.js:204	{0} = n
-18lyuvn	ok	the dock	底部列	src/ui/screens/plugin-install.js:206	
-18ybxd9	ok	how Shiori looks	Shiori 的外觀	src/ui/screens/plugin-install.js:206	
-1na8xe5	ok	how the itinerary's rows look	行程各行的外觀	src/ui/screens/plugin-install.js:206	
-nm66h2	draft	the top of today's itinerary	今日行程的頂部	src/ui/screens/plugin-install.js:206	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	元件 {0}	src/ui/screens/plugin-install.js:208	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新啟動之前，瀏覽器會一直使用舊程式碼。	src/ui/screens/plugin-install.js:224	
-5nx73t	ok	Restart annai to run the new version of {0}.	重新啟動 annai 即可執行 {0} 的新版本。	src/ui/screens/plugin-install.js:224	{0} = name
-19ojpuq	ok	A model provider · has code	模型供應商 · 含程式碼	src/ui/screens/plugin-install.js:245	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:245	
-i0bxaj	ok	A model provider · data only	模型供應商 · 僅資料	src/ui/screens/plugin-install.js:245	
-39jdhh	ok	A package without code	不含程式碼的套件	src/ui/screens/plugin-install.js:246	
-5cnrzb	ok	A plugin	外掛程式	src/ui/screens/plugin-install.js:246	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:247	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:247	{0} = p.author
-mska2u	ok	Go back to Add.	返回「新增」。	src/ui/screens/plugin-install.js:261	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	沒有要安裝的內容	src/ui/screens/plugin-install.js:262	
-1irgo0m	ok	There's nothing to install.	沒有要安裝的內容。	src/ui/screens/plugin-install.js:263	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:290	
-6o0r6s	ok	Install fresh	全新安裝	src/ui/screens/plugin-install.js:290	
-r9by73	ok	Install, keep its settings and keys	安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:290	
-vxrnjh	ok	Install fresh anyway	仍要全新安裝	src/ui/screens/plugin-install.js:290	
-3lj040	ok	Install anyway and use it	仍要安裝並使用	src/ui/screens/plugin-install.js:291	
-pq5i3n	ok	Install and use it	安裝並使用	src/ui/screens/plugin-install.js:291	
-4it78t	ok	Install anyway, keep what's used now	仍要安裝，但保留現有的	src/ui/screens/plugin-install.js:292	
-c455yu	ok	Install, keep annai's	安裝，但保留 annai 的	src/ui/screens/plugin-install.js:292	
-s0ybug	ok	Install, keep what's used now	安裝，但保留現有的	src/ui/screens/plugin-install.js:292	
-wjgdl3	ok	Install anyway, keep annai's	仍要安裝，但保留 annai 的	src/ui/screens/plugin-install.js:292	
-1eg7xgh	ok	Install anyway	仍要安裝	src/ui/screens/plugin-install.js:293	
-3i7of3	ok	Install {0}?	安裝 {0}？	src/ui/screens/plugin-install.js:297	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的內容	src/ui/screens/plugin-install.js:305	
-owkvwp	ok	What it replaces	會取代的內容	src/ui/screens/plugin-install.js:309	
-170p2zc	ok	It replaces {0} from {1}.	{0}（來自 {1}）會被取代。	src/ui/screens/plugin-install.js:311	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	請只在信任其來源時安裝。	src/ui/screens/plugin-install.js:313	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它無法執行任何程式，只是告訴 annai 如何連線到模型供應商的資料。	src/ui/screens/plugin-install.js:316	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是給 Shiori 的指示，和你的要求相關時，她會讀取並照著做，所以請只安裝你信任的技能。annai 不會執行其中的任何內容。	src/ui/screens/plugin-install.js:317	
-1q0ylpv	ok	Get a key	取得金鑰	src/ui/screens/plugin-install.js:319	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:323	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:360	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:368	{0} = name
-orcwpv	ok	Installed {0}.	已安裝 {0}。	src/ui/screens/plugin-install.js:369	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在設定 → 外掛程式中開啟或關閉它，也可以移除它。	src/ui/screens/plugin-install.js:373	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 開啟或關閉 keeps the sentence true for both.
+h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:50	{0} = list(names)
+7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:51	
+g9t5es	ok	Plugins load through annai's offline service, which isn't running yet. Reload annai and try again.	外掛程式需要透過 annai 的離線服務載入，但這項服務尚未執行。請重新載入 annai 後再試一次。	src/ui/screens/plugin-install.js:54	
+brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在準備離線使用… 準備好後會自動繼續。	src/ui/screens/plugin-install.js:56	
+w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:70	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
+u9eus5	ok	Code that runs in annai	在 annai 中執行的程式碼	src/ui/screens/plugin-install.js:79	
+vq8vn6	ok	A model provider: {0}	模型供應商：{0}	src/ui/screens/plugin-install.js:80	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search 的搜尋供應商	src/ui/screens/plugin-install.js:81	
+bijd2u	ok	Its provider now sends what you and Shiori say, your trips' details and any key you give it to {0}	它的供應商現在會把你與 Shiori 的對話、旅行詳情以及你填入的金鑰傳送到 {0}	src/ui/screens/plugin-install.js:84	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	它的搜尋請求現在會傳送到 {0}	src/ui/screens/plugin-install.js:85	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	技能「{0}」：{1}	src/ui/screens/plugin-install.js:86	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:87	{0} = p.name
+yqw4or	ok	Nothing annai uses yet	暫時沒有 annai 會用到的內容	src/ui/screens/plugin-install.js:88	
+vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你與 Shiori 的對話、旅行詳情以及填入此供應商的金鑰都會傳送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(origins)
+k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你與 Shiori 的對話、旅行詳情以及填入此供應商的金鑰只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:103	
+mo569l	ok	Its author decides what goes with each request.	每次請求還附帶哪些內容，由作者決定。	src/ui/screens/plugin-install.js:103	Note: after the sentence on where what is said and the keys are sent; the author is the package's
+ee5xfy	ok	Your search words are sent only to the address you give it.	搜尋字詞只會傳送到你填寫的網址。	src/ui/screens/plugin-install.js:107	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	搜尋字詞和你填入的金鑰會傳送到 {0}。	src/ui/screens/plugin-install.js:108	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	搜尋字詞會傳送到 {0}。	src/ui/screens/plugin-install.js:108	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（已安裝）	src/ui/screens/plugin-install.js:131	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（來自 annai，會一併安裝）	src/ui/screens/plugin-install.js:131	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:132	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	無法載入 annai 的目錄來查詢所需內容。請連上網路後再試一次。	src/ui/screens/plugin-install.js:134	
+1914xwr	ok	chat	對話	src/ui/screens/plugin-install.js:139	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note.
+almzup	ok	live voice	即時語音	src/ui/screens/plugin-install.js:139	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	語音轉文字	src/ui/screens/plugin-install.js:139	
+zen9ix	ok	voice	聲音	src/ui/screens/plugin-install.js:139	Note: A provider's ability to speak: the glossary's voice (聲 / 聲音), not the Voice screen.
+w2ndgc	ok	nothing yet	尚無	src/ui/screens/plugin-install.js:143	
+1vmhfh0	ok	From a file: {0}	來自檔案：{0}	src/ui/screens/plugin-install.js:180	{0} = value
+62wi84	ok	From annai	來自 annai	src/ui/screens/plugin-install.js:181	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	目前已安裝版本 {0}，安裝後會取代它。	src/ui/screens/plugin-install.js:193	{0} = v
+11t6hui	ok	an address	某個網址	src/ui/screens/plugin-install.js:196	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	檔案 {0}	src/ui/screens/plugin-install.js:196	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	檔案	src/ui/screens/plugin-install.js:196	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (來源：檔案): no count, unlike "a file" of a hand-over (1 個檔案).
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	目前已安裝的是版本 {0}（來源：{1}），和這次的來源不同。	src/ui/screens/plugin-install.js:197	{0} = v; {1} = place; Note: the value comes after a full-width colon (來源：{1}), so it reads right for a host, 檔案, 檔案 x.zip, 某個網址 and annai alike: no space to get wrong.
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的設定、金鑰以及你在「名稱」中的選擇都會轉到這個版本；全新安裝則會刪除這些內容。	src/ui/screens/plugin-install.js:198	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安裝還會移除 {0} 及其金鑰和模型。	src/ui/screens/plugin-install.js:199	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
+19apr1m	ok	the kind of backup place {0}	備份位置類型 {0}	src/ui/screens/plugin-install.js:204	{0} = n
+cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:204	{0} = n
+o0687u	ok	the protocol {0}	協定 {0}	src/ui/screens/plugin-install.js:204	{0} = n
+540qyj	ok	the search provider {0}	搜尋供應商 {0}	src/ui/screens/plugin-install.js:205	{0} = n
+snr298	ok	the card type {0}	卡片類型 {0}	src/ui/screens/plugin-install.js:205	{0} = n
+18lyuvn	ok	the dock	底部列	src/ui/screens/plugin-install.js:207	
+18ybxd9	ok	how Shiori looks	Shiori 的外觀	src/ui/screens/plugin-install.js:207	
+1na8xe5	ok	how the itinerary's rows look	行程各行的外觀	src/ui/screens/plugin-install.js:207	
+nm66h2	draft	the top of today's itinerary	今日行程的頂部	src/ui/screens/plugin-install.js:207	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	元件 {0}	src/ui/screens/plugin-install.js:209	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新啟動之前，瀏覽器會一直使用舊程式碼。	src/ui/screens/plugin-install.js:225	
+5nx73t	ok	Restart annai to run the new version of {0}.	重新啟動 annai 即可執行 {0} 的新版本。	src/ui/screens/plugin-install.js:225	{0} = name
+19ojpuq	ok	A model provider · has code	模型供應商 · 含程式碼	src/ui/screens/plugin-install.js:246	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:246	
+i0bxaj	ok	A model provider · data only	模型供應商 · 僅資料	src/ui/screens/plugin-install.js:246	
+39jdhh	ok	A package without code	不含程式碼的套件	src/ui/screens/plugin-install.js:247	
+5cnrzb	ok	A plugin	外掛程式	src/ui/screens/plugin-install.js:247	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:248	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:248	{0} = p.author
+mska2u	ok	Go back to Add.	返回「新增」。	src/ui/screens/plugin-install.js:262	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	沒有要安裝的內容	src/ui/screens/plugin-install.js:263	
+1irgo0m	ok	There's nothing to install.	沒有要安裝的內容。	src/ui/screens/plugin-install.js:264	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:291	
+6o0r6s	ok	Install fresh	全新安裝	src/ui/screens/plugin-install.js:291	
+r9by73	ok	Install, keep its settings and keys	安裝，保留設定和金鑰	src/ui/screens/plugin-install.js:291	
+vxrnjh	ok	Install fresh anyway	仍要全新安裝	src/ui/screens/plugin-install.js:291	
+3lj040	ok	Install anyway and use it	仍要安裝並使用	src/ui/screens/plugin-install.js:292	
+pq5i3n	ok	Install and use it	安裝並使用	src/ui/screens/plugin-install.js:292	
+4it78t	ok	Install anyway, keep what's used now	仍要安裝，但保留現有的	src/ui/screens/plugin-install.js:293	
+c455yu	ok	Install, keep annai's	安裝，但保留 annai 的	src/ui/screens/plugin-install.js:293	
+s0ybug	ok	Install, keep what's used now	安裝，但保留現有的	src/ui/screens/plugin-install.js:293	
+wjgdl3	ok	Install anyway, keep annai's	仍要安裝，但保留 annai 的	src/ui/screens/plugin-install.js:293	
+1eg7xgh	ok	Install anyway	仍要安裝	src/ui/screens/plugin-install.js:294	
+3i7of3	ok	Install {0}?	安裝 {0}？	src/ui/screens/plugin-install.js:298	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的內容	src/ui/screens/plugin-install.js:306	
+owkvwp	ok	What it replaces	會取代的內容	src/ui/screens/plugin-install.js:310	
+170p2zc	ok	It replaces {0} from {1}.	{0}（來自 {1}）會被取代。	src/ui/screens/plugin-install.js:312	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	請只在信任其來源時安裝。	src/ui/screens/plugin-install.js:314	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它無法執行任何程式，只是告訴 annai 如何連線到模型供應商的資料。	src/ui/screens/plugin-install.js:317	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是給 Shiori 的指示，和你的要求相關時，她會讀取並照著做，所以請只安裝你信任的技能。annai 不會執行其中的任何內容。	src/ui/screens/plugin-install.js:318	
+1q0ylpv	ok	Get a key	取得金鑰	src/ui/screens/plugin-install.js:320	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:324	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:361	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:369	{0} = name
+orcwpv	ok	Installed {0}.	已安裝 {0}。	src/ui/screens/plugin-install.js:370	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在設定 → 外掛程式中開啟或關閉它，也可以移除它。	src/ui/screens/plugin-install.js:374	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 開啟或關閉 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的設定（{0}）和金鑰（{1}）。	src/ui/screens/plugin.js:22	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的設定和金鑰（{0}）。	src/ui/screens/plugin.js:22	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的設定（{0}）。	src/ui/screens/plugin.js:23	{0} = keys
@@ -2375,71 +2386,72 @@ ptc85g	ok	Its conversation	對話	src/ui/screens/sees.js:28
 lebwd9	ok	Koe isn't in use: Shiori is one half right now. Give Koe a model in Settings → Models to have two.	Koe 未啟用：Shiori 目前獨自運作。要讓 Koe 和 Kokoro 一起運作，請在設定 → 模型中為 Koe 選擇模型。	src/ui/screens/sees.js:40	
 n67yk1	ok	Copied.	已複製。	src/ui/screens/sees.js:48	
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	無法複製。請直接選取畫面上的文字。	src/ui/screens/sees.js:50	
-17z59l7	ok	Plugin updates are ready: {0}.	有可用的外掛程式更新：{0}。	src/ui/screens/settings.js:34	{0} = list(plugins.map(offeredName), 'plain')
-1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就緒。	src/ui/screens/settings.js:34	
-2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	還沒有設定自動備份。請新增一個備份位置，例如 GitHub 私人儲存庫。	src/ui/screens/settings.js:43	
-zi2agh	ok	Backing up automatically to {0}.	自動備份到 {0}。	src/ui/screens/settings.js:43	{0} = list(kinds, 'plain')
-k12u1x	ok	Updates	更新	src/ui/screens/settings.js:58	
-1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次啟動或你切換回來時，都會檢查它本身和外掛程式有沒有新版本。可以立即檢查，或查看目前執行的建置版本。	src/ui/screens/settings.js:59	
-1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的供應商和模型、各角色的嘗試順序、已花費和每日花費上限、快取，以及何時總結。	src/ui/screens/settings.js:61	
-1kkulsa	ok	Voice	語音	src/ui/screens/settings.js:62	context: screen
-qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 說話和聽你說話的方式，各自都能測試。	src/ui/screens/settings.js:62	
-1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 關閉時透過推播中繼傳送的提醒，以及中繼會得知哪些資訊。	src/ui/screens/settings.js:63	
-1vex33	ok	Backup	備份	src/ui/screens/settings.js:64	
-1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	還沒有匯出過。所有內容都儲存在此裝置上，請定期匯出。	src/ui/screens/settings.js:65	
-rpzgfn	ok	Last export {0}.	上次匯出：{0}。	src/ui/screens/settings.js:65	{0} = relTime(app.lastExportAt)
-1tpqgk3	ok	Automatic backups	自動備份	src/ui/screens/settings.js:70	
-17ls74b	ok	An export someone sent you, or a backup to bring back:	別人傳來的匯出檔案，或要還原的備份：	src/ui/screens/settings.js:72	
-m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外觀、性格，以及主動行動的頻率。	src/ui/screens/settings.js:74	
-1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 介面語言、距離單位、你說的語言，以及 Shiori 回答所用語言。	src/ui/screens/settings.js:75	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
-11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每個工具的開關、網頁搜尋和抓取，以及 Jina 金鑰。	src/ui/screens/settings.js:77	Note: fetch → 抓取, as the other rows name it.
-hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和程式碼外掛程式：安裝、更新、關閉或移除。	src/ui/screens/settings.js:78	
-ysihre	ok	Manage plugins	管理外掛程式	src/ui/screens/settings.js:78	
-eop0jq	ok	Storage	儲存空間	src/ui/screens/settings.js:79	
-19nhj23	ok	The browser won't clear annai's data by itself.	瀏覽器不會自動清除 annai 的資料。	src/ui/screens/settings.js:80	Note: Storage, when the browser has granted persistent storage.
-ck1b9t	ok	The browser may clear annai's data by itself.	瀏覽器可能會自動清除 annai 的資料。	src/ui/screens/settings.js:80	Note: Storage, before "Protect my data" is granted.
-q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，總共約 {1}。	src/ui/screens/settings.js:81	{0} = size(st.usage); {1} = size(st.quota)
-12kaphy	ok	Your data is now protected.	資料現在已受到保護。	src/ui/screens/settings.js:86	
-16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	瀏覽器拒絕了要求。將 annai 加入主畫面通常就能解決。	src/ui/screens/settings.js:86	
-o8v2vm	ok	Protect my data	保護我的資料	src/ui/screens/settings.js:89	
-1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：授權條款、原始碼、致謝，以及金鑰和資料的儲存方式。	src/ui/screens/settings.js:90	{0} = ctx.version
-onrqou	ok	About	關於	src/ui/screens/settings.js:90	
-1stxhg7	ok	Diagnostics	診斷	src/ui/screens/settings.js:91	
-ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的錯誤和系統事件報告（不含檔案或金鑰），可貼到問題回報中。	src/ui/screens/settings.js:92	
-2yd0qo	ok	Copy diagnostics	複製診斷資訊	src/ui/screens/settings.js:93	
-5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模擬旅行試用 GPS、回放和回顧。	src/ui/screens/settings.js:94	
-1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	仍在試驗中的功能，以及遠端記錄等開發人員工具。	src/ui/screens/settings.js:95	
-3y74hh	ok	Erase	清除	src/ui/screens/settings.js:96	
-5d0bx7	ok	Keep originals: store photos exactly as taken	保留原圖：依拍攝原樣儲存照片	src/ui/screens/settings.js:114	
-uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支援時用 JPEG）	src/ui/screens/settings.js:117	Note: Short, so the select box shows it whole on a phone.
-8dymvi	ok	Quality goes from {0} to {1}.	品質範圍為 {0} 到 {1}。	src/ui/screens/settings.js:132	{0} = num(0.5); {1} = num(1)
-14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最長邊須為整數畫素，且不小於 {0}。留空則不限。	src/ui/screens/settings.js:133	{0} = num(256)
-1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	傳送照片的大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:140	{0} = num(0.1)
-1963ouj	ok	annai keeps one copy of each photo you add.	新增的每張照片只儲存一份。	src/ui/screens/settings.js:142	Note: one copy: the original (Keep originals) or the one saved as set below.
-1ftv62v	ok	This browser writes WebP.	此瀏覽器支援儲存為 WebP。	src/ui/screens/settings.js:142	
-t33cgw	ok	The originals stay in your phone's photo library.	原圖仍保留在手機的相簿中。	src/ui/screens/settings.js:142	
-xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此瀏覽器不支援儲存為 WebP，所以照片會儲存為 JPEG。	src/ui/screens/settings.js:142	
-10avjxv	ok	Save photos as	照片儲存格式	src/ui/screens/settings.js:145	
-ayixjd	ok	Quality ({0} to {1})	品質（{0} 到 {1}）	src/ui/screens/settings.js:146	{0} = num(0.5); {1} = num(1)
-jddrbd	ok	Longest side, pixels	最長邊（畫素）	src/ui/screens/settings.js:148	
-ehvdao	ok	Largest file, MB	檔案大小上限（MB）	src/ui/screens/settings.js:149	
-o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	檔案大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:149	{0} = num(0.1)
-1kdcc9b	ok	Photos for Shiori	傳給 Shiori 的照片	src/ui/screens/settings.js:150	
-awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	傳給她的副本只產生一次，並隨對話一起儲存。她細看某個部分時，總會另外傳送該部分更清楚的畫面，所以設定小一點也夠用。	src/ui/screens/settings.js:151	
-1223a8b	ok	Longest side sent, pixels	傳送時的最長邊（畫素）	src/ui/screens/settings.js:153	
-1iw8fgg	ok	Largest photo sent, MB	傳送照片的大小上限（MB）	src/ui/screens/settings.js:154	
-10wwcx4	ok	Send photos as	照片傳送格式	src/ui/screens/settings.js:156	
-1kotxez	ok	Quality sent ({0} to {1})	傳送品質（{0} 到 {1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
-8ruaox	ok	Diagnostics copied.	診斷資訊已複製。	src/ui/screens/settings.js:172	
-jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複製。請手動選取並複製以下報告：	src/ui/screens/settings.js:174	
-pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前設定的提醒可能仍會出現在此裝置上，最長 {0}。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:237	{0} = days
-10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:240	
-ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:252	
-xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:263	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:266	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:272	
-1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:274	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:284	
+17z59l7	ok	Plugin updates are ready: {0}.	有可用的外掛程式更新：{0}。	src/ui/screens/settings.js:35	{0} = list(plugins.map(offeredName), 'plain')
+1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就緒。	src/ui/screens/settings.js:35	
+2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	還沒有設定自動備份。請新增一個備份位置，例如 GitHub 私人儲存庫。	src/ui/screens/settings.js:44	
+zi2agh	ok	Backing up automatically to {0}.	自動備份到 {0}。	src/ui/screens/settings.js:44	{0} = list(kinds, 'plain')
+k12u1x	ok	Updates	更新	src/ui/screens/settings.js:59	
+1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次啟動或你切換回來時，都會檢查它本身和外掛程式有沒有新版本。可以立即檢查，或查看目前執行的建置版本。	src/ui/screens/settings.js:60	
+1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的供應商和模型、各角色的嘗試順序、已花費和每日花費上限、快取，以及何時總結。	src/ui/screens/settings.js:62	
+1kkulsa	ok	Voice	語音	src/ui/screens/settings.js:63	context: screen
+qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 說話和聽你說話的方式，各自都能測試。	src/ui/screens/settings.js:63	
+1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 關閉時透過推播中繼傳送的提醒，以及中繼會得知哪些資訊。	src/ui/screens/settings.js:64	
+1vex33	ok	Backup	備份	src/ui/screens/settings.js:65	
+1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	還沒有匯出過。所有內容都儲存在此裝置上，請定期匯出。	src/ui/screens/settings.js:66	
+rpzgfn	ok	Last export {0}.	上次匯出：{0}。	src/ui/screens/settings.js:66	{0} = relTime(app.lastExportAt)
+1tpqgk3	ok	Automatic backups	自動備份	src/ui/screens/settings.js:71	
+17ls74b	ok	An export someone sent you, or a backup to bring back:	別人傳來的匯出檔案，或要還原的備份：	src/ui/screens/settings.js:73	
+m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外觀、性格，以及主動行動的頻率。	src/ui/screens/settings.js:75	
+1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 介面語言、距離單位、你說的語言，以及 Shiori 回答所用語言。	src/ui/screens/settings.js:76	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
+11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每個工具的開關、網頁搜尋和抓取，以及 Jina 金鑰。	src/ui/screens/settings.js:78	Note: fetch → 抓取, as the other rows name it.
+hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和程式碼外掛程式：安裝、更新、關閉或移除。	src/ui/screens/settings.js:79	
+ysihre	ok	Manage plugins	管理外掛程式	src/ui/screens/settings.js:79	
+eop0jq	ok	Storage	儲存空間	src/ui/screens/settings.js:80	
+19nhj23	ok	The browser won't clear annai's data by itself.	瀏覽器不會自動清除 annai 的資料。	src/ui/screens/settings.js:81	Note: Storage, when the browser has granted persistent storage.
+ck1b9t	ok	The browser may clear annai's data by itself.	瀏覽器可能會自動清除 annai 的資料。	src/ui/screens/settings.js:81	Note: Storage, before "Protect my data" is granted.
+q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，總共約 {1}。	src/ui/screens/settings.js:82	{0} = size(st.usage); {1} = size(st.quota)
+12kaphy	ok	Your data is now protected.	資料現在已受到保護。	src/ui/screens/settings.js:87	
+16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	瀏覽器拒絕了要求。將 annai 加入主畫面通常就能解決。	src/ui/screens/settings.js:87	
+o8v2vm	ok	Protect my data	保護我的資料	src/ui/screens/settings.js:90	
+1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：授權條款、原始碼、致謝，以及金鑰和資料的儲存方式。	src/ui/screens/settings.js:91	{0} = ctx.version
+onrqou	ok	About	關於	src/ui/screens/settings.js:91	
+1stxhg7	ok	Diagnostics	診斷	src/ui/screens/settings.js:92	
+ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的錯誤和系統事件報告（不含檔案或金鑰），可貼到問題回報中。	src/ui/screens/settings.js:93	
+2yd0qo	ok	Copy diagnostics	複製診斷資訊	src/ui/screens/settings.js:94	
+5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模擬旅行試用 GPS、回放和回顧。	src/ui/screens/settings.js:95	
+1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	仍在試驗中的功能，以及遠端記錄等開發人員工具。	src/ui/screens/settings.js:96	
+3y74hh	ok	Erase	清除	src/ui/screens/settings.js:97	
+5d0bx7	ok	Keep originals: store photos exactly as taken	保留原圖：依拍攝原樣儲存照片	src/ui/screens/settings.js:115	
+uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支援時用 JPEG）	src/ui/screens/settings.js:118	Note: Short, so the select box shows it whole on a phone.
+8dymvi	ok	Quality goes from {0} to {1}.	品質範圍為 {0} 到 {1}。	src/ui/screens/settings.js:133	{0} = num(0.5); {1} = num(1)
+14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最長邊須為整數畫素，且不小於 {0}。留空則不限。	src/ui/screens/settings.js:134	{0} = num(256)
+1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	傳送照片的大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:141	{0} = num(0.1)
+1963ouj	ok	annai keeps one copy of each photo you add.	新增的每張照片只儲存一份。	src/ui/screens/settings.js:143	Note: one copy: the original (Keep originals) or the one saved as set below.
+1ftv62v	ok	This browser writes WebP.	此瀏覽器支援儲存為 WebP。	src/ui/screens/settings.js:143	
+t33cgw	ok	The originals stay in your phone's photo library.	原圖仍保留在手機的相簿中。	src/ui/screens/settings.js:143	
+xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此瀏覽器不支援儲存為 WebP，所以照片會儲存為 JPEG。	src/ui/screens/settings.js:143	
+10avjxv	ok	Save photos as	照片儲存格式	src/ui/screens/settings.js:146	
+ayixjd	ok	Quality ({0} to {1})	品質（{0} 到 {1}）	src/ui/screens/settings.js:147	{0} = num(0.5); {1} = num(1)
+jddrbd	ok	Longest side, pixels	最長邊（畫素）	src/ui/screens/settings.js:149	
+ehvdao	ok	Largest file, MB	檔案大小上限（MB）	src/ui/screens/settings.js:150	
+o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	檔案大小上限不能低於 {0} MB。留空則不限。	src/ui/screens/settings.js:150	{0} = num(0.1)
+1kdcc9b	ok	Photos for Shiori	傳給 Shiori 的照片	src/ui/screens/settings.js:151	
+awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	傳給她的副本只產生一次，並隨對話一起儲存。她細看某個部分時，總會另外傳送該部分更清楚的畫面，所以設定小一點也夠用。	src/ui/screens/settings.js:152	
+1223a8b	ok	Longest side sent, pixels	傳送時的最長邊（畫素）	src/ui/screens/settings.js:154	
+1iw8fgg	ok	Largest photo sent, MB	傳送照片的大小上限（MB）	src/ui/screens/settings.js:155	
+10wwcx4	ok	Send photos as	照片傳送格式	src/ui/screens/settings.js:157	
+1kotxez	ok	Quality sent ({0} to {1})	傳送品質（{0} 到 {1}）	src/ui/screens/settings.js:158	{0} = num(0.5); {1} = num(1)
+8ruaox	ok	Diagnostics copied.	診斷資訊已複製。	src/ui/screens/settings.js:173	
+jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複製。請手動選取並複製以下報告：	src/ui/screens/settings.js:175	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前設定的提醒可能仍會出現在此裝置上，最長 {0}。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:238	{0} = days
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:241	
+ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:253	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:264	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:267	
+aou8ga	draft	Links you made go on working: take them back first, under each trip's Export → Link.	你建立的連結仍然有效。請先在每趟旅行的「匯出」→「連結」中收回。	src/ui/screens/settings.js:273	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:276	
+1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:279	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:289	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在聽你說	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在準備聆聽	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆聽	src/ui/screens/shiori.js:19	
@@ -2775,36 +2787,36 @@ scekw#other	ok	# settings	# 項設定	src/ui/screens/trace.js:344	plural; # = (d
 mp7j1w#other	ok	({0}, # bytes)	（{0}，# 位元組）	src/ui/screens/trace.js:367	plural; # = b.size; {0} = b.type; English: "({0}, # byte)" (one), "({0}, # bytes)" (other)
 tqj8t3	ok	(no longer stored)	（已不再儲存）	src/ui/screens/trace.js:367	
 1kfziuy	ok	Show what was stored	顯示儲存的內容	src/ui/screens/trace.js:384	
-1cnmmj7	ok	Archived	已封存	src/ui/screens/trip.js:49	
-jz8mjk	ok	Unarchive	取消封存	src/ui/screens/trip.js:61	
-qeuftp	ok	Tap again to archive	再點一次以封存	src/ui/screens/trip.js:63	
-w0suw5	ok	Archive	封存	src/ui/screens/trip.js:63	Note: 封存 as Archive trip (封存旅行) and Unarchive (取消封存).
-1s4j38w	ok	Files	檔案	src/ui/screens/trip.js:67	
-1orcmjh	ok	Give it a name.	請輸入名稱。	src/ui/screens/trip.js:102	
-1cageta	ok	Saved.	已儲存。	src/ui/screens/trip.js:118	
-cymegm	ok	The trip can't end before it starts.	結束日期不能早於開始日期。	src/ui/screens/trip.js:122	
-1yii6kb	ok	Ends	結束日期	src/ui/screens/trip.js:129	
-fc4c10	ok	Starts	開始日期	src/ui/screens/trip.js:129	
-8jz3l7	ok	All files	所有檔案	src/ui/screens/trip.js:138	Note: Taiwan wording: 檔案; a fold below Files on the trip screen.
-deqm9f	ok	No files yet.	還沒有檔案。	src/ui/screens/trip.js:170	
-oib8wn	ok	Deleted ({0})	已刪除（{0}）	src/ui/screens/trip.js:172	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
-se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了這段對話的 # 輪內容。恢復連線後，annai 會要求刪除這些內容。	src/ui/screens/trip.js:237	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
-1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了這段對話的 # 輪內容。annai 會要求刪除這些內容。	src/ui/screens/trip.js:238	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
-1af3bj3	ok	Remove it?	要移除嗎？	src/ui/screens/trip.js:243	
-nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	這會從此裝置上移除其中的所有內容，包括檔案、照片、筆記和歷史。	src/ui/screens/trip.js:243	
-ty94lb	ok	It hasn't been backed up since it last changed.	最近的變更還沒有備份。	src/ui/screens/trip.js:243	
-1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，釋放了 {1}。	src/ui/screens/trip.js:249	{0} = scopeTitle(scope); {1} = size(freed)
-436oi1	ok	That was already removed.	已經移除過了。	src/ui/screens/trip.js:253	
-35850f	draft	Nothing was removed.	沒有移除任何內容。	src/ui/screens/trip.js:255	Note: the first words of the storage card when a removal was refused (the full Remove card says 沒有移除任何內容。請重試。).
-1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:256	
-1pzhsw4	ok	Nothing was removed. Try again.	沒有移除任何內容。請重試。	src/ui/screens/trip.js:256	
-knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:330	
-12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:331	
-1kuasfa	ok	That file doesn't match its format: {0}	檔案格式不符：{0}	src/ui/screens/trip.js:343	{0} = why; Note: {0} is the format check's own words, in English.
-1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需編輯，請從清單中開啟。	src/ui/screens/trip.js:353	{0} = p
-ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:361	
-1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:362	
-16gte2l	ok	Create	建立	src/ui/screens/trip.js:364	
+1cnmmj7	ok	Archived	已封存	src/ui/screens/trip.js:50	
+jz8mjk	ok	Unarchive	取消封存	src/ui/screens/trip.js:62	
+qeuftp	ok	Tap again to archive	再點一次以封存	src/ui/screens/trip.js:64	
+w0suw5	ok	Archive	封存	src/ui/screens/trip.js:64	Note: 封存 as Archive trip (封存旅行) and Unarchive (取消封存).
+1s4j38w	ok	Files	檔案	src/ui/screens/trip.js:68	
+1orcmjh	ok	Give it a name.	請輸入名稱。	src/ui/screens/trip.js:103	
+1cageta	ok	Saved.	已儲存。	src/ui/screens/trip.js:119	
+cymegm	ok	The trip can't end before it starts.	結束日期不能早於開始日期。	src/ui/screens/trip.js:123	
+1yii6kb	ok	Ends	結束日期	src/ui/screens/trip.js:130	
+fc4c10	ok	Starts	開始日期	src/ui/screens/trip.js:130	
+8jz3l7	ok	All files	所有檔案	src/ui/screens/trip.js:139	Note: Taiwan wording: 檔案; a fold below Files on the trip screen.
+deqm9f	ok	No files yet.	還沒有檔案。	src/ui/screens/trip.js:171	
+oib8wn	ok	Deleted ({0})	已刪除（{0}）	src/ui/screens/trip.js:173	{0} = num(gone.length); Note: the fold at the foot of a trip's Files listing files deleted but kept (the conversation still has them); {0} is how many. The toasts after Delete call it "Deleted" (削除済み / 已删除 / 已刪除).
+se2paf#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online.	{0} 保存了這段對話的 # 輪內容。恢復連線後，annai 會要求刪除這些內容。	src/ui/screens/trip.js:238	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted, once you're back online." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted, once you're back online." (other); Note: {0} is the providers that keep turns, as a list.
+1is61d1#other	ok	# turns of this conversation are kept by {0}: annai asks for them to be deleted.	{0} 保存了這段對話的 # 輪內容。annai 會要求刪除這些內容。	src/ui/screens/trip.js:239	plural; # = n; {0} = who; English: "# turn of this conversation is kept by {0}: annai asks for it to be deleted." (one), "# turns of this conversation are kept by {0}: annai asks for them to be deleted." (other); Note: {0} is the providers that keep turns, as a list.
+nn02o3	ok	This removes everything in it from this device: its files, photos, notes and history.	這會從此裝置上移除其中的所有內容，包括檔案、照片、筆記和歷史。	src/ui/screens/trip.js:245	
+ty94lb	ok	It hasn't been backed up since it last changed.	最近的變更還沒有備份。	src/ui/screens/trip.js:245	
+1af3bj3	ok	Remove it?	要移除嗎？	src/ui/screens/trip.js:246	
+bs84af	draft	Its link goes on working: to end it, take it back first, under Export → Link.	移除後連結仍然有效。要讓它失效，請先在「匯出」→「連結」中收回連結。	src/ui/screens/trip.js:246	
+1cp5muy	ok	Removed {0}. {1} freed.	已移除 {0}，釋放了 {1}。	src/ui/screens/trip.js:252	{0} = scopeTitle(scope); {1} = size(freed)
+35850f	draft	Nothing was removed.	沒有移除任何內容。	src/ui/screens/trip.js:258	Note: the first words of the storage card when a removal was refused (the full Remove card says 沒有移除任何內容。請重試。).
+1mbp8t6	ok	It wasn't removed	未能移除	src/ui/screens/trip.js:259	
+1pzhsw4	ok	Nothing was removed. Try again.	沒有移除任何內容。請重試。	src/ui/screens/trip.js:259	
+knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:333	
+12n59th	ok	Take a photo	拍照	src/ui/screens/trip.js:334	
+1kuasfa	ok	That file doesn't match its format: {0}	檔案格式不符：{0}	src/ui/screens/trip.js:346	{0} = why; Note: {0} is the format check's own words, in English.
+1y79g95	ok	{0} already exists. Open it from the list to edit it.	{0} 已存在。如需編輯，請從清單中開啟。	src/ui/screens/trip.js:356	{0} = p
+ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:364	
+1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:365	
+16gte2l	ok	Create	建立	src/ui/screens/trip.js:367	
 aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:81	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
 33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:88	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
 12mubvb	ok	Now	現在	src/ui/screens/trips.js:94	
@@ -2960,6 +2972,26 @@ f2eaqi	ok	Find a search plugin	尋找搜尋外掛程式	src/ui/search-panel.js:9
 do1m5o	ok	{0}: annai can't show this setting.	{0}：annai 無法顯示此設定。	src/ui/settings-form.js:116	{0} = f.label
 1qrgqx0	ok	saved	已儲存	src/ui/settings-form.js:121	
 phutrz	ok	{0} wasn't saved: {1}	「{0}」未能儲存：{1}	src/ui/settings-form.js:130	{0} = f.label; {1} = messageOf(e)
+mxass8	draft	The token is forgotten. Delete it on GitHub too, so nobody can use it.	已從這台裝置移除權杖。請在 GitHub 上也刪除它，以免被他人使用。	src/ui/share-link.js:34	
+bn2e3m	draft	Forget the token	移除權杖	src/ui/share-link.js:36	
+1nfsfvn	draft	GitHub token	GitHub 權杖	src/ui/share-link.js:38	
+m3g3k7	draft	annai needs a token to keep files on your GitHub account. GitHub's page comes filled in: sign in, tap Generate token, copy the token and paste it here.	要在 GitHub 帳號中儲存檔案，annai 需要一個權杖。GitHub 的頁面開啟時已填好：登入後點一下「Generate token」，複製權杖，貼到這裡。	src/ui/share-link.js:49	
+1jsrg21	draft	Make a token on GitHub	在 GitHub 上建立權杖	src/ui/share-link.js:50	
+162mfq2	draft	The token stays on this device; it is never in a backup. It can make, change and delete gists on your account.	權杖只會儲存在這台裝置上，絕不會包含在備份中。它可以在你的帳號中建立、更改和刪除 Gist。	src/ui/share-link.js:52	
+nitd0h	draft	Send link	傳送連結	src/ui/share-link.js:65	
+1hjq282	draft	annai deletes its file on GitHub, and the link stops working within about 5 minutes. Whoever opened it before keeps their copy.	annai 會刪除 GitHub 上的檔案，連結會在大約 5 分鐘內失效。之前開啟過連結的人仍會保留自己的副本。	src/ui/share-link.js:82	
+1v1qg5z	draft	Take the link back?	要收回連結嗎？	src/ui/share-link.js:83	
+onos62	draft	Take it back	收回連結	src/ui/share-link.js:83	
+1s9b0d2	draft	It has a link, updated {0}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.	已有連結，{0}更新。更新後連結不變；拿到連結的人仍能在 GitHub 上找到之前的版本。	src/ui/share-link.js:91	{0} = relTime(Number(link?.at))
+k44vfv	draft	What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included.	傳送的內容會加密，並以秘密 Gist 的形式儲存在你的 GitHub 帳號中，連結裡會顯示帳號名稱。任何拿到連結的人都能開啟，並看到預訂及其確認碼。	src/ui/share-link.js:92	
+1x5r4p0	draft	Get a link	取得連結	src/ui/share-link.js:93	
+t18p0h	draft	Update the link	更新連結	src/ui/share-link.js:93	
+1q2vnhw	draft	Sending {0} to GitHub… Stay on this screen until it's done.	正在傳送 {0} 到 GitHub… 完成前請停留在這個畫面。	src/ui/share-link.js:110	{0} = size(bytes)
+5fwjc	draft	Updated. Within about 5 minutes, the link opens this version.	已更新。大約 5 分鐘內，連結就會開啟這個版本。	src/ui/share-link.js:138	
+1m1myr0	draft	The old link's file was gone from GitHub, so this is a new link: send it again.	舊連結的檔案已不在 GitHub 上，所以這是新的連結，請重新傳送。	src/ui/share-link.js:139	
+1oyxjlb	draft	The link is ready.	連結已準備好。	src/ui/share-link.js:139	
+1gdrdvz	draft	annai couldn't note it on this device, so send or copy it now.	無法在這台裝置上儲存這個連結，請現在就傳送或複製。	src/ui/share-link.js:142	
+le7jzc	draft	The link is taken back.	已收回連結。	src/ui/share-link.js:152	
 1skw031	ok	This screen couldn't open	無法開啟此頁面	src/ui/shell.js:443	
 1z00dfe	ok	An update is ready	更新已就緒	src/ui/shell.js:530	
 gt0nrj	ok	It will be used the next time annai starts.	下次啟動 annai 時生效。	src/ui/shell.js:530	

@@ -472,14 +472,21 @@ test('an error settles of the typed lines only what its failed request held (`to
   }
 });
 
-test("Koe's note is owed from the place of the newest line heard before it: a reply, or an error, that had not read that line leaves it owed; one that had, though not the note, settles it", async () => {
+test("Koe's note about a line they said is owed from its own place, and one about a typed line hands over nothing new: a reply, or an error, that had read less leaves it owed, though it had heard the line", async () => {
   // What Kokoro's request held ends before the entry marked here.
   for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
     ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true],
     ["Koe's question about the line she is answering, come late", ['typed', '|', 'note'], false],
-    ['the same of a spoken line', ['heard', '|', 'note'], false],
-    ['a note after both', ['heard', 'heard', '|', 'note'], false],
+    ['a spoken line she had heard, passed on since', ['heard', '|', 'note'], true],
+    ['the same beside the typed line she is answering', ['typed', 'heard', '|', 'note'], true],
+    ['a spoken line passed on, both read', ['heard', 'note', '|'], false],
+    ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
+    ['a line said, then one typed, which takes its place, both read; then a note', ['heard', 'typed', '|', 'note'], false],
+    ['the typed line passed on word for word, after one said since that she had read too', ['typed', 'heard', '|', 'older'], false],
+    ['the same with another typed line before it', ['typed first', 'typed', 'heard', '|', 'older'], false],
+    ['the same, then a note about what they said', ['typed', 'heard', '|', 'older', 'note'], true],
     ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
+    ["a yes said to a card of Kokoro's since, then a late note about the typed line", ['typed', '|', 'yes', 'note'], false],
     ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
     ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true],
     ['a note of Kokoro\'s own after something Koe heard and handled itself', ['typed', '|', 'heard', 'own'], false],
@@ -489,9 +496,9 @@ test("Koe's note is owed from the place of the newest line heard before it: a re
       let to = 0;
       for (const [i, x] of log.entries()) {
         if (x === '|') continue;
-        const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
-          : x === 'note' || x === 'own' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
-            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: 'koe', text: 'And the museum?', ...(x === 'aside' ? { dismissed: true } : {}) } });
+        const e = await record(store, SCOPE, x.startsWith('typed') ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', x === 'typed' ? 'Is it open?' : 'Good morning.']] }
+          : ['note', 'own', 'older'].includes(x) ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', x === 'older' ? 'Is it open?' : 'they ask']] }
+            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: x === 'yes' ? 'kokoro' : 'koe', text: 'And the museum?', ...(x === 'yes' ? { answer: 'c1' } : x === 'aside' ? { dismissed: true } : {}) } });
         if (i < log.indexOf('|')) to = e.seq;
       }
       if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
