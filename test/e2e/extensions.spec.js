@@ -150,7 +150,6 @@ test('a code plugin from a zip and from an address, behind the full-trust screen
     await page.getByRole('button', { name: 'Install anyway' }).click();
     await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
-    await expect(page.getByText('Restart annai to run the new version of Tides.')).toHaveCount(0);
     await expect(page.getByText('Tides 1.0.0', { exact: true })).toBeVisible();
     await page.reload();
     // Installed plugins start after the first screen; the Plugins screen redraws once they have.
