@@ -1112,7 +1112,7 @@ fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码
 lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:31	
-ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者的所有版本。	src/ui/export-panel.js:47	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者名单的所有版本。	src/ui/export-panel.js:47	
 1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	历史里有她记忆的所有版本，所以记忆也会一并包含。	src/ui/export-panel.js:48	
 1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:56	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
 40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:56	

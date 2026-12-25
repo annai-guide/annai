@@ -1112,7 +1112,7 @@ fz72ei	ok	Include API keys (needs a passphrase)	APIキーを含める（パス�
 lq7cxe	ok	Include where photos were taken and where you went	写真の撮影場所と訪れた場所を含める	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	作成者を表示	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	履歴には訪れた場所が含まれるため、場所も含める必要があります。	src/ui/export-panel.js:31	
-ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	履歴には、会話のすべてと、Shioriがほかの旅から調べた内容、それにShioriの記憶、リマインダー、同行者のすべてのバージョンが含まれます。	src/ui/export-panel.js:47	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	履歴には、会話のすべてと、Shioriがほかの旅から調べた内容、それにShioriの記憶、リマインダー、同行者の一覧のすべてのバージョンが含まれます。	src/ui/export-panel.js:47	
 1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	履歴にはShioriの記憶のすべてのバージョンが含まれるため、記憶も一緒に含まれます。	src/ui/export-panel.js:48	
 1lm4oja	ok	Share: itinerary, bookings, files and notes	共有：旅程、予約、ファイル、メモ	src/ui/export-panel.js:56	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
 40d3tk	ok	What to include	含めるもの	src/ui/export-panel.js:56	
