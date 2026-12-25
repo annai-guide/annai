@@ -157,7 +157,7 @@ test("a reminder annai no longer has a kind for: its line in the Conversation, i
   const line = () => errorWords({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here. Mia wants ramen.', message: 'x' });
   assert.equal(line(), 'The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.');
   screens('ja');
-  assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。annaiには、この種類のリマインダーはありません。');
+  assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。annaiはこの種類のリマインダーに対応していません。');
   assert.equal(asSentence('boom', true), 'boom.');
   assert.equal(asSentence('boom'), 'boom。');
   screens('zh-Hans');
