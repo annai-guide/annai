@@ -64,8 +64,8 @@ const TOKEN_CHARS = /^[\x21-\x7e]+$/;
 const TOO_MUCH = new Set([400, 413]);
 const encoder = new TextEncoder();
 /**
- * @typedef {{ code: 'offline' | 'no-token' | 'token' | 'status' | 'redirect' | 'unreachable' | 'unready', status?: number }} Problem
- *   why entries wait, as data: offline; no token, or one a request can't carry; the server's status; a redirect, which annai doesn't follow; no answer; the batch not made ready
+ * @typedef {{ code: 'offline' | 'no-token' | 'token' | 'status' | 'unreachable' | 'unready', status?: number }} Problem
+ *   why entries wait, as data: offline; no token, or one a request can't carry; the server's status; no answer; the batch not made ready
  */
 
 /**
@@ -233,7 +233,7 @@ export function start(annai, {
   const settingsAt = () => t`Change it in Settings → Plugins → Remote trace (for developers).`;
   /** Why entries wait, in a sentence. @param {Problem} p */
   const problemWords = (p) => (p.code === 'offline' ? t`The phone is offline.` : p.code === 'no-token' ? t`It has no token.` : p.code === 'token' ? t`Its token can't be sent.`
-    : p.code === 'status' ? t`The server answered ${p.status}.` : p.code === 'redirect' ? t`The server answered with a redirect, which annai doesn't follow. Check its address.` : p.code === 'unreachable' ? t`The server can't be reached.` : t`annai couldn't get the batch ready.`);
+    : p.code === 'status' ? t`The server answered ${p.status}.` : p.code === 'unreachable' ? t`The server can't be reached.` : t`annai couldn't get the batch ready.`);
   /** Settings being read again: no batch starts meanwhile. */
   let holding = 0;
   let reads = 0;
@@ -527,9 +527,9 @@ export function start(annai, {
           actions: ui ? [{ label: t`Open Remote trace`, primary: true, run: () => ui.go(PAGE) }] : [],
         });
       }
-    } catch (e) {
+    } catch {
       // Offline, or no answer; or the batch couldn't be made ready (its keys unread): tried again later, never at once.
-      if (mine()) failed({ code: !asking ? 'unready' : /** @type {any} */ (e)?.kind === 'redirect' ? 'redirect' : 'unreachable' });
+      if (mine()) failed(asking ? { code: 'unreachable' } : { code: 'unready' });
     } finally {
       if (mine()) {
         flight = null;
