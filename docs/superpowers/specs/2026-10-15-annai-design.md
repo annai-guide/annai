@@ -1228,7 +1228,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
   1. The utility model reviews the change: is it about behaviour only (facts about the user go to memory)? Has it bloated? Does it contradict the base safety rules?
   2. An approved change applies at her next wake, never mid-conversation.
   3. A card reports it ("I adjusted: shorter answers while driving") with one-tap undo.
-  4. Setting: "Ask me before Shiori changes her personality".
+  4. Setting: "Ask me before Shiori changes her personality". The card that asks holds the whole text Agree writes, then her reason.
 - Three presets ship with the app. Users can create their own, or ask Shiori to.
   - **Shiori:** the default. Warm, concise, and speaks up when something is worth it.
   - **Storyteller:** more narration, history and local stories, especially on drives.
@@ -1266,6 +1266,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
   - `object-src 'none'`
   - `'wasm-unsafe-eval'` joins `script-src` when the first WebAssembly encoder plugin does (§4.8; later, docs/limitations.md, "Photo encoder plugins"). It allows compiling WebAssembly, not running text as JavaScript.
 - **Model output never goes into `innerHTML`.** Our own small Markdown renderer builds DOM nodes and escapes everything else. One exception, by Google's terms: Google's search suggestions (§9.5), Google's own HTML, are set with `innerHTML` in `src/ui/grounding.html`, a frame sandboxed without `allow-same-origin` (its origin opaque, so it can't reach annai, its storage or its keys). Its own policy, `default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'self'; frame-ancestors 'self'`, is in `_headers` (which detaches annai's there, as Cloudflare would otherwise join the two) and, but for `frame-ancestors`, in the page itself, for a host that doesn't serve `_headers`: no script runs there but the one that sets the HTML, and that one takes HTML only while sandboxed, and only from annai as its parent. A frame that loads a second time is removed. annai's own policy is unchanged.
+- **A link says where it leads.** A web link whose name is Shiori's or a package's (a card's button, a link in a card's text or a reminder, "Get a key", a backup place's help) has its host after the name, small, as the browser reads it and without a leading `www.`: "KAYAK (kayak.com)"; under the name in a button. Two kinds have none: a name that is an address there itself, and annai's own maps links ("Apple Maps", "Google Maps", as annai writes their addresses), which open a map and nothing else. One rule for all of them (`leadsTo`, src/core/markdown.js), with no list of known sites to keep. An address with a name before its host is no link, as `fetch` reads none. Google's sources (§9.5) stay as Google gave them.
 - **API keys:** stored in `secrets`, never in context, redacted from the trace, and excluded from exports by default. A key a realtime protocol gives as a subprotocol, as OpenAI Realtime's does, is held to the same origin rule as one in the address (below), and a refusal that says it back is blanked (K6).
 - **The responsibility model (§2, principle 2):**
   - Imported and fetched content is the user's responsibility.

@@ -1269,8 +1269,8 @@ export class Live {
   /** Each watch's last firing in a conversation, from its log; only those of ids, when given. @param {string} scope @param {Set<string>} [ids] */
   async #recall(scope, ids) {
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['trigger.fired'] }))) {
-      const id = String(e.data?.watch);
-      if (!ids || ids.has(id)) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
+      const id = e.data?.watch;
+      if (typeof id === 'string' && (!ids || ids.has(id))) this.#fired.set(this.#key(scope, id), { at: e.ts, place: e.data?.place ?? null, ...(typeof e.data?.for === 'number' ? { for: e.data.for } : {}), ...(Number.isFinite(e.data?.km) ? { km: e.data.km } : {}) });
     }
   }
 
@@ -1299,18 +1299,14 @@ export class Live {
     if (trip) this.#setStill(trip, await this.ws.readJSON(trip, '/trip.json').catch(notJSON));
     // A simulation's plan reminds only during its run. An archived trip reminds of nothing: its watches aren't loaded (#loadAll).
     const reminds = trip && this.#inPlay(trip) && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)))?.status !== 'archived';
-    const { items, watches } = reminds ? await this.#planOf(trip) : { items: [], watches: [] };
+    const { places, watches } = reminds ? await this.#planOf(trip) : { places: [], watches: [] };
     if (reminds) await this.#recallPlan(trip, watches);
     // The plan before this one, when it is the same trip's: its watches' places, read below.
     const was = new Map(trip === this.#trip ? this.#plan.map((w) => [w.id, w.when.place]) : []);
     if (trip !== this.#trip) this.#kept = this.stop = null;
     this.#trip = trip;
     this.#plan = watches;
-    this.#places = [];
-    for (const { item } of items) {
-      const p = item.place;
-      if (p && typeof p.lat === 'number' && typeof p.lng === 'number') this.#places.push({ name: String(p.name ?? item.title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng });
-    }
+    this.#places = places;
     // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
     // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
     // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation, or the trip's dates ending and
@@ -1325,7 +1321,9 @@ export class Live {
 
   /** A trip's plan as it stands (planOf), in the device's zone as Live has it; a read that fails rejects. @param {string} trip */
   async #planOf(trip) {
-    return planOf(this.ws, trip, this.timeZone());
+    const plan = await planOf(this.ws, trip, this.timeZone());
+    if (plan.odd) this.#fail(plan.odd); // said, and no other trip's reminders wait for it
+    return plan;
   }
 
   /** Forgets the memories and firings of watches that are gone: hers that fired or were cancelled, plan items no longer planned, other trips' plans. */
