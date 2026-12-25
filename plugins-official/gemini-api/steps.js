@@ -57,7 +57,8 @@ export function toolSchema(t) {
  * left out of every later request, or each would be refused too: it is the one before a reply annai marks
  * as a refusal (`refused`, from its log) in this plugin's own words (BLOCKED), so another provider's
  * refusal leaves nothing out. Its tool results say so, and the rest of it goes nowhere, but for annai's
- * own summary of what came before, when it begins with one (`summary`). from: the first message to send, after a turn Google keeps (the steps before it are on its side); the steps are worked out on
+ * own summary of what came before, when it begins with one (`summary`). from: the first message to
+ * send, after a turn Google keeps (the steps before it are on its side); the steps are worked out on
  * the whole conversation all the same, so a result is named by its call and the current turn is Gemini's. tools: those offered,
  * whose free-form objects in a call go back as the JSON text Gemini gives them (schema.js).
  * @param {any[]} messages @param {{ model: string, tail?: string, from?: number, tools?: { name: string, input: any }[] }} o @returns {Step[]}

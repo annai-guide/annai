@@ -58,7 +58,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 62580,
+      "size": 62583,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -74,7 +74,7 @@
         "levels.js": "5f7c947cc48559e8a858916a7e206f4d3db9a59b803b4dc57c69ea8d435a38d4",
         "schema.js": "1565a0cb2a53fa22b7061c454c7421be6a5e971e297e651f958f213685f473d6",
         "speech.js": "96f3a7d52297ee45755c99bf36b1d4292703d59cbb1653e76d2f0332a052e42c",
-        "steps.js": "d2ebfaade420c40f364136233c21de0290af07194b9490f476b51e56dea4573b"
+        "steps.js": "b319cf4cad0945a91e65f57b35601684fdf3351c5e6f89aa2e6a6084276380b9"
       }
     },
     {

@@ -279,7 +279,7 @@ test('against the stand-in Gemini server: a streamed answer, a whole one, a call
   }
 });
 
-const words = (/** @type {string} */ text) => ({ type: 'text', text });
+const words = (/** @type {string} */ text) => ({ type: /** @type {const} */ ('text'), text });
 const user = (/** @type {any[]} */ ...parts) => ({ role: /** @type {const} */ ('user'), parts });
 const BLOCKED = 'Google blocked this reply for safety (harmful content). That message stays out of what Gemini is sent from now on.';
 /** The conversation as a request holds it, from log entries of the shape annai has written since before Gemini's own API (2026-10-19). @param {[string, any, Record<string, string>?][]} log @param {any} [half] */
