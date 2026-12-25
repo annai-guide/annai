@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encrypt, decrypt, isEncrypted, PassphraseError, CHUNK } from '../../src/core/archive-crypto.js';
+import { encrypt, decrypt, isEncrypted, toText, fromText, PassphraseError, CHUNK } from '../../src/core/archive-crypto.js';
 import { utf8, text } from '../../src/core/bytes.js';
 import { PiecesOnly, bytesOf, blobOf } from './pieces.js';
 
@@ -73,4 +73,26 @@ test('encrypting and decrypting read the file a chunk at a time, never whole', a
   const back = await decrypt(sealed, 'p');
   assert.ok(sealed.largest <= CHUNK + 16 + HEADER, `read ${sealed.largest} bytes at once`);
   assert.equal(back.size, CHUNK * 3 + 5);
+});
+
+test('an encrypted file as text is its base64, piece by piece, and comes back byte for byte, with a line break after it too', async () => {
+  // Around where one piece ends (768 KiB) and each of the three ways base64 can end.
+  for (const n of [0, 1, 2, 3, 786_432 - HEADER - 16 - 1, 786_432 - HEADER - 16, 786_432 - HEADER - 16 + 1, CHUNK * 2 + 7]) {
+    const file = new PiecesOnly([await encrypt(new Blob([new Uint8Array(n).fill(7)]), 'p', FAST)]);
+    const as = new PiecesOnly([await toText(file)]);
+    assert.ok(file.largest <= 786_432 && file.size > 0, `read ${file.largest} bytes at once`);
+    const bytes = Buffer.from(await bytesOf(new Blob([file])));
+    assert.equal(Buffer.from(await bytesOf(new Blob([as]))).toString(), bytes.toString('base64'), `${n} bytes`);
+    for (const got of [await fromText(as), await fromText(new Blob([as, '\n']))]) assert.ok(Buffer.from(await bytesOf(got)).equals(bytes), `${n} bytes`);
+    assert.ok(as.largest <= 1_048_576, `read ${as.largest} characters at once`);
+  }
+});
+
+test('only the text of an encrypted file is read as text; one with other characters in it is damaged', async () => {
+  for (const other of [utf8('PK\u0003\u0004 a zip'), utf8('QU5OQUktRU5DMgo='), utf8('annai'), await seal('x', 'p'), new Uint8Array(0)]) {
+    const file = blobOf(other);
+    assert.equal(await fromText(file), file);
+  }
+  const as = await (await toText(await encrypt(blobOf(utf8('our trip')), 'p', FAST))).text();
+  await assert.rejects(fromText(new Blob([`${as.slice(0, 30)}<${as.slice(31)}`])), (e) => e instanceof PassphraseError && /damaged/.test(e.message));
 });

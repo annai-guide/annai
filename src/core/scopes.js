@@ -26,8 +26,10 @@ export const COMING = '/coming.json';
 export const SYS_WAITING = 'sys:waiting';
 /** This device's own scope: never exported, never imported (see ensureDeviceScope). */
 export const SYS_DEVICE = 'sys:device';
-/** Secrets that belong to this device alone: backup places' sign-ins and the push relay's cancel tokens. No archive holds them. @param {string} id */
-export const isDeviceSecret = (id) => id.startsWith('backup:') || id.startsWith('push:');
+/** Secrets that belong to this device alone: backup places' sign-ins, the push relay's cancel tokens, and the links to trips with their token. No archive holds them. @param {string} id */
+export const isDeviceSecret = (id) => id.startsWith('backup:') || id.startsWith('push:') || id.startsWith('share:');
+/** The secret that holds a trip's link (share-link.js): it goes with the trip. @param {string} scope */
+export const linkSecret = (scope) => `share:${scope}`;
 
 /** @param {string} scope @returns {'me'|'trip'|'sys'|'other'} */
 export function kindOf(scope) {
@@ -267,17 +269,18 @@ export async function setTripStatus(store, id, status, now = Date.now()) {
 }
 
 /**
- * Removes a trip from this device for good: its record, files and history, and every stored
+ * Removes a trip from this device for good: its record, files, history and link, and every stored
  * content nothing else uses, so its space comes back at once (spec §4.9). One transaction:
  * all of it goes, or none of it.
  * @param {Store} store @param {string} id @param {number} [now]
  * @returns {Promise<{ title: string, bytes: number }>} bytes: the size of the content removed
  */
 export async function removeTrip(store, id, now = Date.now()) {
-  return store.tx(['scopes', 'files', 'events', 'blobs'], 'readwrite', async (t) => {
+  return store.tx(['scopes', 'files', 'events', 'blobs', 'secrets'], 'readwrite', async (t) => {
     const rec = await t.getScope(id);
     if (!rec || rec.kind !== 'trip') throw new NotFoundError(`trip ${id}`);
     await t.deleteScope(id);
+    await t.deleteSecret(linkSecret(id));
     const bytes = await freeUnused(t);
     await t.appendEvent(SYS, { ts: now, type: 'trip.remove', actor: 'user', data: { title: rec.title, bytes } });
     return { title: rec.title, bytes };

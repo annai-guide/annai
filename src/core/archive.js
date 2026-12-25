@@ -1,11 +1,11 @@
 import { ZipWriter, ZipReader } from './zip.js';
-import { encrypt, decrypt, isEncrypted } from './archive-crypto.js';
+import { encrypt, decrypt, isEncrypted, fromText } from './archive-crypto.js';
 import { sha256Hex } from './hash.js';
 import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, talks } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, linkSecret, backfillTrips, talks } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -19,6 +19,7 @@ import { OFFICIAL_IDS } from './official-names.js';
 import { forgetWith } from './forget.js';
 import { providerOf } from './llm/config.js';
 import { descOrigins } from './llm/provider-desc.js';
+import { fileRows, readTripFiles } from './trip-files.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -51,6 +52,7 @@ export const MANIFEST_NAME = 'annai-archive.json';
 export const PRESETS = Object.freeze({
   backup: Object.freeze({ history: true, memory: true, photos: true }),
   share: Object.freeze({ history: false, memory: false, photos: true }),
+  link: Object.freeze({ history: false, memory: false, photos: false }),
 });
 
 /**
@@ -180,10 +182,11 @@ const EVENT_SCHEMA = {
  * Builds an archive of one trip or of everything (spec §12.1–12.2).
  * @param {Store} store
  * @param {{ kind: 'trip'|'everything', scopes?: string[], include: Include, secrets?: boolean,
- *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string } }} opts
- *   share: this is a Share (§12.2): no reminders, travel party or voice recordings go (older versions in History, when asked for, hold the
- *   first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
- *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone.
+ *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string, link?: boolean } }} opts
+ *   share: this is a Share (§12.2): no offline pack, reminders, travel party or voice recordings go (older versions in History, when asked for, hold
+ *   the middle two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
+ *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
+ *   where Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed;
  *   seqs: scope id → the last history entry the archive holds (empty without history)
@@ -213,8 +216,9 @@ async function buildArchive(store, opts) {
     : s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history))).map(async (scope) => ({
     scope,
     // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
-    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
-    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)),
+    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter. A Share leaves out the whole offline pack (§11.5),
+    // which the friend's annai makes again in their language: sent, it would be downloaded again by itself, and in a link it takes a third of the room.
+    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share ? '/offline/' : AHEAD_DIR)),
     last: include.history ? await t.lastSeq(scope.id) : 0,
   }))));
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });
@@ -234,7 +238,8 @@ async function buildArchive(store, opts) {
     const dir = dirFor(scope.id);
     // Entries appended since have later numbers. No record: the trip was removed since, and its log with it.
     const events = last ? await store.tx(['scopes', 'events'], 'readonly', async (t) => (await t.getScope(scope.id))
-      && (await t.listEvents(scope.id, { before: last + 1 })).map((e) => withoutPhotoMeta(e, include))) : [];
+      // The pack's log entries name its content, which History would otherwise bring back (the Share above).
+      && (await t.listEvents(scope.id, { before: last + 1 })).filter((e) => !(opts.share && String(e.data?.path).startsWith('/offline/'))).map((e) => withoutPhotoMeta(e, include))) : [];
     if (!events) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
     const { backup: _, start: _s, end: _e, talked: _t, ...record } = scope;
@@ -245,6 +250,8 @@ async function buildArchive(store, opts) {
     }
     /** @type {ManifestScope} */
     const ms = { dir, record };
+    // The images Files lists, which a link keeps: asked only for a link, as it reads the trip's bookings and plan.
+    const listed = new Set(opts.share?.link ? fileRows(await readTripFiles(new Workspace(store), store, scope.id)).map((r) => r.path) : []);
     for (const f of files) {
       if (!include.memory && KEEPS.includes(f.path) && scope.kind !== 'sys') continue;
       // Reminders are set for the one who shares: a Backup keeps them, a Share never has them.
@@ -258,7 +265,7 @@ async function buildArchive(store, opts) {
       const hash = bytes === stored ? f.hash : await sha256Hex(bytes);
       // An image is known by its bytes, not by the type it was saved under.
       const sniffed = sniffImageType(bytes);
-      if (!include.photos && f.path.startsWith('/files/') && (sniffed !== null || f.type.startsWith('image/'))) continue;
+      if (!include.photos && f.path.startsWith('/files/') && !listed.has(f.path) && (sniffed !== null || f.type.startsWith('image/'))) continue;
       /** @type {{ bytes: Uint8Array, type: string, hash: string, meta?: PhotoMeta }} */
       let out = { bytes, type: f.type, hash, meta: f.meta };
       const image = opts.share ? photoTypeOf(sniffed, f.type) : null;
@@ -518,7 +525,7 @@ export function checkManifest(manifest) {
  * @returns {Promise<OpenedArchive>}
  */
 export async function peekArchive(file, passphrase, { sealed = false } = {}) {
-  let blob = file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]);
+  let blob = await fromText(file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]));
   const encrypted = isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()));
   if (encrypted) {
     if (!passphrase) throw new NeedsPassphraseError();
@@ -988,6 +995,13 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
           result.archived.push(old.id);
+          // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
+          // copies replaced, one moves and the other stays with its copy: none is forgotten.
+          const made = await t.getSecret(linkSecret(id));
+          if (made && !(await t.getSecret(linkSecret(p.target)))) {
+            await t.putSecret(linkSecret(p.target), made);
+            await t.deleteSecret(linkSecret(id));
+          }
         }
       }
       if (p.mode === 'add') {
