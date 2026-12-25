@@ -1,9 +1,10 @@
 import { LANGUAGES, readingOrder } from './languages.js';
 import { readAppSettings } from './settings.js';
 import { ADDRESS_ENDS } from './address-ends.js';
+import { placeEditions } from './place-editions.js';
 
 /**
- * Wikipedia in the traveller's languages (spec §8): each language's edition, an edition's nearest articles, and several editions' merged.
+ * Wikipedia in the traveller's languages and the place's own (spec §8): each language's edition, an edition's nearest articles, several editions' merged.
  * @typedef {{ title: string, lat: number, lng: number, summary: string, id: string | null, edition: string }} Article  id: its Wikidata item
  */
 
@@ -15,6 +16,14 @@ const LISTED = new Set(LANGUAGES.map((l) => l.id));
 export const editionsOf = (order) => [...new Set(order.filter((l) => LISTED.has(l.id)).map((l) => HOST[l.id] ?? l.id))];
 /** The editions the traveller's languages read now. @param {import('./workspace.js').Workspace} ws @param {string} locale the phone's */
 export const readingEditions = async (ws, locale) => editionsOf(readingOrder(await readAppSettings(ws), locale));
+
+/**
+ * The editions read at a point: the traveller's, in their order, then the place's own that they don't list, read there as one more listed language, last
+ * (the user, 2026-11-19: "can we pull the english and their edition? because politics"). For Wikipedia alone, where a point is known: Wikivoyage's
+ * guides, and every name annai itself shows of a place (Pack.name), read the traveller's own.
+ * @param {string[]} theirs @param {[lat: number, lng: number]} at
+ */
+export const editionsAt = (theirs, [lat, lng]) => [...new Set([...theirs, ...placeEditions(lat, lng)])];
 
 /**
  * Wikivoyage's editions among the hosts annai's languages read (Wikimedia's sitematrix, 2026-11-20: 28 editions; 25 of annai's 42 languages have
@@ -214,3 +223,18 @@ const ENDS = new RegExp(`[${ADDRESS_ENDS}]`, 'g');
 export const pageUrl = (host, title) => `https://${host}/wiki/${title.replace(/ /g, '_').replace(/[%?#\\()]/g, hex).replace(ENDS, encodeURIComponent).replace(/[.,;:!'"]$/, hex)}`;
 /** An article's address on an edition's Wikipedia. @param {string} edition @param {string} title */
 export const articleUrl = (edition, title) => pageUrl(`${edition}.wikipedia.org`, title);
+
+/**
+ * nearby's row for an article: its name, kind, distance, place and source, then its note in two parts, each edition's summary (the offline pack's) and
+ * address joined by " · ": the traveller's editions', and the place's own that they don't list. It is named by its title in the first of the
+ * traveller's editions that has it. With none (its first part is then ''), by every title it has in the place's own, each once, so that no one side's
+ * stands for it.
+ * @param {{ lat: number, lng: number }} at @param {number} m
+ * @param {{ edition: string, title: string, summary?: string }[]} told the editions that have it, in the order read there @param {string[]} theirs
+ * @returns {[name: string, kind: string, m: number, lat: number, lng: number, source: string, theirs: string, own: string]}
+ */
+export function articleRow({ lat, lng }, m, told, theirs) {
+  const [mine, own] = [told.filter((x) => theirs.includes(x.edition)), told.filter((x) => !theirs.includes(x.edition))];
+  const note = (/** @type {typeof told} */ of) => of.map((x) => `${x.summary ?? ''} ${articleUrl(x.edition, x.title)}`.trim()).join(' · ');
+  /* en */ return [mine[0]?.title ?? [...new Set(own.map((x) => x.title))].join(' / '), 'wikipedia article', m, lat, lng, 'wikipedia', note(mine), note(own)];
+}

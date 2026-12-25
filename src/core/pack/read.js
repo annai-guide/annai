@@ -1,6 +1,6 @@
 import { meters } from '../live/geo.js';
 import { MANIFEST, readManifest, heldIn, morePath } from './download.js';
-import { merged, articleUrl, readingEditions } from '../wiki.js';
+import { merged, articleRow, editionsAt, readingEditions } from '../wiki.js';
 import { isCJK } from '../languages.js';
 
 /**
@@ -56,7 +56,7 @@ export function toLine(p, pts) {
 const CJK_WEIGHT = 2;
 const MARKS = [...'、。，；！？'];
 /** A summary cut to about 200 characters of English (CJK_WEIGHT), at a word: before the last space, or after the last mark. @param {string} s */
-function short(s) {
+export function short(s) {
   const t = s.replace(/\s+/g, ' ').trim();
   let room = 200;
   let end = 0;
@@ -76,16 +76,19 @@ export class Pack {
   #osm;
   /** @type {Article[]} */
   #wiki;
+  /** @type {Map<string, [number, number]>} each Wikipedia part's point, by its id, as its lists' files say: the manifest doesn't */
+  #points;
   /** @type {[string, number, number][]} OpenStreetMap's named places */
   #names = [];
   /** @type {(path: string) => Promise<any>} */
   #read;
 
-  /** @param {Manifest} manifest @param {{ area: Area, rows: OsmRow[], cut?: boolean }[]} osm @param {Article[]} wiki @param {(path: string) => Promise<any>} read */
-  constructor(manifest, osm, wiki, read) {
+  /** @param {Manifest} manifest @param {{ area: Area, rows: OsmRow[], cut?: boolean }[]} osm @param {Article[]} wiki @param {Map<string, [number, number]>} points @param {(path: string) => Promise<any>} read */
+  constructor(manifest, osm, wiki, points, read) {
     this.manifest = manifest;
     this.#osm = osm;
     this.#wiki = wiki;
+    this.#points = points;
     this.#read = read;
     for (const { rows } of osm) for (const r of rows) if (r[1] && r[6].split(',').some((k) => NAMED.has(k))) this.#names.push([r[1], r[3], r[4]]);
   }
@@ -140,26 +143,31 @@ export class Pack {
 
   /**
    * Whether a row of its articles may leave out an edition that has the article: whether one of its Wikipedia parts holds no second stage for exactly
-   * these editions, or no list of one of them, by part and edition. Both are read: a stage kept as the former one outlives the lists of an edition
+   * the editions read there (the traveller's and that place's own), or no list of one of them, by part and edition. Both are read: a stage kept as the former one outlives the lists of an edition
    * taken off, so with a language put back it says nothing of its lists. The causes: a pack from before the stage, a language added or put back since
    * the download, a list that never came, or a stage that failed where no older copy of the set is kept.
-   * Never under English alone, which wants no stage. A part none of whose lists came is no part of it: it holds no row to leave an edition out of.
-   * The keeper brings what is missing with the download after. @param {string[]} editions the reading order's
+   * Never where English alone is read, which wants no stage. A part none of whose lists came is no part of it: it holds no row to leave an edition out of.
+   * The keeper brings what is missing with the download after. @param {string[]} theirs the reading order's editions
    */
-  lacks(editions) {
-    if (editions.length < 2) return false;
+  lacks(theirs) {
     const { files } = this.manifest;
     const stages = new Set(files.filter((f) => f.kind === 'wikipedia-editions').map((f) => f.path));
     const lists = new Set(files.filter((f) => f.kind === 'wikipedia').map((f) => `${f.id} ${f.edition ?? 'en'}`));
-    return files.some((f) => f.kind === 'wikipedia' && (!stages.has(morePath(f, editions)) || editions.some((e) => !lists.has(`${f.id} ${e}`))));
+    return files.some((f) => {
+      if (f.kind !== 'wikipedia') return false;
+      const at = this.#points.get(f.id);
+      const editions = at ? editionsAt(theirs, at) : theirs;
+      return editions.length > 1 && (!stages.has(morePath(f, editions)) || editions.some((e) => !lists.has(`${f.id} ${e}`)));
+    });
   }
 
   /**
-   * nearby's rows for its Wikipedia articles within radius, named in the first edition that has it: its note, each edition's it holds, in the order,
-   * its cut summary and address, joined by " · ". @param {Point} p @param {number} radius @param {string[]} editions @returns {any[][]}
+   * nearby's rows (wiki.js articleRow) for its Wikipedia articles within radius, in the traveller's editions and the point's own: each edition's it
+   * holds, its cut summary and address. @param {Point} p @param {number} radius @param {string[]} theirs
    */
-  pages(p, radius, editions) {
-    /* en */ return this.articles(p, radius, editions).map((w) => [w.title, 'wikipedia article', Math.round(meters(p, w)), w.lat, w.lng, 'wikipedia', [w, ...w.also].map((x) => `${short(x.summary)} ${articleUrl(x.edition, x.title)}`.trim()).join(' · ')]);
+  pages(p, radius, theirs) {
+    return this.articles(p, radius, editionsAt(theirs, [p.lat, p.lng]))
+      .map((w) => articleRow(w, Math.round(meters(p, w)), [w, ...w.also].map((x) => ({ ...x, summary: short(x.summary) })), theirs));
   }
 
   /**
@@ -193,7 +201,10 @@ export class Pack {
     return out;
   }
 
-  /** The nearest sight, park, place to stay or Wikipedia article within 500 m, for live mode. @param {Point} p @param {string[]} editions @returns {{ name: string, m: number } | null} */
+  /**
+   * The nearest sight, park, place to stay or Wikipedia article within 500 m, for live mode: a name annai's screens show, so never by a title of the
+   * place's own edition, which can be one side's. @param {Point} p @param {string[]} editions the traveller's @returns {{ name: string, m: number } | null}
+   */
   name(p, editions) {
     /** @type {{ name: string, m: number } | null} */
     let best = null;
@@ -242,19 +253,22 @@ export async function loadPack(ws, scope) {
   const osm = [];
   /** @type {Article[]} */
   const wiki = [];
+  /** @type {Map<string, [number, number]>} */
+  const points = new Map();
   for (const f of manifest.files) {
     if (f.kind === 'wikivoyage') continue;
     const v = await ws.readJSON(scope, f.path).catch(() => null);
     if (f.kind === 'osm' && goodArea(v?.area) && Array.isArray(v.rows)) osm.push({ area: v.area, rows: v.rows.filter(goodRow), cut: v.cut === true });
     // A part from before editions is English.
     else if (f.kind === 'wikipedia' && Array.isArray(v?.pages)) {
+      if (Array.isArray(v.at) && isNum(v.at[0]) && isNum(v.at[1])) points.set(f.id, [v.at[0], v.at[1]]);
       for (const [title, lat, lng, summary, id] of v.pages.filter(goodPage)) wiki.push({ title, lat, lng, summary, id: typeof id === 'string' && id ? id : null, edition: f.edition ?? 'en' });
     } else if (f.kind === 'wikipedia-editions' && Array.isArray(v?.pages)) {
       // A second stage's rows go to the articles of their editions, merged by id where they are read, as the lists' are.
       for (const [title, lat, lng, summary, id, edition] of v.pages.filter(goodMore)) wiki.push({ title, lat, lng, summary, id, edition });
     }
   }
-  const pack = new Pack(manifest, osm, wiki, (path) => ws.readJSON(scope, path));
+  const pack = new Pack(manifest, osm, wiki, points, (path) => ws.readJSON(scope, path));
   loaded.set(scope, { hash: got.entry.hash, pack });
   if (loaded.size > 3) loaded.delete(/** @type {string} */ (loaded.keys().next().value));
   return pack;
