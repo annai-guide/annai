@@ -293,7 +293,7 @@ async function moveBack(ws, scope, end, handover, via) {
   if (fresh === 'here') await ws.restore(at.s, at.path, origin.hash, undo);
   // Back there already (a first tap cut off): only its version is left to put back.
   const there = at.s === origin.s;
-  const path = there ? at.path : await moveFile(ws, { scope: at.s, path: at.path }, origin.s, { ...undo, folder: origin.path.slice(0, origin.path.lastIndexOf('/') + 1), ...(origin.source ? { source: origin.source } : {}) });
+  const path = there ? at.path : await moveFile(ws, { scope: at.s, path: at.path }, origin.s, { ...undo, folder: origin.path.slice(0, origin.path.lastIndexOf('/') + 1), name: origin.path.slice(origin.path.lastIndexOf('/') + 1), ...(origin.source ? { source: origin.source } : {}) });
   if (fresh === 'home') await ws.restore(origin.s, path, origin.hash, undo);
   else if (fresh && fresh !== 'here') {
     const [bytes, entry] = [await blobBytes(ws.store, fresh, origin.hash, { quiet: true }), await ws.store.tx(['files'], 'readonly', (t) => t.getFile(origin.s, path))];

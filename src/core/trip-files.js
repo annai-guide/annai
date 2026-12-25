@@ -126,12 +126,12 @@ const becameOf = (t, path) => [
 ];
 
 /**
- * What came of a file no booking or plan item names: of the mail it was attached to and the files kept from that mail, or of those kept from it (mail.js: one
- * mail is often a mail and its PDF, and Shiori names one of them), so neither says "Nothing yet" of a booking she made. @param {TripFiles} t @param {import('./types.js').FileEntry} file
+ * What came of a file no booking or plan item names: of the mail it was attached to, or, for a mail, of the files kept from it (mail.js: a booking's mail and its
+ * PDF are one booking, and Shiori names one of them), so neither says "Nothing yet" of a booking she made. Not of a sibling: with two tickets in one mail, the one
+ * she missed still says so. @param {TripFiles} t @param {import('./types.js').FileEntry} file
  */
 function fromItsMail(t, file) {
-  const mail = file.source && isGivenFile(file.source) ? file.source : file.path;
-  return t.files.filter((f) => f.path === mail || f.source === mail).flatMap((f) => becameOf(t, f.path));
+  return t.files.filter((f) => f.path === file.source || f.source === file.path).flatMap((f) => becameOf(t, f.path));
 }
 
 /** One file's row, photo or not. @param {TripFiles} t @param {import('./types.js').FileEntry} file @returns {FileRow} */

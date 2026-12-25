@@ -212,6 +212,14 @@ test('the same mail added twice replaces nothing: its attachments take free name
   assert.equal(/** @type {any} */ (await real.read(trip, '/files/stay (2).ics')).entry.source, '/files/a (2).eml');
 });
 
+test("a mail never takes a name a file still gives as its source: a deleted mail's attachments are not the next one's of that name", async () => {
+  const { ctx, real, trip, files } = await phone();
+  await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file]);
+  await real.delete(trip, '/files/a.eml', { author: 'user' });
+  await addFiles(ctx, trip, [mail('a.eml', bookingSite()).file]);
+  assert.deepEqual(await files(trip), ['/files/a (2).eml', '/files/stay (2).ics', '/files/stay.ics', '/files/voucher-9031447208 (2).pdf', '/files/voucher-9031447208.pdf']);
+});
+
 test('an attachment whose name has no ending is stored by its kind', async () => {
   const { ctx, real, trip } = await phone();
   const pass = new TextEncoder().encode('Subject: Boarding\r\nContent-Type: application/vnd.apple.pkpass; name="Boarding"\r\n\r\nPK');

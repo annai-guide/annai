@@ -40,8 +40,9 @@ export async function addFiles(ctx, scope, files, progress = () => {}) {
       const type = sniffImageType(head) ?? (typeForPath(name) === MAIL ? MAIL : file.type || typeForPath(name));
       if (isPhotoType(type)) await photo(file);
       else {
-        // An added file never replaces another, or a booking's source would point at the wrong one (spec §7.3).
-        const taken = new Set((await ctx.ws.list(scope, '/files/')).map((/** @type {any} */ f) => f.path));
+        // An added file never replaces another, or a booking's source would point at the wrong one (spec §7.3); nor takes the name a file still gives as its source
+        // (a deleted mail's attachments), or those would be read as its own.
+        const taken = new Set((await ctx.ws.list(scope, '/files/')).flatMap((/** @type {any} */ f) => [f.path, f.source]));
         const free = (/** @type {string} */ n) => {
           const path = freeName(normPath(`/files/${outsideName(n, 'file')}`), taken);
           taken.add(path);

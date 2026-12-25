@@ -14,6 +14,8 @@ import { importCalendar } from '../../src/core/imports.js';
 import { undoHandover, handOverText } from '../../src/core/handover.js';
 import { dateRange } from '../../src/core/intl.js';
 import { StorageFullError } from '../../src/core/errors.js';
+import { addFiles } from '../../src/ui/add-files.js';
+import { bookingSite } from './mail-kit.js';
 
 const say = (/** @type {string} */ text, /** @type {Record<string, any>} */ more = {}) => ({ ...more, toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -268,6 +270,66 @@ test("a calendar file filed into a trip she started is not said to be on its pla
   const text = handOverText([{ path: '/trip/files/dinner.ics', type: 'text/calendar', name: 'dinner.ics', new: true }]);
   assert.doesNotMatch(text, /on the plan already/);
   assert.match(handOverText([{ path: '/trip/files/dinner.ics', type: 'text/calendar', name: 'dinner.ics', new: true, planned: 2 }]), /"\/trip\/files\/dinner\.ics": annai put its 2 events on the plan already/);
+});
+
+/** A booking site's mail kept in the open trip, its PDF and calendar files beside it, the calendar's stay on the plan. @param {any} k */
+const addMail = async (k) => {
+  await addFiles({ ws: k.ws }, k.trip, [new File([/** @type {BlobPart} */ (bookingSite())], 'Your booking.eml', { type: 'message/rfc822' })]);
+  await importCalendar(k.ws, k.trip, '/files/stay.ics', { defaultTz: 'UTC' });
+};
+/** A scope's files with what each came from. @param {any} k @param {string} scope */
+const sources = async (k, scope) => (await k.ws.list(scope, '/files/')).map((/** @type {any} */ f) => [f.path, f.source]);
+
+test("move_file takes what a mail brought with it, naming the mail where it went, the calendar's stay too; one moved after it is no error; Undo brings all back", async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  await k.ws.write(kyoto, '/files/Your booking.eml', utf8('Subject: an older one\r\n\r\nx'), { author: 'user', type: 'message/rfc822' });
+  await addMail(k);
+  const before = await sources(k, k.trip);
+  const out = await run(k, 'move_file', { path: '/trip/files/Your booking.eml', trip: kyoto }, 'h-1');
+  assert.match(out, /as \/trip\/files\/Your booking \(2\)\.eml, with what was attached to it \("\/trip\/files\/stay\.ics", "\/trip\/files\/voucher-9031447208\.pdf"\), with the 1 event/);
+  assert.deepEqual(await tripFiles(k), []);
+  const there = [
+    ['/files/Your booking (2).eml', undefined], ['/files/Your booking.eml', undefined],
+    ['/files/stay.ics', '/files/Your booking (2).eml'], ['/files/voucher-9031447208.pdf', '/files/Your booking (2).eml']];
+  assert.deepEqual(await sources(k, kyoto), there);
+  assert.deepEqual((await k.ws.list(kyoto, '/plan/')).map((/** @type {any} */ f) => f.source), ['/files/stay.ics']);
+  assert.deepEqual(await k.ws.list(k.trip, '/plan/'), []);
+  // All of them wait to be read there, and she is told what came.
+  const [wake] = await eventsIn(k, kyoto, ['wake']);
+  assert.deepEqual(wake.data.reasons[0].files, ['/files/Your booking (2).eml', '/files/stay.ics', '/files/voucher-9031447208.pdf']);
+  assert.match(wake.data.reasons[0].text, /What was attached to it came with it: "\/trip\/files\/stay\.ics", "\/trip\/files\/voucher-9031447208\.pdf"\./);
+  assert.equal((await k.events(['handover.moved']))[0].data.count, 3);
+  // She moves the PDF after its mail: it is there.
+  assert.equal(await run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: kyoto }, 'h-1'), 'Nothing to move: /trip/files/voucher-9031447208.pdf is in "Kyoto" already, as /trip/files/voucher-9031447208.pdf.');
+  assert.deepEqual(await sources(k, kyoto), there);
+  // Not one that never was there, nor one taken out of there since.
+  await assert.rejects(run(k, 'move_file', { path: '/trip/files/none.pdf', trip: kyoto }), /there is no file/);
+  await undoHandover(k.ws, k.trip, 'h-1');
+  assert.deepEqual(await sources(k, k.trip), before);
+  assert.deepEqual((await k.ws.list(k.trip, '/plan/')).map((/** @type {any} */ f) => f.source), ['/files/stay.ics']);
+  assert.deepEqual(await sources(k, kyoto), [['/files/Your booking.eml', undefined]]);
+  // Moved back, it is here again: a second move is a move.
+  assert.match(await run(k, 'move_file', { path: '/trip/files/voucher-9031447208.pdf', trip: kyoto }, 'h-2'), /^Moved /);
+});
+
+test("a mail and its files named together, a file first: each moves once, the hand-over's copy lists them where they are", async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { halves: true });
+  k.agent.addLoopTools(tripTools(k.agent));
+  await k.ws.patch(k.trip, '/trip.json', { start: '2026-11-20', end: '2026-11-27' }, { author: 'user' });
+  await addMail(k);
+  const handed = ['Your booking.eml', 'stay.ics', 'voucher-9031447208.pdf'].map((name) => ({ path: `/trip/files/${name}`, type: 'application/pdf', name, new: true }));
+  k.agent.send('', { handed, handover: 'h-1' });
+  await idleAtOnce(k);
+  await run(k, 'start_trip', { title: 'Port Example', files: ['/trip/files/voucher-9031447208.pdf', '/trip/files/Your booking.eml'] }, 'h-1');
+  const trip = await tripNamed(k, 'Port Example');
+  assert.deepEqual(await sources(k, trip.id), [['/files/Your booking.eml', undefined], ['/files/stay.ics', '/files/Your booking.eml'], ['/files/voucher-9031447208.pdf', '/files/Your booking.eml']]);
+  assert.deepEqual(await tripFiles(k), []);
+  const [copy] = await eventsIn(k, trip.id, ['msg.user']);
+  assert.deepEqual(copy.data.handed.map((/** @type {any} */ f) => [f.path, f.planned ?? 0]), [['/trip/files/Your booking.eml', 0], ['/trip/files/stay.ics', 1], ['/trip/files/voucher-9031447208.pdf', 0]]);
 });
 
 test('start_trip is refused in an undated conversation, and says to patch /trip/trip.json', async (t) => {

@@ -123,7 +123,7 @@ test("an all-day item sorts by its own day in the trip's zone: west of UTC it co
   assert.deepEqual(fileDetails(t, '/files/trip.ics')?.made.map((p) => p.path), ['/plan/b-eve.json', '/plan/a-day.json']);
 });
 
-test("fileRows: a mail and the files kept from it each say what came of any of them, under its own name; one she hasn't read waits, and photos of one name are no mail's", () => {
+test("fileRows: a file kept from a mail says what came of its mail, and the mail of its files, never of a sibling; one she hasn't read waits, and photos of one name are no mail's", () => {
   const mail = f('/files/Your booking.eml', 'message/rfc822');
   const pdf = { ...f('/files/voucher.pdf', 'application/pdf'), source: '/files/Your booking.eml' };
   const cal = { ...f('/files/stay.ics', 'text/calendar'), source: '/files/Your booking.eml' };
@@ -132,7 +132,7 @@ test("fileRows: a mail and the files kept from it each say what came of any of t
   const rows = (/** @type {any} */ x) => fileRows(x).map((r) => [r.real, r.name, r.titled, r.became.map((b) => ('title' in b ? b.title : b.kind))]);
   assert.deepEqual(rows(t), [
     ['voucher.pdf', 'Harbour Row Rooms', true, ['Harbour Row Rooms']], ['other.pdf', 'other.pdf', false, ['nothing']],
-    ['stay.ics', 'stay.ics', false, ['Harbour Row Rooms']], ['Your booking.eml', 'Your booking.eml', false, ['Harbour Row Rooms']]]);
+    ['stay.ics', 'stay.ics', false, ['nothing']], ['Your booking.eml', 'Your booking.eml', false, ['Harbour Row Rooms']]]);
   assert.deepEqual(rows({ ...t, toRead: ['/files/Your booking.eml'] }).at(-1)?.at(-1), ['waiting']);
   // The booking names the mail instead: its files say so too.
   assert.deepEqual(rows({ ...t, bookings: [{ path: '/bookings/stay.json', booking: { kind: 'lodging', title: 'Harbour Row Rooms', source: '/files/Your booking.eml' } }] }).map((r) => [r[0], r[3]]),
