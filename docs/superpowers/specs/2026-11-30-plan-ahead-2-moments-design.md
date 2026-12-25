@@ -649,7 +649,7 @@ her own turn. Her add-on is Kokoro's alone (one Shiori's, with no Koe model), so
 | annai's own line (every end, §3.4; Q-BJ 1 and Q-BN: answered (a), the user's U192, 2026-12-01) | said through the speech-out list; with a Live session open and voiced, as a piece is (Call 27): her turn is cut first, annai's voice says it, the session is told of it when it is at rest (Q-BK 6: answered (a) through U192, as built) |
 | Keep my music playing on | her voice as `ambient`: over the music, not lowered, silent in silent mode; no microphone opens by itself (Spec §10.1; part 1, §6.3) |
 | Keep my music playing off | `playback`: it pauses their music (Spec §10.1) |
-| Sound not unlocked (no tap in annai since it started) | annai's own line (a piece, or an item's end: `asWritten`, Call 28): the card alone, shown and not said (for a piece, given all the same: at its item's end, no add-on, §3.2), its entry with no `aloud`, an open session told it was shown; any other reminder is said with voice on, as today (my reading of voice.js:108-114, as part 1 read it) |
+| Sound not unlocked (no tap in annai since it started) | annai's own line (a piece, or an item's end: `asWritten`, Call 28): the card alone, shown and not said, a piece's with Say it since 2026-12-24 and an end's without (for a piece, given all the same: at its item's end, no add-on, §3.2), its entry with no `aloud`, an open session told it was shown; any other reminder is said with voice on, as today (my reading of voice.js:108-114, as part 1 read it) |
 | No voice that can speak | text |
 | A piece of part 1 due during a moment | part 1's rules: with Live voiced it cuts her turn; with Koe · Chat it waits in the speaker's queue |
 

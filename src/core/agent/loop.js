@@ -219,6 +219,9 @@ export const STALL_MIN_MS = 3000;
 const SETTLE_S = 3;
 /** The card when sound that worked stopped coming out (one name: a newer one replaces it, a tap takes it down). */
 export const soundStuck = () => ({ tone: /** @type {const} */ ('warn'), title: t`Tap the screen so Shiori can speak`, body: t`Her sound got stuck, and a tap brings it back. Her words are in the conversation.`, key: 'sound' });
+/** The card when words of hers couldn't be said aloud. @param {'no-voice' | 'blocked'} failed @param {boolean} [stuck] sound that worked has stopped (Voice.stuck) @returns {Notice} */
+const notAloud = (failed, stuck) => (failed === 'no-voice' ? { tone: 'warn', title: t`Shiori couldn't speak aloud`, body: t`No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.` }
+  : stuck ? soundStuck() : { tone: 'info', title: t`Tap the screen so Shiori can speak`, body: t`This browser plays sound only after a tap. Her words are in the conversation.` });
 export const NOTE_UNSAID = /* en */ "Kokoro's note hasn't reached the user. Only what you say, show or ask reaches them; anything you write for yourself never does. Tell them what it adds, without changing what it claims; if you have already told them all of it, call already_told.";
 /** How many steps Koe takes after the cue while it still owes the user, before annai's backstop. */
 const AFTER_CUE = 2;
@@ -2432,9 +2435,13 @@ export class Agent {
       const words = plainReminder(kept);
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
       const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: sent ? `${when(Date.parse(sent))} · ${words}` : words }, { own: true });
-      this.#emit('notice', card);
       // A piece plays her voice kept for it in the trip it is said for (plan ahead, part 5), from the phone with no request, when there is one.
-      if (loud) this.voice?.say(card.body, kept.prepared ? { trip: scope } : {}).catch(() => {});
+      const say = async () => this.voice?.say(card.body, kept.prepared ? { trip: scope } : {});
+      // A piece shown silent only because no tap has let sound play yet has Say it on its card, and no other card has (the user, 2026-12-24: "Yes, only on that card"). The
+      // tap lets sound play too (ui/unlock.js). As with the item's own Say it, nothing is written, and a voice that can't say it is told.
+      const onTap = () => say().then((s) => s?.failed && this.#notice(notAloud(s.failed, this.voice?.stuck))).catch(() => {});
+      this.#emit('notice', aloud && !loud && kept.prepared ? { ...card, actions: [{ label: t`Say it`, run: onTap }] } : card);
+      if (loud) say().catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
     return said;
@@ -4235,9 +4242,7 @@ export class Agent {
     // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
     if (spoken.failed) {
-      await this.#notice(spoken.failed === 'blocked'
-        ? (voice.stuck ? soundStuck() : { tone: 'info', title: t`Tap the screen so Shiori can speak`, body: t`This browser plays sound only after a tap. Her words are in the conversation.` })
-        : { tone: 'warn', title: t`Shiori couldn't speak aloud`, body: t`No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.` });
+      await this.#notice(notAloud(spoken.failed, voice.stuck));
       return unspoken(spoken.failed);
     }
     if (spoken.cut && this.#noteCut) {
