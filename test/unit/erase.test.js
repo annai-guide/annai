@@ -1,0 +1,192 @@
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { pushKit, RELAY, iso, at } from './push-kit.js';
+import { eraseAll, leftWords } from '../../src/ui/screens/settings.js';
+import { browserSource } from '../../src/ui/push.js';
+
+/** A reminder at 10:00 waiting at the relay, notifications on. */
+async function reminded() {
+  const k = await pushKit({ live: false });
+  await k.mirror.turnOn(RELAY);
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('10:00') }, fallback: 'Tea time.' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('11:00') }, fallback: 'The museum closes soon.' });
+  await k.flush();
+  assert.equal((await k.waiting()).length, 2);
+  return k;
+}
+
+for (const offline of [false, true]) {
+  test(`Erase ends this phone's push subscription, ${offline ? 'with no connection too' : 'asking the relay nothing'}: no reminder shows afterwards, and the relay forgets them all at the first one refused`, async () => {
+    const k = await reminded();
+    try {
+      const [asked, shown] = [k.net.calls.length, k.pushed().length];
+      k.net.offline = offline;
+      await k.mirror.erase();
+      assert.equal(k.source.sub, null);
+      assert.equal(k.net.calls.length, asked, 'no request: they are not called off one by one');
+      k.live.dispose();
+      await k.deliver(at('10:01'));
+      assert.equal(k.pushed().length, shown, 'nothing came');
+      assert.deepEqual(await k.waiting(), [], 'the relay forgot the one at 11:00 with the one at 10:00');
+    } finally {
+      await k.stop();
+    }
+  });
+}
+
+test('after Erase nothing subscribes again: not a sync that was under way, not one asked for later, and no card says notifications are off', async () => {
+  const k = await reminded();
+  try {
+    /** @type {(v?: unknown) => void} */
+    let go = () => {};
+    const gate = new Promise((r) => { go = r; });
+    const get = k.source.get;
+    k.source.get = async () => { await gate; return get(); };
+    const under = k.mirror.sync();
+    await k.settle();
+    await k.mirror.erase();
+    go();
+    await under;
+    await k.mirror.sync();
+    await k.flush(60_000);
+    assert.equal(k.source.made, 1, 'the one from turning on');
+    assert.equal(k.source.sub, null);
+    assert.deepEqual(k.notices, []);
+  } finally {
+    await k.stop();
+  }
+});
+
+test('a subscription asked for just before Erase is let go as it comes, with nothing sent for it', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    /** @type {(v?: unknown) => void} */
+    let go = () => {};
+    const gate = new Promise((r) => { go = r; });
+    /** @type {(v?: unknown) => void} */
+    let asked = () => {};
+    const asking = new Promise((r) => { asked = r; });
+    const subscribe = k.source.subscribe;
+    k.source.subscribe = async (key) => { asked(); await gate; return subscribe(key); };
+    const on = k.mirror.turnOn(RELAY);
+    await asking;
+    await k.mirror.erase();
+    go();
+    await assert.rejects(on);
+    assert.equal(k.source.sub, null);
+    assert.deepEqual(k.pushed(), [], 'no "Notifications are on"');
+  } finally {
+    await k.stop();
+  }
+});
+
+/**
+ * A browser's side of Erase: its caches, annai's worker with a notification showing, its database and local storage, and annai's site.
+ * @param {{ site?: () => Promise<Response>, erase?: () => Promise<unknown>, on?: boolean, forgetAll?: () => Promise<unknown> }} [o]
+ */
+function phone({ site = async () => Response.json({ build: 'abc', files: {} }), erase = async () => {}, on = true, forgetAll = async () => ({ left: 0 }) } = {}) {
+  const held = new Set(['annai-shell-0.1.0-aaa', 'annai-shell-0.1.0-bbb', 'annai-inbox', 'annai-push', 'a-plugin-of-theirs']);
+  const did = { closed: 0, unregistered: 0, store: false, database: '', /** @type {string[]} */ asked: [] };
+  const local = new Map([['annai.drive', '{}'], ['elsewhere', 'kept']]);
+  const registration = {
+    getNotifications: async () => [{ tag: 'trip-a|w-1', close: () => { did.closed++; } }, { tag: 'annai-reminder', close: () => { did.closed++; } }],
+    unregister: async () => { did.unregistered++; return true; },
+  };
+  const g = /** @type {any} */ (globalThis);
+  const was = { fetch: g.fetch, caches: g.caches, indexedDB: g.indexedDB, localStorage: Object.getOwnPropertyDescriptor(g, 'localStorage') };
+  g.fetch = (/** @type {string} */ url) => { did.asked.push(String(url)); return site(); };
+  g.caches = { keys: async () => [...held], delete: async (/** @type {string} */ n) => held.delete(n) };
+  g.indexedDB = { deleteDatabase: (/** @type {string} */ name) => { const r = /** @type {any} */ ({}); queueMicrotask(() => { did.database = name; r.onsuccess(); }); return r; } };
+  Object.defineProperty(g, 'localStorage', { configurable: true, value: new Proxy({}, { ownKeys: () => [...local.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }), get: () => (/** @type {string} */ k) => local.delete(k) }) });
+  Object.defineProperty(g.navigator, 'serviceWorker', { configurable: true, value: { getRegistration: async () => registration, getRegistrations: async () => [registration] } });
+  const ctx = { push: { status: async () => ({ on }), erase }, llm: { forgetAll }, store: { close: () => { did.store = true; } } };
+  return {
+    ctx, held, did, local,
+    done() {
+      Object.assign(g, { fetch: was.fetch, caches: was.caches, indexedDB: was.indexedDB });
+      if (was.localStorage) Object.defineProperty(g, 'localStorage', was.localStorage);
+      else delete g.localStorage;
+      delete g.navigator.serviceWorker;
+    },
+  };
+}
+
+test("Erase with a connection leaves nothing: every cache, the worker, the notifications showing, the database and annai's local storage go, and there is nothing to say", async () => {
+  const p = phone();
+  try {
+    const left = await eraseAll(p.ctx);
+    assert.deepEqual([...p.held], []);
+    assert.deepEqual(p.did, { closed: 2, unregistered: 1, store: true, database: 'annai', asked: ['/shell.json'] });
+    assert.deepEqual([...p.local.keys()], ['elsewhere']);
+    assert.equal(leftWords(left), '');
+  } finally {
+    p.done();
+  }
+});
+
+for (const [what, site] of /** @type {[string, () => Promise<Response>][]} */ ([
+  ['with no connection', async () => { throw new TypeError('Failed to fetch'); }],
+  ["behind a Wi-Fi's sign-in page", async () => new Response('<!doctype html><title>Sign in</title>', { headers: { 'Content-Type': 'text/html' } })],
+])) {
+  test(`Erase ${what} takes everything of the traveller's, keeps annai's own files so that it still opens, and says so`, async () => {
+    const p = phone({ site });
+    try {
+      const left = await eraseAll(p.ctx);
+      assert.deepEqual([...p.held], ['annai-shell-0.1.0-aaa', 'annai-shell-0.1.0-bbb']);
+      assert.deepEqual([p.did.unregistered, p.did.closed, p.did.store, p.did.database], [0, 2, true, 'annai']);
+      assert.deepEqual(left, { reminders: false, files: true });
+      assert.equal(leftWords(left), "Your trips, files, settings and keys are gone from this device. annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.");
+    } finally {
+      p.done();
+    }
+  });
+}
+
+test("a push subscription that couldn't be ended is said, with how long reminders may come and how to stop them; not where notifications were never on", async () => {
+  for (const on of [true, false]) {
+    const p = phone({ on, erase: async () => { throw new Error('no push service'); } });
+    try {
+      const left = await eraseAll(p.ctx);
+      assert.deepEqual(left, { reminders: on, files: false });
+      assert.equal(p.did.closed, 2, 'what shows now is closed all the same');
+      assert.equal(p.did.database, 'annai');
+      assert.equal(leftWords(left), on ? "Your trips, files, settings and keys are gone from this device. Reminders set before may still show here for up to 29 days: to stop them, turn off annai's notifications in this device's settings." : '');
+    } finally {
+      p.done();
+    }
+  }
+});
+
+test('Erase waits 10 seconds at most for what never answers, all of it side by side', async () => {
+  const never = () => new Promise(() => {});
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const p = phone({ site: /** @type {any} */ (never), erase: never });
+  try {
+    /** @type {any} */
+    let left = null;
+    eraseAll(p.ctx).then((l) => { left = l; });
+    const turn = () => new Promise((r) => setImmediate(r));
+    for (let i = 0; i < 5; i++) await turn();
+    mock.timers.tick(9_999);
+    for (let i = 0; i < 5; i++) await turn();
+    assert.equal(p.did.store, false, 'still waiting');
+    mock.timers.tick(1);
+    for (let i = 0; i < 5; i++) await turn();
+    assert.deepEqual(left, { reminders: true, files: true });
+    assert.equal(p.did.database, 'annai');
+  } finally {
+    p.done();
+    mock.timers.reset();
+  }
+});
+
+test("ending the subscription never waits for a worker that isn't there", async () => {
+  const p = phone();
+  try {
+    /** @type {any} */ (navigator).serviceWorker.getRegistration = async () => undefined;
+    /** @type {any} */ (navigator).serviceWorker.ready = new Promise(() => {});
+    await browserSource().unsubscribe();
+  } finally {
+    p.done();
+  }
+});

@@ -885,9 +885,9 @@ xjrph	ok	Now: {0}.	いまから：{0}。	src/core/push/mirror.js:85	{0} = '{1}';
 j6onej	ok	annai tries again by itself.	自動的に再試行します。	src/core/push/mirror.js:91	
 bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知はオンになっていません。問題が解決したら、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知はオンになっていません。ネットワーク接続を確認してから、もう一度「通知をオンにする」をタップしてください。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:341	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:345	
-1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:496	
+1sqfmh1	ok	Turn notifications on first.	先に通知をオンにしてください。	src/core/push/mirror.js:365	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	テスト通知です。リマインダーは中継を通してこの端末に届きます。	src/core/push/mirror.js:369	
+1gmsel8	ok	Notifications are off	通知がオフになっています	src/core/push/mirror.js:522	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中継のアドレスは https:// で始めてください（http:// はテスト用のlocalhostのみ）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	この端末はオフラインです。接続が戻ったら、リマインダーを中継に送ります。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annaiのオフライン用サービスがまだ動いていません。少ししてからもう一度お試しください。	src/core/push/relay-client.js:27	
@@ -1536,8 +1536,8 @@ jvtji4	ok	Its speech in and speech out models went behind the free entries.	聞�
 1r0x31s	ok	Its speech out models went behind the free entries.	読み上げのモデルは、無料の項目より後ろに追加しました。	src/ui/provider-setup.js:255	
 1llun41	ok	The provider	プロバイダー	src/ui/provider-setup.js:262	Note: "The provider" stands where a provider's name is unknown.
 1c4feqt	ok	This browser can't run annai's offline service, which shows notifications.	このブラウザでは、通知を表示するannaiのオフラインサービスを動かせません。	src/ui/push.js:19	
-1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	この端末のプッシュ登録にキーがありません。通知をいったんオフにして、もう一度オンにしてください。	src/ui/push.js:30	
-17sbtk9	ok	The relay's key isn't one annai can use.	プッシュ中継のキーは、annaiでは使えません。	src/ui/push.js:78	
+1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	この端末のプッシュ登録にキーがありません。通知をいったんオフにして、もう一度オンにしてください。	src/ui/push.js:33	
+17sbtk9	ok	The relay's key isn't one annai can use.	プッシュ中継のキーは、annaiでは使えません。	src/ui/push.js:81	
 xp81tw	ok	annai {0}	annai {0}	src/ui/screens/about.js:39	{0} = v
 cx3u06	ok	annai {0} · build not known yet: annai's offline service is still starting	annai {0} · ビルドはまだ不明です（オフラインサービスが起動中です）	src/ui/screens/about.js:41	{0} = v
 kgnamw	ok	annai {0} · build {1}	annai {0} · ビルド{1}	src/ui/screens/about.js:41	{0} = v; {1} = build
@@ -2305,68 +2305,72 @@ ptc85g	ok	Its conversation	会話	src/ui/screens/sees.js:28
 lebwd9	ok	Koe isn't in use: Shiori is one half right now. Give Koe a model in Settings → Models to have two.	Koeは使われていません。いまのShioriは一人で動いています。KoeとKokoroに分けるには、「設定 → モデル」でKoeにモデルを設定してください。	src/ui/screens/sees.js:40	
 n67yk1	ok	Copied.	コピーしました。	src/ui/screens/sees.js:48	
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	ここではコピーできませんでした。画面上のテキストを選択してコピーしてください。	src/ui/screens/sees.js:50	
-17z59l7	ok	Plugin updates are ready: {0}.	プラグインのアップデートがあります：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(updateName), 'plain')
-1ltn2ct	ok	A new version of annai is ready.	annaiの新しいバージョンの準備ができました。	src/ui/screens/settings.js:31	
-2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	自動バックアップはまだありません。非公開のGitHubリポジトリなど、バックアップ先を追加してください。	src/ui/screens/settings.js:40	
-zi2agh	ok	Backing up automatically to {0}.	{0}に自動でバックアップしています。	src/ui/screens/settings.js:40	{0} = list(kinds, 'plain')
-k12u1x	ok	Updates	アップデート	src/ui/screens/settings.js:55	
-1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annaiは、起動時とアプリに戻ったときに、annai本体とプラグインの新しいバージョンを確認します。今すぐ確認することも、実行中のビルドを見ることもできます。	src/ui/screens/settings.js:56	
-1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shioriが使うプロバイダーとモデル、役割ごとに試す順番、利用額と1日の上限、キャッシュ、要約のタイミング。	src/ui/screens/settings.js:58	
-1kkulsa	ok	Voice	音声	src/ui/screens/settings.js:59	context: screen
-qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shioriの話し方と聞き取り。それぞれテストできます。	src/ui/screens/settings.js:59	
-1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annaiを閉じているときのリマインダー（プッシュ中継経由）と、中継に伝わる情報。	src/ui/screens/settings.js:60	
-1vex33	ok	Backup	バックアップ	src/ui/screens/settings.js:61	
-1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	まだエクスポートしていません。annaiはすべてのデータをこの端末に保存しているため、定期的にエクスポートしてください。	src/ui/screens/settings.js:62	
-rpzgfn	ok	Last export {0}.	前回のエクスポート：{0}。	src/ui/screens/settings.js:62	{0} = relTime(app.lastExportAt)
-1tpqgk3	ok	Automatic backups	自動バックアップ	src/ui/screens/settings.js:67	
-17ls74b	ok	An export someone sent you, or a backup to bring back:	送られてきたエクスポートや、復元したいバックアップ：	src/ui/screens/settings.js:69	
-m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	見た目、性格、自分から動く頻度。	src/ui/screens/settings.js:71	
-1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annaiの表示言語、距離の単位、話す言語、Shioriが答える言語。	src/ui/screens/settings.js:72	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
-11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shioriの各ツールのオン/オフ、Web検索と読み込み、Jinaのキー。	src/ui/screens/settings.js:74	
-hflnof	ok	Skills and code plugins: install, update, switch off or remove.	スキルとコード付きプラグイン：インストール、アップデート、オフ、削除。	src/ui/screens/settings.js:75	
-ysihre	ok	Manage plugins	プラグインを管理	src/ui/screens/settings.js:75	
-eop0jq	ok	Storage	ストレージ	src/ui/screens/settings.js:76	
-19nhj23	ok	The browser won't clear annai's data by itself.	ブラウザがannaiのデータを自動で削除することはありません。	src/ui/screens/settings.js:77	Note: Storage, when the browser has granted persistent storage.
-ck1b9t	ok	The browser may clear annai's data by itself.	ブラウザがannaiのデータを自動で削除することがあります。	src/ui/screens/settings.js:77	Note: Storage, before "Protect my data" is granted.
-q3dcqq	ok	Using {0} of about {1}.	約{1}のうち{0}を使用しています。	src/ui/screens/settings.js:78	{0} = size(st.usage); {1} = size(st.quota)
-12kaphy	ok	Your data is now protected.	データが保護されました。	src/ui/screens/settings.js:83	
-16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	ブラウザに許可されませんでした。annaiをホーム画面に追加すると、たいてい解決します。	src/ui/screens/settings.js:83	
-o8v2vm	ok	Protect my data	データを保護	src/ui/screens/settings.js:86	
-1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：ライセンス、ソース、クレジット、キーとデータの扱い。	src/ui/screens/settings.js:87	{0} = ctx.version
-onrqou	ok	About	情報	src/ui/screens/settings.js:87	
-1stxhg7	ok	Diagnostics	診断	src/ui/screens/settings.js:88	
-ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近のエラーやシステムイベントのレポート。ファイルやキーは含まれず、不具合の報告に貼り付けられます。	src/ui/screens/settings.js:89	
-2yd0qo	ok	Copy diagnostics	診断情報をコピー	src/ui/screens/settings.js:90	
-5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	旅のシミュレーションで、GPS、リプレイ、振り返りを試せます。	src/ui/screens/settings.js:91	
-1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	開発中の機能と、リモート記録などの開発者向けツールです。	src/ui/screens/settings.js:92	
-3y74hh	ok	Erase	消去	src/ui/screens/settings.js:93	
-5d0bx7	ok	Keep originals: store photos exactly as taken	オリジナルを残す：写真を撮ったままの状態で保存	src/ui/screens/settings.js:111	
-uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（このブラウザが対応していない場合はJPEG）	src/ui/screens/settings.js:114	
-8dymvi	ok	Quality goes from {0} to {1}.	画質は{0}から{1}までです。	src/ui/screens/settings.js:129	{0} = num(0.5); {1} = num(1)
-14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	長辺は{0}ピクセル以上の整数で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:130	{0} = num(256)
-1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	送る写真の最大サイズは{0} MB以上で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:137	{0} = num(0.1)
-1963ouj	ok	annai keeps one copy of each photo you add.	追加した写真は、1枚につき1つだけ保存されます。	src/ui/screens/settings.js:139	Note: one copy: the original (Keep originals) or the one saved as set below.
-1ftv62v	ok	This browser writes WebP.	このブラウザはWebPに対応しています。	src/ui/screens/settings.js:139	
-t33cgw	ok	The originals stay in your phone's photo library.	オリジナルは端末の写真ライブラリに残ります。	src/ui/screens/settings.js:139	
-xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	このブラウザはWebPに対応していないため、写真はJPEGで保存されます。	src/ui/screens/settings.js:139	
-10avjxv	ok	Save photos as	写真の保存形式	src/ui/screens/settings.js:142	
-ayixjd	ok	Quality ({0} to {1})	画質（{0}〜{1}）	src/ui/screens/settings.js:143	{0} = num(0.5); {1} = num(1)
-jddrbd	ok	Longest side, pixels	長辺（ピクセル）	src/ui/screens/settings.js:145	
-ehvdao	ok	Largest file, MB	最大ファイルサイズ（MB）	src/ui/screens/settings.js:146	
-o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	最大ファイルサイズは{0} MB以上で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:146	{0} = num(0.1)
-1kdcc9b	ok	Photos for Shiori	Shioriに送る写真	src/ui/screens/settings.js:147	
-awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	Shioriに送る写真のコピーは一度だけ作成され、会話と一緒に保存されます。詳しく見るときは常により高い解像度で送るため、小さめの設定でも問題ありません。	src/ui/screens/settings.js:148	
-1223a8b	ok	Longest side sent, pixels	送る写真の長辺（ピクセル）	src/ui/screens/settings.js:150	
-1iw8fgg	ok	Largest photo sent, MB	送る写真の最大サイズ（MB）	src/ui/screens/settings.js:151	
-10wwcx4	ok	Send photos as	写真の送信形式	src/ui/screens/settings.js:153	
-1kotxez	ok	Quality sent ({0} to {1})	送る画質（{0}〜{1}）	src/ui/screens/settings.js:154	{0} = num(0.5); {1} = num(1)
-8ruaox	ok	Diagnostics copied.	診断情報をコピーしました。	src/ui/screens/settings.js:169	
-jdwnfb	ok	Copying didn't work here. Select and copy this report:	ここではコピーできませんでした。このレポートを選択してコピーしてください：	src/ui/screens/settings.js:171	
-ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:192	
-u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:213	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:219	
-1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:221	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
-199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:231	
+17z59l7	ok	Plugin updates are ready: {0}.	プラグインのアップデートがあります：{0}。	src/ui/screens/settings.js:34	{0} = list(plugins.map(updateName), 'plain')
+1ltn2ct	ok	A new version of annai is ready.	annaiの新しいバージョンの準備ができました。	src/ui/screens/settings.js:34	
+2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	自動バックアップはまだありません。非公開のGitHubリポジトリなど、バックアップ先を追加してください。	src/ui/screens/settings.js:43	
+zi2agh	ok	Backing up automatically to {0}.	{0}に自動でバックアップしています。	src/ui/screens/settings.js:43	{0} = list(kinds, 'plain')
+k12u1x	ok	Updates	アップデート	src/ui/screens/settings.js:58	
+1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annaiは、起動時とアプリに戻ったときに、annai本体とプラグインの新しいバージョンを確認します。今すぐ確認することも、実行中のビルドを見ることもできます。	src/ui/screens/settings.js:59	
+1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shioriが使うプロバイダーとモデル、役割ごとに試す順番、利用額と1日の上限、キャッシュ、要約のタイミング。	src/ui/screens/settings.js:61	
+1kkulsa	ok	Voice	音声	src/ui/screens/settings.js:62	context: screen
+qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shioriの話し方と聞き取り。それぞれテストできます。	src/ui/screens/settings.js:62	
+1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annaiを閉じているときのリマインダー（プッシュ中継経由）と、中継に伝わる情報。	src/ui/screens/settings.js:63	
+1vex33	ok	Backup	バックアップ	src/ui/screens/settings.js:64	
+1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	まだエクスポートしていません。annaiはすべてのデータをこの端末に保存しているため、定期的にエクスポートしてください。	src/ui/screens/settings.js:65	
+rpzgfn	ok	Last export {0}.	前回のエクスポート：{0}。	src/ui/screens/settings.js:65	{0} = relTime(app.lastExportAt)
+1tpqgk3	ok	Automatic backups	自動バックアップ	src/ui/screens/settings.js:70	
+17ls74b	ok	An export someone sent you, or a backup to bring back:	送られてきたエクスポートや、復元したいバックアップ：	src/ui/screens/settings.js:72	
+m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	見た目、性格、自分から動く頻度。	src/ui/screens/settings.js:74	
+1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annaiの表示言語、距離の単位、話す言語、Shioriが答える言語。	src/ui/screens/settings.js:75	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
+11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shioriの各ツールのオン/オフ、Web検索と読み込み、Jinaのキー。	src/ui/screens/settings.js:77	
+hflnof	ok	Skills and code plugins: install, update, switch off or remove.	スキルとコード付きプラグイン：インストール、アップデート、オフ、削除。	src/ui/screens/settings.js:78	
+ysihre	ok	Manage plugins	プラグインを管理	src/ui/screens/settings.js:78	
+eop0jq	ok	Storage	ストレージ	src/ui/screens/settings.js:79	
+19nhj23	ok	The browser won't clear annai's data by itself.	ブラウザがannaiのデータを自動で削除することはありません。	src/ui/screens/settings.js:80	Note: Storage, when the browser has granted persistent storage.
+ck1b9t	ok	The browser may clear annai's data by itself.	ブラウザがannaiのデータを自動で削除することがあります。	src/ui/screens/settings.js:80	Note: Storage, before "Protect my data" is granted.
+q3dcqq	ok	Using {0} of about {1}.	約{1}のうち{0}を使用しています。	src/ui/screens/settings.js:81	{0} = size(st.usage); {1} = size(st.quota)
+12kaphy	ok	Your data is now protected.	データが保護されました。	src/ui/screens/settings.js:86	
+16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	ブラウザに許可されませんでした。annaiをホーム画面に追加すると、たいてい解決します。	src/ui/screens/settings.js:86	
+o8v2vm	ok	Protect my data	データを保護	src/ui/screens/settings.js:89	
+1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：ライセンス、ソース、クレジット、キーとデータの扱い。	src/ui/screens/settings.js:90	{0} = ctx.version
+onrqou	ok	About	情報	src/ui/screens/settings.js:90	
+1stxhg7	ok	Diagnostics	診断	src/ui/screens/settings.js:91	
+ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近のエラーやシステムイベントのレポート。ファイルやキーは含まれず、不具合の報告に貼り付けられます。	src/ui/screens/settings.js:92	
+2yd0qo	ok	Copy diagnostics	診断情報をコピー	src/ui/screens/settings.js:93	
+5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	旅のシミュレーションで、GPS、リプレイ、振り返りを試せます。	src/ui/screens/settings.js:94	
+1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	開発中の機能と、リモート記録などの開発者向けツールです。	src/ui/screens/settings.js:95	
+3y74hh	ok	Erase	消去	src/ui/screens/settings.js:96	
+5d0bx7	ok	Keep originals: store photos exactly as taken	オリジナルを残す：写真を撮ったままの状態で保存	src/ui/screens/settings.js:114	
+uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（このブラウザが対応していない場合はJPEG）	src/ui/screens/settings.js:117	
+8dymvi	ok	Quality goes from {0} to {1}.	画質は{0}から{1}までです。	src/ui/screens/settings.js:132	{0} = num(0.5); {1} = num(1)
+14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	長辺は{0}ピクセル以上の整数で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:133	{0} = num(256)
+1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	送る写真の最大サイズは{0} MB以上で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:140	{0} = num(0.1)
+1963ouj	ok	annai keeps one copy of each photo you add.	追加した写真は、1枚につき1つだけ保存されます。	src/ui/screens/settings.js:142	Note: one copy: the original (Keep originals) or the one saved as set below.
+1ftv62v	ok	This browser writes WebP.	このブラウザはWebPに対応しています。	src/ui/screens/settings.js:142	
+t33cgw	ok	The originals stay in your phone's photo library.	オリジナルは端末の写真ライブラリに残ります。	src/ui/screens/settings.js:142	
+xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	このブラウザはWebPに対応していないため、写真はJPEGで保存されます。	src/ui/screens/settings.js:142	
+10avjxv	ok	Save photos as	写真の保存形式	src/ui/screens/settings.js:145	
+ayixjd	ok	Quality ({0} to {1})	画質（{0}〜{1}）	src/ui/screens/settings.js:146	{0} = num(0.5); {1} = num(1)
+jddrbd	ok	Longest side, pixels	長辺（ピクセル）	src/ui/screens/settings.js:148	
+ehvdao	ok	Largest file, MB	最大ファイルサイズ（MB）	src/ui/screens/settings.js:149	
+o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	最大ファイルサイズは{0} MB以上で指定してください。空欄にすると上限なしになります。	src/ui/screens/settings.js:149	{0} = num(0.1)
+1kdcc9b	ok	Photos for Shiori	Shioriに送る写真	src/ui/screens/settings.js:150	
+awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	Shioriに送る写真のコピーは一度だけ作成され、会話と一緒に保存されます。詳しく見るときは常により高い解像度で送るため、小さめの設定でも問題ありません。	src/ui/screens/settings.js:151	
+1223a8b	ok	Longest side sent, pixels	送る写真の長辺（ピクセル）	src/ui/screens/settings.js:153	
+1iw8fgg	ok	Largest photo sent, MB	送る写真の最大サイズ（MB）	src/ui/screens/settings.js:154	
+10wwcx4	ok	Send photos as	写真の送信形式	src/ui/screens/settings.js:156	
+1kotxez	ok	Quality sent ({0} to {1})	送る画質（{0}〜{1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
+8ruaox	ok	Diagnostics copied.	診断情報をコピーしました。	src/ui/screens/settings.js:172	
+jdwnfb	ok	Copying didn't work here. Select and copy this report:	ここではコピーできませんでした。このレポートを選択してコピーしてください：	src/ui/screens/settings.js:174	
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	旅、ファイル、設定、キーをこの端末から消去しました。	src/ui/screens/settings.js:242	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	これまでに設定したリマインダーが、この端末にまだ届くことがあります（最長{0}）。届かないようにするには、端末の設定でannaiの通知をオフにしてください。	src/ui/screens/settings.js:243	{0} = days
+47u1bs	draft	annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.	annai本体のファイルは、サイトに接続してダウンロードし直せなかったため、この端末に残っています。これも消すには、オンラインのときにもう一度消去してください。	src/ui/screens/settings.js:244	
+ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:256	
+xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:267	
+u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:270	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:276	
+1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:278	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
+199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:288	
 1bu98qy	ok	Shiori, hearing you	Shiori、聞き取り中	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori、聞き取りの準備中	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori、聞いています	src/ui/screens/shiori.js:19	
@@ -2884,9 +2888,9 @@ f2eaqi	ok	Find a search plugin	検索プラグインを探す	src/ui/search-pane
 do1m5o	ok	{0}: annai can't show this setting.	{0}：この設定はannaiでは表示できません。	src/ui/settings-form.js:116	{0} = f.label
 1qrgqx0	ok	saved	保存済み	src/ui/settings-form.js:121	
 phutrz	ok	{0} wasn't saved: {1}	{0}を保存できませんでした：{1}	src/ui/settings-form.js:130	{0} = f.label; {1} = messageOf(e)
-1skw031	ok	This screen couldn't open	この画面を開けませんでした	src/ui/shell.js:441	
-1z00dfe	ok	An update is ready	アップデートの準備ができました	src/ui/shell.js:528	
-gt0nrj	ok	It will be used the next time annai starts.	次回annaiを起動したときに適用されます。	src/ui/shell.js:528	
+1skw031	ok	This screen couldn't open	この画面を開けませんでした	src/ui/shell.js:443	
+1z00dfe	ok	An update is ready	アップデートの準備ができました	src/ui/shell.js:530	
+gt0nrj	ok	It will be used the next time annai starts.	次回annaiを起動したときに適用されます。	src/ui/shell.js:530	
 sntfon	ok	Hello! This is how I sound when I talk to you.	こんにちは。こんな声でお話しします。	src/ui/speech-check.js:10	Note: spoken by the voice being tested, so it is heard in the screens' language.
 n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:21	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
 fphcj3	draft	The provider didn't accept the request: "{0}".	プロバイダーがリクエストを受け付けませんでした。理由は「{0}」です。	src/ui/speech-check.js:25	{0} = reason

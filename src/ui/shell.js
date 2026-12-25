@@ -71,6 +71,8 @@ export function startShell(root, core) {
     go: (/** @type {string} */ hash) => { if (location.hash === hash) render(); else location.hash = hash; },
     render: () => render(),
     replace: (/** @type {string} */ hash) => replaceHash(hash),
+    /** A message in the app's place, with one action: annai has stopped (Erase). @param {{ title: string, body: string, action: string, onAction?: () => void }} msg */
+    block: (msg) => showBlocking(root, msg),
     /** Trip id was removed: leaves its screens the way Back does (see `render`); at the first entry, Trips there. Not if the user went elsewhere meanwhile. @param {string} id */
     removed: (id) => {
       const at = parseHash(location.hash);

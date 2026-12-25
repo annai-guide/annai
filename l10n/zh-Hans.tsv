@@ -885,9 +885,9 @@ xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:85	{0} = '{1}'; Note:
 j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:91	
 bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
 luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:341	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:345	
-1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:496	
+1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:365	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:369	
+1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:522	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
@@ -1536,8 +1536,8 @@ jvtji4	ok	Its speech in and speech out models went behind the free entries.	它�
 1r0x31s	ok	Its speech out models went behind the free entries.	它的朗读模型已排在免费选项之后。	src/ui/provider-setup.js:255	
 1llun41	ok	The provider	提供商	src/ui/provider-setup.js:262	Note: "The provider" stands where a provider's name is unknown.
 1c4feqt	ok	This browser can't run annai's offline service, which shows notifications.	此浏览器无法运行 annai 用来显示通知的离线服务。	src/ui/push.js:19	
-1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	手机的推送订阅没有密钥。请关闭通知后再重新开启。	src/ui/push.js:30	
-17sbtk9	ok	The relay's key isn't one annai can use.	annai 无法使用中继的密钥。	src/ui/push.js:78	
+1vug986	ok	The phone's push subscription has no keys. Turn notifications off and on again.	手机的推送订阅没有密钥。请关闭通知后再重新开启。	src/ui/push.js:33	
+17sbtk9	ok	The relay's key isn't one annai can use.	annai 无法使用中继的密钥。	src/ui/push.js:81	
 xp81tw	ok	annai {0}	annai {0}	src/ui/screens/about.js:39	{0} = v
 cx3u06	ok	annai {0} · build not known yet: annai's offline service is still starting	annai {0} · 构建版本暂时未知（离线服务仍在启动）	src/ui/screens/about.js:41	{0} = v
 kgnamw	ok	annai {0} · build {1}	annai {0} · 构建 {1}	src/ui/screens/about.js:41	{0} = v; {1} = build
@@ -2305,68 +2305,72 @@ ptc85g	ok	Its conversation	对话	src/ui/screens/sees.js:28
 lebwd9	ok	Koe isn't in use: Shiori is one half right now. Give Koe a model in Settings → Models to have two.	Koe 未启用：Shiori 目前独自运作。要让 Koe 和 Kokoro 一起工作，请在设置 → 模型中为 Koe 选择模型。	src/ui/screens/sees.js:40	
 n67yk1	ok	Copied.	已复制。	src/ui/screens/sees.js:48	
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	无法复制。请直接选择屏幕上的文字。	src/ui/screens/sees.js:50	
-17z59l7	ok	Plugin updates are ready: {0}.	有可用的插件更新：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(updateName), 'plain')
-1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就绪。	src/ui/screens/settings.js:31	
-2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	还没有设置自动备份。请添加一个备份位置，例如 GitHub 私有仓库。	src/ui/screens/settings.js:40	
-zi2agh	ok	Backing up automatically to {0}.	自动备份到 {0}。	src/ui/screens/settings.js:40	{0} = list(kinds, 'plain')
-k12u1x	ok	Updates	更新	src/ui/screens/settings.js:55	
-1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次启动或你切回来时，都会检查它自己和插件有没有新版本。可以立即检查，或查看当前运行的构建版本。	src/ui/screens/settings.js:56	
-1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的提供商和模型、各角色的尝试顺序、已花费和每日花费上限、缓存，以及何时总结。	src/ui/screens/settings.js:58	
-1kkulsa	ok	Voice	语音	src/ui/screens/settings.js:59	context: screen
-qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 说话和听你说话的方式，各自都能测试。	src/ui/screens/settings.js:59	
-1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 关闭时通过推送中继发送的提醒，以及中继会得知哪些信息。	src/ui/screens/settings.js:60	
-1vex33	ok	Backup	备份	src/ui/screens/settings.js:61	
-1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	还没有导出过。所有内容都保存在此设备上，请定期导出。	src/ui/screens/settings.js:62	
-rpzgfn	ok	Last export {0}.	上次导出：{0}。	src/ui/screens/settings.js:62	{0} = relTime(app.lastExportAt)
-1tpqgk3	ok	Automatic backups	自动备份	src/ui/screens/settings.js:67	
-17ls74b	ok	An export someone sent you, or a backup to bring back:	别人发来的导出文件，或要恢复的备份：	src/ui/screens/settings.js:69	
-m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外观、性格，以及主动行动的频率。	src/ui/screens/settings.js:71	
-1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 界面语言、距离单位、你说的语言，以及 Shiori 回答所用语言。	src/ui/screens/settings.js:72	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
-11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每个工具的开关、网页搜索和抓取，以及 Jina 密钥。	src/ui/screens/settings.js:74	Note: fetch → 抓取, as the other rows name it.
-hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和代码插件：安装、更新、关闭或移除。	src/ui/screens/settings.js:75	
-ysihre	ok	Manage plugins	管理插件	src/ui/screens/settings.js:75	
-eop0jq	ok	Storage	存储空间	src/ui/screens/settings.js:76	
-19nhj23	ok	The browser won't clear annai's data by itself.	浏览器不会自动清除 annai 的数据。	src/ui/screens/settings.js:77	Note: Storage, when the browser has granted persistent storage.
-ck1b9t	ok	The browser may clear annai's data by itself.	浏览器可能会自动清除 annai 的数据。	src/ui/screens/settings.js:77	Note: Storage, before "Protect my data" is granted.
-q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，总共约 {1}。	src/ui/screens/settings.js:78	{0} = size(st.usage); {1} = size(st.quota)
-12kaphy	ok	Your data is now protected.	数据现已受到保护。	src/ui/screens/settings.js:83	
-16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	浏览器拒绝了请求。将 annai 添加到主屏幕通常可以解决。	src/ui/screens/settings.js:83	
-o8v2vm	ok	Protect my data	保护我的数据	src/ui/screens/settings.js:86	
-1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：许可证、源代码、致谢，以及密钥和数据的保存方式。	src/ui/screens/settings.js:87	{0} = ctx.version
-onrqou	ok	About	关于	src/ui/screens/settings.js:87	
-1stxhg7	ok	Diagnostics	诊断	src/ui/screens/settings.js:88	
-ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的错误和系统事件报告（不含文件或密钥），可粘贴到问题反馈中。	src/ui/screens/settings.js:89	
-2yd0qo	ok	Copy diagnostics	复制诊断信息	src/ui/screens/settings.js:90	
-5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模拟旅行试用 GPS、回放和回顾。	src/ui/screens/settings.js:91	
-1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	仍在试验中的功能，以及远程记录等开发者工具。	src/ui/screens/settings.js:92	
-3y74hh	ok	Erase	清除	src/ui/screens/settings.js:93	
-5d0bx7	ok	Keep originals: store photos exactly as taken	保留原图：按拍摄原样保存照片	src/ui/screens/settings.js:111	
-uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支持时用 JPEG）	src/ui/screens/settings.js:114	Note: Short, so the select box shows it whole on a phone.
-8dymvi	ok	Quality goes from {0} to {1}.	质量范围为 {0} 到 {1}。	src/ui/screens/settings.js:129	{0} = num(0.5); {1} = num(1)
-14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最长边须为整数像素，且不小于 {0}。留空则不限。	src/ui/screens/settings.js:130	{0} = num(256)
-1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	发送照片的大小上限不能低于 {0} MB。留空则不限。	src/ui/screens/settings.js:137	{0} = num(0.1)
-1963ouj	ok	annai keeps one copy of each photo you add.	添加的每张照片只保存一份。	src/ui/screens/settings.js:139	Note: one copy: the original (Keep originals) or the one saved as set below.
-1ftv62v	ok	This browser writes WebP.	此浏览器支持保存为 WebP。	src/ui/screens/settings.js:139	
-t33cgw	ok	The originals stay in your phone's photo library.	原图仍保留在手机的相册中。	src/ui/screens/settings.js:139	
-xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此浏览器不支持保存为 WebP，所以照片会保存为 JPEG。	src/ui/screens/settings.js:139	
-10avjxv	ok	Save photos as	照片保存格式	src/ui/screens/settings.js:142	
-ayixjd	ok	Quality ({0} to {1})	质量（{0} 到 {1}）	src/ui/screens/settings.js:143	{0} = num(0.5); {1} = num(1)
-jddrbd	ok	Longest side, pixels	最长边（像素）	src/ui/screens/settings.js:145	
-ehvdao	ok	Largest file, MB	文件大小上限（MB）	src/ui/screens/settings.js:146	
-o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	文件大小上限不能低于 {0} MB。留空则不限。	src/ui/screens/settings.js:146	{0} = num(0.1)
-1kdcc9b	ok	Photos for Shiori	发给 Shiori 的照片	src/ui/screens/settings.js:147	
-awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	发给她的副本只生成一次，并随对话一起保存。她细看某个部分时，总会另外发送该部分更清晰的画面，所以设得小一些也够用。	src/ui/screens/settings.js:148	
-1223a8b	ok	Longest side sent, pixels	发送时的最长边（像素）	src/ui/screens/settings.js:150	
-1iw8fgg	ok	Largest photo sent, MB	发送照片的大小上限（MB）	src/ui/screens/settings.js:151	
-10wwcx4	ok	Send photos as	照片发送格式	src/ui/screens/settings.js:153	
-1kotxez	ok	Quality sent ({0} to {1})	发送质量（{0} 到 {1}）	src/ui/screens/settings.js:154	{0} = num(0.5); {1} = num(1)
-8ruaox	ok	Diagnostics copied.	诊断信息已复制。	src/ui/screens/settings.js:169	
-jdwnfb	ok	Copying didn't work here. Select and copy this report:	无法自动复制。请手动选中并复制以下报告：	src/ui/screens/settings.js:171	
-ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:192	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:213	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	将删除此设备上的所有旅行、文件、设置和密钥。请先导出备份。	src/ui/screens/settings.js:219	
-1x8t4tk	ok	Type {0} to confirm	输入 {0} 以确认	src/ui/screens/settings.js:221	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	来自插件	src/ui/screens/settings.js:231	
+17z59l7	ok	Plugin updates are ready: {0}.	有可用的插件更新：{0}。	src/ui/screens/settings.js:34	{0} = list(plugins.map(updateName), 'plain')
+1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就绪。	src/ui/screens/settings.js:34	
+2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	还没有设置自动备份。请添加一个备份位置，例如 GitHub 私有仓库。	src/ui/screens/settings.js:43	
+zi2agh	ok	Backing up automatically to {0}.	自动备份到 {0}。	src/ui/screens/settings.js:43	{0} = list(kinds, 'plain')
+k12u1x	ok	Updates	更新	src/ui/screens/settings.js:58	
+1gxx7pi	ok	annai looks for new versions of itself and its plugins when it starts and when you come back to it. Check now, or see which build is running.	annai 每次启动或你切回来时，都会检查它自己和插件有没有新版本。可以立即检查，或查看当前运行的构建版本。	src/ui/screens/settings.js:59	
+1qdizmy	draft	The providers and models Shiori uses, the order each role tries them in, what she has spent and may spend a day, the cache, and when she summarizes.	Shiori 使用的提供商和模型、各角色的尝试顺序、已花费和每日花费上限、缓存，以及何时总结。	src/ui/screens/settings.js:61	
+1kkulsa	ok	Voice	语音	src/ui/screens/settings.js:62	context: screen
+qhwigq	ok	How Shiori speaks and hears you, with a test for each.	Shiori 说话和听你说话的方式，各自都能测试。	src/ui/screens/settings.js:62	
+1mys0wo	ok	Reminders while annai is closed, through the push relay, and what it learns.	annai 关闭时通过推送中继发送的提醒，以及中继会得知哪些信息。	src/ui/screens/settings.js:63	
+1vex33	ok	Backup	备份	src/ui/screens/settings.js:64	
+1fpvmy8	ok	No export yet. Export regularly: annai keeps everything on this device.	还没有导出过。所有内容都保存在此设备上，请定期导出。	src/ui/screens/settings.js:65	
+rpzgfn	ok	Last export {0}.	上次导出：{0}。	src/ui/screens/settings.js:65	{0} = relTime(app.lastExportAt)
+1tpqgk3	ok	Automatic backups	自动备份	src/ui/screens/settings.js:70	
+17ls74b	ok	An export someone sent you, or a backup to bring back:	别人发来的导出文件，或要恢复的备份：	src/ui/screens/settings.js:72	
+m7t7a8	ok	How she looks, her personality, and how often she acts on her own.	她的外观、性格，以及主动行动的频率。	src/ui/screens/settings.js:74	
+1frid9s	ok	annai's screens, distances, the languages you speak, and the one Shiori answers in.	annai 界面语言、距离单位、你说的语言，以及 Shiori 回答所用语言。	src/ui/screens/settings.js:75	Note: the Languages section's line in Settings; each term is its row's label on the Languages screen.
+11bjuh3	ok	Switches for every tool Shiori has, web search and fetch, and the Jina key.	Shiori 每个工具的开关、网页搜索和抓取，以及 Jina 密钥。	src/ui/screens/settings.js:77	Note: fetch → 抓取, as the other rows name it.
+hflnof	ok	Skills and code plugins: install, update, switch off or remove.	技能和代码插件：安装、更新、关闭或移除。	src/ui/screens/settings.js:78	
+ysihre	ok	Manage plugins	管理插件	src/ui/screens/settings.js:78	
+eop0jq	ok	Storage	存储空间	src/ui/screens/settings.js:79	
+19nhj23	ok	The browser won't clear annai's data by itself.	浏览器不会自动清除 annai 的数据。	src/ui/screens/settings.js:80	Note: Storage, when the browser has granted persistent storage.
+ck1b9t	ok	The browser may clear annai's data by itself.	浏览器可能会自动清除 annai 的数据。	src/ui/screens/settings.js:80	Note: Storage, before "Protect my data" is granted.
+q3dcqq	ok	Using {0} of about {1}.	已使用 {0}，总共约 {1}。	src/ui/screens/settings.js:81	{0} = size(st.usage); {1} = size(st.quota)
+12kaphy	ok	Your data is now protected.	数据现已受到保护。	src/ui/screens/settings.js:86	
+16iv67d	ok	The browser didn't agree. Installing annai to your Home Screen usually fixes this.	浏览器拒绝了请求。将 annai 添加到主屏幕通常可以解决。	src/ui/screens/settings.js:86	
+o8v2vm	ok	Protect my data	保护我的数据	src/ui/screens/settings.js:89	
+1201gyc	ok	annai {0}: its licence, its source, the credits, and how your keys and data are kept.	annai {0}：许可证、源代码、致谢，以及密钥和数据的保存方式。	src/ui/screens/settings.js:90	{0} = ctx.version
+onrqou	ok	About	关于	src/ui/screens/settings.js:90	
+1stxhg7	ok	Diagnostics	诊断	src/ui/screens/settings.js:91	
+ynqcma	ok	A report of recent errors and system events, without your files or keys, to paste into a bug report.	最近的错误和系统事件报告（不含文件或密钥），可粘贴到问题反馈中。	src/ui/screens/settings.js:92	
+2yd0qo	ok	Copy diagnostics	复制诊断信息	src/ui/screens/settings.js:93	
+5gnef9	ok	Try GPS, the replay and the recap with a simulated trip.	用模拟旅行试用 GPS、回放和回顾。	src/ui/screens/settings.js:94	
+1ot30rf	draft	Features still being tried, and developer tools such as Remote trace.	仍在试验中的功能，以及远程记录等开发者工具。	src/ui/screens/settings.js:95	
+3y74hh	ok	Erase	清除	src/ui/screens/settings.js:96	
+5d0bx7	ok	Keep originals: store photos exactly as taken	保留原图：按拍摄原样保存照片	src/ui/screens/settings.js:114	
+uq55l7	ok	WebP, or JPEG where this browser can't write WebP	WebP（不支持时用 JPEG）	src/ui/screens/settings.js:117	Note: Short, so the select box shows it whole on a phone.
+8dymvi	ok	Quality goes from {0} to {1}.	质量范围为 {0} 到 {1}。	src/ui/screens/settings.js:132	{0} = num(0.5); {1} = num(1)
+14tyrj6	ok	The longest side is a whole number of pixels, at least {0}. Leave it empty for no limit.	最长边须为整数像素，且不小于 {0}。留空则不限。	src/ui/screens/settings.js:133	{0} = num(256)
+1izj97p	ok	The largest photo sent is at least {0} MB. Leave it empty for no limit.	发送照片的大小上限不能低于 {0} MB。留空则不限。	src/ui/screens/settings.js:140	{0} = num(0.1)
+1963ouj	ok	annai keeps one copy of each photo you add.	添加的每张照片只保存一份。	src/ui/screens/settings.js:142	Note: one copy: the original (Keep originals) or the one saved as set below.
+1ftv62v	ok	This browser writes WebP.	此浏览器支持保存为 WebP。	src/ui/screens/settings.js:142	
+t33cgw	ok	The originals stay in your phone's photo library.	原图仍保留在手机的相册中。	src/ui/screens/settings.js:142	
+xn9rs1	ok	This browser can't write WebP, so photos are saved as JPEG.	此浏览器不支持保存为 WebP，所以照片会保存为 JPEG。	src/ui/screens/settings.js:142	
+10avjxv	ok	Save photos as	照片保存格式	src/ui/screens/settings.js:145	
+ayixjd	ok	Quality ({0} to {1})	质量（{0} 到 {1}）	src/ui/screens/settings.js:146	{0} = num(0.5); {1} = num(1)
+jddrbd	ok	Longest side, pixels	最长边（像素）	src/ui/screens/settings.js:148	
+ehvdao	ok	Largest file, MB	文件大小上限（MB）	src/ui/screens/settings.js:149	
+o47vu9	ok	The largest file is at least {0} MB. Leave it empty for no limit.	文件大小上限不能低于 {0} MB。留空则不限。	src/ui/screens/settings.js:149	{0} = num(0.1)
+1kdcc9b	ok	Photos for Shiori	发给 Shiori 的照片	src/ui/screens/settings.js:150	
+awxg9v	ok	The copies she is sent, made once and kept with the conversation. A closer look always sends more detail, so small settings stay usable.	发给她的副本只生成一次，并随对话一起保存。她细看某个部分时，总会另外发送该部分更清晰的画面，所以设得小一些也够用。	src/ui/screens/settings.js:151	
+1223a8b	ok	Longest side sent, pixels	发送时的最长边（像素）	src/ui/screens/settings.js:153	
+1iw8fgg	ok	Largest photo sent, MB	发送照片的大小上限（MB）	src/ui/screens/settings.js:154	
+10wwcx4	ok	Send photos as	照片发送格式	src/ui/screens/settings.js:156	
+1kotxez	ok	Quality sent ({0} to {1})	发送质量（{0} 到 {1}）	src/ui/screens/settings.js:157	{0} = num(0.5); {1} = num(1)
+8ruaox	ok	Diagnostics copied.	诊断信息已复制。	src/ui/screens/settings.js:172	
+jdwnfb	ok	Copying didn't work here. Select and copy this report:	无法自动复制。请手动选中并复制以下报告：	src/ui/screens/settings.js:174	
+10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此设备上的旅行、文件、设置和密钥已全部清除。	src/ui/screens/settings.js:242	
+pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前设定的提醒可能仍会出现在此设备上，最长 {0}。如不想再收到，请在设备的设置中关闭 annai 的通知。	src/ui/screens/settings.js:243	{0} = days
+47u1bs	draft	annai's own program files are still here, as it couldn't reach its site to fetch them again: to remove them too, erase again when you're online.	annai 自身的程序文件仍留在此设备上，因为无法连接它的网站来重新下载。如要一并移除，请在联网后再清除一次。	src/ui/screens/settings.js:244	
+ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:256	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:267	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:270	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	将删除此设备上的所有旅行、文件、设置和密钥。请先导出备份。	src/ui/screens/settings.js:276	
+1x8t4tk	ok	Type {0} to confirm	输入 {0} 以确认	src/ui/screens/settings.js:278	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	来自插件	src/ui/screens/settings.js:288	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在听你说	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在准备聆听	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆听	src/ui/screens/shiori.js:19	
@@ -2884,9 +2888,9 @@ f2eaqi	ok	Find a search plugin	查找搜索插件	src/ui/search-panel.js:95
 do1m5o	ok	{0}: annai can't show this setting.	{0}：annai 无法显示此设置。	src/ui/settings-form.js:116	{0} = f.label
 1qrgqx0	ok	saved	已保存	src/ui/settings-form.js:121	
 phutrz	ok	{0} wasn't saved: {1}	“{0}”未能保存：{1}	src/ui/settings-form.js:130	{0} = f.label; {1} = messageOf(e)
-1skw031	ok	This screen couldn't open	无法打开此页面	src/ui/shell.js:441	
-1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:528	
-gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:528	
+1skw031	ok	This screen couldn't open	无法打开此页面	src/ui/shell.js:443	
+1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:530	
+gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:530	
 sntfon	ok	Hello! This is how I sound when I talk to you.	你好！我跟你说话时就是这个声音。	src/ui/speech-check.js:10	Note: spoken by the voice being tested, so it is heard in the screens' language.
 n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:21	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
 fphcj3	draft	The provider didn't accept the request: "{0}".	提供商不接受这个请求，原因是“{0}”。	src/ui/speech-check.js:25	{0} = reason
