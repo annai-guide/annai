@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'e679f26ce332';
+const BUILD = '2420bab4f8f6';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -153,6 +153,7 @@ const SHELL = [
   '/src/core/nominatim.js',
   '/src/core/wiki.js',
   '/src/core/paths.js',
+  '/src/core/place-editions.js',
   '/src/core/plan.js',
   '/src/core/plugins.js',
   '/src/core/push/mirror.js',
