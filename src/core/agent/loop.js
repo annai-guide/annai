@@ -1,4 +1,4 @@
-import { claimLine, quote, conversationLines, USER_LINES } from './blocks.js';
+import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './blocks.js';
 import { ME, TODO_FILE, newId } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
@@ -30,7 +30,7 @@ import { cardSchema } from '../ui-slots.js';
 import { validate } from '../schema.js';
 import { anySignal } from '../signals.js';
 import { t, plural } from '../l10n.js';
-import { sentences, list, num } from '../intl.js';
+import { sentences, list, num, when } from '../intl.js';
 import { plainReminder } from '../live/plan-watches.js';
 import { LATE_MS } from '../live/live.js';
 import { isoInZone, dueWords } from '../time.js';
@@ -48,9 +48,9 @@ import { thrownWords } from '../errors.js';
  * @typedef {'user' | 'choice' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
- * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
+ * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, sent?: number, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
  *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers; answer: her words annai shows for her, called "Shiori's
- *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
+ *   answer" in place of "Reminder"; sent: when she wrote them, ms by the log's clock, for one shown as a conversation opens; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
  *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
@@ -375,10 +375,13 @@ const EARLIER = Object.freeze({
   unput: /* en */ 'Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons. What they sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
   unputSaid: /* en */ 'Your question was not put, neither shown nor said: the user spoke before it could be, so it has no buttons. What they said follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
 });
-/** Typing a listen got, as the log and the model have it: plain, a claim ("This was for Shiori") or a tap that came as words. @param {Got} got @returns {{ data: Record<string, any>, said: string }} */
-const typedAs = (got) => ({
-  data: { ...lineIs(got), ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
-  /* en */ said: got.claim ? claimLine(String(got.text)) : got.chose ? `The user chose: ${got.text}` : `The user wrote: ${got.text}`,
+/**
+ * Typing a listen got, as the log and the model have it: plain, a claim ("This was for Shiori") or a tap that came as words. @param {Got} got @param {{ sent?: string }} line what its entry keeps of it (Agent.#lineAs)
+ * @returns {{ data: Record<string, any>, said: string }}
+ */
+const typedAs = (got, line) => ({
+  data: { ...line, ...(got.claim ? { claim: got.claim } : {}), ...(got.chose ? { chose: true } : {}) },
+  /* en */ said: got.claim ? `${sentWords(line)}${claimLine(String(got.text))}` : `The user ${got.chose ? 'chose' : 'wrote'}: ${sentWords(line)}${got.text}`,
 });
 /**
  * How much a card or a question holds, in characters: a title of two lines on a phone; a card's text, read at a glance (more belongs in a file);
@@ -960,18 +963,19 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken up whatever its
-    // transcript says, unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart, asked first: Koe's open waits for Kokoro's, so her reading has
+    // what annai shows below). A turn annai was killed in is taken up whatever its transcript says (Koe's only by it: one that waited for an answer annai now shows is
+    // over), unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
     // ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
-    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
+    const owed = scope !== ME && (await (this.#half.restart?.() ?? true)) && Boolean((repaired && this.#half.name !== 'koe') || transcript.unanswered) && !transcript.fleeting;
     if (generation !== this.#generation) return;
-    // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
-    // in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
-    // restart either queues says so (SHOWN) and carries none.
+    // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it; an answer of
+    // Kokoro's Koe never said, silently) is shown now, in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
+    // restart either queues says so (SHOWN) of a reminder, not of an answer, and carries none.
     const owes = transcript.owedReminders.filter((r) => r.held !== this.#page);
-    const showing = owes.length > 0;
-    if (showing && this.#half.name !== 'koe') {
-      await this.remind(owes, scope, { unsaid: true });
+    const showing = owes.some((r) => !r.answer);
+    if (owes.length && this.#half.name !== 'koe') {
+      for (const r of owes) await this.remind([r], scope, { unsaid: true, silent: r.answer });
       if (generation !== this.#generation) return;
     }
     this.trip = trip;
@@ -1246,7 +1250,7 @@ export class Agent {
     const tap = kind === 'ask' ? this.#queue.findIndex((w) => w.scope === this.scope && w.kind === 'user' && w.chose) : -1;
     if (tap >= 0) {
       const [w] = this.#queue.splice(tap, 1);
-      return { chosen: w.text, ...lineIs(w) };
+      return { chosen: w.text, ...lineIs(w), sent: w.sent };
     }
     if (mine.some((w) => w.kind === 'user')) return { earlier: kind === 'ask' ? 'asked' : 'wrote' };
     return mine.some((w) => w.kind === 'heard') ? { earlier: kind === 'ask' ? 'askedSaid' : 'spoke' } : null; // said through a tap's microphone while she worked, before her own question: it ends the question as a typed line does
@@ -1367,7 +1371,7 @@ export class Agent {
     /* en */
     if (got.earlier) return { said: 'What the user sent follows.' };
     if (got.text === undefined) return { said: '' };
-    const wrote = typedAs(got);
+    const wrote = typedAs(got, this.#lineAs(got));
     await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
     return { said: wrote.said };
   }
@@ -1601,8 +1605,8 @@ export class Agent {
   /**
    * What the user typed or sent to a live session (K5), written as a turn writes it, photos as request copies.
    * @param {string} text @param {SentPhoto[]} photos
-   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
-   *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written; line: its held copy's id (holdLine)
+   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
+   *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written; line, sent: its held copy's id and when they sent it (holdLine)
    */
   async logUser(text, photos, o = {}) {
     const { images, blobs } = photos.length ? await this.#userPhotos(photos, this.trip) : { images: [], blobs: [] };
@@ -1611,7 +1615,7 @@ export class Agent {
     /** @type {Parameters<typeof record>[2]} */
     const ev = {
       type: 'msg.user', actor: 'user', texts: [['text', words]], blobs,
-      data: { ...lineIs(o), ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
+      data: { ...this.#lineAs(o, o.scope), ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
     };
     return this.#serially(async () => (o.scope && o.scope !== this.scope ? null : this.#write(ev)));
   }
@@ -1880,12 +1884,18 @@ export class Agent {
 
   /**
    * When the user sent something, if what is written of it now is LATE_MS or more after (a page that died held it, the phone froze this one, a long step kept it
-   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed or spoken, written on
-   * its own (#logWakes; one taken as the answer to her question or to annai's card is written there, without it), and for a restart (#open) and Try again (tryAgain).
+   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed (#lineAs) or spoken
+   * (#logWakes; one heard as the answer to her question or to annai's card goes without it), and for a restart (#open) and Try again (tryAgain).
    * @param {number | undefined} at ms, the log's clock @param {string} scope
    */
   #sentLate(at, scope) {
     return at !== undefined && this.#stamp(scope) - at >= LATE_MS ? isoInZone(at, this.timeZone()) : '';
+  }
+
+  /** What a line's `msg.user` keeps of it: lineIs, and when they sent it, if that is long ago. @param {{ line?: string, coming?: number, sent?: number }} x @param {string} [scope] */
+  #lineAs(x, scope = this.scope) {
+    const sent = this.#sentLate(x.sent, scope);
+    return { ...lineIs(x), ...(sent ? { sent } : {}) };
   }
 
   /** What annai tells her, after its words for a restart or a Try again, of when the user's last line was sent, once that is long ago (#sentLate). @param {number | undefined} at @param {string} scope */
@@ -2414,12 +2424,13 @@ export class Agent {
       // answer; the recommended form is written here). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
+      const sent = this.#sentLate(r.sent, scope); // Kokoro's answer, shown long after she wrote it, says when she did
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
-      const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
+      const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: sent ? `${when(Date.parse(sent))} · ${words}` : words }, { own: true });
       this.#emit('notice', card);
       // A piece plays her voice kept for it in the trip it is said for (plan ahead, part 5), from the phone with no request, when there is one.
       if (loud) this.voice?.say(card.body, kept.prepared ? { trip: scope } : {}).catch(() => {});
@@ -2588,16 +2599,15 @@ export class Agent {
       }
       for (const w of wakes) {
         if (w.logged) continue;
-        const sent = this.#sentLate(w.sent, trip ?? ME);
         if (w.kind === 'heard' && w.heard) {
-          await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent }, log);
+          await this.#logHeard(w.heard, { wake: wakeId, meanwhile, gate: w.gate, sent: this.#sentLate(w.sent, trip ?? ME) }, log);
           w.logged = true;
           continue;
         }
         if (w.kind !== 'user' && w.kind !== 'choice') continue;
         const { images, blobs } = w.photos?.length ? await this.#userPhotos(w.photos, trip) : { images: [], blobs: [] };
         const handed = { ...(w.handed?.length ? { handed: w.handed } : {}), ...(w.handover ? { handover: w.handover } : {}), ...(w.fromScope ? { from: w.fromScope } : {}) };
-        await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...lineIs(w), ...(sent ? { sent } : {}), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
+        await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
         w.logged = true; // a batch that fails later writes this line once
       }
       if (below.length) await log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: below.map(reasonOf) } });
@@ -4294,9 +4304,10 @@ export class Agent {
     const lead = before ? `${before} ` : '';
     if (got.stopped) return { content: STOPPED, isError: true };
     if (got.chosen !== undefined) {
-      await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...lineIs(got), ...this.#chose() }, texts: [['text', got.chosen]] }).catch((e) => { this.#unsaved([got], e); throw e; });
+      const line = this.#lineAs(got);
+      await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...line, ...this.#chose() }, texts: [['text', got.chosen]] }).catch((e) => { this.#unsaved([got], e); throw e; });
       /* en */
-      return `${lead}The user chose: ${got.chosen}`;
+      return `${lead}The user chose: ${sentWords(line)}${got.chosen}`;
     }
     if (got.heard) {
       await this.#logHeard(got.heard, { wake: call.wake, answer: call.id, gate: got.gate });
@@ -4304,7 +4315,7 @@ export class Agent {
       return { content: `${lead}The user said:`, heard: [got.heard.id] };
     }
     if (got.text !== undefined) {
-      const wrote = typedAs(got);
+      const wrote = typedAs(got, this.#lineAs(got));
       await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
       this.#facts.answeredAt = this.#reached; // typed into her wait or after her line, as at her card: theirs, owed a reply (spec §7.1)
       if (this.#half.listenLast) this.#facts.wrote = true; // Koe's: a message of theirs it owes an answer

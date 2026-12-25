@@ -1175,13 +1175,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** it is seen in a real run.
 - **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)".
 
-### Kokoro's words owed at a switch may be shown, then said again on coming back
-- **Kind:** known limitation.
-- **What the user sees:** with her two halves, Koe still owes Kokoro's words when the user opens another conversation. The words are shown in the conversation left (before this release they were sometimes lost). Coming back, Koe may take its cut turn up and say them again: shown, then said once more (8 of 32 runs under a real clock in Build B's check).
-- **Why:** the switch hands Koe's owed notes to the conversation left, as Start fresh does, but Koe's own log doesn't mark them said, so its turn taken up again may still say them. Marking them read in Koe's log at the switch is more state for a double that loses nothing; a double beats a loss.
-- **Revisit when:** the user notices a note said twice after coming back.
-- **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
-
 ### The quick gate takes passengers' talk for Shiori's when it is unsure
 - **Kind:** known limitation.
 - **What the user sees:** with passengers talking to each other without naming Shiori, annai's quick gate (which decides whether a heard line is meant for her) judged their talk meant for her 10 of 32 times (passengers who name each other 4 of 66, talk radio 2 of 81, the user's own lines 13 of 13 for her), and she once answered a passenger's remark. A wrong verdict is also quoted to the next gate call as the user's line, which leans the next verdict the same way.
@@ -2574,12 +2567,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
-### Two kinds of late line don't say when they were sent
-- **Kind:** deferred.
-- **What the traveller sees:** they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent, so the 20 minutes count from then, and the chat's label has no time: (1) with Koe · Live, always; the last lines a fresh live session is told of have no times either; (2) elsewhere only where the line answers something of hers that stands open at that moment (her question, a wait of hers, annai's card), which takes a freeze in the seconds the line's files are being kept. Every other late line says when it was sent.
-- **Why:** (1) `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. (2) a line taken as an answer is written where it answers (`typedAs`, src/core/agent/loop.js), which keeps its id and not its time. The fix: both take the line's `sent` as every other road does (`#sentLate`).
-- **Revisit when:** the next version, once the live voice's work is in.
-
 ### A photo annai was still keeping when the phone closed it has to be sent again
 - **Kind:** known limitation.
 - **What the traveller sees:** they send a photo or file and the phone closes annai in the moment it still keeps it (a 12-megapixel photo took 1.3 to 2.2 seconds in a test browser; not measured on a phone). When annai opens again their words are there and are answered, the chat says "1 file wasn't sent" under them, and Shiori asks for it once. Chosen from the phone's album, it is still there to choose again. Taken with annai's own camera button, it may not be in the album (not checked on a phone): then it is gone and has to be taken again. For a photo that matters: take it with the phone's camera app, then choose it.
@@ -2597,20 +2584,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### Something said just before her last request, passed on while it is out, can go unanswered after a reload
 - **Kind:** deferred.
 - **What the traveller sees:** with voice on, they say a second thing while Shiori works, just before her last request of that turn goes out, and Koe passes it on while that request is out. If annai is closed or reloaded after her answer and before she takes Koe's note (at least 1.5 s after their last word, up to 20 s while they go on talking or typing), nobody takes it up: it is in the conversation and stays unanswered until they ask again. With Koe · Live, what they said can also be written down only after Koe has passed it on, and a reply of Kokoro's already on its way then settles it the same way.
-- **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read.
+- **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read. Where she answers only the first line, the page that lives loses the second the same way (Koe's question about it is set aside as answered, `#lineTold`, src/core/agent/halves.js): dropping that rule mends both, once how often a real Kokoro does so is counted, and a note's own place is then the whole rule for a reload.
 - **Revisit when:** the next version.
+
+### An answer annai closed over comes back on a silent card
+- **Kind:** known limitation.
+- **What the traveller sees:** annai was closed before Koe had said an answer of Shiori's. Back in that conversation, with or without signal, it is on a silent card, "Shiori's answer"; Koe doesn't say it. If Koe · Chat had already begun it, there is no card: her words are in the chat, and she may say it again. The card can be missing if Koe said, showed or asked something else as the answer came or after it, or if Shiori has since spoken herself or sent something urgent. A question with buttons, or an answer without words for the traveller, gets no card: Koe · Chat takes it up, Koe · Live doesn't. An answer can come twice: on the card after they had heard part of it or stopped it, or on the card and from Koe · Chat, if she was in the middle of something else when they left.
+- **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
+- **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
+- **Approved:** 2026-12-24, chief's decision C1272 (not the user's words), Q-IF option (a), in place of the user's pick of 2026-11-13 (words owed at a switch shown, then said again); undo: "Koe says an answer aloud when I open annai again".
+
+### A line of theirs can go unanswered after a reload when Shiori shows a card just after it
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say something while Koe waits for Shiori, and Shiori puts a card up in a later step before Koe has replied to that line. If annai is closed or reloaded in that moment, nobody takes the line up: it is in the conversation, and they ask again. (On a stand-in: 3 to 5 closing points of a talk made for it, 2026-12-24.)
+- **Why:** a card of Kokoro's counts as an answer to everything Koe still owed when it came (src/core/agent/transcript.js), read by Kokoro or not. "Which turn of Koe's an answer ends" was mended twice on that day; a third mend starts from the top, with what Kokoro's own words and cards settle.
+- **Revisit when:** the next version, with "Something said just before her last request, passed on while it is out, can go unanswered after a reload".
 
 ### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
 - **Kind:** deferred.
 - **What the traveller sees:** Shiori has looked something up and passed the answer on, and the signal is gone before Koe's request for the words to say it. A card says "Shiori can't reach her model"; the answer itself isn't shown.
 - **Why:** the words wait as Koe's to say, and annai shows them itself only at a tap, a switch or an opening.
 - **Revisit when:** the next version: the same silent card as at an opening, when neither half can be reached.
-
-### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
-- **Kind:** deferred.
-- **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
-- **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
-- **Revisit when:** the next version.
 
 ### On a small model, Shiori can say they are still at a meal they left early
 - **Kind:** known limitation.

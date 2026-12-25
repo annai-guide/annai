@@ -1,14 +1,13 @@
 import { TALK_TAG, KOE_TAG, record, storedTexts } from './log.js';
 import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
-import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel } from './blocks.js';
+import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn } from './blocks.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
 import { FILE_BOOKING } from '../bookings.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
-import { dueWords } from '../time.js';
 
 /**
  * The conversation as messages (spec §6.3, item 3): the latest compaction summary, then every
@@ -164,10 +163,12 @@ export class Transcript {
   /** What the restart carries: a cut turn's own, as its wakes and the user's lines it took up name it; undefined when nothing says (the newest owed). @type {string | null | undefined} */
   #carried = undefined;
   /**
-   * What the log still owes the traveller: reminders its records carried that nothing settled (Agent.open shows them); held: the page that holds it in
+   * What the log still owes the traveller: reminders its records carried that nothing settled, and Kokoro's answers Koe never said (Agent.open shows them, #owing has the rule); held: the page that holds it in
    * memory (no turn has it yet, or Koe's live session holds it to say), which its own open leaves to it. @type {(import('./loop.js').Reminder & { held?: string })[]}
    */
   owedReminders = [];
+  /** A chat Koe's last reply, as its record has it: a line of hers from it says no answer that came after its request (#owing). @type {any} */
+  #koeReply = {};
   /**
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
@@ -222,13 +223,11 @@ export class Transcript {
     }
     if ((e.type === 'msg.user' && d.line) || e.type === 'heard') this.heldLines.set(d.line ?? d.id, null);
     this.#at = e.seq;
-    this.#owing(e, d);
+    this.#owing(e, d, texts);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
     if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
-    // A line written late (loop.js #sentLate): when they sent it, so "in 20 minutes" counts from then. "not now": after "[sent by the user at …]" Gemini counted from
-    // the time of the request (3.6 Flash right in 4 of 8 runs so, in 8 of 8 with these words, 2026-12-23).
-    /* en */ const late = d.sent ? `[the user sent this at ${dueWords(d.sent)}, not now] ` : '';
+    const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
       this.#fleeting = false;
@@ -368,8 +367,12 @@ export class Transcript {
       // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
-      this.unanswered = true;
-      this.waiting = 'wake';
+      // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait (and the sleep
+      // after it) still open is over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
+      if (!koe || !answerIn(d.why, texts.forUser, texts.text)) {
+        this.unanswered = true;
+        this.waiting = 'wake';
+      } else if (this.open().length && this.open().every((c) => c.name === 'wait' || c.name === 'sleep')) this.#underway = false;
     } else if (e.type === 'halves') {
       if (this.half !== 'kokoro') return;
       this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }]);
@@ -449,6 +452,7 @@ export class Transcript {
       if (d.answer && own) {
         this.#heard.set(d.id, speech);
         if (d.dismissed && this.half !== 'one') this.#aside.add(d.id);
+        else if (koe) this.unanswered = true; // said into her wait: hers to answer, though an answer of Kokoro's that came meanwhile ended the turn that waited
         return;
       }
       // A line Kokoro's card took reads as its answer, as a tap does, never [heard]: that marks a line Koe owes.
@@ -495,7 +499,7 @@ export class Transcript {
           : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user'
             : d.budget === 'quietHours' ? "it came due in the user's quiet hours, when annai doesn't wake you"
               : d.budget === 'wakesPerHour' ? 'annai had already woken you as often this hour as the user allows' : "you couldn't be reached";
-      const user = ended ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
+      const user = ended || d.answer ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
       this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {
@@ -523,16 +527,23 @@ export class Transcript {
    * The loop's rule: the newest record with a reminder owes it, till its entry; a wake record's, in its half, till her next line too. One a page holds
    * (`reminder.held`, with its page's mark, `held`: no turn has it yet, or Koe's live session holds it to say) is settled by no line, only by its entry, by
    * the session's own verdict that it passed it on (`reminder.told`, never owed itself), or by the record of the turn that takes it.
-   * @param {any} e @param {any} d
+   * An answer of Kokoro's with words for the user is owed from its note until a whole line, card or question of Koe's after it (a chat Koe's: from a reply that had read it), a line
+   * Kokoro says itself, a newer urgent note of Kokoro's, or annai's card with those words.
+   * @param {any} e @param {any} d @param {Record<string, string>} texts
    */
-  #owing(e, d) {
+  #owing(e, d, texts) {
     const koe = d.half === 'koe';
     const held = e.type === 'reminder.held';
     const told = e.type === 'reminder.told';
+    const answer = e.type === 'note' && answerIn(d.why, texts.forUser, texts.text);
     /** @type {any[]} */
-    const list = (e.type === 'wake' || held || told) && Array.isArray(d.reminders) ? d.reminders.filter((r) => r?.text).map((r) => (held ? { ...r, held: String(d.page ?? '') } : r))
+    const list = answer ? [{ watch: '', text: answer, answer: true, sent: e.ts, seq: e.seq }]
+      : (e.type === 'wake' || held || told) && Array.isArray(d.reminders) ? d.reminders.filter((r) => r?.text).map((r) => (held ? { ...r, held: String(d.page ?? '') } : r))
       : e.type === 'reminder' ? [d] : [];
-    this.owedReminders = this.owedReminders.filter((x) => !(reaches(e) && this.#koe.has(x) === koe && !('held' in x)) && !list.some((r) => r.watch === x.watch && r.text === x.text));
+    if (e.type === 'model.turn' && d.tag === KOE_TAG) this.#koeReply = d;
+    const says = (/** @type {any} */ x) => (!x.answer ? this.#koe.has(x) === koe : koe ? !(d.wake === this.#koeReply.wake && x.seq > this.#koeReply.context?.to) : e.type === 'out.speak');
+    this.owedReminders = this.owedReminders.filter((x) => !(reaches(e) && says(x) && !('held' in x)) && !(x.answer && d.from === 'kokoro' && d.mode === 'immediate')
+      && !list.some((r) => r.watch === x.watch && r.text === x.text));
     if (e.type === 'reminder' || told) return;
     for (const r of list) if (koe) this.#koe.add(r);
     this.owedReminders.push(...list);
