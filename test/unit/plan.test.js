@@ -1584,6 +1584,26 @@ test("withNewPlace, its place taken away by her patch (null): what was found for
   assert.deepEqual(await patchedLunch({ place: null, piece: 'The sun sets behind the point.' }), { ...nowhere, piece: 'The sun sets behind the point.' });
 });
 
+test("bookedAt: a booked meal switched to another place, or changed to one, names the booking's own place; at that place, or where the booking's title says it, nothing", async () => {
+  const { bookedAt, swapped } = await part3();
+  const booking = { kind: 'restaurant', title: 'Lunch for two', place: { name: 'Cliffside Diner', address: '1 Cliff Road' } };
+  assert.equal(bookedAt(LUNCH, booking), '');
+  assert.equal(bookedAt({ ...LUNCH, place: { name: ' cliffside   DINER ' } }, booking), '', 'case and runs of spaces aside');
+  assert.equal(bookedAt(swapped(LUNCH, 0), booking), 'Cliffside Diner');
+  assert.equal(bookedAt(await patchedLunch({ place: NEPENTHE }), booking), 'Cliffside Diner');
+  assert.equal(bookedAt(swapped(swapped(LUNCH, 0), 0), booking), '', 'switched back');
+  assert.equal(bookedAt(swapped(LUNCH, 0), { ...booking, title: 'Table at Cliffside Diner, 12:00' }), '');
+  // One place written two ways, with its town or in another script: named as the booking writes it.
+  for (const name of ['Cliffside Diner, Test Bay', '崖の食堂']) assert.equal(bookedAt(LUNCH, { ...booking, place: { name } }), name);
+  // No place to compare, on either side.
+  for (const place of [undefined, null, {}, { name: ' ' }]) {
+    assert.equal(bookedAt({ ...LUNCH, place }, booking), '');
+    assert.equal(bookedAt(LUNCH, { ...booking, place }), '');
+  }
+  // A ride or a car ends at another place than its booking's.
+  for (const kind of ['flight', 'rail', 'ferry', 'car']) assert.equal(bookedAt({ kind, place: { name: 'Pier Hut' } }, { ...booking, kind }), '');
+});
+
 test("the traveller's Change it of a plan item, in its text, through a workspace built as main.js builds it, is stored as typed, byte for byte: another name typed over its place's, with the old place's why, hours, piece, other places, address and point left beside it; its place taken out (place-change-next: a whole text can't say which values it means for the new place, so nothing is taken off it; docs/limitations.md)", async () => {
   const { liveKit } = await import('./live-kit.js');
   const { ws, trip, live } = await liveKit({ live: false });

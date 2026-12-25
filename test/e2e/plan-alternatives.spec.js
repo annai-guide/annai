@@ -129,6 +129,23 @@ test("the Itinerary's row says how many other places; the details show the item'
   expect(await stored(page, trip)).toEqual(LUNCH);
 });
 
+test("a booked lunch switched to another place: its details' Booked line names the place the booking is at, and not once switched back", async ({ page }) => {
+  await itinerary(page, {
+    ...PLAN, '/plan/lunch.json': { ...LUNCH, fixed: true, booking: '/bookings/lunch.json' },
+    '/bookings/lunch.json': { id: 'lunch', kind: 'restaurant', status: 'unverified', title: 'Lunch for two', unsure: [], start: at('12:00'), place: { name: 'Cliffside Diner' } },
+  });
+  await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
+  const booked = page.getByRole('main').getByRole('link', { name: /^Booked: / });
+  await expect(booked).toHaveText('Booked: Lunch for two');
+  const instead = page.getByRole('region', { name: 'Other places' }).getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' });
+  await instead.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Harbour Grill');
+  await expect(booked).toHaveText('Booked: Lunch for two (Cliffside Diner)');
+  await instead.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Cliffside Diner');
+  await expect(booked).toHaveText('Booked: Lunch for two');
+});
+
 test("a list changed after the details were drawn (a write of Shiori's), the entry's words or the entry gone: the tap is refused with one toast, true for both, nothing is written, and the details are drawn again (part 3, §4.1)", async ({ page }) => {
   const trip = await itinerary(page);
   await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();

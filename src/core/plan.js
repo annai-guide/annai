@@ -315,6 +315,17 @@ export function oldPlace(before, next) {
 }
 
 /**
+ * The name of the place a plan item's booking is at, when the item's own place has another (a switch or a change of the item's place leaves the booking
+ * at the first); '' when they are the same, either has none, or the booking's title says it. Compared as nameKey reads them, so one place written two ways
+ * is named as well, as the booking writes it. Not of a ride or a car, which can end at another place than its booking's. @param {any} item @param {any} booking
+ */
+export function bookedAt(item, booking) {
+  const kind = kindOf(item, booking);
+  const at = nameKey(record(item.place)?.name) && kind !== 'car' && !CARRIERS.has(kind) ? nameKey(oldPlace(booking, item)?.name) : '';
+  return at && !nameKey(booking.title).includes(at) ? booking.place.name.trim() : '';
+}
+
+/**
  * A plan item as her patch leaves it (next: merged; changes: the patch, which says what it gives): when its place becomes another or goes (oldPlace),
  * what was found is what the patch itself gives, and the place is as the patch gave it. A whole write is stored as written. Why: docs/lessons-full.md,
  * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
