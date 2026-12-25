@@ -2,7 +2,7 @@ import { h, whenGone, t, tc, plural, linkIn, messageOf } from '../dom.js';
 import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho, cardKind } from '../cards.js';
-import { inlineMarkdown, linkedAddresses } from '../markdown.js';
+import { inlineMarkdown, linkedAddresses, webLink } from '../markdown.js';
 import { safeHref } from '../../core/markdown.js';
 import { costs, budgetWords } from '../../core/agent/budgets.js';
 import { whyWords } from '../../core/llm/fallback.js';
@@ -271,11 +271,13 @@ export const sourceOf = (d) => (!d?.source || d.source === /* en */ 'Google Sear
 /**
  * A reply grounded in Google Search, as Google gave it (G4; Google's terms): its words untouched, its links (web addresses
  * only, safeHref), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
- * Shown whatever the halves' toggle says. @param {any} d @param {Record<string, any>} texts @param {ReturnType<typeof wording>} say
+ * Shown whatever the halves' toggle says. One that came in someone else's file (theirs) is the file's words, not Google's to this phone: each source says
+ * where it leads, as every link annai didn't write does, and no suggestions are drawn.
+ * @param {any} d @param {Record<string, any>} texts @param {ReturnType<typeof wording>} say @param {boolean} theirs
  */
-function groundedCard(d, texts, say) {
+function groundedCard(d, texts, say, theirs) {
   const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []).filter((l) => safeHref(String(l?.url ?? '')));
-  const html = String(texts.html ?? '');
+  const html = theirs ? '' : String(texts.html ?? '');
   const frame = html ? h('iframe', { class: 'suggestions', src: '/src/ui/grounding.html', title: t`Search suggestions from Google`, sandbox: /* en */ 'allow-scripts allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' }) : null;
   // Its one page, once: a frame that loads again (Google's HTML refreshing it, say) goes.
   let loads = 0;
@@ -283,7 +285,9 @@ function groundedCard(d, texts, say) {
   return h('li', { class: 'shiori grounded' },
     h('strong', { class: 'card-title', text: t`From ${sourceOf(d)}` }),
     texts.text ? h('p', { ...say(String(texts.text)), text: String(texts.text) }) : null,
-    links.length ? h('ul', { class: 'sources' }, ...links.map((l) => h('li', {}, h('a', { ...say(l.title ?? ''), href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.title || l.url })))) : null,
+    links.length ? h('ul', { class: 'sources' }, ...links.map((l) => h('li', {}, theirs
+      ? webLink(String(l.url), [String(l.title || l.url)], say(l.title ?? ''))
+      : h('a', { ...say(l.title ?? ''), href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.title || l.url })))) : null,
     frame);
 }
 
@@ -534,7 +538,7 @@ export async function renderTalk(ctx, route) {
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       return h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), card, undo, lineLabel(line));
     }
-    if (e.type === 'grounded') return groundedCard(d, texts, mine); // Google's words: by their script alone, not the language she answers in
+    if (e.type === 'grounded') return groundedCard(d, texts, mine, e.seq <= fileUpTo); // Google's words: by their script alone, not the language she answers in
     if (e.type === 'out.ask') {
       // Her options follow her question.
       const asked = d.own ? [] : [...before, ...spokenSentences(String(d.question ?? ''))];

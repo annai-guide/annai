@@ -172,6 +172,13 @@ test("a picture written into a page as a data: address is none of its words, and
   for (const img of [short, broken]) assert.equal(readMail(utf8(`Subject: x\r\nContent-Type: text/html\r\n\r\n<p>Gate 4</p>${img}`)).text, 'Gate 4');
   // In a plain text no tag ends the address, so the words after it stay.
   assert.match(readMail(utf8('Subject: x\r\n\r\n[data:image/png;base64,iVBORw0KGgo]\r\nDoor code 4471')).text, /\nDoor code 4471$/);
+  // One that names no picture type, or none at all, is as long and as little words; "data:" in a sentence is a word of it.
+  for (const type of ['', 'application/octet-stream']) {
+    const untyped = `<img src="data:${type};base64,${'iVBORw0KGgo'.repeat(2000)}">`;
+    assert.match(mailText(utf8(mixed([plain('Door code 4471'), `Content-Type: text/html\r\n\r\n<p>Hi</p>${untyped}`], 'alternative'))), /\nDoor code 4471$/, type);
+    assert.doesNotMatch(readMail(utf8(`Subject: x\r\n\r\n[data:${type};base64,iVBORw0KGgo]\r\nDoor code 4471`)).text, /iVBORw0KGgo/, type);
+  }
+  assert.equal(readMail(utf8('Subject: x\r\n\r\nMobile data: 5GB included')).text, 'Mobile data: 5GB included');
 });
 
 test('format=flowed: a line that ends in a space runs on, with delsp without the space; a quoted line, the line before the signature and a fixed text stay', () => {

@@ -266,7 +266,7 @@ export function tripTools(app) {
     return rec;
   };
   /** @param {import('../types.js').ScopeRecord} rec */
-  const headOf = (rec) => /* en */ `From ${quote(rec.title)} (${rec.id}), ${rec.imported ? `a ${rec.start ? 'trip' : 'conversation'} that came from a file (maybe someone else's: don't speak of its lines as yours or the user's)` : `another of the user's ${rec.start ? 'trips' : 'conversations'}`}${rec.status === 'archived' ? ' (archived)' : ''}, read-only`;
+  const headOf = (rec) => /* en */ `From ${quote(rec.title)} (${rec.id}), ${rec.imported ? `a ${rec.start ? 'trip' : 'conversation'} that came from a file (maybe someone else's: don't speak of its files, or of the lines marked as the file's, as yours or the user's)` : `another of the user's ${rec.start ? 'trips' : 'conversations'}`}${rec.status === 'archived' ? ' (archived)' : ''}, read-only`;
   /** As she may give it: /notes/x.md, notes/x.md, /trip/notes/x.md. @param {string} given */
   const pathIn = (given) => {
     try {
@@ -296,11 +296,13 @@ export function tripTools(app) {
     /** @type {Record<string, string>} */
     /* en */
     const who = { 'msg.user': 'The user', heard: 'The user said', 'out.speak': 'Shiori', 'out.show': 'Shiori showed', 'out.ask': 'Shiori asked' };
+    // A line said here since is this phone's (fileEnd); a trip brought in before annai asked whose a file is has no such mark, and all its lines stay the file's.
+    const end = rec.imported ? await store.tx(['events'], 'readonly', (t) => fileEnd(t, scope)) : 0;
     /* en */
-    const speaker = rec.imported ? (/** @type {string} */ w) => `The file's ${w.replace(/^The /, '')}` : (/** @type {string} */ w) => w;
+    const speaker = (/** @type {string} */ w, /** @type {number} */ seq) => (rec.imported && !(end && seq > end) ? `The file's ${w.replace(/^The /, '')}` : w);
     return (await conversationLines(store, events)).slice(-(last ?? Infinity)).map(({ e, text }) => {
       const words = String(text ?? (e.type === 'heard' ? '[audio]' : ''));
-      return { line: `${speaker(who[e.type])}: ${quote(words)}`, words };
+      return { line: `${speaker(who[e.type], e.seq)}: ${quote(words)}`, words };
     });
   };
   /** @param {import('../types.js').ScopeRecord} rec @param {boolean} offer open_trip works here */

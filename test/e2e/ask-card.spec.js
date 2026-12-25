@@ -20,7 +20,7 @@ for (const ui of /** @type {const} */ (['en', 'ja', 'zh-Hans', 'zh-Hant'])) {
       await page.setViewportSize({ width, height });
       if (ui !== 'en') await page.addInitScript((tag) => { try { localStorage.setItem('annai.ui', tag); } catch { /* storage blocked */ } }, ui);
       await openApp(page, '#/settings');
-      await expect(page.locator('html')).toHaveAttribute('lang', ui);
+      await expect(page.locator('html')).toHaveAttribute('lang', ui === 'en' ? /^en/ : ui);
       await page.evaluate(() => document.fonts.ready);
       for (const kind of /** @type {const} */ (['key', 'code'])) {
         const seen = await page.evaluate(async ({ brings, words }) => {
@@ -52,3 +52,23 @@ for (const ui of /** @type {const} */ (['en', 'ja', 'zh-Hans', 'zh-Hant'])) {
     });
   }
 }
+
+test('the card keeps a long address inside it, on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openApp(page, '#/settings');
+  await page.evaluate(() => document.fonts.ready);
+  const over = await page.evaluate(async (brings) => {
+    const at = (/** @type {string} */ p) => p;
+    const { createNotices } = await import(at('/src/ui/notices.js'));
+    const { applyUpdates } = await import(at('/src/ui/plugin-updates.js'));
+    const n = createNotices();
+    n.el.id = 'tn';
+    document.querySelector('.notices')?.before(n.el);
+    const url = 'https://packages.example/tidenotesforthequietnortherncoastanditsharbours/annai-plugin.json';
+    await applyUpdates({ plugins: {}, notices: n }, [{ id: 'tide-notes', name: 'Tide notes', installed: '1.0.0', available: '1.0.1', url, added: brings }], { reload() {} });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const card = /** @type {HTMLElement} */ (n.el.querySelector('.notice'));
+    return card.scrollWidth - card.clientWidth;
+  }, added.key);
+  expect(over).toBeLessThanOrEqual(0);
+});

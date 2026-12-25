@@ -5,7 +5,8 @@
 // Which languages a region has is scripts/place-editions.tsv, the judgements, one line each. This script only lays them on the shapes:
 //   - Each degree of latitude and longitude is a cell, and has the languages of every region with any land in it: near a border both sides' are read, and
 //     a town beside a border never has its neighbour's alone (Narva, Vientiane, Ceuta).
-//   - An area claimed by more than one side gives every cell it touches every side's languages, or none where nobody lives (the table's rule).
+//   - An area Natural Earth lists as claimed by more than one side gives every cell it touches every side's language, or none where nobody lives (the
+//     table's promise).
 //   - A cell with no land has none. (Filled from its neighbours, the grid would be about 1.6 KB smaller, but the South China Sea would then hold one
 //     claimant's language alone.)
 // It stops when a country has no line, or a line matches nothing. It prints what each claimed area's cells hold and, given Natural Earth's towns, each
@@ -136,9 +137,9 @@ function written(at) {
   if (sets.length > 26 * 27) throw new Error(`${sets.length} sets: more than two letters can name`);
   const text = rows.map((runs) => runs.map(([set, n]) => `${set ? code(sets.indexOf(set)) : '-'}${n > 1 ? n : ''}`).join('')).join('\n').trimEnd();
   return `/**
- * Which Wikipedia editions are a place's own: those of the languages official there, English left out, as annai always reads it. A grid of languages,
- * never of countries: near a border it holds both sides', and where a place is claimed by more than one side every side's, or none
- * where nobody lives.
+ * Which Wikipedia editions are a place's own: those of the place's main languages, picked by hand, English left out, as annai always reads it. A grid of
+ * languages, never of countries: near a border it holds both sides', and where Natural Earth lists a place as claimed by more than one side every
+ * side's, or none where nobody lives.
  *
  * Written by scripts/place-editions.mjs from Natural Earth's provinces and disputed areas (public domain) and the judgements in
  * scripts/place-editions.tsv: change those and run it again, never this file.
@@ -151,7 +152,7 @@ const SETS = '${sets.join(' ')}'.split(' ');
  */
 const ROWS = \`${text}\`.split('\\n');
 
-/** The editions of the languages official around a point, by host label, in alphabetical order, so that no side comes first; none where only English is, and at sea. @param {number} lat @param {number} lng @returns {string[]} */
+/** The editions of the place's main languages at a point, picked by hand, by host label, in alphabetical order, so that no side comes first; none where only English is, and at sea. @param {number} lat @param {number} lng @returns {string[]} */
 export function placeEditions(lat, lng) {
   let left = Math.floor((lng + 180) % 360);
   for (const [, set, run] of (ROWS[Math.min(179, Math.floor(90 - lat))] ?? '').matchAll(/(-|[A-Z]?[a-z])(\\d*)/g)) {

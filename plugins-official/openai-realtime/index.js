@@ -170,6 +170,8 @@ export function activate(annai) {
       /** @param {any} m */
       const out = (m) => { held.push(m); flush(); };
       const respond = () => out({ type: 'response.create' });
+      /** The one response.create for the tool answers that wait behind a response: it goes after the last output that asks for one. */
+      const followUp = { type: 'response.create' };
       // Koe's voice as annai plays it, back to back as it comes: each item's start and length, and when all of it ends.
       /** r: the response it came in, counted. @type {{ id: string, at: number, ms: number, r: number }[]} */
       let items = [];
@@ -399,7 +401,11 @@ export function activate(annai) {
         image: (/** @type {{ mediaType: string, data: string }} */ i) => out({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_image', image_url: `data:${i.mediaType};base64,${i.data}` }] } }),
         answer: (/** @type {string} */ id, /** @type {string} */ _name, /** @type {string} */ output, /** @type {{ silent?: boolean }} */ o = {}) => {
           out({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: id, output } });
-          if (!o.silent) respond();
+          if (!o.silent) {
+            const at = held.indexOf(followUp);
+            if (at >= 0) held.splice(at, 1);
+            out(followUp);
+          }
         },
         cancel: () => cut(),
         // A tap stopped Koe's voice where it was heard (K5): the same cut, with nothing said after it.

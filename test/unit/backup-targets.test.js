@@ -79,12 +79,16 @@ test('a place keeps its settings and its last backup apart, changed one at a tim
   assert.deepEqual(await targetSecret(a.store, id), { token: 'abc12345678' });
   assert.equal(secretId(id), `backup:${id}`);
   await assert.rejects(setTarget(a.ws, 'bt-nope', { auto: 'off' }), NotFoundError);
-  // Forgotten in one write: one that fails keeps the place and its sign-in.
+  // Forgotten in one write: one that fails keeps the place and its sign-in, whichever of the two the phone refuses.
   const tx = a.store.tx.bind(a.store);
-  a.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, deleteSecret: async () => { throw new Error('the phone is busy'); } })));
-  await assert.rejects(removeTarget(a.ws, id), /the phone is busy/);
-  a.store.tx = tx;
-  assert.ok(await getTarget(a.ws, id));
+  const kept = await targetSecret(a.store, id);
+  for (const refused of ['deleteSecret', 'putFile']) {
+    a.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [refused]: async () => { throw new Error('the phone is busy'); } })));
+    await assert.rejects(removeTarget(a.ws, id), /the phone is busy/);
+    a.store.tx = tx;
+    assert.ok(await getTarget(a.ws, id), refused);
+    assert.deepEqual(await targetSecret(a.store, id), kept, refused);
+  }
   await removeTarget(a.ws, id);
   assert.equal(await getTarget(a.ws, id), undefined);
   assert.deepEqual(await targetSecret(a.store, id), {});

@@ -574,6 +574,53 @@ for (const [how, cuts] of CUTS) {
   });
 }
 
+test('OpenAI Realtime: the user speaks over her while the next reply has sound and no word yet: OpenAI is told none of that one was heard', async () => {
+  // A quarter of the pace: her first reply is all made 1 s in, with 3 s of its voice to go, and the typed line's answer is being made behind it.
+  const { k, w } = await start({ ...OPENAI, pace: 0.25, note: false, turns: [PIER, { audio: tone(4) }, OKAY] });
+  try {
+    await wait(400);
+    await k.agent.send('Is the station open?');
+    await wait(900);
+    speaks(k);
+    await soon(async () => told(k, 'conversation.item.truncate').length === 2, 8000);
+    const [playing, unheard] = told(k, 'conversation.item.truncate').map((/** @type {any} */ m) => m.audio_end_ms);
+    assert.ok(playing > 0, `the one playing was heard so far: ${playing} ms`);
+    assert.equal(unheard, 0, 'the one behind it was never played');
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
+// Her turn with a call, which annai has ended itself, is still sounding; the typed line interrupts it, and the tap comes before Gemini's `interrupted`.
+test('a tap before the `interrupted` a typed line brought is in: the line is still waited for, and a note that waits goes in after its answer', async () => {
+  const ASKS = { said: 'I will ask Kokoro about that.', audio: tone(4), tool: { name: 'tell_kokoro', args: { text: 'Where can we eat?' } }, endAt: 6000 };
+  const { k, t0, w } = await start({ pace: 0.1, note: false, turns: [ASKS, { ...YES, delayMs: 3500 }, { said: PASS, audio: tone(0.8) }, OKAY] });
+  const send = WebSocket.prototype.send;
+  try {
+    await wait(1000);
+    let did = '';
+    // The tap as soon as the line has left, before anything can be read off the socket.
+    WebSocket.prototype.send = function (d) {
+      send.call(this, d);
+      if (!did && String(d).includes('Is the station open')) {
+        did = 'sent';
+        queueMicrotask(() => { did = String(k.agent.tap()); });
+      }
+    };
+    await k.agent.send('Is the station open?');
+    await soon(async () => did === 'cut', 5000);
+    await tell2(k);
+    await soon(async () => (await words(k)).includes(PASS), 25_000);
+    await idleAtOnce(k);
+    assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, YES.said)) - 100, 'one input at a time: the note waits for the answer to their line');
+  } finally {
+    WebSocket.prototype.send = send;
+    w.stop();
+    await k.done();
+  }
+});
+
 test('with no tap, the end of a turn an urgent note cut (Gemini Live) ends no wait: the note, asked while her lookup runs and answered by nothing, goes to a fresh session', async () => {
   const URGENT = 'Tell the user the fuel station ahead is open until ten tonight.';
   const k = await liveKit([{ tool: { name: 'watch_list', args: {} }, noEnd: true }, { silent: true }, { said: FOR_USER, audio: tone(0.3) }], { agent: { secondMs: 125 } });

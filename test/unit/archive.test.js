@@ -23,6 +23,9 @@ import { PiecesOnly } from './pieces.js';
 import { logEvent } from '../../src/core/events.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { record, INLINE_MAX } from '../../src/core/agent/log.js';
+import { readTripFiles, fileDetails } from '../../src/core/trip-files.js';
+import { MAIL } from '../../src/core/mail.js';
+import { b64, PDF, PNG } from './mail-kit.js';
 
 const FAST = 100_000;
 const bytesOf = async (/** @type {Blob} */ b) => new Uint8Array(await b.arrayBuffer());
@@ -611,6 +614,72 @@ test('a Share without locations knows a photo by its bytes, whatever type it was
   const photo = manifest.files.find((f) => f.path === '/files/photo.bin');
   assert.ok(photo);
   assert.equal(readPhotoMeta(/** @type {Uint8Array} */ (entries.get(photo.name))).place, undefined);
+});
+
+/** One part of a mail below, sent in base64. @param {string} type @param {Uint8Array} bytes @param {...string} heads */
+const part = (type, bytes, ...heads) => ['--x', `Content-Type: ${type}`, 'Content-Transfer-Encoding: base64', ...heads, '', b64(bytes)];
+/** A mail: a page that draws the picture whose Content-ID is <i1@example.com>, and these parts. @param {...string[]} parts */
+const mailOf = (...parts) => utf8(['From: a@example.com', 'Subject: Room', 'MIME-Version: 1.0', 'Content-Type: multipart/related; boundary=x', '',
+  '--x', 'Content-Type: text/html', '', '<p>Our room.</p><img src="cid:i1@example.com">', ...parts.flat(), '--x--', ''].join('\r\n'));
+
+test('a Share or a link with Photos or places unticked leaves out a mail with a picture or a video in it, and names it; any other mail goes, and with both ticked, or in a Backup, every mail does', async () => {
+  const a = await device();
+  const trip = await createTrip(a.ws, { title: 'T' });
+  const taken = await photoFixture('upright.jpg'); // it says where it was taken
+  assert.ok(readPhotoMeta(taken).place);
+  const drawn = (/** @type {Uint8Array} */ bytes) => part('image/png', bytes, 'Content-ID: <i1@example.com>');
+  const left = {
+    attached: mailOf(part('image/jpeg; name=pool.jpg', taken)),
+    // As it says, whatever its bytes: an SVG can name a place too.
+    drawing: mailOf(part('image/svg+xml; name=map.svg', utf8('<svg xmlns="http://www.w3.org/2000/svg"/>'))),
+    // As its bytes say, whatever it says.
+    unnamed: mailOf(part('application/octet-stream', taken)),
+    video: mailOf(part('video/mp4; name=pool.mp4', utf8('\0\0\0\x18ftypisom\0\0\0\0isom'))),
+    'in-a-mail': mailOf(part('message/rfc822', mailOf(part('image/png; name=pool.png', PNG)))),
+    'drawn-photo': mailOf(drawn(taken)),
+  };
+  const goes = {
+    logo: mailOf(drawn(PNG)),
+    pdf: mailOf(part('application/pdf; name=room.pdf', PDF)),
+    plain: utf8('From: a@example.com\r\nSubject: Room\r\n\r\nOur room.'),
+  };
+  for (const [name, bytes] of Object.entries({ ...left, ...goes })) await a.ws.write(trip, `/files/${name}.eml`, bytes, { author: 'user', type: MAIL });
+  const paths = (/** @type {object} */ mails) => Object.keys(mails).map((name) => `/files/${name}.eml`).sort();
+  const sent = async (/** @type {any} */ include, /** @type {any} */ share) => {
+    const { manifest, skipped, withPhotos } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include, app: '0.1.0', ...(share ? { share } : {}) });
+    assert.deepEqual(skipped, [], 'no mail is one whose location this browser failed to remove');
+    return [manifest.files.map((f) => f.path).filter((p) => p.endsWith('.eml')).sort(), [...withPhotos].sort()];
+  };
+  const all = [paths({ ...left, ...goes }), []];
+  const some = [paths(goes), paths(left)];
+  assert.deepEqual(await sent(PRESETS.link, { places: true, link: true }), some, 'a link as the panel sends it: Photos unticked, places ticked');
+  assert.deepEqual(await sent(PRESETS.link, { places: false, link: true }), some, 'a link without locations');
+  assert.deepEqual(await sent({ ...PRESETS.share, photos: false }, { places: true }), some, 'a Share without photos');
+  assert.deepEqual(await sent(PRESETS.share, { places: false }), some, 'a Share without locations');
+  assert.deepEqual(await sent(PRESETS.share, { places: true }), all, 'both ticked');
+  assert.deepEqual(await sent({ ...PRESETS.backup, photos: false }), all, 'a Backup, whatever is unticked');
+  // Nor does one come back through History: the ones left out, and an older form of a mail that goes.
+  await a.ws.write(trip, '/files/once.eml', left.attached, { author: 'user', type: MAIL });
+  await a.ws.write(trip, '/files/once.eml', goes.plain, { author: 'user', type: MAIL });
+  const { manifest, zip } = await peekArchive((await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: { ...PRESETS.share, photos: false, history: true }, app: '0.1.0', share: { places: true } })).blob);
+  const texts = await Promise.all(manifest.blobs.map(async (b) => new TextDecoder().decode(await zip.read(b.name))));
+  const held = Object.values(left).map((bytes) => new TextDecoder().decode(bytes));
+  assert.ok(!texts.some((t) => held.includes(t)), 'no mail with a picture in History');
+});
+
+test("a booking whose mail a Share left out still opens its details, without the file", async () => {
+  const a = await device();
+  const trip = await createTrip(a.ws, { title: 'T', start: '2027-04-02', end: '2027-04-04' });
+  await a.ws.write(trip, '/files/stay.eml', mailOf(part('image/jpeg; name=pool.jpg', await photoFixture('upright.jpg'))), { author: 'user', type: MAIL });
+  const at = { at: '2027-04-02T15:00:00-07:00', tz: 'America/Los_Angeles' };
+  await a.ws.write(trip, '/bookings/stay.json', { id: 'stay', kind: 'lodging', status: 'unverified', source: '/files/stay.eml', title: 'Lantern Inn', unsure: [], start: at }, { author: 'user' });
+  const { blob, withPhotos } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: PRESETS.share, app: '0.1.0', share: { places: false } });
+  assert.deepEqual(withPhotos, ['/files/stay.eml']);
+  const b = await device();
+  const [copy] = (await importArchive(b.store, await peekArchive(blob))).trips;
+  const d = fileDetails(await readTripFiles(b.ws, b.store, copy), '/bookings/stay.json');
+  assert.equal(d?.file, null);
+  assert.equal(d?.blocks[0].booking.title, 'Lantern Inn');
 });
 
 test('a Backup always opens again, even when a photo has details that make no sense', async () => {

@@ -196,3 +196,17 @@ test('a date no trip has: the Itinerary, the Next line and home open, the item w
   assert.match(await file.details(), /NH 7Flight/);
   file.k.live.dispose();
 });
+
+test("the Itinerary counts as heard what was heard here, never what a file's maker heard", async () => {
+  const PIER = { id: 'pier', title: 'Pier', kind: 'activity', start: { at: iso('07:00'), tz: LA }, end: { at: iso('07:30'), tz: LA }, piece: 'The pier is a century old.' };
+  const said = { type: 'reminder', data: { aloud: true, prepared: { path: '/trip/plan/pier.json' }, text: PIER.piece } };
+  // Where what came in a file ends: the entry an import of someone else's file writes.
+  const mark = { type: 'import', data: { mine: false } };
+  for (const [events, missed] of /** @type {const} */ ([[[said, mark], true], [[mark, said], false]])) {
+    const o = await withOdd({ files: { '/plan/pier.json': PIER }, events: [...events] });
+    const shown = await o.itinerary();
+    assert.match(shown, /The pier is a century old/);
+    assert.equal(shown.includes('Not heard'), missed, missed ? 'heard by its maker' : 'heard here');
+    o.k.live.dispose();
+  }
+});

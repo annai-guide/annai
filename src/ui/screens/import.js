@@ -6,7 +6,7 @@ import { openFileButton } from '../open-file.js';
 import { linkedFile, linkForm, homeScreenLine, download, pastedLink } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
 import { updateAppSettings } from '../../core/settings.js';
-import { listTrips } from '../../core/scopes.js';
+import { listTrips, staysStill } from '../../core/scopes.js';
 import { typeForPath } from '../../core/paths.js';
 import { bringIn, addedWords, isPhoto } from '../bring-in.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -144,6 +144,9 @@ async function pickSource([archive]) {
   return { name: archive.file.name, blob: archive.file };
 }
 
+/** Whether nothing here was used yet: no trip, or only ones that came in a file and that nobody used. @param {any} ctx @param {any[]} trips */
+const unusedYet = async (ctx, trips) => (await Promise.all(trips.map((s) => staysStill(ctx.store, s)))).every(Boolean);
+
 /** Reads a file's manifest, and shows its preview, or what it needs, or why it didn't open. @param {any} ctx @param {HTMLElement} body @param {Source} source @param {string} [passphrase] */
 async function step(ctx, body, source, passphrase) {
   const { link } = source;
@@ -153,7 +156,7 @@ async function step(ctx, body, source, passphrase) {
     const { active, archived } = await listTrips(ctx.store);
     const desc = await describeArchive(ctx.store, opened, { changes: Boolean(link) });
     // A link's screen left meanwhile takes no preview: it would hold the file until the next move.
-    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, !active.length && !archived.length, { link: Boolean(link) }));
+    if (!link?.left.aborted) body.replaceChildren(preview(ctx, body, opened, desc, source.from ?? null, await unusedYet(ctx, [...active, ...archived]), { link: Boolean(link) }));
   } catch (e) {
     if (e instanceof PassphraseError && link?.key) e.shown = t`This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.`;
     else if (e instanceof NeedsPassphraseError || e instanceof PassphraseError) {
@@ -171,7 +174,7 @@ async function step(ctx, body, source, passphrase) {
 async function openPeeked(ctx, body, manifest, from) {
   const { active, archived } = await listTrips(ctx.store);
   const desc = await describeArchive(ctx.store, { manifest });
-  body.replaceChildren(preview(ctx, body, null, desc, from, !active.length && !archived.length, { bring: filesOf(ctx, manifest, from) }));
+  body.replaceChildren(preview(ctx, body, null, desc, from, await unusedYet(ctx, [...active, ...archived]), { bring: filesOf(ctx, manifest, from) }));
 }
 
 /**
@@ -215,7 +218,7 @@ function passphraseForm(ctx, body, source, problem) {
 /**
  * @param {any} ctx @param {HTMLElement} body @param {any} opened @param {any} desc
  * @param {import('../import-state.js').From | null} from the backup place it came from
- * @param {boolean} fresh this device has no trips yet: restoring the user's own backup onto it brings the profile, settings, plugins and keys too
+ * @param {boolean} fresh this device has no trips but ones from a file that nobody used (unusedYet): restoring the user's own backup onto it brings the profile, settings, plugins and keys too
  * @param {{ link?: boolean, bring?: ((say: (words: string) => void, signal: AbortSignal) => Promise<any>) | null }} [o] link: it came by a link, whose file
  *   its sender may have made anew;
  *   bring: a preview from a manifest alone has no archive (opened is null): this gets the files when the user imports, saying how far it is, and gives
@@ -238,7 +241,7 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   const retold = [];
   const retell = () => { for (const again of retold) again(); };
   me?.input.addEventListener('change', retell);
-  // On a phone with no trips yet, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
+  // On a phone as good as new, the one answer brings the profile, settings, plugins and keys too, as a backup place's restore does.
   own?.input.addEventListener('change', () => {
     for (const box of fresh ? [me, settings, plugins, keys] : []) if (box) box.input.checked = own.input.checked;
     retell();
@@ -246,22 +249,28 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
+  /** Whether a trip starts on Replace mine: a link's copy unchanged here, or, from a file, one whose copies here were never used. @param {any} trip */
+  const starts = (trip) => Boolean(trip.existing) && (link ? !trip.changed : trip.unused);
   // Many chats are one row with one choice: a backup of a year's chats would be hundreds of rows.
   const chats = desc.trips.filter((/** @type {any} */ trip) => trip.dated === false);
   const grouped = chats.length > MANY ? chats : [];
+  // The one row's choice: Replace mine when each of those here would start on it.
+  const together = grouped.every((/** @type {any} */ c) => !c.existing || starts(c)) ? 'replace' : 'new';
+  for (const c of grouped) if (c.existing) trips[c.scope] = together;
   const group = grouped.length ? [h('li', { class: 'card' },
     h('span', { class: 'name', text: plural(grouped.length, '# conversation', '# conversations') }),
     h('span', { class: 'sub', text: size(grouped.reduce((n, /** @type {any} */ c) => n + c.bytes, 0)) }),
     grouped.some((/** @type {any} */ c) => c.existing)
-      ? radios(t`You already have some of them`, [['new', t`Add as new ones`], ['replace', t`Replace mine (yours move to Archived)`]], 'new', (v) => { for (const c of grouped) if (c.existing) trips[c.scope] = /** @type {any} */ (v); })
+      ? radios(t`You already have some of them`, [['new', t`Add as new ones`], ['replace', t`Replace mine (yours move to Archived)`]], together, (v) => { for (const c of grouped) if (c.existing) trips[c.scope] = /** @type {any} */ (v); })
       : null)] : [];
   /**
    * A link opened again is mostly the sender's newer copy of a trip that came by it, so Import takes its place, unless something was done with it here:
-   * the new copy wouldn't have that, and it would go to Archived unnoticed.
+   * the new copy wouldn't have that, and it would go to Archived unnoticed. A copy nobody used gives way too (the user's own backup opened again,
+   * this time ticked).
    * @param {any} trip
    */
   const card = (trip) => {
-    if (link && trip.existing && !trip.changed) trips[trip.scope] = 'replace';
+    if (starts(trip)) trips[trip.scope] = 'replace';
     const facts = h('span', { class: 'sub' });
     const tell = () => { facts.textContent = [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null, ownFile() && trip.reminders ? plural(trip.reminders, '# reminder', '# reminders') : null].filter(Boolean).join(' · '); };
     tell();
@@ -335,11 +344,11 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         const still = ownBackup ? 0 : desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false).length;
         body.replaceChildren(h('div', { class: 'panel' },
           h('p', { role: 'status', text: t`Imported.` }),
-          still ? h('p', { class: 'sub', text: plural(still, "Shiori reminds you of it once you've talked with her there.", "Shiori reminds you of each once you've talked with her there.") }) : null,
+          still ? h('p', { class: 'sub', text: plural(still, "This trip won't remind you of anything until you talk to Shiori in it.", "These trips won't remind you of anything until you talk to Shiori in each.") }) : null,
           // The box was there and left unticked: what was left out, and the way back.
           own && !ownBackup && result.trips.length ? h('p', { class: 'sub', text: plural(result.trips.length,
-            "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.",
-            "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.") }) : null,
+            "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again and tick My own backup.",
+            "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again and tick My own backup.") }) : null,
           h('div', { class: 'acts' }, ...(result.trips.length > MANY ? [h('a', { class: 'btn pri', href: '#/trips' }, t`Go to Trips`)]
             : result.trips.map((id, i) => h('a', { class: 'btn pri', href: `#/trip/${encodeURIComponent(id)}` }, titles[i] ? t`Open ${titles[i]}` : t`Open it`)))),
           result.archived.length ? h('p', { class: 'sub', text: plural(result.archived.length, '# older copy moved to Archived.', '# older copies moved to Archived.') }) : null,

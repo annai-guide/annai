@@ -71,7 +71,7 @@ export async function spentIn(store, now, timeZone, days) {
     const sums = since.map(() => 0);
     let unpriced = 0;
     for (const s of await t.listScopes()) {
-      const after = await fileEnd(t, s.id); // what a file says was spent, its maker spent
+      const after = s.imported ? await fileEnd(t, s.id) : 0; // what a file says was spent, its maker spent
       /** @type {number | undefined} */
       let before;
       for (let limit = from === -Infinity ? Infinity : FIRST; ; limit = PAGE) {

@@ -1,7 +1,7 @@
 /**
- * Which Wikipedia editions are a place's own: those of the languages official there, English left out, as annai always reads it. A grid of languages,
- * never of countries: near a border it holds both sides', and where a place is claimed by more than one side every side's, or none
- * where nobody lives.
+ * Which Wikipedia editions are a place's own: those of the place's main languages, picked by hand, English left out, as annai always reads it. A grid of
+ * languages, never of countries: near a border it holds both sides', and where Natural Earth lists a place as claimed by more than one side every
+ * side's, or none where nobody lives.
  *
  * Written by scripts/place-editions.mjs from Natural Earth's provinces and disputed areas (public domain) and the judgements in
  * scripts/place-editions.tsv: change those and run it again, never this file.
@@ -159,7 +159,7 @@ An2-36b4-67c2Ac7Dj3GkAfd18-59Aj7-By4Bx2d2-8x6-7b-5b-99b-5b-7An3
 -106c11-66l
 -108c6`.split('\n');
 
-/** The editions of the languages official around a point, by host label, in alphabetical order, so that no side comes first; none where only English is, and at sea. @param {number} lat @param {number} lng @returns {string[]} */
+/** The editions of the place's main languages at a point, picked by hand, by host label, in alphabetical order, so that no side comes first; none where only English is, and at sea. @param {number} lat @param {number} lng @returns {string[]} */
 export function placeEditions(lat, lng) {
   let left = Math.floor((lng + 180) % 360);
   for (const [, set, run] of (ROWS[Math.min(179, Math.floor(90 - lat))] ?? '').matchAll(/(-|[A-Z]?[a-z])(\d*)/g)) {

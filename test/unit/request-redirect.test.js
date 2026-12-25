@@ -177,8 +177,9 @@ test('an MCP server and a backup place that answer with a redirect say so, in wo
   try {
     const { get } = await traced();
     const mcp = new McpClient({ url: `${s.origin}/mcp`, server: 'trail', auth: async () => ({ 'X-Gate': KEY }) });
-    await assert.rejects(mcp.listTools({ fetch: get }), (/** @type {any} */ e) => e instanceof McpError && e.kind === 'server'
-      && e.message === "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.");
+    // Shiori's words and the screen's. The same sentence is met on the Add form, where nothing was added yet, and after.
+    const moved = "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.";
+    await assert.rejects(mcp.listTools({ fetch: get }), (/** @type {any} */ e) => e instanceof McpError && e.kind === 'server' && e.message === moved && e.shown === moved);
     const relay = relayClient({ base: s.origin, fetch: get });
     await assert.rejects(relay.schedule({ endpoint: 'https://push.example/1', key: 'k', id: 'i', token: 't', sendAt: 1, ttl: 1, payload: new Uint8Array(1) }),
       (/** @type {any} */ e) => e instanceof RelayError && e.passing);
@@ -231,4 +232,14 @@ test('an MCP server that redirects for the / at the end of its address works as 
   const away = tracedFetch(store, SYS, { tool: 'mcp' }, async (url) => { asked.push(url); return new Response(null, { status: 307, headers: { location: 'https://other.example/' } }); });
   await assert.rejects(new McpClient({ url: 'https://trail.example/mcp?key=made-up', server: 'trail', auth: async () => ({}) }).listTools({ fetch: away }), /answered with a redirect/);
   assert.deepEqual(asked, ['https://trail.example/mcp?key=made-up', 'https://trail.example/mcp/?key=made-up']);
+});
+
+test('an MCP request that gets no answer is not sent a second time: the server may have run it', async () => {
+  const store = createMemoryStore();
+  await ensureBaseScopes(new Workspace(store));
+  /** @type {string[]} */
+  const asked = [];
+  const dead = tracedFetch(store, SYS, { tool: 'mcp' }, async (url) => { asked.push(url); throw new TypeError('Load failed'); });
+  await assert.rejects(new McpClient({ url: 'https://trail.example/mcp', server: 'trail', auth: async () => ({}), stateless: true }).callTool('book', {}, { fetch: dead }), /couldn't reach/);
+  assert.deepEqual(asked, ['https://trail.example/mcp']);
 });
