@@ -91,8 +91,8 @@ async function planPlaces(ctx, trip) {
 /**
  * Driving (spec §16.2): the route strip, a maps card, big quick-ask buttons, and the big dock
  * ("voice layouts, such as driving, enlarge the dock"). Shiori's latest words or card show here, so
- * nothing needs the Conversation while driving. On a prepared day (plan ahead, §7.3) the strip is the day's numbered list (Q-BF 1: pending the
- * user's or chief's answer; the recommended form is written here); directions go to the next stop that isn't a spot.
+ * nothing needs the Conversation while driving. On a prepared day (plan ahead, §7.3) the strip is the day's numbered list (chief's
+ * decision C339); directions go to the next stop that isn't a spot.
  * @param {any} ctx
  */
 export async function renderDrive(ctx) {
@@ -135,7 +135,7 @@ export async function renderDrive(ctx) {
       return words ? h('span', { ...mine(words), class: 'piece', text: words }) : null;
     };
     if (numbers.size) {
-      // The whole day's numbered list (Q-BF 1: pending the user's or chief's answer; the recommended form is written here): the stops that are over, behind
+      // The whole day's numbered list (chief's decision C339): the stops that are over, behind
       // and quieter, then You, then the stops ahead with how far each is, then any that are neither (farther than a day's drive, all day) with no distance;
       // in a box about three stops high that scrolls in itself, so the maps card and the quick asks stay on the first screen. No Say it and no tappable
       // names: a screen used while moving. Today's stops only: what comes after the day (tomorrow's first stop) is no part of its list. now.js decides which.

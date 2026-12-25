@@ -2986,7 +2986,7 @@ nitd0h	ok	Send link	リンクを送る	src/ui/share-link.js:65
 1v1qg5z	ok	Take the link back?	リンクを取り消しますか？	src/ui/share-link.js:83	
 onos62	ok	Take it back	リンクを取り消す	src/ui/share-link.js:83	
 1s9b0d2	ok	It has a link, updated {0}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.	リンクは作成済みです（更新：{0}）。更新してもリンクは変わりません。ただし、リンクを知っている人は、以前のバージョンもGitHubで見つけられます。	src/ui/share-link.js:91	{0} = relTime(Number(link?.at))
-k44vfv	ok	What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included.	送る内容は暗号化され、GitHubアカウントにシークレットGistとして保存されます。リンクにはアカウント名が含まれます。リンクを知っている人なら誰でも開くことができ、予約や予約番号も見られます。	src/ui/share-link.js:92	
+17m3cgw	draft	What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included, and can find your GitHub email address unless you keep it private on GitHub (Settings → Emails).	送る内容は暗号化され、GitHubアカウントにシークレットGistとして保存されます。リンクにはアカウント名が含まれます。リンクを知っている人なら誰でも開くことができ、予約や予約番号も見られます。GitHubの「Settings → Emails」でメールアドレスを非公開にしていない場合は、GitHubのメールアドレスも調べられます。	src/ui/share-link.js:92	
 1x5r4p0	ok	Get a link	リンクを作成	src/ui/share-link.js:93	
 t18p0h	ok	Update the link	リンクを更新	src/ui/share-link.js:93	
 1q2vnhw	ok	Sending {0} to GitHub… Stay on this screen until it's done.	GitHubに{0}を送信中… 完了するまで、この画面を開いたままにしてください。	src/ui/share-link.js:110	{0} = size(bytes)

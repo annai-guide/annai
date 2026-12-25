@@ -66,8 +66,8 @@ export const refusedPdf = (p, why) => {
  * place from `from` on. Every other copy is a stub, a copy before `from` for good: "the same as above", or "not sent" for one left out. So a
  * picture or PDF from before the window, read again, goes at the read's own place
  * and nothing earlier changes, as long as the model's count holds the window's pictures; when a read pushes the oldest kept one out, that one's
- * place changes, and one the count had left out goes back to its first place in the window (docs/limitations.md: "earlier thinking", "A photo
- * brought back").
+ * place changes, and one the count had left out goes back to its first place in the window (docs/limitations.md: "earlier thinking", "A picture
+ * or PDF leaves the request").
  * @param {Message[]} messages @param {number | null | undefined} [maxCount] none: every distinct picture, each once
  * @param {number} [from] none (a request outside a conversation's turns: a reader's, the recap's): every picture and PDF
  * @returns {Message[]}

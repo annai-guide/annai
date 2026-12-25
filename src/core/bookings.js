@@ -74,8 +74,8 @@ const SAID = /** @type {Record<string, string>} */ ({ address: 'place', date: 's
  * place too) marks the part it stands for (fieldOf) where the booking has it, its own or a detail named like it (the details draw that
  * detail as the part's line when the part draws nothing: a flight with `fields.start` draws "Departs: <the detail>", her `departure`'s
  * time) and no detail of the name's own (a blank one is none), whoever stored it and however its time was written; nothing is written
- * back. A restaurant's or an event's names from TIMES are read as written: one marks nothing unless a detail has that name (the open
- * Deferred entry, "written with only an arrival", whose revisit is U80). A record from before (no `unsure` key) not confirmed reads as if
+ * back. A restaurant's or an event's names from TIMES are read as written: one marks nothing unless a detail has that name (a known
+ * limitation, docs/limitations.md: "written with only an arrival"). A record from before (no `unsure` key) not confirmed reads as if
  * `unsure` named every part it has: its own fields that `unsure` may name, then the keys of `fields`, through the same rule as a new
  * booking. Reading only: nothing is stored, so the file keeps no `unsure` until she writes one (booking-say's round 4: a mark of the whole
  * booking was a second answer for one old shape, and every reader carried a branch for it). Anything odd marks nothing, and nothing throws.
