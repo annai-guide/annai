@@ -1,5 +1,5 @@
 {
-  "build": "fd8667d68e00",
+  "build": "7f5de2f268b0",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -79,7 +79,7 @@
     "/src/core/llm/call.js": "9932c3439750",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "18e92d4dc09c",
-    "/src/core/llm/contract.js": "b3a51ecb0ad5",
+    "/src/core/llm/contract.js": "d23190144c0d",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "fdc8efd97d8f",
     "/src/core/llm/move-over.js": "9584243ec1f4",
@@ -92,7 +92,7 @@
     "/src/core/llm/reasoning.js": "944a3f6e351d",
     "/src/core/llm/retry.js": "11d33952ff69",
     "/src/core/llm/service.js": "48ddb4def56d",
-    "/src/core/llm/speech.js": "7e7185208b03",
+    "/src/core/llm/speech.js": "864ce3ee0e53",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "fd736aa9b747",
     "/src/core/llm/uploads.js": "5832d5d9c086",
