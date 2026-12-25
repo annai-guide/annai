@@ -1,5 +1,5 @@
 {
-  "build": "ad9d31c8837f",
+  "build": "f4eab4ccb4b4",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -39,10 +39,10 @@
     "/src/core/archive-crypto.js": "9b6e09565a09",
     "/src/core/agent/blocks.js": "b6ec6cf789db",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
-    "/src/core/agent/compaction.js": "f382b8eaf169",
+    "/src/core/agent/compaction.js": "db48a3b24f2c",
     "/src/core/agent/context.js": "640eb34302f6",
     "/src/core/agent/halves.js": "e87fa11b3206",
-    "/src/core/agent/instructions.js": "d443a243f0fd",
+    "/src/core/agent/instructions.js": "392bb58fec27",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
     "/src/core/agent/loop.js": "046fc1dc72d8",
@@ -50,7 +50,7 @@
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
     "/src/core/agent/refusals.js": "5d12a5980e98",
-    "/src/core/agent/self-tools.js": "effb5dcca334",
+    "/src/core/agent/self-tools.js": "57f3c60cd3bf",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
     "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "fa2cc838cfc2",
