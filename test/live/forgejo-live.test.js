@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { activate } from '../../plugins-official/storage-forgejo/index.js';
+import { pluginWords } from '../unit/l10n-kit.js';
 import { TargetError, readAnswer } from '../../src/core/storage-types.js';
 import { ZipReader, ZipWriter, readZip } from '../../src/core/zip.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
@@ -36,6 +37,7 @@ test('a real Forgejo or Gitea server: backups in parts and whole, only changes s
   /** @type {any} */
   let type = null;
   activate({
+    l10n: pluginWords(),
     helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } },
     net: {
       fetch: async (/** @type {string} */ u, /** @type {RequestInit} */ init) => {
@@ -140,6 +142,7 @@ test('a real Forgejo or Gitea server: backups in parts and whole, only changes s
     /** @type {any} */
     let t = null;
     activate({
+      l10n: pluginWords(),
       helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } },
       net: { fetch: async (/** @type {string} */ u, /** @type {RequestInit} */ init) => {
         if (init?.method === 'POST') await together();
