@@ -303,7 +303,8 @@ test("Kokoro's words shown by annai draw their links as her cards do; the announ
   await expect(line.getByRole('link')).toHaveText(names);
   expect(await line.getByRole('link').evaluateAll((a) => a.map((x) => x.getAttribute('href')))).toEqual([MAP, OTHER]);
   await expect(line.locator('strong')).toHaveText('visitor center');
-  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).announced)).toEqual([`Shiori's answer: ${said}`]);
+  // Read out, the links by their names alone: each link has its host in its own name.
+  await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori's answer: Sample Lake: Maps · Other maps. After the tunnel, turn off at the visitor center sign."]);
   const card = page.locator('.notices .notice').filter({ has: page.locator('strong', { hasText: "Shiori's answer" }) });
   await expect(card.locator(':scope > p')).toHaveText('Sample Lake: Maps · Other maps. After the tunnel, turn off at the visitor center sign.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(420);
