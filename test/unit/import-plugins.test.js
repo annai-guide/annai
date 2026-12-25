@@ -198,9 +198,9 @@ test("a second restore while the first one's plugins still download keeps the na
   let release = () => {}, reached = () => {};
   const held = new Promise((done) => { release = () => done(undefined); });
   const downloading = new Promise((done) => { reached = () => done(undefined); });
-  const slow = async (/** @type {any} */ url, /** @type {any} */ init) => {
+  const slow = async (/** @type {any} */ url) => {
     if (String(url).includes('/plugins-official/pages/')) { reached(); await held; }
-    return at.fetch(url, init);
+    return at.fetch(url);
   };
   const b = await phone({ ...at, fetch: slow });
   await restore(b, older);
