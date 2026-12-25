@@ -3359,6 +3359,49 @@ for (const who of ['one Shiori', 'Koe on a chat model']) {
     k.agent.answer(asked.data.id, 'No');
     await idleAtOnce(k);
   });
+
+  // Her question closes the tap's microphone and is said over them wherever it comes in the reply, so a line a tap cut listens first, whatever stands between and with sleep behind it.
+  const card = { name: 'show', input: { card: { title: 'Nepenthe', text: 'On the cliffs.' } } };
+  const passOn = { name: 'tell_kokoro', input: { text: 'They ask about lunch.' } };
+  const bed = { name: 'sleep', input: {} };
+  for (const [what, calls] of /** @type {[string, any[]][]} */ ([
+    ['a question and sleep', [...speakAsk, bed]],
+    ['a card, a question and sleep', [speakAsk[0], card, speakAsk[1], bed]],
+    ...(who === 'one Shiori' ? [] : [['a note to Kokoro and a question', [speakAsk[0], passOn, speakAsk[1]]], ['a card, a note to Kokoro, a question and a wait', [speakAsk[0], card, passOn, speakAsk[1], { name: 'wait', input: { seconds: 30 } }]]]),
+  ])) {
+    test(`${who}, voice on, a tap cuts her line before ${what}: what they say is heard on the tap's microphone and answers speak, then the question is said (spec §7.1, §10.4)`, async (t) => {
+      useClock(t);
+      const { k, start } = await kit({ playMs: 60, speechIn: ['m-hear'], hears: ['tell me about the beach'] }, calls);
+      await start();
+      await until(() => plays(k).includes('Nepenthe is on the cliffs.') && k.agent.state.name === 'speaking', 30_000);
+      assert.equal(k.agent.tap(), 'cut');
+      await until(() => k.agent.state.name === 'listening');
+      assert.equal((await k.events(['out.ask'])).length, 0, 'the question waits while the tap listens');
+      await hear(k, 'gas-station');
+      await until(() => plays(k).includes('Stop there for lunch?'), 30_000);
+      const [speak] = await results(k, 'speak');
+      assert.match(speak.data.content, /^The user stopped you after: .*The user said:$/);
+      assert.ok(speak.data.heard?.length, 'their words came back on speak');
+      const [asked] = await k.events(['out.ask']);
+      k.agent.answer(asked.data.id, 'No');
+      await idleAtOnce(k);
+    });
+  }
+
+  test(`${who}, voice on, a tap cuts her line before a wait and then a question: the wait listens on the tap's window, as with no question after it (spec §7.1)`, async (t) => {
+    useClock(t);
+    const { k, start } = await kit({ playMs: 60, speechIn: ['m-hear'], hears: ['tell me about the beach'] }, [speakAsk[0], { name: 'wait', input: { seconds: 30 } }, speakAsk[1]], { secondMs: 1000 });
+    await start();
+    await until(() => plays(k).includes('Nepenthe is on the cliffs.') && k.agent.state.name === 'speaking', 30_000);
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => k.agent.state.name === 'listening');
+    await hear(k, 'gas-station');
+    await until(() => plays(k).includes('Stop there for lunch?'), 60_000);
+    assert.match((await results(k, 'speak'))[0].data.content, /^The user stopped you after: [^]*"\.$/, "speak didn't listen: the wait did");
+    assert.equal((await results(k, 'wait'))[0].data.content, 'The user said:');
+    k.agent.answer((await k.events(['out.ask']))[0].data.id, 'No');
+    await idleAtOnce(k);
+  });
 }
 
 // Only the call right after speak counts: with another tool between, speak listens as it always did (show and other tools after a speak are not in this change).

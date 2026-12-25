@@ -1224,13 +1224,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user sees the card followed by an answer; the fix then: no such card while a line of theirs is still queued.
 - **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
 
-### Koe on a chat model can say her question over the user after they cut her line
-- **Kind:** known limitation.
-- **What the user sees:** with Koe on a chat model, the user taps to cut her line and starts talking; her reply goes on with a note to Kokoro and then a question (or any reply with a question and sleep), and the question is said over them. Their words aren't lost: they are taken after it.
-- **Why:** the rule that holds her question back after a cut looks only at the call right after her line; finding "a question before any wait" anywhere in the reply is a wider change for two rare shapes.
-- **Revisit when:** the user hears it; the fix then: look for a question before any wait in the reply, not only the next call.
-- **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
-
 ### With live voice, a reminder can't be set while Kokoro can't answer
 - **Kind:** known limitation.
 - **What the user sees:** with Koe on live voice (Gemini Live, OpenAI Realtime), the user asks for a reminder while every model in Kokoro's list is failing or resting but the live voice still answers. Koe tells them to hold on, passes it on, then says it couldn't check and offers to try again; no reminder is set. They can ask again once Kokoro answers, or type it with voice off.

@@ -3177,9 +3177,11 @@ export class Agent {
       let cutCall = false;
       for (const [i, c] of ordered.entries()) {
         const rest = ordered.slice(i + 1);
-        // speak doesn't listen when a call after it does (spec §7.1, §10.7): right after it, her question with buttons ('ask': unless a tap cut her line, as it closes the tap's microphone) or a wait; for Koe (listenLast), any later wait or tell_kokoro.
+        // speak doesn't listen when a call after it does (spec §7.1, §10.7): right after it, her question with buttons or a wait; for Koe (listenLast), any later wait or tell_kokoro.
         const next = rest[0]?.name;
-        const more = next === 'ask' ? 'ask' : next === 'wait' || (Boolean(this.#half.listenLast) && rest.some((/** @type {any} */ x) => x.name === 'tell_kokoro' || x.name === 'wait'));
+        const more = next === 'ask' || next === 'wait' || (Boolean(this.#half.listenLast) && rest.some((/** @type {any} */ x) => x.name === 'tell_kokoro' || x.name === 'wait'));
+        // Her question still to come, before any wait: a line a tap cut listens first, whatever else is in the reply (#say).
+        const asks = rest.find((/** @type {any} */ x) => x.name === 'ask' || x.name === 'wait')?.name === 'ask';
         const goesOn = broke && woke < AWAKE_MAX;
         // A sleep that doesn't run says why: a call failed, or her question came back (the user's answer is in its result, which she reads first).
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
@@ -3187,7 +3189,7 @@ export class Agent {
         // itself, so it is held as her words and cards are with the voice off.
         const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe' || (c.name === 'show' && this.#behindKoe)) && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
-        const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
+        const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, asks, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;
         // A refused tell_koe too, where she tells the user herself: she reads that it told no one, and only she knows whether they have those words. What she
@@ -3594,7 +3596,7 @@ export class Agent {
   /**
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
-   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean | 'ask', last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
+   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
    *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
@@ -3629,7 +3631,7 @@ export class Agent {
       const scope = this.scope;
       const call = {
         id: c.id, scope, trip: this.trip, signal: o.signal, model: o.model, wake: o.wakeId, llm: this.llm, author: /** @type {const} */ ('shiori'), half: this.#half.name,
-        sleeping: o.sleeping, ...(this.#handover && !o.live ? { handover: this.#handover, handovers: [...this.#handovers] } : {}), ...(o.last ? { last: true } : {}), ...(o.more ? { more: o.more } : {}), ...(o.live ? { live: true } : {}), voice: this.#voiceNow, providerOff: o.providerOff ?? [], fetch: tracedFetch(this.store, this.scope, { tool: c.name, wake: o.wakeId }, this.get),
+        sleeping: o.sleeping, ...(this.#handover && !o.live ? { handover: this.#handover, handovers: [...this.#handovers] } : {}), ...(o.last ? { last: true } : {}), ...(o.more ? { more: true } : {}), ...(o.asks ? { asks: true } : {}), ...(o.live ? { live: true } : {}), voice: this.#voiceNow, providerOff: o.providerOff ?? [], fetch: tracedFetch(this.store, this.scope, { tool: c.name, wake: o.wakeId }, this.get),
         photos: { copy: (/** @type {any} */ source, /** @type {any} */ crop) => this.#copy(source, crop, scope) },
       };
       ({ output, ms } = await runTool(tool, input, call, this.store));
@@ -4205,7 +4207,7 @@ export class Agent {
 
   /**
    * speak with voice on (spec §7.1, §10.1): plays what streamed in, then listens, unless sleep came
-   * in the same reply, or a call after it listens (call.more). @param {string} text @param {any} call
+   * in the same reply, or a call after it listens (call.more); a line a tap cut listens before her question all the same (call.asks). @param {string} text @param {any} call
    * @returns {Promise<import('./tools.js').ToolOutput | string>}
    */
   async #say(text, call) {
@@ -4243,10 +4245,11 @@ export class Agent {
     }
     if (spoken.cut) this.#cut = true;
     const before = spokenText(spoken);
-    /* en */
-    if (call.sleeping) return spoken.cut && voice.on ? `${before} The microphone is open: what they say next wakes you.` : before;
     // A tap that cut her line keeps its window before her question, which would close it and be said over the user: their words answer speak, as with nothing after it.
-    if (call.more && (call.more !== 'ask' || !spoken.cut)) return before;
+    const first = spoken.cut && call.asks;
+    /* en */
+    if (call.sleeping && !first) return spoken.cut && voice.on ? `${before} The microphone is open: what they say next wakes you.` : before;
+    if (call.more && !first) return before;
     /* en */
     if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type.`;
     const got = await this.#listenFor(call, 'wait', silenceSeconds);
