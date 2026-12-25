@@ -790,13 +790,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports an arrival reminder never told after GPS came back.
 - **Approved:** 2026-12-08, chief's decision C595 (not the user's words), Q-CZ 2 option (a); undo: "count an unknown side as outside".
 
-### A repeating enter reminder can be told again after a page restart
-- **Kind:** known limitation.
-- **What the traveller sees:** a repeating "every time we get there" reminder, told as they came in, can be told again while they are still inside after annai's page restarts (iOS ended it, or a reload), when the point annai kept from before the restart was in the margin outside the circle, from before they came in: walked in from 215 m of a 200 m circle, told at 10:01, the page restarted at 10:06 with its kept point at 215 m, told again at the first fix, 10:07. The same before 2026-12-08 when the kept point was beyond the margin.
-- **Why:** a watch's side isn't kept across restarts (new stored state, which C525 declined for a stay), and leaving the margin rule out at a restart brings back the missed entry 2026-12-08's fix removed. A repeating enter reminder is rare.
-- **Revisit when:** a trace shows a repeating enter reminder told twice for one visit.
-- **Approved:** 2026-12-08, chief's decision C596 (not the user's words), Q-CZ 3 option (a); undo: "keep a watch's side across restarts".
-
 ### A stay reminder rewritten with another place or radius counts again from where they are then
 - **Kind:** known limitation.
 - **What the traveller sees:** a stay reminder of Shiori's rewritten under its id (its file written again: her edit, the Files editor or an Undo, or a broken one mended) with another place or radius counts its minutes again: from the rewrite when annai knows they are inside then (a GPS fix of the last 10 minutes, or a place they gave by hand on Driving's "Where are you?"), else from the first fix that finds them inside. A repeating one already told isn't told again at an edited place nearby: the entry "A repeating stay reminder already told…".
