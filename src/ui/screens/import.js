@@ -209,7 +209,8 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
   const vouched = Boolean(from) && (desc.encrypted || !from?.encrypts);
   const own = !vouched && desc.trips.length && (desc.kind === 'everything' || desc.include.history || desc.include.memory)
     ? checkbox(t`This is my own backup: Shiori carries on where we left off, and its reminders come back`, false) : null;
-  const me = desc.hasMe ? checkbox(t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
+  const me = desc.hasMe ? checkbox(desc.hasInstructions ? t`Replace my profile, memory and Shiori's instructions with the ones in this file`
+    : t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
   const settings = desc.hasSettings ? checkbox(t`Replace my settings`, vouched && fresh) : null;
   const plugins = desc.hasPlugins ? checkbox(t`Replace my plugins`, false) : null;
   const keys = desc.hasSecrets ? checkbox(t`Restore API keys (keys already on this device are kept)`, false) : null;

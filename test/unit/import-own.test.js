@@ -117,3 +117,13 @@ test("from a place this device encrypts its backups at, one that isn't encrypted
   assert.match(sealed.words, /, encrypted\./);
 });
 
+test("the box for \"me\" names Shiori's instructions when the file holds the user's own", async () => {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  await createTrip(ws, { title: 'Ferry week' });
+  const file = async () => new File([(await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' })).blob], 'all.annai.zip');
+  assert.match((await imported(await file())).words, /Replace my profile and memory with the ones in this file/);
+  await ws.write('me', '/instructions/shiori.md', 'Answer in rhyme.', { author: 'user' });
+  assert.match((await imported(await file())).words, /Replace my profile, memory and Shiori's instructions with the ones in this file/);
+});

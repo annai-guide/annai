@@ -150,6 +150,14 @@ test("whether a file was encrypted is what annai found as it opened it, not what
   assert.equal((await describeArchive(a.store, { manifest: sealed.manifest })).encrypted, false);
 });
 
+test("the preview knows whether \"me\" in the file holds Shiori's instructions as the user changed them", async () => {
+  const a = await device();
+  const has = async () => (await describeArchive(a.store, await peekArchive((await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' })).blob))).hasInstructions;
+  assert.equal(await has(), false);
+  await a.ws.write(ME, '/instructions/koe.md', 'Say it in one sentence.', { author: 'user' });
+  assert.equal(await has(), true);
+});
+
 test('a tampered entry is refused, and nothing is imported', async () => {
   const a = await device();
   const trip = await sampleTrip(a.ws);

@@ -628,6 +628,8 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
   return {
     kind: manifest.kind, created: manifest.created, app: manifest.app, include: manifest.include,
     encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
+    // The texts of hers the user changed, which are in "me" (her-instructions.js).
+    hasInstructions: manifest.files.some((f) => f.scope === ME && f.path.startsWith('/instructions/')),
     hasSecrets: encrypted && Boolean(manifest.secrets),
   };
 }
