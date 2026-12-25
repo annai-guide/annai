@@ -616,28 +616,28 @@ n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:498
 1bw0b6k	ok	This file is not encrypted.	このファイルは暗号化されていません。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	このファイルは壊れています。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	パスフレーズが違うか、ファイルが壊れています。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:80	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:81	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:82	
-13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:83	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:83	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:103	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:528	
-q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:532	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:535	{0} = path
-1p3jxm7	ok	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていないため、本来のファイルではありません。送った人に新しいリンクをもらってください。	src/core/archive.js:555	
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:563	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:565	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:572	
-lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:578	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:594	
-1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:606	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:611	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:637	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:641	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:946	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:994	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:995	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:79	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:80	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:81	
+13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:82	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:82	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:102	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:527	
+q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:531	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:534	{0} = path
+1p3jxm7	ok	This link has a key, but the file there isn't encrypted, so it isn't the one the link was made for. Ask whoever sent it for a new link.	このリンクにはキーが付いていますが、リンク先のファイルは暗号化されていないため、本来のファイルではありません。送った人に新しいリンクをもらってください。	src/core/archive.js:554	
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:562	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:564	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:571	
+lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:577	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:593	
+1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:605	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:610	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:636	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:640	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:943	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:991	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:992	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:46	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:47	{0} = name
@@ -1870,7 +1870,7 @@ mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:283
 9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:290	
 d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:290	
 1a3hjm5	ok	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	この端末のものには、このファイルにない写真や変更、Shioriとの会話が含まれている可能性があります。置き換えた場合も、元のものと一緒に「アーカイブ済み」に残ります。	src/ui/screens/import.js:292	
-17zmdik	draft	If you keep both, annai reminds you by the one you last talked in.	両方とも残すと、annaiは最後に話したほうをもとにリマインドします。	src/ui/screens/import.js:294	
+1rdps7h	draft	If you keep both, talk with Shiori in the one you'll use: annai reminds you by the one you last talked in.	両方とも残すなら、使うほうでShioriに話しかけてください。annaiは最後に話したほうをもとにリマインドします。	src/ui/screens/import.js:294	
 1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:304	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
 tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:315	
 jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:331	{0} = num(Math.min(done + 1, total)); {1} = num(total)

@@ -490,7 +490,7 @@ test('beside a copy that is here, the choice says which of two would remind: not
   const phone = await keptPhone();
   await phone.take(all, false);
   const rows = (await preview(all, { store: phone.store })).rows();
-  assert.deepEqual(rows.map((row) => /If you keep both, annai reminds you by the one you last talked in\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
+  assert.deepEqual(rows.map((row) => /If you keep both, talk with Shiori in the one you.ll use: annai reminds you by the one you last talked in\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
   assert.equal(rows.filter((row) => /You already have/.test(row)).length, 3, rows.join('\n'));
 });
 

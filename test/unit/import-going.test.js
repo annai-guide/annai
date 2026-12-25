@@ -139,6 +139,17 @@ test("the first morning of the user's own next trip stays at the relay beside a 
   assert.deepEqual(got, { none: true, 'to look at': true, going: false }, 'one they are going on has the evening, as another trip of their own on those days has');
 });
 
+test('beside a newer file, a line said in the copy they use brings its own flight back', async () => {
+  const { k, id } = await phone(await share({ soon: PLAN.soon }), true);
+  await k.ws.write(id, '/plan/home.json', { id: 'home', title: 'Flight home', kind: 'activity', fixed: true, start: { at: iso('18:00', '2026-11-28'), tz: LA } }, { author: 'user' });
+  const newer = await bring(k, await share({ soon: PLAN.soon }), { going: true, now: at('08:35') });
+  const flight = async () => [k.live.play, (await heard(k, id)).relay.some((/** @type {string} */ w) => /home/.test(w))];
+  await ask(k, newer, at('08:36'));
+  assert.deepEqual(await flight(), [newer, false]);
+  await ask(k, id, at('08:40'));
+  assert.deepEqual(await flight(), [id, true]);
+});
+
 test('a reminder she sets in an archived trip is said to wait for Unarchive, and then it comes', async () => {
   const { k, id } = await phone(await share({}), false);
   const [set] = watchTools(k.live);

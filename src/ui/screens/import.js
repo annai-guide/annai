@@ -290,8 +290,8 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], trips[trip.scope], (v) => { trips[trip.scope] = /** @type {any} */ (v); })
         : null,
       trip.changed ? h('span', { class: 'sub', text: t`Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.` }) : null,
-      // Of two active copies only the trip in play reminds (live.js #play), so a newer file added beside theirs may stay quiet.
-      trip.existing && reminds(trip) ? h('span', { class: 'sub', text: t`If you keep both, annai reminds you by the one you last talked in.` }) : null);
+      // Of two active copies only the trip in play reminds (live.js #play), the one talked in last: a newer file added beside theirs may stay quiet.
+      trip.existing && reminds(trip) ? h('span', { class: 'sub', text: t`If you keep both, talk with Shiori in the one you'll use: annai reminds you by the one you last talked in.` }) : null);
   };
   // A backup previewed from its manifest alone (a git place's) can't tell a trip from a chat: more than a few such rows fold under one, so
   // Import isn't under hundreds of rows. Each is there, with its own choice, opened; the fold says how many have one.
