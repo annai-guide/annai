@@ -4,7 +4,7 @@ import { ME, DRAFT_TITLE, TODO_FILE, listTrips } from '../scopes.js';
 import { phaseOf, talkedAt } from '../timeline.js';
 import { deviceZone, instantAt, isoInZone, validZone } from '../time.js';
 import { quote } from './blocks.js';
-import { tsv } from '../tsv.js';
+import { tsv, oneLine } from '../tsv.js';
 import { sha256Hex } from '../hash.js';
 import { utf8, text } from '../bytes.js';
 import { readAppSettings } from '../settings.js';
@@ -267,19 +267,22 @@ function localTime(now, timeZone) {
  * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: string[][] | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
  *   voiceWhy: why voice is on with its setting off (spec §10.5); plan: nextPlanItems' rows; null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
- *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
- *   given, no line (Koe's block)
+ *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now); not given, no line (Koe's block). Its "<", and a row's (a place's or a reminder's
+ *   name in it), is <lt> so it can't end the block; a row is one line
  */
 export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 'unknown', activity = 'unknown', voiceWhy = '', koe, todo }) {
-  const list = typeof todo === 'string' ? todo.trim().replaceAll('<', '<lt>') : todo;
+  const inBlock = (/** @type {string} */ words) => words.replaceAll('<', '<lt>');
+  const list = typeof todo === 'string' ? inBlock(todo.trim()) : todo;
   /* en */ const lines = [
-    `time: ${localTime(now, timeZone)}`,
-    `place: ${place}`,
-    `activity: ${activity}`,
-    `voice: ${VOICE[voice] ?? voice}${voiceWhy ? ` (${voiceWhy})` : ''}`,
-    ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
-    `connection: ${online ? 'online' : 'offline'}`,
-    ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
+    ...[
+      `time: ${localTime(now, timeZone)}`,
+      `place: ${place}`,
+      `activity: ${activity}`,
+      `voice: ${VOICE[voice] ?? voice}${voiceWhy ? ` (${voiceWhy})` : ''}`,
+      ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
+      `connection: ${online ? 'online' : 'offline'}`,
+      ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
+    ].map((row) => inBlock(oneLine(row))),
     ...(plan === null ? [] : [planWords(plan)]),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];

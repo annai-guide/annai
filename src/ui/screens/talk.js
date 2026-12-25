@@ -3,6 +3,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho, cardKind } from '../cards.js';
 import { inlineMarkdown, linkedAddresses } from '../markdown.js';
+import { safeHref } from '../../core/markdown.js';
 import { costs, budgetWords } from '../../core/agent/budgets.js';
 import { whyWords } from '../../core/llm/fallback.js';
 import { modelNames } from '../../core/llm/config.js';
@@ -95,6 +96,12 @@ const textOf = (root, skip) => {
   }
   return out.join(' ');
 };
+
+/**
+ * A node's words but where its links lead (webLink's `.leads`): each link says that in its own name, and read out in a sentence a host passes for English.
+ * @param {any} node
+ */
+const unled = (node) => [...(node?.querySelectorAll('.leads') ?? [])].reduce((words, x) => words.replace(` ${x.textContent}`, ''), node?.textContent ?? '');
 
 /** A line's words as plain text, its blocks apart. @param {HTMLElement} node */
 const plain = (node) => (node.innerText ?? node.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -249,11 +256,9 @@ export function errorWords(d, { names } = {}) {
   if (d.kind === 'budget' && !d.own && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
   if (d.kind === 'silent') return t`Her model finished without saying anything to you.`;
   if (d.kind === 'stuck') return asSentence(t`Shiori stopped: she got stuck`);
-  // A watch is named briefly, as the user knows it, never by its id or its trigger's code: a plan watch by its item's title, another
-  // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
-  const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
-  // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-  if (name) return asSentence(t`The watch for "${name}" ran into a problem: ${String(d.why ?? '')}`);
+  // A reminder of a kind annai no longer has (live.js #retire), named briefly by its first words, as plain words (the line draws no link). A trigger's own
+  // error, which plugins' trigger types could give (gone 2026-12-24), is shown as stored.
+  if (d.kind === 'trigger' && d.gone) return t`The reminder "${brief(plainReminder({ text: String(d.reminder) }))}" was removed: annai doesn't have this kind of reminder.`;
   return null;
 }
 
@@ -265,11 +270,11 @@ export const sourceOf = (d) => (!d?.source || d.source === /* en */ 'Google Sear
 
 /**
  * A reply grounded in Google Search, as Google gave it (G4; Google's terms): its words untouched, its links (web addresses
- * only, the loop's), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
+ * only, safeHref), and Google's suggestions in a frame sandboxed without allow-same-origin, which gets them by message.
  * Shown whatever the halves' toggle says. @param {any} d @param {Record<string, any>} texts @param {ReturnType<typeof wording>} say
  */
 function groundedCard(d, texts, say) {
-  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []);
+  const links = /** @type {{ url: string, title?: string }[]} */ (Array.isArray(d.links) ? d.links : []).filter((l) => safeHref(String(l?.url ?? '')));
   const html = String(texts.html ?? '');
   const frame = html ? h('iframe', { class: 'suggestions', src: '/src/ui/grounding.html', title: t`Search suggestions from Google`, sandbox: /* en */ 'allow-scripts allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer' }) : null;
   // Its one page, once: a frame that loads again (Google's HTML refreshing it, say) goes.
@@ -535,9 +540,12 @@ export async function renderTalk(ctx, route) {
         for (const b of buttons) b.disabled = true;
         agent.answer(d.tap ?? d.id, o);
       } }, String(o)));
+      const acts = h('div', { class: ['acts', d.own ? 'over' : ''] }, ...buttons);
+      // annai's own question gives leave, so its buttons ignore taps a moment, as its cards at the top do (.over, notices.js): a tap meant for what stood there is no answer.
+      if (d.own) setTimeout(() => acts.classList.remove('over'), MOVED_MS);
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
-      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), h('div', { class: 'acts' }, ...buttons), d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
+      const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), acts, d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
       asks.add({ ask: e, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;
@@ -662,12 +670,12 @@ export async function renderTalk(ctx, route) {
           const pick = Array.isArray(choices) ? choices.slice(0, 6).map(String) : [];
           let words = plain(node);
           // A reminder reads as it says itself, not its words run into its label: its links by their names, as they are drawn.
-          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : p.textContent)).join('');
-          else if (e.type === 'out.speak') words = node.querySelector('p')?.textContent ?? '';
+          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : unled(p))).join('');
+          else if (e.type === 'out.speak') words = unled(node.querySelector('p'));
           else if (e.type === 'out.ask') words = String(e.data?.question ?? '');
           else if (e.type === 'out.show') {
             // The card's own words, its blocks apart, without the label and the buttons that answer it (they are read as its choices).
-            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .card .acts button' : '.who, .line-label');
+            words = textOf(node, pick.length ? /* en */ '.who, .line-label, .leads, .card .acts button' : '.who, .line-label, .leads');
           }
           // Her words carry their language; annai's labels, errors and notes around and beside them do not.
           const grounded = e.type === 'grounded' ? { from: sourceOf(e.data), title: node.querySelector('strong')?.textContent ?? '', text: node.querySelector('p')?.textContent ?? '' } : null;
@@ -708,7 +716,7 @@ export async function renderTalk(ctx, route) {
       // The day one tap away (plan ahead, the user's pick "One tap away"): the trip's Itinerary, the sheet the Next line opens; `me`'s has none.
       trip ? h('a', { class: 'btn ghost talk-plan', href: `#/trip/${encodeURIComponent(trip)}/plan`, text: t`Itinerary` }) : null,
       ...(tidy ? [tidy.el, tidy.status] : [])),
-    trip ? await nextLine(ctx, trip) : null,
+    trip ? await nextLine(ctx, trip).catch(() => null) : null, // a plan that can't be read (a trip that came in a file can hold anything) leaves the line out
     cost,
     list.childElementCount || readOnly ? null : empty,
     list,

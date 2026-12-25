@@ -23,7 +23,7 @@ tag = "v1"
 new_sqlite_classes = ["PushRelay"]
 
 # 60 requests a minute from one address (an IPv6 address by its /64), counted at each Cloudflare
-# location: under the Free plan's 100,000 requests a day for one address.
+# location. What the plans hold: README.md, Costs.
 [[ratelimits]]
 name = "LIMIT"
 namespace_id = "6001"

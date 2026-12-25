@@ -2,6 +2,7 @@ import { TALK_TAG, KOE_TAG, record, storedTexts } from './log.js';
 import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
 import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn } from './blocks.js';
+import { oneLine } from '../tsv.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
 import { FILE_BOOKING } from '../bookings.js';
@@ -264,7 +265,7 @@ export class Transcript {
       const others = (d.reasons ?? []).filter((/** @type {any} */ w) => !OWN_LINES.includes(w.kind) && w.text);
       const fleeting = !this.unanswered && others.length > 0 && others.every((/** @type {any} */ w) => w.fleeting);
       if (others.length) {
-        // Two halves read it quoted, so it can't pass for a label; one half as before.
+        // Two halves read it quoted, so it can't pass for a label; one half as it is, on one line (#line).
         this.#line(others.map((/** @type {any} */ w) => ({ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` })));
         this.unanswered = true;
         this.waiting = 'wake';
@@ -282,7 +283,10 @@ export class Transcript {
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text, d.claim === d.line) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
-        this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
+        /** @type {Part} */
+        const words = { type: 'text', text: late + said };
+        // A tapped line (chose) isn't one: annai's words, or hers on a card's button.
+        this.#line([...(said ? [words] : []), ...this.#pictures(d, r), ...this.#handed(d)], d.chose ? null : words);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
           this.unanswered = true;
@@ -364,7 +368,7 @@ export class Transcript {
       /** @type {Part} */
       const part = { type: 'text', text: koe ? wrapNote(texts.text ?? '', this.nonce, { forUser: texts.forUser, up: d.up }) : /** @type {string} */ (blockFor(e, texts)) };
       if (koe) this.#wrapped.add(part);
-      this.#line([part]);
+      this.#line([part], part);
       // Written only (a Stop's note), or annai's ask for a word about a card that is on the screen: read at the next call, owed to no one, so opening the
       // conversation takes nothing up (a chat Koe read a day-old card out on coming back).
       if (d.quiet || d.why === 'card') return;
@@ -490,9 +494,9 @@ export class Transcript {
     } else if (e.type === 'reminder') {
       // A reminder annai showed (and said) by itself, the model out of reach or her turn silent (spec §11.3): she knows, so she doesn't repeat it.
       if (!texts.text) return;
-      const said = this.half === 'one' ? `"${texts.text}"` : quote(texts.text);
+      const said = quote(texts.text);
       // A piece she wrote ahead (plan ahead, §5): its words stay, as an offline reminder's do; only its reason is the piece's, with the item's title and path.
-      const title = this.half === 'one' ? `"${String(d.prepared?.title ?? '')}"` : quote(String(d.prepared?.title ?? ''));
+      const title = quote(d.prepared?.title);
       // annai's own line at a plan item's end (plan ahead, part 2, §3.4): said online too, so not "you couldn't be reached".
       const ended = d.plan?.event === 'ended';
       /* en */ const why = d.prepared ? `it is the piece you wrote ahead for ${title} (${String(d.prepared.path ?? '')})`
@@ -602,8 +606,12 @@ export class Transcript {
     return this.#last.some((id) => !this.#answered.has(id));
   }
 
-  /** A line that isn't a result: held while calls are open, as providers refuse anything between (plan decision 3). @param {Part[]} parts */
-  #line(parts) {
+  /**
+   * A line that isn't a result: held while calls are open, as providers refuse anything between (plan decision 3). Only what the user typed, and a note in Koe's marker, may hold a
+   * line break (whole): every other text is one line, whoever wrote the words in it, so a plain line is always the user's. @param {Part[]} given @param {Part | null} [whole]
+   */
+  #line(given, whole = null) {
+    const parts = given.map((p) => (p.type === 'text' && p !== whole ? { ...p, text: oneLine(p.text) } : p));
     if (this.#waitsForResults()) this.#held.push({ seq: this.#at, parts });
     else this.#since.push({ seq: this.#at, parts: this.#add('user', parts) });
   }

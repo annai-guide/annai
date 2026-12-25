@@ -2731,7 +2731,7 @@ test("show and ask take only so much (the second fix pass): a title of 200 chara
 
 test('show refuses a card with nothing to show, once what can\'t be shown is left out (the second fix pass)', async (t) => {
   useClock(t);
-  const k = await agentKit([[{ toolCalls: [{ name: 'show', input: { card: { links: [{ label: 'Run', url: 'javascript:alert(1)' }] } } }, { name: 'sleep', input: {} }] }]]);
+  const k = await agentKit([[{ toolCalls: [{ name: 'show', input: { card: { links: [{ label: 'Run', url: 'javascript:alert(1)' }, { label: 'Inn', url: 'https://inn.example@maps.example/' }] } } }, { name: 'sleep', input: {} }] }]]);
   k.agent.send('Hi');
   await idleAtOnce(k);
   const [r] = (await k.events(['tool.result'])).filter((e) => e.data.name === 'show');

@@ -33,6 +33,14 @@ test('what a closed annai can still say: time watches in every conversation, and
   ]);
 });
 
+test("a stored time watch that is broken (its time has no offset) gives the relay nothing, as annai won't fire it", async () => {
+  const k = await liveKit({ live: false });
+  await k.ws.write(k.trip, '/watches/w-bare.json', { id: 'w-bare', owner: 'shiori', when: { type: 'time', at: '2026-11-27T18:00' }, fallback: 'Tea time.' }, { author: 'shiori' });
+  await k.settle();
+  assert.match(await k.live.listWatches(k.trip), /\nw-bare\tshiori\ta time watch, broken: /);
+  assert.deepEqual(await k.live.reminders(), []);
+});
+
 test('before live mode has loaded, it says nothing rather than an empty list', async () => {
   const k = await liveKit();
   const fresh = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock: k.clock, timeZone: () => LA });

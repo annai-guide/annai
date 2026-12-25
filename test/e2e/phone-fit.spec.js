@@ -404,6 +404,37 @@ test('a card with anything to do but Dismiss is never folded into a stack; a sta
   await expect(stack.getByRole('button', { name: `Hide the 3 cards: ${CARD}` })).toHaveAttribute('aria-expanded', 'true');
 });
 
+test('a card that says it folds (a piece\'s silent card, with Say it) shows its button while it is alone, and from the second on they fold into one, each button behind Show (the user, 2026-10-21: "stack them")', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await openApp(page, '#/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await page.evaluate(async () => {
+    const { createNotices } = await import(/** @type {string} */ ('/src/ui/notices.js'));
+    const n = createNotices();
+    n.el.id = 'probe-notices';
+    document.querySelector('main')?.before(n.el);
+    const said = /** @type {string[]} */ ([]);
+    const add = (/** @type {string} */ body) => n.card({ title: 'Prepared by Shiori', body, folds: true, actions: [{ label: 'Say it', run: () => { said.push(body); } }] });
+    Object.assign(window, { probe: { add, said } });
+  });
+  const add = (/** @type {string} */ body) => page.evaluate((b) => /** @type {any} */ (window).probe.add(b), body);
+  const probe = page.locator('#probe-notices');
+  const sayIt = probe.getByRole('button', { name: 'Say it', exact: true });
+  await add('Gull Point.');
+  await expect(sayIt).toBeVisible();
+  await expect(probe.locator('.notice-stack')).toHaveCount(0);
+  await add('Kestrel Bridge.');
+  await expect(probe.locator('.notice-stack')).toHaveCount(1);
+  await expect(sayIt).toHaveCount(0); // folded away
+  await probe.getByRole('button', { name: /^Show the 2 cards/ }).click();
+  await expect(sayIt).toHaveCount(2);
+  // The second's: it says that one and goes, and the one left is a card again, its button in sight.
+  await probe.locator('.stack-list .notice', { hasText: 'Kestrel Bridge.' }).getByRole('button', { name: 'Say it', exact: true }).click();
+  expect(await page.evaluate(() => /** @type {any} */ (window).probe.said)).toEqual(['Kestrel Bridge.']);
+  await expect(probe.locator('.notice-stack')).toHaveCount(0);
+  await expect(probe.locator('.notice', { hasText: 'Gull Point.' }).getByRole('button', { name: 'Say it', exact: true })).toBeVisible();
+});
+
 test('review S2: a card that lands while the screen is at its top moves it down, and for a moment a tap on what slid under the finger does nothing', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
   await page.clock.install();

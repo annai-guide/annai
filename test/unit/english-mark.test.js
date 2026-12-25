@@ -213,6 +213,19 @@ test('cards folded into a stack are announced from their title and words, copied
   assert.ok(said.children.every((/** @type {any} */ c) => ['strong', 'p'].includes(c.tag)), 'no buttons');
 });
 
+test("a card with something to do stands by itself; one that says it folds (a piece's silent card, its Say it) folds with the others of its kind", () => {
+  const actions = [{ label: 'Say it', run() {} }];
+  const own = createNotices();
+  for (const body of ['One.', 'Two.']) own.card({ title: 'Prepared by Shiori', body, actions });
+  assert.deepEqual(own.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-info', 'notice notice-info']);
+  const folding = createNotices();
+  folding.card({ title: 'Prepared by Shiori', body: 'One.', actions, folds: true });
+  assert.deepEqual(folding.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-info'], 'one alone is a card');
+  folding.card({ title: 'Prepared by Shiori', body: 'Two.', actions, folds: true });
+  folding.card({ title: 'Prepared by Shiori', body: 'Said as it came.' });
+  assert.deepEqual(folding.el.children.map((/** @type {any} */ c) => c.className), ['notice notice-stack']);
+});
+
 // words-next (the Deferred entry "Some plugin errors still start in lower case with no subject"): a screen shows a plugin's error without the
 // plugin's id (messageOf), as a card's body under a title that names the plugin, so its words are a sentence of their own: "It is being
 // removed.", never "is being removed". The words a screen shows are the error's shown where it has one, else its message (annai's English,
