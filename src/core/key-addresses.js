@@ -1,6 +1,7 @@
 import { SYS_SETTINGS, SYS_PLUGINS } from './scopes.js';
 import { MANIFEST_FILE } from './packages.js';
 import { descOrigins } from './llm/provider-desc.js';
+import { providerOf } from './llm/config.js';
 import { text } from './bytes.js';
 
 /**
@@ -27,6 +28,15 @@ function originsIn(v) {
   }
 }
 
+/** Where a provider is called, with its description's values: its address and each ability's own, the user's over the description's. @param {any} rec @param {any} values */
+function calledAt(rec, values) {
+  try {
+    return descOrigins(/** @type {any} */ (providerOf({ ...rec, template: { values } })));
+  } catch {
+    return []; // no record of a provider as any annai reads one, so nothing is sent by it
+  }
+}
+
 /** Reads them, in a transaction of files and blobs. @param {import('./types.js').Tx} t @returns {Promise<KeyAddresses>} */
 export async function keyAddresses(t) {
   /** @type {KeyAddresses} */
@@ -45,7 +55,8 @@ export async function keyAddresses(t) {
   for (const { path } of await t.listFiles(SYS_SETTINGS, '/llm/providers/')) {
     const rec = await json(SYS_SETTINGS, path);
     const made = await json(SYS_PLUGINS, `/${rec?.plugin}/${MANIFEST_FILE}`);
-    add(`llm:${rec?.id}`, [String(rec?.plugin), ...[rec?.template?.values, rec?.user, made?.provider].flatMap(descOrigins)]);
+    // As it is, and as its plugin's description makes it at the next start (syncProviders).
+    add(`llm:${rec?.id}`, [String(rec?.plugin), ...[rec?.template?.values, made?.provider].flatMap((values) => calledAt(rec, values))]);
   }
   for (const { path } of await t.listFiles(SYS_SETTINGS, '/mcp/')) {
     const server = await json(SYS_SETTINGS, path);

@@ -111,6 +111,18 @@ test("an address counts wherever the owner's record has it: an ability's own, an
   assert.deepEqual((await restore(p, blob)).droppedSecrets, [p.key]);
 });
 
+test("a key given for the user's own address over the description's goes when a file brings the description's back, and stays when only the description's moved", async () => {
+  const own = { user: { baseUrl: 'https://router.example/v1' } };
+  const p = await phone();
+  const older = await p.backup();
+  await p.ws.patch(SYS_SETTINGS, `/llm/providers/${p.id}.json`, own, { author: 'user' });
+  assert.deepEqual((await restore(p, older)).droppedSecrets, [p.key]);
+  const q = await phone();
+  await q.ws.patch(SYS_SETTINGS, `/llm/providers/${q.id}.json`, own, { author: 'user' });
+  const moved = await altered(await q.backup(), { [`system/settings/llm/providers/${q.id}.json`]: (v) => ({ ...v, template: { ...v.template, values: { ...v.template.values, baseUrl: 'https://moved.example/v1' } } }) });
+  assert.deepEqual((await restore(q, moved)).droppedSecrets, []);
+});
+
 test("a third party's provider package in the file with another address takes the key of the providers made from it with it", async () => {
   const p = await phone();
   const pkg = (/** @type {string} */ baseUrl, version = '1.0.0') => files({ 'annai-plugin.json': JSON.stringify({ id: 'trail-llm', name: 'Trail', version, api: 1, provider: { ...TRAIL_LLM, baseUrl } }) });
