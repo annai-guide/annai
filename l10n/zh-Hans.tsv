@@ -1112,28 +1112,29 @@ fz72ei	ok	Include API keys (needs a passphrase)	包含 API 密钥（需要密码
 lq7cxe	ok	Include where photos were taken and where you went	包含照片拍摄地点和去过的地方	src/ui/export-panel.js:25	
 1t3l6e	ok	Show who made it	显示创建者	src/ui/export-panel.js:27	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
 18keknu	ok	History holds where you were, so it needs places.	历史里有你去过的地方，所以需要一并包含地点。	src/ui/export-panel.js:31	
-ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者的所有版本。	src/ui/export-panel.js:33	
-1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:53	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
-40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:53	
-e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:53	
-1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:74	
-li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:74	
-1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:83	
-e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:94	
-10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:95	
-1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:99	
-ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:99	
-9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:111	{0} = list(result.skipped, 'plain')
-1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:113	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
-fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:113	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
-mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:114	{0} = result.filename; {1} = size(result.blob.size)
-vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:123	
-1sh99lf	ok	Export	导出	src/ui/export-panel.js:124	
-laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:125	{0} = what.title
-xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:125	
-sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:128	
-xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:128	
-kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:129	
+ttya97	draft	History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.	历史里有完整的对话、Shiori 从其他旅行中查到的内容，以及她的记忆、你的提醒和同行者的所有版本。	src/ui/export-panel.js:47	
+1pjx6wn	draft	History holds every version of her memory, so Memory goes with it.	历史里有她记忆的所有版本，所以记忆也会一并包含。	src/ui/export-panel.js:48	
+1lm4oja	ok	Share: itinerary, bookings, files and notes	分享：行程、预订、文件和笔记	src/ui/export-panel.js:56	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
+40d3tk	ok	What to include	要包含的内容	src/ui/export-panel.js:56	
+e1v954	ok	Backup: everything	备份：全部	src/ui/export-panel.js:56	
+1pgegxa	ok	Shared.	已分享。	src/ui/export-panel.js:77	
+li1zvd	ok	Saved to your downloads.	已保存到下载文件夹。	src/ui/export-panel.js:77	
+1rtc92m	ok	Save file	保存文件	src/ui/export-panel.js:86	
+e8bmvg	ok	The passphrases don't match.	两次输入的密码短语不一致。	src/ui/export-panel.js:97	
+10xxtpg	ok	API keys can only be exported with a passphrase.	导出 API 密钥时必须设置密码短语。	src/ui/export-panel.js:98	
+1vdabwr	ok	Building…	正在生成…	src/ui/export-panel.js:102	
+ix6wsj	ok	Building and encrypting. This takes a few seconds…	正在生成并加密，需要几秒钟…	src/ui/export-panel.js:102	
+9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	此浏览器无法去除拍摄地点，所以未包含以下照片：{0}。	src/ui/export-panel.js:114	{0} = list(result.skipped, 'plain')
+1qjrpe7	ok	It says it's from {0}.	文件里会写明创建者是 {0}。	src/ui/export-panel.js:116	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
+fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	设置 → Shiori 中还没有填写称呼，因此文件里不会写明创建者。	src/ui/export-panel.js:116	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
+mf5yva	ok	Ready: {0} ({1}). Tap Save file.	已准备好：{0}（{1}）。请轻点“保存文件”。	src/ui/export-panel.js:117	{0} = result.filename; {1} = size(result.blob.size)
+vkn7z3	ok	Build file	生成文件	src/ui/export-panel.js:126	
+1sh99lf	ok	Export	导出	src/ui/export-panel.js:127	
+laav31	ok	Export {0}	导出“{0}”	src/ui/export-panel.js:128	{0} = what.title
+xyot5w	ok	Export everything	导出全部	src/ui/export-panel.js:128	
+sxjkia	ok	Repeat passphrase	再次输入密码短语	src/ui/export-panel.js:131	
+xyveyo	ok	Passphrase (optional)	密码短语（可选）	src/ui/export-panel.js:131	
+kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	设置密码短语后，文件会被加密。不设置的话，拿到文件的人都能读取。	src/ui/export-panel.js:132	
 141racs#other	ok	# bookings	# 笔预订	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	# 个行程项目	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	同时删除 Shiori 从中读取的 {0}。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"

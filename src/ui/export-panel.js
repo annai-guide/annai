@@ -30,7 +30,7 @@ export function exportPanel(ctx, what) {
   // A Share without places carries no History (archive.js), so the box is greyed out.
   const whyNoHistory = h('p', { id: 'export-no-history', class: 'sub', hidden: true, text: t`History holds where you were, so it needs places.` });
   // History never goes without Memory (archive.js), so with it that box is ticked and greyed out; without it, it is as the traveller left it.
-  const whyMemory = h('p', { id: 'export-history-memory', class: 'sub', text: t`History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.` });
+  const whyMemory = h('p', { id: 'export-history-memory', class: 'sub' });
   let memoryWanted = true;
   const syncHistory = () => {
     const off = mode === 'share' && !places.input.checked;
@@ -43,6 +43,9 @@ export function exportPanel(ctx, what) {
     memory.input.checked = all || memoryWanted;
     memory.input.disabled = all;
     whyMemory.hidden = !all;
+    // A Share goes to someone else, who is told all History holds; a backup or an export of one's own only why Memory goes with it.
+    whyMemory.textContent = mode === 'share' ? t`History holds the whole conversation, what Shiori looked up in your other trips, and every version of her memory, your reminders and who is travelling.`
+      : t`History holds every version of her memory, so Memory goes with it.`;
     if (all) memory.input.setAttribute('aria-describedby', whyMemory.id);
     else memory.input.removeAttribute('aria-describedby');
   };

@@ -206,9 +206,11 @@ test('History brings Memory with it, and a line says what it holds; without it, 
   const history = page.getByLabel('History (every version and the log)');
   const memory = page.getByLabel('Memory', { exact: true });
   const why = page.getByText('History holds the whole conversation');
+  const short = page.getByText('History holds every version of her memory, so Memory goes with it.');
   await expect(memory).toBeChecked(); // a Backup keeps everything
   await expect(memory).toBeDisabled();
-  await expect(why).toBeVisible();
+  await expect(short).toBeVisible(); // the traveller's own: only why Memory goes with it
+  await expect(why).toBeHidden();
   await page.getByLabel('Share: itinerary, bookings, files and notes').check();
   await expect(memory).toBeEnabled();
   await expect(memory).not.toBeChecked();
@@ -218,6 +220,7 @@ test('History brings Memory with it, and a line says what it holds; without it, 
   await expect(memory).toBeDisabled();
   await expect(memory).toHaveAttribute('aria-describedby', /** @type {string} */ (await why.getAttribute('id')));
   await expect(why).toBeVisible();
+  await expect(short).toBeHidden();
   await history.uncheck();
   await expect(memory).toBeEnabled();
   await expect(memory).not.toBeChecked();
