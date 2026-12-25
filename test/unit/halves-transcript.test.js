@@ -472,7 +472,7 @@ test('an error settles of the typed lines only what its failed request held (`to
   }
 });
 
-test("Koe's note about a line they said is owed from its own place, and one about a typed line hands over nothing new: a reply, or an error, that had read less leaves it owed, though it had heard the line", async () => {
+test("Koe's note about a line they said is owed from its own place, and one with nothing said left to pass on hands over nothing new: a reply, or an error, that had read less leaves it owed, though it had heard the line", async () => {
   // What Kokoro's request held ends before the entry marked here.
   for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
     ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true],
@@ -481,7 +481,7 @@ test("Koe's note about a line they said is owed from its own place, and one abou
     ['the same beside the typed line she is answering', ['typed', 'heard', '|', 'note'], true],
     ['a spoken line passed on, both read', ['heard', 'note', '|'], false],
     ['the same, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
-    ['a line said, then one typed, which takes its place, both read; then a note', ['heard', 'typed', '|', 'note'], false],
+    ['a line said, then one typed, both read; then the note about the one said', ['heard', 'typed', '|', 'note'], true],
     ['the typed line passed on word for word, after one said since that she had read too', ['typed', 'heard', '|', 'older'], false],
     ['the same with another typed line before it', ['typed first', 'typed', 'heard', '|', 'older'], false],
     ['the same, then a note about what they said', ['typed', 'heard', '|', 'older', 'note'], true],
@@ -504,6 +504,8 @@ test("Koe's note about a line they said is owed from its own place, and one abou
       if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
       await record(store, SCOPE, end === 'reply' ? { type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'kokoro', handover: null } } : { type: 'error', actor: 'system', data: { kind: 'silent', wake: 'w1', half: 'kokoro', message: 'x', to } });
       assert.equal((await Transcript.load(store, SCOPE, { half: 'kokoro' })).unanswered, owed, `${what}, ${end}`);
+      const [a, b] = await Promise.all(/** @type {const} */ (['koe', 'kokoro']).map(async (half) => (await Transcript.load(store, SCOPE, { half, nonce: NONCE })).passedAt));
+      assert.equal(a, b, `${what}, ${end}: the page asks Koe's reading which note passes a line on, a reload goes by Kokoro's`);
     }
   }
 });
