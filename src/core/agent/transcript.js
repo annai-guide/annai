@@ -396,7 +396,7 @@ export class Transcript {
       const line = this.half === 'kokoro' ? (d.half === 'koe' ? blockFor(e, texts) : null) : koe ? saidWithout(e, texts) : null;
       if (!line) return;
       this.#line([{ type: 'text', text: line }]);
-      if (koe && (d.half === 'koe' || e.type !== 'out.show')) this.unanswered = false; // a card of Kokoro's settles nothing (#typedAt's rule)
+      if (koe && (d.half !== 'kokoro' || e.type !== 'out.show')) this.unanswered = false; // a card of Kokoro's settles nothing (#typedAt's rule); one with no half is one Shiori's own answer
     } else if (e.type === 'photo.replace') {
       // A refused photo's new copy (spec §4.8): every place it was sent now sends it. A copy itself replaced later (its bytes gone)
       // is still swapped in, so the next one finds it. One an import didn't carry is kept as data.was (spec §12.3).
