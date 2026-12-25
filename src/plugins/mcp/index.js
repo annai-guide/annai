@@ -114,8 +114,9 @@ const plain = (v, names = false) => {
   return out;
 };
 /**
- * The largest input schema a tool gives Shiori, in characters: it goes with every request. Over four times the largest of 82 tools that three real servers list (4,546, MCP's own PDF
- * server; Playwright's 1,331, Context7's 882; 2026-12-24).
+ * The largest input schema a tool gives Shiori, in characters: it goes with every request. Twice the largest measured: 9,687 (Google Calendar's create_event) of 240 tools on 29
+ * public servers that answer with no key, none over 10,000 (2026-12-25). No limit on a server's schemas together: Gmail's 30 tools alone are 76,117 characters with their
+ * descriptions.
  */
 export const SCHEMA_MAX = 20_000;
 /** A tool's input schema as the providers take it: an object schema, one with nothing in it for a schema too large. @param {any} s */
