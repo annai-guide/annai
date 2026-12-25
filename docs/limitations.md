@@ -38,13 +38,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a screen-reader user reports it.
 - **Approved:** 2026-10-27, the user: "Accept as known limitation".
 
-### A page on an older annai refuses plugins that need plugin API 2 until it restarts
-- **Kind:** known limitation.
-- **What the user sees:** a page still running release 7f0dc027 or older, before it restarts into the new annai, can't add or update the official plugins that say `api: 2`: OpenRouter, Custom provider, Gemini, OpenAI-compatible speech, the four backup kinds, the three search providers and Remote trace. Tapping Update says "was made for plugin API 2; this version of annai supports API 1", keeps the version it has, and offers it again at the next check. Other updates apply, nothing retries on its own, and a restart into the new annai fixes it.
-- **Why:** these plugins use `annai.l10n`, which pre-L7 annai doesn't give, so an older annai has to refuse them rather than start them broken. A 7f0dc027 page has `annai.l10n` but predates API 2, and its words can't be changed now.
-- **Revisit when:** a user reports being stuck, which shouldn't happen once the page restarts.
-- **Approved:** 2026-10-27, the user: "Accept as known limitation".
-
 ### A skill on a site that hides its 404s can't be installed if its SKILL.md links to a missing file
 - **Kind:** known limitation.
 - **What the user sees:** installing a skill from an address whose SKILL.md links to a file that isn't there, on a site that sends its browser-access (CORS) header only on success (nginx `add_header` without `always`), fails with "annai couldn't read <file> from <site>, a file its SKILL.md names…". An installed skill from such a site fails its update check the same way.
@@ -92,13 +85,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the user sees:** with Koe on a live (realtime) model, if Kokoro sends a second note that repeats the first while Koe is already speaking, Koe may say it twice.
 - **Why:** live audio can't be cut and rerun the way a typed call can (Classic Koe's call is cut and rerun with both notes). The only guard in live voice is Koe's instruction to skip a note she has already said, which a weak model can ignore.
 - **Revisit when:** it happens on the user's phone with a live model.
-- **Approved:** 2026-10-28, the user: "Accept as known limitation".
-
-### A page on the old annai deletes official plugins' translations if it applies their updates before restarting
-- **Kind:** known limitation.
-- **What the user sees:** once, at the release that moved official plugins' translations out of their packages. A phone still running the old annai sees the plugins' new versions before it restarts. If the user taps Update before Restart, the old code installs each new package and deletes the translation it doesn't contain. Those plugins show English for the rest of that session. After the restart, the first plugin check downloads their words again (a few KB).
-- **Why:** the old code already on phones can't change. Releasing the new code first and moving the translations a release later would cost every user two update rounds instead of one.
-- **Revisit when:** never needed; it heals by itself at the next restart plus one check.
 - **Approved:** 2026-10-28, the user: "Accept as known limitation".
 
 ### A photo brought back after the photo limit dropped it makes the provider's prompt cache miss once
@@ -937,13 +923,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** that Kokoro has already answered is written down only once she is idle, because that record settles everything before it; written sooner, it would also settle what she still owes (a turn the open cut; a line typed meanwhile no longer, since 2026-12-23). A record that names only the questions it settles would close the gap, as a new stored shape. The record of a turn's end is written after her last result, not with it, so a turn killed in between reads as under way. After a kill annai can't tell what ran (a line cut in its playback, a call after it that never ran), and not taking the turn up would lose a second sentence, or a reminder she had just announced. Koe's log has no end for a turn cut in its reply, and writing one where the restart is declined would settle the turn but not what Koe still owes.
 - **Revisit when:** the user hears an answer repeated after coming back to a conversation or after a reload, or what a conversation still owes comes to be recorded line by line for another reason; or a repeat shows up in the Trace.
 - **Approved:** 2026-11-10, the user picked "Accept as known limitation". The later open after a restart Kokoro or live Koe took: 2026-11-14, the user picked "Accept, widen the entry (Recommended)". The moment between her last tool result and the record of her turn's end: 2026-11-14, the user picked "Widen the entry (Recommended)".
-
-### A conversation from before the update can get one unasked turn after Koe was emptied
-- **Kind:** known limitation.
-- **What the user sees:** they used annai with a model set for Koe, and have since emptied Koe. A conversation stored before this update whose last record is a note from Koe that Kokoro had left alone on purpose gets one turn nobody asked for the first time it is opened after the update, and she may repeat her last answer. Once per such conversation; after that it is settled. With Koe still set nothing changes, and conversations written since the update are not affected.
-- **Why:** the app now writes a record when Kokoro leaves a note of Koe's alone on purpose, and Shiori as one reads a note without it as owed. Conversations stored before the update have no such record. Not owing them at all would also drop a question Koe passed on that Kokoro never reached.
-- **Revisit when:** a user reports old conversations answering by themselves after the update.
-- **Approved:** 2026-11-11, the user picked "Accept as a known limitation".
 
 ### A reload in the middle of annai's own turn is finished later
 - **Kind:** known limitation.
