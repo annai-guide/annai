@@ -1820,7 +1820,7 @@ w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 刪除	src/ui/screens/file.js:286	{0} = 
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	請選擇要開啟的 annai 檔案（.annai.zip 或 .annai）。	src/ui/screens/import.js:74	
 s6np2n	ok	Choose a file	選擇檔案	src/ui/screens/import.js:74	
 1izhl51	draft	Downloading from {0}…	正在從 {0} 下載…	src/ui/screens/import.js:121	{0} = url.host
-12zohic	draft	{0} so far	已下載 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+12zohic	draft	{0} so far	已下載 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come so far.
 1bf856r	ok	file	檔案	src/ui/screens/import.js:130	Note: A file's name when its address has none.
 1i00iqj	ok	Reading {0}…	正在讀取 {0}…	src/ui/screens/import.js:150	{0} = source.name
 sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	這個連結的金鑰打不開檔案，或者檔案已損壞。請對方重新傳一個連結。	src/ui/screens/import.js:158	

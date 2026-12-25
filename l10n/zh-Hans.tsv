@@ -1820,7 +1820,7 @@ w8mx56	ok	Deleted by {0} {1}	{1}由 {0} 删除	src/ui/screens/file.js:286	{0} = 
 18kfutv	ok	Choose an annai file (.annai.zip or .annai) to open it.	请选择要打开的 annai 文件（.annai.zip 或 .annai）。	src/ui/screens/import.js:74	
 s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:74	
 1izhl51	draft	Downloading from {0}…	正在从 {0} 下载…	src/ui/screens/import.js:121	{0} = url.host
-12zohic	draft	{0} so far	已下载 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
+12zohic	draft	{0} so far	已下载 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come so far.
 1bf856r	ok	file	文件	src/ui/screens/import.js:130	Note: A file's name when its address has none.
 1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:150	{0} = source.name
 sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:158	
