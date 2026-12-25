@@ -1005,7 +1005,7 @@ export class LiveKoe {
    * Her voice stops now, and the provider is told where (cut: OpenAI truncates its record there, and stops making the reply, one with nothing of it heard or come yet too; Gemini has none, and makes it to its end); the session stays. The user stopped her
    * knowing, so what she was saying isn't said again, nor what waits behind it, nor what she makes before the next input (#stopped): written as
    * her answer, after her line, shown, not spoken; of a note for them, what they didn't hear is shown, silently, never lost. A turn of hers still being
-   * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete),
+   * made (#t: it has sound, or only a call, and no word heard yet) is stopped too, and a queued one still being made is written whole when it ends (#complete or all made),
    * never cut off here. The user gets the floor first: what waits goes in once their first turn ends, or after 2 s (#holdForUser).
    */
   interrupt() {
@@ -1016,7 +1016,7 @@ export class LiveKoe {
     if (making) making.cut = true; // after #stop, which reads whether she was heard whole
     const behind = this.#unwait();
     for (const w of behind) w.cut = true;
-    const write = () => { for (const w of behind) if (w.done) this.#said(w, null); };
+    const write = () => { for (const w of behind) if (w.done || (w.made && !w.calls)) { w.done = true; this.#said(w, null); } }; // all made: nothing more of it comes, as if ended
     if (t?.stream) void t.stream.done.then(write, write); // after hers, as the lines read in order
     else write();
     if (!this.#passes(t, Boolean(t?.whole)) && this.#owed.sent.length) this.c.left?.(this.#owed.sent.splice(0), true);
