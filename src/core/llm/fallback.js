@@ -14,6 +14,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { shownFor, thrownWords } from '../errors.js';
 import { limitMedia } from '../agent/refusals.js';
 import { quote } from '../agent/blocks.js';
+import { oneLine } from '../tsv.js';
 
 /**
  * Roles and fallback (spec §9.6). A role's models are tried front to back; an empty chat role uses
@@ -359,11 +360,14 @@ function newestDocument(request) {
  * @typedef {(hash: string, sees: boolean) => { text: string, images: { mediaType: string, data: string, hash?: string, page?: number }[] } | null} Readings
  */
 
-/** A photo or PDF in words: its quoted path, else a PDF's quoted name (a name can be its sender's). @param {Extract<import('./contract.js').Part, { type: 'image' | 'document' }>} p */
+/**
+ * A photo or PDF in words: its quoted path, else a PDF's quoted name (a name can be its sender's), and what was read of it, on one line (a sign's or a page's lines are not the user's).
+ * @param {Extract<import('./contract.js').Part, { type: 'image' | 'document' }>} p @param {string} [read]
+ */
 /* en */
-export const fileWords = (p) => {
+export const fileWords = (p, read = '') => {
   const who = p.path || (p.type === 'document' ? p.name : '');
-  return `[a ${p.type === 'document' ? 'PDF' : 'photo'}${who ? `: ${quote(who)}` : ''}]`;
+  return `[a ${p.type === 'document' ? 'PDF' : 'photo'}${who ? `: ${quote(who)}` : ''}]${read && ` ${oneLine(read)}`}`;
 };
 
 /**
@@ -380,12 +384,11 @@ export function photosAsWords(request, { photos = true, documents = true, sees =
     if (!((photos && p.type === 'image') || (documents && p.type === 'document'))) return [p];
     const r = p.hash && readings ? readings(p.hash, sees) : null;
     if (kept && !r) return [p];
-    const stub = fileWords(p);
-    if (!r) return [{ type: 'text', text: stub }];
+    if (!r) return [{ type: 'text', text: fileWords(p) }];
     // A picture already in the request goes once: callRole sends every request through limitMedia (the photo limit, each picture once).
     const pages = sees ? r.images : [];
     // With their hashes, so a provider's files API can take them by upload rather than as bytes in every request.
-    return [{ type: 'text', text: `${stub} ${r.text}` }, ...pages.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(i.hash ? { hash: i.hash } : {}), ...(i.page ? { page: i.page } : {}) }))];
+    return [{ type: 'text', text: fileWords(p, r.text) }, ...pages.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(i.hash ? { hash: i.hash } : {}), ...(i.page ? { page: i.page } : {}) }))];
   };
   return { ...request, messages: request.messages.map((m) => ({ ...m, parts: m.parts.flatMap(word) })) };
 }

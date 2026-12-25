@@ -3772,7 +3772,6 @@ export class Agent {
    */
   async #readFor(part, model, signal, wakeId, memo = new Map()) {
     const pdf = part.type === 'document';
-    const stub = fileWords(part);
     try {
       const bytes = part.data ? fromBase64(part.data) : part.type === 'image' && part.hash ? await blobBytes(this.store, this.scope, part.hash) : null;
       const key = part.hash || (bytes ? await sha256Hex(bytes) : '');
@@ -3796,12 +3795,12 @@ export class Agent {
       }
       const reading = await pending;
       /** @type {import('../llm/contract.js').Part[]} */
-      const parts = [{ type: 'text', text: `${stub} ${reading.text}` }, ...reading.images.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(/** @type {any} */ (i).hash ? { hash: /** @type {any} */ (i).hash } : {}), ...(/** @type {any} */ (i).page ? { page: /** @type {any} */ (i).page } : {}) }))];
+      const parts = [{ type: 'text', text: fileWords(part, reading.text) }, ...reading.images.map((i) => ({ type: /** @type {const} */ ('image'), mediaType: i.mediaType, data: i.data, ...(/** @type {any} */ (i).hash ? { hash: /** @type {any} */ (i).hash } : {}), ...(/** @type {any} */ (i).page ? { page: /** @type {any} */ (i).page } : {}) }))];
       // A reading that read nothing says so, so callRole can ask a resting model that takes the file first.
       return reading.how === 'told' || reading.how === 'pages' ? parts : Object.assign(parts, { unread: true });
     } catch (e) {
       /* en */
-      return Object.assign([{ type: /** @type {const} */ ('text'), text: `${stub} It couldn't be described: ${await withoutSecrets(this.store, thrownWords(e ?? ''))}` }], { unread: true });
+      return Object.assign([{ type: /** @type {const} */ ('text'), text: fileWords(part, `It couldn't be described: ${await withoutSecrets(this.store, thrownWords(e ?? ''))}`) }], { unread: true });
     }
   }
 

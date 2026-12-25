@@ -14,6 +14,7 @@ import { todayOf, todayTop, drivingTrip, nowOf } from '../today.js';
 import { ask } from '../ask.js';
 import { openTrip, openOrTell, toTalk } from '../open-trip.js';
 import { canAsk } from '../composer.js';
+import { quote } from '../../core/agent/blocks.js';
 import { detailsHref, brief, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref, wording, speaksScreens } from '../format.js';
 
 /** The tab picked on each history entry, per trip: a redraw or coming back keeps it, a new entry opens today's. @type {Map<string, string>} */
@@ -193,7 +194,8 @@ function prepareButton(ctx, id, tab, gapOf) {
  */
 async function prepareDay(ctx, id, { label, rows }, gapOf) {
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
-  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf));
+  // The names in it are the plan's (a calendar's, a file's), not the traveller's words: each is quoted, and cut as a watch's name is.
+  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf, (r) => quote(brief(rowName(r)))));
   if (ctx.agent.target !== id) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;
@@ -205,13 +207,13 @@ async function prepareDay(ctx, id, { label, rows }, gapOf) {
 /**
  * On a prepared day, what its rows still ahead lack, by name (U312: "Still missing: …"): the traveller's words after their line, and the button's line
  * before the tap; '' for none. @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows the day's, as drawn
- * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf
+ * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf @param {(r: import('../../core/plan.js').PlanRow) => string} [nameOf] a row's name in the line
  */
-function stillMissing(ctx, id, rows, speaks, gapOf) {
+function stillMissing(ctx, id, rows, speaks, gapOf, nameOf = rowName) {
   if (!gapsShown(rows)) return '';
   const [now, passed] = [nowOf(ctx.live), ctx.live?.passed?.(id)];
   const ahead = rows.filter((r) => !isOver(r, now, { passed }));
-  const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
+  const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(nameOf));
   const [noWords, noOthers] = [named('piece'), named('others')];
   if (noWords && noOthers) return asUser(speaks)`Still missing: what Shiori says at ${noWords}; other places for ${noOthers}.`;
   if (noOthers) return asUser(speaks)`Still missing: other places for ${noOthers}.`;

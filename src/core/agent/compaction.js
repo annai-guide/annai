@@ -2,6 +2,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { NO_WORDS } from '../handover.js';
 import { EITHER, LANGUAGES, MANDARIN, firstHan, hanRow, languageSettings, named, placed, units } from '../languages.js';
 import { quote } from './blocks.js';
+import { oneLine } from '../tsv.js';
 
 /**
  * Housekeeping (spec §6.5). The tokens trigger it: it is due at a threshold of the context window or at DUE_TOKENS, whichever comes
@@ -87,7 +88,7 @@ export function cutAt(items, { keepTokens, minExchanges = KEEP_EXCHANGES }) {
 
 /** What Shiori is asked to do, as the request's tail. @param {string} marker @param {string} language summaryLanguage's */
 export function instruction(marker, language) {
-  /* en */ return `[annai: housekeeping] The conversation is getting long. Write a summary of it up to (not including) ${marker}, to replace that part. `
+  /* en */ return `[annai: housekeeping] The conversation is getting long. Write a summary of it up to (not including) ${oneLine(marker)}, to replace that part. `
     + 'Keep what matters for the rest of the trip: decisions, plans, preferences, open questions, places and times, and what each tool found. '
     + 'For every photo, write one line with its path and what was said about it, like "/trip/files/2026-11-26-1904.webp: the Nepenthe menu, prices circled". '
     + 'Before you write it, you may move lasting facts into /me/memory.md or /trip/memory.md with your file tools; no other tool works now. Don\'t search the web now. '
