@@ -1,5 +1,5 @@
 {
-  "build": "8f64baf69562",
+  "build": "3c9003e49db6",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -101,7 +101,7 @@
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
     "/src/core/live/live.js": "c8fcf9194903",
-    "/src/core/live/plan-watches.js": "7c93576c036e",
+    "/src/core/live/plan-watches.js": "d19c30a3dad0",
     "/src/core/live/sim-run.js": "143a4fc41e4c",
     "/src/core/live/simulate.js": "bcfb897dd644",
     "/src/core/live/triggers.js": "3b7717cc34c6",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "87a8167a0e01",
+    "/src/core/plan.js": "d1d38c5f5452",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
