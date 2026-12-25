@@ -2446,12 +2446,12 @@ jdwnfb	ok	Copying didn't work here. Select and copy this report:	ここではコ
 pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	これまでに設定したリマインダーが、この端末にまだ届くことがあります（最長{0}）。届かないようにするには、端末の設定でannaiの通知をオフにしてください。	src/ui/screens/settings.js:238	{0} = days
 10yzalc	draft	Your trips, files, settings and keys are gone from this device.	旅、ファイル、設定、キーをこの端末から消去しました。	src/ui/screens/settings.js:241	
 ltgiri	ok	Erasing…	消去中…	src/ui/screens/settings.js:253	
-xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:264	
-u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:267	
-aou8ga	draft	Links you made go on working: take them back first, under each trip's Export → Link.	作成したリンクは、消去後も使えます。使えないようにするには、先に各旅の「エクスポート」→「リンク」で取り消してください。	src/ui/screens/settings.js:273	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:276	
-1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:279	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
-199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:289	
+xv28jn	draft	Erased	消去しました	src/ui/screens/settings.js:259	
+u9zvd	ok	Erase now	今すぐ消去	src/ui/screens/settings.js:264	
+aou8ga	draft	Links you made go on working: take them back first, under each trip's Export → Link.	作成したリンクは、消去後も使えます。使えないようにするには、先に各旅の「エクスポート」→「リンク」で取り消してください。	src/ui/screens/settings.js:270	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	この端末のすべての旅、ファイル、設定、キーを削除します。先にバックアップをエクスポートしてください。	src/ui/screens/settings.js:273	
+1x8t4tk	ok	Type {0} to confirm	確認のため「{0}」と入力	src/ui/screens/settings.js:276	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.; Note: the word to type stands apart in 「」.
+199v6bp	ok	From plugins	プラグインから	src/ui/screens/settings.js:286	
 1bu98qy	ok	Shiori, hearing you	Shiori、聞き取り中	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori、聞き取りの準備中	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori、聞いています	src/ui/screens/shiori.js:19	

@@ -2446,12 +2446,12 @@ jdwnfb	ok	Copying didn't work here. Select and copy this report:	無法自動複
 pt0efs	draft	Reminders set before may still show here for up to {0}: to stop them, turn off annai's notifications in this device's settings.	之前設定的提醒可能仍會出現在此裝置上，最長 {0}。如不想再收到，請在裝置的設定中關閉 annai 的通知。	src/ui/screens/settings.js:238	{0} = days
 10yzalc	draft	Your trips, files, settings and keys are gone from this device.	此裝置上的旅行、檔案、設定和金鑰已全部清除。	src/ui/screens/settings.js:241	
 ltgiri	ok	Erasing…	正在清除…	src/ui/screens/settings.js:253	
-xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:264	
-u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:267	
-aou8ga	draft	Links you made go on working: take them back first, under each trip's Export → Link.	你建立的連結仍然有效。請先在每趟旅行的「匯出」→「連結」中收回。	src/ui/screens/settings.js:273	
-tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:276	
-1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:279	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
-199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:289	
+xv28jn	draft	Erased	已清除	src/ui/screens/settings.js:259	
+u9zvd	ok	Erase now	立即清除	src/ui/screens/settings.js:264	
+aou8ga	draft	Links you made go on working: take them back first, under each trip's Export → Link.	清除後，你建立的連結仍然有效。請先在每趟旅行的「匯出」→「連結」中收回。	src/ui/screens/settings.js:270	
+tgdxsp	ok	Deletes every trip, file, setting and key on this device. Export a backup first.	將刪除此裝置上的所有旅行、檔案、設定和金鑰。請先匯出備份。	src/ui/screens/settings.js:273	
+1x8t4tk	ok	Type {0} to confirm	輸入 {0} 以確認	src/ui/screens/settings.js:276	{0} = ERASE; Note: {0} is the word to type, ERASE, the same in every language.
+199v6bp	ok	From plugins	來自外掛程式	src/ui/screens/settings.js:286	
 1bu98qy	ok	Shiori, hearing you	Shiori，正在聽你說	src/ui/screens/shiori.js:19	
 1cfiys6	ok	Shiori, getting ready to listen	Shiori，正在準備聆聽	src/ui/screens/shiori.js:19	
 1m5wnho	ok	Shiori, listening	Shiori，正在聆聽	src/ui/screens/shiori.js:19	
