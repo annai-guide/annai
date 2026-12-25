@@ -65,7 +65,6 @@ test('after Erase nothing more goes to the relay: the rest of a sync that was se
     const [first] = await k.live.reminders();
     await k.live.cancelWatch(k.trip, first.watch);
     await k.flush();
-    k.net.failDeletes = false;
     // Three more, the first of them on its way as Erase comes.
     /** @type {(v?: unknown) => void} */
     let go = () => {};
@@ -77,10 +76,26 @@ test('after Erase nothing more goes to the relay: the rest of a sync that was se
     const calls = k.net.calls.length;
     assert.equal(k.net.calls.at(-1)?.method, 'POST', 'one is on its way');
     await k.mirror.erase();
+    k.net.failDeletes = false; // the relay takes calls-off again
     go();
     await sending;
     await k.mirror.sync(); // as the connection coming back asks for one
     await k.flush(10 * 60_000);
+    assert.equal(k.net.calls.length, calls);
+  } finally {
+    await k.stop();
+  }
+});
+
+test("a subscription that couldn't be ended is told to Erase, and nothing more is sent for it afterwards", async () => {
+  const k = await reminded();
+  try {
+    k.source.unsubscribe = async () => { throw new Error('no push service'); };
+    const calls = k.net.calls.length;
+    await assert.rejects(k.mirror.erase(), /no push service/);
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('12:00') }, fallback: 'Lunch.' });
+    await k.mirror.sync();
+    await k.flush(60_000);
     assert.equal(k.net.calls.length, calls);
   } finally {
     await k.stop();
@@ -153,6 +168,19 @@ test("Erase with a connection leaves nothing: every cache, the worker, the notif
     assert.deepEqual(p.did, { closed: 2, unregistered: 1, store: true, database: 'annai', asked: ['/shell.json'] });
     assert.deepEqual([...p.local.keys()], ['elsewhere']);
     assert.equal(leftWords(left), '');
+  } finally {
+    p.done();
+  }
+});
+
+test('Erase asks the providers to delete what they keep, while the keys are still here', async () => {
+  /** @type {boolean[]} */
+  const asked = [];
+  const p = phone();
+  try {
+    p.ctx.llm.forgetAll = async () => { asked.push(p.did.store); return { left: 0 }; };
+    await eraseAll(p.ctx);
+    assert.deepEqual(asked, [false], 'asked once, the store not closed yet');
   } finally {
     p.done();
   }
