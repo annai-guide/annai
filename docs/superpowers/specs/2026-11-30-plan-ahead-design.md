@@ -119,7 +119,8 @@ They lock the phone past Gull Point. Nothing is said. Back on screen inside Holl
 piece; Gull Point's waits in the Itinerary, marked "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"), and its details say it.
 
 Sound needs a tap in annai after each start of annai (an iPhone's rule): a piece due before that tap shows on its card, silent, and
-is not said later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)").
+is not said by itself later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)"). With voice on, that card has **Say it**, and no
+other card has (the user, 2026-12-24, U641: "Yes, only on that card (Recommended)"): one tap lets annai play sound and says the piece.
 
 ## 2. The stored field: `piece`
 
@@ -437,7 +438,7 @@ loop.js:2165-2181 and the voice spec, Spec §10):
 | Live open | §6.2 |
 | Keep my music playing on | said as `ambient`: over the traveller's music at its full volume, not lowered, and silent in silent mode (Spec §10.1) |
 | Keep my music playing off | said as `playback`: it pauses their music, which doesn't come back by itself (Spec §10.1, the user's report of 2026-11-21) |
-| Sound not unlocked: no tap in annai since it started, or iOS stopped its sound | the card alone, silent, and not said later; the entry has no `aloud` (§5; Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)") |
+| Sound not unlocked: no tap in annai since it started, or iOS stopped its sound | the card alone, silent, with Say it (with voice on; the user, 2026-12-24), and not said by itself later; the entry has no `aloud`, and Say it changes nothing in it (§5; Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)") |
 | No voice that can speak (none set, all failing) | the card and the line; the entry says `aloud` (§5) |
 | No connection | the same as online: that is the rule |
 
@@ -707,6 +708,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
   spots are places".
 
 ### A piece due before annai may play sound is shown on a silent card and not said later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)")
+(As it was approved. Since 2026-12-24 the card has Say it: docs/limitations.md has the entry as it is now.)
 - **Kind:** known limitation.
 - **What the traveller sees:** an iPhone lets a web app play sound only after a tap in it, and annai's unlock lasts as long as the
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long

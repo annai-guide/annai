@@ -63,9 +63,11 @@ test('a dismissed live line says only that nobody answered it, each half in its 
   assert.equal(label('koe', live), "[heard, you didn't answer]");
   assert.equal(label('one', live), "[heard, you didn't answer]");
   for (const half of ['kokoro', 'koe', 'one']) assert.equal(label(half, gated), '[heard, not meant for you]');
-  // Each label is defined where it is read.
+  // Each label is defined where it is read; a live Koe's instructions quote no mark for a line she let pass, as she read one out (real Gemini, 2026-12-24).
   assert.ok(KOKORO_PART.includes("[heard, Koe didn't answer]"));
-  for (const k of [KOE_CORE, KOE_LIVE, CORE]) assert.ok(k.includes("[heard, you didn't answer]"));
+  for (const k of [KOE_CORE, CORE]) assert.ok(k.includes("[heard, you didn't answer]"));
+  assert.doesNotMatch(KOE_LIVE, /\[heard,|not meant for/);
+  assert.match(KOE_LIVE, / Lines of the conversation so far that were heard and not answered stay so: know them, but don't answer them\.\n/);
   assert.match(traceSummary({ type: 'heard', data: { ...live, ms: 0 } }), /she didn't answer/);
   assert.match(traceSummary({ type: 'heard', data: { ...gated, ms: 0 } }), /not for Shiori/);
 });
@@ -737,4 +739,12 @@ test("a live Koe's lines since escape her logged lines the way the transcript do
 test("Koe's word before a tool, and Kokoro's notes to Koe, are in the language they answer in", () => {
   assert.match(KOE_LIVE, /\n- Before a tool call other than already_told and sleep, say a word or two aloud in the language you answer in, then make the call/);
   assert.match(KOKORO_PART, /\n- Tell Koe exactly what to say, in one or two sentences in the language you answer in, each fact with its source/);
+});
+
+// The user, 2026-11-29: "the koe-kokoro split sometimes produce rather redundant results". Told to tell what her answer "leaves out", he went over a whole recap again (instructions.js, KOKORO_PART).
+test('after an answer of Koe\'s, Kokoro tells what is wrong, not answered or to be known in time, and more detail is no reason to; what is his to answer, he answers whole', () => {
+  assert.match(KOKORO_PART, /When Koe has already answered what they asked, more detail on what it named isn't missing, even when they asked for everything in detail\./);
+  assert.match(KOKORO_PART, /Tell it only what it got wrong, what they asked that it didn't answer, or what they must know in time \(when to be there, closing times, warnings\)\. If nothing, sleep: no note that it was right\./);
+  assert.match(KOKORO_PART, /; Koe adds nothing, so when the answer is yours, leave nothing out that the user asked\./);
+  assert.doesNotMatch(KOKORO_PART, /leaves out/);
 });

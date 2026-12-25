@@ -54,6 +54,7 @@ export async function speechCall(c) {
   const started = now();
   let status = 0;
   const streams = !hearing && c.stream === true && typeof type.readSpeechStream === 'function' && spec.tunables.stream !== false;
+  if (!hearing && !streams) spec.tunables.stream = false; // a whole clip (one made ahead, one before a tap has unlocked sound) starts no sooner as raw audio: asked for as with the Stream switch off
   /** @type {number | null} */
   let firstMs = null;
   const timer = new AbortController();

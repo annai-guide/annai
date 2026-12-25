@@ -294,7 +294,7 @@ async function goTo(page, context, p) {
   await page.clock.fastForward(5000);
 }
 
-test("before any tap after annai starts, a spot's piece shows on its card, silent, and is marked Not heard; after a tap the next is said through the voice; the Next line drops each spot as its piece is given; no model request (plan ahead, §5, §6.3, §7)", async ({ page, context }) => {
+test("before any tap after annai starts, a spot's piece shows on its card, silent, and is marked Not heard; Say it on that card, the first tap, says it, and the next is said by itself; the Next line drops each spot as its piece is given; no model request (plan ahead, §5, §6.3, §7)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
   // On mobile data the phone names: no voice is kept ahead (part 5), so the pieces go through the speech-out list, counted here.
   await onMobileData(page);
@@ -341,14 +341,21 @@ test("before any tap after annai starts, a spot's piece shows on its card, silen
     await expect(page.locator('.next-line')).toHaveText('Next: 12:15 Gull Point');
     await page.clock.fastForward(2000);
     expect(server.bodies('/voice/audio/speech')).toHaveLength(0);
-    // A tap in annai (Dismiss on the card) lets it play sound: the next piece is said, as written, through the voice.
-    await card.getByRole('button', { name: /Dismiss/ }).click();
-    await page.waitForTimeout(2000); // the unlock's silent clip starts (WebKit takes a moment)
+    // Say it on the card, the first tap in annai: the same tap lets it play sound, so the piece is said, as written, through the voice, and the card goes.
+    const asked = () => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ');
+    await card.getByRole('button', { name: 'Say it' }).click();
+    await expect(card).toHaveCount(0);
+    await expect.poll(asked, { timeout: 20_000 }).toBe(PIECES.kestrel);
+    // Sound plays from then on: the next piece is said by itself, after it, and its card has no Say it.
     await goTo(page, context, { ...south(19_500) });
     await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(['Prepared by Shiori for Kestrel Bridge · shown', 'Prepared by Shiori for Gull Point · said aloud']);
-    await expect.poll(() => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '), { timeout: 20_000 }).toBe(PIECES.gull);
+    await expect.poll(asked, { timeout: 20_000 }).toBe(`${PIECES.kestrel} ${PIECES.gull}`);
+    await expect(page.locator('.notices')).not.toContainText('Tap the screen so Shiori can speak'); // the browser let the first one play
+    const next = page.locator('.notices .notice', { hasText: PIECES.gull });
+    await expect(next.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+    await expect(next.getByRole('button', { name: 'Say it' })).toHaveCount(0);
     await expect(page.locator('.next-line')).toHaveText('Next: 13:00 Lunch at Cliffside Diner');
-    // The Itinerary: Kestrel Bridge's piece was shown, never heard.
+    // The Itinerary: Kestrel Bridge's piece is still "Not heard", as after any Say it.
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     const day = page.getByRole('tabpanel');
     await expect(day.locator('.not-heard')).toHaveCount(1);
