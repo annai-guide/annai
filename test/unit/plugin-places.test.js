@@ -2202,7 +2202,8 @@ test("from the pack too: theirs first in the 50, the place's own in the room lef
 test("nearby's description says whose an article none of the traveller's languages has is, that one edition alone is one side's telling, and what to write in the plan", async () => {
   const { tools } = await setup();
   assert.match(tools.nearby.description, /An article none of the user's languages has comes from the Wikipedia of a language spoken around there, named by each title it has there/);
-  assert.match(tools.nearby.description, /in the plan write a name they can read, with the local one beside it/);
+  assert.match(tools.nearby.description, /in the plan write a name they can read, with its title or titles there beside it/);
+  assert.match(tools.nearby.description, /in each of those editions that has it, and in a local one's where it has it/);
   assert.match(tools.nearby.description, /One edition alone is one side's telling: where a place is disputed, say whose edition says so, and don't take its name or country as settled/);
 });
 
