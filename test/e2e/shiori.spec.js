@@ -348,7 +348,7 @@ test('hostile model output in a card stays text: no HTML, no javascript: links',
     await expect(page.locator('.convo .card-title')).toHaveText('<b>Hi</b>');
     expect(await page.locator('.convo img').count()).toBe(0);
     expect(await page.locator('.convo a[href^="javascript"]').count()).toBe(0);
-    await expect(page.locator('.convo a[href="https://example.com/"]')).toHaveText('good');
+    await expect(page.locator('.convo a[href="https://example.com/"]')).toHaveText('good (example.com)');
     expect(await page.evaluate(() => /** @type {any} */ (window).__pwned)).toBeUndefined();
   } finally {
     await llm.stop();

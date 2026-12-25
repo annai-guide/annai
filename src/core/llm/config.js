@@ -1,11 +1,11 @@
 import { validate } from '../schema.js';
 import { t, tc } from '../l10n.js';
 import { mergePatch, diffPatch } from '../patch.js';
-import { ValidationError, NotFoundError } from '../workspace.js';
+import { ValidationError, NotFoundError, readJSONIn } from '../workspace.js';
 import { SYS_SETTINGS, newId } from '../scopes.js';
 import { APP, readAppSettings } from '../settings.js';
 import { forgetWith } from '../forget.js';
-import { parted, joined, lacks } from './connection.js';
+import { parted, joined } from './connection.js';
 import { LEVELS, ROLE_LEVELS } from './reasoning.js';
 import { kindWords } from './contract.js';
 
@@ -327,28 +327,35 @@ export function diffLayer(edited, base) {
   return diffPatch(shown, edited);
 }
 
-/** The providers' records as the settings hold them; one that isn't valid is skipped. @param {Workspace} ws */
-async function storedProviders(ws) {
-  /** @type {ProviderRecord[]} */
+/**
+ * The providers' records as the settings hold them, one that isn't valid skipped, each with its extra headers' values (connection.js) and, for a call, its key put in keys:
+ * read in one transaction, as saveProvider writes them, so an address, a header and a key a call has are always of one moment.
+ * @param {Workspace} ws @param {Map<string, string>} [keys]
+ */
+async function storedProviders(ws, keys) {
+  /** @type {{ rec: ProviderRecord, kept: Record<string, string> | null }[]} */
   const out = [];
   for (const f of await ws.list(SYS_SETTINGS, PROVIDERS)) {
-    const rec = await ws.readJSON(SYS_SETTINGS, f.path).catch(() => null);
-    if (rec && !validate(PROVIDER_SCHEMA, rec).length) out.push(rec);
+    const [rec, kept, key] = await ws.store.tx(['files', 'blobs', 'secrets'], 'readonly', async (t) => {
+      const r = await readJSONIn(t, SYS_SETTINGS, f.path);
+      return [r, r ? await t.getSecret(connectionId(r.id)) : null, keys && r ? await t.getSecret(secretId(r.id)) : null];
+    }).catch(() => []); // here, not at the read: a request that fails ends its transaction, whoever catches it
+    if (!rec || validate(PROVIDER_SCHEMA, rec).length) continue;
+    out.push({ rec, kept });
+    if (typeof key === 'string' && key) keys?.set(rec.id, key);
   }
   return out;
 }
 
-/** A stored record with its extra headers' values from their secret (connection.js). @param {Workspace} ws @param {ProviderRecord} rec */
-const whole = async (ws, rec) => (lacks(rec) ? joined(rec, await ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret(connectionId(rec.id)))) : rec);
-
 /**
  * Every provider, model and role. Records that aren't valid are skipped, and a model only counts
- * while its provider has its ability. @param {Workspace} ws @returns {Promise<ModelConfig>}
+ * while its provider has its ability. keys: for a call, filled with each provider's key (storedProviders).
+ * @param {Workspace} ws @param {Map<string, string>} [keys] @returns {Promise<ModelConfig>}
  */
-export async function readConfig(ws) {
+export async function readConfig(ws, keys) {
   /** @type {ModelConfig} */
   const cfg = { providers: {}, models: {}, roles: {} };
-  for (const rec of await storedProviders(ws)) cfg.providers[rec.id] = await whole(ws, rec);
+  for (const { rec, kept } of await storedProviders(ws, keys)) cfg.providers[rec.id] = joined(rec, kept);
   /** @type {Map<string, Set<string>>} */
   const has = new Map(Object.values(cfg.providers).map((p) => [p.id, new Set(Object.keys(providerOf(p).abilities))]));
   for (const f of await ws.list(SYS_SETTINGS, '/llm/models/')) {
@@ -420,10 +427,11 @@ function rolesFrom(saved, cfg) {
 }
 
 /**
- * Saves a provider, its extra headers' values in their secret (connection.js), and any of its models and the roles given, in one transaction.
- * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles]
+ * Saves a provider, its extra headers' values in their secret (connection.js), and any of its models, the roles and the new key given, in one transaction
+ * (the key only in secrets, as setKey).
+ * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles] @param {{ key?: string | null }} [o]
  */
-export async function saveProvider(ws, rec, models = [], roles = null) {
+export async function saveProvider(ws, rec, models = [], roles = null, { key } = {}) {
   check(PROVIDER_SCHEMA, rec, providerPath(rec.id));
   for (const m of models) check(MODEL_SCHEMA, m, modelPath(m.id));
   const { rec: shown, kept } = parted(rec);
@@ -431,7 +439,13 @@ export async function saveProvider(ws, rec, models = [], roles = null) {
   await ws.writeAcross([
     { scope: SYS_SETTINGS, path: providerPath(rec.id), content: shown, opts }, ...models.map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m.id), content: m, opts })),
     ...(roles ? [{ scope: SYS_SETTINGS, path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen), opts }] : []),
-  ], { stores: ['secrets'], inTx: (t) => (kept ? t.putSecret(connectionId(rec.id), kept) : t.deleteSecret(connectionId(rec.id))) });
+  ], {
+    stores: ['secrets'],
+    inTx: async (t) => {
+      await (kept ? t.putSecret(connectionId(rec.id), kept) : t.deleteSecret(connectionId(rec.id)));
+      if (key) await t.putSecret(secretId(rec.id), key);
+    },
+  });
 }
 
 /**
@@ -441,9 +455,9 @@ export async function saveProvider(ws, rec, models = [], roles = null) {
  * @param {Workspace} ws @returns {Promise<boolean>} whether it did anything
  */
 export async function keepConnections(ws) {
-  const old = (await storedProviders(ws)).filter((rec) => parted(rec).kept);
+  const old = (await storedProviders(ws)).filter(({ rec }) => parted(rec).kept);
   if (!old.length && (await readAppSettings(ws)).connectionsKept) return false;
-  const parts = await Promise.all(old.map(async (rec) => ({ id: rec.id, ...parted(await whole(ws, rec)) })));
+  const parts = old.map(({ rec, kept }) => ({ id: rec.id, ...parted(joined(rec, kept)) }));
   const opts = { author: 'system' };
   await ws.writeAcross([
     ...parts.map(({ id, rec }) => ({ scope: SYS_SETTINGS, path: providerPath(id), content: rec, opts })),
@@ -590,7 +604,7 @@ export async function removeProviderRecords(ws, id) {
     ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
     { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
     { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
-  ], { stores: ['secrets'], inTx: async (t) => { for (const s of [secretId(id), connectionId(id)]) await t.deleteSecret(s); } });
+  ], { stores: ['secrets'], inTx: async (t) => { for (const x of [secretId(id), connectionId(id)]) await t.deleteSecret(x); } });
   return [...gone];
 }
 

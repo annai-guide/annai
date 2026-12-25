@@ -77,3 +77,11 @@ test("bookingFacts in ja (booking-next fix 2): a ferry Shiori writes with an arr
   assert.deepEqual(f.filter((x) => ['end', 'to'].includes(x.key)).map((x) => [x.label, x.value]), [['到着', '11月21日(土) 7:00（JST）'], ['到着地', 'Beppu port']]);
   assert.equal(new Set(f.map((x) => x.label)).size, f.length, 'no two lines under one label');
 });
+
+test("a departure Shiori couldn't read in ja: the line where it would stand, and why the booking is on no day (unread-part-next)", async () => {
+  const { planRows } = await import('../../src/core/plan.js');
+  const b = { kind: 'flight', status: 'unverified', title: 'Osprey Air OA 482', unsure: ['start'], end: { at: '2027-04-12T09:40:00-07:00', tz: 'America/Los_Angeles' } };
+  assert.deepEqual(bookingFacts(b).map((x) => [x.label, x.key === 'start' ? x.value : '']), [['出発', '不明'], ['到着', '']]);
+  assert.deepEqual(planRows([], [{ path: '/bookings/x.json', booking: b }], { fallbackTz: 'UTC' }).map((r) => r.note), ['日時が不明です。']);
+  assert.deepEqual(bookingFacts({ kind: 'rail', unsure: ['car'] }).map((x) => [x.label, x.value]), [['号車', '不明']], "a train's car is its coach, missing too");
+});

@@ -12,7 +12,7 @@ import { plural } from '../l10n.js';
 
 /**
  * Whether a trigger.fired entry's data is an arrival: the plan's "arrived", the plan's "stopped
- * somewhere not on the plan", or an arrived watch. @param {any} d
+ * somewhere not on the plan", or, in a log from before 2026-12-24, an "arrived somewhere new" watch. @param {any} d
  */
 export function isArrival(d) {
   return d?.type === 'arrived' || (d?.type === 'plan' && (d.event === 'arrived' || d.event === 'linger'));

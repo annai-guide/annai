@@ -67,7 +67,7 @@ function body(n, ctx, part) {
       can(t`Voice.`, t`Talk with Shiori hands-free, in the car or on a trail.`),
       can(t`Offline places.`, t`OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.`),
       can(t`Photos.`, t`Show Shiori what you see, and ask about it.`),
-      can(t`Backups.`, t`Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.`),
+      can(t`Backups.`, t`Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.`),
       can(t`Plugins and MCP servers.`, t`Skills, tools and screens that others make.`),
       can(t`Recap and replay.`, t`Afterwards, a recap of the trip, and its route played back.`))];
   }

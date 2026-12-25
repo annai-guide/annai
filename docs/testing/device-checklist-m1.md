@@ -25,7 +25,7 @@ Run on a real iPhone (Safari, iOS 26+) and a real Android phone (Chrome), agains
 - [ ] Drop a `.annai.zip` onto annai in a desktop browser; the import screen opens with it.
 
 ## One instance and errors
-- [ ] Open annai in a second Safari/Chrome tab: "annai is open in another tab" → "Use it here"; the first tab shows that it stopped.
+- [ ] Open annai in a second Safari/Chrome tab: "annai is open in another tab" → "Use it here"; the first tab loads itself again and shows "annai is open in another tab".
 
 ## Plugins (service worker)
 - [ ] Install `test/fixtures/plugins/hello` zipped; creating `/hello/a.json` in a trip is refused until the plugin is turned off.

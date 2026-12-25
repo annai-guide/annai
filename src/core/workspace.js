@@ -79,13 +79,7 @@ export class Workspace {
   /** @param {string} scope @param {string} path */
   async read(scope, path) {
     const p = normPath(path);
-    return this.store.tx(['files', 'blobs'], 'readonly', async (t) => {
-      const entry = await t.getFile(scope, p);
-      if (!entry) return undefined;
-      const blob = await t.getBlob(entry.hash);
-      if (!blob) /* en */ throw new Error(`the content of ${p} is missing from storage`);
-      return { entry, bytes: new Uint8Array(blob.data) };
-    });
+    return this.store.tx(['files', 'blobs'], 'readonly', (t) => readIn(t, scope, p));
   }
 
   /** @param {string} scope @param {string} path */
@@ -372,6 +366,21 @@ function contentBytes(content) {
   if (content instanceof Uint8Array) return content;
   if (content instanceof ArrayBuffer) return new Uint8Array(content);
   return utf8(JSON.stringify(content, null, 2) + '\n');
+}
+
+/** A file as transaction t (over files and blobs) has it. @param {Tx} t @param {string} scope @param {string} path */
+async function readIn(t, scope, path) {
+  const entry = await t.getFile(scope, path);
+  if (!entry) return undefined;
+  const blob = await t.getBlob(entry.hash);
+  if (!blob) /* en */ throw new Error(`the content of ${path} is missing from storage`);
+  return { entry, bytes: new Uint8Array(blob.data) };
+}
+
+/** The same, as JSON: for a record read with something kept elsewhere, as one moment has both. @param {Tx} t @param {string} scope @param {string} path */
+export async function readJSONIn(t, scope, path) {
+  const r = await readIn(t, scope, path);
+  return r && JSON.parse(text(r.bytes));
 }
 
 /** @param {Tx} t @param {string} scope @param {number} now */

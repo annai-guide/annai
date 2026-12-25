@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, SYS } from '../../src/core/scopes.js';
+import { ensureBaseScopes, SYS, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { readConfig, modelOf, providerOf, getKey, saveProvider, saveModel, saveRoles, removeModel, removeProviderRecords, diffLayer, providerBase, updateModel, modelNames as screenNames } from '../../src/core/llm/config.js';
 import { addProvider, syncProviders, useSuggestion, addListedModel, addModelById, withSpeech, speechAdd, speechBehind } from '../../src/core/llm/providers.js';
 import { ttlFor } from '../../src/core/agent/warmth.js';
@@ -1062,4 +1062,103 @@ test('fix pass: a speech call to a provider whose key goes in a header of its ow
   const events = await k.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS));
   assert.ok(events.some((e) => e.type === 'net.request'));
   assert.ok(!JSON.stringify(events).includes(KEY), 'no trace entry holds it');
+});
+
+test("an address and its key are saved in one write, and read as one moment has them, whichever step of the read a save falls between", async () => {
+  const { store, ws } = await setup();
+  const id = await addProvider({ store, ws }, ANOTHER_SRC, { key: 'old-key-1234', baseUrl: 'https://old.example/v1' });
+  const rec = (await readConfig(ws)).providers[id];
+  const save = (/** @type {string} */ which) => saveProvider(ws, { ...rec, user: { ...rec.user, baseUrl: `https://${which}.example/v1` } }, [], null, { key: `${which}-key-1234` });
+  const tx = store.tx.bind(store);
+  const seen = new Set();
+  for (let step = 1; ; step++) {
+    await save('old');
+    let n = 0;
+    store.tx = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+      if (++n !== step) return /** @type {any} */ (tx)(...a);
+      store.tx = tx;
+      await save('new');
+      return /** @type {any} */ (tx)(...a);
+    });
+    const keys = new Map();
+    const cfg = await readConfig(ws, keys);
+    const over = store.tx === tx;
+    store.tx = tx;
+    const which = providerOf(cfg.providers[id]).baseUrl === 'https://new.example/v1' ? 'new' : 'old';
+    assert.equal(keys.get(id), `${which}-key-1234`, `saved before transaction ${step}`);
+    seen.add(which);
+    if (!over) break; // the read took fewer transactions than that
+  }
+  assert.deepEqual([...seen].sort(), ['new', 'old']);
+  // One that fails leaves both as they were, whichever of the two the phone refuses.
+  for (const refused of ['putSecret', 'putFile']) {
+    await save('old');
+    store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [refused]: async () => { throw new Error('the phone is full'); } })));
+    await assert.rejects(save('new'), /the phone is full/);
+    store.tx = tx;
+    const keys = new Map();
+    assert.deepEqual([providerOf((await readConfig(ws, keys)).providers[id]).baseUrl, keys.get(id)], ['https://old.example/v1', 'old-key-1234'], refused);
+  }
+});
+
+/**
+ * The store with one record, or secret, that can't be read, as IndexedDB has it: a request that fails ends its transaction, though the code
+ * that asked caught the failure. @param {any} store @param {string} refused a blob's hash, or a secret's id @returns {() => void} undoes it
+ */
+function unreadable(store, refused) {
+  const tx = store.tx.bind(store);
+  store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, async (/** @type {any} */ t) => {
+    /** @type {unknown} */
+    let failed;
+    const guard = (/** @type {(k: string) => Promise<any>} */ read) => async (/** @type {string} */ k) => {
+      if (k !== refused) return read(k);
+      throw (failed = new DOMException('The record could not be read.', 'DataError'));
+    };
+    const out = await fn({ ...t, getBlob: guard(t.getBlob), getSecret: guard(t.getSecret) });
+    if (failed) throw failed;
+    return out;
+  });
+  return () => { store.tx = tx; };
+}
+/** The hash of a provider's record. @param {Workspace} ws @param {string} id */
+const recordHash = async (ws, id) => /** @type {string} */ ((await ws.list(SYS_SETTINGS, '/llm/providers/')).find((f) => f.path.includes(id))?.hash);
+
+test('a provider whose record, or key, the phone refuses to read is left out alone: the others answer', async () => {
+  const ctx = await setup();
+  const one = await addProvider(ctx, ANOTHER_SRC, { key: 'key-of-one', baseUrl: 'https://one.example/v1' });
+  const two = await addProvider(ctx, OPENAI_SRC, { key: 'key-of-two' });
+  for (const refused of [await recordHash(ctx.ws, one), `llm:${one}`]) {
+    const back = unreadable(ctx.store, refused);
+    const keys = new Map();
+    assert.deepEqual(Object.keys((await readConfig(ctx.ws, keys)).providers), [two], refused);
+    assert.deepEqual([...keys], [[two, 'key-of-two']]);
+    back();
+  }
+});
+
+test('a call that waits out a limit goes on where it began, with the key of there; the next one goes where the provider goes now', async () => {
+  const k = await hostKit();
+  /** @type {string[]} */
+  const sent = [];
+  let limited = true;
+  const net = async (/** @type {any} */ url, /** @type {any} */ init = {}) => {
+    const u = String(url);
+    if (!u.startsWith('https://')) return new Response(await readFile(new URL(`../..${new URL(u, 'http://annai.test').pathname}`, import.meta.url)).catch(() => null), {});
+    sent.push(`${new URL(u).host} ${new Headers(init.headers).get('authorization')}`);
+    return limited ? new Response('{"error":{"message":"slow down"}}', { status: 429, headers: { 'retry-after': '1' } }) : new Response('{"error":{"message":"no"}}', { status: 400 });
+  };
+  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: net });
+  const id = await llm.addProvider('provider-another-address', { key: 'old-key-1234', baseUrl: 'https://old.example/v1', abilities: { 'chat-completions': { on: true } } });
+  const m = await llm.addModelById(id, 'chat-completions', 'some-model');
+  await saveRoles(k.ws, { ...(await llm.config()).roles, main: { models: [m], level: 'off' } });
+  const call = llm.call({ role: 'main', request: HI, askResting: true }).catch((e) => e);
+  while (!sent.length) await new Promise((r) => setTimeout(r, 5));
+  const rec = (await llm.config()).providers[id];
+  await saveProvider(k.ws, { ...rec, user: { ...rec.user, baseUrl: 'https://new.example/v1' } }, [], null, { key: 'new-key-1234' });
+  limited = false;
+  await call;
+  assert.deepEqual(sent, ['old.example Bearer old-key-1234', 'old.example Bearer old-key-1234']);
+  await llm.unbench(id);
+  await llm.call({ role: 'main', request: HI }).catch((e) => e);
+  assert.deepEqual(sent.slice(2), ['new.example Bearer new-key-1234']);
 });

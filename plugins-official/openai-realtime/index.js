@@ -16,9 +16,12 @@
  *   would end, as Gemini's is, or as the next response is created, if that is sooner: annai takes a response's
  *   first event as coming after the turn before it, and plays its voice after that turn's. A cut-in cancels the
  *   response still being made and truncates what wasn't heard, where annai's player says it stopped (playedMs),
- *   else by the clock. The cut turn ends (interrupted) when the cancelled response's response.done comes, after what
- *   of it was already on its way (a card's call is still that turn's), as Gemini's interrupted comes after the calls
- *   in flight; a cut of one all made, its voice still playing, ends it at once;
+ *   else by the clock; one with no sound yet is cancelled alone, as there is nothing to truncate. The cut turn ends
+ *   (interrupted) when the cancelled response's response.done comes, after what of it was already on its way (a card's
+ *   call is still that turn's), the order Koe expects of every protocol (docs/plugins.md, Cutting in; not measured on
+ *   OpenAI's service, nor on Gemini's); a cut of one all made, its voice still playing, ends it at once. A call the cancel
+ *   cut off half written gets its done events all the same ("Also emitted when a Response is interrupted, incomplete, or
+ *   cancelled", the server events reference, read 2026-12-24): its arguments stop short, and it is no call;
  * - a tool's answer starts no response unless one is asked for (`silent` asks for none); while a response is being
  *   made, what annai sends next waits for it to end, as OpenAI takes one response at a time; a response.create
  *   OpenAI refuses (its error names the create's event_id) ends that turn, and what waited goes;
@@ -191,14 +194,15 @@ export function activate(annai) {
       /** @param {string} id @param {string} name @param {string} args */
       const tool = (id, name, args) => {
         if (!id || told.has(id)) return;
-        told.add(id);
         /** @type {any} */
         let input = {};
         try {
-          input = JSON.parse(args || '{}');
+          input = JSON.parse(args || (cuts ? '' : '{}'));
         } catch {
-          // a call whose arguments aren't JSON: the tool says what it needs
+          if (cuts) return; // cut off half written, or before its first argument
+          // any other call whose arguments aren't JSON: the tool says what it needs
         }
+        told.add(id);
         emit({ type: 'tool', id, name: String(name ?? ''), input });
       };
       /**

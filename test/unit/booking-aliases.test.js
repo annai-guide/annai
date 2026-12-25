@@ -122,6 +122,8 @@ test('refusals in words: a time with no zone in a trip of two, a date with no ti
   // A date that doesn't exist is refused, not read as the next month's.
   assert.throws(() => guard({ ...base, kind: 'lodging', checkout: '2026-11-31T11:00' }), /checkout "2026-11-31T11:00" isn't a date with a time/);
   assert.throws(() => guard({ ...base, kind: 'lodging', checkout: '2026-11-30T24:00' }), /isn't a date with a time/);
+  // A year no trip has, such as one with its digits out of place.
+  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '0206-11-20T15:00' }), /checkin "0206-11-20T15:00" isn't a date with a time/);
 });
 
 test('an alias beside its own field in the same write: the same, it is dropped quietly; different, refused naming both', () => {

@@ -1,3 +1,4 @@
+import { quote } from '../agent/blocks.js';
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
@@ -146,8 +147,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
   const written = timed.filter((x) => !x.booked);
   /** @type {Watch[]} */
   const out = [];
-  /** @type {Place | null} */
-  let prev = null;
+  /** The stops so far, each at its item's start; no place after a ride, whose next stop counts from nothing. @type {{ at: number, place: Place | null }[]} */
+  const behind = [];
   /** @type {typeof timed} */
   const rides = [];
   // The legs on each booking, its carrier items (on a flight's, its flight items: a shuttle on it is no leg): one that several of them link (a trip
@@ -185,7 +186,6 @@ export function planWatches(items, bookings, { fallbackTz }) {
       what: whatText(short), short,
     };
     const notes = typeof it.notes === 'string' && it.notes.trim() ? it.notes.trim() : '';
-    const before = prev; // the stop before this item, which its own place replaces
     /** @param {string} event @param {string} fallback @param {PlanSay} say @param {Record<string, any>} [extra] */
     const add = (event, fallback, say, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback, say, when: { ...base, event, ...extra } });
     // The item's piece (plan ahead, §4, §5): annai says it as written at its moment (pieceMoment's), and wakes nobody (live.js #deliver). Its watch
@@ -211,6 +211,9 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
     const waits = waitsFor(rides, { at: x.at, booked: x.booked, flight });
     const carried = carrier && waits !== null && by < waits;
+    // The stop before it, but none at its own airport after the time to be there (a bag drop an hour before the flight): counted from there it is
+    // no drive, and with no position its "Leave soon" didn't come.
+    const before = behind.findLast((s) => !(s.at > by && s.place && place && meters(s.place, place) <= AIRPORT_M))?.place ?? null;
     // What comes next names a booked ride only where no item of its own kind links its booking: a moved item has the time now, but a shuttle on a
     // flight's booking hid the flight ("Nothing more is on the itinerary.").
     if (!x.booked || !written.some((w) => bookingRef(w.item.booking) === x.path && isRide(w.item, booking, kind, x.at, x.at))) upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
@@ -220,7 +223,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       const there = { place, radius: flight ? AIRPORT_M : ARRIVE_M };
       if (ride) {
         // Its time, and how far its place is, when leave would come: never to leave, late or off the plan (in time at the airport: "Running late: Taxi …").
-        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: prev });
+        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: before });
       } else if (!base.fixed) {
         add('off-plan', `Planned now: ${title}, at ${place.name}.`, { event: 'off-plan', title, place: place.name }, { ...there, unsure: timeUnsure(base.end === null ? [it.start] : [it.start, it.end], marked, { fallbackTz }) });
       } else if (kind !== 'lodging') {
@@ -228,7 +231,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
         // its check-out the latest to stay (the user's report, 2026-11-16: "Leave in about 15 min" for a check-in 3300 km away).
         if (!carried) {
           const go = { ...there, by, late, after: waits };
-          add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: prev });
+          add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: before });
           // until: running late is checked for an hour after its line, and a carrier's only until it departs: by then the
           // traveller is on it or has missed it (on a train at 07:10 it said "Running late ... About 49 min away": the design check's A2).
           add('late', `Running late: ${base.what}.`, { event: 'late', what: short }, { ...go, until: carrier ? x.at : late + 60 * MIN });
@@ -250,7 +253,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // That holds whether the check-in sorts after the flight that takes the traveller there or before it, as one timed before the landing
       // does (the carrier rule below keeps it). One a flight away from that item is none (leaving()): a check-in sorts between two flights,
       // 2475 km from the second.
-      if (!x.booked) prev = place;
+      if (!x.booked) behind.push({ at: x.at, place });
       places.push(place);
     } else {
       // A flight with no place still has a time to be at the airport: its leave reminder comes as for a flight with no position, half an
@@ -267,7 +270,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
     if (x.ride) rides.push(x);
-    if (carrier && !x.booked) prev = place && before && far(before, { place }) ? before : null;
+    if (carrier && !x.booked) behind.push({ at: x.at, place: place && before && far(before, { place }) ? before : null });
   }
   /* en */
   if (places.length) {
@@ -284,11 +287,12 @@ export function planWatches(items, bookings, { fallbackTz }) {
 }
 
 /**
- * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects. One
+ * A trip's plan as it stands: the watches its items make (planWatches), with its bookings and its zone, and the items' places. A read that fails rejects;
+ * files that can't be read as a plan (a trip that came in can hold anything) make none, and `odd` says why, so no other trip's reminders wait for them. One
  * reading for live mode and her voice kept ahead (voice/ahead.js), so, outside a simulation (which gives live mode its own zone), both take each
  * piece, its time and its window from the same watches.
  * @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} tz the device's zone, for a trip that names none
- * @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
+ * @returns {Promise<{ watches: Watch[], places: { name: string, lat: number, lng: number }[], odd?: unknown }>}
  */
 export async function planOf(ws, trip, tz) {
   /** @type {{ path: string, item: any }[]} */
@@ -308,7 +312,12 @@ export async function planOf(ws, trip, tz) {
   }
   const info = await read('/trip.json');
   const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
-  return { items, watches: planWatches(items, bookings, { fallbackTz }) };
+  try {
+    const places = items.flatMap(({ item: { place: p, title } }) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? [{ name: String(p.name ?? title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng }] : []));
+    return { watches: planWatches(items, bookings, { fallbackTz }), places };
+  } catch (odd) {
+    return { watches: [], places: [], odd };
+  }
 }
 
 /**
@@ -382,9 +391,9 @@ export const planItemWords = (say) => (say.what ? whatWords(say.what) : '');
  * Whether a reminder is the plan's own, its words annai's (made from the plan's data where they are shown; an older entry's are annai's English as
  * stored), not a model's: it carries the plan's data, or its watch is one of the plan's (`plan:`; no other watch's id starts so). A prepared piece
  * (plan ahead) is Shiori's words, written ahead, though its watch is the plan's: never planned. The one test for the card, the voice, the notification,
- * the wake line, the error line and the conversation's line. @param {{ watch?: unknown, plan?: PlanSay, prepared?: unknown }} r
+ * the wake line and the conversation's line. @param {{ watch?: unknown, plan?: PlanSay, prepared?: unknown }} r
  *   a reminder, an entry's data, or a watch by its id (a piece's watch id starts `plan:` too, so by its id alone it reads as planned: the callers that ask so
- *   never hold a piece's reminder, as a piece never goes to the relay or into a wake, and an error line names its item's title either way)
+ *   never hold a piece's reminder, as a piece never goes to the relay or into a wake)
  */
 export const planned = (r) => !r.prepared && (Boolean(r.plan) || String(r.watch ?? '').startsWith('plan:'));
 
@@ -512,7 +521,7 @@ const CHECK = {
     const left = l.km === null ? 0 : Math.round((w.by - l.minutes * MIN - m.now) / MIN);
     const lead = l.km !== null && !m.past && left >= 1;
     return {
-      text: `Plan: time to leave soon for "${w.title}"${tag(w, hhmm(w))}${how}`, at: l.due,
+      text: `Plan: time to leave soon for ${quote(w.title)}${tag(w, hhmm(w))}${how}`, at: l.due,
       fallback: lead ? `Leave in about ${left} min: ${w.what}. About ${l.minutes} min ${l.words}.` : `Leave soon: ${w.what}.`,
       say: lead ? { event: 'leave', what: w.short, minutes: l.minutes, mode: l.mode, left } : { event: 'leave', what: w.short },
     };
@@ -524,7 +533,7 @@ const CHECK = {
     const left = Math.max(1, Math.round((w.at - m.now) / MIN));
     const far = km !== null && minutes !== null && !m.past;
     return {
-      text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min${far ? `; its place is ${kmText(km * 1000)} away in a straight line, about ${minutes} min ${words}` : ''}`, at: due,
+      text: `Plan: ${quote(w.title)}${tag(w)} starts at ${hhmm(w)}, in ${left} min${far ? `; its place is ${kmText(km * 1000)} away in a straight line, about ${minutes} min ${words}` : ''}`, at: due,
       fallback: `In ${left} min: ${w.what}.${far ? ` About ${minutes} min ${words}.` : ''}`,
       say: { event: 'coming-up', what: w.short, left, ...(far ? { minutes, mode } : {}) },
     };
@@ -552,7 +561,7 @@ const CHECK = {
     const gap = m.gap;
     const back = gap !== null && gap.since !== null && m.newFix && m.now - gap.since >= ARRIVE_STOP_MIN * MIN;
     if (!stopped && !long && !back) return null;
-    return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
+    return { text: `Plan: you arrived at ${w.place.name} for ${quote(w.title)}${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
   // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast (U195; a
   // light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come within
@@ -570,12 +579,12 @@ const CHECK = {
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).
   near(w, m) {
     if (!inPlace(w, m)?.inside) return null;
-    return { text: `Plan: within ${kmText(w.radius)} of ${w.place.name}, for "${w.title}" (a spot passed on the road)`, place: w.place };
+    return { text: `Plan: within ${kmText(w.radius)} of ${w.place.name}, for ${quote(w.title)} (a spot passed on the road)`, place: w.place };
   },
   // A piece on an item with no place: from its start until WINDOW_MIN after it, with its time, so a catch-up can tell it is late (live.js #firedOf).
   start(w, m) {
     if (m.now < w.at || m.now > windowCloses(w)) return null;
-    return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}`, at: w.at };
+    return { text: `Plan: ${quote(w.title)}${tag(w)} starts at ${hhmm(w)}`, at: w.at };
   },
   late(w, m) {
     const fix = now(m);
@@ -586,7 +595,7 @@ const CHECK = {
     const eta = m.now + t.minutes * MIN;
     if (eta <= w.late + LATE_GRACE_MIN * MIN) return null;
     return {
-      text: `Plan: running late for "${w.title}"${tag(w, hhmm(w))}: ${kmText(km * 1000)} away, about ${t.minutes} min ${t.words}, so about ${Math.round((eta - w.late) / MIN)} min late${byWords(w, ' ', w.late)}`,
+      text: `Plan: running late for ${quote(w.title)}${tag(w, hhmm(w))}: ${kmText(km * 1000)} away, about ${t.minutes} min ${t.words}, so about ${Math.round((eta - w.late) / MIN)} min late${byWords(w, ' ', w.late)}`,
       fallback: `Running late: ${w.what}. About ${t.minutes} min away.`,
       say: { event: 'late', what: w.short, minutes: t.minutes },
     };
@@ -597,7 +606,7 @@ const CHECK = {
     if (!fix || m.fired(`plan:${w.item}:arrived`) || m.now < w.at + OFF_PLAN_AFTER_MIN * MIN || m.now > Math.min(w.end ?? Infinity, w.at + OFF_PLAN_FOR_MIN * MIN)) return null;
     const km = meters(fix, w.place) / 1000;
     if (km <= OFF_PLAN_KM) return null;
-    return { text: `Off plan: "${w.title}"${tag(w)} is planned ${span(w)} at ${w.place.name}, and the user is ${kmText(km * 1000)} away. The replanning skill says what to do` };
+    return { text: `Off plan: ${quote(w.title)}${tag(w)} is planned ${span(w)} at ${w.place.name}, and the user is ${kmText(km * 1000)} away. The replanning skill says what to do` };
   },
   linger(w, m, mem) {
     const fix = now(m);
@@ -612,7 +621,7 @@ const CHECK = {
     const later = Boolean(next) && dayIn(next.at, next.tz) !== dayIn(m.now, next.tz);
     const nextAt = next ? (later ? dueWords(isoInZone(next.at, next.tz)) : timeIn(next.at, next.tz)) : '';
     return {
-      text: `Off plan: the user has been stopped for ${Math.round((m.now - s.since) / MIN)} min at a place that isn't on the plan (${s.lat.toFixed(4)}, ${s.lng.toFixed(4)})${next ? `; next on the plan: "${next.title}" at ${nextAt}` : ''}. The replanning skill says what to do`,
+      text: `Off plan: the user has been stopped for ${Math.round((m.now - s.since) / MIN)} min at a place that isn't on the plan (${s.lat.toFixed(4)}, ${s.lng.toFixed(4)})${next ? `; next on the plan: ${quote(next.title)} at ${nextAt}` : ''}. The replanning skill says what to do`,
       at: s.since + LINGER_MIN * MIN, place: { lat: s.lat, lng: s.lng },
       fallback: next ? `Next on the plan: ${next.title} at ${nextAt}.` : 'Nothing more is on the plan.',
       say: { event: 'linger', next: next ? { title: next.title, at: next.at, tz: next.tz, ...(later ? { later: /** @type {const} */ (true) } : {}) } : null },
@@ -632,14 +641,14 @@ const ADD = ". annai itself has told them what is next and when: don't say it ag
 function endWords(w, m, fix) {
   /** @type {Stop | undefined} */
   const next = w.upcoming.find((/** @type {Stop} */ u) => u.at >= w.end);
-  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
+  const head = `Plan: the planned time of ${quote(w.title)}${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
   const over = `${w.title}: its planned time is over.`;
   // A next on another day, or none: no trip or free time, as linger says it.
   if (!next || dayIn(next.at, next.tz) !== dayIn(m.now, next.tz)) {
     const nextAt = next ? dueWords(isoInZone(next.at, next.tz)) : '';
     /* en */
     return {
-      text: `${head}; ${next ? `nothing more is on the plan today; next: "${next.title}" at ${nextAt}` : 'nothing more is on the plan'}${ADD}`,
+      text: `${head}; ${next ? `nothing more is on the plan today; next: ${quote(next.title)} at ${nextAt}` : 'nothing more is on the plan'}${ADD}`,
       at: w.end,
       fallback: `${over} ${next ? `Next on the plan: ${next.title} at ${nextAt}.` : 'Nothing more is on the plan.'}`,
       say: { event: 'ended', title: w.title, next: next ? { title: next.title, at: next.at, tz: next.tz, later: /** @type {const} */ (true) } : null },
@@ -668,7 +677,7 @@ function endWords(w, m, fix) {
   const leave = t && !next.stay && !either && ahead; // a time to leave that has passed is no "Leave by" (her wake says so)
   /* en */
   return {
-    text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}${ADD}`,
+    text: `${head}; next on the plan: ${quote(next.title)}${which}${how}${by}${time}${ADD}`,
     at: w.end,
     fallback: [over, `Next on the plan: ${next.title} at ${hhmm(next)}.`, t ? `About ${t.minutes} min ${t.words}.` : '', leave ? `Leave by ${hhmm(next, go)}.` : ''].filter(Boolean).join(' '),
     say: { event: 'ended', title: w.title, next: { title: next.title, at: next.at, tz: next.tz }, ...(t ? { minutes: t.minutes, mode: t.mode } : {}), ...(leave ? { leave: go } : {}) },
@@ -709,15 +718,15 @@ const NEXT = {
 /** @type {Record<string, (w: any) => string>} */
 /* en */
 const DESCRIBE = {
-  leave: (w) => `${LEAVE_LEAD_MIN} min before leaving for "${w.title}" at ${hhmm(w)}${byWords(w, ', ', w.by)}`,
-  'coming-up': (w) => `${COMING_UP_MIN} min before "${w.title}" at ${hhmm(w)}${w.place ? ', sooner when its place is far' : ''}`,
-  arrived: (w) => `on arriving at ${w.place.name} for "${w.title}"`,
-  late: (w) => `when running late for "${w.title}" at ${hhmm(w)}${byWords(w, ', ', w.late)}`,
-  'off-plan': (w) => `when far from "${w.title}" in the first ${OFF_PLAN_FOR_MIN} min of its time`,
+  leave: (w) => `${LEAVE_LEAD_MIN} min before leaving for ${quote(w.title)} at ${hhmm(w)}${byWords(w, ', ', w.by)}`,
+  'coming-up': (w) => `${COMING_UP_MIN} min before ${quote(w.title)} at ${hhmm(w)}${w.place ? ', sooner when its place is far' : ''}`,
+  arrived: (w) => `on arriving at ${w.place.name} for ${quote(w.title)}`,
+  late: (w) => `when running late for ${quote(w.title)} at ${hhmm(w)}${byWords(w, ', ', w.late)}`,
+  'off-plan': (w) => `when far from ${quote(w.title)} in the first ${OFF_PLAN_FOR_MIN} min of its time`,
   linger: () => `on stopping ${LINGER_MIN} min somewhere not on the plan`,
-  near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for "${w.title}"`,
-  start: (w) => `at the start of "${w.title}" at ${hhmm(w)}`,
-  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while there`,
+  near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for ${quote(w.title)}`,
+  start: (w) => `at the start of ${quote(w.title)} at ${hhmm(w)}`,
+  ended: (w) => `at the end of ${quote(w.title)} at ${hhmm(w, w.end)}, while there`,
 };
 
 /** The plan's trigger type. It isn't for watch_set: the plan sets these itself. @type {import('./triggers.js').TriggerType} */

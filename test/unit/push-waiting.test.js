@@ -351,7 +351,7 @@ test("a backup restored over a trip that isn't open and isn't in play: the repla
     const opened = await peekArchive(new Uint8Array(await blob.arrayBuffer()));
     await k.ws.write(side, '/plan/cake.json', { ...PLAIN, start: { at: iso('20:00'), tz: LA } }, { author: 'user' });
     await k.flush();
-    const r = await importArchive(k.store, opened, { trips: { [side]: 'replace', [k.trip]: 'skip' }, now: k.clock.now() });
+    const r = await importArchive(k.store, opened, { trips: { [side]: 'replace', [k.trip]: 'skip' }, now: k.clock.now(), mine: true });
     assert.deepEqual(r.archived, [side]);
     await k.live.tripsChanged();
     await k.flush();

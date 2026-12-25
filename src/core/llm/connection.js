@@ -20,9 +20,6 @@ export function parted(rec) {
   return { rec: withHeaders(rec, Object.fromEntries(typed.map(([name]) => [name, '']))), kept: /** @type {Record<string, string>} */ (Object.fromEntries(typed)) };
 }
 
-/** Whether a record from the settings lacks a value its secret may hold. @param {ProviderRecord} rec */
-export const lacks = (rec) => Object.values(rec.user.headers ?? {}).includes('');
-
 /** A record from the settings with its secret's values back; what the secret lacks stays ''. @param {ProviderRecord} rec @param {Record<string, string> | null | undefined} kept */
 export function joined(rec, kept) {
   const back = Object.entries(rec.user.headers ?? {}).flatMap(([name, value]) => (value === '' && kept && Object.hasOwn(kept, name) ? [[name, kept[name]]] : []));

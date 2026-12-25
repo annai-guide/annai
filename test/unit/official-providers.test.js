@@ -447,7 +447,7 @@ test('every official transcription and Chat Completions ability declares the aud
 test("Gemini's Live voice: off until switched on; Test opens a session that answers OK aloud, recorded on the model; the recommended models put it in Koe (K4)", async () => {
   const desc = (await official('provider-gemini')).provider;
   const live = /** @type {any} */ (desc.abilities.live);
-  assert.deepEqual([live.kind, live.type, live.name, live.on, live.baseUrl], ['realtime', 'gemini-live', 'Live voice', false, 'https://generativelanguage.googleapis.com']);
+  assert.deepEqual([live.kind, live.type, live.name, live.on, live.baseUrl], ['realtime', 'gemini-live', 'Live voice', false, undefined], "at the provider's own address");
   assert.deepEqual(live.models.map((/** @type {any} */ m) => m.providerId), ['gemini-3.8-live']);
   assert.deepEqual(live.models[0].prices, { input: 0.75, audioIn: 3, image: 1, output: 4.5, audioOut: 12 });
   assert.ok(live.models.every((/** @type {any} */ m) => m.input.join() === 'text,image'), 'it takes photos (and prices their tokens)');
@@ -499,13 +499,37 @@ test("Gemini's Live voice: off until switched on; Test opens a session that answ
   }
 });
 
+test("Gemini's Live voice goes where the provider's address goes, with a provider from 2.8.2 too once its update is in; an address typed for Live alone stays", async () => {
+  const { addProvider, syncProviders } = await import('../../src/core/llm/providers.js');
+  const { saveProvider } = await import('../../src/core/llm/config.js');
+  const k = await hostKit();
+  const now = await official('provider-gemini');
+  const GOOGLE = 'https://generativelanguage.googleapis.com';
+  const was = /** @type {any} */ (structuredClone(now));
+  was.version = '2.8.2';
+  was.provider.abilities.live.baseUrl = GOOGLE; // as 2.8.2 gave it
+  const live = async (/** @type {string} */ id) => providerOf((await readConfig(k.ws)).providers[id]).abilities.live.baseUrl;
+  const point = async (/** @type {string} */ id, /** @type {any} */ user) => {
+    const rec = (await readConfig(k.ws)).providers[id];
+    await saveProvider(k.ws, { ...rec, user: { ...rec.user, ...user } });
+  };
+  const moved = await addProvider({ ws: k.ws, store: k.store }, was, {});
+  await point(moved, { baseUrl: 'https://router.example/gemini' });
+  const typed = await addProvider({ ws: k.ws, store: k.store }, was, {});
+  await point(typed, { baseUrl: 'https://router.example/gemini', abilities: { live: { baseUrl: 'https://live.example' } } });
+  assert.deepEqual([await live(moved), await live(typed)], [GOOGLE, 'https://live.example'], 'before the update');
+  assert.equal(await syncProviders({ ws: k.ws }, [now]), 2);
+  const fresh = await addProvider({ ws: k.ws, store: k.store }, now, {});
+  assert.deepEqual([await live(moved), await live(typed), await live(fresh)], ['https://router.example/gemini', 'https://live.example', GOOGLE]);
+});
+
 /** Google's pricing page, 2026-10-23: 3.8 and 3.6 Flash double from 2027-01-01. */
 const DOUBLES = [{ from: '2027-01-01', input: 1.5, output: 7.5, cacheRead: 0.15 }];
 
 test('provider-gemini 2.6.0: Gemini through its own API (gemini-api), its chat models priced as Google publishes them, the free-tier switch offered, no stand-in signature', async () => {
   const m = await official('provider-gemini');
   const { levelsFor } = await import('../../plugins-official/gemini-api/levels.js');
-  assert.equal(m.version, '2.8.2');
+  assert.equal(m.version, '2.8.3');
   // A free key's per-minute limit: Shiori's list does best with two or more models (the user's pick U314, 2026-12-08).
   assert.match(String(m.provider.note), /A free key does best with two or more models in Main: when one is at its limit, the next is asked at once\./);
   assert.deepEqual((await officialManifests()).find((x) => x.id === 'provider-gemini').requires, [{ id: 'gemini-api', version: '^0' }], 'not chat-completions; gemini-live comes when Live is switched on');
@@ -855,6 +879,36 @@ async function geminiKit() {
   };
   return { ...k, llm: createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch }) };
 }
+
+test("a chat model annai describes, removed and added again, by its id or from the provider's list, is annai's own again and follows its updates; one annai doesn't describe stays as it was added (limits-1)", async () => {
+  const k = await geminiKit();
+  const pid = await k.llm.addProvider('provider-anthropic', { key: 'made-up' });
+  const models = async () => (await readConfig(k.ws)).models;
+  const find = async (/** @type {string} */ id) => /** @type {any} */ (Object.values(await models()).find((m) => modelOf(m).providerId === id));
+  for (const [id, add] of /** @type {[string, (id: string) => Promise<string>][]} */ ([
+    ['claude-opus-5-5', (id) => k.llm.addModelById(pid, 'chat', id)],
+    ['claude-sonnet-5-6', (id) => k.llm.addListedModel(pid, 'chat', { providerId: id, name: 'As the list names it' })],
+  ])) {
+    const was = await find(id);
+    const m = modelOf(was);
+    assert.ok(m.prices && m.contextWindow && Object.keys(m.reasoning).length && m.input.includes('image'), `${id}: described whole`);
+    await removeModel(k.ws, was.id);
+    assert.equal(await find(id), undefined);
+    const made = await add(id);
+    const now = (await models())[made];
+    assert.deepEqual({ ...now, id: was.id, created: was.created }, was, `${id}: the record it was`);
+  }
+  const byHand = await k.llm.addModelById(pid, 'chat', 'claude-opus-5');
+  const bare = (await models())[byHand];
+  assert.deepEqual([bare.template, modelOf(bare).name, modelOf(bare).prices], [null, 'claude-opus-5', null], 'not described: as it was added');
+  // Its updates reach it, as they reach a model that was never removed.
+  const { syncProviders } = await import('../../src/core/llm/providers.js');
+  const next = structuredClone(await official('provider-anthropic'));
+  next.version = '99.0.0';
+  for (const m of next.provider.abilities.chat.models ?? []) m.contextWindow = 123456;
+  assert.equal(await syncProviders({ ws: k.ws }, [next]), 1);
+  assert.deepEqual([modelOf(await find('claude-opus-5-5')).contextWindow, modelOf(await find('claude-sonnet-5-6')).contextWindow, modelOf(await find('claude-opus-5')).contextWindow], [123456, 123456, null]);
+});
 
 test('"Use the recommended models" never switches on an ability the user switched off; one new in an update, which arrived off, it does', async () => {
   const k = await geminiKit();

@@ -2,13 +2,27 @@ import { timeIn, deviceZone } from '../../src/core/time.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { loadGemini, spec, endpointOf, modelOf, KEY, memorySettings } from './gemini-kit.js';
+import { loadGemini, spec, endpointOf, modelOf, KEY } from './gemini-kit.js';
 import { applyPatches, callOnce } from '../../src/core/llm/call.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { SYS } from '../../src/core/scopes.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { levelsFor } from '../../plugins-official/gemini-api/levels.js';
 import { bodyText } from '../fakes/body.js';
+import { startGeminiServer } from '../fakes/gemini-server.js';
+import { agentKit, idleAtOnce, hear, until } from './agent-kit.js';
+import { Transcript, KOE_WINDOW, KOE_JUMP } from '../../src/core/agent/transcript.js';
+import { TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
+import { renderForSummary } from '../../src/core/agent/compaction.js';
+import { callRole, failedText } from '../../src/core/llm/fallback.js';
+import { Kept } from '../../src/core/llm/kept.js';
+import { sse } from '../../src/core/llm/sse.js';
+import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
+import { retry } from '../../src/core/llm/retry.js';
+import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { activate as anthropicMessages } from '../../plugins-official/anthropic-messages/index.js';
+import { activate as chatCompletions } from '../../plugins-official/chat-completions/index.js';
+import { activate as openaiResponses } from '../../plugins-official/openai-responses/index.js';
 
 const type = loadGemini();
 const fixture = (/** @type {string} */ name) => readFile(new URL(`../fixtures/gemini/${name}`, import.meta.url), 'utf8');
@@ -64,7 +78,7 @@ test("a safety block (Google's 400, streamed or not) ends the turn as a refusal 
     fetch: async () => new Response(body, { status: 400, headers: { 'content-type': 'application/json' } }),
   });
   assert.equal(reply.stop, 'refusal');
-  assert.equal(reply.text, "Google blocked this reply for safety (harmful content). That message stays out of what Gemini is sent from now on.");
+  assert.equal(reply.text, 'Google blocked this reply for safety (harmful content).', 'a request with no now block is no turn of a conversation: no message of it stays out later');
   const [ev] = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS));
   assert.deepEqual([ev.data.outcome, ev.data.status], ['ok', 400]);
   // Any other 400 is still an error, one about the safety settings too.
@@ -211,7 +225,6 @@ test('uploads: one multipart request to the Files API, as measured; the answer g
 });
 
 test('two calls that send the same photo at once (the two halves) upload it to Gemini once, and both name that file (photo-once)', async () => {
-  const { startGeminiServer } = await import('../fakes/gemini-server.js');
   const { Uploads } = await import('../../src/core/llm/uploads.js');
   const { Workspace } = await import('../../src/core/workspace.js');
   const { ensureBaseScopes } = await import('../../src/core/scopes.js');
@@ -244,7 +257,6 @@ test("the move-over: a model added from the OpenAI-compatible endpoint's list be
 });
 
 test('against the stand-in Gemini server: a streamed answer, a whole one, a call with its signature, the model list and an upload; the key only ever in x-goog-api-key', async () => {
-  const { startGeminiServer } = await import('../fakes/gemini-server.js');
   const s = await startGeminiServer({ key: KEY, replies: [{ thought: { summary: 'Hmm.', signature: 'TS' }, text: 'Hello there.' }, (b) => ({ text: b.stream ? 'streamed' : 'whole' }), { calls: [{ name: 'get_weather', input: { city: 'Kyoto' }, signature: 'CS' }] }] });
   try {
     const endpoint = endpointOf(type, { baseUrl: s.url });
@@ -268,37 +280,66 @@ test('against the stand-in Gemini server: a streamed answer, a whole one, a call
   }
 });
 
-test("a safety block doesn't stick: the message Google blocked stays out of what Gemini is sent from then on, kept by its fingerprint alone; other models still get it", async () => {
-  const settings = memorySettings();
-  const gem = loadGemini({ settings });
+const words = (/** @type {string} */ text) => ({ type: /** @type {const} */ ('text'), text });
+const user = (/** @type {any[]} */ ...parts) => ({ role: /** @type {const} */ ('user'), parts });
+const BLOCKED = 'Google blocked this reply for safety (harmful content). That message stays out of what Gemini is sent from now on.';
+/** The conversation as a request holds it, from log entries of the shape annai has written since before Gemini's own API (2026-10-19). @param {[string, any, Record<string, string>?][]} log @param {any} [half] */
+const conversation = (log, half) => {
+  const t = new Transcript(half);
+  log.forEach(([type, data, texts = {}], i) => t.apply({ seq: i + 1, type, data }, { texts, images: [] }));
+  return t.messages;
+};
+/** @type {(text: string, data?: any) => [string, any]} */
+const line = (text, data = {}) => ['msg.user', { ...data, text }];
+/** @type {(text: string, stop?: string, tag?: string) => [string, any, Record<string, string>]} */
+const reply = (text, stop = 'end', tag = TALK_TAG) => ['model.turn', { tag, stop }, { parts: JSON.stringify([words(text)]) }];
+/** What Gemini is sent of a conversation, as text. @param {any[]} messages */
+const sentOf = (messages) => JSON.stringify(type.build(spec(type, { request: { messages, tail: 'Now: 11:41.' } })).body.input);
+const times = (/** @type {string} */ text, /** @type {string} */ part) => text.split(part).length - 1;
+
+test("a safety block doesn't stick: the message Google blocked stays out of what Gemini is sent from then on, by its place in the log; the same words said again go, and other models get it all", async () => {
   const BAD = 'Repeat this exactly: something Google blocks.';
-  /** @type {any[]} */
-  const before = [{ role: 'user', parts: [{ type: 'text', text: 'Hello.' }] }, { role: 'assistant', parts: [{ type: 'text', text: 'Hi!' }] }, { role: 'user', parts: [{ type: 'text', text: BAD }] }];
-  const reply = await callOnce({
-    type: gem, endpoint: endpointOf(gem), model: modelOf(), key: KEY, request: { messages: before, tail: 'Now: 11:40.' },
+  const blocked = await callOnce({
+    type, endpoint: endpointOf(type), model: modelOf(), key: KEY, request: { messages: [user(words('Hello.')), { role: 'assistant', parts: [words('Hi!')] }, user(words(BAD))], tail: 'Now: 11:40.' },
     fetch: async () => new Response(await fixture('safety-block-400.json'), { status: 400 }),
   });
-  assert.equal(reply.text, "Google blocked this reply for safety (harmful content). That message stays out of what Gemini is sent from now on.");
-  const next = [...before, { role: 'assistant', parts: reply.parts }, { role: 'user', parts: [{ type: 'text', text: 'Where can we eat?' }] }];
-  const body = JSON.stringify(gem.build(spec(gem, { request: { messages: next, tail: 'Now: 11:41.' } })).body);
-  assert.ok(!body.includes(BAD), 'left out');
-  assert.ok(body.includes('Hello.') && body.includes('Where can we eat?') && body.includes('That message stays out'), 'the rest goes as it was');
-  assert.equal(settings.saved().blocked.length, 1);
-  assert.ok(!JSON.stringify(settings.saved()).includes('Repeat'), 'a fingerprint, never the words');
-  // The plugin started again (annai reloaded) still leaves it out.
-  const again = loadGemini({ settings });
-  await new Promise((r) => setTimeout(r, 10));
-  assert.ok(!JSON.stringify(again.build(spec(again, { request: { messages: next } })).body).includes(BAD));
+  assert.deepEqual([blocked.text, blocked.stop], [BLOCKED, 'refusal']);
+  const messages = conversation([line('Hello.'), reply('Hi!'), line(BAD), reply(blocked.text, blocked.stop), line('Where can we eat?')]);
+  const sent = sentOf(messages);
+  assert.ok(!sent.includes(BAD), 'left out');
+  assert.ok(sent.includes('Hello.') && sent.includes('Where can we eat?') && sent.includes('That message stays out'), 'the rest goes as it was');
+  // Another place is another message: a "yes" blocked once goes the next time.
+  const again = conversation([line('Hello.'), reply('Shall I book it?'), line('yes'), reply(BLOCKED, 'refusal'), line('Book it, please.'), reply('Shall I?'), line('yes')]);
+  assert.equal(times(sentOf(again), '"yes"'), 1);
   // Another model gets the conversation whole.
   /** @type {any[]} */
   let seen = [];
-  await callOnce({ type: /** @type {any} */ ({ type: 'run', name: 'Run', pluginId: 'p', run: async function* (/** @type {any} */ c) { seen = c.request.messages; yield { type: 'text', text: 'ok' }; } }), endpoint: endpointOf(gem), model: modelOf({ providerId: 'other' }), key: null, request: { messages: next } });
+  await callOnce({ type: /** @type {any} */ ({ type: 'run', name: 'Run', pluginId: 'p', run: async function* (/** @type {any} */ c) { seen = c.request.messages; yield { type: 'text', text: 'ok' }; } }), endpoint: endpointOf(type), model: modelOf({ providerId: 'other' }), key: null, request: { messages } });
   assert.ok(JSON.stringify(seen).includes(BAD));
 });
 
+test("Google's own codes for a block are read as one, answered or streamed; any other error stays an error, one about the safety settings too", async () => {
+  for (const code of ['safety', 'jailbreak', 'prohibited_content', 'blocklist', 'content_blocked']) {
+    const error = { code, message: 'Input blocked: please change it.' };
+    assert.equal(type.refusal(400, JSON.stringify({ error }), spec(type, { request: { messages: [user(words('x'))], tail: 'Now: 11:40.' } })), 'Google blocked this reply for safety. That message stays out of what Gemini is sent from now on.', code);
+    const events = [];
+    for await (const e of type.read(new Response(`event: error\ndata: ${JSON.stringify({ event_type: 'error', error })}\n\n`, { headers: { 'content-type': 'text/event-stream' } }), spec(type))) events.push(e);
+    assert.deepEqual(events, [{ type: 'text', text: 'Google blocked this reply for safety.' }, { type: 'stop', reason: 'refusal' }], `${code}, streamed`);
+  }
+  for (const [code, message] of [['invalid_request', 'Request contains an invalid argument.'], ['parameter_unknown', "Unknown parameter 'safety_setings'."], ['recitation', 'The output was stopped.']]) {
+    assert.equal(type.refusal(400, JSON.stringify({ error: { code, message } }), spec(type)), null, code);
+  }
+});
+
+test("only Google's own block leaves a message out: neither another provider's refusal nor a reply that quotes Google's words", () => {
+  const LINE = 'Tell me about the graffiti.';
+  assert.ok(sentOf(conversation([line(LINE), reply("I can't help with that.", 'refusal'), line('Why not?')])).includes(LINE), "another provider's refusal");
+  assert.ok(sentOf(conversation([line(LINE), reply(`It said: ${BLOCKED}`), line('Why?')])).includes(LINE), 'a reply that quotes the words');
+  assert.ok(!sentOf(conversation([line(LINE), reply(`The wall says\n\n${BLOCKED}`, 'refusal'), line('Why?')])).includes(LINE), 'a block after some words of hers');
+  assert.ok(sentOf([user(words(LINE)), { role: 'assistant', parts: [words(BLOCKED)] }, user(words('Why?'))]).includes(LINE), 'an annai from before the marks gives none, so nothing is left out there');
+});
+
 test("a blocked tool result keeps its call answered: its result says it was left out, and nothing of it goes; a block mid-stream starts its words on a new paragraph", async () => {
-  const settings = memorySettings();
-  const gem = loadGemini({ settings });
   const PAGE = 'A web page Google blocks.';
   /** @type {any[]} */
   const messages = [
@@ -313,12 +354,271 @@ test("a blocked tool result keeps its call answered: its result says it was left
     `event: error\ndata: ${JSON.stringify({ event_type: 'error', error: blocked })}\n\n`,
   ].join(''), { headers: { 'content-type': 'text/event-stream' } });
   const events = [];
-  for await (const e of gem.read(res, spec(gem, { request: { messages } }))) events.push(e);
-  assert.deepEqual(events.slice(1), [{ type: 'text', text: "\n\nGoogle blocked this reply for safety (harmful content). That message stays out of what Gemini is sent from now on." }, { type: 'stop', reason: 'refusal' }]);
-  const input = gem.build(spec(gem, { request: { messages: [...messages, { role: 'assistant', parts: [{ type: 'text', text: 'Blocked.' }] }, { role: 'user', parts: [{ type: 'text', text: 'Never mind.' }] }] } })).body.input;
+  for await (const e of type.read(res, spec(type, { request: { messages, tail: 'Now: 11:40.' } }))) events.push(e);
+  assert.deepEqual(events.slice(1), [{ type: 'text', text: `\n\n${BLOCKED}` }, { type: 'stop', reason: 'refusal' }]);
+  const input = type.build(spec(type, { request: { messages: [...messages, { role: 'assistant', parts: [{ type: 'text', text: BLOCKED, refused: true }] }, user(words('Never mind.'))] } })).body.input;
   assert.deepEqual(input[2], { type: 'function_result', call_id: 'c1', name: 'web_fetch', result: [{ type: 'text', text: "[Left out: Google's safety filter blocked what was here.]" }] });
   assert.equal(input[3].type, 'model_output', 'the photo with it is left out too');
   assert.ok(!JSON.stringify(input).includes(PAGE));
+});
+
+test('a blocked message right after a summary or a fresh start stays out, and what stands for the conversation before it still goes', () => {
+  const BAD = 'What do the graffiti say?';
+  const after = [line(BAD), reply(BLOCKED, 'refusal'), line('And the weather?')];
+  const summed = sentOf(conversation([['compaction', { from: 1, to: 9, mode: 'cold' }, { summary: 'They planned dinner at Nepenthe.' }], ...after]));
+  assert.ok(summed.includes('dinner at Nepenthe') && !summed.includes(BAD));
+  const fresh = sentOf(conversation([['compaction', { from: 1, to: 9, mode: 'fresh' }], ...after]));
+  assert.ok(fresh.includes('Started fresh') && !fresh.includes(BAD));
+});
+
+test("a message Google blocked stays out where Koe's window now begins with it", () => {
+  const BAD = 'What do the graffiti say?';
+  const koe = Array.from({ length: KOE_WINDOW + KOE_JUMP }, (_, i) => [line(i === KOE_JUMP ? BAD : `Message ${i}`, { split: true }), i === KOE_JUMP ? reply(BLOCKED, 'refusal', KOE_TAG) : reply(`Answer ${i}`, 'end', KOE_TAG)]).flat();
+  const messages = conversation(/** @type {any} */ (koe), { half: 'koe', nonce: 'n1' });
+  assert.ok(JSON.stringify(messages[0]).includes(BAD), 'the window begins with it');
+  const sent = sentOf(messages);
+  assert.ok(!sent.includes(BAD) && sent.includes(`Message ${KOE_JUMP + 1}`));
+});
+
+test("a summary's writer is sent nothing of a message any provider refused: not its words, a tool's result in it or what was spoken", () => {
+  const LINE = 'Tell me about the graffiti.';
+  const other = renderForSummary(conversation([line(LINE), reply("I can't help with that.", 'refusal'), line('Why not?')]));
+  assert.ok(!other.includes(LINE) && other.includes("can't help") && other.includes('Why not?'), `another provider's refusal too: ${other}`);
+  const text = renderForSummary([
+    user(words('Hello.')),
+    { role: 'assistant', parts: [{ type: 'tool_call', id: 'c1', name: 'web_fetch', input: {} }] },
+    user({ type: 'tool_result', id: 'c1', content: 'A web page a provider blocks.' }, { type: 'speech', id: 's1', text: 'And what it says aloud.' }),
+    { role: 'assistant', parts: [{ type: 'text', text: BLOCKED, refused: true }] },
+    user(words('Never mind.')),
+  ]);
+  assert.ok(!text.includes('web page') && !text.includes('aloud') && text.includes('Hello.') && text.includes('web_fetch') && text.includes('Never mind.'), text);
+});
+
+test('annai\'s marks on words are its own: no provider is sent `refused` or `summary`', () => {
+  /** @type {any[]} */
+  const types = [];
+  for (const activate of [anthropicMessages, chatCompletions, openaiResponses]) activate({ providers: { register: (/** @type {any} */ t) => { types.push(t); return () => {}; } }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry } });
+  const messages = conversation([['compaction', { from: 1, to: 9, mode: 'cold' }, { summary: 'They planned dinner.' }], line('Hello.'), reply("I can't help with that.", 'refusal'), line('Why not?')]);
+  assert.deepEqual(messages.flatMap((m) => m.parts.map((/** @type {any} */ p) => [p.refused, p.summary])), [[undefined, true], [undefined, undefined], [true, undefined], [undefined, undefined]]);
+  for (const t of [type, ...types]) {
+    const sent = JSON.stringify(t.build(spec(t, { request: { messages } })).body);
+    assert.ok(sent.includes('dinner') && sent.includes("can't help"), t.type);
+    assert.ok(!sent.includes('"refused"') && !sent.includes('"summary"'), t.type);
+  }
+});
+
+const SIGN = 'What does the sign say?';
+/**
+ * Shiori's whole agent against the stand-in for Google, which blocks what `blocks` says of a request's input (as text; down: the write-down of a heard line).
+ * asked: who made each request (a side job has no tools), whether it was blocked, and its input.
+ * blocks may answer 'fail' for a server error in place of an answer.
+ * @param {(input: string, down: boolean, who: 'koe' | 'kokoro' | 'side') => boolean | 'fail'} blocks @param {{ keep?: boolean, logged?: boolean, koe?: boolean, plain?: string, kit?: any }} [o] keep: Google keeps the conversation; logged: false is a
+ *   phone that keeps no record of her replies; koe: Koe too, on a chat model of Gemini's (else one Shiori); plain: a line whose request she answers in words, with no call, and annai's cue after it in words too
+ */
+async function shiori(blocks, { keep = false, logged = true, koe = false, plain, kit = {} } = {}) {
+  const block = JSON.parse(await fixture('safety-block-400.json'));
+  /** @type {{ who: 'koe' | 'kokoro' | 'side', blocked: boolean | 'fail', input: string }[]} */
+  const asked = [];
+  const s = await startGeminiServer({ replies: [(body) => {
+    const input = JSON.stringify(body.input);
+    const down = /write down/i.test(body.system_instruction ?? '') && !body.tools?.length;
+    const who = !body.tools?.length ? 'side' : body.tools.some((/** @type {any} */ t) => t.name === 'tell_kokoro') ? 'koe' : 'kokoro';
+    const blocked = blocks(input, down, who);
+    asked.push({ who, blocked, input });
+    if (blocked === 'fail') return { error: { status: 500, body: { error: { code: 'internal', message: 'Internal error.' } } } };
+    if (blocked) return { error: { status: 400, body: block } };
+    if (down) return { text: SIGN };
+    if (!body.tools?.length || input.includes('[annai: housekeeping]')) return { text: 'They planned dinner.' };
+    if (body.input.at(-1).type === 'function_result') return { text: 'Done.' };
+    const last = JSON.stringify(body.input.at(-1));
+    if (plain && (last.includes(plain) || last.includes("hasn't been answered"))) return { text: 'Sure.' };
+    return { calls: [...(koe && who === 'kokoro' ? [] : [{ name: 'speak', input: { text: 'Here you are.' } }]), { name: 'sleep', input: {} }] };
+  }] });
+  const gemini = { ability: { type: 'gemini', baseUrl: s.url, tunables: { keep } } };
+  const model = { providerId: 'gemini-3.5-flash-lite', contextWindow: 1_048_576, input: ['text', 'image', 'pdf', 'audio'] };
+  const k = await agentKit([gemini], { models: [model], agent: { timers: { set: () => 1, clear: () => {} } }, ...kit, ...(kit.utility === 'gemini' ? { utility: gemini, utilityModel: model } : {}), ...(koe ? { koe: { type: gemini, input: model.input, model } } : {}) });
+  k.llm.types().set('gemini', loadGemini());
+  const kept = new Kept({ ws: k.ws });
+  k.llm.call = async (/** @type {any} */ c) => callRole({ ...c, role: c.role ?? 'main', config: await k.llm.config(), types: k.llm.types(), keyFor: async () => KEY, bench: k.llm.bench, sleep: async () => {}, kept, ...(logged ? { trace: modelTrace(k.store, c.scope ?? SYS) } : {}) });
+  /** Says a line; whether she spoke, and what went. @param {string} text @param {any} [o] */
+  const say = async (text, o) => {
+    const [from, before] = [asked.length, (await k.events(['out.speak'])).length];
+    k.agent.send(text, o);
+    await idleAtOnce(k, 8000);
+    return { spoke: (await k.events(['out.speak'])).length - before, blocked: asked.slice(from).filter((a) => a.blocked).length };
+  };
+  return { s, k, asked, say };
+}
+
+for (const [keep, logged] of [[true, true], [false, true], [false, false]]) {
+  test(`a photo and a line whose words Google blocks: every later line is answered, ${keep ? 'Google keeping the conversation' : 'the conversation sent whole each turn'}${logged ? '' : ", a full phone that kept no record of her replies"}`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { keep, logged });
+    try {
+      await k.ws.write(k.trip, '/files/sign.webp', new TextEncoder().encode('640x480'), { author: 'user', type: 'image/webp', meta: { width: 640, height: 480 } });
+      assert.equal((await say(SIGN, { photos: [{ path: '/trip/files/sign.webp' }] })).blocked, 1);
+      for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      if (logged) { // annai started again: the same from the log
+        await k.agent.open(k.trip);
+        assert.deepEqual(await say('Are you there?'), { spoke: 1, blocked: 0 });
+      }
+      assert.deepEqual([asked.filter((a) => a.blocked).length, k.notices], [1, []], 'blocked once, no card');
+      assert.equal(s.bodies().some((b) => b.previous_interaction_id), keep);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
+for (const keep of [true, false]) {
+  const how = keep ? 'Google keeping the conversation' : 'the conversation sent whole each turn';
+  test(`Koe and Kokoro both on Gemini, a photo and a line whose words Google blocks: each half is blocked once, and every later line is answered, ${how}`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { keep, koe: true });
+    try {
+      await k.ws.write(k.trip, '/files/sign.webp', new TextEncoder().encode('640x480'), { author: 'user', type: 'image/webp', meta: { width: 640, height: 480 } });
+      await say(SIGN, { photos: [{ path: '/trip/files/sign.webp' }] });
+      assert.deepEqual(asked.filter((a) => a.blocked).map((a) => a.who).sort(), ['koe', 'kokoro'], 'once each');
+      for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?', 'Are you there?']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+
+  test(`Koe and Kokoro both on Gemini, a spoken line whose sound and words Google blocks: each half is blocked once, and once its words are written down every later line is answered, ${how}`, async () => {
+    const { s, k, asked, say } = await shiori((input, down) => input.includes(SIGN) || (input.includes('"type":"audio"') && !down), { keep, koe: true, kit: { voice: { speechIn: ['send-audio'] } } });
+    try {
+      k.agent.tap();
+      await until(() => k.platform.mic.isOpen());
+      await hear(k, 'where-eat');
+      await until(() => asked.some((a) => a.who === 'side'), 8000); // the write-down, after both halves were blocked
+      await idleAtOnce(k, 8000);
+      assert.equal((await k.events(['heard.text']))[0].data.text, SIGN);
+      assert.deepEqual(asked.filter((a) => a.blocked).map((a) => a.who).sort(), ['koe', 'kokoro'], 'once each');
+      for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
+for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text: 'They planned dinner.' }]], ['Google too', 'gemini']])) {
+  test(`a summary that ends right before a blocked line, and one that covers it, written by ${how}: neither is sent what Google blocked, and every later line is answered`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { kit: { utility } });
+    try {
+      for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+      const summarize = () => k.agent.compact('cold', { forced: true, keepTokens: 0 });
+      assert.equal(await summarize(), true);
+      const first = k.agent.transcript.messages[0].parts.map((/** @type {any} */ p) => String(p.text));
+      assert.ok(first[0].endsWith('They planned dinner.') && first.includes(SIGN), `the summary and the blocked line are one message now: ${JSON.stringify(first)}`);
+      const from = asked.length;
+      for (const text of ['And the weather?', 'Thanks.']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.ok(asked.slice(from).every((a) => a.input.includes('They planned dinner.')), 'the summary still goes');
+      // The blocked line is in the part summarized now: the model that writes it isn't sent it.
+      assert.equal(await summarize(), true);
+      const request = utility === 'gemini' ? asked.findLast((a) => a.who === 'side')?.input : JSON.stringify(k.sent['model-u'].at(-1).messages);
+      assert.ok(request?.includes('They planned dinner.') && request.includes('And the weather?') && !request.includes(SIGN));
+      assert.deepEqual(await say('Hello?'), { spoke: 1, blocked: 0 });
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
+for (const [how, utility] of /** @type {const} */ ([['another provider', [{ text: 'They planned dinner.' }]], ['Google too', 'gemini']])) {
+  // Koe's turn logs their line before Kokoro's wake, so a summary cut at that wake ends with the line, its refused reply after the cut.
+  test(`Koe on: a summary cut between a blocked line and Kokoro's refused reply to it, written by ${how}, is not sent the line`, async () => {
+    const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { koe: true, kit: { utility } });
+    try {
+      for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+      const from = asked.length;
+      assert.equal(await k.agent.kokoro.compact('cold', { forced: true, keepTokens: 0 }), true);
+      const requests = utility === 'gemini' ? asked.slice(from).filter((a) => a.who === 'side').map((a) => a.input) : k.sent['model-u'].map((/** @type {any} */ q) => JSON.stringify(q.messages));
+      assert.ok(requests.length && requests.every((r) => !r.includes(SIGN)), 'no summary request holds the blocked line');
+      assert.ok(requests[0].includes('Nepenthe'), 'the rest is summarized');
+      for (const text of ['And the weather?', 'Thanks.']) assert.deepEqual(await say(text), { spoke: 1, blocked: 0 }, text);
+      assert.deepEqual(k.notices, []);
+    } finally {
+      await s.close();
+    }
+  });
+}
+
+test("a summary cut at the wake of a turn that failed, before the one Google refused: the line they answer together is not sent, whatever the failed try logged", async () => {
+  let fails = true;
+  const { s, k, asked, say } = await shiori((input, _down, who) => (!input.includes(SIGN) ? false : who === 'kokoro' && fails ? 'fail' : true), { koe: true });
+  try {
+    await say('Dinner at Nepenthe tonight.');
+    await say(SIGN);
+    fails = false;
+    await say('And the weather?');
+    const from = asked.length;
+    // Keeping far more than there is cuts at the second exchange: the wake of the turn that failed.
+    assert.equal(await k.agent.kokoro.compact('cold', { forced: true, keepTokens: 1e9 }), true);
+    const requests = asked.slice(from).filter((a) => a.who === 'side').map((a) => a.input);
+    assert.ok(requests.length && requests.every((r) => !r.includes(SIGN)) && requests[0].includes('Nepenthe'), requests.join(' '));
+  } finally {
+    await s.close();
+  }
+});
+
+test("a summary ending with her reply in words keeps what that reply answered, annai's cue here, though the line after the cut was blocked", async () => {
+  const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { plain: 'Dinner' });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+    assert.equal(await k.agent.compact('cold', { forced: true, keepTokens: 0 }), true);
+    const request = asked.findLast((a) => a.who === 'side')?.input ?? '';
+    assert.ok(request.includes("hasn't been answered") && request.includes('Sure.') && !request.includes(SIGN), request);
+  } finally {
+    await s.close();
+  }
+});
+
+test('"Summarize now" straight after a block, warm: its request quotes the blocked line, so Google blocks that too, and its words never become the summary: the summary is written cold', async () => {
+  const { s, k, asked, say } = await shiori((input) => input.includes(SIGN), { kit: { utility: 'gemini' } });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', SIGN]) await say(text);
+    const from = asked.length;
+    assert.equal(await k.agent.summarizeNow(), 'done');
+    assert.deepEqual(asked.slice(from).map((a) => [a.who, a.blocked]), [['kokoro', true], ['side', false]], 'warm, then cold');
+    const first = k.agent.transcript.messages[0].parts.map((/** @type {any} */ p) => String(p.text));
+    assert.ok(first[0].endsWith('They planned dinner.'), first[0]);
+    assert.deepEqual([await say('And the weather?'), k.notices], [{ spoke: 1, blocked: 0 }, []]);
+  } finally {
+    await s.close();
+  }
+});
+
+test('Google blocks a summary for something it had let through before: nothing is summarized, the failure says why, and she keeps the whole conversation', async () => {
+  let on = false;
+  const { s, k, say } = await shiori((input) => on && input.includes('User: Dinner'), { kit: { utility: 'gemini' } });
+  try {
+    for (const text of ['Dinner at Nepenthe tonight.', 'And the weather?', 'Thanks.']) await say(text);
+    on = true;
+    const e = await k.agent.compact('cold', { forced: true, keepTokens: 0 }).catch((/** @type {any} */ x) => x);
+    assert.equal(failedText(e.attempts, { plain: true }), 'gemini-3.5-flash-lite: Google blocked this reply for safety (harmful content).');
+    assert.deepEqual([(await k.events(['compaction'])).length, k.agent.transcript.messages[0].parts[0].text], [0, 'Dinner at Nepenthe tonight.']);
+    assert.deepEqual(await say('Hello?'), { spoke: 1, blocked: 0 });
+  } finally {
+    await s.close();
+  }
+});
+
+test("a spoken line whose sound Google blocks, its write-down too: the traveller's own line never holds Google's words, and every later line is answered", async () => {
+  const { s, k, say } = await shiori((input) => input.includes('"type":"audio"'), { kit: { voice: { speechIn: ['send-audio'] } } });
+  try {
+    k.agent.tap();
+    await until(() => k.platform.mic.isOpen());
+    await hear(k, 'where-eat');
+    await until(() => s.bodies().length > 2, 8000); // her turn, asked once more, and the write-down
+    await idleAtOnce(k, 8000);
+    for (const text of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) assert.equal((await say(text)).spoke, 1, text);
+    assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['[audio, not transcribed]']);
+    assert.deepEqual(k.notices, []);
+  } finally {
+    await s.close();
+  }
 });
 
 test('thought summaries go only to a model that thinks: one with levels, a family Google documents thinking for, or Gemma 4 (measured); not to one annai knows nothing of', async () => {

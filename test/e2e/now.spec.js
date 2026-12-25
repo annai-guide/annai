@@ -131,6 +131,9 @@ test("Driving aboard a train: what comes after it is listed with no car time, on
   await expect(strip).toContainText(/Old Lighthouse.*about 1 hr/);
   await expect(page.locator('.maps-card')).toContainText('Directions to Old Lighthouse');
   await expect(fromHere).toHaveCount(await links.count());
+  // What a tap asks names the stop the card names, the plan's name quoted.
+  await page.getByRole('button', { name: 'How long?' }).click();
+  await expect(page.locator('.toast', { hasText: 'Asked Shiori: ' })).toHaveText('Asked Shiori: How long until we reach "Old Lighthouse"?');
 });
 
 test('a trip with thousands of location points: Driving, the Itinerary and the conversation still show the latest card and the plan', async ({ page }) => {
