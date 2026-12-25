@@ -524,7 +524,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
   lock) or an update restarted it, and after iOS stopped its sound. Unlocking the phone or tapping annai's icon is not a tap in the page.
   Until that tap, a piece shows on its own "Prepared by Shiori" card, silent. With voice on, the card has Say it: one tap says the piece
-  there (the Itinerary still marks it "Not heard", as after any Say it). Without that tap annai doesn't say it later. Any tap in annai
+  there (several fold into one card: Show, then Say it); the Itinerary still marks it "Not heard", as after any Say it. Without that tap annai doesn't say it later. Any tap in annai
   after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary to read
   and to hear from its details. annai's own line at an item's end shows on a silent card too, with no Say it.
 - **Why:** the browser's rule, which no page can lift; saying a missed piece by itself at the next tap would need annai to keep it in

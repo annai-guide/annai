@@ -120,7 +120,7 @@ piece; Gull Point's waits in the Itinerary, marked "Not heard" (Q-BF 2: the user
 
 Sound needs a tap in annai after each start of annai (an iPhone's rule): a piece due before that tap shows on its card, silent, and
 is not said by itself later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)"). With voice on, that card has **Say it**, and no
-other card has (the user, 2026-12-24, U641: "Yes, only on that card (Recommended)"): one tap lets annai play sound and says the piece.
+other card has (the user, 2026-12-24, U641: "Yes, only on that card (Recommended)"): one tap lets annai play sound and says the piece (several fold into one card: Show, then Say it).
 
 ## 2. The stored field: `piece`
 
