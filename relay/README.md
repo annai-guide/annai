@@ -186,6 +186,17 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
+### Going back to an older release
+
+A release with no `way-back.mjs` reads only `relay.json`: started on a newer release's folder it has none of the reminders
+waiting, while the phones still count on them. Before switching to one:
+
+1. stop the relay;
+2. from the release you are leaving, run `node relay/way-back.mjs /var/lib/annai-relay` (the folder that holds
+   `relay.json.d`), as root or as the relay's own user. It joins the phones' files into `relay.json` and sets the folder aside;
+3. once it has printed its counts, switch to the older release and start it. If it was cut off, run it again;
+4. once that one runs well, delete the folder set aside, `relay.json.d.before-way-back-…`.
+
 ## A device test before deploying
 
 `serve.mjs` runs the same code in Node; without `--data`, with the reminders in memory (a restart forgets them). Its

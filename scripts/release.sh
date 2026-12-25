@@ -2,7 +2,8 @@
 # annai-release [commit]: unpacks a commit of the annai repository into its own release folder, writes the
 # brotli forms of its shipped files beside them (scripts/build-release.mjs, the release's own copy; a
 # commit older than that script is served as it is), switches the "current" link to it, restarts the site,
-# the relay (whose waiting reminders are in /var/lib/annai-relay and survive) and a running trace sink, and
+# the relay (whose waiting reminders are in /var/lib/annai-relay and survive; but before going back to a release with no
+# relay/way-back.mjs, run the current one's: relay/README.md, "Going back to an older release") and a running trace sink, and
 # keeps the last 5 releases. It stops before switching when the release's stamps don't match its files (phones would not
 # install it), and when an official plugin changed under a version already released.
 # annai.guide is served by Cloudflare; "current" is the copy at home, the way back. Before the switch the release goes up to Cloudflare
