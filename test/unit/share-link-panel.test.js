@@ -280,6 +280,16 @@ test('History ticked alone and then unticked leaves Memory as it was: unticked, 
   await until(() => q.button('Update the link') && q.box(HISTORY).checked, 'the boxes as sent');
   q.tick(HISTORY, false);
   assert.equal(q.box('Memory').checked, false);
+  // Ticked before History, it is kept: History ticking the box chooses nothing, and takes nothing away.
+  const r = await panel(ctx);
+  r.tick('Memory', true);
+  r.tick(HISTORY, true);
+  r.button('Get a link')?.click();
+  await until(() => r.button('Copy link'), 'the link');
+  const s = r.again();
+  await until(() => s.button('Update the link') && s.box(HISTORY).checked, 'the boxes as asked');
+  s.tick(HISTORY, false);
+  assert.equal(s.box('Memory').checked, true);
 });
 
 test('places unticked under Share, then Link chosen again: the boxes are as asked, History too, and Update sends them', async (ctx) => {
