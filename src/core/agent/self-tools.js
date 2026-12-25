@@ -47,7 +47,7 @@ export function selfTools(agent) {
         const messages = [{ role: 'user', parts: [{ type: 'text', text: i.prompt }] }];
         agent.working(i.prompt.length > 40 ? `${i.prompt.slice(0, 40)}…` : i.prompt);
         let said = '';
-        // Three identical calls with identical results end it (§6.6), and a telling that failed is not sent again in this task.
+        // The stuck check ends it (§6.6), and a telling that failed is not sent again in this task.
         const stuck = new Stuck();
         /** @type {Map<string, string>} */
         const failed = new Map();
@@ -79,6 +79,7 @@ export function selfTools(agent) {
               results.push({ type: 'tool_result', id: c.id, content: media.lost.length ? `${output.content}\n${media.lost.join('\n')}` : output.content, ...(output.isError ? { isError: true } : {}) }, ...media.parts);
               if (stuck.see(c.name, c.input ?? {}, output.content)) /* en */ return `The helper stopped: it made the same call three times with the same result.${said ? ` What it had: ${said}` : ''}`;
             }
+            if (stuck.cut(calls)) /* en */ return `The helper stopped: three of its replies in a row held a call cut short or broken.${said ? ` What it had: ${said}` : ''}`;
             messages.push({ role: 'assistant', parts: r.reply.parts }, { role: 'user', parts: results });
           }
           /* en */ return `The helper stopped after ${TASK_STEPS} steps without finishing.${said ? ` What it had: ${said}` : ''}`;

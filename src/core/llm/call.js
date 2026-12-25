@@ -350,6 +350,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   const linked = signal ? anySignal([signal, timer.signal]) : timer.signal;
   /** @type {Part[]} */
   const parts = [];
+  /** The last piece of a call not given yet. @type {any} */
+  let begun = null;
   /** @type {{ token: string, logprob: number }[] | undefined} */
   let logprobs;
   /** @type {{ url: string, title?: string }[]} */
@@ -393,7 +395,10 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       else parts.push({ type: 'text', text: ev.text });
     } else if (ev.type === 'reasoning') {
       parts.push({ type: 'reasoning', text: ev.text, ...(ev.signature ? { signature: ev.signature } : {}), ...(ev.redacted ? { redacted: ev.redacted } : {}), model: model.providerId });
+    } else if (ev.type === 'tool_input') {
+      begun = ev;
     } else if (ev.type === 'tool_call') {
+      begun = null;
       // What the provider wrote on the call to have back (Gemini 3's thought signature) goes back only to this model.
       parts.push({ type: 'tool_call', id: ev.id, name: ev.name, input: ev.input, ...(ev.extra !== undefined ? { extra: ev.extra, model: model.providerId } : {}) });
     } else if (ev.type === 'provider') {
@@ -455,6 +460,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
         for await (const ev of untilAborted(/** @type {NonNullable<EndpointType['read']>} */ (type.read)(reply.res, spec), linked)) take(ev);
       }
     }
+    // The reply ended inside a call: given as far as it came, which isn't run.
+    if (begun) take({ type: 'tool_call', id: begun.id, name: begun.name, input: begun.partial });
   } catch (e) {
     clearTimeout(t);
     // A run type's own unparsable address (annai checks none for it): the user's, as sameOrigin's.

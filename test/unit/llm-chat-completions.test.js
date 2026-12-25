@@ -414,6 +414,34 @@ test('read: tool calls streamed with no index (Gemini) are told apart by their i
   ]);
 });
 
+// Servers that give a call no id (mlx_lm.server to 0.30.0: no index either), or give it late: her words are said from the pieces, by the id the call then has, and an id
+// that comes again in the next reply is one Claude refuses should it take over (tool_use ids must be unique).
+test('read: a call with no id has one of ours from its first piece to the call itself, never the same in two replies; with no index either, its name begins it', async () => {
+  const chunk = (/** @type {any[]} */ ...calls) => `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: calls }, index: 0 }] })}`;
+  const fn = (/** @type {string | undefined} */ name, /** @type {string} */ args, /** @type {any} */ more = {}) => ({ type: 'function', function: { ...(name ? { name } : {}), arguments: args }, ...more });
+  const end = ['data: {"choices":[{"delta":{},"finish_reason":"tool_calls","index":0}]}', 'data: [DONE]', ''];
+  const want = [['speak', { text: 'Where to?' }], ['sleep', {}]];
+  /** @type {[string, () => Promise<any[]>][]} */
+  const replies = [
+    ['whole, one chunk, id null', () => read([chunk(fn('speak', '{"text":"Where to?"}', { id: null }), fn('sleep', '{}', { id: null })), ...end].join('\n\n'))],
+    ['in pieces, no index', () => read([chunk(fn('speak', '{"text":"Where ')), chunk(fn(undefined, 'to?"}')), chunk(fn('sleep', '{}')), ...end].join('\n\n'))],
+    ['in pieces by index, the id late', () => read([chunk(fn('speak', '{"text":"Where ', { index: 0 })), chunk(fn(undefined, 'to?"}', { index: 0, id: 'late_1' })), chunk(fn('sleep', '{}', { index: 1 })), ...end].join('\n\n'))],
+    ['not streamed', () => readAll(json(JSON.stringify({ choices: [{ message: { content: null, tool_calls: [fn('speak', '{"text":"Where to?"}'), fn('sleep', '{}')] }, finish_reason: 'tool_calls' }] })))],
+  ];
+  /** @type {string[]} */
+  const all = [];
+  for (const [what, reply] of [...replies, ...replies]) {
+    const events = await reply();
+    const calls = events.filter((e) => e.type === 'tool_call');
+    assert.deepEqual(calls.map((c) => [c.name, c.input]), want, what);
+    for (const c of calls) assert.ok(events.some((e) => e.type === 'tool_input' && e.id === c.id && e.name === c.name), `${what}: its pieces have its id`);
+    assert.equal(new Set(events.filter((e) => e.type === 'tool_input').map((e) => e.id)).size, 2, `${what}: and only it`);
+    all.push(...calls.map((c) => c.id));
+  }
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(all.every((id) => /^[\w-]{1,40}$/.test(id)), "as every provider takes one: OpenAI's Chat Completions is reported to take 40 at most");
+});
+
 test("classify: Gemini's RESOURCE_EXHAUSTED (its free tier's limit a minute, in an error list) is too many requests, not an account out of credit", () => {
   const body = JSON.stringify([{ error: { code: 429, message: 'You exceeded your current quota, please check your plan and billing details.', status: 'RESOURCE_EXHAUSTED',
     details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '23s' }] } }]);

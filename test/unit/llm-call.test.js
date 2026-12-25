@@ -198,6 +198,38 @@ test('the caller can stop a call, and what it said so far is kept with a cut-off
   await assert.rejects(callOnce({ type: cut, endpoint: endpoint(), model: model(), key: null, request }), (e) => e instanceof ProviderError && e.kind === 'network' && e.partial === 'Kyoto is');
 });
 
+// What is begun, the next call given ends; what no call ended is given at the reply's end as far as it came, which doesn't run (spec §10.1; agent-call-ids.test.js:
+// each server, end to end).
+test("a call the reply began and never gave is given at its end with its text so far; one given is given once; a reply that failed or was stopped gives none", async () => {
+  const piece = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ partial) => ({ type: 'tool_input', id, name, partial });
+  const given = (/** @type {string} */ id, /** @type {string} */ name, /** @type {any} */ input) => ({ type: 'tool_call', id, name, input });
+  const end = { type: 'stop', reason: 'length' };
+  /** @type {[string, any[], any[]][]} what it is, the reply's events, its calls */
+  const replies = [
+    ['cut after a whole call', [piece('c1', 'show', '{"card":'), given('c1', 'show', { card: {} }), piece('c2', 'speak', '{"text":"Where'), piece('c2', 'speak', '{"text":"Where to'), end], [given('c1', 'show', { card: {} }), given('c2', 'speak', '{"text":"Where to')]],
+    ['a call with no pieces after one with them', [piece('c1', 'speak', '{"text":'), given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {}), end], [given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {})]],
+    ['every call after every piece', [piece('c1', 'speak', '{}'), piece('c2', 'sleep', '{}'), given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {}), end], [given('c1', 'speak', { text: 'Hi.' }), given('c2', 'sleep', {})]],
+    ["pieces with no id (Chat Completions 0.12.0, not updated yet)", [piece('', 'speak', '{}'), given('call_0', 'speak', { text: 'Hi.' }), end], [given('call_0', 'speak', { text: 'Hi.' })]],
+  ];
+  for (const [what, events, calls] of replies) {
+    for (const type of [runType(async function* () { yield* events; }), httpType(events)]) {
+      /** @type {any[]} */
+      const seen = [];
+      const reply = await callOnce({ type, endpoint: endpoint(), model: model(), key: type.run ? null : 'k', request, fetch: async () => new Response(''), onEvent: (e) => seen.push(e) });
+      assert.deepEqual(reply.parts, calls, what);
+      assert.deepEqual(seen.filter((e) => e.type === 'tool_call'), calls, `${what}: told as it is kept`);
+      assert.equal(reply.stop, 'length');
+    }
+  }
+  /** @type {any[]} */
+  const seen = [];
+  const stop = new AbortController();
+  const ask = (/** @type {() => AsyncGenerator<any>} */ run, /** @type {(e: any) => void} */ on = () => {}) => callOnce({ type: runType(run), endpoint: endpoint(), model: model(), key: null, request, signal: stop.signal, onEvent: (e) => { seen.push(e.type); on(e); } });
+  await assert.rejects(ask(async function* () { yield piece('c1', 'speak', '{"text":'); throw new ProviderError('network', 'dropped'); }), { kind: 'network' });
+  await assert.rejects(ask(async function* () { yield piece('c1', 'speak', '{"text":'); await new Promise(() => {}); }, () => stop.abort()), { kind: 'cancelled' });
+  assert.deepEqual(seen, ['tool_input', 'tool_input']);
+});
+
 test("a bug in an endpoint type counts against its plugin, and the call fails as 'plugin'", async () => {
   /** @type {any[]} */
   const logged = [];
