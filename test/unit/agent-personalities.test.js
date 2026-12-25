@@ -56,16 +56,17 @@ test('a change the review turns down is not made, and Shiori is told why', async
 });
 
 test('"Ask me before Shiori changes her personality": a card asks; agreeing applies it', async () => {
-  const k = await agentKit([[tune('# Shiori\nMore stories.\n', 'more stories'), sleep]], { utility: [review(true, 'Fine.')] });
+  // Shaped as the presets are: a heading, a blank line, the text.
+  const k = await agentKit([[tune('# Shiori\n\nMore stories.\n', 'more stories'), sleep]], { utility: [review(true, 'Fine.')] });
   await syncPersonalities({ ws: k.ws, presets: k.presets });
   await updateAppSettings(k.ws, { shiori: { askBeforeTuning: true } });
   k.agent.send('Tell more stories');
   await idleAtOnce(k);
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), k.presets.shiori);
   const ask = k.notices.find((n) => n.title === 'Shiori wants to adjust her personality');
-  assert.equal(ask.body, 'The new text:\n# Shiori\nMore stories.\n\nmore stories', 'the whole text that Agree writes, first, then her reason');
+  assert.equal(ask.body, 'more stories\n\nThe new text:\n# Shiori\n\nMore stories.', 'her reason first, then the whole text that Agree writes');
   await ask.actions.find((/** @type {any} */ a) => a.label === 'Agree').run();
-  assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), '# Shiori\nMore stories.\n');
+  assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), '# Shiori\n\nMore stories.\n');
 });
 
 test('a call with no reason: the card that asks holds the new text alone', async () => {

@@ -126,10 +126,10 @@ export async function tunePersonality({ agent, name, text, reason, callId, wake 
   }
   if (!verdict.approve) /* en */ return `Not changed: ${verdict.why || 'the review turned it down.'}`;
   if ((await agent.settings()).askBeforeTuning) {
-    // A system card in the screens' words; the reason and the text are hers, as she wrote them. The text, whole, is what Agree writes: it comes first, so
-    // that a long card's first lines, all it shows until More, are of it.
+    // A system card in the screens' words; the reason and the text are hers, as she wrote them. Her reason comes first: a long card shows only its first lines
+    // until More, and the text's own first lines are its heading. Then the text, whole, which Agree writes.
     agent.notify({
-      tone: 'info', title: t`Shiori wants to adjust her personality`, body: [`${t`The new text:`}\n${text.trimEnd()}`, reason].filter(Boolean).join('\n\n'),
+      tone: 'info', title: t`Shiori wants to adjust her personality`, body: [reason, `${t`The new text:`}\n${text.trimEnd()}`].filter(Boolean).join('\n\n'),
       actions: [{ label: t`Agree`, primary: true, run: () => applyTuning({ agent, name, text, reason }) }, { label: t`No thanks`, run: () => {} }],
     });
     /* en */ return 'The user is asked first. If they agree, it applies at your next wake.';
