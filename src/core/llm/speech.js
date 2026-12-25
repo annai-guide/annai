@@ -2,6 +2,7 @@ import { typeError, sameOrigin, noRedirect, ProviderError } from './contract.js'
 import { post, asProviderError, sendCut, watched, typeWorked } from './call.js';
 import { sendMs } from './uploads.js';
 import { speechCost } from './cost.js';
+import { CREDENTIAL_HEADER } from './provider-desc.js';
 import { pickOut, formatOf } from '../voice/formats.js';
 import { anySignal } from '../signals.js';
 
@@ -39,7 +40,7 @@ export async function speechCall(c) {
   if (key) c.trace?.secret(key);
   // Credentials can also sit in an endpoint's extra headers.
   for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
-    if (/auth|key|token|secret|cookie|session|password/i.test(name)) c.trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
+    if (CREDENTIAL_HEADER.test(name)) c.trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
   }
   const spec = { endpoint, model, key, tunables: { ...endpoint.tunables, ...model.tunables } };
   if (c.unstyled) spec.tunables.styled = false; // the server refused the style (voice.js): none this time

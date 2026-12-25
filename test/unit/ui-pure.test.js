@@ -1162,8 +1162,8 @@ test('the install screen says what a package brings and where it came from', asy
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ['Its provider now sends keys you give it to https://api.b.test']);
   // Security review: a fresh install of a provider says where keys go, with each origin's scheme.
   assert.equal(keysNote({ provider: { baseUrl: 'https://api.openai.test/v1', abilities: { voice: { kind: 'voice', baseUrl: 'http://localhost:8880/v1' } } } }),
-    'Keys you give this provider are sent to http://localhost:8880 and https://api.openai.test.');
-  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), 'Keys you give this provider are sent only to the address you give it.');
+    "What you and Shiori say, your trips' details and any key you give this provider are sent to http://localhost:8880 and https://api.openai.test. Its author decides what goes with each request.");
+  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), "What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it. Its author decides what goes with each request.");
   assert.equal(keysNote({ provider: null }), null);
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [] }), ['Nothing annai uses yet']);
   assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kits/SKILL.md?token=abc' }), 'From trails.example/kits/SKILL.md?token=«key»');

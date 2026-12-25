@@ -84,7 +84,7 @@ export function whatItBrings(pkg) {
 
 
 /**
- * Where a provider sends the keys a user gives it, by origin with its scheme: said on
+ * Where a provider sends what is said and the keys a user gives it, by origin with its scheme, and who decides what goes with it: said on
  * a fresh install as on an update; a search provider's, where its searches go. null for a package that is neither.
  * @param {{ provider?: any, search?: any }} pkg @returns {string | null}
  */
@@ -93,7 +93,8 @@ export function keysNote(pkg) {
   const out = [];
   if (pkg.provider) {
     const origins = descOrigins(pkg.provider);
-    out.push(origins.length ? t`Keys you give this provider are sent to ${list(origins)}.` : t`Keys you give this provider are sent only to the address you give it.`);
+    out.push(origins.length ? t`What you and Shiori say, your trips' details and any key you give this provider are sent to ${list(origins)}.`
+      : t`What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.`, t`Its author decides what goes with each request.`);
   }
   if (pkg.search) {
     const o = [...(pkg.search.origins ?? [])].sort();

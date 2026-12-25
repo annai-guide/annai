@@ -2,6 +2,7 @@ import { ProviderError, typeError, portable, sameOrigin, noAddress, noRedirect, 
 import { mergePatch } from '../patch.js';
 import { levelPatch } from './reasoning.js';
 import { NO_USAGE, mergeUsage, costOf } from './cost.js';
+import { CREDENTIAL_HEADER } from './provider-desc.js';
 import { fromBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
 import { gzip } from '../zip.js';
@@ -263,7 +264,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   if (key) trace?.secret(key);
   // Credentials can also sit in an endpoint's extra headers; none may reach the trace (spec §9.9).
   for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
-    if (/auth|key|token|secret|cookie|session|password/i.test(name)) trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
+    if (CREDENTIAL_HEADER.test(name)) trace?.secret(String(value).replace(/^(Bearer|Basic)\s+/i, ''));
   }
   // Natives first, before a kept turn is matched or anything uploaded: only this endpoint's go, so other models see what they always saw.
   const holds = holdsNatives(request.messages);

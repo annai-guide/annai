@@ -31,6 +31,8 @@ export const ROLE_KINDS = Object.freeze({
 export const OLD_KOE = Object.freeze({ koe: Object.freeze(['chat', 'realtime']) });
 
 const ABILITY_ID = /^[a-z][a-z0-9-]{0,30}$/;
+/** A header's name that says it carries a credential: never a description's own, and never in the trace. */
+export const CREDENTIAL_HEADER = /auth|key|token|secret|cookie|session|password/i;
 /** The tunables protocols join onto an ability's address. */
 const PATH_TUNABLES = ['path', 'listPath'];
 const OBJECT = { type: 'object' };
@@ -73,6 +75,8 @@ export function checkProviderDesc(desc) {
     if (wrong) errors.push(`${at}: ${wrong}`);
   };
   if (desc.baseUrl) address('$.baseUrl', desc.baseUrl);
+  // A credential is the user's alone, so whose account a request is in is theirs to say.
+  for (const name of Object.keys(desc.headers ?? {})) if (CREDENTIAL_HEADER.test(name)) /* en */ errors.push(`$.headers.${name}: a header that carries a credential is the user's to give, never the package's (keyHeader names the one their key goes in)`);
   for (const [id, a] of abilities) {
     if (!ABILITY_ID.test(id)) /* en */ errors.push(`$.abilities.${id}: an ability id is lowercase letters, digits and dashes, starting with a letter`);
     if (a.baseUrl !== undefined) /* en */ address(`$.abilities.${id}.baseUrl`, a.baseUrl);

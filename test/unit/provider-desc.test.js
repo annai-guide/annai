@@ -21,6 +21,18 @@ test('a provider description with abilities, models and roles is valid; each mis
   assert.match(checkProviderDesc(null).join(), /\$/);
 });
 
+test("a description's headers carry no credential, by their names, in any case; others stay, and the user's own may carry one", async () => {
+  const { providerOf, newProvider } = await import('../../src/core/llm/config.js');
+  for (const name of ['Authorization', 'x-api-key', 'X-Goog-Api-Key', 'cookie', 'X-Session', 'Proxy-Authorization', 'x-access-token']) {
+    assert.match(checkProviderDesc({ ...OPENAI_LIKE, headers: { [name]: 'made-up' } }).join(), new RegExp(`^\\$\\.headers\\.${name}: a header that carries a credential is the user's to give`), name);
+    // A package from before the check: its header goes with no call; the same header given by the user does.
+    const rec = newProvider('p', { template: { version: '1.0.0', values: { name: 'P', baseUrl: 'https://p.test', headers: { [name]: 'made-up', 'X-Title': 'P' } }, models: [] } });
+    assert.deepEqual(providerOf(rec).headers, { 'X-Title': 'P' }, name);
+    assert.deepEqual(providerOf({ ...rec, user: { headers: { [name]: 'mine' } } }).headers, { 'X-Title': 'P', [name]: 'mine' }, name);
+  }
+  assert.deepEqual(checkProviderDesc({ ...OPENAI_LIKE, headers: { 'HTTP-Referer': 'https://annai.guide', 'X-Title': 'annai', 'anthropic-version': '2023-06-01' } }), []);
+});
+
 test('descOrigins lists every origin a key may go to: scheme, host and port', () => {
   assert.deepEqual(descOrigins(LOCAL_SPEECH), ['http://localhost:8000', 'http://localhost:8880']);
   assert.deepEqual(descOrigins(OPENAI_LIKE), ['https://api.openai.test']);

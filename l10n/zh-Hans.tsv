@@ -718,11 +718,11 @@ mlh3jc	ok	Main	主要	src/core/llm/check.js:187
 1q9bibx	ok	It also answers at {0}'s level ({1}).	在“{0}”的推理级别（{1}）下也能回答。	src/core/llm/check.js:189	{0} = roleName(role); {1} = role.level; Note: {0} is a role's name as the screens give it (メイン, 補助, Koe · クラシック).
 1bbu08l	ok	At {0}'s level ({1}), this model refused: {2}	在“{0}”的推理级别（{1}）下，此模型拒绝了请求：{2}	src/core/llm/check.js:191	{0} = roleName(role); {1} = role.level; {2} = said; Note: {0} is a role's name as the screens give it.
 1f0dxr7	ok	Lower {0}'s level in Settings → Models, or change this model's Reasoning levels on its page.	请在设置 → 模型中调低“{0}”的推理级别，或在此模型的页面上修改其“推理级别”。	src/core/llm/check.js:193	{0} = roleName(role); Note: {0} is a role's name as the screens give it.
-1f43jmt	ok	{0} / {1}	{0} / {1}	src/core/llm/config.js:107	context: a model, after its provider; {0} = provider; {1} = model; Note: a provider's name, then its model's, both Latin names: a spaced slash, not the middle dot that tells a label's parts apart, as in “Koe · 实时 · Anthropic / Claude Opus 5.5”, so the pair reads as one name.
-1nuav0n	ok	That provider no longer exists.	这个提供商已不存在。	src/core/llm/config.js:440	
-1qjc2dh	ok	That provider has no ability called {0}.	这个提供商没有名为 {0} 的功能。	src/core/llm/config.js:442	{0} = rec.ability
-4iiule	ok	Give the provider's model id.	请填写提供商的模型 ID。	src/core/llm/config.js:445	
-3i9i3z	ok	"{0}" is already used by another model	“{0}”已被另一个模型使用	src/core/llm/config.js:449	{0} = name
+1f43jmt	ok	{0} / {1}	{0} / {1}	src/core/llm/config.js:108	context: a model, after its provider; {0} = provider; {1} = model; Note: a provider's name, then its model's, both Latin names: a spaced slash, not the middle dot that tells a label's parts apart, as in “Koe · 实时 · Anthropic / Claude Opus 5.5”, so the pair reads as one name.
+1nuav0n	ok	That provider no longer exists.	这个提供商已不存在。	src/core/llm/config.js:443	
+1qjc2dh	ok	That provider has no ability called {0}.	这个提供商没有名为 {0} 的功能。	src/core/llm/config.js:445	{0} = rec.ability
+4iiule	ok	Give the provider's model id.	请填写提供商的模型 ID。	src/core/llm/config.js:448	
+3i9i3z	ok	"{0}" is already used by another model	“{0}”已被另一个模型使用	src/core/llm/config.js:452	{0} = name
 1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	密钥被拒绝了。请在设置 → 模型中检查。	src/core/llm/contract.js:120	
 1do8abu	ok	This account is out of credit.	这个账户的余额已用完。	src/core/llm/contract.js:121	Note: Credit is a prepaid balance (余额), not a quota (额度).
 99g6ol	ok	The provider says too many requests for now.	提供商表示目前请求过于频繁。	src/core/llm/contract.js:122	
@@ -807,10 +807,10 @@ sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that pro
 1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种端点类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:298	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
 1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	该插件没有提供备份位置类型 {0}。	src/core/llm/official.js:311	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 cpehgy	ok	The plugin didn't provide an endpoint type {0}.	该插件没有提供端点类型 {0}。	src/core/llm/official.js:313	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手机上，localhost 指的是手机本身。另一台电脑上的服务器需要 https 地址。浏览器会拦截 https 页面发出的普通 http 请求，所以 annai 访问局域网内的服务器时只使用 https。一种方法是使用 Tailscale Serve，并让手机加入你的 tailnet：在服务器所在的电脑上运行 {0}，然后在 annai 中填写 {1}。服务器还必须允许来自 annai.guide 的 CORS 请求。Chrome 142 及更高版本可能会询问是否允许访问本地网络。	src/core/llm/provider-desc.js:123	{0} = serve(port); {1} = address
-to8c4l	ok	That isn't a web address: give it with https:// in front.	这不是有效的网址，请在前面加上 https://。	src/core/llm/provider-desc.js:167	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
-y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。浏览器会拦截 https 页面发出的普通 http 请求，而 annai 访问局域网内的服务器时只使用 https，所以另一台电脑上的服务器需要 https 地址。可以用 Tailscale Serve 实现：{0}。服务器还必须允许来自 annai.guide 的 CORS 请求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
-1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
+1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手机上，localhost 指的是手机本身。另一台电脑上的服务器需要 https 地址。浏览器会拦截 https 页面发出的普通 http 请求，所以 annai 访问局域网内的服务器时只使用 https。一种方法是使用 Tailscale Serve，并让手机加入你的 tailnet：在服务器所在的电脑上运行 {0}，然后在 annai 中填写 {1}。服务器还必须允许来自 annai.guide 的 CORS 请求。Chrome 142 及更高版本可能会询问是否允许访问本地网络。	src/core/llm/provider-desc.js:127	{0} = serve(port); {1} = address
+to8c4l	ok	That isn't a web address: give it with https:// in front.	这不是有效的网址，请在前面加上 https://。	src/core/llm/provider-desc.js:171	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
+y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。浏览器会拦截 https 页面发出的普通 http 请求，而 annai 访问局域网内的服务器时只使用 https，所以另一台电脑上的服务器需要 https 地址。可以用 Tailscale Serve 实现：{0}。服务器还必须允许来自 annai.guide 的 CORS 请求。	src/core/llm/provider-desc.js:173	{0} = serve(f.port)
+1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:174	
 xx043p	ok	"{0}" is already added here.	“{0}”已经添加过了。	src/core/llm/providers.js:325	{0} = providerModelId
 1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:307	Note: said of a plugin named before it on the screen.
 1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
@@ -2055,75 +2055,76 @@ hezgd5	ok	Its provider now sends keys you give it to {0}	它的提供商现在�
 17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:80	{0} = s.name; {1} = s.description
 2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:81	{0} = p.name
 yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:82	
-1jxklq1	ok	Keys you give this provider are sent to {0}.	填入此提供商的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
-nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:96	
-ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:100	
-162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:101	{0} = list(o)
-1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:124	{0} = state[r.id]?.name ?? r.id
-j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:124	{0} = plan.find((e) => e.id === r.id)?.name
-140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:125	{0} = semicolons(each)
-1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	无法加载 annai 的目录来查找所需内容。请联网后再试。	src/ui/screens/plugin-install.js:127	
-1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:132	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
-almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:132	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
-j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:132	
-zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:132	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
-w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:136	
-1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:173	{0} = value
-62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:174	
-17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:186	{0} = v
-11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:189	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:189	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
-2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:189	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
-rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:190	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
-1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:191	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
-17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:192	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
-19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:207	{0} = n
-cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:207	{0} = n
-o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:207	{0} = n
-540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:208	{0} = n
-snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:208	{0} = n
-18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:210	
-18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:210	
-1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:210	
-nm66h2	draft	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:210	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
-1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:212	{0} = name
-1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:228	
-5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:228	{0} = name
-19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:238	
-c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:238	
-i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:238	
-39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:239	
-5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:239	
-kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:240	{0} = p.shownVersion
-km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:240	{0} = p.author
-mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:254	Note: The Add screen, quoted so it reads as the screen's name.
-8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:255	
-1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:256	
-15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:280	
-6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:280	
-r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:280	
-vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:280	
-3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:281	
-pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:281	
-4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:282	
-c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:282	
-s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:282	
-wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:282	
-1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:283	
-3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:287	{0} = pkg.name
-1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:295	
-owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:299	
-170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:301	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
-zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:303	
-1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:306	
-ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:307	
-1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:309	
-syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:312	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:349	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:357	{0} = name
-orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:358	{0} = name
-1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:362	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
+vsdin0	ok	What you and Shiori say, your trips' details and any key you give this provider are sent to {0}.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥都会发送到 {0}。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
+k29gm4	ok	What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it.	你与 Shiori 的对话、旅行详情以及填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:97	
+mo569l	ok	Its author decides what goes with each request.	每次请求还附带哪些内容，由作者决定。	src/ui/screens/plugin-install.js:97	Note: after the sentence on where what is said and the keys are sent; the author is the package's
+ee5xfy	ok	Your search words are sent only to the address you give it.	搜索词只会发送到你填写的地址。	src/ui/screens/plugin-install.js:101	
+162zx16	ok	Your search words and the key you give it are sent to {0}.	搜索词和你填入的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(o)
+1e5wf2u	ok	Your search words are sent to {0}.	搜索词会发送到 {0}。	src/ui/screens/plugin-install.js:102	{0} = list(o)
+1hlyxa4	ok	{0} (installed)	{0}（已安装）	src/ui/screens/plugin-install.js:125	{0} = state[r.id]?.name ?? r.id
+j7a5ne	ok	{0} (from annai, installed with it)	{0}（来自 annai，会一并安装）	src/ui/screens/plugin-install.js:125	{0} = plan.find((e) => e.id === r.id)?.name
+140c8vb	ok	It needs: {0}.	它需要：{0}。	src/ui/screens/plugin-install.js:126	{0} = semicolons(each)
+1bay0n3	ok	annai's catalog couldn't be loaded to look for what it needs. Connect to the internet and try again.	无法加载 annai 的目录来查找所需内容。请联网后再试。	src/ui/screens/plugin-install.js:128	
+1914xwr	ok	chat	对话	src/ui/screens/plugin-install.js:133	Note: a provider's ability (chat models): 对话模型, as the glossary's Koe · Chat note.
+almzup	ok	live voice	实时语音	src/ui/screens/plugin-install.js:133	Note: one of a provider's abilities in a list ("chat, transcription and live voice"), as the Add screen's chip names it.
+j73cn3	ok	transcription	语音转文字	src/ui/screens/plugin-install.js:133	
+zen9ix	ok	voice	声音	src/ui/screens/plugin-install.js:133	Note: A provider's ability to speak: the glossary's voice (声 / 声音), not the Voice screen.
+w2ndgc	ok	nothing yet	暂无	src/ui/screens/plugin-install.js:137	
+1vmhfh0	ok	From a file: {0}	来自文件：{0}	src/ui/screens/plugin-install.js:174	{0} = value
+62wi84	ok	From annai	来自 annai	src/ui/screens/plugin-install.js:175	
+17ahsv6	ok	Version {0} is installed now. Installing replaces it.	当前已安装版本 {0}，安装后会被替换。	src/ui/screens/plugin-install.js:187	{0} = v
+11t6hui	ok	an address	某个地址	src/ui/screens/plugin-install.js:190	Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+1wr9niq	ok	a file: {0}	文件 {0}	src/ui/screens/plugin-install.js:190	{0} = value; Note: Where an installed version came from, inside "Version {0} is installed now, from {1}, …".
+2s7cgt	ok	a file	文件	src/ui/screens/plugin-install.js:190	context: installed from; Note: where an installed version came from, inside "Version {0} is installed now, from {1}, …" (来源：文件): no count, unlike "a file" of a hand-over (1 个文件).
+rgr1rj	ok	Version {0} is installed now, from {1}, not where this one comes from.	当前已安装的是版本 {0}（来源：{1}），与这次的来源不同。	src/ui/screens/plugin-install.js:191	{0} = v; {1} = place; Note: the value comes after a full-width colon (来源：{1}), so it reads right for a host, 文件, 文件 x.zip, 某个地址 and annai alike: no space to get wrong.
+1v94r3f	ok	If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.	如果保留，它的设置、密钥以及你在“名称”中的选择都会转到这个版本；全新安装则会删除这些内容。	src/ui/screens/plugin-install.js:192	Note: the two buttons are "Install, keep its settings and keys" and "Install fresh"; Names is the plugin page's section of names it shares with another package.
+17zurek#other	ok	Installing fresh also removes {0}, with their keys and models.	全新安装还会移除 {0} 及其密钥和模型。	src/ui/screens/plugin-install.js:193	plural; # = made.length; {0} = list(made); English: "Installing fresh also removes {0}, with its key and models." (one), "Installing fresh also removes {0}, with their keys and models." (other)
+19apr1m	ok	the kind of backup place {0}	备份位置类型 {0}	src/ui/screens/plugin-install.js:208	{0} = n
+cdbbto	ok	the tool {0}	工具 {0}	src/ui/screens/plugin-install.js:208	{0} = n
+o0687u	ok	the protocol {0}	协议 {0}	src/ui/screens/plugin-install.js:208	{0} = n
+540qyj	ok	the search provider {0}	搜索提供商 {0}	src/ui/screens/plugin-install.js:209	{0} = n
+snr298	ok	the card type {0}	卡片类型 {0}	src/ui/screens/plugin-install.js:209	{0} = n
+18lyuvn	ok	the dock	底栏	src/ui/screens/plugin-install.js:211	
+18ybxd9	ok	how Shiori looks	Shiori 的外观	src/ui/screens/plugin-install.js:211	
+1na8xe5	ok	how the itinerary's rows look	行程各行的外观	src/ui/screens/plugin-install.js:211	
+nm66h2	draft	the top of today's itinerary	今日行程的顶部	src/ui/screens/plugin-install.js:211	Note: in "It replaces {0} from {1}": the now-card component, drawn at the top of the Itinerary's today.
+1xqw6of	ok	the part {0}	部件 {0}	src/ui/screens/plugin-install.js:213	{0} = name
+1twwnld	ok	The browser keeps the old code until annai starts again.	在 annai 重新启动之前，浏览器会一直使用旧代码。	src/ui/screens/plugin-install.js:229	
+5nx73t	ok	Restart annai to run the new version of {0}.	重新启动 annai 即可运行 {0} 的新版本。	src/ui/screens/plugin-install.js:229	{0} = name
+19ojpuq	ok	A model provider · has code	模型提供商 · 含代码	src/ui/screens/plugin-install.js:239	
+c2ihd5	ok	A skill	技能	src/ui/screens/plugin-install.js:239	
+i0bxaj	ok	A model provider · data only	模型提供商 · 仅数据	src/ui/screens/plugin-install.js:239	
+39jdhh	ok	A package without code	不含代码的包	src/ui/screens/plugin-install.js:240	
+5cnrzb	ok	A plugin	插件	src/ui/screens/plugin-install.js:240	
+kfpex	ok	version {0}	版本 {0}	src/ui/screens/plugin-install.js:241	{0} = p.shownVersion
+km7fp2	ok	by {0}	作者：{0}	src/ui/screens/plugin-install.js:241	{0} = p.author
+mska2u	ok	Go back to Add.	返回“添加”。	src/ui/screens/plugin-install.js:255	Note: The Add screen, quoted so it reads as the screen's name.
+8sh8rg	ok	Nothing to install	没有要安装的内容	src/ui/screens/plugin-install.js:256	
+1irgo0m	ok	There's nothing to install.	没有要安装的内容。	src/ui/screens/plugin-install.js:257	
+15gtrui	ok	Install anyway, keep its settings and keys	仍要安装，保留设置和密钥	src/ui/screens/plugin-install.js:281	
+6o0r6s	ok	Install fresh	全新安装	src/ui/screens/plugin-install.js:281	
+r9by73	ok	Install, keep its settings and keys	安装，保留设置和密钥	src/ui/screens/plugin-install.js:281	
+vxrnjh	ok	Install fresh anyway	仍要全新安装	src/ui/screens/plugin-install.js:281	
+3lj040	ok	Install anyway and use it	仍要安装并使用	src/ui/screens/plugin-install.js:282	
+pq5i3n	ok	Install and use it	安装并使用	src/ui/screens/plugin-install.js:282	
+4it78t	ok	Install anyway, keep what's used now	仍要安装，但保留现有的	src/ui/screens/plugin-install.js:283	
+c455yu	ok	Install, keep annai's	安装，但保留 annai 的	src/ui/screens/plugin-install.js:283	
+s0ybug	ok	Install, keep what's used now	安装，但保留现有的	src/ui/screens/plugin-install.js:283	
+wjgdl3	ok	Install anyway, keep annai's	仍要安装，但保留 annai 的	src/ui/screens/plugin-install.js:283	
+1eg7xgh	ok	Install anyway	仍要安装	src/ui/screens/plugin-install.js:284	
+3i7of3	ok	Install {0}?	安装 {0}？	src/ui/screens/plugin-install.js:288	{0} = pkg.name
+1kg68qt	ok	What it brings	包含的内容	src/ui/screens/plugin-install.js:296	
+owkvwp	ok	What it replaces	会替换的内容	src/ui/screens/plugin-install.js:300	
+170p2zc	ok	It replaces {0} from {1}.	{0}（来自 {1}）会被替换。	src/ui/screens/plugin-install.js:302	{0} = thingWords(s.kind, s.name); {1} = ownerName(rows, s.owner)
+zqgoid	ok	Only install it if you trust where it came from.	请仅在信任其来源时安装。	src/ui/screens/plugin-install.js:304	
+1kfm2oy	ok	It can't run anything: it is data that tells annai how to reach a model provider.	它无法运行任何程序，只是告诉 annai 如何连接模型提供商的数据。	src/ui/screens/plugin-install.js:307	
+ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是给 Shiori 的指示，与你的请求相关时，她会读取并照着做，所以请只安装你信任的技能。annai 不会运行其中的任何内容。	src/ui/screens/plugin-install.js:308	
+1q0ylpv	ok	Get a key	获取密钥	src/ui/screens/plugin-install.js:310	
+syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:313	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍保持关闭。	src/ui/screens/plugin-install.js:350	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安装，但未能启动	src/ui/screens/plugin-install.js:358	{0} = name
+orcwpv	ok	Installed {0}.	已安装 {0}。	src/ui/screens/plugin-install.js:359	{0} = name
+1wqg3y1	ok	You can turn it on or off, or remove it, in Settings → Plugins.	可以在设置 → 插件中开启或关闭它，也可以移除它。	src/ui/screens/plugin-install.js:363	Note: under a card's "didn't start" title, for a plugin that failed to start (Turn off) and one annai switched off after errors (Turn on); 开启或关闭 keeps the sentence true for both.
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的设置（{0}）和密钥（{1}）。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的设置和密钥（{0}）。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的设置（{0}）。	src/ui/screens/plugin.js:32	{0} = keys
