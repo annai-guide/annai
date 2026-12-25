@@ -697,7 +697,7 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
     const mine = archived ? [] : local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
     const when = await dates(s.record.id);
     trips.push({
-      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
+      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length, archived,
       bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
       existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: when && Boolean(when.start), ...when,
       // Any of them: "Replace mine" archives every one.
@@ -1040,7 +1040,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       // A trip that isn't in the user's own backup is its sender's: marked so, and nothing in it is later than now.
       const theirs = kind === 'trip' && !mine;
       const past = (/** @type {number} */ ms) => (theirs ? Math.min(ms, now) : ms);
-      await t.putScope({ ...rec, id: p.target, kind, status: mine && manifest.kind === 'everything' ? rec.status : 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
+      await t.putScope({ ...rec, id: p.target, kind, status: manifest.kind === 'everything' ? rec.status : 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
       for (const f of p.files) {
         const hash = overrides.get(f.name)?.hash ?? f.hash;
         const size = /** @type {number} */ (sizes.get(hash));

@@ -241,8 +241,8 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
   const retold = [];
   const retell = () => { for (const again of retold) again(); };
   // Someone else's trip is one the user is going on too, or one to look at: nothing in a file says which, so it is asked once, here. Not of what reminds
-  // of nothing, a chat or a finished trip, nor of their own backup, which comes back as it was.
-  const ahead = desc.trips.filter((/** @type {any} */ trip) => trip.dated !== false && phaseOf(trip, Date.now()) !== 'past');
+  // of nothing, a chat, a finished trip or one the file has in Archived, nor of their own backup, which comes back as it was.
+  const ahead = desc.trips.filter((/** @type {any} */ trip) => !trip.archived && trip.dated !== false && phaseOf(trip, Date.now()) !== 'past');
   const going = ahead.length && !vouched ? checkbox(plural(ahead.length, "I'm going on this trip: remind me of it", "I'm going on these trips: remind me of them"), true) : null;
   if (going) retold.push(() => { going.el.hidden = ownFile(); });
   me?.input.addEventListener('change', retell);

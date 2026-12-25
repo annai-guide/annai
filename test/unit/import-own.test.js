@@ -364,6 +364,7 @@ test("someone else's trip ahead asks once whether the user is going on it, on at
     ['a finished trip', await fileOf({ ...PLAIN, dates: OVER }), null, null],
     ['from their backup place', all, from, null],
     ["from there, not encrypted as this device's are", all, { ...from, encrypts: true }, "I'm going on these trips: remind me of them"],
+    ['a backup whose only trip ahead is in Archived', (await backupOf({ 'Ferry week': AHEAD }, ['Ferry week'])).all, null, null],
   ];
   for (const [what, blob, place, words] of rows) {
     const p = await preview(blob, { from: place });
@@ -404,13 +405,13 @@ test('only to look at, what the question was not about stays as it comes in: a f
   assert.doesNotMatch(own.said, /in Archived/);
 });
 
-test("the user's own backup of everything brings a trip they had archived back archived; one trip's file, or someone else's, brings it in active", async () => {
+test("a backup of everything brings a trip it has in Archived back archived, whoever's it is; one trip's file brings it in active", async () => {
   const { all, one } = await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD }, ['Hill week']);
   /** @type {[File, boolean, { active: string[], archived: string[] }][]} */
   const rows = [
     [all, true, { active: ['Ferry week'], archived: ['Hill week'] }],
     [await one('Hill week'), true, { active: ['Hill week'], archived: [] }],
-    [all, false, { active: ['Ferry week (sent)', 'Hill week (sent)'], archived: [] }],
+    [all, false, { active: ['Ferry week (sent)'], archived: ['Hill week'] }],
   ];
   for (const [file, mine, want] of rows) {
     const phone = await keptPhone();
