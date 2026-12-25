@@ -2644,8 +2644,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### A misread date or code in a photo can be saved as fact
 - **Kind:** known limitation.
 - **What the traveller sees:** they photograph a confirmation that is hard to read (blurred, a fold across the date, a far-away screen), and Shiori files a wrong date, time or code with nothing to check, and says so as fact. On pictures made hard on purpose (2026-12-24): Gemini 3.5 Flash-Lite in about a quarter to a third of the hard parts, Claude Sonnet 5.6 in one of ten. The original opens from the booking, to compare.
-- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by another request was never tried (its measurement is a row in docs/progress.md).
-- **Revisit when:** a real booking is filed wrong, or that measurement shows that a second reading catches most of them.
+- **Why:** she marks what she knows she couldn't read, not a misread she doesn't notice. She is told what to doubt before she reads; asked again after it, she named no doubt in 23 of 23 runs. A second reading by the same small model was measured on 2026-12-25 and not built: of the wrong dates, times and codes saved with no mark it asked about 3 in 10 (1 in 6 when shown the booking), since it mostly misreads them the same way again.
+- **Revisit when:** a real booking is filed wrong.
 - **Approved:** 2026-12-24, chief's decision C1227 (not the user's words), Q-IG option (a), with (b) measured once; undo: "no second reading, don't measure it".
 
 ### A ride's arrival, or a tour's or a dinner's end, that Shiori couldn't read is marked nowhere
