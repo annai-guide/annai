@@ -6,7 +6,7 @@ import { openFileButton } from '../open-file.js';
 import { linkedFile, linkForm, homeScreenLine, download, pastedLink } from '../open-link.js';
 import { relTime, size, num, list, sentences, asSentence, placeHref, gettingFiles, talkHref } from '../format.js';
 import { updateAppSettings } from '../../core/settings.js';
-import { listTrips, setTripStatus } from '../../core/scopes.js';
+import { listTrips } from '../../core/scopes.js';
 import { typeForPath } from '../../core/paths.js';
 import { bringIn, addedWords, isPhoto } from '../bring-in.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -316,8 +316,10 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
         quit.signal.throwIfAborted();
         status.textContent = t`Reading…`;
         const ownBackup = ownFile();
+        // Only to look at: in Archived nothing of it reminds, speaks or is in play, until they tap Unarchive in its Details.
+        const looking = going && !ownBackup && !going.input.checked ? ahead.map((/** @type {any} */ trip) => trip.scope) : [];
         const result = await importArchive(ctx.store, archive, {
-          trips, link, mine: ownBackup, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
+          trips, link, looking, mine: ownBackup, me: me?.input.checked ? 'replace' : 'keep', settings: settings?.input.checked ? 'replace' : 'keep',
           plugins: plugins?.input.checked ? 'replace' : 'keep', secrets: keys?.input.checked ?? false, signal: quit.signal,
           // A live region: said at most once a second, so a screen reader doesn't chatter through hundreds of entries.
           onProgress: (done, total) => {
@@ -326,9 +328,6 @@ function preview(ctx, body, opened, desc, from, fresh, { link = false, bring = n
             status.textContent = t`Reading ${num(Math.min(done + 1, total))} of ${num(total)}…`;
           },
         });
-        // Only to look at: in Archived nothing of it reminds, speaks or is in play, until they tap Unarchive in its Details.
-        const looking = going && !ownBackup && !going.input.checked ? result.trips.filter((_id, i) => ahead.includes(desc.trips[i])) : [];
-        for (const id of looking) await setTripStatus(ctx.store, id, 'archived');
         // The "Shiori, no trip" row on home is read from `me`, which a replaced one changes, and so is the open conversation's snapshot.
         if (result.me) {
           forgetMeTalked();

@@ -400,6 +400,22 @@ test('going on it, the trip is on the timeline and nothing more is said; only to
   assert.match(looking.said, /Imported\.It's in Archived, where nothing reminds you of it\. If you're going after all, open it and tap Unarchive\.Open Ferry week$/);
 });
 
+test('only to look at, the trip is in Archived in the very write that brings it: a page closed right there leaves nothing reminding', async () => {
+  const file = await fileOf({ ...PLAIN, dates: AHEAD });
+  const phone = await keptPhone();
+  const tx = phone.store.tx.bind(phone.store);
+  /** @type {string[] | undefined} */
+  let written;
+  phone.store.tx = /** @type {any} */ (async (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
+    const out = await tx(names, mode, fn);
+    // The import's one write is the only one of these stores together.
+    if (mode === 'readwrite' && names.includes('blobs') && names.includes('secrets')) written ??= (await tx(['scopes'], 'readonly', (t) => t.listScopes())).filter((s) => s.kind === 'trip').map((s) => s.status);
+    return out;
+  });
+  await phone.take(file, false, { going: false });
+  assert.deepEqual(written, ['archived']);
+});
+
 test('only to look at, what the question was not about stays as it comes in: a finished trip and a chat of the same file', async () => {
   const { all } = await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD, 'Old week': OVER, 'What to pack': {} });
   const phone = await keptPhone();

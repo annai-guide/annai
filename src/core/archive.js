@@ -753,8 +753,9 @@ function theirKeeps(path, words) {
  * @param {Store} store
  * @param {OpenedArchive} opened
  * @param {{ trips?: Record<string, 'new'|'replace'|'skip'>, me?: 'keep'|'replace', settings?: 'keep'|'replace',
- *   plugins?: 'keep'|'replace', secrets?: boolean, mine?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, link?: boolean }} [choices]
+ *   plugins?: 'keep'|'replace', secrets?: boolean, mine?: boolean, now?: number, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, link?: boolean, looking?: string[] }} [choices]
  *   link: it came by a link (spec §12.3), which each import entry says (changedHere);
+ *   looking: the file's trips, by their id in it, that the user is only looking at: they come in Archived, where nothing of them reminds;
  *   mine: the file is the user's own backup, so its trips come back as they were. Only they can say so (it is from their backup place, they said it on the
  *   preview, or they take its "me" for theirs): nothing in a file proves whose it is. Else a trip in it is its sender's (spec §12.3), whatever the file says;
  *   onProgress: how many of the entries to store have been read, for "Importing 12 of 340";
@@ -900,7 +901,7 @@ export async function importArchive(store, opened, choices = {}) {
     }
     choices.onProgress?.(content.size, content.size);
     choices.signal?.throwIfAborted(); // the last step can't be stopped once it starts
-    await commitImport(store, { manifest, mine, link: choices.link, plan, overrides, secrets, now, result, content, own, sizes });
+    await commitImport(store, { manifest, mine, link: choices.link, looking: choices.looking, plan, overrides, secrets, now, result, content, own, sizes });
   } catch (e) {
     await removeUnused(store, added).catch(() => {});
     throw e;
@@ -993,14 +994,14 @@ const changedMeanwhile = () => new ArchiveError(/* en */ `What this file replace
 /**
  * The last step of an import, in one transaction: scopes, files, history and keys appear together or not at all.
  * @param {Store} store
- * @param {{ manifest: Manifest, mine: boolean, link?: boolean, plan: Part[],
+ * @param {{ manifest: Manifest, mine: boolean, link?: boolean, looking?: string[], plan: Part[],
  *   overrides: Map<string, { bytes: Uint8Array, hash: string }>, secrets: { id: string, value: any }[], now: number,
  *   content: Map<string, Content>, own: Set<string>, sizes: Map<string, number>,
  *   result: { trips: string[], archived: string[], me: boolean, settings: boolean, plugins: boolean, secrets: number, keptSecrets: string[],
  *     droppedSecrets: string[], missingSecrets: string[] } }} job
  *   mine: as importArchive has it; own: content not read, as what it replaces vouched for it; sizes: each content's own size
  */
-async function commitImport(store, { manifest, mine, link, plan, overrides, secrets, now, result, content, own, sizes }) {
+async function commitImport(store, { manifest, mine, link, looking = [], plan, overrides, secrets, now, result, content, own, sizes }) {
   await store.tx(['blobs', 'files', 'events', 'scopes', 'secrets'], 'readwrite', async (t) => {
     Object.assign(result, { trips: [], archived: [], keptSecrets: [], droppedSecrets: [], missingSecrets: [], secrets: 0 }); // a store that tries again starts over
     // Content stored earlier, or found already here, may have gone since: a trip removed meanwhile (spec §4.9).
@@ -1047,7 +1048,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       // A trip that isn't in the user's own backup is its sender's: marked so, and nothing in it is later than now.
       const theirs = kind === 'trip' && !mine;
       const past = (/** @type {number} */ ms) => (theirs ? Math.min(ms, now) : ms);
-      await t.putScope({ ...rec, id: p.target, kind, status: manifest.kind === 'everything' ? rec.status : 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
+      await t.putScope({ ...rec, id: p.target, kind, status: looking.includes(p.rec.id) ? 'archived' : manifest.kind === 'everything' ? rec.status : 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
       for (const f of p.files) {
         const hash = overrides.get(f.name)?.hash ?? f.hash;
         const size = /** @type {number} */ (sizes.get(hash));
