@@ -3,8 +3,8 @@ import { dueWords } from '../time.js';
 
 /**
  * Trigger types (spec §11.3): what makes a watch fire. A type checks a watch's `when` against the
- * moment, and keeps what it must remember between checks in the watch's mem. Plugins add types
- * with register('trigger', type) (spec §5.4).
+ * moment, and keeps what it must remember between checks in the watch's mem. The list is annai's own:
+ * plugins add none. None of them throws, whatever a file holds, once validate has passed it.
  * @typedef {import('./geo.js').Fix} Fix
  * @typedef {{ lat: number, lng: number, since: number }} Stop  where the user has stayed (or the last point a walk passed), and since when
  * @typedef {{ now: number, fix: Fix | null, newFix: boolean, lost?: boolean, past: boolean, live: boolean, activity: string,
@@ -227,5 +227,5 @@ const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { 
   },
 };
 
-/** The built-in types, in the order watch_set lists them. */
+/** annai's types, in the order watch_set lists them. */
 export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, ARRIVED, MOVED, ACTIVITY]);

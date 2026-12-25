@@ -702,10 +702,10 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
       await put(id, 'out.speak', { id: 's1', wake: 'w1' }, 'Filing it.');
       return id;
     };
-    // Another job's card while her turn runs (a watch that can't be checked, live.js): it names no turn of hers.
+    // Another job's card while her turn runs (a reminder that was removed, live.js): it names no turn of hers.
     const a = await start('Big Sur');
     await ws.write(a, '/notes/flight.md', 'AN 123', { author: 'shiori', handover: 'h-1' });
-    await put(a, 'error', { kind: 'trigger', message: "A watch can't be checked." });
+    await put(a, 'error', { kind: 'trigger', message: 'A watch was removed.' });
     await stopped(a);
     // The user's words while her turn runs, then her turn ends after her write: the line stays under her line, not under their words.
     const b = await start('Kyoto');
@@ -759,7 +759,7 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
   }
 });
 
-// A watch's note (live.js: a trigger type that throws) names no turn of hers: it has no heading, so no "Her turn ended" is drawn or read above it;
+// A watch's note (live.js: a reminder of a kind annai no longer has) names no turn of hers: it has no heading, so no "Her turn ended" is drawn or read above it;
 // the notes about her turn keep theirs (the re-review 2 of trigger-crash-next).
 test("a watch's note has no heading, so no \"Her turn ended\" over it; the other notes keep theirs", async ({ page }) => {
   await openApp(page, '#/trips');
@@ -775,7 +775,7 @@ test("a watch's note has no heading, so no \"Her turn ended\" over it; the other
     const put = (data) => record(store, id, { type: 'error', actor: 'system', data });
     await put({ kind: 'model', message: "Shiori can't reach her model." });
     await put({ kind: 'compaction', message: "Shiori couldn't tidy up the conversation." });
-    await put({ kind: 'trigger', type: 'plan', watch: 'plan:tide:low', title: 'Low tide', why: 'no tide table.', message: 'The plan watch plan:tide:low hit an error in its trigger: no tide table.' });
+    await put({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here.', message: 'The watch w-1 was removed: annai has no trigger type arrived.' });
     await put({ kind: 'budget', message: 'Stopped by a budget.' });
     await put({ kind: 'silent', message: 'Her model finished without saying anything to you.' });
     await put({ kind: 'stopped', wake: 'stop', message: 'Stopped.', quiet: true }); // nothing is taken up on opening
@@ -783,8 +783,8 @@ test("a watch's note has no heading, so no \"Her turn ended\" over it; the other
     return id;
   });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
-  const note = page.locator('.convo li.system', { hasText: 'ran into a problem' });
-  await expect(note).toHaveText('The watch for "Low tide" ran into a problem: no tide table.'); // its whole text, which a screen reader reads: no heading
+  const note = page.locator('.convo li.system', { hasText: 'was removed' });
+  await expect(note).toHaveText('The reminder "Look for lunch here" was removed: annai no longer has this kind of reminder.'); // its whole text, which a screen reader reads: no heading
   await expect(note.locator('strong')).toHaveCount(0);
   await expect(page.locator('.convo li.system strong')).toHaveText(["Shiori can't reach her model", "Shiori couldn't tidy up the conversation", 'A budget ended her turn', 'Her turn ended']);
 });

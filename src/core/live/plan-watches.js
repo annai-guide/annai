@@ -382,9 +382,9 @@ export const planItemWords = (say) => (say.what ? whatWords(say.what) : '');
  * Whether a reminder is the plan's own, its words annai's (made from the plan's data where they are shown; an older entry's are annai's English as
  * stored), not a model's: it carries the plan's data, or its watch is one of the plan's (`plan:`; no other watch's id starts so). A prepared piece
  * (plan ahead) is Shiori's words, written ahead, though its watch is the plan's: never planned. The one test for the card, the voice, the notification,
- * the wake line, the error line and the conversation's line. @param {{ watch?: unknown, plan?: PlanSay, prepared?: unknown }} r
+ * the wake line and the conversation's line. @param {{ watch?: unknown, plan?: PlanSay, prepared?: unknown }} r
  *   a reminder, an entry's data, or a watch by its id (a piece's watch id starts `plan:` too, so by its id alone it reads as planned: the callers that ask so
- *   never hold a piece's reminder, as a piece never goes to the relay or into a wake, and an error line names its item's title either way)
+ *   never hold a piece's reminder, as a piece never goes to the relay or into a wake)
  */
 export const planned = (r) => !r.prepared && (Boolean(r.plan) || String(r.watch ?? '').startsWith('plan:'));
 

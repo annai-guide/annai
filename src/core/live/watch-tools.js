@@ -1,3 +1,5 @@
+import { TRIGGERS } from './triggers.js';
+
 /**
  * The Time tools (spec §7.2): watch_set, watch_list and watch_cancel. Providers accept only
  * letters, digits, "_" and "-" in a tool's name, so watch.set is watch_set. Like the
@@ -9,29 +11,23 @@ export function watchTools(live) {
   /* en */ return [
     {
       name: 'watch_set', pluginId: core, group: 'Time',
-      // Read each time the tools are sent: a plugin may have added a trigger type (spec §11.3).
-      get description() {
-        const lines = [...live.types().values()].map((t) => `- ${t.summary}`).join('\n');
-        /* en */ return `Set a watch: annai wakes you when it fires, and says why. when.type is one of:\n${lines}\nfallback (required): what annai shows, and says with voice on, by itself if you can't be reached when it fires, such as "Low tide at Pfeiffer Beach in 30 minutes." repeat: fire every time, not just once (every always repeats; time never does). expires: an ISO date-time after which it is dropped. urgent: set it only when the alert loses its point if late (a turn coming up, leave now, a last train or ferry): in a live voice session it is said at once, over music or talk; never for routine reminders. Location, distance and activity watches need GPS on; time and every watches work whenever annai is on screen. The plan already sets its own reminders (leave, arrived, running late, off plan): don't add those.`;
-      },
-      get input() {
-        return {
-          type: 'object', required: ['when', 'fallback'],
-          properties: {
-            when: {
-              type: 'object', required: ['type'],
-              properties: {
-                type: { enum: [...live.types().keys()] }, at: { type: 'string' }, minutes: { type: 'number' }, km: { type: 'number' },
-                lat: { type: 'number' }, lng: { type: 'number' }, radius: { type: 'number' }, name: { type: 'string' },
-                activity: { enum: ['still', 'walking', 'moving-fast'] }, edge: { enum: ['start', 'stop'] },
-              },
+      description: `Set a watch: annai wakes you when it fires, and says why. when.type is one of:\n${TRIGGERS.map((t) => `- ${t.summary}`).join('\n')}\nfallback (required): what annai shows, and says with voice on, by itself if you can't be reached when it fires, such as "Low tide at Pfeiffer Beach in 30 minutes." repeat: fire every time, not just once (every always repeats; time never does). expires: an ISO date-time after which it is dropped. urgent: set it only when the alert loses its point if late (a turn coming up, leave now, a last train or ferry): in a live voice session it is said at once, over music or talk; never for routine reminders. Location, distance and activity watches need GPS on; time and every watches work whenever annai is on screen. The plan already sets its own reminders (leave, arrived, running late, off plan): don't add those.`,
+      input: {
+        type: 'object', required: ['when', 'fallback'],
+        properties: {
+          when: {
+            type: 'object', required: ['type'],
+            properties: {
+              type: { enum: TRIGGERS.map((t) => t.type) }, at: { type: 'string' }, minutes: { type: 'number' }, km: { type: 'number' },
+              lat: { type: 'number' }, lng: { type: 'number' }, radius: { type: 'number' }, name: { type: 'string' },
+              activity: { enum: ['still', 'walking', 'moving-fast'] }, edge: { enum: ['start', 'stop'] },
             },
-            fallback: { type: 'string', minLength: 1, maxLength: 500 },
-            repeat: { type: 'boolean' },
-            urgent: { type: 'boolean' },
-            expires: { type: 'string' },
           },
-        };
+          fallback: { type: 'string', minLength: 1, maxLength: 500 },
+          repeat: { type: 'boolean' },
+          urgent: { type: 'boolean' },
+          expires: { type: 'string' },
+        },
       },
       run: async (/** @type {any} */ i, /** @type {any} */ call) => live.watchText(await live.setWatch(call.scope, i)),
     },
