@@ -1,5 +1,5 @@
 {
-  "build": "0c5373e252c4",
+  "build": "32eebf0b6e56",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -131,7 +131,7 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "eccfb173c6de",
+    "/src/core/pack/download.js": "060c5f03218e",
     "/src/core/pack/keeper.js": "12146d48827d",
     "/src/core/pack/osm.js": "758b9dbf29f2",
     "/src/core/pack/plan.js": "6c40b4380fa7",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "f0784351bae1",
-    "/l10n/zh-Hans.json": "0f3a56d57069",
-    "/l10n/zh-Hant.json": "87e70931eb31"
+    "/l10n/ja.json": "80725dac0512",
+    "/l10n/zh-Hans.json": "d36caedca802",
+    "/l10n/zh-Hant.json": "32eb304e8319"
   }
 }
