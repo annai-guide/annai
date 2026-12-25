@@ -18,7 +18,7 @@ memories afterwards.
 > confirmations, Wallet passes, calendar files and shares, which you confirm; the Itinerary, day by day; and
 > search and directions links. And voice: Shiori speaks (OpenAI-compatible voices, or the phone's own) and listens
 > (recording with an end-of-sentence detector, a transcription model or the model itself, or phone dictation), with interruptions,
-> a quick check that talk is meant for her, and voice on or off in one tap. And backups to GitHub, Forgejo or Gitea, S3-compatible storage and WebDAV
+> a quick check that talk is meant for her, and voice on or off in one tap. And backups to GitHub, Forgejo or Gitea, GitLab, S3-compatible storage and WebDAV
 > (milestone 9). And live mode (milestone 5; its real-drive checklist is next): watches Shiori sets, the
 > itinerary's own reminders (leave in time, arrived, running late, off plan), catch-up after the phone was locked, and reminders annai
 > shows and says by itself when no model can be reached, tested by a simulated Big Sur drive; on the phone, GPS in live mode (called GPS on and off in the app), the GPS chip (the screen kept on as
@@ -117,7 +117,7 @@ memories afterwards.
 
 ## Backups
 
-- Back up everything automatically to a private GitHub repository, a private repository on a Forgejo or Gitea server (your own, or Codeberg), an S3-compatible bucket (AWS, Cloudflare R2, Backblaze B2 …) or a WebDAV folder: after changes or once a day, while annai is open (each place's page says which connections it uses and what waits for your OK). On GitHub, Forgejo and Gitea each backup is one commit of your files, and only what changed is uploaded; a bucket or a folder keeps each backup as one file, encrypted if you like.
+- Back up everything automatically to a private GitHub repository, a private repository on a Forgejo or Gitea server (your own, or Codeberg), a private GitLab project (gitlab.com, or your own server), an S3-compatible bucket (AWS, Cloudflare R2, Backblaze B2 …) or a WebDAV folder: after changes or once a day, while annai is open (each place's page says which connections it uses and what waits for your OK). On GitHub, Forgejo and Gitea each backup is one commit of your files, and only what changed is uploaded; GitLab (in the project's package registry), a bucket or a folder keeps each backup as one file, encrypted if you like.
 - Restore any backup onto a new or wiped phone from Settings → Automatic backups.
 - A newer backup from your other phone is never overwritten: annai pauses, and offers to import it as a copy.
 - Two devices hand a trip over through a backup place; they don't sync: the other device imports the newer backup as a copy (Add or Replace for each trip), and its next backup builds on it. What both change between hand-overs isn't merged ([docs/limitations.md](docs/limitations.md)).
@@ -125,7 +125,7 @@ memories afterwards.
 - annai makes no backup of its own before an update that changes the database's layout: those steps only add ways to find your records and never change or delete one. Back up now on a backup place's page makes a backup when you ask, if the place can be reached ([docs/limitations.md](docs/limitations.md)).
 - On a phone too full to write, annai shows its storage card (it can also show for another refused save), and what you typed comes back to the type box; a spoken line, a tap on one of Shiori's cards, or photos that weren't kept are gone, so say, tap or attach them again once there is room. A line that comes back goes to whichever conversation is open, so look before you send it; with no byte free at all, removing a trip can be refused too. A reminder is still shown, and said with voice on (a reminder owed when annai was closed, by her turn, a wake waiting for one or a live voice session, shows when that conversation next opens, except one held only in memory on a phone too full to write, whose record is refused), and shows again each time that conversation opens while the phone stays full; what was meant for a conversation that isn't open is dropped with a card (typed words still come back) ([docs/limitations.md](docs/limitations.md)). On any phone, a reminder can still be missed in the very instant annai is being closed or put away ([docs/limitations.md](docs/limitations.md)).
 - On a phone too full to write, an offline pack that needs bringing up to date tries again at each look, about hourly while annai is open with the trip and at each start: usually one small request (a minute or two of downloading when only OpenStreetMap or guide parts are left), and nothing is kept or said until you free room; a tap on Download, Update or Try again shows the storage card ([docs/limitations.md](docs/limitations.md)).
-- The sign-ins for those places (the GitHub or Forgejo token, the bucket's keys, the WebDAV password) stay on the device and are never in a backup. API keys go into a backup only when you choose, and only into an encrypted one.
+- The sign-ins for those places (the GitHub, Forgejo or GitLab token, the bucket's keys, the WebDAV password) stay on the device and are never in a backup. API keys go into a backup only when you choose, and only into an encrypted one.
 
 ## Notifications
 

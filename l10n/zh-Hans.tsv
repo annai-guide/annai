@@ -384,6 +384,29 @@ storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not 
 storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:410	{0} = g.repo
 storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:412	
 storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:433	{0} = shown(name)
+storage-gitlab:@name	new	GitLab		plugins-official/storage-gitlab/annai-plugin.json:3	
+storage-gitlab:@description	new	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.		plugins-official/storage-gitlab/annai-plugin.json:7	
+storage-gitlab:10zu182	new	Project address		plugins-official/storage-gitlab/index.js:43	
+storage-gitlab:z1mfie	new	Access token		plugins-official/storage-gitlab/index.js:44	
+storage-gitlab:yhil4i	new	First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.		plugins-official/storage-gitlab/index.js:45	
+storage-gitlab:gc2q3i	new	Make a token on gitlab.com		plugins-official/storage-gitlab/index.js:47	
+storage-gitlab:en3lsw	new	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).		plugins-official/storage-gitlab/index.js:65	{0} = g.host; {1} = g.l10n.format.size(body.size)
+storage-gitlab:jhjnhq	new	Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.		plugins-official/storage-gitlab/index.js:75	
+storage-gitlab:ojdgi8	new	Paste the access token, then save.		plugins-official/storage-gitlab/index.js:76	
+storage-gitlab:pxfi4s	new	annai couldn't reach {0}. annai tries again later. If this device is online, open {1} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.		plugins-official/storage-gitlab/index.js:87	{0} = g.host; {1} = g.host
+storage-gitlab:1kq74nl	new	{0} didn't answer as GitLab does. Check the project's address. If that server has a sign-in page of its own in front, annai can't get past it.		plugins-official/storage-gitlab/index.js:105	{0} = g.host
+storage-gitlab:1gc7g85	new	{0} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.		plugins-official/storage-gitlab/index.js:110	{0} = g.host
+storage-gitlab:1010b33	new	{0} didn't accept the access token. It may have expired: make a new one, paste it here, and save.		plugins-official/storage-gitlab/index.js:111	{0} = g.host
+storage-gitlab:14e2cbv	new	annai can't find the project {0} on {1}. Check its address, that the access token is for this project, and that the server has packages turned on.		plugins-official/storage-gitlab/index.js:112	{0} = g.path; {1} = g.host
+storage-gitlab:1fff607	new	{0} is busy or has a problem (HTTP {1}). annai tries again later.		plugins-official/storage-gitlab/index.js:113	{0} = g.host; {1} = res.status
+storage-gitlab:1r4gtq4	new	{0} didn't allow this in {1} ({2}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.		plugins-official/storage-gitlab/index.js:118	{0} = g.host; {1} = g.path; {2} = why
+storage-gitlab:ttwlp7	new	{0} refused this ({1}). annai tries again later.		plugins-official/storage-gitlab/index.js:119	{0} = g.host; {1} = why
+storage-gitlab:10t651r	new	{0} isn't private, so other people could read your trips there. Make it private on GitLab (the project's Settings → General → Visibility, project features, permissions), or use a private project.		plugins-official/storage-gitlab/index.js:129	{0} = g.path
+storage-gitlab:9oq2hm	new	Anyone can download packages from {0}, though the project is private, so anyone could read your trips there. On GitLab, turn off "Allow anyone to pull from package registry" (the project's Settings → General → Visibility, project features, permissions).		plugins-official/storage-gitlab/index.js:131	{0} = g.path
+storage-gitlab:1heyq70	new	The package registry of {0} is off, and annai keeps its backups there. Turn it on in GitLab: the project's Settings → General → Visibility, project features, permissions.		plugins-official/storage-gitlab/index.js:132	{0} = g.path
+storage-gitlab:13vihea	new	Works: annai can keep its backups in {0}, a private project.		plugins-official/storage-gitlab/index.js:161	{0} = g.path
+storage-gitlab:m2sjsg	new	{0} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.		plugins-official/storage-gitlab/index.js:195	{0} = g.host
+storage-gitlab:1eilvh7	new	That backup is no longer in {0}.		plugins-official/storage-gitlab/index.js:196	{0} = g.path
 storage-s3:@name	ok	S3-compatible storage	S3 兼容存储	plugins-official/storage-s3/annai-plugin.json:3	
 storage-s3:@description	ok	Backs up everything to a bucket on AWS S3, Cloudflare R2, Backblaze B2 or any S3-compatible storage, one archive file per backup.	将所有内容备份到 AWS S3、Cloudflare R2、Backblaze B2 或其他 S3 兼容存储的存储桶中，每次备份生成一个归档文件。	plugins-official/storage-s3/annai-plugin.json:7	
 storage-s3:1viru9x	ok	S3-compatible storage	S3 兼容存储	plugins-official/storage-s3/index.js:55	
@@ -2858,8 +2881,8 @@ sb3fh1	ok	Voice.	语音。	src/ui/screens/welcome.js:67
 zzwxlp	ok	OpenStreetMap places, Wikipedia summaries and Wikivoyage guides along your itinerary, for when there's no signal.	行程沿途的 OpenStreetMap 地点、Wikipedia 摘要和 Wikivoyage 指南，没有信号时也能查看。	src/ui/screens/welcome.js:68	
 1nibb44	ok	Show Shiori what you see, and ask about it.	把你看到的拍给 Shiori，问问她。	src/ui/screens/welcome.js:69	
 8buk0q	ok	Photos.	照片。	src/ui/screens/welcome.js:69	
+hglfxg	draft	Export a file, or back up automatically to GitHub, GitLab, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	English was: Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.
 oet5z2	ok	Backups.	备份。	src/ui/screens/welcome.js:70	
-wyjtal	ok	Export a file, or back up automatically to GitHub, a Forgejo or Gitea server, an S3 bucket or a WebDAV folder.	导出为文件，或自动备份到 GitHub、Forgejo 或 Gitea 服务器、S3 存储桶或 WebDAV 文件夹。	src/ui/screens/welcome.js:70	
 1gocoxs	ok	Plugins and MCP servers.	插件和 MCP 服务器。	src/ui/screens/welcome.js:71	
 rokix6	ok	Skills, tools and screens that others make.	别人制作的技能、工具和界面。	src/ui/screens/welcome.js:71	
 1ab3kpy	ok	Recap and replay.	回顾和回放。	src/ui/screens/welcome.js:72	
