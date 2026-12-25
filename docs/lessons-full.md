@@ -1971,3 +1971,12 @@ entries go last, in the same commit as the change:
 - Dropped, not mended: in Koe · Live, words written down only after Koe has passed them on, with a reply of Kokoro's already on its way (0 of 527 notes of a real live Koe came before the line).
 - Lesson: having heard a line is not having been asked it: what one half hands the other is owed from the hand-over, whatever came between, and only an answer whose request had read the hand-over settles it. Keep what is unread by its place in the log, never by a flag dropped as a call starts, and keep the rule in one place that the page and the log both ask.
 - API changes: none stored but the meaning of `to` on an error record of kind `answered`: the place of the note it is about. A record written before (from 2026-12-24) says what her last request had read, and is read as it is: in a conversation whose last exchange ended so, the question is taken up once at its first opening.
+
+## 2026-12-25 A reply a tap stopped holds nothing once it is written
+
+- Changed: with Koe · Live on Gemini, after a tap that stopped her, what waited for her (Kokoro's note, his own start, a look-up's answer nobody heard) goes in as soon as her cut line is written or all of the reply is made. Before, it waited until Gemini said that the reply was over.
+- Why: Gemini makes the whole reply, heard or not, and can't be told to stop. After a tap in the quiet or partway through a list the note came 16 to 33 seconds later; now 2 to 5 (14 live talks, 2026-12-25, none wrong).
+- Why the first design was wrong: it took the provider's end of a reply as the end of her turn, even when the traveller had already ended it.
+- Still so: asked to go on, she may skip what was never heard, since Gemini takes the whole reply as said. annai's line after a tap says that the reply is over; without it she went back to the stopped reply in 2 of 4.
+- Lesson: where the other side can't be told to stop, don't wait for its end either: every wait that hung on it ends on what we can see ourselves.
+- API changes: none.
