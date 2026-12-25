@@ -1885,15 +1885,15 @@ entries go last, in the same commit as the change:
 - Why we had to change: a friend's trip came in as if it were one's own: its talk, its costs and its reminders counted as the traveller's.
 - Original design was wrong because: annai went by the kind of file, and nothing in a file says whose it is.
 - What the first build lacked: it wrote the mark, and ten readers of the log didn't stop at it. One function that they all ask ended that.
-- Lesson: what can't be read from a thing is asked of the person, once, where the thing comes in. Write the answer into the record, and give the question it answers one function. The answer nobody gave is the one that does nothing.
+- Lesson: what can't be read from a thing is asked of the person, once, where the thing comes in. Write the answer into the record, and give the question it answers one function. Until somebody answers, go by the answer that takes the least for granted: the trip is someone else's.
 - API changes: the `import` entry's `mine`; a `compaction` entry with `mode: 'fresh'` and `file: true`; `importArchive` takes `mine`. A Share holds no reminders. A trip imported earlier has neither mark and stays as it was.
 
-## 2026-12-25 A trip that came in a file stays still until somebody talks in it
-- Changed: a trip that came in somebody else's file reminds of nothing, says nothing and has no voice made for it until the traveller has said something in it (`staysStill`, src/core/scopes.js). The screen after the import says so.
-- Why we had to change: a trip is in play by its dates, and a trip that a friend sends has dates too.
-- Original design was wrong because: having a trip was taken for being on it.
-- Lesson: what comes from elsewhere does nothing by itself until the person does something with it. Their first act there is the sign, so it needs no setting. Look for the rule in what you have: a simulation's trip was already kept still. What it costs: somebody who never says a word in a shared trip gets no reminders from it.
-- API changes: none.
+## 2026-12-25 Whether a sent trip reminds is asked once, not worked out from its log
+- Changed: the import asks of someone else's trip, once, "I'm going on this trip: remind me of it", on at first. Left on, the trip works as one of the traveller's own. Unticked, it goes to Archived, where annai already reminds of nothing. Built first, the same day, and never released: such a trip stayed still until it was used, which annai worked out from its log (`staysStill` and `usedSince`, both gone).
+- Why we had to change: a trip is in play by its dates, and a trip that a friend sends has dates too. Some who get one are going on it, and some only look at it. Staying still until it is used was wrong for both: whoever was going and said nothing in it got no reminder of the flight, and one question from whoever only looked started all of it.
+- Original design was wrong because: having a trip was taken for being on it. Then being used was taken for being on it, and the log says neither. So every look at the rule found one more thing that should count as use (a line, then the GPS, a file, a place walked), one more reader that had to ask it, and one more state that wasn't Archived and was as silent.
+- Lesson: a rule that guesses what somebody wants from what they did, and keeps growing cases, guesses at something that isn't written there. Ask them, once, where the thing comes in, and keep the answer in a state that every reader already knows. That was smaller than the guess: two functions, a set and five callers went, and one box came. Start the box on the answer that is worse to miss: nobody notices a reminder that doesn't come.
+- API changes: `describeArchive` gives a trip's `start` and `end`; the traveller's own backup of everything brings an archived trip back archived (before, active); `watch_set` says so when its conversation is archived.
 
 ## 2026-12-25 The relay keeps each phone in a file of its own
 - Changed: the relay run in Node with `--data FILE` keeps each phone's reminders in a file of its own in `FILE.d` (relay/memory.js). A phone's file that can't be read is set aside, and the others go on. As the relay starts it looks at every phone once.
