@@ -68,7 +68,7 @@ test('old store, new store, the way back, the old one again, and twice over: eve
   }
 });
 
-test('the way back cut off is run again: a relay.json cut short is written anew; a whole one that says something else is left alone', async () => {
+test('the way back cut off is run again: a relay.json that does not parse counts as empty, and one more run changes nothing', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
   const data = join(dir, 'relay.json');
   const folder = `${data}.d`;
@@ -80,13 +80,6 @@ test('the way back cut off is run again: a relay.json cut short is written anew;
       await writeFile(join(folder, `${name}.json`), JSON.stringify(o));
     }
     await writeFile(join(folder, 'broken.json'), '{"data":{');
-    await writeFile(data, '{"v":1,"objects":{}}');
-    const kept2 = run(dir);
-    assert.equal(kept2.status, 1);
-    assert.match(kept2.stderr, /holds something else.*nothing was changed/);
-    assert.equal(await readFile(data, 'utf8'), '{"v":1,"objects":{}}');
-    assert.ok((await readdir(dir)).includes('relay.json.d'), 'the folder too');
-
     await writeFile(data, '{"v":1,"objects":{"a');
     const cut = run(dir);
     assert.equal(cut.status, 0, cut.stderr);
@@ -101,9 +94,43 @@ test('the way back cut off is run again: a relay.json cut short is written anew;
     assert.equal(run(dir).status, 0);
     assert.equal((await readdir(dir)).filter((n) => n === 'relay.json.d').length, 0);
 
+    const written = await readFile(data, 'utf8');
     const done = run(dir);
     assert.equal(done.status, 1);
     assert.match(done.stderr, /nothing was changed/);
+    assert.equal(await readFile(data, 'utf8'), written);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a way back that was forgotten: what the older relay has kept in relay.json since stays, and a run cut off leaves it whole', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  const folder = `${data}.d`;
+  const t0 = Date.now();
+  try {
+    // The folder: phones 1 and 2. relay.json, the older relay's since it started without the way back: phone 2 anew, and phone 3, stopped
+    // while its alarm ran (no time set).
+    await mkdir(folder);
+    for (const n of [1, 2]) {
+      const [name, o] = await kept(n, t0 + 10 * MIN);
+      await writeFile(join(folder, `${name}.json`), JSON.stringify(o));
+    }
+    const since = JSON.stringify({ v: 1, objects: Object.fromEntries([await kept(2, t0 + 20 * MIN), await kept(3, t0 + 30 * MIN, null)]) });
+    await writeFile(data, since);
+
+    // Cut off while it writes: no file may grow past 512 bytes here, and what it writes is larger.
+    const cut = spawnSync('sh', ['-c', 'ulimit -f 1 && exec "$0" "$@"', process.execPath, wayBack, dir], { encoding: 'utf8', timeout: 10_000 });
+    assert.notEqual(cut.status, 0);
+    assert.equal(await readFile(data, 'utf8'), since, 'the only copy of what the older relay kept');
+    assert.ok((await readdir(dir)).includes('relay.json.d'), 'and the folder stays');
+
+    const back = run(dir);
+    assert.equal(back.status, 0, back.stderr);
+    assert.match(back.stdout, /^3 phones, 3 reminders waiting/);
+    assert.deepEqual((await readdir(dir)).filter((n) => n.endsWith('.tmp')), [], 'nothing half written is left');
+    assert.deepEqual(await older(data, await newVapidJwk(), t0, [0, 10, 20, 30]), ['phone1 at 10', 'phone2 at 20', 'phone3 at 30']);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
