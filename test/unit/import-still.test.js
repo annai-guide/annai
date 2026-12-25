@@ -127,9 +127,11 @@ test("none of a sent trip's pieces is made into her voice till somebody talks in
   };
   await looked();
   assert.equal(asked.length, 0);
+  assert.equal(await voice.status(id), null, 'no line of clips to keep on the Offline pack panel');
   await record(k.store, id, { type: 'msg.user', actor: 'user', now: at('08:33'), data: {}, texts: [['text', 'hello']] });
   await looked();
   assert.ok(asked.length > 0);
+  assert.ok(await voice.status(id));
   voice.dispose();
 });
 

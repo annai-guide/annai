@@ -1,5 +1,5 @@
 {
-  "build": "0915815e370a",
+  "build": "71ce7b4c9ab9",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -172,7 +172,7 @@
     "/src/core/trip-files.js": "a4d9b1931877",
     "/src/core/tsv.js": "8a18450e093b",
     "/src/core/waiting.js": "8aaacc9bb3b5",
-    "/src/core/voice/ahead.js": "c63733be6fae",
+    "/src/core/voice/ahead.js": "cedb6401a6e9",
     "/src/core/voice/detector.js": "4b14e91817e8",
     "/src/core/voice/formats.js": "1b037e1a12bc",
     "/src/core/voice/g711.js": "5fc1499e05f1",
