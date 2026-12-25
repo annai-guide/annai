@@ -22,3 +22,18 @@ test("pdfPages: the largest count of a page tree, never a page's or the catalog'
   assert.equal(pdfPages(utf8('%PDF-1.4\n<< /Type /Pages /Count -3 >>')), null);
   assert.equal(pdfPages(new Uint8Array(0)), null);
 });
+
+test("pdfPages: a page tree's count beside dictionaries of its own, before it or after it; a tree cut off at its end is read", () => {
+  const fonts = '/Resources << /Font << /F1 5 0 R >> >>';
+  for (const tree of [`/Type /Pages /Count 7 ${fonts} /Kids [3 0 R]`, `/Count 7 /Type /Pages /Kids [3 0 R] ${fonts}`, `${fonts} /Type /Pages /Count 7`]) assert.equal(pdfPages(utf8(`%PDF-1.7\n2 0 obj << ${tree} >> endobj\n`)), 7, tree);
+  assert.equal(pdfPages(utf8('%PDF-1.7\n2 0 obj << /Type /Pages /Count 7')), 7);
+});
+
+test('pdfPages: the time it takes grows with the file, whatever is in it', () => {
+  for (const start of ['', '<<']) {
+    const from = performance.now();
+    assert.equal(pdfPages(utf8(`%PDF-1.7\n${start}${'/Type/Pages '.repeat(512 * 1024 / 12)}`)), null);
+    const ms = performance.now() - from;
+    assert.ok(ms < 1000, `${Math.round(ms)} ms`); // about 5 ms on the machine it was written on
+  }
+});
