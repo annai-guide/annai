@@ -151,5 +151,5 @@ export function linkPart(ctx, { scope, title, make, hold }) {
   };
 
   linkOf(ctx.store, scope).then((l) => { link = l; }).catch(() => {}).then(draw);
-  return h('div', { class: 'screen', hidden: true }, about, h('div', { class: 'acts' }, share, copied, get, back, change), shown, status, form);
+  return h('div', { class: 'screen' }, about, h('div', { class: 'acts' }, share, copied, get, back, change), shown, status, form);
 }

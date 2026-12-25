@@ -56,7 +56,8 @@ export function exportPanel(ctx, what) {
       syncHistory();
       grey(photos, whyNoPhotos, v === 'link');
       for (const el of file) el.hidden = v === 'link';
-      if (link) link.hidden = v !== 'link';
+      if (v === 'link') panel.append(link ??= linkPart(ctx, toLink));
+      else link?.remove();
     })
     : null;
   const pass1 = h('input', { id: `export-pass-${k}`, type: 'password', autocomplete: 'new-password' });
@@ -129,17 +130,20 @@ export function exportPanel(ctx, what) {
     h('p', { class: 'sub', text: t`With a passphrase, the file is encrypted. Without it, anyone with the file can read it.` }),
     h('div', { class: 'acts' }, build, saveBtn),
     status];
-  const link = isTrip ? linkPart(ctx, {
+  /** @type {HTMLElement | null} */
+  let link = null;
+  /** @type {Parameters<typeof linkPart>[1]} */
+  const toLink = {
     scope, title: what.title ?? '',
     make: async () => ({ ...(await make()), less: history.input.checked ? t`Untick History, or choose Share, then Save file.` : t`Choose Share, then Save file, to send it.` }),
     hold: (on) => {
       sending = on ? { scope, panel } : null;
       for (const el of [preset, checks]) el.inert = on;
     },
-  }) : null;
+  };
   const panel = h('section', { class: 'panel', 'aria-label': t`Export`, oninput: changed },
     h('h2', { class: 'section', text: isTrip ? t`Export ${what.title}` : t`Export everything` }),
-    preset, checks, ...file, link);
+    preset, checks, ...file);
   return panel;
 }
 
