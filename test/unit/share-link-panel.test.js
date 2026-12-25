@@ -114,15 +114,17 @@ async function panel(ctx, { token = true, awake } = {}) {
 
 test('a link has no photos, no passphrase and no file to save: its box is off and grey, with why; Share gives them back', async (ctx) => {
   const p = await panel(ctx);
-  const WHY = "Photos don't go with a link: choose Share, then Save file, to send them.";
+  const WHY = "Photos don't go with a link: choose Share, then Build file, to send them.";
   const text = () => p.all().map((x) => x.words).join('\n');
   assert.deepEqual([p.box('Photos').checked, p.box('Photos').disabled], [false, true]);
   assert.ok(text().includes(WHY));
   assert.ok(p.box('Include where photos were taken and where you went') && p.box('Show who made it'), "a Share's own boxes hold for a link");
   assert.ok(!p.button('Build file') && !text().includes('Passphrase'));
+  assert.ok(text().includes('your GitHub account, whose name shows in the link'), 'before a link, the screen says the name goes with it');
   p.choose('Share: itinerary, bookings, files and notes');
   assert.deepEqual([p.box('Photos').checked, p.box('Photos').disabled], [true, false]);
   assert.ok(!text().includes(WHY) && p.button('Build file') && text().includes('Passphrase (optional)') && !p.button('Get a link'));
+  assert.ok(!p.button('Save file'), 'the words name the button that is there');
   p.choose('Backup: everything');
   assert.ok(!p.button('Get a link') && !p.box('Show who made it'));
 });
@@ -213,11 +215,11 @@ test('too large says what to untick, and what else to do', async (ctx) => {
   await ws.write(p.trip, '/files/tickets.pdf', big, { type: 'application/pdf', author: 'user' });
   p.button('Get a link')?.click();
   await until(() => /holds up to/.test(p.said()), 'the words');
-  assert.equal(p.said(), 'This is 7.6 MB, and a link holds up to 7.2 MB. Choose Share, then Save file, to send it.');
+  assert.equal(p.said(), 'This is 7.6 MB, and a link holds up to 7.1 MB. Choose Share, then Build file, to send it.');
   p.box('History (every version and the log)').checked = true;
   p.button('Get a link')?.click();
   await until(() => /Untick/.test(p.said()), 'the words');
-  assert.equal(p.said().split('. ')[1], 'Untick History, or choose Share, then Save file.');
+  assert.equal(p.said().split('. ')[1], 'Untick History, or choose Share, then Build file.');
   assert.equal(p.gh.seen.length, 0);
 });
 
@@ -312,4 +314,15 @@ test("a phone too full to note it says so for a new link alone, which would be l
   p.button('Update the link')?.click();
   await until(() => /^Updated/.test(p.said()) && !p.button('Update the link')?.disabled, 'the update');
   assert.doesNotMatch(p.said(), NOT_NOTED);
+});
+
+test("the warning before another's code plugin installs names GitHub among the keys annai keeps, once there is the links' token", async (ctx) => {
+  const p = await panel(ctx, { token: false });
+  const { keyNames } = await import('../../src/ui/screens/plugin-install.js');
+  const plugins = { ws: p.ws, describe: async () => [] };
+  assert.deepEqual(await keyNames(plugins), []);
+  await saveToken(p.store, MIA);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  assert.deepEqual(await keyNames(plugins), ['GitHub'], "the trip's link is no key of its own");
 });

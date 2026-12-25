@@ -55,7 +55,7 @@ test('a trip gets a link, asked for a token once; it is updated, taken back, and
     expect(gh.gists.size).toBe(1);
 
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
-    await expect(page.getByRole('dialog')).toContainText('Its link goes on working: to end it, take it back first, under Export.');
+    await expect(page.getByRole('dialog')).toContainText('Its link goes on working: to end it, take it back first, under Export → Link.');
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
 
     await panel.getByRole('button', { name: 'Take it back' }).click();

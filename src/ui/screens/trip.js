@@ -239,7 +239,7 @@ async function askAndRemove(ctx, id, scope) {
   const sure = await ask({
     title: scopeTitle(scope),
     body: sentences(t`This removes everything in it from this device: its files, photos, notes and history.`, unbacked ? t`It hasn't been backed up since it last changed.` : '', kept,
-      link?.at ? t`Its link goes on working: to end it, take it back first, under Export.` : '', t`Remove it?`),
+      link?.at ? t`Its link goes on working: to end it, take it back first, under Export → Link.` : '', t`Remove it?`),
     yes: t`Remove`,
   });
   if (!sure) return;

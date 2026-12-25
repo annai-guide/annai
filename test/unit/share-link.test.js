@@ -9,7 +9,7 @@ import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/co
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
-import { linkOf, linkAddress, hasToken, saveToken, sendLink, takeBack, TOKEN, TOKEN_PAGE, TEXT_MAX } from '../../src/core/share-link.js';
+import { linkOf, linkAddress, hasLink, hasToken, saveToken, sendLink, takeBack, TOKEN, TOKEN_PAGE, TEXT_MAX } from '../../src/core/share-link.js';
 import { parseHash } from '../../src/ui/router.js';
 
 // A link to a trip (spec §12.2), against a stand-in made from GitHub's documentation (test/fakes/gists.js), asked as a browser asks.
@@ -262,7 +262,7 @@ test("a file past what GitHub gives whole is refused before anything is sent, wi
   const d = await device(ctx);
   // Encrypted: 31 bytes ahead, 16 for each MiB; as text: 4 characters for 3 bytes.
   const most = TEXT_MAX / 4 * 3 - 31 - 8 * 16;
-  assert.deepEqual(await failure(sendLink(d.store, d.trip, new Blob([new Uint8Array(most + 1)]), d.way)), { words: 'This is 7.2 MB, and a link holds up to 7.2 MB.', token: false, large: true });
+  assert.deepEqual(await failure(sendLink(d.store, d.trip, new Blob([new Uint8Array(most + 1)]), d.way)), { words: 'This is 7.2 MB, and a link holds up to 7.1 MB.', token: false, large: true });
   assert.equal(d.gh.seen.length, 0);
   /** @type {number[]} */
   const up = [];
@@ -316,6 +316,18 @@ test("the token is kept trimmed, what isn't one is refused, and it can be forgot
   assert.equal(await hasToken(store), false);
   assert.deepEqual(await secretIds(store), []);
   assert.deepEqual(Object.fromEntries(new URL(TOKEN_PAGE).searchParams), { name: 'annai links', gists: 'write', expires_in: '366' });
+});
+
+test('whether any trip has a link, which Erase says goes on working: only one that has been sent', async (ctx) => {
+  const d = await device(ctx);
+  assert.equal(await hasLink(d.store), false, 'a token is no link');
+  d.gh.drop('PATCH');
+  await failure(d.send());
+  assert.equal(await hasLink(d.store), false, 'nor is a gist the trip never reached');
+  const { link } = await d.send();
+  assert.equal(await hasLink(d.store), true);
+  await takeBack(d.store, d.trip, link, d.way);
+  assert.equal(await hasLink(d.store), false);
 });
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');

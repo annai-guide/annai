@@ -44,7 +44,7 @@ export function exportPanel(ctx, what) {
   // A Share without places carries no History (archive.js).
   const whyNoHistory = h('p', { id: 'export-no-history', class: 'sub', hidden: true, text: t`History holds where you were, so it needs places.` });
   const syncHistory = () => grey(history, whyNoHistory, mode !== 'backup' && !places.input.checked);
-  const whyNoPhotos = h('p', { id: 'export-no-photos', class: 'sub', hidden: true, text: t`Photos don't go with a link: choose Share, then Save file, to send them.` });
+  const whyNoPhotos = h('p', { id: 'export-no-photos', class: 'sub', hidden: true, text: t`Photos don't go with a link: choose Share, then Build file, to send them.` });
   places.input.addEventListener('change', syncHistory);
   /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
   const asSent = () => linkOf(ctx.store, scope).then((l) => {
@@ -150,7 +150,7 @@ export function exportPanel(ctx, what) {
     scope, title: what.title ?? '',
     make: async () => ({
       ...(await make()),
-      less: history.input.checked ? t`Untick History, or choose Share, then Save file.` : t`Choose Share, then Save file, to send it.`,
+      less: history.input.checked ? t`Untick History, or choose Share, then Build file.` : t`Choose Share, then Build file, to send it.`,
       choices: { history: history.input.checked, memory: memory.input.checked, places: places.input.checked, madeBy: madeBy.input.checked },
     }),
     hold: (on) => {

@@ -8,9 +8,9 @@ import { size } from './intl.js';
 import { t } from './l10n.js';
 
 /**
- * A link to a trip (spec §12.2): its Share, encrypted with a key of its own and kept as a secret gist on the traveller's GitHub account. The key is
- * in the link alone, after a "#", which no request carries: GitHub holds a file nobody there can read. Kept on this device alone (isDeviceSecret):
- * the token, and each trip's link.
+ * A link to a trip (spec §12.2): its Share, encrypted with a key of its own and kept as a secret gist on the traveller's GitHub account. Only the
+ * link carries the key (this device keeps it too), after a "#", which no request carries: GitHub holds a file nobody there can read. Kept on this
+ * device alone (isDeviceSecret): the token, and each trip's link.
  * @typedef {import('./types.js').Store} Store
  * @typedef {{ history: boolean, memory: boolean, places: boolean, madeBy: boolean }} Choices  what was ticked for a link's Share
  * @typedef {{ id: string, url: string, key: string, at: number | null, choices?: Choices, lost?: boolean }} Link
@@ -49,6 +49,12 @@ const fault = (said) => refuse(/* en */ `GitHub: ${said.code}`, answerWords(said
 
 /** A trip's link, or null when it has none. @param {Store} store @param {string} scope @returns {Promise<Link | null>} */
 export const linkOf = async (store, scope) => (await store.tx(['secrets'], 'readonly', (tx) => tx.getSecret(linkSecret(scope)))) ?? null;
+
+/** Whether any trip here has a link: it goes on working when annai forgets it, as Erase does. @param {Store} store */
+export const hasLink = (store) => store.tx(['secrets'], 'readonly', async (tx) => {
+  for (const id of await tx.listSecretIds()) if (id.startsWith('share:') && (await tx.getSecret(id))?.at) return true;
+  return false;
+});
 
 /** The link as it is sent: annai's address, and after "#import=" the file's with its key (spec §12.3), which open-link.js reads. @param {Link} link */
 export const linkAddress = ({ url, key }) => `https://annai.guide/#import=${encodeURIComponent(`${url}#${key}`)}`;
@@ -153,7 +159,8 @@ export async function sendLink(store, scope, file, way, { choices, anew = false 
   const key = old?.key ?? hex(crypto.getRandomValues(new Uint8Array(16)));
   const sealed = await encrypt(file, key);
   const text = await toText(sealed);
-  if (text.size > TEXT_MAX) throw refuse(/* en */ 'too large for a gist', t`This is ${size(sealed.size)}, and a link holds up to ${size(TEXT_MAX / 4 * 3)}.`, { large: true });
+  // What a link holds is said rounded down to a tenth of a megabyte, so a file just past it never reads as that size itself.
+  if (text.size > TEXT_MAX) throw refuse(/* en */ 'too large for a gist', t`This is ${size(sealed.size)}, and a link holds up to ${size(Math.floor(TEXT_MAX * 0.75 / 1_048_576 * 10) / 10 * 1_048_576)}.`, { large: true });
   const made = old ?? await make(store, scope, key, way, { ...(choices && { choices }), ...((had?.at || had?.lost) && { lost: true }) });
   const body = bodyOf(text);
   way.onSend?.(body.size);

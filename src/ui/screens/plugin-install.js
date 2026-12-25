@@ -17,7 +17,7 @@ import { comingNow, controllerReady } from '../../app/claim.js';
 export const FULL_ACCESS = t`This plugin gets full access to your trips and API keys.`;
 /**
  * Whose keys annai keeps now, by name only, never a value: providers', backup places', MCP servers',
- * Jina's and plugins' own. ids: only these keys (secret ids), else all. A key whose owner is gone has no name, and is left out.
+ * Jina's, the links' GitHub token and plugins' own. ids: only these keys (secret ids), else all. A key whose owner is gone has no name, and is left out.
  * @param {any} plugins the plugin host @param {string[]} [only] @returns {Promise<string[]>}
  */
 export async function keyNames(plugins, only) {
@@ -34,6 +34,7 @@ export async function keyNames(plugins, only) {
     const rec = kind === 'llm' ? providers[id.slice(4)] : null;
     const name = rec ? providerOf(rec).name
       : kind === 'backup' ? places.find((/** @type {any} */ p) => p.id === id.slice(7))?.name
+      : id === 'share:github' ? /* en */ 'GitHub' // a trip's link's token (share-link.js)
         : kind !== 'plugin' ? null : of === 'mcp' ? rest.join(':') : id === 'plugin:web:jina' ? /* en */ 'Jina' : rows.find((/** @type {any} */ r) => r.id === of)?.name;
     if (name) names.add(String(name));
   }
