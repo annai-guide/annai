@@ -434,6 +434,26 @@ test("a day's drive with thirty pieces takes none of the talk's 40 lines: of wha
   }
 });
 
+test('what annai said before the forty began stays out, since it would stand above them with the gap unmarked; with fewer than forty lines, what it said before the first of them is in', async () => {
+  for (const [count, kept] of /** @type {[number, string[]][]} */ ([[41, ['newer']], [39, ['older', 'between', 'newer']]])) {
+    const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
+    try {
+      const own = (/** @type {string} */ text) => record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: 'plan:ferry:leave', text, aloud: true } });
+      await own('older');
+      await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: 'line 1', split: true } });
+      await own('between'); // after the oldest line there is, before the oldest of the forty
+      for (let i = 2; i <= count; i++) await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
+      await own('newer');
+      const seen = await k.agent.sees('koe');
+      assert.ok(seen.how === 'live');
+      if (seen.how !== 'live') return;
+      assert.deepEqual([...seen.context.matchAll(/^\[said to the user\] "(\w+)"$/gm)].map((m) => m[1]), kept, `${count} lines`);
+    } finally {
+      await k.done();
+    }
+  }
+});
+
 test('the conversation so far is read back past the lines she let pass, however many stand in the talk, until it has 40 said', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
   try {
