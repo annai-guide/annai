@@ -1,5 +1,5 @@
 {
-  "build": "222cea976737",
+  "build": "2999b152835f",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "d443a243f0fd",
     "/src/core/agent/listen.js": "c2a0a301d7b0",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "a4da623a1496",
+    "/src/core/agent/loop.js": "9cc9766a9cf6",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -55,7 +55,7 @@
     "/src/core/agent/net.js": "8797c6f87171",
     "/src/core/agent/tools.js": "fa2cc838cfc2",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
-    "/src/core/agent/transcript.js": "963701eaab75",
+    "/src/core/agent/transcript.js": "e1a339e6bcee",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
