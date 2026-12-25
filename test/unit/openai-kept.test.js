@@ -942,6 +942,32 @@ const flaky = (/** @type {{ n: number }} */ left, /** @type {number} */ status =
   ? { error: { status, body: { error: { message: `Previous response with id '${b.previous_response_id}' not found.`, type: 'invalid_request_error', param: 'previous_response_id', code: 'previous_response_not_found' } } } }
   : { text: 'A' });
 
+// The provider keeps the response as it had it, without the call it never gave whole: it refuses that call's result, and the conversation goes whole, with both.
+test('a kept turn cut inside a call the server never gave: its result is refused on the chain, and the whole conversation, holding the call and why it did not run, is answered', async () => {
+  const c = await callKit([{ calls: [{ name: 'places', input: { q: 'ramen near the station' } }] }, { text: 'Ichiran.' }]);
+  try {
+    /** The stand-in's first answer, cut inside its call: that event left out, and an id the server doesn't hold. @type {any} */
+    const cut = async (/** @type {string} */ url, /** @type {any} */ init) => {
+      const res = await fetch(url, init);
+      if (c.s.bodies().length > 1) return res;
+      const events = (await res.text()).split('\n\n').filter((e) => !e.startsWith('event: response.output_item.done'));
+      return new Response(events.join('\n\n').replaceAll('call_1_0', 'call_lost').replace('ramen near the station\\"}"', 'ramen ne"'), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    };
+    const first = await c.call([m1], { fetch: cut });
+    assert.deepEqual(first.reply.parts, [{ type: 'tool_call', id: 'call_lost', name: 'places', input: '{"q":"ramen ne' }]);
+    const why = "Error: the input for places wasn't valid JSON.";
+    const second = await c.call([...said([m1], first), msg('user', { type: 'tool_result', id: 'call_lost', content: why, isError: true })], { fetch: cut });
+    assert.equal(second.reply.text, 'Ichiran.');
+    const [, chained, whole] = c.s.bodies();
+    assert.deepEqual([Boolean(chained.previous_response_id), chained.input[0].type], [true, 'function_call_output']);
+    assert.equal(whole.previous_response_id, undefined);
+    assert.deepEqual(whole.input.slice(1, 3), [{ type: 'function_call', call_id: 'call_lost', name: 'places', arguments: '{}' }, { type: 'function_call_output', call_id: 'call_lost', output: why }]);
+    assert.equal(c.s.bodies().length, 3);
+  } finally {
+    await c.s.close();
+  }
+});
+
 test('a "not found" right after storing that is passing (the response is there when looked up): the chained call is tried once more, and keeping goes on', async () => {
   const left = { n: 1 };
   const c = await callKit([flaky(left)]);
