@@ -280,7 +280,7 @@
     {
       "id": "provider-gemini",
       "name": "Google Gemini",
-      "version": "2.8.2",
+      "version": "2.8.3",
       "description": "Gemini models through Google's own API, with Google Search on a paid key, its transcription and voices, and Gemini Live for a voice conversation.",
       "category": "providers",
       "keywords": [],
@@ -293,7 +293,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 11348,
+      "size": 11284,
       "requires": [
         {
           "id": "gemini-api",
@@ -302,7 +302,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "ef9a152022531e7e885ddb6149baf7f35b8c0b7a85b3fcb6cc85978297325d52"
+        "annai-plugin.json": "6a717896d1be5c66fca6b0ef912ca6966bb0092cd6f7de2acc2aadab32a65c55"
       }
     },
     {
