@@ -188,14 +188,16 @@ test('Erase asks the providers to delete what they keep, while the keys are stil
   }
 });
 
-test('the turns a provider still keeps are said before annai starts again, counted while the store is open', async () => {
-  /** @type {boolean[]} */
+test('the turns a provider still keeps are said before annai starts again, counted after it was asked to delete them, while the store is open', async () => {
+  /** @type {boolean[][]} */
   const counted = [];
+  let asked = false;
   const p = phone();
   try {
-    /** @type {any} */ (p.ctx.llm).keptCount = async () => { counted.push(p.did.store); return { turns: 2, waiting: 1, days: 55, who: ['Google'] }; };
+    p.ctx.llm.forgetAll = async () => { asked = true; return { left: 0 }; };
+    /** @type {any} */ (p.ctx.llm).keptCount = async () => { counted.push([asked, p.did.store]); return { turns: 2, waiting: 1, days: 55, who: ['Google'] }; };
     const left = await eraseAll(p.ctx);
-    assert.deepEqual(counted, [false]);
+    assert.deepEqual(counted, [[true, false]]);
     assert.equal(leftWords(left), 'Your trips, files, settings and keys are gone from this device. Google keeps 3 turns until they expire, up to 55 days.');
     assert.equal(leftWords({ reminders: false, kept: { turns: 0, waiting: 0, days: 0, who: [] } }), '', 'none kept: nothing to say');
   } finally {

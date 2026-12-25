@@ -287,7 +287,9 @@ To go back to an earlier release, release it again: it goes to both places. Wher
 that release reads them; if that fails, nothing is switched, and it prints the two commands to run. Past a
 release that raised the database version, though, go back only to a release that already opens a newer
 database as it is (`openDatabase`, src/core/store-idb.js): an older one can't start on a phone that opened
-the newer.
+the newer. A release from before annai kept the values of a provider's Extra headers with its key sends them
+empty (the organization, project, referer and title ones excepted): a provider that needs one is refused
+until it is typed again there.
 
 `node scripts/check-site.mjs <address> <release folder>` says whether an address serves exactly that release
 (every file annai fetches, its headers, and the two redirect rules), and who answered; with no folder named,
