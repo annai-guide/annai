@@ -1,5 +1,5 @@
 {
-  "build": "2929d810327a",
+  "build": "ab4f3cc78022",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -136,7 +136,7 @@
     "/src/core/patch.js": "4979b901cdaa",
     "/src/core/pdf-pages.js": "46916287f616",
     "/src/core/photo-meta.js": "7021827cca8d",
-    "/src/core/pkpass.js": "b3e3dc6d825a",
+    "/src/core/pkpass.js": "8ed0b749d5b6",
     "/src/core/photos.js": "c66ec6585212",
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
