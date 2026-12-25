@@ -56,7 +56,7 @@ export function toLine(p, pts) {
 const CJK_WEIGHT = 2;
 const MARKS = [...'、。，；！？'];
 /** A summary cut to about 200 characters of English (CJK_WEIGHT), at a word: before the last space, or after the last mark. @param {string} s */
-function short(s) {
+export function short(s) {
   const t = s.replace(/\s+/g, ' ').trim();
   let room = 200;
   let end = 0;

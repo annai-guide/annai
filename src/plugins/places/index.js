@@ -4,7 +4,7 @@ import { deviceZone, timeIn } from '../../core/time.js';
 import { answerJSON } from '../../core/answer.js';
 import { overpassChains, KINDS, KIND_NAMES, overpassFilters, osmRow } from '../../core/pack/osm.js';
 import { readAppSettings } from '../../core/settings.js';
-import { loadPack } from '../../core/pack/read.js';
+import { loadPack, short } from '../../core/pack/read.js';
 import { anySignal } from '../../core/signals.js';
 import { NOMINATIM_GAP, nominatimTurn, nominatimLanguages } from '../../core/nominatim.js';
 import { readingOrder } from '../../core/languages.js';
@@ -414,10 +414,15 @@ export function activate(annai) {
               }
             }
           }
-          // A row's titles: each edition's that has it, its list's, else Wikidata's.
+          // A row's titles: each edition's that has it, its list's, else Wikidata's; with the list's summary, which a list filled from the pack has (the
+          // online lists are asked without).
           const listed = nearestArticles(kept.map(({ a, m }) => {
-            const titleIn = (/** @type {string} */ e) => (e === a.edition ? a.title : a.also.find((x) => x.edition === e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined));
-            return articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, editions.flatMap((e) => (titleIn(e) ? [{ edition: e, title: /** @type {string} */ (titleIn(e)) }] : [])), theirs);
+            const rowIn = (/** @type {string} */ e) => (e === a.edition ? a : a.also.find((x) => x.edition === e));
+            const told = editions.flatMap((e) => {
+              const title = rowIn(e)?.title ?? (a.id ? titles.get(a.id)?.get(e) : undefined);
+              return title ? [{ edition: e, title, summary: short(rowIn(e)?.summary ?? '') }] : [];
+            });
+            return articleRow({ lat: round(a.lat), lng: round(a.lng) }, m, told, theirs);
           }));
           const full = (/** @type {boolean} */ their) => answered.some((g) => g.full && theirs.includes(g.edition) === their);
           listed.theirs.cut = mine.length > ARTICLES || full(true);

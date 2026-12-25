@@ -2230,6 +2230,16 @@ test("from the pack, 50 articles in all: every one of the traveller's, and the n
   assert.deepEqual(endings(out), [FROM_PACK, HOLDS, "These are the nearest 5 articles only a language spoken around there has (out to 14 m); farther ones within 1000 m aren't listed."]);
 });
 
+test("a list filled from the pack keeps its summaries: English down while the place's own edition answers, and the place's own down while English answers", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  await ownPack(ws, /** @type {string} */ (trip), { english: 3, own: 2, osm: false });
+  /** nearby online, the pack's circle not covering it, with one edition refusing and the other listing one article of its own. @param {string} down */
+  const without = async (down) => rowsOf(await run('nearby', KIYOMIZU, (url) => (url.includes('overpass') ? { elements: [] } : url.includes('wikidata.org') ? wikidataOf({})(url)
+    : url.includes(`${down}.wikipedia.org`) ? new Response('', { status: 503 }) : geo(['Online', KIYOMIZU.lat, KIYOMIZU.lng, 'Q77']))));
+  assert.equal((await without('en')).find((r) => r[0] === 'Article 0')?.[6], 'Short. https://en.wikipedia.org/wiki/Article_0');
+  assert.equal((await without('ja')).find((r) => r[0] === '記事 0')?.[6], 'Short. https://ja.wikipedia.org/wiki/記事_0');
+});
+
 test("a pack that holds only the place's own articles here, and no OpenStreetMap part, answers with them, for Koe and with no network", async () => {
   const { run, ws, trip } = await setup({ trip: true });
   await ownPack(ws, /** @type {string} */ (trip), { english: 0, own: 3, osm: false });
