@@ -55,7 +55,7 @@ A package's id is one name space with every other package: a skill is installed 
 
 ## The entry module
 
-The entry exports `activate(annai)`. It may return a cleanup function, which annai calls when the plugin stops: turned off, switched off after repeated errors (below), updated or uninstalled; it also calls it when the start fails after `activate` returned it (a skill folder the package names has no `SKILL.md`, say).
+The entry exports `activate(annai)`. It may return a cleanup function, which annai calls when the plugin stops: turned off, switched off after repeated errors (below), updated or uninstalled; it also calls it when the start fails after `activate` returned it (a skill folder the package names has no `SKILL.md`, say). No browser unloads a module, so when the user turns off or removes a plugin of yours whose code ran, annai also restarts itself once Shiori's turn is done: a cleanup is still what ends your code at every other stop.
 
 ```js
 export function activate(annai) {
@@ -137,7 +137,7 @@ Pools are safest from an hour before low tide until low tide. Read [the safety n
 - **From an address:** the Add screen's Address of a plugin or skill. The address holds one of:
   - a zip file, whatever its name;
   - an `annai-plugin.json`: annai fetches the files it names (`entry`, each skill's `SKILL.md`, `personalities`, and `files`), relative to it;
-  - a `SKILL.md`: annai fetches the files its links point to inside the skill's folder (a file whose name holds a `(` isn't: link it as `%28`, or use a zip).
+  - a `SKILL.md`: annai fetches the files its links point to inside the skill's folder (link a name with `(` or `)` as `%28` and `%29`, or use a zip).
 
   The site must let web apps read it (GitHub's raw files do; a `github.com/…/blob/…` page is read from there). At most 200 files and 64 MB. A key in the address (a path segment or a query value that looks like one) is kept in a secret of annai's own, apart from your plugin's `annai.secrets`, which annai uses to look for updates; the address is shown and kept everywhere else with `«key»` in its place. An address with a name and password before an `@` is refused.
 - **From annai's catalog:** the Add screen lists annai's own plugins and what is installed, yours among them, searched by name, `keywords` and description (see "The package"). A model provider is added there, which makes the provider too: Settings → Models → Add a provider opens it on model providers. Only annai's catalog and installed plugins are listed; a plugin of yours is found there once installed from its address.
