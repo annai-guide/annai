@@ -942,6 +942,22 @@ test('a route change copies the screen once it has drawn, once for a burst of ch
   k.stop();
 });
 
+test("a shared trip's link has its route sent as #import alone, by a screen change and by Flag: without the file's address or its key", async () => {
+  const link = `#import=${encodeURIComponent('https://files.example.test/trip.annai#c0ffeec0ffeec0ffeec0ffeec0ffee00')}`;
+  const k = await kit({ settings: ON, screen: () => ({ route: link, text: '[main]\nDownloading' }) });
+  k.route();
+  await k.clock.advance(SCREEN_SETTLE_MS);
+  await k.tapFlag();
+  await k.clock.advance(BATCH_MS);
+  assert.deepEqual(logged(k, 'trace.screen').map((/** @type {any} */ e) => e.data.route), ['#import', '#import']);
+  assert.deepEqual(logged(k, 'trace.flag').map((/** @type {any} */ e) => e.data.route), ['#import']);
+  assert.ok(k.posts.length, 'a batch went');
+  for (const said of [JSON.stringify(k.posts), JSON.stringify(k.appended)]) {
+    assert.ok(!said.includes('files.example.test') && !said.includes('c0ffee'), said.slice(0, 400));
+  }
+  k.stop();
+});
+
 test('keys never appear in a screen copy: any secret annai keeps, or anything shaped like one, is blanked before it is even logged here', async () => {
   const KEPT = 'sk-kept-provider-key-0123456789';
   const k = await kit({ settings: ON, secrets: { 'model:one': KEPT }, screen: () => ({ route: '#/models', text: `Key: ${KEPT}\nAuthorization: Bearer abcdefghijklmnop0123456789\nserver ${TOKEN}` }) });
