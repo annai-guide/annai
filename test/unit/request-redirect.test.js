@@ -233,3 +233,13 @@ test('an MCP server that redirects for the / at the end of its address works as 
   await assert.rejects(new McpClient({ url: 'https://trail.example/mcp?key=made-up', server: 'trail', auth: async () => ({}) }).listTools({ fetch: away }), /answered with a redirect/);
   assert.deepEqual(asked, ['https://trail.example/mcp?key=made-up', 'https://trail.example/mcp/?key=made-up']);
 });
+
+test('an MCP request that gets no answer is not sent a second time: the server may have run it', async () => {
+  const store = createMemoryStore();
+  await ensureBaseScopes(new Workspace(store));
+  /** @type {string[]} */
+  const asked = [];
+  const dead = tracedFetch(store, SYS, { tool: 'mcp' }, async (url) => { asked.push(url); throw new TypeError('Load failed'); });
+  await assert.rejects(new McpClient({ url: 'https://trail.example/mcp', server: 'trail', auth: async () => ({}), stateless: true }).callTool('book', {}, { fetch: dead }), /couldn't reach/);
+  assert.deepEqual(asked, ['https://trail.example/mcp']);
+});
