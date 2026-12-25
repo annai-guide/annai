@@ -1657,3 +1657,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: told to tell what an answer "leaves out", a model finds something in every answer; two answers to one question are the cost of two halves, and the words asked for the second.
 - Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it: on a small model it helped in English alone. Of three wordings that all stopped the English one, only one held in Japanese.
 - API changes: none.
+
+## 2026-12-25 What cuts her tells the live service, sounding or not
+- Changed: a tap, the Stop, or a prepared piece said in annai's own voice calls a realtime protocol's `cut(playedMs)` while a reply is only being made too, with 0 for a reply nobody has heard; OpenAI Realtime's driver answers it with `response.cancel`. When the cancelled reply's end comes, annai lets go of the look-up's answer that waited for it and sends in what was waiting behind it (src/core/koe/live.js).
+- Why we had to change: with OpenAI Realtime a tap before her first sound cancelled nothing there, so the reply the traveller had stopped was made whole, and paid for.
+- Original design was wrong because: annai told the service of a cut only where sound was playing, and took "nothing to hear" for "nothing going on".
+- Lesson: tell the other side to stop wherever its work goes on, not only where its output shows; and when it says it has stopped, let go of what waited for that work and send in what waited behind it.
+- API changes: for a realtime plugin, `cut` can come with `playedMs` 0, before any audio of the turn was played (docs/plugins.md).
