@@ -18,7 +18,7 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * by an edition's link to English for a name English lacks; for a name English lacks whose first page in the traveller's editions links no
  * English page, that page; each of the traveller's other editions' part is the page the guide's page links to), then the lists in the places' own
  * editions, which no guide is found by, so that they come later for nobody, then the second stages, then
- * OpenStreetMap's parts (Overpass answers one in 35 to 54 s). Parts the plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
+ * OpenStreetMap's parts (Overpass answers one in 35 to 54 s); with one listed edition those come before the places' own lists and the stages. Parts the plan no longer needs go. Each part is a file in the trip, so a download that stops keeps what it got and the next goes on.
  * Positions go only to OpenStreetMap and Wikipedia (§11.7), and to VK's Overpass server while its switch is on; Wikidata is sent Wikidata item
  * ids, and Wikivoyage place names, as the guide tool sends it.
  * @typedef {import('../workspace.js').Workspace} Workspace
@@ -378,7 +378,7 @@ async function fetchPack(o) {
   };
   // The quick ones first, a request a second: every Wikipedia part's lists, the stops' and the way's, so the guides read the titles they give; then the
   // guides (they read every guide edition's lists); then the lists in the places' own editions, one more a part; then the second stages, which need every list of their part; then what takes long, OpenStreetMap's parts
-  // (Overpass answers one in 35 to 54 s: hours for a long trip). At three editions a part is 3 list requests and about 5 for its stage (8 in all: the
+  // (Overpass answers one in 35 to 54 s: hours for a long trip; with one listed edition they go before the places' own lists and the stages, below). At three editions a part is 3 list requests and about 5 for its stage (8 in all: the
   // editions design's count, 2026-11-20); at about 1.4 s a request (the 1 s gap and an answer of 0.2 to 0.56 s) a 105-part trip's lists take about
   // 7 minutes and its stages about 12 more, so the guides come in between: with the stages first, the first guide came 20 minutes in.
   await fetchParts(todo.filter((w) => w.edition !== null && o.editions.includes(w.edition)));
@@ -559,9 +559,12 @@ async function fetchPack(o) {
       guides.push({ ...g, also: g.also.filter((a) => read(a.edition)) });
     }
   }
-  await fetchParts(todo.filter((w) => w.edition !== null && !o.editions.includes(w.edition)));
-  await fetchParts(todo.filter((w) => w.editions));
-  await fetchParts(todo.filter((w) => w.part.kind === 'osm'));
+  // With one listed edition (English alone), the places' own lists and the stages hold nothing that traveller got before they were read, so
+  // OpenStreetMap's parts go first; with more, a stage holds their own languages' summaries too, so it stays ahead of them.
+  const own = todo.filter((w) => w.edition !== null && !o.editions.includes(w.edition));
+  const stages = todo.filter((w) => w.editions);
+  const maps = todo.filter((w) => w.part.kind === 'osm');
+  for (const list of o.editions.length > 1 ? [own, stages, maps] : [maps, own, stages]) await fetchParts(list);
   /** @type {Manifest} */
   const manifest = {
     format: 1, key: plan.key, at: new Date(now()).toISOString(), files: [...files.values()], guides: [...guides.filter((g) => !g.edition), ...guides.filter((g) => g.edition)],

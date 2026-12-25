@@ -2161,17 +2161,19 @@ test("a leg across borders: each part is read in its own place's editions, besid
   assert.ok(wanted(plan, ['ja', 'en']).filter((w) => w.editions).every((w) => w.path === morePath(w.part, /** @type {string[]} */ (w.editions))));
 });
 
-test("the traveller's lists and the guides come no later for the place's own edition: its lists come after them, then the second stages, then OpenStreetMap", async () => {
-  // Three stops in Japan for an English reader.
-  const { ws, trip } = await packTrip(Object.fromEntries(Array.from({ length: 3 }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: YUFUIN.lat + k * 0.3, lng: YUFUIN.lng }, k + 1)])));
-  const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').length;
-  const net = services({ overpass: noOsm, wikipedia: same });
-  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
-  assert.deepEqual(m.failed, []);
-  const kinds = net.asked.map((a) => (a.url.endsWith('/api/interpreter') ? 'osm' : a.url.includes('wikivoyage') ? 'guides' : a.url.includes('wikidata') ? 'stage' : new URL(a.url).hostname.split('.')[0]));
-  const runs = kinds.filter((k, i) => k !== kinds[i - 1]);
-  assert.deepEqual(runs, ['en', 'guides', 'ja', 'stage', 'osm']);
-  assert.deepEqual([kinds.filter((k) => k === 'en').length, kinds.filter((k) => k === 'ja').length], [parts, parts]);
+test("the traveller's lists and the guides come no later for the place's own edition: its lists come after them, then the second stages; OpenStreetMap comes before them for a reader of one edition, after them for a reader of more", async () => {
+  // Three stops in Japan: for an English reader, then a French and English one.
+  for (const [editions, order] of /** @type {[string[], string[]][]} */ ([[EN, ['theirs', 'guides', 'osm', 'ja', 'stage']], [['fr', 'en'], ['theirs', 'guides', 'ja', 'stage', 'osm']]])) {
+    const { ws, trip } = await packTrip(Object.fromEntries(Array.from({ length: 3 }, (_, k) => [`/plan/s${k}.json`, yufuinStop(`Stop ${k}`, { lat: YUFUIN.lat + k * 0.3, lng: YUFUIN.lng }, k + 1)])));
+    const parts = (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').length;
+    const net = services({ overpass: noOsm, wikipedia: same });
+    const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions, gapMs: 0 });
+    assert.deepEqual(m.failed, []);
+    const kinds = net.asked.map((a) => (a.url.endsWith('/api/interpreter') ? 'osm' : a.url.includes('wikivoyage') ? 'guides' : a.url.includes('wikidata') ? 'stage' : new URL(a.url).hostname.split('.')[0]))
+      .map((k) => (editions.includes(k) ? 'theirs' : k));
+    assert.deepEqual(kinds.filter((k, i) => k !== kinds[i - 1]), order, `${editions}`);
+    assert.deepEqual([kinds.filter((k) => k === 'theirs').length, kinds.filter((k) => k === 'ja').length], [parts * editions.length, parts]);
+  }
 });
 
 test("the place's own list failing: the traveller's list is there all the same, the part's second stage waits as for a listed language, and the next download brings both", async () => {
