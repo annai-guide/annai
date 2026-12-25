@@ -976,7 +976,7 @@ ocv5zw	ok	This browser can't use the microphone here.	このブラウザでは�
 742sn5	ok	Browser voice	ブラウザの声	src/core/voice/where.js:16	
 2pflf	ok	{0} ({1})	{0}（{1}）	src/core/voice/where.js:35	{0} = provider.name; {1} = host; Note: a name and a detail in brackets: a provider's name and its host (where.js), a stack of cards' title and how many (notices.js), a booking's time and its zone, and a flight leg's time and what else its object holds (an airport, a terminal: format.js).
 jyk16a	ok	As sound, to the model that hears it: {0}.	音声のまま、声を聞くモデルに送られます：{0}。	src/core/voice/where.js:54	{0} = list(places, 'or')
-l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いまメインとクイック判定のモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:54	
+l00mfq	ok	Only to a model that takes audio, and none of the models that hear you takes audio now: nothing goes this way.	音声を受け取れるモデルにだけ送られますが、いま声を聞くモデルはどれも音声を受け付けないため、この経路では何も送られません。	src/core/voice/where.js:54	
 ppm2mg	ok	This browser has no dictation: it is skipped.	このブラウザは音声入力に対応していないため、スキップされます。	src/core/voice/where.js:57	
 y7awy1	ok	The browser's own dictation hears it. An iPhone recognizes many languages on the phone itself and sends the others to Apple; Chrome uses Google's speech service. annai can't see which, and the Trace can't show it.	ブラウザの音声入力が聞き取ります。iPhoneでは多くの言語が端末上で認識され、それ以外の言語はAppleに送られます。ChromeはGoogleの音声サービスを使います。どちらで処理されたかはannaiにはわからず、「記録」にも表示されません。	src/core/voice/where.js:57	
 1ed9jam	ok	This model is gone: it is skipped.	このモデルはもうないため、スキップされます。	src/core/voice/where.js:59	
