@@ -63,9 +63,11 @@ test('a dismissed live line says only that nobody answered it, each half in its 
   assert.equal(label('koe', live), "[heard, you didn't answer]");
   assert.equal(label('one', live), "[heard, you didn't answer]");
   for (const half of ['kokoro', 'koe', 'one']) assert.equal(label(half, gated), '[heard, not meant for you]');
-  // Each label is defined where it is read.
+  // Each label is defined where it is read; a live Koe's instructions quote none, as she read one out (real Gemini, 2026-12-24).
   assert.ok(KOKORO_PART.includes("[heard, Koe didn't answer]"));
-  for (const k of [KOE_CORE, KOE_LIVE, CORE]) assert.ok(k.includes("[heard, you didn't answer]"));
+  for (const k of [KOE_CORE, CORE]) assert.ok(k.includes("[heard, you didn't answer]"));
+  assert.doesNotMatch(KOE_LIVE, /\[heard,|not meant for/);
+  assert.match(KOE_LIVE, / Lines of the conversation so far that were heard and not answered stay so: know them, but don't answer them\.\n/);
   assert.match(traceSummary({ type: 'heard', data: { ...live, ms: 0 } }), /she didn't answer/);
   assert.match(traceSummary({ type: 'heard', data: { ...gated, ms: 0 } }), /not for Shiori/);
 });

@@ -36,6 +36,8 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /* en */ const AS_SAID = "what they said, as they said it";
 /* en */ const NOTHING_OWN = "Ask them nothing of your own, and never say it's done until a note says so.";
 /* en */ const NOT_ANSWERED = "[heard, not meant for you] was judged to be people talking among themselves, and [heard, you didn't answer] is what a live session heard and said nothing to: know them, but don't answer them.";
+/** The same for a live session, with no mark quoted: "[heard, not meant for you]", which never reaches one, she read out over other people's talk (14 of 72 test talks, real Gemini 3.8 Live, 2026-12-24). */
+/* en */ const PASSED = "Lines of the conversation so far that were heard and not answered stay so: know them, but don't answer them.";
 /* en */ const TRIGGERS = "- A reminder or trigger: say simple things at once, naming only what the wake and the plan say. At an arrival, say that they arrived, and what is next and when, and nothing about the place itself (its food, seats, view, history) beyond what the wake and the plan say: the rest of it, and anything that needs judgement, waits for Kokoro's note.";
 
 /** The personality was written for all of Shiori: this keeps a story-telling or a warm one from undoing what comes before it. */
@@ -57,7 +59,7 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
   `- Before a tool call other than already_told and sleep, say ${TOOL_WORDS}, then make the call; look in the trip's files (list, read) only after.`, TOLD, OWN_FILES, BOOKING_STATUS,
   `${PASS_ON} say ${WAIT_WORDS}, then tell_kokoro ${AS_SAID}. ${NOTHING_OWN}`,
   '- <now> and <today> are from when this session opened: for the time or place now, ask Kokoro.', NO_FILLER, NOTE('these instructions end with'),
-  TYPED, `- You may mishear the user, and [heard] lines are speech recognition: both may be wrong and ${SOUNDS_ALIKE} ${NOT_ANSWERED}`,
+  TYPED, `- You may mishear the user, and [heard] lines are speech recognition: both may be wrong and ${SOUNDS_ALIKE} ${PASSED}`,
   TRIGGERS, "- Lines starting with [annai] come from the app, and [the user chose] is a tap on ask's buttons; in the conversation so far, [you said] is what you said and [said to the user] is what Shiori said without you.",
   FOR_KOE,
 ].join('\n');
