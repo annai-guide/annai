@@ -444,7 +444,7 @@ test("a conversation that came in a file ends in a divider, and the question abo
       await expect(page.locator('.convo .fresh-divider')).toHaveCount(0);
     } else {
       await expect(page.locator('.convo .fresh-divider')).toHaveText('This came in a file. Shiori starts fresh here.');
-      await expect(early).toBeDisabled();
+      await expect(early).toHaveCount(0);
     }
   }
 });

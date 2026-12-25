@@ -35,9 +35,6 @@ export function kindOf(scope) {
 /** A line the user said: typed (a tap on her choices and files sent too: every msg.user), or heard and not dismissed; a hand-over's copy in another trip (data.from) counts too. What "last talked in" counts. @param {{ type: string, data?: any }} e */
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
-/** Where what came in someone else's file ends in a trip's log (archive.js commitImport): what stands before it was said and done elsewhere, and is read, never acted on. @param {{ type: string, data?: any }} e */
-export const cameInFile = (e) => e.type === 'compaction' && e.data?.file === true;
-
 /**
  * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
  * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,

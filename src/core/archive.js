@@ -888,7 +888,7 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       }
       for (const e of p.events) await t.putEvent({ ...withoutNames(e, uncarried), ts: past(e.ts), ...(e.at === undefined ? {} : { at: past(e.at) }), scope: p.target });
       await t.appendEvent(p.target, { ts: now, type: 'import', actor: 'user', data: { created: manifest.created, app: manifest.app, kind: manifest.kind, mine, ...(link ? { link } : {}), ...(uncarried.size ? { uncarried: uncarried.size } : {}) } });
-      // What was said in it was said to someone else's Shiori: a fresh start (spec §6.5) with a word of its own, so nothing up to here is owed or in her context (cameInFile).
+      // What was said in it was said to someone else's Shiori: a fresh start (spec §6.5) with a word of its own, so nothing up to here is owed or in her context (scopes.js fileEnd).
       if (theirs && p.events.length) await t.appendEvent(p.target, { ts: now, type: 'compaction', actor: 'system', data: { from: p.events[0].seq, to: p.events[p.events.length - 1].seq, mode: 'fresh', file: true } });
       if (p.rec.kind === 'trip') result.trips.push(p.target);
       else if (p.target === ME) result.me = true;
