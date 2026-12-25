@@ -514,6 +514,7 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     ["an older annai's card, with no mark of an answer, matched by its words", () => [typed(), reply(1, 'wait'), note(1), card('A1', { answer: undefined, title: "Shiori's answer" })], '', false],
     ["a timer's card", () => [typed(), reply(1, 'wait'), note(1), card('pill', { watch: 'w', answer: undefined })], 'A1', false],
     ["Kokoro's own card", () => [typed(), reply(1, 'wait'), note(1), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })], 'A1', false],
+    ["Koe's own note, then her call for what they said into her wait fails: that turn is over", () => [heard(), reply(1, 'tell_kokoro', 'wait'), ev('note', { from: 'koe', half: 'koe', why: 'tool' }, { text: 'Q?' }), ev('heard', { half: 'koe', id: 'h9', answer: 'c1.1', text: 'And parking?' }), ev('tool.result', { half: 'koe', id: 'c1.1', name: 'wait', ok: true, heard: ['h9'] }, { content: 'The user said:' }), ev('error', { half: 'koe', wake: 'w1', kind: 'model', to: 1 }, {}, 'system')], '', false],
     ["Kokoro's card after a line of theirs", () => [heard(), ev('out.show', { half: 'kokoro', card: { title: 'Map' } })], '', true],
     ["Kokoro's own words after a line of theirs", () => [heard(), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
     ["a live Koe's card after a line of theirs", () => [heard(), live({}, 'out.show')], '', false],
