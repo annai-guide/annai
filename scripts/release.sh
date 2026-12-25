@@ -2,10 +2,10 @@
 # annai-release [commit]: unpacks a commit of the annai repository into its own release folder, writes the
 # brotli forms of its shipped files beside them (scripts/build-release.mjs, the release's own copy; a
 # commit older than that script is served as it is), switches the "current" link to it, restarts the site,
-# the relay (whose waiting reminders are in /var/lib/annai-relay and survive; but before going back to a release with no
-# relay/way-back.mjs, run the current one's: relay/README.md, "Going back to an older release") and a running trace sink, and
+# the relay (whose waiting reminders, in the folder STATE, survive; going back to a release with no relay/way-back.mjs, it
+# first stops the relay and runs the way back of the release being left: relay/README.md) and a running trace sink, and
 # keeps the last 5 releases. It stops before switching when the release's stamps don't match its files (phones would not
-# install it), and when an official plugin changed under a version already released.
+# install it), when an official plugin changed under a version already released, and when that way back failed.
 # annai.guide is served by Cloudflare; "current" is the copy at home, the way back. Before the switch the release goes up to Cloudflare
 # from the same folder, once annai.guide was asked whether it still serves the release before, and after it annai.guide is asked for every
 # file of the release. With no token file named (git config
@@ -16,6 +16,8 @@
 set -eu
 REPO=/mnt/optane/work/annai
 R=/mnt/klein/deploy/annai
+# The relay's state folder, the StateDirectory of its unit (relay/README.md).
+STATE=/var/lib/annai-relay
 SITE=https://annai.guide
 c=$(git -C "$REPO" rev-parse --short "${1:-main}")
 if [ ! -d "$R/releases/$c" ]; then
@@ -43,6 +45,21 @@ fi
 if [ -f "$R/releases/$c/scripts/catalog-versions.mjs" ] && [ -f "$R/current/catalog/plugins.json" ]; then
   node "$R/releases/$c/scripts/catalog-versions.mjs" "$R/current/catalog/plugins.json" "$R/releases/$c/catalog/plugins.json" \
     || { echo "Nothing was switched: give those plugins new versions, then release again" >&2; exit 1; }
+fi
+# A release with no relay/way-back.mjs reads only relay.json and would start with no reminder waiting: the release being left, if
+# it has a way back, writes them there first, with the relay stopped.
+if [ ! -f "$R/releases/$c/relay/way-back.mjs" ] && [ -f "$R/current/relay/way-back.mjs" ] && [ -d "$STATE/relay.json.d" ]; then
+  echo "$c has no relay/way-back.mjs: stopping the relay to put the reminders waiting back into relay.json, with the way back of the release being left"
+  # However this release ends before its restart, the relay starts again, from the release home then serves. dash runs no EXIT
+  # trap for a signal it doesn't catch, so Ctrl-C and the like are made exits.
+  trap 'systemctl start annai-relay; echo "The relay is started again" >&2' EXIT
+  trap 'exit 1' INT TERM HUP
+  systemctl stop annai-relay
+  node "$R/current/relay/way-back.mjs" "$STATE" || {
+    printf '%s\n' "Nothing was switched: the way back failed, as said above. Run these two where $STATE can be written, then release $c again:" \
+      "  systemctl stop annai-relay" "  node $R/current/relay/way-back.mjs $STATE" >&2
+    exit 1
+  }
 fi
 # This checkout's check, told a release's folder, for every release: an older one's own check may name nobody, or not be there.
 check=$REPO/scripts/check-site.mjs
@@ -115,6 +132,7 @@ mv -f -T "$R/current.new" "$R/current"
 # services start, so a crash from here on leaves exactly one "current" (before, a disk could hold that for a minute).
 sync
 systemctl restart annai-site annai-relay
+trap - EXIT INT TERM HUP
 # The trace sink runs from the release too; a sink turned off stays off. The plugin sends again what a restart misses.
 systemctl try-restart annai-trace
 ls -1t "$R/releases" | tail -n +6 | while read -r d; do

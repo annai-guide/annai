@@ -282,9 +282,12 @@ the release with home as it was, though Cloudflare may already have the new one:
 the one home serves to put both back. If wrangler says it can't find the account, set `CLOUDFLARE_ACCOUNT_ID`
 for the release command.
 
-To go back to an earlier release, release it again: it goes to both places. Past a release that raised
-the database version, though, go back only to a release that already opens a newer database as it is
-(`openDatabase`, src/core/store-idb.js): an older one can't start on a phone that opened the newer.
+To go back to an earlier release, release it again: it goes to both places. Where that release has no
+`relay/way-back.mjs`, the script first stops the relay at home and puts the reminders waiting there back where
+that release reads them; if that fails, nothing is switched, and it prints the two commands to run. Past a
+release that raised the database version, though, go back only to a release that already opens a newer
+database as it is (`openDatabase`, src/core/store-idb.js): an older one can't start on a phone that opened
+the newer.
 
 `node scripts/check-site.mjs <address> <release folder>` says whether an address serves exactly that release
 (every file annai fetches, its headers, and the two redirect rules), and who answered; with no folder named,
