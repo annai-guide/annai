@@ -839,13 +839,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace or a traveller shows readings that wide on screen at a stop, or a stop missed this way.
 - **Approved:** 2026-12-14, chief's decision C741 (Q-EM option (a)), not the user's words. Undo: "tell a stop seen through wide readings as main did".
 
-### A line can still be said aloud when voice goes off in the instant before she starts it
-- **Kind:** known limitation.
-- **What the user sees:** voice goes off (the voice chip, a setting, headphones taken out) in the few milliseconds between Shiori deciding to say a line or a question aloud and her voice starting. The line is still said aloud, on the phone's speaker if the headphones just went; after it she doesn't listen, and the line is on the screen as always. Once her voice has started, voice going off stops it mid-word, as before.
-- **Why:** whether a turn speaks is read once, when the line is written down, and not again as her voice begins. The window is a few milliseconds, and the line is on screen as always.
-- **Revisit when:** it happens to the user; the fix then: the turn's voice is read again just before her voice begins, and the line is shown instead.
-- **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
-
 ### With Koe busy, a no to annai's card can show before the line said before it
 - **Kind:** known limitation.
 - **What the user sees:** Koe is busy in a turn and holds an earlier line of the user's for its next one ("Hmm, let me think."); they then say "No." to annai's card. In the conversation the no shows before the earlier line. The card and both halves act as they should. (Until 2026-11-13 a spoken yes did the same; the card is answered by tap only since.)

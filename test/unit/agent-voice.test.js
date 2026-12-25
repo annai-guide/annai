@@ -341,6 +341,46 @@ test("a speak whose call ran as a bubble because voice went off while it streame
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.voice), Boolean(e.data.cut)]), [[LONG, false, false]]);
 });
 
+/** Voice goes off just as her nth line of a type is written: after its write, before her voice begins. @param {any} k @param {string} type @param {number} n */
+function offAsWritten(k, type, n) {
+  const tx = k.store.tx.bind(k.store);
+  let off = false;
+  k.store.tx = async (/** @type {any[]} */ ...a) => {
+    const r = await tx(...a);
+    if (!off && a[1] === 'readwrite' && (await tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(k.trip, { types: [type] }))).length === n) {
+      off = true;
+      await k.voice.choose('off');
+    }
+    return r;
+  };
+}
+
+test('voice goes off between a line\'s write and her voice: the second line of a reply is shown, not said, and no microphone opens (spec §10.5)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Line one.' } }, { name: 'speak', input: { text: 'There is a taco stand ahead.' } }, { name: 'sleep', input: {} }] }]], { voice: { mode: 'on' } });
+  offAsWritten(k, 'out.speak', 2);
+  k.agent.send('Hi');
+  await idleAtOnce(k);
+  assert.equal(k.voice.mode.on, false);
+  assert.deepEqual(plays(k), ['Line one.'], 'before 2026-12-24 the second was said aloud with voice off');
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['Line one.', 'There is a taco stand ahead.']);
+  assert.deepEqual(mics(k), []);
+});
+
+test('voice goes off between a question\'s write and her voice: it isn\'t said, and its buttons wait and answer (spec §10.5)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Stop at the beach?', options: ['Yes', 'No'] } }] }, sleep]], { voice: { mode: 'on' } });
+  offAsWritten(k, 'out.ask', 1);
+  k.agent.send('Hi');
+  await until(() => k.agent.state.name === 'waiting', 60_000);
+  assert.equal(k.voice.mode.on, false);
+  assert.deepEqual(plays(k), [], 'before 2026-12-24 it was said aloud with voice off');
+  assert.deepEqual(mics(k), []);
+  k.agent.answer(/** @type {string} */ (k.agent.pendingId), 'Yes');
+  await idleAtOnce(k);
+  assert.equal((await results(k, 'ask'))[0].data.content, 'The user chose: Yes');
+});
+
 test('a Stop between a speak call\'s line and its saying: its one line, and no cut line for what was said as it streamed (spec §10.4)', async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
