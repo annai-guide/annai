@@ -1,5 +1,5 @@
 {
-  "build": "8a71f67317a2",
+  "build": "32ef4c7d17d5",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "0b3255d57707",
-    "/src/core/archive.js": "c9a9f3c247ee",
+    "/src/core/archive.js": "870c8714da70",
     "/src/core/backup.js": "e6f8d666bc3f",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "a306aec986c7",
@@ -92,7 +92,7 @@
     "/src/core/llm/partial-json.js": "05dab759f366",
     "/src/core/llm/reasoning.js": "944a3f6e351d",
     "/src/core/llm/retry.js": "11d33952ff69",
-    "/src/core/llm/service.js": "e23e9f65f059",
+    "/src/core/llm/service.js": "18ec72b5d65c",
     "/src/core/llm/speech.js": "15b0f0e88dbb",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "117bdbafca80",
@@ -112,7 +112,7 @@
     "/src/core/imports.js": "a9874ed57d1c",
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
-    "/src/core/key-addresses.js": "2ffaf7e88175",
+    "/src/core/key-addresses.js": "b08badd1a799",
     "/src/core/koe/context.js": "58d043ec9c6f",
     "/src/core/koe/instructions.js": "85c079af5a96",
     "/src/core/koe/live.js": "4c6c48d5a1eb",
@@ -160,7 +160,7 @@
     "/src/core/scopes.js": "7124466b876b",
     "/src/core/chats.js": "6876429dc920",
     "/src/core/settings.js": "55b554145f84",
-    "/src/core/share-link.js": "d525a17d155d",
+    "/src/core/share-link.js": "9d7c69afb004",
     "/src/core/shown.js": "450af0a8c563",
     "/src/core/signals.js": "db7ce4e06a72",
     "/src/core/skills.js": "70a0be7b793a",
@@ -224,7 +224,7 @@
     "/src/ui/ask.js": "1e2b52f84164",
     "/src/ui/avatar.js": "f19d1f607908",
     "/src/ui/bring-in.js": "2a4826ae35c6",
-    "/src/ui/export-panel.js": "9407a90d9ab6",
+    "/src/ui/export-panel.js": "b6f69cfdb893",
     "/src/ui/file-delete.js": "07c9a503062a",
     "/src/ui/format.js": "9db8f3c41cba",
     "/src/ui/grounding.html": "57094c568513",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "6ef36bacf2a1",
-    "/l10n/zh-Hans.json": "f1eae51aa1ee",
-    "/l10n/zh-Hant.json": "1e58fa8a678b"
+    "/l10n/ja.json": "73e0a71f86ec",
+    "/l10n/zh-Hans.json": "efb2ba7a2492",
+    "/l10n/zh-Hant.json": "c550ac369b3a"
   }
 }

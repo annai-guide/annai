@@ -622,7 +622,7 @@ const part = (type, bytes, ...heads) => ['--x', `Content-Type: ${type}`, 'Conten
 const mailOf = (...parts) => utf8(['From: a@example.com', 'Subject: Room', 'MIME-Version: 1.0', 'Content-Type: multipart/related; boundary=x', '',
   '--x', 'Content-Type: text/html', '', '<p>Our room.</p><img src="cid:i1@example.com">', ...parts.flat(), '--x--', ''].join('\r\n'));
 
-test('a Share without locations leaves out a mail with a picture or a video in it, and names it; any other mail goes, and with locations, or in a Backup, every mail does', async () => {
+test('a Share or a link with Photos or places unticked leaves out a mail with a picture or a video in it, and names it; any other mail goes, and with both ticked, or in a Backup, every mail does', async () => {
   const a = await device();
   const trip = await createTrip(a.ws, { title: 'T' });
   const taken = await photoFixture('upright.jpg'); // it says where it was taken
@@ -646,13 +646,25 @@ test('a Share without locations leaves out a mail with a picture or a video in i
   for (const [name, bytes] of Object.entries({ ...left, ...goes })) await a.ws.write(trip, `/files/${name}.eml`, bytes, { author: 'user', type: MAIL });
   const paths = (/** @type {object} */ mails) => Object.keys(mails).map((name) => `/files/${name}.eml`).sort();
   const sent = async (/** @type {any} */ include, /** @type {any} */ share) => {
-    const { manifest, skipped } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include, app: '0.1.0', ...(share ? { share } : {}) });
-    return [manifest.files.map((f) => f.path).filter((p) => p.endsWith('.eml')).sort(), [...skipped].sort()];
+    const { manifest, skipped, withPhotos } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include, app: '0.1.0', ...(share ? { share } : {}) });
+    assert.deepEqual(skipped, [], 'no mail is one whose location this browser failed to remove');
+    return [manifest.files.map((f) => f.path).filter((p) => p.endsWith('.eml')).sort(), [...withPhotos].sort()];
   };
-  assert.deepEqual(await sent(PRESETS.share, { places: false }), [paths(goes), paths(left)], 'a Share without locations');
-  assert.deepEqual(await sent(PRESETS.link, { places: false, link: true }), [paths(goes), paths(left)], 'a link without locations');
-  assert.deepEqual(await sent(PRESETS.share, { places: true }), [paths({ ...left, ...goes }), []], 'with locations');
-  assert.deepEqual(await sent(PRESETS.backup), [paths({ ...left, ...goes }), []], 'a Backup');
+  const all = [paths({ ...left, ...goes }), []];
+  const some = [paths(goes), paths(left)];
+  assert.deepEqual(await sent(PRESETS.link, { places: true, link: true }), some, 'a link as the panel sends it: Photos unticked, places ticked');
+  assert.deepEqual(await sent(PRESETS.link, { places: false, link: true }), some, 'a link without locations');
+  assert.deepEqual(await sent({ ...PRESETS.share, photos: false }, { places: true }), some, 'a Share without photos');
+  assert.deepEqual(await sent(PRESETS.share, { places: false }), some, 'a Share without locations');
+  assert.deepEqual(await sent(PRESETS.share, { places: true }), all, 'both ticked');
+  assert.deepEqual(await sent({ ...PRESETS.backup, photos: false }), all, 'a Backup, whatever is unticked');
+  // Nor does one come back through History: the ones left out, and an older form of a mail that goes.
+  await a.ws.write(trip, '/files/once.eml', left.attached, { author: 'user', type: MAIL });
+  await a.ws.write(trip, '/files/once.eml', goes.plain, { author: 'user', type: MAIL });
+  const { manifest, zip } = await peekArchive((await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: { ...PRESETS.share, photos: false, history: true }, app: '0.1.0', share: { places: true } })).blob);
+  const texts = await Promise.all(manifest.blobs.map(async (b) => new TextDecoder().decode(await zip.read(b.name))));
+  const held = Object.values(left).map((bytes) => new TextDecoder().decode(bytes));
+  assert.ok(!texts.some((t) => held.includes(t)), 'no mail with a picture in History');
 });
 
 test("a booking whose mail a Share left out still opens its details, without the file", async () => {
@@ -661,8 +673,8 @@ test("a booking whose mail a Share left out still opens its details, without the
   await a.ws.write(trip, '/files/stay.eml', mailOf(part('image/jpeg; name=pool.jpg', await photoFixture('upright.jpg'))), { author: 'user', type: MAIL });
   const at = { at: '2027-04-02T15:00:00-07:00', tz: 'America/Los_Angeles' };
   await a.ws.write(trip, '/bookings/stay.json', { id: 'stay', kind: 'lodging', status: 'unverified', source: '/files/stay.eml', title: 'Lantern Inn', unsure: [], start: at }, { author: 'user' });
-  const { blob, skipped } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: PRESETS.share, app: '0.1.0', share: { places: false } });
-  assert.deepEqual(skipped, ['/files/stay.eml']);
+  const { blob, withPhotos } = await exportArchive(a.store, { kind: 'trip', scopes: [trip], include: PRESETS.share, app: '0.1.0', share: { places: false } });
+  assert.deepEqual(withPhotos, ['/files/stay.eml']);
   const b = await device();
   const [copy] = (await importArchive(b.store, await peekArchive(blob))).trips;
   const d = fileDetails(await readTripFiles(b.ws, b.store, copy), '/bookings/stay.json');

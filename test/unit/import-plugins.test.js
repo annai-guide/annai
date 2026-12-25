@@ -7,6 +7,7 @@ import { createLlm } from '../../src/core/llm/service.js';
 import { exportArchive, importArchive, peekArchive, PRESETS, ArchiveError } from '../../src/core/archive.js';
 import { SYS_PLUGINS, COMING } from '../../src/core/scopes.js';
 import { utf8 } from '../../src/core/bytes.js';
+import { newProvider, saveProvider } from '../../src/core/llm/config.js';
 
 // annai's own plugins come only from annai's catalog, checked by hash (spec §5.3, §12.3): a file brings their names, and a third party's with its files.
 const ran = /** @type {any} */ (globalThis);
@@ -15,7 +16,7 @@ const own = (id) => ({
   'annai-plugin.json': JSON.stringify({ id, name: `Own ${id}`, version: '1.0.0', api: 1, entry: 'index.js' }),
   'index.js': `export function activate() { (globalThis.ranNow ??= []).push('${id}'); }`,
 });
-const CATALOG = { pages: own('pages'), quiet: own('quiet'), 'proto-hi': PROTO('proto-hi', 'hi', '1.0.0'), 'provider-hi': PROVIDER('provider-hi', [{ id: 'proto-hi', version: '^1' }], ['hi']) };
+const CATALOG = { pages: own('pages'), quiet: own('quiet'), 'proto-hi': PROTO('proto-hi', 'hi', '1.0.0'), 'provider-mistral': PROVIDER('provider-mistral', [{ id: 'proto-hi', version: '^1' }], ['hi']) };
 
 /** A phone, its requests answered by annai's site as it is now. @param {Awaited<ReturnType<typeof site>>} at */
 async function phone(at) {
@@ -119,7 +120,7 @@ test("a restore with no connection says which of annai's plugins are to come, an
 test("settings restored alone, with no connection: the plugins their providers use come by themselves once there is one, and one that no try can bring ends it", async () => {
   const at = await site(CATALOG);
   const a = await phone(at);
-  await a.llm.addProvider('provider-hi', { key: 'made-up-key-0001' });
+  await a.llm.addProvider('provider-mistral', { key: 'made-up-key-0001' });
   const blob = await a.backup();
   at.offline = true;
   const b = await phone(at);
@@ -129,13 +130,26 @@ test("settings restored alone, with no connection: the plugins their providers u
   assert.deepEqual(await b.coming(), {});
   at.offline = false;
   await b.llm.finishRestore();
-  assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-hi': true });
+  assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-mistral': true });
   assert.equal(await b.coming(), undefined);
   // A name annai's catalog hasn't is said once, and isn't asked for again.
   const c = await phone(at);
   await restore(c, await altered(await a.backup(), { 'system/plugins/installed.json': (s) => ({ ...s, gone: { version: '1.0.0', name: 'Long gone', enabled: true, installed: 1, source: 'official' } }) }));
-  assert.deepEqual(await c.llm.restorePlugins(), { installed: [], listed: ['Proto hi', 'Provider provider-hi'], failed: ["Long gone: It isn't in annai's catalog."], later: false });
+  assert.deepEqual(await c.llm.restorePlugins(), { installed: [], listed: ['Proto hi', 'Provider provider-mistral'], failed: ["Long gone: It isn't in annai's catalog."], later: false });
   assert.equal(await c.coming(), undefined);
+});
+
+test("settings restored alone, with no connection: a third party's provider whose plugin isn't here says to install it again, and no try by itself is promised", async () => {
+  const at = await site(CATALOG);
+  const a = await phone(at);
+  await a.install('proto-hi');
+  await a.host.install(files(PROVIDER('trail-llm', [{ id: 'proto-hi', version: '^1' }], ['hi'])), { source: 'url', url: 'https://trails.example/annai-plugin.json' });
+  await saveProvider(a.ws, newProvider('trail-llm', { template: { version: '1.0.0', values: { name: 'Trail', abilities: { chat: { kind: 'chat', type: 'hi' } } } } }));
+  const blob = await a.backup();
+  at.offline = true;
+  const b = await phone(at);
+  await restore(b, blob, { plugins: 'keep', settings: 'replace' });
+  assert.deepEqual(await b.llm.restorePlugins(), { installed: [], listed: [], failed: ["Trail: Its plugin isn't annai's own. Install it again from where it came from."], later: false });
 });
 
 test("a plugin list on this phone that can't be read stops no import: what the file brings takes its place", async () => {
@@ -165,13 +179,13 @@ test("what can't be had for another reason than the connection stays to come, an
 test("a provider's plugin the traveller had switched off stays off, where their own backup brings it back with the settings", async () => {
   const at = await site(CATALOG);
   const a = await phone(at);
-  await a.llm.addProvider('provider-hi', { key: 'made-up-key-0001' });
-  await a.host.setEnabled('provider-hi', false);
+  await a.llm.addProvider('provider-mistral', { key: 'made-up-key-0001' });
+  await a.host.setEnabled('provider-mistral', false);
   const blob = await a.backup();
   const b = await phone(at);
   await restore(b, blob, { settings: 'replace' });
   await b.llm.restorePlugins({ imported: true });
-  assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-hi': false });
+  assert.deepEqual(await b.state(), { 'proto-hi': true, 'provider-mistral': false });
 });
 
 test("settings restored alone keep the names a restore before it still has to come", async () => {

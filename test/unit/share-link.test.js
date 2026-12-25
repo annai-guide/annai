@@ -6,6 +6,8 @@ import { browserFetch } from '../fakes/browser-fetch.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, removeTrip, isDeviceSecret, linkSecret, SYS } from '../../src/core/scopes.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
+import { fileRows, readTripFiles } from '../../src/core/trip-files.js';
+import { logEvent } from '../../src/core/events.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
@@ -145,6 +147,28 @@ test('no signal half way: it says so, and trying again goes on at the same gist,
   assert.equal(await linkOf(e.store, e.trip), null);
   await e.send();
   assert.deepEqual([...e.gh.gists.values()].map((g) => g.versions.length), [1, 2]);
+});
+
+test('the boxes of a send that breaks off, or whose answer is lost, are noted: the panel opened again puts nothing back', async (ctx) => {
+  const all = { history: true, memory: true, places: true, madeBy: true };
+  const none = { history: false, memory: false, places: false, madeBy: false };
+  for (const done of [false, true]) {
+    const d = await device(ctx);
+    const send = async (/** @type {typeof all} */ choices) => sendLink(d.store, d.trip, await d.share(), d.way, { choices });
+    const noted = async () => (await linkOf(d.store, d.trip))?.choices;
+    // A first send, then a second, neither of which the trip reaches.
+    d.gh.drop('PATCH');
+    await failure(send(all));
+    assert.deepEqual(await noted(), all);
+    d.gh.drop('PATCH');
+    await failure(send(none));
+    assert.deepEqual(await noted(), none, 'as asked the second time');
+    // An update of a link that is there.
+    await send(all);
+    d.gh.drop('PATCH', { done });
+    await failure(send(none));
+    assert.deepEqual(await noted(), none, `the answer lost ${done}`);
+  }
 });
 
 test('leaving the screen stops it; a server that says nothing is given its silence and the time the body takes, then said to have stopped', async (ctx) => {
@@ -335,7 +359,7 @@ test('whether any trip has a link, which Erase says goes on working: only one th
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-test("what goes: never the offline pack, by its files or through History; in a link the images Files lists and none of the trip's photos, else what a Share holds", async (ctx) => {
+test("what goes: a link leaves out the offline pack, by its files and through History, which a Share file carries; in a link the images Files lists and none of the trip's photos, else what a Share holds", async (ctx) => {
   const d = await device(ctx);
   const { ws, trip } = d;
   // A ticket's screenshot that became a booking (Files lists it), and a photo of the trip.
@@ -357,12 +381,14 @@ test("what goes: never the offline pack, by its files or through History; in a l
   for (const history of [false, true]) {
     const link = await holds({ ...PRESETS.link, history }, { places: true, link: true });
     const share = await holds({ ...PRESETS.share, history }, { places: true });
-    for (const o of [link, share]) assert.ok(!o.text.includes('Quay Toilets') && !o.text.includes('/offline/'), `no pack, History ${history}`);
+    assert.ok(!link.text.includes('Quay Toilets') && !link.text.includes('/offline/'), `no pack in a link, History ${history}`);
+    assert.ok(share.files.includes('/offline/osm/o0.json') && share.text.includes('New Quay Toilets'), `a Share file carries the pack, History ${history}`);
+    assert.equal(share.text.includes('Old Quay Toilets'), history, 'and with History what it names');
     assert.equal(link.text.includes('"file.write"'), history, 'History is there to look through when ticked');
     assert.ok(link.files.includes('/files/ticket.png') && link.files.includes('/bookings/inn.json'), 'the ticket goes with its booking');
     assert.ok(!link.files.includes('/files/quay.png') && share.files.includes('/files/quay.png'), 'a photo goes in a Share alone');
     // Reminders and the travel party among the rest: a link holds of them what a Share does.
-    assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png'));
+    assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png' && !p.startsWith('/offline/')));
     assert.deepEqual(link.party, share.party);
     assert.ok(!link.files.some((p) => p.startsWith('/watches/')), 'no reminder goes');
     assert.deepEqual(link.party, [], 'nobody is named as travelling');
@@ -370,6 +396,15 @@ test("what goes: never the offline pack, by its files or through History; in a l
   assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
   const backup = await holds(PRESETS.backup);
   assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
+});
+
+test("a photo waiting to be read doesn't go with a link: Files lists it until Shiori has read it", async (ctx) => {
+  const d = await device(ctx);
+  await d.ws.write(d.trip, '/files/beach.png', PNG, { type: 'image/png', author: 'user' });
+  await logEvent(d.store, d.trip, { type: 'wake', actor: 'system', data: { id: 'w-1', reasons: [{ kind: 'file', text: 'A new file: /trip/files/beach.png', files: ['/files/beach.png'] }] } });
+  assert.deepEqual(fileRows(await readTripFiles(d.ws, d.store, d.trip)).map((r) => [r.path, r.became[0].kind]), [['/files/beach.png', 'waiting']]);
+  const { manifest } = await peekArchive(await d.share());
+  assert.ok(!manifest.files.some((f) => f.path === '/files/beach.png'));
 });
 
 test('a gist deleted by hand, and the signal lost at either step of its replacement: the next try still says it is a new link', async (ctx) => {
