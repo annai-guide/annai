@@ -109,7 +109,7 @@ async function failure(g, res) {
   const { both } = g.l10n;
   if (sentOn(res)) return refuse(g, 'setup', both`${g.host} sent annai on to another address, and annai doesn't take your access token there. If the project was renamed or moved, paste its new address.`);
   if (res.status === 401) return refuse(g, 'auth', both`${g.host} didn't accept the access token. It may have expired: make a new one, paste it here, and save.`);
-  if (res.status === 404) return refuse(g, 'missing', both`annai can't find the project ${g.path} on ${g.host}. Check its address, and that the access token is for this project.`);
+  if (res.status === 404) return refuse(g, 'missing', both`annai can't find the project ${g.path} on ${g.host}. Check its address, that the access token is for this project, and that the server has packages turned on.`);
   if (res.status === 429 || res.status >= 500) return refuse(g, 'other', both`${g.host} is busy or has a problem (HTTP ${res.status}). annai tries again later.`);
   // GitLab's own words, as it gave them: they name the permission a token lacks. Cut at a word, so that annai can still tell a key in them.
   const said = await json(g, res).catch(() => null);

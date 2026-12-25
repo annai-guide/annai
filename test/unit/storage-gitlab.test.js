@@ -205,7 +205,7 @@ test('what GitLab refuses comes back in plain words, with what to do', async () 
   await withLab({ tokens }, async (lab) => {
     const { type } = labType();
     for (const token of ['glpat-wrong', 'glpat-expired', 'glpat-revoked']) await assert.rejects(type.list(ctx(lab, { token })), refused('auth', /didn't accept the access token\. It may have expired: make a new one, paste it here, and save\.$/));
-    await assert.rejects(type.check(ctx(lab, { token: 'glpat-api', project: `${lab.origin}/me/nowhere` })), refused('missing', /can't find the project me\/nowhere on 127\.0\.0\.1:\d+\. Check its address/));
+    await assert.rejects(type.check(ctx(lab, { token: 'glpat-api', project: `${lab.origin}/me/nowhere` })), refused('missing', /can't find the project me\/nowhere on 127\.0\.0\.1:\d+\. Check its address, that the access token is for this project, and that the server has packages turned on\.$/));
     await assert.rejects(type.get(ctx(lab), named(1), opts), refused('missing', /^That backup is no longer in me\/annai-backup\.$/));
     /** @type {[any, string, RegExp][]} */
     const cases = [
