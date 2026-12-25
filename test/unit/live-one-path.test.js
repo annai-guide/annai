@@ -1727,3 +1727,18 @@ test('an old moving-fast record reopened an hour later, a no-speed fix that show
   assert.equal(change?.to, 'still');
   assert.equal(change?.at, T0 + LEAVE_FAST_MS);
 });
+
+// A change's time is a stale record's alone (above): here the hold is dated from the last fix before a lock, long before the watch was set
+
+test('parked, locked, unlocked in place 9 minutes on: a "when I stop" set then fires at the first slow reading', async () => {
+  const { k, y } = await driving();
+  await k.fix(at('09:01:05'), north(y), { speed: 0 });
+  await hide(k);
+  await k.to(at('09:10'));
+  await show(k);
+  const once = await watch(k, 'stop', false);
+  await k.fix(at('09:10:05'), north(y), { speed: 0 });
+  await k.to(at('09:12'));
+  assert.equal(k.live.activity, 'still');
+  assert.equal(once(), 1);
+});
