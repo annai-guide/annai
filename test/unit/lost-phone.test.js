@@ -259,7 +259,7 @@ test("the result is there while annai's plugins download, saying it is installin
   const app = await b.start();
   /** @type {() => void} */
   let release = () => {};
-  b.net.held = new Promise((done) => { release = done; });
+  b.net.held = new Promise((done) => { release = () => done(); });
   setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true, from: { target: 'bt-1', remote: { id: 'r-1', at: 1 } } });
   const got = await open(app, undefined, { installing: true });
   assert.ok(got.said.includes('Imported.') && got.said.includes('Installing plugins…') && got.said.includes(TYPE_AGAIN), got.said.join('\n'));
