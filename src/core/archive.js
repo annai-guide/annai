@@ -1,5 +1,5 @@
 import { ZipWriter, ZipReader } from './zip.js';
-import { encrypt, decrypt, isEncrypted } from './archive-crypto.js';
+import { encrypt, decrypt, isEncrypted, fromText } from './archive-crypto.js';
 import { sha256Hex } from './hash.js';
 import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
@@ -43,6 +43,7 @@ export const MANIFEST_NAME = 'annai-archive.json';
 export const PRESETS = Object.freeze({
   backup: Object.freeze({ history: true, memory: true, photos: true }),
   share: Object.freeze({ history: false, memory: false, photos: true }),
+  link: Object.freeze({ history: false, memory: false, photos: false }),
 });
 
 /**
@@ -493,7 +494,7 @@ export function checkManifest(manifest) {
  * @returns {Promise<OpenedArchive>}
  */
 export async function peekArchive(file, passphrase) {
-  let blob = file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]);
+  let blob = await fromText(file instanceof Blob ? file : new Blob([/** @type {BlobPart} */ (file)]));
   if (isEncrypted(new Uint8Array(await blob.slice(0, 64).arrayBuffer()))) {
     if (!passphrase) throw new NeedsPassphraseError();
     blob = await decrypt(blob, passphrase);

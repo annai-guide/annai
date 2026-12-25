@@ -1,0 +1,298 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryStore } from '../fakes/store-memory.js';
+import { startGists } from '../fakes/gists.js';
+import { browserFetch } from '../fakes/browser-fetch.js';
+import { Workspace } from '../../src/core/workspace.js';
+import { ensureBaseScopes, createTrip, removeTrip, isDeviceSecret, linkSecret, SYS } from '../../src/core/scopes.js';
+import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
+import { tracedFetch } from '../../src/core/agent/net.js';
+import { StorageFullError } from '../../src/core/errors.js';
+import { sendMs } from '../../src/core/llm/uploads.js';
+import { linkOf, linkAddress, hasToken, saveToken, sendLink, takeBack, TOKEN, TOKEN_PAGE, TEXT_MAX } from '../../src/core/share-link.js';
+import { parseHash } from '../../src/ui/router.js';
+
+// A link to a trip (spec §12.2), against a stand-in made from GitHub's documentation (test/fakes/gists.js), asked as a browser asks.
+
+const MIA = 'github_pat_mia';
+const HEX32 = /^[0-9a-f]{32}$/;
+
+/** A device with a trip, a token, and GitHub. @param {import('node:test').TestContext} ctx @param {{ token?: string | null, accounts?: any }} [o] */
+async function device(ctx, { token = MIA, accounts } = {}) {
+  const gh = await startGists(accounts ? { accounts } : {});
+  ctx.after(() => gh.stop());
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const trip = await createTrip(ws, { title: 'Harbour weekend', start: '2027-04-02', end: '2027-04-04' });
+  await ws.write(trip, '/notes/plan.md', 'Ferry code QX7TRV at nine.', { author: 'user' });
+  if (token) await saveToken(store, token);
+  const get = browserFetch('https://annai.guide');
+  const left = new AbortController();
+  const way = { net: tracedFetch(store, SYS, { tool: 'trip link' }, (url, init) => get(gh.at(url), init)), signal: left.signal };
+  /** The trip's Share for a link, as the panel builds it. */
+  const share = async () => (await exportArchive(store, { kind: 'trip', scopes: [trip], include: PRESETS.link, share: { places: true }, app: 'test' })).blob;
+  const send = async () => sendLink(store, trip, await share(), way);
+  /** What a friend's annai gets at a link: its file, opened with its key. @param {string} address */
+  const open = async (address) => {
+    const [url, key] = parseHash(new URL(address).hash).params.url.split('#');
+    const res = await fetch(gh.at(url));
+    return res.ok ? peekArchive(await res.blob(), key) : res.status;
+  };
+  /** A note in what a link opens. @param {string} address */
+  const note = async (address) => {
+    const o = await open(address);
+    assert.ok(typeof o === 'object', `the link opens: ${o}`);
+    return new TextDecoder().decode(await o.zip.read(`trips/${trip}/notes/plan.md`));
+  };
+  return { gh, store, ws, trip, way, left, share, send, open, note };
+}
+/** What a failure says and asks for. @param {Promise<unknown>} p @returns {Promise<{ words: string, token: boolean, large: boolean }>} */
+const failure = (p) => p.then(() => assert.fail('it went through'), (e) => ({ words: e.shown, token: Boolean(e.token), large: Boolean(e.large) }));
+/** @param {import('../../src/core/types.js').Store} store */
+const secretIds = (store) => store.tx(['secrets'], 'readonly', (t) => t.listSecretIds());
+
+test('a first link: a secret gist that says nothing of the trip, then the encrypted file; the link is its address with the key, and a friend opens it', async (ctx) => {
+  const d = await device(ctx);
+  const { link, fresh, unsaved } = await d.send();
+  assert.equal(fresh, true);
+  assert.equal(unsaved, undefined);
+  assert.match(link.key, HEX32);
+  assert.deepEqual(d.gh.seen.map((r) => `${r.method} ${r.url.replace(link.id, '<id>')}`), ['POST /gists', 'PATCH /gists/<id>']);
+  const gist = /** @type {any} */ (d.gh.gists.get(link.id));
+  assert.equal(gist.public, false);
+  assert.equal(gist.name, 'annai.txt');
+  assert.equal(gist.description, 'annai (https://annai.guide): an encrypted file. Only its link opens it.');
+  assert.equal(gist.versions[0].text, 'annai', 'nothing of the trip goes before the gist is known');
+  assert.match(gist.versions[1].text, /^QU5OQUktRU5DMgoA[A-Za-z0-9+/]+={0,2}$/, 'the encrypted file as base64, and nothing else');
+  // The format the import screen reads (spec §12.3): the file's address, "#", 32 hex characters, all of it escaped after "#import=".
+  assert.equal(link.url, `https://gist.githubusercontent.com/mia-example/${link.id}/raw/annai.txt`);
+  assert.equal(linkAddress(link), `https://annai.guide/#import=${encodeURIComponent(`${link.url}#${link.key}`)}`);
+  assert.match(linkAddress(link), /^https:\/\/annai\.guide\/#import=https%3A%2F%2F[\w.%-]+%23[0-9a-f]{32}$/, 'only characters a chat keeps in a link');
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  assert.deepEqual(await linkOf(d.store, d.trip), link);
+});
+
+test('nothing readable is sent: no request, header or trace row holds the key, a word of the trip, or in the trace the token or the gist', async (ctx) => {
+  const d = await device(ctx);
+  const { link } = await d.send();
+  await d.send();
+  d.gh.drop('DELETE');
+  await failure(takeBack(d.store, d.trip, link, d.way));
+  await takeBack(d.store, d.trip, link, d.way);
+  assert.equal(d.gh.seen.length, 5);
+  const asked = JSON.stringify(d.gh.seen);
+  for (const w of [link.key, 'Harbour', 'QX7TRV', 'Ferry', 'notes/plan']) {
+    assert.ok(!asked.includes(w), w);
+    assert.ok(!asked.includes(Buffer.from(w).toString('base64').replace(/=+$/, '').slice(0, -1)), `${w}, as base64`);
+  }
+  const log = await d.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['net.request'] }));
+  assert.deepEqual(log.map((e) => `${e.data.method} ${e.data.url} ${e.data.status}`), [
+    'POST https://api.github.com/gists 201', 'PATCH https://api.github.com/gists/«key» 200', 'PATCH https://api.github.com/gists/«key» 200',
+    'DELETE https://api.github.com/gists/«key» 0', 'DELETE https://api.github.com/gists/«key» 204']);
+  const kept = JSON.stringify(await d.store.tx(['events'], 'readonly', async (t) => [await t.listEvents(SYS, {}), await t.listEvents(d.trip, {})]));
+  for (const w of [link.key, link.id, MIA]) assert.ok(!kept.includes(w), w);
+});
+
+test('the link and the token stay on this device: no backup holds them, no file brings one in, and a removed trip takes its link along', async (ctx) => {
+  const d = await device(ctx);
+  await d.send();
+  assert.deepEqual((await secretIds(d.store)).sort(), [TOKEN, linkSecret(d.trip)].sort());
+  assert.ok((await secretIds(d.store)).every(isDeviceSecret));
+  await d.store.tx(['secrets'], 'readwrite', (t) => t.putSecret('endpoint:e', 'sk-model-key-0001'));
+  const { blob } = await exportArchive(d.store, { kind: 'everything', include: PRESETS.backup, secrets: true, passphrase: 'correct horse battery', app: 'test' });
+  const other = createMemoryStore();
+  await ensureBaseScopes(new Workspace(other));
+  const opened = await peekArchive(blob, 'correct horse battery');
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(await opened.zip.read('system/secrets.json'))).map((/** @type {any} */ s) => s.id), ['endpoint:e']);
+  await importArchive(other, opened, { secrets: true });
+  assert.deepEqual(await secretIds(other), ['endpoint:e']);
+  await removeTrip(d.store, d.trip);
+  assert.deepEqual((await secretIds(d.store)).sort(), ['endpoint:e', TOKEN]);
+});
+
+test('an update keeps the address and the key, encrypts anew, and the same link opens the new version', async (ctx) => {
+  const d = await device(ctx);
+  const first = await d.send();
+  await d.ws.write(d.trip, '/notes/plan.md', 'Ferry at ten now.', { author: 'user' });
+  const { link, fresh } = await d.send();
+  assert.equal(fresh, false);
+  assert.deepEqual([link.id, link.url, link.key], [first.link.id, first.link.url, first.link.key]);
+  assert.ok(Number(link.at) >= Number(first.link.at));
+  assert.equal(await d.note(linkAddress(first.link)), 'Ferry at ten now.');
+  assert.equal(d.gh.gists.size, 1);
+  const [, one, two] = /** @type {any} */ (d.gh.gists.get(link.id)).versions;
+  // The salt is new each time (16 bytes after the 15 of the start: characters 20 to 40), so the one key never encrypts two files the same way.
+  assert.notEqual(one.text.slice(20, 40), two.text.slice(20, 40));
+});
+
+test('no signal half way: it says so, and trying again goes on at the same gist, whether or not GitHub had taken it', async (ctx) => {
+  const d = await device(ctx);
+  const OFF = "annai couldn't reach GitHub. Is the device offline, or the server down?";
+  d.gh.drop('PATCH');
+  assert.deepEqual(await failure(d.send()), { words: OFF, token: false, large: false });
+  assert.equal((await linkOf(d.store, d.trip))?.at, null, 'no link is said to be there yet');
+  d.gh.drop('PATCH', { done: true });
+  assert.equal((await failure(d.send())).words, OFF);
+  const { link, fresh } = await d.send();
+  assert.equal(fresh, true, 'nobody has it yet');
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  assert.equal(d.gh.gists.size, 1);
+  // Lost at the very first step, only a gist with nothing in it is left behind.
+  const e = await device(ctx);
+  e.gh.drop('POST', { done: true });
+  assert.equal((await failure(e.send())).words, OFF);
+  assert.equal(await linkOf(e.store, e.trip), null);
+  await e.send();
+  assert.deepEqual([...e.gh.gists.values()].map((g) => g.versions.length), [1, 2]);
+});
+
+test('leaving the screen stops it; a server that says nothing is given its silence and the time the body takes, then said to have stopped', async (ctx) => {
+  const d = await device(ctx);
+  const came = d.gh.hang('PATCH');
+  const going = d.send();
+  await Promise.race([came, going]);
+  d.left.abort();
+  await assert.rejects(going, { name: 'AbortError' });
+  const e = await device(ctx);
+  /** @type {{ ms: number, end: AbortController }[]} */
+  const limits = [];
+  const real = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => { const end = new AbortController(); limits.push({ ms, end }); return end.signal; };
+  ctx.after(() => { AbortSignal.timeout = real; });
+  const there = e.gh.hang('PATCH');
+  const sent = failure(e.send());
+  await Promise.race([there, sent]);
+  const size = Number(e.gh.seen[1].headers['content-length']);
+  assert.deepEqual(limits.map((l) => l.ms), [20_000 + sendMs(e.gh.seen[0].body.length), 20_000 + sendMs(size)]);
+  limits[1].end.abort();
+  assert.equal((await sent).words, 'GitHub stopped answering. Check the connection and try again.');
+});
+
+test('a token that expired, one without the right (two kinds) and none each ask for a new one, before the trip goes up', async (ctx) => {
+  const accounts = { github_pat_none: { login: 'a', gists: 'none' }, ghp_classic: { login: 'b', gists: 'classic' } };
+  const NOT_ALLOWED = "This token isn't allowed to keep gists. Make a new one, and paste it here.";
+  for (const [token, words] of /** @type {[string | null, string][]} */ ([
+    ['github_pat_old', "GitHub didn't accept the token: it may have expired. Make a new one, and paste it here."],
+    ['github_pat_none', NOT_ALLOWED], ['ghp_classic', NOT_ALLOWED], [null, 'This needs a GitHub token first.']])) {
+    const d = await device(ctx, { token, accounts });
+    assert.deepEqual(await failure(d.send()), { words, token: true, large: false }, String(token));
+    assert.deepEqual(d.gh.seen.map((r) => r.method), token ? ['POST'] : []);
+    assert.equal(await linkOf(d.store, d.trip), null);
+  }
+});
+
+test('GitHub asking to slow down says for how long, by its documentation, and is never taken for a wrong token', async (ctx) => {
+  const d = await device(ctx);
+  const words = async (/** @type {number} */ status, /** @type {any} */ o) => {
+    d.gh.refuse('POST', status, o);
+    return failure(d.send());
+  };
+  const wait = (/** @type {string} */ n) => ({ words: `GitHub asked annai to slow down. Try again in ${n}.`, token: false, large: false });
+  assert.deepEqual(await words(429, { headers: { 'retry-after': '121' } }), wait('3 minutes'));
+  assert.deepEqual(await words(403, { headers: { 'retry-after': '30' } }), wait('1 minute'));
+  assert.deepEqual(await words(403, { headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.round(Date.now() / 1000) + 1490) } }), wait('25 minutes'));
+  assert.deepEqual(await words(403, { headers: { 'x-ratelimit-remaining': '0' } }), wait('1 minute'));
+  assert.deepEqual(await words(429, {}), wait('1 minute'));
+  assert.deepEqual(await words(403, { body: '{"message":"You have exceeded a secondary rate limit."}' }), wait('1 minute'));
+  assert.equal((await words(403, {})).token, true);
+  assert.deepEqual(await words(502, {}), { words: 'GitHub answered 502.', token: false, large: false });
+  assert.deepEqual(await words(201, { body: '<html>' }), { words: "GitHub sent an answer annai can't read.", token: false, large: false });
+  // An answer that gives no address of the kind annai knows makes no link.
+  assert.equal((await words(201, { body: '{"id":"ab12","files":{"annai.txt":{"raw_url":"http://elsewhere.example.test/raw/x/annai.txt"}}}' })).words, "GitHub sent an answer annai can't read.");
+  assert.equal(await linkOf(d.store, d.trip), null);
+});
+
+test('a gist deleted on GitHub by hand: an update makes a new link, and taking back finds nothing left to do', async (ctx) => {
+  const d = await device(ctx);
+  const first = await d.send();
+  d.gh.gists.clear();
+  const { link, fresh } = await d.send();
+  assert.equal(fresh, true);
+  assert.notEqual(link.id, first.link.id);
+  assert.notEqual(link.key, first.link.key);
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  assert.equal(await d.open(linkAddress(first.link)), 404);
+  d.gh.gists.clear();
+  await takeBack(d.store, d.trip, link, d.way);
+  assert.equal(await linkOf(d.store, d.trip), null);
+});
+
+test("a link on another account than the token's is never said to be gone or taken back: it still works", async (ctx) => {
+  const d = await device(ctx, { accounts: { [MIA]: { login: 'mia-example', gists: 'write' }, github_pat_ben: { login: 'ben-example', gists: 'write' } } });
+  const { link } = await d.send();
+  await saveToken(d.store, 'github_pat_ben');
+  const OTHER = { words: "The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.", token: true, large: false };
+  assert.deepEqual(await failure(takeBack(d.store, d.trip, link, d.way)), OTHER);
+  assert.deepEqual(await failure(d.send()), OTHER);
+  assert.deepEqual(await linkOf(d.store, d.trip), link);
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  // Whether it is there couldn't be asked: nothing is said of it.
+  d.gh.refuse('HEAD', 502);
+  assert.equal((await failure(takeBack(d.store, d.trip, link, d.way))).words, 'GitHub answered 502.');
+  assert.deepEqual(await linkOf(d.store, d.trip), link);
+  await saveToken(d.store, MIA);
+  await takeBack(d.store, d.trip, link, d.way);
+  assert.equal(await d.open(linkAddress(link)), 404);
+  assert.equal(await linkOf(d.store, d.trip), null);
+});
+
+test("a file past what GitHub gives whole is refused before anything is sent, with both sizes; one just under goes and comes back", async (ctx) => {
+  const d = await device(ctx);
+  // Encrypted: 31 bytes ahead, 16 for each MiB; as text: 4 characters for 3 bytes.
+  const most = TEXT_MAX / 4 * 3 - 31 - 8 * 16;
+  assert.deepEqual(await failure(sendLink(d.store, d.trip, new Blob([new Uint8Array(most + 1)]), d.way)), { words: 'This is 7.2 MB, and a link holds up to 7.2 MB.', token: false, large: true });
+  assert.equal(d.gh.seen.length, 0);
+  /** @type {number[]} */
+  const up = [];
+  const { link } = await sendLink(d.store, d.trip, new Blob([new Uint8Array(most)]), { ...d.way, onSend: (n) => up.push(n) });
+  assert.equal(/** @type {any} */ (d.gh.gists.get(link.id)).versions[1].text.length, TEXT_MAX);
+  assert.deepEqual(up, [Number(d.gh.seen[1].headers['content-length'])]);
+});
+
+/** The store, refusing the nth write of a trip's link as a full phone does. @param {import('../../src/core/types.js').Store} store @param {number} nth @returns {any} */
+function full(store, nth) {
+  let n = 0;
+  return { ...store, tx: (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => store.tx(stores, mode, (t) => fn({ ...t, putSecret: (/** @type {string} */ id, /** @type {any} */ v) => {
+    if (id !== TOKEN && ++n === nth) throw new StorageFullError();
+    return t.putSecret(id, v);
+  } })) };
+}
+
+test('a full phone: refused at the first note, nothing goes out and the gist goes; refused at the last, the link works and is given', async (ctx) => {
+  const d = await device(ctx);
+  const file = await d.share();
+  await assert.rejects(sendLink(full(d.store, 1), d.trip, file, d.way), StorageFullError);
+  assert.equal(d.gh.gists.size, 0);
+  assert.deepEqual(d.gh.seen.map((r) => r.method), ['POST', 'DELETE']);
+  const { link, fresh, unsaved } = await sendLink(full(d.store, 2), d.trip, file, d.way);
+  assert.ok(unsaved instanceof StorageFullError);
+  assert.equal(fresh, true);
+  assert.equal(await d.note(linkAddress(link)), 'Ferry code QX7TRV at nine.');
+  // The next try is at the same gist, and is noted.
+  assert.equal((await d.send()).link.id, link.id);
+  assert.ok((await linkOf(d.store, d.trip))?.at);
+});
+
+test('a trip removed while its gist is made leaves nothing behind, here or there', async (ctx) => {
+  const d = await device(ctx);
+  const file = await d.share();
+  await removeTrip(d.store, d.trip);
+  assert.equal((await failure(sendLink(d.store, d.trip, file, d.way))).words, 'This trip was removed.');
+  assert.deepEqual(await secretIds(d.store), [TOKEN]);
+  assert.equal(d.gh.gists.size, 0);
+});
+
+test("the token is kept trimmed, what isn't one is refused, and it can be forgotten; GitHub's page is asked for that one right", async () => {
+  const store = createMemoryStore();
+  await saveToken(store, `  ${MIA}\n`);
+  assert.deepEqual(await store.tx(['secrets'], 'readonly', (t) => t.getSecret(TOKEN)), { token: MIA });
+  for (const no of ['', '  ', 'github pat', 'ghp_abc…', 'トークン', 'https://github.com/settings']) {
+    assert.deepEqual(await failure(saveToken(store, no)), { words: "That isn't a GitHub token. Copy it again, all of it.", token: true, large: false }, no);
+  }
+  assert.equal(await hasToken(store), true);
+  await saveToken(store);
+  assert.equal(await hasToken(store), false);
+  assert.deepEqual(await secretIds(store), []);
+  assert.deepEqual(Object.fromEntries(new URL(TOKEN_PAGE).searchParams), { name: 'annai links', gists: 'write', expires_in: '366' });
+});

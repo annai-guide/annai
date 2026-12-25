@@ -8,6 +8,7 @@ import { relTime, size, num, list, sentences, dateRange, fileHref, bookingHref, 
 import { fileRows, readTripFiles, deletedFiles, deletesOf } from '../../core/trip-files.js';
 import { versionText } from './file.js';
 import { exportPanel } from '../export-panel.js';
+import { linkOf } from '../../core/share-link.js';
 import { bringIn, addedWords } from '../bring-in.js';
 import { updateAppSettings } from '../../core/settings.js';
 import { packPanel } from '../offline-pack.js';
@@ -234,9 +235,11 @@ async function askAndRemove(ctx, id, scope) {
       : plural(n, '# turn of this conversation is kept by {0}: annai asks for it to be deleted.', '# turns of this conversation are kept by {0}: annai asks for them to be deleted.', who);
   // Read before the question opens, so one question carries it. A read that fails counts as changed: a warning that isn't needed costs a line, and a missing one could hide a loss.
   const unbacked = await backupState(ctx.store, id).then((b) => b.changed, () => true);
+  const link = await linkOf(ctx.store, id).catch(() => null);
   const sure = await ask({
     title: scopeTitle(scope),
-    body: sentences(t`This removes everything in it from this device: its files, photos, notes and history.`, unbacked ? t`It hasn't been backed up since it last changed.` : '', kept, t`Remove it?`),
+    body: sentences(t`This removes everything in it from this device: its files, photos, notes and history.`, unbacked ? t`It hasn't been backed up since it last changed.` : '', kept,
+      link?.at ? t`Its link goes on working: to end it, take it back first, under Export.` : '', t`Remove it?`),
     yes: t`Remove`,
   });
   if (!sure) return;
