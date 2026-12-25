@@ -314,6 +314,57 @@ test("the relay's key changed: annai subscribes again by itself, says so once, a
   }
 });
 
+test('a relay that keeps saying the subscription is gone, or its key changed, gets one new subscription a minute at most; once it takes reminders, they are sent', async () => {
+  for (const [status, error] of /** @type {const} */ ([[410, 'gone'], [409, 'key']])) {
+    const k = await pushKit({ live: false });
+    try {
+      let refusing = false;
+      let asked = 0;
+      const through = k.mirror.fetch;
+      k.mirror.fetch = async (url, init) => {
+        asked++;
+        return refusing && !url.endsWith('/v1/vapid') ? new Response(JSON.stringify({ error, message: error }), { status }) : through(url, init);
+      };
+      await k.mirror.turnOn(RELAY);
+      await k.flush();
+      refusing = true;
+      await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea.' });
+      const [made, before] = [k.source.made, asked];
+      await k.flush(10 * MIN);
+      // At 0, 1, 3 and 7 minutes and just past them: each wait is twice the one before.
+      assert.ok(k.source.made - made >= 1 && k.source.made - made <= 5, `${error}: ${k.source.made - made} new subscriptions in 10 minutes`);
+      assert.ok(asked - before <= 40, `${error}: ${asked - before} requests in 10 minutes`);
+      const { problem } = await k.mirror.status();
+      assert.equal(problem?.needsYou, false);
+      assert.match(problem?.message ?? '', /annai tries again by itself\.$/);
+      refusing = false;
+      await k.flush(31 * MIN);
+      assert.equal((await k.waiting()).filter((x) => x.endpoint === k.source.sub.endpoint).length, 1, 'the reminder waits at the relay');
+      assert.equal((await k.mirror.status()).problem, null);
+    } finally {
+      await k.stop();
+    }
+  }
+});
+
+test('a relay that asks for less than a second gets one', async () => {
+  const k = await pushKit({ live: false });
+  try {
+    await k.mirror.turnOn(RELAY);
+    await k.flush();
+    let asked = 0;
+    k.mirror.fetch = async () => {
+      asked++;
+      return new Response(JSON.stringify({ error: 'rate' }), { status: 429, headers: { 'Retry-After': '-1' } });
+    };
+    await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('16:00') }, fallback: 'Tea.' });
+    await k.flush(10_000);
+    assert.ok(asked >= 2 && asked <= 12, `${asked} requests in about 11 seconds`);
+  } finally {
+    await k.stop();
+  }
+});
+
 test('the relay forgot this phone (unconfirmed): "on again", then the rest', async () => {
   const k = await pushKit({ live: false });
   try {

@@ -1,5 +1,5 @@
 {
-  "build": "abaa1e45e6c2",
+  "build": "076c5cf0c04f",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -143,7 +143,7 @@
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/plan.js": "87a8167a0e01",
     "/src/core/plugins.js": "e4812643edcb",
-    "/src/core/push/mirror.js": "c8edc08f53c7",
+    "/src/core/push/mirror.js": "ed8ac9743594",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
