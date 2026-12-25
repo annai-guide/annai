@@ -635,9 +635,9 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺�
 1txsojx	ok	This file is damaged: {0} was changed.	此文件已损坏，{0} 被改动过。	src/core/archive.js:583	{0} = name
 21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	此文件已损坏，无法读取 {1} 的第 {0} 行。	src/core/archive.js:609	{0} = i + 1; {1} = name
 1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	此文件已损坏，{1} 第 {0} 行：{2}	src/core/archive.js:613	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:905	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:953	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:954	
+syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:904	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:952	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:953	
 e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:44	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:46	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:47	{0} = name
@@ -696,7 +696,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:342	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:354	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:354	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:355	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -952,11 +952,11 @@ t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installe
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目录中的版本是 {2}。请等 annai 提供合适的版本后再试。	src/core/requires.js:77	{0} = shown; {1} = r.version; {2} = e.version
 4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安装的版本来自其他来源，不是 annai 官方的。要添加官方版本，请先在设置 → 插件中移除它。	src/core/requires.js:208	
 1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已关闭，添加时不会自动开启。	src/core/requires.js:210	{0} = officialName(entry.id, entry.name)
-stkvyf	ok	Me	我	src/core/scopes.js:149	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
-1imxpae	ok	System log	系统日志	src/core/scopes.js:150	
-ktdb8o	ok	Settings	设置	src/core/scopes.js:151	
-13w3r95	ok	This device	这台设备	src/core/scopes.js:153	
-1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:154	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
+stkvyf	ok	Me	我	src/core/scopes.js:160	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
+1imxpae	ok	System log	系统日志	src/core/scopes.js:161	
+ktdb8o	ok	Settings	设置	src/core/scopes.js:162	
+13w3r95	ok	This device	这台设备	src/core/scopes.js:164	
+1jqhjwe	ok	Waiting with Shiori	Shiori 暂存的文件	src/core/scopes.js:165	Note: files Shiori holds until she files them into a trip: 暂存 (held for now), with 文件 so the heading says what is listed.
 ulzb3n	ok	Midnight sun	极昼	src/core/sun.js:78	
 1fjho8h	ok	Polar night	极夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1835,62 +1835,62 @@ s6np2n	ok	Choose a file	选择文件	src/ui/screens/import.js:74
 1izhl51	draft	Downloading from {0}…	正在从 {0} 下载…	src/ui/screens/import.js:121	{0} = url.host
 12zohic	draft	{0} so far	已下载 {0}	src/ui/screens/import.js:127	{0} = size(came); Note: how much of a download has come, when the site doesn't say how much there is.
 1bf856r	ok	file	文件	src/ui/screens/import.js:130	Note: A file's name when its address has none.
-1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:150	{0} = source.name
-sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:158	
-9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:163	
-1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:197	
-t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:209	{0} = source.name
-17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:212	
-cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:229	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
-1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此文件中的内容替换我的个人资料、记忆和给 Shiori 的指示	src/ui/screens/import.js:230	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
-1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:231	Note: profile → 个人资料, as elsewhere.
-rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:232	
-1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:233	
-z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:234	
-bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:253	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
-19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:256	
-voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:256	
-w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:256	
-1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:266	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
-mp7avp	ok	with history	含历史	src/ui/screens/import.js:266	
-1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:273	{0} = trip.existingTitle
-9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:273	
-d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:273	Note: "yours" is the trip already here: it is archived, not lost.
-1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:275	
-1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:285	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
-tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:296	
-jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:310	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:338	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
-d464pl#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，勾选“我自己的备份”，并选择“替换现有的”。	src/ui/screens/import.js:340	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again, tick My own backup, and choose Replace mine." (other)
-3wbwnq	ok	Open it	打开	src/ui/screens/import.js:344	
-1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:345	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
-1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	以下插件以关闭状态加入：{0}。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:347	{0} = list(result.pluginsOff, 'plain')
-3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:352	
-o7fto4	ok	Import	导入	src/ui/screens/import.js:360	
-18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:363	{0} = ago; {1} = app
-6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:363	{0} = ago; {1} = app
-12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:364	{0} = ago; {1} = app
-3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:364	{0} = ago; {1} = app
-120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	此备份未加密，而此设备存到该位置的备份是加密的。请仅在知道由谁制作时导入。	src/ui/screens/import.js:367	Note: "there" is the backup place it was opened from.
-7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:368	
-1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:385	
-5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:390	
-1j826dg	ok	Installing plugins…	正在安装插件…	src/ui/screens/import.js:403	
-1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:406	{0} = list(g.installed, 'plain')
-183tjit	ok	Installed from annai's catalog: {0}.	已从 annai 的目录安装：{0}。	src/ui/screens/import.js:407	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
-1uprd3k	ok	annai tries again by itself once it has a connection.	恢复联网后，annai 会自动重试。	src/ui/screens/import.js:408	Note: plugins that couldn't be had at a restore.
-c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:417	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
-jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:418	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
-1xx6ahc	ok	The servers in these settings are at {0}.	这些设置中的服务器地址是 {0}。	src/ui/screens/import.js:422	{0} = list(at); Note: {0} is one or more web addresses.
-1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0} 的密钥是为其他地址填写的，与此文件中的地址不同，因此未保留。如果新地址正确，请重新输入。	src/ui/screens/import.js:427	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
-enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0} 的密钥未恢复。请重新输入。	src/ui/screens/import.js:429	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
-ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:478	{0} = trip.title
-f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:495	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
-odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:508	{0} = num(Math.min(done + 1, total)); {1} = num(total)
-6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:519	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
-1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:538	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
-1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:558	
-1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:562	{0} = a.file.name
+1i00iqj	ok	Reading {0}…	正在读取 {0}…	src/ui/screens/import.js:153	{0} = source.name
+sr80ct	draft	This link's key doesn't open its file, or the file is damaged. Ask whoever sent it for a new link.	这个链接的密钥打不开文件，或者文件已损坏。请让对方重新发一个链接。	src/ui/screens/import.js:161	
+9pczbj	ok	Choose another file	选择其他文件	src/ui/screens/import.js:166	
+1fn8tif	ok	This backup changed on the server while annai was getting it. Open it again from the backups.	获取备份期间，服务器上的这个备份发生了变化。请从备份列表中重新打开。	src/ui/screens/import.js:200	
+t5o4f	ok	{0} is encrypted.	{0} 已加密。	src/ui/screens/import.js:212	{0} = source.name
+17ezgqd	ok	Unlock	解锁	src/ui/screens/import.js:215	
+cuxb68	ok	My own backup: Shiori carries on, and my reminders come back	我自己的备份：Shiori 接着聊，我的提醒也恢复	src/ui/screens/import.js:232	Note: a tick on the import preview, off by default, for a file that didn't come from the user's backup place; left off, the trip is treated as someone else's.
+1ddsh2u	ok	Replace my profile, memory and Shiori's instructions with the ones in this file	用此文件中的内容替换我的个人资料、记忆和给 Shiori 的指示	src/ui/screens/import.js:233	Note: the box when the file holds the instructions of hers the user changed (Her instructions).
+1og8gcf	ok	Replace my profile and memory with the ones in this file	用此文件中的内容替换我的个人资料和记忆	src/ui/screens/import.js:234	Note: profile → 个人资料, as elsewhere.
+rfnd00	ok	Replace my settings	替换我的设置	src/ui/screens/import.js:235	
+1ai6503	ok	Replace my plugins	替换我的插件	src/ui/screens/import.js:236	
+z9765v	ok	Restore API keys (keys already on this device are kept)	恢复 API 密钥（此设备上已有的密钥会保留）	src/ui/screens/import.js:237	
+bqwneo#other	ok	# conversations	# 个对话	src/ui/screens/import.js:261	plural; # = grouped.length; English: "# conversation" (one), "# conversations" (other)
+19fmt2v	ok	Add as new ones	作为新对话添加	src/ui/screens/import.js:264	
+voh4dn	ok	You already have some of them	其中有一些已经存在	src/ui/screens/import.js:264	
+w63stp	ok	Replace mine (yours move to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:264	
+1nbel3a#other	ok	# reminders	# 条提醒	src/ui/screens/import.js:275	plural; # = trip.reminders; English: "# reminder" (one), "# reminders" (other); Note: on a trip's row in the import preview, after its files and size.
+mp7avp	ok	with history	含历史	src/ui/screens/import.js:275	
+1z02pm0	ok	You already have "{0}"	“{0}”已存在	src/ui/screens/import.js:282	{0} = trip.existingTitle
+9jpcd5	ok	Add as a new one	另外添加一份	src/ui/screens/import.js:282	
+d7gpc4	ok	Replace mine (yours moves to Archived)	替换现有的（原有的移到“已归档”）	src/ui/screens/import.js:282	Note: "yours" is the trip already here: it is archived, not lost.
+1a3hjm5	draft	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	现有的这份可能有这个文件中没有的照片、改动，或与 Shiori 的对话。替换后，这些内容会随原有的一份留在“已归档”中。	src/ui/screens/import.js:284	
+1pmufvp#other	ok	you already have # of them	其中 # 个已存在	src/ui/screens/import.js:294	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
+tlkozp	ok	Reading…	正在读取…	src/ui/screens/import.js:305	
+jbong3	ok	Reading {0} of {1}…	正在读取（{0}/{1}）…	src/ui/screens/import.js:319	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+1yrwr43#other	draft	Shiori reminds you of each once you've talked with her there.	在那里跟 Shiori 说过话后，她才会提醒你。	src/ui/screens/import.js:347	plural; # = still; English: "Shiori reminds you of it once you've talked with her there." (one), "Shiori reminds you of each once you've talked with her there." (other)
+1fgbtzx#other	draft	Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again and tick My own backup.	Shiori 会在这里重新开始，里面设置的提醒仍留在文件中。如果这是你自己的备份，请重新打开同一个文件，并勾选“我自己的备份”。	src/ui/screens/import.js:349	plural; # = result.trips.length; English: "Shiori starts fresh in it, and any reminders set in it stayed in the file. If this is your own backup, open the same file again and tick My own backup." (one), "Shiori starts fresh in them, and any reminders set in them stayed in the file. If this is your own backup, open the same file again and tick My own backup." (other)
+3wbwnq	ok	Open it	打开	src/ui/screens/import.js:353	
+1xgy3zf#other	ok	# older copies moved to Archived.	已将 # 个较早的副本移到“已归档”。	src/ui/screens/import.js:354	plural; # = result.archived.length; English: "# older copy moved to Archived." (one), "# older copies moved to Archived." (other)
+1ee7t7y	ok	Switched off as they arrive: {0}. Turn on the ones you trust in Plugins.	以下插件以关闭状态加入：{0}。请在“插件”中开启你信任的插件。	src/ui/screens/import.js:356	{0} = list(result.pluginsOff, 'plain')
+3qem9k	ok	annai's next backup to that place builds on this one.	下次备份到那里时会以此为基础。	src/ui/screens/import.js:361	
+o7fto4	ok	Import	导入	src/ui/screens/import.js:369	
+18d2xm5	ok	A backup of everything exported {0} from annai {1}.	{0}从 annai {1} 导出的完整备份。	src/ui/screens/import.js:372	{0} = ago; {1} = app
+6fr2dj	ok	A backup of everything exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出的完整备份，已加密。	src/ui/screens/import.js:372	{0} = ago; {1} = app
+12hmses	ok	Exported {0} from annai {1}, encrypted.	{0}从 annai {1} 导出，已加密。	src/ui/screens/import.js:373	{0} = ago; {1} = app
+3kii3s	ok	Exported {0} from annai {1}.	{0}从 annai {1} 导出。	src/ui/screens/import.js:373	{0} = ago; {1} = app
+120755d	ok	This backup isn't encrypted, though this device encrypts its backups there. Import it only if you know who made it.	此备份未加密，而此设备存到该位置的备份是加密的。请仅在知道由谁制作时导入。	src/ui/screens/import.js:376	Note: "there" is the backup place it was opened from.
+7itrym	ok	There are no trips or conversations in this file.	此文件中没有旅行或对话。	src/ui/screens/import.js:377	
+1y35b48	ok	Restarting…	正在重启…	src/ui/screens/import.js:394	
+5wjjb4	ok	Restart annai to use the imported settings and plugins.	重启 annai 后即可使用导入的设置和插件。	src/ui/screens/import.js:399	
+1j826dg	ok	Installing plugins…	正在安装插件…	src/ui/screens/import.js:412	
+1p9jpyr	ok	Installed what your providers use: {0}.	已安装提供商所需的插件：{0}。	src/ui/screens/import.js:415	{0} = list(g.installed, 'plain')
+183tjit	ok	Installed from annai's catalog: {0}.	已从 annai 的目录安装：{0}。	src/ui/screens/import.js:416	{0} = list(g.listed, 'plain'); Note: annai's own plugins the backup had: their names are in the file, the plugins come from annai.
+1uprd3k	ok	annai tries again by itself once it has a connection.	恢复联网后，annai 会自动重试。	src/ui/screens/import.js:417	Note: plugins that couldn't be had at a restore.
+c0u62t#other	ok	Kept your own API keys for {0}; the ones in the file weren't used.	已保留原有的 {0} API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:426	plural; # = n; {0} = list(names, 'plain'); English: "Kept your own API key for {0}; the one in the file wasn't used." (one), "Kept your own API keys for {0}; the ones in the file weren't used." (other)
+jsttcj#other	ok	Kept your own API keys; the ones in the file weren't used.	已保留原有的 API 密钥，未使用文件中的密钥。	src/ui/screens/import.js:427	plural; # = n; English: "Kept your own API key; the one in the file wasn't used." (one), "Kept your own API keys; the ones in the file weren't used." (other)
+1xx6ahc	ok	The servers in these settings are at {0}.	这些设置中的服务器地址是 {0}。	src/ui/screens/import.js:431	{0} = list(at); Note: {0} is one or more web addresses.
+1611p58#other	ok	Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again.	{0} 的密钥是为其他地址填写的，与此文件中的地址不同，因此未保留。如果新地址正确，请重新输入。	src/ui/screens/import.js:436	plural; # = dropped.length; {0} = list(dropped); English: "Your key for {0} was given for another address than the one in this file, so it wasn't kept. If the new address is right, type the key again." (one), "Your keys for {0} were given for other addresses than the ones in this file, so they weren't kept. If the new addresses are right, type the keys again." (other)
+enflin#other	ok	Your keys for {0} weren't restored. Type them again.	{0} 的密钥未恢复。请重新输入。	src/ui/screens/import.js:438	plural; # = missing.length; {0} = list(missing); English: "Your key for {0} wasn't restored. Type it again." (one), "Your keys for {0} weren't restored. Type them again." (other); Note: the file has none, or the box to restore them was left unticked.
+ci7mt7	ok	Add to {0}	添加到“{0}”	src/ui/screens/import.js:487	{0} = trip.title
+f30m7u#other	ok	and # more photos	还有 # 张照片	src/ui/screens/import.js:504	plural; # = photos.length - shown.length; English: "and # more photo" (one), "and # more photos" (other)
+odevmc	ok	Adding {0} of {1}…	正在添加（{0}/{1}）…	src/ui/screens/import.js:517	{0} = num(Math.min(done + 1, total)); {1} = num(total)
+6u51xq#other	ok	Added {0}, and # itinerary items from the calendar	已添加 {0}，日历中的 # 项已加入行程	src/ui/screens/import.js:528	plural; # = planned.length; {0} = what; English: "Added {0}, and # itinerary item from the calendar" (one), "Added {0}, and # itinerary items from the calendar" (other); Note: {0} is what was added: a count phrase ("1 个文件", "3 个文件", "2 张照片"), never a path, so the space after the verb is right.
+1ol4sj	draft	Adding {0} failed	未能添加 {0}	src/ui/screens/import.js:547	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
+1cj3r6h	ok	Add only what you just shared yourself.	只添加你自己刚刚分享的内容。	src/ui/screens/import.js:567	
+1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	这里还有 {0}，是 annai 的备份或导出文件。它不会和其他内容一起添加，请单独打开。	src/ui/screens/import.js:571	{0} = a.file.name
 qqpumv	ok	This isn't on the itinerary	这不在行程中	src/ui/screens/item.js:35	Note: a heading where a link names no plan item.
 15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:36	Note: a link to the trip's Plan.
 1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:52	{0} = start; Note: {0} is the day.

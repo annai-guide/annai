@@ -5,7 +5,7 @@ import { utf8, text, ownBuffer } from './bytes.js';
 import { isCompressedType, normPath, freeName, isGivenFile } from './paths.js';
 import { validate } from './schema.js';
 import { Workspace } from './workspace.js';
-import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, usedSince } from './scopes.js';
+import { ME, SYS, SYS_SETTINGS, SYS_PLUGINS, COMING, SYS_DEVICE, SYS_WAITING, FORMAT, TODO_FILE, newId, isDeviceSecret, backfillTrips, usedSince, staysStill } from './scopes.js';
 import { isPhotoType } from './photos.js';
 import { readPhotoMeta, stripMetadata, sniffImageType, sniffMediaType } from './photo-meta.js';
 import { blobsOf, isName } from './events.js';
@@ -672,6 +672,8 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
       existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: await dated(s.record.id),
       // Any of them: "Replace mine" archives every one.
       changed: changes && (await Promise.all(mine.map((l) => changedHere(store, l.id)))).some(Boolean),
+      // Every copy here came in a file and was never used (staysStill).
+      unused: mine.length > 0 && (await Promise.all(mine.map((l) => staysStill(store, l)))).every(Boolean),
     });
   }
   const has = (/** @type {string} */ id) => manifest.scopes.some((s) => s.record.id === id);
