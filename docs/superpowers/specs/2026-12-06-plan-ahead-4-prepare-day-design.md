@@ -151,7 +151,7 @@ old time), and she patched none of the stale pieces (0 of 2)).
   Itinerary's marks read (`lacks`, core plan.js, §4.1, asked of each item as stored), for the day's rows still ahead (on today's tab, those
   not over: `isOver`, as the "Not heard" marks read it): "Please prepare Sat, Apr 3 for us. Still missing: what Shiori says at Test Lighthouse;
   other places for Lunch at Cliffside Diner." (one sentence of its own when only one kind is missing), by each row's name as the
-  Itinerary shows it (in the line sent, since 2026-12-24, each quoted and cut as `brief` cuts it: the names are the plan's, not the traveller's words), joined as the screens' language joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line
+  Itinerary shows it (in the line sent, since 2026-12-24, each quoted, whole: the names are the plan's, not the traveller's words), joined as the screens' language joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line
   alone. It is worked out at the tap from the day's rows, nothing stored; in the line's language (`asUser`, as the line). Before the tap the
   button's own line says the same sentence first, in the screens' language, then "Keep annai on screen until Shiori is done." in place of what
   the tap does (§4.1; the gaps-next review of 2026-12-08 read the pick's "on the button" as the button, not only its tap: the main session's

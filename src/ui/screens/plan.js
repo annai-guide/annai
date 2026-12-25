@@ -194,8 +194,8 @@ function prepareButton(ctx, id, tab, gapOf) {
  */
 async function prepareDay(ctx, id, { label, rows }, gapOf) {
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
-  // The names in it are the plan's (a calendar's, a file's), not the traveller's words: each is quoted, and cut as a watch's name is.
-  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf, (r) => quote(brief(rowName(r)))));
+  // The names in it are the plan's (a calendar's, a file's), not the traveller's words: each is quoted, whole, as the button's line has it.
+  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf, (r) => quote(rowName(r))));
   if (ctx.agent.target !== id) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;

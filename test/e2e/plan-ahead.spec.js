@@ -1172,7 +1172,8 @@ test("Prepare this day while the Itinerary's trip is still opening and the trave
 // piece and no other places and a walk with other places and no piece, both ahead (Prepare this day's gaps, the user's U312).
 const WORDS_GAPS = {
   '/plan/tea.json': { id: 'tea', title: 'Tea at Test Tea House', kind: 'meal', fixed: false, start: at('16:00'), place: { name: 'Test Tea House', ...south(25_000) }, piece: PIECES.diner },
-  '/plan/cove.json': { id: 'cove', title: 'Test Cove walk', fixed: false, start: at('17:00'), end: at('17:30'), place: { name: 'Test Cove', ...south(35_000) }, alternatives: [{ title: 'Test Dunes walk', place: { name: 'Test Dunes', ...south(36_000) } }] },
+  // Its name has a sentence's end inside: the line sent has it whole.
+  '/plan/cove.json': { id: 'cove', title: 'Test Cove walk. Low tide', fixed: false, start: at('17:00'), end: at('17:30'), place: { name: 'Test Cove', ...south(35_000) }, alternatives: [{ title: 'Test Dunes walk', place: { name: 'Test Dunes', ...south(36_000) } }] },
 };
 for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
   test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation; Prepare this day, its line, and the traveller's line it sends, in their language when they speak it (part 4), with what is still missing marked, said first in the button's line and named in the line it sends, both kinds in one sentence or each alone (U312)`, async ({ page }) => {
@@ -1215,19 +1216,22 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     // space between sentences in Japanese and Chinese).
     await expect(day.locator('.plan-row', { hasText: 'Test Tea House' }).locator('.gap')).toHaveText([w('No other places')]);
     await expect(day.locator('.plan-row', { hasText: 'Test Cove walk' }).locator('.gap')).toHaveText([w('Nothing to say here yet')]);
-    const both = w('Still missing: what Shiori says at {0}; other places for {1}.').replace('{0}', 'Test Cove walk').replace('{1}', 'Tea at Test Tea House');
+    const gaps = w('Still missing: what Shiori says at {0}; other places for {1}.');
+    const both = gaps.replace('{0}', 'Test Cove walk. Low tide').replace('{1}', 'Tea at Test Tea House');
+    // In the line a tap sends, the plan's names are quoted.
+    const asked = gaps.replace('{0}', '"Test Cove walk. Low tide"').replace('{1}', '"Tea at Test Tea House"');
     const line = day.locator('.prepare-day .sub');
     await expect(line).toHaveText(`${both}${w('Keep annai on screen until Shiori is done.')}`);
     const label = String(await page.getByRole('tab', { selected: true }).textContent());
     await day.getByRole('button', { name: w('Prepare this day') }).click();
-    const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${both}`;
+    const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${asked}`;
     await expect(page.locator('.convo .you p')).toHaveText([sent]);
     await expect.poll(() => userLines(page, trip)).toEqual([sent]);
     // One kind alone, in three writes: the walk's piece written (the tea still lacks other places); the tea's other places written and the walk's piece
     // taken off (the walk lacks its piece); the walk's piece written again, so nothing is missing and the line is the day's.
     for (const [patch, said] of /** @type {[Record<string, any>, string][]} */ ([
       [{ '/plan/cove.json': { piece: PIECES.kestrel } }, `${w('Still missing: other places for {0}.').replace('{0}', 'Tea at Test Tea House')}${w('Keep annai on screen until Shiori is done.')}`],
-      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk')}${w('Keep annai on screen until Shiori is done.')}`],
+      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk. Low tide')}${w('Keep annai on screen until Shiori is done.')}`],
       [{ '/plan/cove.json': { piece: PIECES.kestrel } }, w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.")],
     ])) {
       await writeRecords(page, trip, { patch });
