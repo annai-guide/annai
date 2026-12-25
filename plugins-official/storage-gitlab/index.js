@@ -190,6 +190,7 @@ async function put(g, archive, { onProgress = () => {}, signal } = {}) {
 async function get(g, id, { onProgress = () => {}, signal } = {}) {
   const { both } = g.l10n;
   onProgress({ phase: 'downloading', done: 0, total: 1 });
+  // proxy: GitLab sends the file itself, not annai on to where it keeps files (where that server allows it), and its CDN keeps no copy.
   const res = await call(g, 'GET', `${fileAt(id)}?download_mode=proxy`, { signal });
   if (sentOn(res)) throw refuse(g, 'setup', both`${g.host} keeps its files in another store, and annai doesn't take your access token there, so it can't get backups back. Whoever runs that server can turn on proxy_download for packages. A backup already there can be downloaded on GitLab, under the project's Deploy → Package registry, and imported here as a file.`);
   if (res.status === 404) throw refuse(g, 'missing', both`That backup is no longer in ${g.path}.`);
