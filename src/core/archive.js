@@ -16,6 +16,8 @@ import { WATCH_DIR } from './live/watches.js';
 import { AHEAD_DIR } from './voice/ahead.js';
 import { keyAddresses, keyOwner } from './key-addresses.js';
 import { forgetWith } from './forget.js';
+import { providerOf } from './llm/config.js';
+import { descOrigins } from './llm/provider-desc.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -601,6 +603,25 @@ function readLog(name, bytes) {
 }
 
 /**
+ * Where the models in a file's settings run: the origins of the abilities that are on there, for the screen to name before they are this device's, and a
+ * key is given to one. null when only its manifest is here. @param {Pick<OpenedArchive, 'manifest'> & { zip?: ZipReader }} opened @returns {Promise<string[] | null>}
+ */
+export async function modelsAt({ manifest, zip }) {
+  if (!zip) return null;
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const f of manifest.files.filter((x) => x.scope === SYS_SETTINGS && x.path.startsWith('/llm/providers/'))) {
+    try {
+      const { abilities } = providerOf(JSON.parse(text(await zip.read(f.name))));
+      for (const at of descOrigins(/** @type {any} */ ({ abilities: Object.values(abilities).filter((a) => a.on) }))) out.add(at);
+    } catch {
+      // not a provider's record as any annai reads one, so no model runs by it; a damaged file is refused as it is imported
+    }
+  }
+  return [...out].sort();
+}
+
+/**
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
  * archive is open, null when only its manifest is (or the file can't be read).
  * @param {Store} store
@@ -636,7 +657,7 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
     encrypted, trips, hasMe: has(ME), hasSettings: has(SYS_SETTINGS), hasPlugins: has(SYS_PLUGINS),
     // The texts of hers the user changed, which are in "me" (her-instructions.js).
     hasInstructions: manifest.files.some((f) => f.scope === ME && f.path.startsWith('/instructions/')),
-    hasSecrets: encrypted && Boolean(manifest.secrets),
+    hasSecrets: encrypted && Boolean(manifest.secrets), modelsAt: await modelsAt({ manifest, zip }),
   };
 }
 
