@@ -4,7 +4,7 @@
  */
 
 /** What ends a line: Unicode's line breaks (UAX #14), CRLF as one. */
-const BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
+export const BREAKS = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/g;
 
 /**
  * Words on one line, for a model: a line break is written \n, as in JSON, and nothing else changes. Her instructions say that plain lines are what the user typed,
