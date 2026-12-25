@@ -153,7 +153,9 @@ test('leaving the screen stops it; a server that says nothing is given its silen
   const going = d.send();
   await Promise.race([came, going]);
   d.left.abort();
-  await assert.rejects(going, { name: 'AbortError' });
+  // At once, not at the end of the time a silent server is given (20 s): 5 s is a slow machine's.
+  const late = new Promise((r) => { ctx.after(() => clearTimeout(timer)); const timer = setTimeout(() => r('still going'), 5000); });
+  assert.equal(await Promise.race([late, going.catch((e) => e.name)]), 'AbortError');
   const e = await device(ctx);
   /** @type {{ ms: number, end: AbortController }[]} */
   const limits = [];
