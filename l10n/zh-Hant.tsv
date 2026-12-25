@@ -1870,7 +1870,7 @@ mp7avp	ok	with history	含歷史	src/ui/screens/import.js:283
 9jpcd5	ok	Add as a new one	另外新增一份	src/ui/screens/import.js:290	
 d7gpc4	ok	Replace mine (yours moves to Archived)	替換現有的（原有的移到「已封存」）	src/ui/screens/import.js:290	Note: "yours" is the trip already here: it is archived, not lost.
 1a3hjm5	ok	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	現有的可能包含這個檔案中沒有的照片、變更或與 Shiori 的對話。替換後，這些內容會隨原有的一起保留在「已封存」中。	src/ui/screens/import.js:292	
-1rdps7h	draft	If you keep both, talk with Shiori in the one you'll use: annai reminds you by the one you last talked in.	如果兩個都保留，請在要用的那個裡和 Shiori 說句話。annai 會按你最後聊過的那個來提醒你。	src/ui/screens/import.js:294	
+1i3c8p6	draft	If you keep both, archive the one you won't use. Until then, annai may remind you by either.	如果兩個都保留，請把不用的那個封存，否則兩個都可能提醒你。	src/ui/screens/import.js:294	
 1pmufvp#other	ok	you already have # of them	其中 # 個已存在	src/ui/screens/import.js:304	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
 tlkozp	ok	Reading…	正在讀取…	src/ui/screens/import.js:315	
 jbong3	ok	Reading {0} of {1}…	正在讀取（{0}/{1}）…	src/ui/screens/import.js:331	{0} = num(Math.min(done + 1, total)); {1} = num(total)

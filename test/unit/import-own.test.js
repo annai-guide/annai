@@ -364,7 +364,7 @@ async function backupOf(trips, archived = []) {
 }
 const PLAIN = { kind: 'trip', include: PRESETS.share, share: { places: false } };
 
-test("someone else's trip ahead asks once whether the user is going on it, on at first; not their own backup, nor a chat or a finished trip, which remind of nothing", async () => {
+test("someone else's trip ahead asks once whether the user is going on it, on at first; not their own backup, nor a chat or a finished trip", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' } };
   const all = (await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD, 'Old week': OVER, 'What to pack': {} })).all;
   /** @type {[string, Blob, any, string | null][]} */
@@ -490,12 +490,12 @@ test('a newer file of a trip that is here only in Archived has the box off; with
   assert.deepEqual((await looked.held()).active, ['Ferry week (sent)', 'Hill week (sent)']);
 });
 
-test('beside a copy that is here, the choice says which of two would remind: not of a chat or a finished trip, which remind of nothing', async () => {
+test('beside a copy that is here, the choice says to archive the one not used: not of a chat or a finished trip', async () => {
   const { all } = await backupOf({ 'Ferry week': AHEAD, 'Old week': OVER, 'What to pack': {} });
   const phone = await keptPhone();
   await phone.take(all, false);
   const rows = (await preview(all, { store: phone.store })).rows();
-  assert.deepEqual(rows.map((row) => /If you keep both, talk with Shiori in the one you.ll use: annai reminds you by the one you last talked in\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
+  assert.deepEqual(rows.map((row) => /If you keep both, archive the one you won.t use\. Until then, annai may remind you by either\./.test(row)), rows.map((row) => row.startsWith('Ferry week')));
   assert.equal(rows.filter((row) => /You already have/.test(row)).length, 3, rows.join('\n'));
   // A phone that has none of them yet has no two copies to choose between.
   assert.doesNotMatch((await preview(all)).rows().join('\n'), /If you keep both/);

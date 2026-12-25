@@ -1870,7 +1870,7 @@ mp7avp	ok	with history	履歴あり	src/ui/screens/import.js:283
 9jpcd5	ok	Add as a new one	新しいものとして追加	src/ui/screens/import.js:290	
 d7gpc4	ok	Replace mine (yours moves to Archived)	読み込むもので置き換える（この端末のものは「アーカイブ済み」に移ります）	src/ui/screens/import.js:290	
 1a3hjm5	ok	Yours may have things this file doesn't: photos, changes, talks with Shiori. If you replace it, they stay with your copy in Archived.	この端末のものには、このファイルにない写真や変更、Shioriとの会話が含まれている可能性があります。置き換えた場合も、元のものと一緒に「アーカイブ済み」に残ります。	src/ui/screens/import.js:292	
-1rdps7h	draft	If you keep both, talk with Shiori in the one you'll use: annai reminds you by the one you last talked in.	両方とも残すなら、使うほうでShioriに話しかけてください。annaiは最後に話したほうをもとにリマインドします。	src/ui/screens/import.js:294	
+1i3c8p6	draft	If you keep both, archive the one you won't use. Until then, annai may remind you by either.	両方とも残すなら、使わないほうをアーカイブしてください。そのままだと、どちらからもリマインドが届くことがあります。	src/ui/screens/import.js:294	
 1pmufvp#other	ok	you already have # of them	うち#件はすでにあります	src/ui/screens/import.js:304	plural; # = mine; English: "you already have # of them" (one), "you already have # of them" (other); Note: after the fold's count and size, how many of its rows are already on this phone (each has its choice inside the fold); "of them" is of the trips and conversations.
 tlkozp	ok	Reading…	読み込み中…	src/ui/screens/import.js:315	
 jbong3	ok	Reading {0} of {1}…	読み込み中（{0}/{1}）…	src/ui/screens/import.js:331	{0} = num(Math.min(done + 1, total)); {1} = num(total)
