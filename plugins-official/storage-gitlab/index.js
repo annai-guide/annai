@@ -42,7 +42,7 @@ export function activate(annai) {
     stores: 'file',
     fields: [{ key: 'project', label: t`Project address`, placeholder: 'https://gitlab.com/you/annai-backup' }],
     secret: [{ key: 'token', label: t`Access token` }],
-    help: t`First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.`,
+    help: t`First make a new private project on GitLab for annai's backups. Then make a fine-grained access token for that project only (Edit profile → Access → Personal access tokens → Generate token → Fine-grained token), with Project: Read and Package: Create, Read and Delete, and paste it here. If your server has no fine-grained tokens, use a project access token (the project's Settings → Access tokens) with the api scope and the Maintainer role: a personal token with that scope opens your whole account. The token stays on this device; it is never in a backup. The backups are in the project under Deploy → Package registry.`,
     helpUrl: 'https://gitlab.com/-/user_settings/personal_access_tokens/granular/new',
     helpLabel: t`Make a token on gitlab.com`,
     where: (/** @type {any} */ config) => {
@@ -115,7 +115,7 @@ async function failure(g, res) {
   const said = await json(g, res).catch(() => null);
   const words = [said?.error_description, said?.message, said?.error].find((x) => typeof x === 'string' && x);
   const why = `HTTP ${res.status}${words ? `: ${words.replace(/^([^]{200}\S*)\s[^]*$/, '$1')}` : ''}`;
-  if (res.status === 403) return refuse(g, 'refused', both`${g.host} didn't allow this in ${g.path} (${why}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete.`);
+  if (res.status === 403) return refuse(g, 'refused', both`${g.host} didn't allow this in ${g.path} (${why}). The access token must be for this project, with Project: Read and Package: Create, Read and Delete. A project access token needs the Maintainer role.`);
   return refuse(g, 'other', both`${g.host} refused this (${why}). annai tries again later.`);
 }
 

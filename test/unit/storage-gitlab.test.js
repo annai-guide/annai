@@ -133,7 +133,7 @@ test('Save and test goes the whole way with a few bytes and leaves nothing, so a
     assert.equal(lab.packages().size, 0);
     for (const r of asks) await assert.rejects(type.check(ctx(lab, { token: `glpat-without-${r.replace(': ', '-')}` })), refused('refused', new RegExp(`didn't allow this in ${PROJECT} \\(HTTP 403: Access denied: [^)]*\\[${r}\\]\\.\\)\\. The access token must be for this project, with Project: Read and Package: Create, Read and Delete\\.`)));
     await assert.rejects(type.check(ctx(lab, { token: 'glpat-old-read' })), refused('refused', /requires higher privileges/));
-    await assert.rejects(type.check(ctx(lab, { token: 'glpat-member' })), refused('refused', /\(HTTP 403: 403 Forbidden\)/), 'a member who may not delete');
+    await assert.rejects(type.check(ctx(lab, { token: 'glpat-member' })), refused('refused', /\(HTTP 403: 403 Forbidden\)\. .* A project access token needs the Maintainer role\.$/), 'a member who may not delete');
     await assert.rejects(type.check(ctx(lab, { token: 'glpat-elsewhere' })), refused('refused', /must be for this project/));
     assert.deepEqual(await type.list(ctx(lab)), [], 'what a test could not delete is no backup');
   });
