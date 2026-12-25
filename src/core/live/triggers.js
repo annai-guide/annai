@@ -108,6 +108,15 @@ function startSide(w, m, mem) {
   mem.since = s && !m.past ? m.now : null;
 }
 
+/**
+ * startSide for enter and leave. At a page start, one told at this place after the last point kept starts from the side it was told on, not from that
+ * point: a repeat isn't told again for one crossing. @param {boolean} inside the side it is told on
+ */
+const startTold = (inside) => (/** @type {any} */ w, /** @type {Moment} */ m, /** @type {Record<string, any>} */ mem) => {
+  startSide(w, m, mem);
+  if (m.past && m.fix && mem.lastAt >= m.fix.at && mem.lastPlace?.lat === w.lat && mem.lastPlace?.lng === w.lng) mem.inside = inside;
+};
+
 /** @type {TriggerType} */
 /* en */ const TIME = {
   type: 'time', gps: false, summary: 'time {at}: once, at an ISO date-time with an offset',
@@ -136,7 +145,7 @@ function startSide(w, m, mem) {
   type: 'enter', gps: true, summary: 'enter {lat, lng, radius?, name?}: on coming inside a circle around a place (radius in meters, 200 if not given)',
   validate: placeWrong,
   describe: (w) => `on entering ${named(w)} (${radius(w)} m)`,
-  start: startSide,
+  start: startTold(true),
   check: (w, m, mem) => (crossing(w, m, mem) === 'in' ? { text: `you entered ${named(w)}`, place: placeOf(w) } : null),
 };
 
@@ -145,7 +154,7 @@ function startSide(w, m, mem) {
   type: 'leave', gps: true, summary: 'leave {lat, lng, radius?, name?}: on going out of that circle',
   validate: placeWrong,
   describe: (w) => `on leaving ${named(w)} (${radius(w)} m)`,
-  start: startSide,
+  start: startTold(false),
   check: (w, m, mem) => (crossing(w, m, mem) === 'out' && m.fix ? { text: `you left ${named(w)}, now ${kmText(meters(w, m.fix))} away`, place: placeOf(w) } : null),
 };
 

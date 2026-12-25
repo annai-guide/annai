@@ -856,6 +856,36 @@ async function geminiKit() {
   return { ...k, llm: createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch }) };
 }
 
+test("a chat model annai describes, removed and added again, by its id or from the provider's list, is annai's own again and follows its updates; one annai doesn't describe stays as it was added (limits-1)", async () => {
+  const k = await geminiKit();
+  const pid = await k.llm.addProvider('provider-anthropic', { key: 'made-up' });
+  const models = async () => (await readConfig(k.ws)).models;
+  const find = async (/** @type {string} */ id) => /** @type {any} */ (Object.values(await models()).find((m) => modelOf(m).providerId === id));
+  for (const [id, add] of /** @type {[string, (id: string) => Promise<string>][]} */ ([
+    ['claude-opus-5-5', (id) => k.llm.addModelById(pid, 'chat', id)],
+    ['claude-sonnet-5-6', (id) => k.llm.addListedModel(pid, 'chat', { providerId: id, name: 'As the list names it' })],
+  ])) {
+    const was = await find(id);
+    const m = modelOf(was);
+    assert.ok(m.prices && m.contextWindow && Object.keys(m.reasoning).length && m.input.includes('image'), `${id}: described whole`);
+    await removeModel(k.ws, was.id);
+    assert.equal(await find(id), undefined);
+    const made = await add(id);
+    const now = (await models())[made];
+    assert.deepEqual({ ...now, id: was.id, created: was.created }, was, `${id}: the record it was`);
+  }
+  const byHand = await k.llm.addModelById(pid, 'chat', 'claude-opus-5');
+  const bare = (await models())[byHand];
+  assert.deepEqual([bare.template, modelOf(bare).name, modelOf(bare).prices], [null, 'claude-opus-5', null], 'not described: as it was added');
+  // Its updates reach it, as they reach a model that was never removed.
+  const { syncProviders } = await import('../../src/core/llm/providers.js');
+  const next = structuredClone(await official('provider-anthropic'));
+  next.version = '99.0.0';
+  for (const m of next.provider.abilities.chat.models ?? []) m.contextWindow = 123456;
+  assert.equal(await syncProviders({ ws: k.ws }, [next]), 1);
+  assert.deepEqual([modelOf(await find('claude-opus-5-5')).contextWindow, modelOf(await find('claude-sonnet-5-6')).contextWindow, modelOf(await find('claude-opus-5')).contextWindow], [123456, 123456, null]);
+});
+
 test('"Use the recommended models" never switches on an ability the user switched off; one new in an update, which arrived off, it does', async () => {
   const k = await geminiKit();
   const id = await k.llm.addProvider('provider-gemini', { roles: 'recommended', key: 'AIza-stand-in' });

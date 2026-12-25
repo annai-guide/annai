@@ -1237,7 +1237,8 @@ for (const [what, reminder] of /** @type {[string, boolean][]} */ ([['the remind
 // What Koe says to the user in a line the traveller then cuts is not shown for it: the line stands whole, and Kokoro's block still says what Koe was told and
 // never passed on. Two notes, the first said in a whole line, the second queued as the tap comes; Koe's next turn fails: the block reads "What you last told Koe
 // didn't reach the user" (R2: the branch's card for the first note took Kokoro's whole record of what Koe was told with it, and the block lost the sentence).
-test("two notes for the user while Koe says the first in a whole line, the user's tap, then Koe goes down: no card, and Kokoro's block says what Koe was last told didn't reach the user", async (t) => {
+// Kokoro, told so, says nothing: the second is annai's to show, and only that one.
+test("two notes for the user while Koe says the first in a whole line, the user's tap, then Koe goes down: Kokoro's block says what Koe was last told didn't reach the user, and as she says nothing, that note alone is on a card", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
     koe: { talk: { rules: [
@@ -1252,7 +1253,7 @@ test("two notes for the user while Koe says the first in a whole line, the user'
   assert.equal(k.agent.tap(), 'cut');
   await idleAtOnce(k, 20_000);
   assert.equal(k.agent.koeState, 'down');
-  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((/** @type {string} */ x) => x === "Shiori's answer"), [], 'no card for either note');
+  assert.deepEqual(k.notices.filter((/** @type {any} */ n) => n.title === "Shiori's answer").map((/** @type {any} */ n) => n.body), ['Parking there is free after six.'], 'no card for the first');
   assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly. What you last told Koe didn't reach the user."]);
 });
 
