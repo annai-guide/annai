@@ -1082,6 +1082,60 @@ test('the microphone stops (sound stuck) while a tap listens over her work: the 
   await idleAtOnce(k, 60_000);
 });
 
+/** A tap's microphone opens for what waits by hand, then fails. @param {any} k */
+async function tapFails(k) {
+  k.voice.hold(); // the app's tap: with voice off too, voice holds on for the exchange (halves.js tap)
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  k.voice.soundStopped();
+  await new Promise((r) => setTimeout(r, 200));
+  await k.voice.unlock();
+}
+
+// A failure ends a wait's or speak's listening; what waits for its buttons goes on waiting (spec §10.4). Before 2026-12-24 it ended the question (its buttons too), and her card.
+for (const mode of /** @type {const} */ (['off', 'on'])) {
+  test(`voice ${mode}: a tapped microphone fails, twice, while her question waits: the question stands, a card says why, and its button answers it (spec §10.4)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Lunch it is.')]], { voice: { mode, speechIn: ['m-hear'], hears: [], playMs: 300 } });
+    await k.voice.unlock();
+    k.agent.send('Where should we eat?');
+    await until(() => k.agent.state.name === 'waiting', 40_000);
+    const id = /** @type {string} */ (k.agent.pendingId);
+    for (const n of [1, 2]) {
+      await tapFails(k);
+      assert.deepEqual([k.agent.pendingId, dockAndMic(k)], [id, 'waiting mic=closed'], `failure ${n}`);
+      assert.equal(k.notices.length, n, 'a card says why');
+    }
+    k.agent.answer(id, 'Lunch');
+    await idleAtOnce(k, 60_000);
+    assert.deepEqual((await results(k, 'ask')).map((/** @type {any} */ e) => e.data.content), ['The user chose: Lunch']);
+  });
+}
+
+test("the microphone fails while she listens after her line: the listening ends at once, and she is told annai couldn't listen, not that nothing was heard (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day?' } }] }, sleep]], { voice: { mode: 'on', speechIn: ['m-hear'], hears: [], playMs: 300 } });
+  await k.voice.unlock();
+  k.agent.send('Plan the trip');
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  k.voice.soundStopped();
+  await idleAtOnce(k, 60_000);
+  assert.match((await results(k, 'speak'))[0].data.content, /^Said aloud\. annai couldn't listen: .+ The user may type\.$/);
+});
+
+test("a tapped microphone fails while annai's own card waits: the card stands, and its button answers it (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[]], { voice: { mode: 'on', speechIn: ['m-hear'], hears: [], playMs: 300 } });
+  await k.voice.unlock();
+  const got = k.agent.confirm({ id: 'c1', wake: 'w1' }, { question: 'Carry on in Kyoto?', options: ['Open', 'Not now'] });
+  await until(() => k.agent.state.name === 'waiting' && !k.voice.speaker.speaking, 40_000);
+  await tapFails(k);
+  assert.equal(k.agent.cardWaits, true);
+  k.agent.answer(/** @type {string} */ (k.agent.pendingId), 'Open');
+  assert.deepEqual(await got, { chosen: 'Open', how: 'tap' });
+});
+
 // Older than the branch (base's interrupt() has the same line). On the kit clock, as the pins around it: the poll below and the window's own time are both virtual, so the poll sees the open
 // window before its time can pass (the real-clock version waited for a window of 190 ms, polled every 2 ms).
 test('asleep, the window after she spoke listening, then interrupt() (Erase\'s, Start fresh\'s): the dock says she sleeps, not Listening for good', async (t) => {
