@@ -513,7 +513,7 @@ test('an opened stack in a small box shows each of its cards whole: no Dismiss o
   }
 });
 
-test("a tab another took annai over from reloads at once on \"Use it here instead\", even with Shiori mid-turn: nothing waits for her turn (the third review of phone-fixes-1)", async ({ page, context }) => {
+test("a tab another took annai over from loads again by itself, at once even with Shiori mid-turn: nothing waits for her turn (the third review of phone-fixes-1)", async ({ page, context }) => {
   // Her reply takes a minute: she is still in her turn when the other tab takes over.
   const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([{ name: 'speak', input: { text: 'Big Sur is lovely.' } }, { name: 'sleep', input: {} }]), delayMs: 60_000 }] });
   try {
@@ -524,12 +524,11 @@ test("a tab another took annai over from reloads at once on \"Use it here instea
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBeGreaterThan(0);
     const second = await context.newPage();
     await second.goto('/#/trips');
-    await second.getByRole('button', { name: 'Use it here' }).click();
-    await expect(second.getByRole('heading', { name: 'Trips' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'annai was opened in another tab' })).toBeVisible();
     const loaded = page.waitForEvent('load', { timeout: 8000 });
-    await page.getByRole('button', { name: 'Use it here instead' }).click();
+    await second.getByRole('button', { name: 'Use it here' }).click();
     await loaded;
+    await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'Trips' })).toBeVisible();
   } finally {
     await llm.stop();
   }

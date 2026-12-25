@@ -1,6 +1,6 @@
 import { h, t, tc, messageOf } from '../dom.js';
 import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording, brief, day } from '../format.js';
-import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternativesOf, swapPlace, SwapRefused } from '../../core/plan.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternativesOf, bookedAt, swapPlace, SwapRefused } from '../../core/plan.js';
 import { plainWords } from '../../core/markdown.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { isDate } from '../../core/schema.js';
@@ -21,7 +21,7 @@ import { tripZoneOf } from '../../core/trip-files.js';
 /**
  * A plan item's details (the bookings-and-trips design, goal 6): its title and kind, when (each end in its own zone, or All day), where,
  * her line on why and the hours she checked (plan ahead, part 3), its notes as written, what Shiori says there (plan ahead: its piece, when annai
- * says it, and Say it), its other places with Go here instead (part 3), the booking it stands for, the file it
+ * says it, and Say it), its other places with Go here instead (part 3), the booking it stands for (with its place, when the item's is another), the file it
  * came from with Open the original, then Ask Shiori about this and Change it (the raw form). Never the raw JSON first.
  * @param {any} ctx @param {{ parts: string[], params: Record<string, string> }} route
  */
@@ -54,6 +54,8 @@ export async function renderItem(ctx, route) {
   if (end) facts.push([tc('booking')`Ends`, end, undefined]);
   if (item.place?.name) facts.push([t`Place`, item.place.address ? tc('booking')`${String(item.place.name)}, ${String(item.place.address)}` : String(item.place.name), undefined]);
   const mine = wording(await readAppSettings(ctx.ws), true);
+  const booked = has ? String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`) : '';
+  const at = has ? bookedAt(item, booking) : ''; // its own place, when the item was switched to another: "Dinner" alone would read as booked there
   return h('div', { class: 'screen details' }, crumbs,
     h('h1', { class: 'title', dir: 'auto', text: title }),
     kind ? h('p', { class: 'sub' }, kindName(kind) ?? h('span', { lang: 'en', text: kind })) : null,
@@ -62,7 +64,7 @@ export async function renderItem(ctx, route) {
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
     await pieceSection(ctx, id, path, item, new Map(has ? [[ref ?? '', booking]] : []), tz, mine),
     otherPlaces(ctx, id, path, item, mine),
-    has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
+    has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${at ? t`${booked} (${at})` : booked}`)) : null,
     await original(ctx, id, source, here),
     h('div', { class: 'acts' },
       item.place?.name ? h('a', { class: 'btn', href: mapsUrl(item.place, platform()), target: '_blank', rel: 'noopener noreferrer' }, t`Open in Maps`) : null,

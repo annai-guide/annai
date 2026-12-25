@@ -527,7 +527,7 @@ export function safeId(id) {
  * @property {(res: Response, c: SpeechSpec) => Promise<{ data: Uint8Array, mediaType: string }>} [readSpeech]
  * @property {(c: SpeechSpec) => number} [extraChars]  characters a voice request carries besides the text (its style), billed with it
  * @property {(res: Response, c: SpeechSpec) => AsyncIterable<{ pcm: Int16Array, rate: number }>} [readSpeechStream]  a voice that streams (G3): its
- *   16-bit PCM as it comes, at its rate; annai plays it once it won't stutter, unless the ability's tunable stream is false (then readSpeech)
+ *   16-bit PCM as it comes, at its rate; annai plays it once it won't stutter, unless the ability's tunable stream is false (then readSpeech, as for every whole clip, for which speechRequest is given stream false)
  * @property {Record<string, { label: string, options?: Record<string, string> }>} [choices]  tunables the provider page offers in words (G3):
  *   with options, one of them (value → its words); without, a switch for a tunable that is on unless false. One whose tunable the type's own
  *   tunables have false shows only where the provider's description names it for the ability, or where it is already on (the OpenAI-compatible voice's stream)
