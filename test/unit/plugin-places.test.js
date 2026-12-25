@@ -2286,12 +2286,13 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
   const { run, ws, trip } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   const BIXBY = { lat: 36.3715, lng: -121.9017 };
-  const QUIET = { lat: 47.6, lng: -122.3 }; // a flight away: no part of the way between them
-  for (const [name, at, hour] of /** @type {[string, { lat: number, lng: number }, number][]} */ ([['Bixby', BIXBY, 1], ['Quiet', QUIET, 2]])) await ws.write(id, `/plan/${name.toLowerCase()}.json`, yufuinStop(name, at, hour), { author: 'user' });
+  const SOUTH = { lat: 36.322, lng: -121.9017 }; // 5.5 km south of Bixby, whose cut part reaches its circle
+  const QUIET = { lat: 47.6, lng: -122.3 }; // a flight away: no part of the way there
+  for (const [name, at, hour] of /** @type {[string, { lat: number, lng: number }, number][]} */ ([['Bixby', BIXBY, 1], ['South', SOUTH, 2], ['Quiet', QUIET, 3]])) await ws.write(id, `/plan/${name.toLowerCase()}.json`, yufuinStop(name, at, hour), { author: 'user' });
   /** Cafes about 11 m apart, from a point outwards. @param {number} n @param {{ lat: number, lng: number }} at */
   const cafes = (n, at) => Array.from({ length: n }, (_, i) => ({ type: 'node', id: Math.round(at.lat * 1e4) * 1e4 + i, lat: at.lat + (i % 50) / 1e4, lon: at.lng + Math.floor(i / 50) / 1e4, tags: { name: `Cafe ${i}`, amenity: 'cafe' } }));
-  // As Overpass answers: Bixby's circle holds more than it sends, the quiet stop's 60.
-  await downloadPack({ ws, scope: id, ...services({ overpass: (_url, init) => ({ elements: decodeURIComponent(String(init?.body)).includes('36.3715') ? cafes(3000, BIXBY) : cafes(60, QUIET) }) }), version: '1', editions: ['en'], gapMs: 0 });
+  // As Overpass answers: what reaches Bixby holds more than it sends, each other stop's circle 60.
+  await downloadPack({ ws, scope: id, ...services({ overpass: (_url, init) => ({ elements: decodeURIComponent(String(init?.body)).includes('36.3715') ? cafes(3000, BIXBY) : cafes(60, String(init?.body).includes('36.322') ? SOUTH : QUIET) }) }), version: '1', editions: ['en'], gapMs: 0 });
   const CUT = "The offline pack's OpenStreetMap places here were cut off, not by distance, so a nearer place may be missing.";
   const koe = await run('nearby', { ...BIXBY, kinds: ['food'] }, nothing, { offline: true });
   const kokoro = await run('nearby', { ...BIXBY, kinds: ['food'] }, noNetwork);
@@ -2302,10 +2303,12 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
   }
   // Near the edge of what was asked around Bixby, with no cafe that came: some of those that didn't may be here.
   assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.852, radius: 1000, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
-  // The quiet stop's part is whole, and holds the circle.
-  const whole = endings(await run('nearby', { ...QUIET, kinds: ['food'] }, nothing, { offline: true }));
-  assert.ok(!whole.includes(CUT) && whole.some((l) => l.startsWith('These are the nearest 40 places (out to ')), whole.join('\n'));
-  // Past its edge, with no cut part near.
+  // A stop whose own part is whole and holds the circle, a cut one reaching it or not.
+  for (const at of [SOUTH, QUIET]) {
+    const whole = endings(await run('nearby', { ...at, kinds: ['food'] }, nothing, { offline: true }));
+    assert.ok(!whole.includes(CUT) && whole.some((l) => l.startsWith('These are the nearest 40 places (out to ')), whole.join('\n'));
+  }
+  // Past a part's edge, with no cut one near.
   assert.ok(!endings(await run('nearby', { ...QUIET, radius: 6000, kinds: ['food'] }, nothing, { offline: true })).includes(CUT));
   // Online, with places of OpenStreetMap's own and the pack giving Wikipedia's articles alone, the pack's cut is not theirs.
   const online = await run('nearby', { ...BIXBY, kinds: ['food'] }, (url) => (url.includes('overpass') ? { elements: cafes(3, BIXBY) } : noNetwork()));

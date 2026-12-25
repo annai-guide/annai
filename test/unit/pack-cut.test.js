@@ -138,6 +138,8 @@ test('cut off while the guides come: the ones that came are found by every name 
 test("an update cut off with the page: the new stop's places that came are read beside the pack's own, and it goes on at once though the last whole download ended a moment ago", async () => {
   const t = await packTrip();
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  // Its last run left a part that failed.
+  await t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' });
   const MCWAY = { lat: 36.158, lng: -121.672 };
   await t.ws.write(t.trip, '/plan/mcway.json', { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z' }, place: { name: 'McWay Falls', ...MCWAY } }, { author: 'user' });
   await cutAt(t, isOsm, 2); // McWay's own part came, the way's didn't
@@ -147,6 +149,9 @@ test("an update cut off with the page: the new stop's places that came are read 
   assert.ok((await pack?.guide('Big Sur', ['en']))?.[0]?.text);
   const next = page(t);
   try {
+    const { lines, button } = packWords(await next.keeper.status(t.trip), 'wifi');
+    assert.ok(lines.includes('The download was stopped before the end.') && /^Download the rest \(about /.test(String(button)), `${lines.join(' ')} ${button}`);
+    assert.ok(!/The itinerary changed since|didn't download/.test(lines.join(' ')), 'what the run before it left is over');
     next.keeper.poke();
     await until(() => whole(next.keeper, t.trip));
     assert.equal(next.net.asked.filter(isOsm).length, 1, 'the way there alone');
