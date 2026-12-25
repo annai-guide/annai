@@ -157,7 +157,7 @@ function fileSaver(file, contents) {
  *   file: where everything is kept, so a restart (load()) forgets nothing: in the folder of that name with .d after it, a file for each object
  */
 export function memoryNamespace(Class, env, { now = () => Date.now(), timers = true, file } = {}) {
-  /** @typedef {{ obj: any, storage: MemoryStorage, save: () => Promise<void>, timer: ReturnType<typeof setTimeout> | null }} Entry */
+  /** @typedef {{ obj: any, storage: MemoryStorage, save: () => Promise<void>, timer: ReturnType<typeof setTimeout> | null, busy?: boolean }} Entry */
   /** @type {Map<string, Entry>} */
   const objects = new Map();
   /** Alarms running now, which close() waits for. @type {Set<Promise<void>>} */
@@ -176,11 +176,19 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
         return;
       }
       o.timer = null;
+      // One alarm of an object at a time, as Cloudflare runs them: one that comes due meanwhile runs when this one ends,
+      // or what is being sent now would be sent a second time.
+      if (o.busy) return;
+      o.busy = true;
       o.storage.alarm = null;
       const run = Promise.resolve()
         .then(() => o.obj.alarm())
         .catch((/** @type {unknown} */ e) => console.warn('the relay alarm failed', e))
-        .finally(() => running.delete(run));
+        .finally(() => {
+          running.delete(run);
+          o.busy = false;
+          arm(o);
+        });
       running.add(run);
     };
     step();
@@ -212,18 +220,26 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
         if (e?.code === 'ENOENT') return null;
         throw e;
       };
-      const read = async (/** @type {string} */ path) => {
-        try {
-          return JSON.parse((await readFile(path, 'utf8').catch(none)) ?? 'null');
-        } catch (e) {
-          throw new Error(`The relay's data file ${path} can't be read (${e instanceof Error ? e.message : e}). Move it aside to start without it.`);
-        }
-      };
+      /** What a file holds; null when there is none. */
+      const read = async (/** @type {string} */ path) => JSON.parse((await readFile(path, 'utf8').catch(none)) ?? 'null');
       for (const n of (await readdir(`${file}.d`).catch(none)) ?? []) {
-        if (n.endsWith('.json')) object(n.slice(0, -5)).storage.restore(await read(join(`${file}.d`, n)));
+        const path = join(`${file}.d`, n);
+        if (n.endsWith('.tmp')) await rm(path); // left by a stop in the middle of a write: the phone's own file is whole
+        if (!n.endsWith('.json')) continue;
+        try {
+          const kept = await read(path);
+          if (!kept) throw new Error('nothing in it');
+          object(n.slice(0, -5)).storage.restore(kept);
+        } catch (e) {
+          // One phone's file: it is set aside for the operator, and the other phones' reminders go on.
+          await rename(path, `${path}.unreadable`);
+          console.warn(`The relay can't read ${path} (${/** @type {any} */ (e)?.code ?? 'not what it wrote'}). It is set aside as ${path}.unreadable; the other phones' reminders go on.`);
+        }
       }
       // Until December 2026 one file held every object. Each gets its own, then that one goes; no alarm runs before, so a stop on the way starts over from it.
-      const old = await read(file);
+      const old = await read(file).catch((e) => {
+        throw new Error(`The relay's data file ${file} can't be read (${e.message}). Move it aside to start without it.`);
+      });
       if (old) {
         for (const [name, s] of Object.entries(old.objects ?? {})) {
           const o = object(name);
@@ -233,7 +249,9 @@ export function memoryNamespace(Class, env, { now = () => Date.now(), timers = t
         await rm(file);
       }
       for (const o of objects.values()) {
-        o.storage.alarm ??= now(); // stopped while its alarm ran: it runs again, as Cloudflare's would, and sets its next time
+        // Each looks at its reminders once and sets its next time, whatever time its file has: a stop can come while an
+        // alarm runs, or after a reminder is written and before its time is.
+        o.storage.alarm = now();
         arm(o);
       }
     },

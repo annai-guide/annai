@@ -303,7 +303,12 @@ export function makeRelay({ now = () => Date.now(), send = (url, init) => fetch(
     async schedule(m) {
       /** @type {Waiting | undefined} */
       const had = await this.storage.get(`m:${m.id}`);
-      if (had) return same(had.token, m.token) ? reply(201, { id: m.id, sendAt: had.sendAt }) : fail(409, 'id', 'A reminder with that id is already waiting. annai picks another.');
+      if (had) {
+        if (!same(had.token, m.token)) return fail(409, 'id', 'A reminder with that id is already waiting. annai picks another.');
+        // An earlier try of this request may have kept it in memory and had its write refused (a full disk): it is written now, with its alarm.
+        await this.storage.setAlarm(Math.min((await this.storage.getAlarm()) ?? had.next, had.next));
+        return reply(201, { id: m.id, sendAt: had.sendAt });
+      }
       // Sent already, and asked again (the page never heard the answer): never sent twice.
       /** @type {Sent | undefined} */
       const sent = await this.storage.get(`s:${m.id}`);

@@ -20,10 +20,9 @@ const MIN = 60_000;
 /** A push service that takes everything, with nothing sent. */
 const taken = async () => new Response(null, { status: 201 });
 const phone = (/** @type {number} */ n) => `https://web.push.apple.com/phone${n}`;
-/** A reminder posted for a phone; its answer. @param {{ origin: string, key: string }} r @param {number} n @param {number} sendAt @param {string} [ip] */
-const post = async (r, n, sendAt, ip = '198.51.100.7') => {
-  const tok = token();
-  const res = await fetch(`${r.origin}/v1/schedule`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'X-Forwarded-For': ip }, body: JSON.stringify({ endpoint: phone(n), key: r.key, sendAt, payload: bytes(200) }) });
+/** A reminder posted for a phone; its answer. more: further fields of the request, and token: the same one again. @param {{ origin: string, key: string }} r @param {number} n @param {number} sendAt @param {{ token?: string, id?: string, ttl?: number }} [more] */
+const post = async (r, n, sendAt, { token: tok = token(), ...more } = {}) => {
+  const res = await fetch(`${r.origin}/v1/schedule`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'X-Forwarded-For': '198.51.100.7' }, body: JSON.stringify({ endpoint: phone(n), key: r.key, sendAt, payload: bytes(200), ...more }) });
   return { status: res.status, tok, ...(await res.json()) };
 };
 
@@ -251,6 +250,83 @@ test('stopped at once while a reminder is being sent, the relay still sends it, 
     await a.close();
     await b?.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a write the disk refused (annai hears 500, and asks again): the reminder is written down then, and the alarm stays at the nearest', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const data = join(dir, 'relay.json');
+  let t = Date.now();
+  const t0 = t;
+  /** @type {string[]} */
+  const sent = [];
+  const r = await startRelay({ jwk: await newVapidJwk(), data, now: () => t, timers: false, send: async (url, init) => { sent.push(`${/** @type {any} */ (init.headers).TTL} at ${(t - t0) / MIN}`); return taken(); } });
+  try {
+    const name = await subscriptionName(phone(1));
+    const file = join(`${data}.d`, `${name}.json`);
+    const tmp = `${file}.${process.pid}.tmp`;
+    const id = bytes(16);
+    // A folder where the next write would go: the write is refused, as on a full disk.
+    await mkdir(tmp, { recursive: true });
+    const refused = await post(r, 1, t + 9 * MIN, { id, ttl: 9 });
+    assert.equal(refused.status, 500);
+    await rm(tmp, { recursive: true });
+    assert.equal((await post(r, 1, t + 9 * MIN, { id, ttl: 9, token: refused.tok })).status, 201);
+    const at = async () => { const kept = JSON.parse(await readFile(file, 'utf8')); return [Object.keys(kept.data).filter((k) => k.startsWith('m:')).length, (kept.alarm - t0) / MIN]; };
+    assert.deepEqual(await at(), [1, 9], 'written down, with its alarm: a restart now forgets nothing');
+    // With a nearer one waiting, asking again leaves the alarm with that one.
+    assert.equal((await post(r, 1, t + 3 * MIN, { ttl: 3 })).status, 201);
+    assert.equal((await post(r, 1, t + 9 * MIN, { id, ttl: 9, token: refused.tok })).status, 201);
+    assert.deepEqual(await at(), [2, 3]);
+    for (const m of [3, 9]) {
+      t = t0 + m * MIN;
+      await r.env.RELAY.runDue();
+    }
+    assert.deepEqual(sent, ['3 at 3', '9 at 9']);
+  } finally {
+    await r.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a reminder called off while another is being sent: that one is sent once, and one that comes due meanwhile is sent after it', async () => {
+  let t = Date.now();
+  const wait = (/** @type {number} */ ms) => new Promise((done) => setTimeout(done, ms));
+  /** @type {() => void} */
+  let began = () => {};
+  const begun = new Promise((done) => { began = () => done(undefined); });
+  /** @type {() => void} */
+  let answer = () => {};
+  const gate = new Promise((done) => { answer = () => done(undefined); });
+  /** @type {string[]} */
+  const sent = [];
+  // Real timers on a clock the test moves: nothing comes due until it does.
+  const r = await startRelay({ jwk: await newVapidJwk(), now: () => t, send: async (_url, init) => {
+    sent.push(/** @type {any} */ (init.headers).TTL);
+    if (sent.length === 1) {
+      began();
+      await gate;
+    }
+    return taken();
+  } });
+  try {
+    assert.equal((await post(r, 1, t + 20, { ttl: 1 })).status, 201);
+    const off = await post(r, 1, t + 5 * MIN, { ttl: 2 });
+    t += 20;
+    await begun;
+    assert.equal((await post(r, 1, t + 20, { ttl: 3 })).status, 201);
+    t += 20;
+    await wait(60); // its time comes while the first is still being sent
+    assert.equal((await fetch(`${r.origin}/v1/schedule/${off.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${off.tok}` } })).status, 204);
+    await wait(60);
+    assert.deepEqual(sent, ['1'], 'no second alarm beside the one that is sending');
+    answer();
+    for (let i = 0; i < 100 && sent.length < 2; i++) await wait(20);
+    await wait(60);
+    assert.deepEqual(sent, ['1', '3']);
+  } finally {
+    answer();
+    await r.close();
   }
 });
 
