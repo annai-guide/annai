@@ -1,6 +1,6 @@
 import { sha256Hex } from '../hash.js';
 import { PluginError, NOT_OWN, TURN_ON, notOwnShown, turnOnShown } from '../registry.js';
-import { refuseBreaking, installRequirements, startUpdated } from '../requires.js';
+import { installRequirements, startUpdated } from '../requires.js';
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
@@ -219,12 +219,12 @@ export async function officialUpdates(host, opts = {}) {
 
 /**
  * Installs the catalog's version of an official plugin the user chose to update, keeping their on/off choice. What it requires is installed
- * first (spec §5.3); a version another installed plugin doesn't accept is refused, naming it. New code that replaces code already running
- * starts with the next start of annai.
+ * first (spec §5.3). New code that replaces code already running starts with the next start of annai.
  * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateOfficial(host, entry, opts = {}) {
-  await refuseBreaking(host, entry.id, entry.version, entry.name);
+  // One that is the catalog's already, as what an earlier update in the same tap required is, needs no download that a lost connection could fail.
+  if (await host.verifyOfficial(entry.id, entry)) return startUpdated(host, entry.id, entry.requires);
   const files = await download(entry, opts);
   // Update is the user's tap: a requirement annai switched off after errors may start again (spec §5.5).
   if (entry.requires?.length) await installRequirements(host, entry.requires, { ...opts, tap: true }, { who: entry.name, id: entry.id });
