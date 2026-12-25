@@ -999,6 +999,7 @@ export class LiveKoe {
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
     this.#idle();
+    this.#changed(); // Kokoro waited for it too (Halves #hold)
   }
 
   /**
@@ -1153,6 +1154,9 @@ export class LiveKoe {
    * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
    */
   get owesAnswer() { return this.#coming.size > 0 || this.#hers(this.#cutCounts, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
+
+  /** A tap gave them the floor (#holdForUser), and neither their first turn has ended nor its 2 s passed: Kokoro waits too (Halves #hold). */
+  get floor() { return this.#hearFirst !== null; }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }

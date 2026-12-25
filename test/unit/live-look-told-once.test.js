@@ -311,15 +311,28 @@ test('she passes the question on as her voice still plays: he starts at once, no
 }, { secondMs: 300, car: true, written: 0 }));
 
 // The provider ends a reply the tap cut only when all of it would have played, nobody hearing it (real Gemini 3.8 Live: 16 to 17 s after the tap, 2026-12-25); he waited for that.
-test('a tap in the middle of her answer, and they say nothing: he starts at once and reads the line cut, not when the provider ends the reply', () => looking([{ heard: ASK, said: ANSWER, audio: tone(9) }], async (k, starts) => {
+// A tap gives the user the floor first, 2 s here, and he waits that out too: they tapped to talk.
+test('a tap in the middle of her answer, and they say nothing: he starts once the floor the tap gave them is over and reads the line cut, not when the provider ends the reply', () => looking([{ heard: ASK, said: ANSWER, audio: tone(9) }], async (k, starts) => {
   await soon(async () => k.agent.live.view.name === 'speaking', 8000);
   await wait(800);
   assert.equal(starts.length, 0, 'he waits while she tells');
   assert.equal(k.agent.tap(), 'cut');
   const tapped = Date.now();
   await soon(async () => starts.length > 0, 15_000);
-  assert.ok(starts[0] - tapped < 3000, `${starts[0] - tapped} ms after the tap; the reply had some 8 s to go`);
+  const after = starts[0] - tapped;
+  assert.ok(after >= 1900 && after < 3000, `${after} ms after the tap; the floor is 2 s, and the reply had some 8 s to go`);
   assert.ok(read(k).includes('✂'), read(k).slice(-900));
+}, { car: true, written: null }));
+
+// Started at once, he had none of their words and told the rest of what they had just stopped.
+test('a tap in the middle of her answer, and they talk: he starts once she has answered that, and his first request has it', () => looking([{ heard: ASK, said: ANSWER, audio: tone(9) }, { heard: "That's enough, thanks.", said: "You're welcome.", audio: tone(0.5) }], async (k, starts) => {
+  await soon(async () => k.agent.live.view.name === 'speaking', 8000);
+  await wait(1500);
+  assert.equal(k.agent.tap(), 'cut');
+  await wait(1200); // inside the floor
+  k.platform.mic.feed(cat(await clip('where-eat'), quiet(1.2)), 16_000);
+  await soon(async () => starts.length > 0, 10_000);
+  assert.ok(read(k).includes("That's enough"), read(k).slice(-900));
 }, { car: true, written: null }));
 
 test('the page goes out of view in her look-up: he starts at once',() => looking([looks({ andThen: false })], async (k, starts) => {

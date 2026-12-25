@@ -1974,7 +1974,7 @@ entries go last, in the same commit as the change:
 
 ## 2026-12-25 A reply a tap stopped holds nothing once it is written
 
-- Changed: with Koe · Live on Gemini, after a tap that stopped her, what waited for her (Kokoro's note, his own start, a look-up's answer nobody heard) goes in as soon as her cut line is written or all of the reply is made. Before, it waited until Gemini said that the reply was over.
+- Changed: with Koe · Live on Gemini, after a tap that stopped her, what waited for her (Kokoro's note, a look-up's answer nobody heard) goes in as soon as her cut line is written or all of the reply is made. Kokoro's own start waits no more for the reply's end either, only for the floor the tap gives the user (2 seconds with no speech, or until their first turn ends), so that what they say next is in his first request. Before, it waited until Gemini said that the reply was over.
 - Why: Gemini makes the whole reply, heard or not, and can't be told to stop. After a tap in the quiet or partway through a list the note came 16 to 33 seconds later; now 2 to 5 (14 live talks, 2026-12-25, none wrong).
 - Why the first design was wrong: it took the provider's end of a reply as the end of her turn, even when the traveller had already ended it.
 - Still so: asked to go on, she may skip what was never heard, since Gemini takes the whole reply as said. annai's line after a tap says that the reply is over; without it she went back to the stopped reply in 2 of 4.

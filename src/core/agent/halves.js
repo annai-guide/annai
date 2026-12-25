@@ -1397,7 +1397,7 @@ export class Halves {
    * with Koe down or off, as one Shiori. @param {Wake[]} wakes @returns {number} ms; Infinity: until something changes
    */
   #hold(wakes) {
-    const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing';
+    const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing' || this.live.floor; // a tap's floor is theirs, as their speech is
     const typing = this.kokoro.typingNow || this.kokoro.photoNow;
     if (!this.#works()) return wakes.some(isTheirs) && (typing || speaking) ? Infinity : 0;
     // Only what comes from the user's input gathers: their messages, and Koe's answers and questions about them.
