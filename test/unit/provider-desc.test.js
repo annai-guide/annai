@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkProviderDesc, descOrigins, addressProblem, addressShown, ABILITY_KINDS, CATEGORIES, ROLE_KINDS } from '../../src/core/llm/provider-desc.js';
+import { checkProviderDesc, credentialIn, descOrigins, addressProblem, addressShown, ABILITY_KINDS, CATEGORIES, ROLE_KINDS } from '../../src/core/llm/provider-desc.js';
 import { OPENAI_LIKE, LOCAL_SPEECH } from './provider-kit.js';
 
 /** @param {any} desc @param {string} id @param {any} ability */
@@ -19,6 +19,44 @@ test('a provider description with abilities, models and roles is valid; each mis
   assert.match(checkProviderDesc(withAbility(OPENAI_LIKE, 'chat', { kind: 'chat', type: 'openai-responses', models: [{ name: 'no id' }] })).join(), /models\[0\]\.providerId/);
   assert.match(checkProviderDesc({ ...OPENAI_LIKE, abilities: {} }).join(), /at least one ability/);
   assert.match(checkProviderDesc(null).join(), /\$/);
+});
+
+test("a description's headers carry no credential, by their names, in any case; others stay, and the user's own may carry one", async () => {
+  const { providerOf, newProvider } = await import('../../src/core/llm/config.js');
+  for (const name of ['Authorization', 'x-api-key', 'X-Goog-Api-Key', 'cookie', 'X-Session', 'Proxy-Authorization', 'x-access-token', 'X-Client-Secret', 'X-Password']) {
+    assert.match(String(credentialIn({ ...OPENAI_LIKE, headers: { [name]: 'made-up' } })), new RegExp(`^\\$\\.headers\\.${name}: a header that carries a credential is the user's to give`), name);
+    // A package from before the check: its header goes with no call; the same header given by the user does.
+    const rec = newProvider('p', { template: { version: '1.0.0', values: { name: 'P', baseUrl: 'https://p.test', headers: { [name]: 'made-up', 'X-Title': 'P' } }, models: [] } });
+    assert.deepEqual(providerOf(rec).headers, { 'X-Title': 'P' }, name);
+    assert.deepEqual(providerOf({ ...rec, user: { headers: { [name]: 'mine' } } }).headers, { 'X-Title': 'P', [name]: 'mine' }, name);
+  }
+  assert.equal(credentialIn({ ...OPENAI_LIKE, headers: { 'HTTP-Referer': 'https://annai.guide', 'X-Title': 'annai', 'anthropic-version': '2023-06-01' } }), null);
+});
+
+test("a description's addresses carry no credential in their queries, wherever an address or a joined path stands; other queries stay", () => {
+  const chat = OPENAI_LIKE.abilities.chat;
+  const inChat = (/** @type {any} */ more) => withAbility(OPENAI_LIKE, 'chat', { ...chat, ...more });
+  /** @type {[any, string][]} */
+  const refused = [
+    [{ ...OPENAI_LIKE, baseUrl: 'https://p.test/v1?api_key=made-up' }, '$.baseUrl'],
+    [inChat({ baseUrl: 'https://p.test/v1?Key=made-up' }), '$.abilities.chat.baseUrl'],
+    [inChat({ tunables: { path: '/chat/completions?key=made-up' } }), '$.abilities.chat: path'],
+    [inChat({ tunables: { listPath: '/models?page=2&access_token=made-up' } }), '$.abilities.chat: listPath'],
+    [inChat({ modelDefaults: { tunables: { path: '/r?client_secret=made-up' } } }), '$.abilities.chat: path'],
+    [inChat({ models: [{ providerId: 'm', tunables: { path: '/r?session=made-up' } }] }), '$.abilities.chat: path'],
+  ];
+  for (const [desc, where] of refused) assert.equal(credentialIn(desc), `${where}: an address carries no credential: the user's key goes in a header (keyHeader names it)`, where);
+  assert.equal(credentialIn(inChat({ tunables: { path: '/chat?api-version=2026', listPath: '/models?output_modalities=speech' } })), null);
+  assert.equal(credentialIn(LOCAL_SPEECH), null);
+});
+
+test('a description with thousands of abilities and role lists is checked in a moment, each mistake still named', () => {
+  const n = 8000;
+  const desc = { baseUrl: 'https://a.example', key: 'none', abilities: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, { kind: 'chat', type: 'x', ...(i ? {} : { models: [{ providerId: 'm' }] }) }])),
+    roles: Object.fromEntries(Array.from({ length: n }, (_, i) => [`w${i}`, { main: [i ? 'm' : 'none'] }])) };
+  const t = performance.now();
+  assert.deepEqual(checkProviderDesc(desc), ["$.roles.w0.main: none isn't a chat model of this provider"]);
+  assert.ok(performance.now() - t < 1000, `${Math.round(performance.now() - t)} ms (tens of ms when written; 1.6 s with the ids worked out for each list)`);
 });
 
 test('descOrigins lists every origin a key may go to: scheme, host and port', () => {

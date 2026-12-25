@@ -946,7 +946,7 @@ test('a restore from a place that can peek opens the import screen at once, with
   await restoreFrom(/** @type {any} */ ({ backups, store: null, notices: null, go: (/** @type {string} */ h) => went.push(h) }), /** @type {any} */ ({ id: 'bt-1', type: 'forgejo' }), { id: 'c1', at: 0 }, (s) => said.push(s));
   assert.deepEqual([said, went, downloaded], [['Opening the backup…'], ['#/import'], 0]);
   const pending = takePendingImport();
-  assert.deepEqual([pending?.peeked, pending?.from, pending?.files], [manifest, { target: 'bt-1', remote: { id: 'c1', at: 0 } }, []]);
+  assert.deepEqual([pending?.peeked, pending?.from, pending?.files], [manifest, { target: 'bt-1', remote: { id: 'c1', at: 0 }, encrypts: false }, []]);
   // A backup that can't be peeked at says why in the words the place gave.
   const broken = { ...backups, peek: async () => { throw new Error("That backup isn't there."); } };
   said.length = 0;
@@ -972,9 +972,9 @@ test('a restore falls back to the download when the place has nothing to peek wi
   assert.deepEqual([peeked, downloaded, went], [1, 1, ['#/import']], 'a null peek goes on to the download');
   assert.equal(takePendingImport()?.files.length, 1);
   went.length = 0;
-  await restoreFrom(ctx({ ...backups, typeOf: () => ({ stores: 'file', peek() {} }) }), /** @type {any} */ ({ id: 'bt-1', type: 'x' }), { id: 'c1', at: 0 }, (s) => said.push(s));
+  await restoreFrom(ctx({ ...backups, typeOf: () => ({ stores: 'file', peek() {} }) }), /** @type {any} */ ({ id: 'bt-1', type: 'x', encrypt: true }), { id: 'c1', at: 0 }, (s) => said.push(s));
   assert.deepEqual([peeked, downloaded, went], [1, 2, ['#/import']], 'a place of whole files is not peeked at');
-  takePendingImport();
+  assert.equal(takePendingImport()?.from?.encrypts, true, 'the import screen is told that this device encrypts its backups there');
 });
 
 test('the import screen listens for leaving until it is left or done, and a finished import is not touched by later moves', () => {
@@ -1101,8 +1101,8 @@ test('the Offline pack panel: the estimate before anything is downloaded, then w
   const none = packWords(/** @type {any} */ (base), 'unknown');
   assert.equal(none.button, 'Download (about 120 kB)');
   assert.match(none.lines[0], /^For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's 2 stops and along the way between them\./);
-  // Wikidata is named for what happens (with a language besides English: English is always read, so one language of the traveller's is two editions) and with what it gets: Wikidata item ids, never a place.
-  assert.equal(none.lines[1], "Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; with a language besides English, it also sends Wikidata item ids to Wikidata.");
+  // Wikidata is named for what happens (where Wikipedia is read in more than English: with a language of the traveller's or of the place's besides it) and with what it gets: Wikidata item ids, never a place.
+  assert.equal(none.lines[1], "Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; where Wikipedia is read in more than English, it also sends Wikidata item ids to Wikidata.");
   assert.deepEqual(packWords(/** @type {any} */ ({ ...base, stops: 0 }), 'wifi'), { lines: ['The pack follows the itinerary: once the itinerary has places, it can be downloaded here.'], button: null });
   assert.deepEqual(packWords(/** @type {any} */ ({ ...base, running: { done: 2, total: 6, label: 'Wikipedia near Nepenthe' } }), 'wifi'), { lines: ['Downloading 3 of 6: Wikipedia near Nepenthe…'], button: null });
   const manifest = { at: new Date().toISOString(), bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm', items: 1300 }, { kind: 'wikipedia', items: 45 }, { kind: 'wikivoyage', items: 1 }], guides: [{ title: 'Big Sur', also: [] }], voyage: ['en'], failed: [], stopped: false };
@@ -1194,12 +1194,12 @@ test('the install screen says what a package brings and where it came from', asy
   const { whatItBrings, sourceLine, keysNote } = await import('../../src/ui/screens/plugin-install.js');
   assert.deepEqual(whatItBrings({ code: true, skills: [{ name: 'trail-safety', description: 'Before a hike.' }], personalities: [{ name: 'ranger' }],
     provider: { abilities: { chat: { kind: 'chat' }, ears: { kind: 'transcription' }, voice: { kind: 'voice' } } } }),
-  ['Code that runs in annai', 'Skill "trail-safety": Before a hike.', 'Personality "ranger"', 'A model provider: chat, transcription, and voice']);
-  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ['Its provider now sends keys you give it to https://api.b.test']);
+  ['Code that runs in annai', 'A model provider: chat, transcription, and voice', 'Skill "trail-safety": Before a hike.', 'Personality "ranger"']);
+  assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [], origins: ['https://api.b.test'] }), ["Its provider now sends what you and Shiori say, your trips' details and any key you give it to https://api.b.test"]);
   // Security review: a fresh install of a provider says where keys go, with each origin's scheme.
   assert.equal(keysNote({ provider: { baseUrl: 'https://api.openai.test/v1', abilities: { voice: { kind: 'voice', baseUrl: 'http://localhost:8880/v1' } } } }),
-    'Keys you give this provider are sent to http://localhost:8880 and https://api.openai.test.');
-  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), 'Keys you give this provider are sent only to the address you give it.');
+    "What you and Shiori say, your trips' details and any key you give this provider are sent to http://localhost:8880 and https://api.openai.test. Its author decides what goes with each request.");
+  assert.equal(keysNote({ provider: { baseUrl: '', abilities: {} } }), "What you and Shiori say, your trips' details and any key you give this provider are sent only to the address you give it. Its author decides what goes with each request.");
   assert.equal(keysNote({ provider: null }), null);
   assert.deepEqual(whatItBrings({ code: false, skills: [], personalities: [] }), ['Nothing annai uses yet']);
   assert.equal(sourceLine({ source: 'url', url: 'https://trails.example/kits/SKILL.md?token=abc' }), 'From trails.example/kits/SKILL.md?token=«key»');
@@ -1220,6 +1220,10 @@ test("M6: a package over an installed one of its id says so: an update from wher
     assert.equal(overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, from),
       "Version 1.0.0 is installed now, from trails.example/kit/annai-plugin.json, not where this one comes from. If you keep them, its settings, keys and your choices under Names go to this one; installing fresh removes them.");
   }
+  // The providers made from the installed one go with Install fresh: named.
+  const over = (/** @type {string[]} */ made) => overLine({ version: '1.0.0', from: at('https://trails.example/kit/annai-plugin.json') }, { source: 'file', file: 'kit.zip' }, made);
+  assert.match(over(['Trail LLM']), /installing fresh removes them\. Installing fresh also removes Trail LLM, with its key and models\.$/);
+  assert.match(over(['Trail LLM', 'Trail LLM (2)']), / Installing fresh also removes Trail LLM and Trail LLM \(2\), with their keys and models\.$/);
 });
 
 test("M6 fix: an owner that isn't annai's own (a built-in or an official plugin) is always shown with its id, so no manifest name passes for annai's", async () => {

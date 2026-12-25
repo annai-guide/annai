@@ -136,7 +136,7 @@ export default function (test, assert) {
     }
   });
 
-  test("dictation never asks whether it could stay on the phone (Chrome 153's check crashed the page), so it says it can't; the voices say which are on the phone (spec §11.7)", async () => {
+  test("dictation never asks SpeechRecognition.available(), which kills Playwright's headless shell; the voices say which are on the phone (spec §11.7)", async () => {
     const w = /** @type {any} */ (window);
     const saved = [w.SpeechRecognition, w.webkitSpeechRecognition];
     let asked = 0;
@@ -149,8 +149,8 @@ export default function (test, assert) {
     try {
       w.SpeechRecognition = Local;
       const p = browserPlatform();
-      assert.equal(await (/** @type {any} */ (p.dictation).local?.('en-US') ?? false), false);
-      /** @type {any} */ (p.dictation).open({ lang: 'en-US', local: true, onSegment: () => {}, onError: () => {} }).close();
+      assert.equal(p.dictation.available(), true);
+      p.dictation.open({ lang: 'en-US', onSegment: () => {}, onError: () => {} }).close();
       assert.equal(asked, 0);
       for (const v of p.synth.voices()) assert.equal(typeof v.local, 'boolean', v.name);
     } finally {

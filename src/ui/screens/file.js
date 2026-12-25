@@ -1,4 +1,4 @@
-import { h, crumb, t, asUser, field, twoStep, messageOf, linkIn } from '../dom.js';
+import { h, crumb, t, tc, asUser, field, twoStep, messageOf, linkIn } from '../dom.js';
 import { readNames } from '../../core/names.js';
 import { quotedPath } from '../../core/handover.js';
 import { isTextType, isGivenFile, typeForPath } from '../../core/paths.js';
@@ -18,6 +18,7 @@ import { saveFile } from '../save.js';
 import { parseHash } from '../router.js';
 import { toTalk } from '../open-trip.js';
 import { fileCard, pdfPages, imgDrawsPdf } from '../preview.js';
+import { MAIL, readMail } from '../../core/mail.js';
 
 /** @type {string | null} */
 let objectUrl = null;
@@ -162,6 +163,7 @@ function timesGuard(id, path) {
 
 /** @param {any} ctx @param {string} id @param {any} entry @param {Uint8Array} content */
 function editor(ctx, id, entry, content) {
+  if (entry.type === MAIL) return mailView(entry, content);
   if (isTextType(entry.type)) {
     const area = h('textarea', { id: 'file-content', class: 'editor', rows: '16', spellcheck: entry.type === 'text/markdown' ? 'true' : 'false' });
     area.value = text(content);
@@ -199,6 +201,21 @@ async function pdfView(entry, content) {
   // Open and Download stay under the frame too: a viewer that can't draw this one leaves a way to it.
   if (navigator.pdfViewerEnabled || (await imgDrawsPdf())) return h('div', { class: 'original' }, h('iframe', { class: 'pdf-view', src: url, title: name }), acts);
   return h('div', { class: 'original' }, fileCard({ name, type: entry.type, pages: pdfPages(content) }), acts);
+}
+
+/**
+ * A mail as Shiori reads it (mail.js), as words: its links aren't links and none of its pictures is fetched, so a link's address, often hundreds of characters of
+ * a mailer's counting, is left out here. What is attached is named, and so is a picture in its text that isn't kept; the mail itself to save. @param {any} entry @param {Uint8Array} content
+ */
+function mailView(entry, content) {
+  const { head, text: words, attached, pictures } = readMail(content, { addresses: false });
+  const sized = (/** @type {{ name: string, bytes: Uint8Array }[]} */ files) => list(files.map((a) => `${a.name} (${size(a.bytes.length)})`), 'plain');
+  return h('div', { class: 'panel' },
+    head ? h('p', { class: 'wrap-text', dir: 'auto', text: head }) : null,
+    attached.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Attached: ${sized(attached)}` }) : null,
+    pictures.length ? h('p', { class: 'sub', dir: 'auto', text: tc('files of a mail')`Pictures in its text, not kept as files: ${sized(pictures)}` }) : null,
+    h('p', { class: 'wrap-text', dir: 'auto', text: words || t`annai found no text in this mail.` }),
+    download(entry, content));
 }
 
 /** A photo, a tap opening it full size. @param {any} ctx @param {string} id its trip, or the waiting space @param {any} entry @param {Uint8Array} content */

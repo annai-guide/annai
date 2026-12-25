@@ -524,7 +524,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
   lock) or an update restarted it, and after iOS stopped its sound. Unlocking the phone or tapping annai's icon is not a tap in the page.
   Until that tap, a piece shows on its own "Prepared by Shiori" card, silent. With voice on, the card has Say it: one tap says the piece
-  there (the Itinerary still marks it "Not heard", as after any Say it). Without that tap annai doesn't say it later. Any tap in annai
+  there (several fold into one card: Show, then Say it); the Itinerary still marks it "Not heard", as after any Say it. Without that tap annai doesn't say it later. Any tap in annai
   after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary to read
   and to hear from its details. annai's own line at an item's end shows on a silent card too, with no Say it.
 - **Why:** the browser's rule, which no page can lift; saying a missed piece by itself at the next tap would need annai to keep it in
@@ -871,7 +871,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### In a city centre `nearby`'s Wikipedia articles reach a few hundred metres
 - **Kind:** known limitation.
-- **What the user sees:** `nearby` gives the nearest 50 Wikipedia articles (and the nearest 40 places, each list cut to its own count); around a dense city centre the 50 reach 156 to 520 m (Tokyo Station 325 m in the real check of 2026-11-20), and the answer says how far each list reaches and that farther ones within the radius aren't listed.
+- **What the user sees:** `nearby` gives the nearest 50 Wikipedia articles (and the nearest 40 places, each list cut to its own count); around a dense city centre the 50 reach 156 to 520 m (Tokyo Station 325 m in the real check of 2026-11-20), and the answer says how far each list reaches and that farther ones within the radius aren't listed. The 50 are those one of the traveller's languages has first; articles only the place's own language has get the room left, which in such a centre can be none, and where one of them is nearer than the 50th the answer then says there may be some.
 - **Why:** a kilometre around a city centre holds 200 to 560 articles (Tokyo Station 407, Times Square 559, the editions design's measurements of 2026-11-20), more than one tool result carries (40,000 characters); 50 is what one Wikidata request names, and it lists the whole kilometre at 20 of 34 measured stops (30 did at 17). The number follows the user's "Measure, then set (Rec.)" (2026-11-19) on the 30 articles.
 - **Revisit when:** a traveller misses a known place nearby, or Wikipedia's relevance sort is tried.
 - **Approved:** chief's decision C161 (2026-11-20, not the user's words), accepted as written.
@@ -1652,7 +1652,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A phone language annai doesn't list reads English Wikipedia only
 - **Kind:** known limitation.
-- **What the traveller sees:** with nothing chosen in Settings → Languages and a phone set to a language annai doesn't list (Estonian, say), the places tools and the offline pack read English Wikipedia only, as before this change, and English Wikivoyage only, as for a listed language with no Wikivoyage edition (Korean, say).
+- **What the traveller sees:** with nothing chosen in Settings → Languages and a phone set to a language annai doesn't list (Estonian, say), the places tools and the offline pack read, of the traveller's own languages, English Wikipedia only, as before this change, and English Wikivoyage only, as for a listed language with no Wikivoyage edition (Korean, say). The languages official around a place are read beside it as for anyone, that one among them where it is official (Italian in Italy, Estonian in Estonia).
 - **Why:** nothing gets worse than before; asking an edition for any phone language would cost a failed request per call where no such edition exists (the answer is a 95 KB page). Choosing the language in Settings → Languages, where annai lists it, reads that edition.
 - **Revisit when:** annai's language list grows, or a traveller of such a language asks.
 - **Approved:** 2026-11-19, chief's decision C129 (not the user's words), "Accept (Recommended)".
@@ -1820,7 +1820,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Offline, the pack holds each edition's nearest 20 Wikipedia articles at each stop and every 15 km of the way
 - **Kind:** known limitation.
-- **What the user sees:** offline, and online inside the pack's circles, `nearby`'s articles are the pack's: each edition's nearest 20 at each stop and every 15 km of the way, with every listed edition's summary of each of them, fewer than online (Takayama: 59 within 1 km online, about 37 within 10 km in the pack). The answer says the pack holds only the articles near its stops and Wikipedia may have more.
+- **What the user sees:** offline, and online inside the pack's circles, `nearby`'s articles are the pack's: each edition's nearest 20 at each stop and every 15 km of the way (the place's own edition's too), with every listed edition's summary of each of them (and the place's own), fewer than online (Takayama: 59 within 1 km online, about 37 within 10 km in the pack). The answer says the pack holds only the articles near its stops and Wikipedia may have more.
 - **Why:** a part is one request of 20 summaries (the extracts API's own limit), and a whole trip is many parts; the second stage then brings every listed edition's summary of each held article (24 of 38 at Tokyo Station in Japanese and English, against 2 without it).
 - **Revisit when:** a traveller misses an article offline.
 - **Approved:** chief's decision C162 (2026-11-20, not the user's words), accepted as written.
@@ -1947,8 +1947,15 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Kind:** known limitation.
 - **What the traveller sees:** a guide asked for by a name English Wikivoyage has no page for (a name in Japanese or Chinese writing, say) comes from the first of their other guide languages with a page by that name, and that can be another place. With Japanese, then Chinese read, 白山市 (Hakusan in Ishikawa) brings Baishan in Jilin: Japanese Wikivoyage has no page by that name, and Chinese's is Baishan's. In a real check online (2026-12-16: gemini-3-flash-preview as Shiori on a Hakusan trip, 14 runs in Japanese and English, her `guide` tool), the name reached Baishan's guide in 6 runs, and in 6 of 6 she set it aside: she neither passed it on as Hakusan's nor said it was another place, and drew on the national park's guide, the prefecture's, a web search or what she knew. That is one model and few runs. A place the trip itself names this way (a stop titled 白山市) is kept in the offline pack with Baishan's guide too, which Koe reads and Kokoro reads first, and the pack's panel lists it as Baishan; what Shiori or Koe say from the pack then was not measured.
 - **Why:** only where the trip is can tell two places with one name apart, and the points can't decide it. Of the pages found for real names (2026-12-15), one in five had no point, a right page had a wrong one, and a wrong place can be nearer the trip (331 km) than a right one (1,260 km). For 15 of 17 wrong places found, none of the guide languages had the right page by that name. Deciding by country would bring one more source's view of which country a place belongs to. A line telling Shiori how far the guide's place is from the trip was tried in the real check and changed nothing she said, so it isn't built.
-- **Revisit when:** a traveller is told about the wrong place, or a check shows another place's guide told as the place's own (from the pack too); or "Read the place's own language too" is built, whose rule from a point to a language lets the place's own edition be asked first.
+- **Revisit when:** a traveller is told about the wrong place, or a check shows another place's guide told as the place's own (from the pack too).
 - **Approved:** 2026-12-16, chief's decision C881 (not the user's words), Q-EY option (a), after the design check the user picked as U475 (2026-12-15: "A fresh design check of how a name in a script two editions share finds its place (for example by the trip's country), before any code. Its options come back to you only if they change what is built."); undo: "tell a shared-script name's place by the trip's location".
+
+### `guide` doesn't read the place's own language
+- **Kind:** known limitation.
+- **What the traveller sees:** guides come from English Wikivoyage and their listed languages'. A town whose guide only the place's own language has (11 of 21 Japanese pages in a small sample had no English one) has no guide, online or offline. `nearby` still brings that place's Wikipedia articles, in its own language too.
+- **Why:** `guide` is asked by name, and names don't cross editions (Japanese Wikivoyage has no page "Kyoto"). Reading it would tie the guides' choice of place to the trip's stops, decided again at each change of the plan.
+- **Revisit when:** a traveller misses such a guide.
+- **Approved:** 2026-12-24, chief's decision C1289 (not the user's words), Q-IU option (a); undo: "read the guides in the place's own language too".
 
 ### On a slow link, web search's fallback keeps fewer guides with several languages
 - **Kind:** known limitation.
@@ -2608,8 +2615,20 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real Kokoro writes it, or the traveller sees it.
 - **Approved:** 2026-12-23, chief's decision C1151 (not the user's words), Q-HE option (a); undo: "keep the choices so the buttons never come twice".
 
+### With no connection, a restore says annai tries again for a third party's provider too
+- **Kind:** deferred.
+- **What the traveller sees:** they restore their settings with no connection, and a model provider of theirs comes from a third party's plugin that isn't on the phone. It is named in the same line as annai's own plugins still to come, which ends "annai tries again by itself once it has a connection." For annai's own that is so. The third party's one isn't installed by that try: it is installed again from where it came from, and Try again says so once there is a connection.
+- **Why:** telling them apart takes annai's catalog, which can't be read with no connection.
+- **Revisit when:** the next version: with annai's own plugin ids known on the device, a plugin that isn't one of them is named, with no connection too, as one to install again from where it came from.
+
 ### Say it while Shiori is talking in Koe · Live says two voices at once
 - **Kind:** deferred.
-- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends.
-- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`).
-- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does.
+- **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends. And when Say it is the first tap after annai starts and a Koe · Live session is already open (a reminder opened it), a reminder that wakes her or a line they type while the piece is said stops it mid-sentence, its card already gone.
+- **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
+- **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.
+
+### A line typed and not yet sent goes when annai restarts
+- **Kind:** deferred.
+- **What the traveller sees:** they type a line and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
+- **Why:** the type box keeps its words in memory only, and on Plugins it is out of sight.
+- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start.

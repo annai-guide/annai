@@ -55,8 +55,9 @@ export async function moveWaitingToChat(ws, wake) {
  * with its history kept (spec §4.2). Both ends say it was a move (`moved` on their log entries), so Undo puts it back where it was. One
  * transaction: a move cut off never leaves the file in both places, nor a calendar without its plan items (along).
  * @param {Workspace} ws @param {{ scope: string, path: string }} from @param {string} to the trip
- * @param {{ handover?: string, author?: string, folder?: string, source?: string, undo?: string, along?: string[] }} [o] handover: the hand-over it was
+ * @param {{ handover?: string, author?: string, folder?: string, name?: string, source?: string, undo?: string, along?: string[] }} [o] handover: the hand-over it was
  *   moved for, on what it writes; author: who deletes it from a trip (Shiori, unless the user moved it); folder: where it goes, /files/ unless said;
+ *   name: an Undo's, the name it had there, its again when free (a move into a trip that had one of its name renamed it, and what names it by path still does);
  *   source: the file it now comes from (a calendar's plan item, moved back on its own by Undo); undo: an Undo's move back, for that hand-over;
  *   along: files of the same trip that go with it, each into its own folder there, naming it where it went as their source (a calendar's plan items)
  * @returns {Promise<string>} its path in the trip
@@ -76,14 +77,14 @@ export async function moveFile(ws, from, to, o = {}) {
   const named = {};
   /** @type {Record<string, null>} */
   const unnamed = {};
-  /** One file: written in the trip under a free name, gone where it was. @param {string} path @param {string} folder @param {string} [source] */
-  const one = async (path, folder, source) => {
+  /** One file: written in the trip under a free name, gone where it was. @param {string} path @param {string} folder @param {string} [source] @param {string} [name] */
+  const one = async (path, folder, source, name = path.slice(path.lastIndexOf('/') + 1)) => {
     const got = await ws.read(from.scope, path);
     if (!got) throw new NotFoundError(path);
     const { entry, bytes } = got;
     const free = taken.get(folder) ?? new Set((await ws.list(to, folder)).map((f) => f.path));
     taken.set(folder, free);
-    const there = freeName(normPath(`${folder}${path.split('/').pop()}`), free);
+    const there = freeName(normPath(`${folder}${name}`), free);
     free.add(there);
     const was = source && entry.source !== source && entry.source ? { source: entry.source } : {};
     const now = source ?? entry.source;
@@ -98,7 +99,7 @@ export async function moveFile(ws, from, to, o = {}) {
     }
     return there;
   };
-  const path = await one(from.path, o.folder ?? '/files/', o.source);
+  const path = await one(from.path, o.folder ?? '/files/', o.source, o.name);
   for (const p of o.along ?? []) await one(p, p.slice(0, p.lastIndexOf('/') + 1), path);
   const short = Object.keys(named).length > 0;
   await ws.writeAcross([

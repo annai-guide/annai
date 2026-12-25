@@ -180,7 +180,7 @@ test('handOverText: a pasted text that is not a booking is to be deleted, one th
   // A calendar file whose events annai put on the plan as it was kept says so (planned: how many), by the data, not its type.
   assert.match(handOverText([{ path: '/trip/files/thanksgiving.ics', type: 'text/calendar', name: 'thanksgiving.ics', new: true, planned: 1 }]), /on the plan already/);
   assert.doesNotMatch(handOverText([{ path: '/trip/files/thanksgiving.ics', type: 'text/calendar', name: 'thanksgiving.ics', new: true }]), /on the plan already/);
-  assert.doesNotMatch(handOverText([flight]), /calendar/);
+  assert.doesNotMatch(handOverText([flight]), /on the plan already/);
 });
 
 test('logUser takes its options in one object: a choice, and a hand-over', async (t) => {

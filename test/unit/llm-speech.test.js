@@ -136,6 +136,11 @@ test('speech errors come back as the usual kinds, with an echoed key blanked out
   await assert.rejects(call(hang, { timeoutMs: 20 }), (e) => e instanceof ProviderError && e.kind === 'timeout');
   assert.deepEqual((await traced(store)).map((e) => e.data.outcome), ['auth', 'unreachable', 'timeout']);
   assert.ok(!JSON.stringify(await traced(store)).includes('sk-hear-secret'));
+  // A header the server says back is blanked too.
+  const gate = 'made-up-gate-word-77';
+  await assert.rejects(call(async () => Response.json({ error: { message: `${gate} is not allowed` } }, { status: 403 }), { endpoint: { ...endpoint('test-in'), headers: { 'X-Gate': gate } } }));
+  const said = JSON.stringify(await traced(store));
+  assert.ok(said.includes('«key» is not allowed') && !said.includes(gate));
 });
 
 test("a transcription's time limit starts once the provider has the recording, as a model's wait does: a recording slower to go up than the limit is heard; one that never goes up ends at the limit and the send's time once; once the answer came, the limit is its own (photo-wait's follow-ups, 1)", async (t) => {

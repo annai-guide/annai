@@ -38,7 +38,9 @@ test('install a plugin, see it work, turn it off, uninstall it', async ({ page }
   await expect(page.getByRole('alert')).toContainText('greeting');
 
   await page.goto('/#/plugins');
+  const restarted = page.waitForEvent('load'); // by itself: a third party's code ran
   await page.getByRole('button', { name: 'Turn off' }).click();
+  await restarted;
   await expect(page.getByText('Off', { exact: true })).toBeVisible();
   await page.goto(tripUrl);
   await allFiles(page);

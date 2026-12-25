@@ -78,7 +78,7 @@ test('a site that refuses other pages, one that cuts the file, no connection, an
   const s = await site((_req, res) => { res.writeHead(200); res.end(file); });
   const again = page.getByRole('button', { name: 'Try again' });
   // What a browser can't tell apart: a site that lets no other page read the file, and one that can't be reached.
-  const either = page.getByText(`annai couldn't download it from ${s.host}: the site can't be reached, or it doesn't let other web apps download its files.`);
+  const either = page.getByText(`annai couldn't download it from ${s.host}: the site can't be reached, or it doesn't let other web apps download its files. Check your connection and try again, or ask whoever sent it for the file.`);
   try {
     await openApp(page, linkTo(`${s.url}/a.annai.zip`));
     await expect(either).toBeVisible();

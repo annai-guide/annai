@@ -3,8 +3,12 @@ import { t, tc } from '../l10n.js';
 import { mergePatch, diffPatch } from '../patch.js';
 import { ValidationError, NotFoundError, readJSONIn } from '../workspace.js';
 import { SYS_SETTINGS, newId } from '../scopes.js';
+import { APP, readAppSettings } from '../settings.js';
+import { forgetWith } from '../forget.js';
+import { parted, joined } from './connection.js';
 import { LEVELS, ROLE_LEVELS } from './reasoning.js';
 import { kindWords } from './contract.js';
+import { CREDENTIAL_HEADER } from './provider-desc.js';
 
 /**
  * Providers, their models and roles (spec §9.2, §9.6), as files in the settings scope; one API key per
@@ -82,11 +86,14 @@ export const STAND_INS = Object.freeze({
 /** "Send audio to the model", then phone dictation (§10.3); speech-out ends with the browser voice (§9.6). @type {Readonly<Record<string, readonly string[]>>} */
 export const SPEECH_DEFAULTS = Object.freeze({ 'speech-in': Object.freeze(['send-audio', 'dictation']), 'speech-out': Object.freeze(['browser-voice']) });
 
-const providerPath = (/** @type {string} */ id) => /* en */ `/llm/providers/${id}.json`;
+const PROVIDERS = '/llm/providers/';
+const providerPath = (/** @type {string} */ id) => /* en */ `${PROVIDERS}${id}.json`;
 const modelPath = (/** @type {string} */ id) => /* en */ `/llm/models/${id}.json`;
 const ROLES_PATH = '/llm/roles.json';
 const UPLOADS_PATH = '/llm/uploads.json';
 const secretId = (/** @type {string} */ providerId) => `llm:${providerId}`;
+/** Where its extra headers' values are (connection.js). An id of its own, so an annai from before it still reads the key. */
+const connectionId = (/** @type {string} */ providerId) => `llm:${providerId}:headers`;
 /** What each kind of ability is called when its description gives no name, in annai's English: a model and the log read it. */
 /* en */
 const KIND_NAMES = /** @type {Record<string, string>} */ ({ chat: 'Chat', transcription: 'Transcription', voice: 'Voice', realtime: 'Live voice' });
@@ -233,8 +240,10 @@ function over(base, layer) {
 function build(rec, tunablesFor, withUser) {
   const tpl = rec.template?.values ?? {};
   const usr = withUser ? rec.user ?? {} : {};
+  // A description holds no credential (credentialIn, asked at an install and an update): a header of one in a package from before is left out. The user's own stay.
+  const given = Object.fromEntries(Object.entries(tpl.headers ?? {}).filter(([name]) => !CREDENTIAL_HEADER.test(name)));
   /** @type {ProviderValues} */
-  const v = mergePatch(tpl, usr);
+  const v = mergePatch({ ...tpl, headers: given }, usr);
   /** @type {Record<string, Ability>} */
   const abilities = {};
   for (const [id, a] of Object.entries(v.abilities ?? {})) {
@@ -272,7 +281,8 @@ export function endpointOf(rec, abilityId, tunableDefaults = {}) {
   const a = p.abilities[abilityId];
   return {
     id: `${rec.id}/${abilityId}`, provider: rec.id, ability: abilityId, type: a?.type ?? '', name: p.name,
-    baseUrl: a?.baseUrl ?? p.baseUrl, headers: p.headers, tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
+    // A header whose value isn't on this device (connection.js) is not sent.
+    baseUrl: a?.baseUrl ?? p.baseUrl, headers: Object.fromEntries(Object.entries(p.headers).filter(([, value]) => value)), tunables: a?.tunables ?? {}, extraBody: a?.extraBody ?? {}, ...(p.free ? { free: true } : {}),
   };
 }
 
@@ -321,23 +331,34 @@ export function diffLayer(edited, base) {
 }
 
 /**
+ * The providers' records as the settings hold them, one that isn't valid skipped, each with its extra headers' values (connection.js) and, for a call, its key put in keys:
+ * read in one transaction, as saveProvider writes them, so an address, a header and a key a call has are always of one moment.
+ * @param {Workspace} ws @param {Map<string, string>} [keys]
+ */
+async function storedProviders(ws, keys) {
+  /** @type {{ rec: ProviderRecord, kept: Record<string, string> | null }[]} */
+  const out = [];
+  for (const f of await ws.list(SYS_SETTINGS, PROVIDERS)) {
+    const [rec, kept, key] = await ws.store.tx(['files', 'blobs', 'secrets'], 'readonly', async (t) => {
+      const r = await readJSONIn(t, SYS_SETTINGS, f.path);
+      return [r, r ? await t.getSecret(connectionId(r.id)) : null, keys && r ? await t.getSecret(secretId(r.id)) : null];
+    }).catch(() => []); // here, not at the read: a request that fails ends its transaction, whoever catches it
+    if (!rec || validate(PROVIDER_SCHEMA, rec).length) continue;
+    out.push({ rec, kept });
+    if (typeof key === 'string' && key) keys?.set(rec.id, key);
+  }
+  return out;
+}
+
+/**
  * Every provider, model and role. Records that aren't valid are skipped, and a model only counts
- * while its provider has its ability. keys: for a call, filled with each provider's key, read with its record in one transaction,
- * as saveProvider writes them: an address and a key a call has are always of one moment.
+ * while its provider has its ability. keys: for a call, filled with each provider's key (storedProviders).
  * @param {Workspace} ws @param {Map<string, string>} [keys] @returns {Promise<ModelConfig>}
  */
 export async function readConfig(ws, keys) {
   /** @type {ModelConfig} */
   const cfg = { providers: {}, models: {}, roles: {} };
-  for (const f of await ws.list(SYS_SETTINGS, '/llm/providers/')) {
-    const [rec, key] = await ws.store.tx(keys ? ['files', 'blobs', 'secrets'] : ['files', 'blobs'], 'readonly', async (t) => {
-      const r = await readJSONIn(t, SYS_SETTINGS, f.path);
-      return [r, keys && r ? await t.getSecret(secretId(r.id)) : null];
-    }).catch(() => []); // here, not at the read: a request that fails ends its transaction, whoever catches it
-    if (!rec || validate(PROVIDER_SCHEMA, rec).length) continue;
-    cfg.providers[rec.id] = rec;
-    if (typeof key === 'string' && key) keys?.set(rec.id, key);
-  }
+  for (const { rec, kept } of await storedProviders(ws, keys)) cfg.providers[rec.id] = joined(rec, kept);
   /** @type {Map<string, Set<string>>} */
   const has = new Map(Object.values(cfg.providers).map((p) => [p.id, new Set(Object.keys(providerOf(p).abilities))]));
   for (const f of await ws.list(SYS_SETTINGS, '/llm/models/')) {
@@ -409,16 +430,49 @@ function rolesFrom(saved, cfg) {
 }
 
 /**
- * Saves a provider, and any of its models, the roles and the new key given, in one transaction (the key only in secrets, as setKey).
+ * Saves a provider, its extra headers' values in their secret (connection.js), and any of its models, the roles and the new key given, in one transaction
+ * (the key only in secrets, as setKey).
  * @param {Workspace} ws @param {ProviderRecord} rec @param {ModelRecord[]} [models] @param {Roles | null} [roles] @param {{ key?: string | null }} [o]
  */
 export async function saveProvider(ws, rec, models = [], roles = null, { key } = {}) {
   check(PROVIDER_SCHEMA, rec, providerPath(rec.id));
   for (const m of models) check(MODEL_SCHEMA, m, modelPath(m.id));
-  await ws.writeMany(SYS_SETTINGS, [
-    { path: providerPath(rec.id), content: rec }, ...models.map((m) => ({ path: modelPath(m.id), content: m })),
-    ...(roles ? [{ path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen) }] : []),
-  ], { author: 'user' }, key ? { stores: ['secrets'], inTx: (t) => t.putSecret(secretId(rec.id), key) } : {});
+  const { rec: shown, kept } = parted(rec);
+  const opts = { author: 'user' };
+  await ws.writeAcross([
+    { scope: SYS_SETTINGS, path: providerPath(rec.id), content: shown, opts }, ...models.map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m.id), content: m, opts })),
+    ...(roles ? [{ scope: SYS_SETTINGS, path: ROLES_PATH, content: rolesFile(roles, (await readConfig(ws)).koeChosen), opts }] : []),
+  ], {
+    stores: ['secrets'],
+    inTx: async (t) => {
+      await (kept ? t.putSecret(connectionId(rec.id), kept) : t.deleteSecret(connectionId(rec.id)));
+      if (key) await t.putSecret(secretId(rec.id), key);
+    },
+  });
+}
+
+/**
+ * Takes the extra headers that the records of an annai from before, or of its backup, still hold to the providers' secrets, and forgets every earlier
+ * version of a provider's record, those of providers removed since too (spec §4.9). At start-up and after a restore: one
+ * transaction where there is something to do, noted in the app's settings, which a restore of older ones brings back without the note.
+ * @param {Workspace} ws @returns {Promise<boolean>} whether it did anything
+ */
+export async function keepConnections(ws) {
+  const old = (await storedProviders(ws)).filter(({ rec }) => parted(rec).kept);
+  if (!old.length && (await readAppSettings(ws)).connectionsKept) return false;
+  const parts = old.map(({ rec, kept }) => ({ id: rec.id, ...parted(joined(rec, kept)) }));
+  const opts = { author: 'system' };
+  await ws.writeAcross([
+    ...parts.map(({ id, rec }) => ({ scope: SYS_SETTINGS, path: providerPath(id), content: rec, opts })),
+    { scope: SYS_SETTINGS, path: APP, patch: { connectionsKept: true }, opts },
+  ], {
+    stores: ['secrets'],
+    inTx: async (t) => {
+      for (const { id, kept } of parts) await t.putSecret(connectionId(id), kept);
+      await forgetWith(t, SYS_SETTINGS, { history: (p) => p.startsWith(PROVIDERS) });
+    },
+  });
+  return true;
 }
 
 /** @type {WeakMap<Workspace, Promise<unknown>>} each workspace's name-takers: the end of the last one started */
@@ -540,21 +594,31 @@ function without(file, gone) {
 }
 
 /**
- * Removes a provider with its models and their places in roles, its key and the photos uploaded to its abilities
- * (spec §4.9: removing means removing), all in one transaction; the roles and uploads as their locks read them.
- * @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed
+ * What takes providers out, for one transaction (spec §4.9: removing means removing): each with its models and their places in roles, the photos
+ * uploaded to its abilities and, in inTx (the secrets store), its key; the roles and uploads as their locks read them.
+ * @param {Workspace} ws @param {string[]} ids
  */
-export async function removeProviderRecords(ws, id) {
-  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => m.provider === id).map((m) => m.id));
-  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))) : uploads);
+export async function providersGone(ws, ids) {
+  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => ids.includes(m.provider)).map((m) => m.id));
+  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !ids.includes(k.split('/')[0]))) : uploads);
   const opts = { author: 'user' };
-  await ws.writeAcross([
-    { scope: SYS_SETTINGS, path: providerPath(id), content: null, opts },
-    ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
-    { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
-    { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
-  ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
-  return [...gone];
+  return {
+    models: [...gone],
+    writes: [
+      ...ids.map((id) => ({ scope: SYS_SETTINGS, path: providerPath(id), content: null, opts })),
+      ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
+      { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
+      { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
+    ],
+    inTx: async (/** @type {import('../types.js').Tx} */ t) => { for (const x of ids.flatMap((id) => [secretId(id), connectionId(id)])) await t.deleteSecret(x); },
+  };
+}
+
+/** Removes a provider (providersGone), all in one transaction. @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed */
+export async function removeProviderRecords(ws, id) {
+  const { models, writes, inTx } = await providersGone(ws, [id]);
+  await ws.writeAcross(writes, { stores: ['secrets'], inTx });
+  return models;
 }
 
 /** Removes a model and its places in roles. @param {Workspace} ws @param {string} id */

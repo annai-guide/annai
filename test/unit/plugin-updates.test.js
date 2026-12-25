@@ -284,7 +284,7 @@ test('an update from an address whose provider sends keys to a new origin asks f
   await applyUpdates({ plugins: host, notices }, offers, { addressFetch: get, reload: () => {} });
   assert.equal((await host.installed()).kit.version, '1.0.0');
   const [ask] = notices.cards;
-  assert.match(ask.body, /sends keys you give it to http:\/\/localhost:9931/);
+  assert.match(ask.body, /now sends what you and Shiori say, your trips' details and any key you give it to http:\/\/localhost:9931/);
   assert.doesNotMatch(ask.body, /full access/);
   // The screen names what it adds (shown); the log's English says that it adds parts.
   await assert.rejects(updateFromAddress(host, 'kit', { fetch: get }), (/** @type {any} */ e) => /haven't agreed to: a provider that sends keys to http:\/\/localhost:9931/.test(e.shown) && /haven't agreed to\. /.test(e.message));
@@ -473,7 +473,7 @@ async function nextMajor(proto) {
   const tap = async () => {
     const notices = fakeNotices();
     const n = await applyUpdates({ plugins: host, notices }, /** @type {any} */ (await officialUpdates(host, { fetch: next.fetch })), { fetch: next.fetch, reload: () => {} });
-    const told = (await removalWords({}, await host.describe())).get('p-two')?.lines ?? [];
+    const told = (await removalWords({ plugins: host }, await host.describe())).get('p-two')?.lines ?? [];
     return { n, cards: notices.cards.map((c) => c.title), left: (await officialUpdates(host, { fetch: next.fetch })).map((u) => u.id), needs: told.filter((l) => l.startsWith('It needs')) };
   };
   return { host, next, tap, versions: async () => Object.fromEntries(Object.entries(await host.installed()).map(([id, x]) => [id, x.version])) };
@@ -514,6 +514,25 @@ test("the connection is lost for good right after the protocol's files came, in 
   assert.deepEqual(await versions(), { 'a-proto': '1.3.0', 'p-one': '2.0.0', 'p-two': '1.0.0' });
   assert.deepEqual(notices.cards.map((c) => c.title), ["Some plugins weren't updated", 'Restart annai to use the new versions']);
   assert.equal(notices.cards[0].body, "Provider p-two: The plugin couldn't be downloaded. Check the connection and try again.");
+});
+
+// A provider has no code of its own: written under the protocol that still runs, it counts as started, and the restart card left it out.
+test("a minor update of a protocol and of the two providers that need it: the protocol goes first, and the restart card names all three as not usable until then (limits-1)", async () => {
+  const { host } = await hostKit();
+  const release = (/** @type {string} */ minor, /** @type {string} */ version) => catalogOf({
+    'a-proto': PROTO('a-proto', 'type-a', `0.${minor}.0`),
+    'p-one': PROVIDER('p-one', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+    'p-two': PROVIDER('p-two', [{ id: 'a-proto', version: '^0' }], ['type-a'], version),
+  });
+  const now = await release('3', '1.0.0');
+  for (const id of ['p-one', 'p-two']) await addFromCatalog(host, id, { fetch: now.fetch });
+  const next = await release('4', '1.1.0');
+  const { found } = await checkPlugins(host, { fetch: next.fetch }, { address: false });
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: host, notices }, found, { fetch: next.fetch, reload: () => {} }), 3);
+  assert.deepEqual(notices.cards.map((c) => [c.title, c.body]), [
+    ['Restart annai to use the new versions', "The update is installed and runs the next time annai starts. Until then, Proto type-a, Provider p-one, and Provider p-two can't be used."],
+  ]);
 });
 
 test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {

@@ -216,7 +216,7 @@ async function renderPlace(ctx, id) {
         say(all.length ? '' : t`There are no backups here yet.`);
         list.replaceChildren(...all.slice(0, 10).map((/** @type {any} */ r) => h('li', { class: 'card' },
           h('span', { class: 'name', text: when(r.at) }),
-          h('span', { class: 'sub', text: [r.label ? fromDevice(r.label) : null, r.encrypted ? t`encrypted` : null, relTime(r.at)].filter(Boolean).join(' · ') }),
+          h('span', { class: 'sub', text: [r.label ? fromDevice(r.label) : null, r.encrypted === false ? t`not encrypted` : null, relTime(r.at)].filter(Boolean).join(' · ') }),
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => restoreFrom(ctx, target, r, say, { signal: leaving.signal }) }, t`Open`)))));
       } catch (e) {
         say(failed(e));
@@ -238,11 +238,12 @@ async function renderPlace(ctx, id) {
       ...(file ? [
         h('div', { class: 'checks' }, encrypt.el),
         h('div', { class: 'row' }, field(t`Passphrase`, pass1), field(t`Repeat passphrase`, pass2)),
-        h('p', { class: 'sub', text: t`Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.` }),
+        h('p', { class: 'sub', text: sentences(t`Keep the passphrase somewhere safe: without it, these backups can't be opened. annai keeps it on this device, so it can back up by itself.`,
+          t`This device's unencrypted backups already here stay until newer ones take their place; others stay until you delete them.`) }),
         h('div', { class: 'checks' }, keys.el),
         field(t`Keep this many of this device's backups here`, keep),
         h('p', { class: 'sub', text: t`After each backup, older ones this device made here are deleted. Other devices' backups are never deleted.` }),
-      ] : []),
+      ] : [h('p', { class: 'sub', text: t`Backups here aren't encrypted: whoever can open this repository can read them. Your API keys never go into them.` })]),
       h('div', { class: 'acts' }, save),
       status, picks),
     accessPanel(ctx, type),

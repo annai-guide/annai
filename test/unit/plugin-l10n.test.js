@@ -283,7 +283,7 @@ test("an official plugin is named in the screens' words wherever it is named: Up
   await officialPlugins({ fetch });
   assert.equal(officialName('remote-trace', 'Remote trace (for developers)'), 'リモート記録（開発者向け）');
   assert.match(offerWords({ id: 'remote-trace', name: 'Remote trace (for developers)', installed: '0.1.0', available: '0.2.0' }), /^リモート記録（開発者向け） 0\.1\.0 → 0\.2\.0$/);
-  assert.equal(offerWords({ id: 'remote-trace', name: 'Their trace', installed: '1', available: '2', url: 'https://x.example/p' }), 'Their trace 1 → 2', "a third party's from an address: as written");
+  assert.equal(offerWords({ id: 'remote-trace', name: 'Their trace', installed: '1', available: '2', url: 'https://x.example/p' }), 'Their trace (x.example/p) 1 → 2', "a third party's from an address: as written, with that address");
   const { waitingWords } = await import('../../src/ui/screens/settings.js');
   assert.match(String(waitingWords(false, [{ id: 'remote-trace', name: 'Remote trace (for developers)' }])), /リモート記録（開発者向け）/);
   const k = await hostKit();
@@ -364,7 +364,7 @@ test("a need no longer met names what is needed as the screens do: annai's own f
   await k.host.install(pkg(TIDES({ entry: undefined, l10n: undefined, version: '1.0.0' }), null), { source: 'official' });
   await k.host.install(pkg(TIDES({ id: 'acme-boats', name: 'Acme Boats', entry: undefined, l10n: undefined, requires: [{ id: 'acme-tides', version: '^0' }] }), null), { source: 'official' });
   await keepJa(k.host, 'acme-tides', { manifest: { name: 'アクメ潮汐' } });
-  const told = await removalWords({}, await k.host.describe());
+  const told = await removalWords({ plugins: k.host }, await k.host.describe());
   assert.deepEqual(told.get('acme-boats')?.lines, ['It needs アクメ潮汐 ^0, and version 1.0.0 is installed, so it may not work until one of them is updated.']);
 });
 
