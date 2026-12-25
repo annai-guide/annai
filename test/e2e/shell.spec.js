@@ -53,6 +53,9 @@ async function heldLoad(page) {
   return load;
 }
 
+/** How many of annai's screens the page has now, asked of the page itself: a locator waits as long as a held load is on its way. @param {import('@playwright/test').Page} page */
+const shells = (page) => page.evaluate(() => document.querySelectorAll('main.view').length);
+
 test('only one tab runs annai at a time: the one another took annai over from loads again and asks, never taking it back by itself; Use it here brings it back', async ({ page, context }) => {
   await openApp(page);
   const second = await context.newPage();
@@ -116,7 +119,7 @@ test('a tab that loses the lock while it is still opening the database stops the
     }).length };
   });
   expect(connections).toEqual({ opened: 1, open: 0 });
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
@@ -144,8 +147,8 @@ test('a tab taken over before it has read its settings does not say annai couldn
   await expect.poll(() => load.asked).toBe(true);
   release();
   await ended;
-  await expect(page.getByRole('heading', { name: "annai couldn't start" })).toHaveCount(0);
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.innerText)).not.toContain("annai couldn't start");
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
@@ -196,7 +199,7 @@ test('a tab taken over after its last start-up read draws no shell: it loads aga
   // The held transaction ends, and the rest of boot's steps, which fail at the closed store, follow in the same turn: one turn later boot has reached its last check.
   await page.waitForFunction(() => /** @type {any} */ (window).heldDone);
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
-  await expect(page.locator('main.view')).toHaveCount(0);
+  expect(await shells(page)).toBe(0);
   load.go();
   await expect(page.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
 });
