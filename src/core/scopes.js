@@ -43,21 +43,31 @@ export function kindOf(scope) {
 export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed);
 
 /**
- * Where this phone's own log of a trip begins, 0 when all of it is: after the last entry of annai's that says what stands before it came in someone else's
- * file (archive.js commitImport): the mark after that history, or, with none, the import's own entry, its file not the user's own. Whoever acts on the log,
- * or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
+ * Where this phone's own log of a trip begins, 0 when all of it is: after the last import's entry whose file wasn't the user's own (archive.js
+ * commitImport; the mark it writes after that file's history stands just behind it). Whoever acts on the log, or shows it as this phone's, reads after it; the trip's past (history, stamps, replay, recap, Trace) is read whole. One imported before annai asked has
  * neither (cameFromFile knows it).
  * @param {Tx} t @param {string} scope @returns {Promise<number>}
  */
-export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import', 'compaction'], reverse: true }))
-  .find((e) => e.data?.file === true || e.data?.mine === false)?.seq ?? 0;
+export const fileEnd = async (t, scope) => (await t.listEvents(scope, { types: ['import'], reverse: true }))
+  .find((e) => e.data?.mine === false)?.seq ?? 0;
 
 /**
- * Whether a trip is someone else's from a file and nobody has talked in it here: till they do, it stays still, as a simulation's is outside its run
+ * Whether a trip was used here after an entry of its log: a place walked in it, something asked of her there (asks: a line, GPS turned on, files handed
+ * to her), or a file of it written or deleted by anyone but annai itself. @param {Tx} t @param {string} scope @param {number} after
+ */
+export const usedSince = async (t, scope, after) => (await t.listEvents(scope, { after, types: ['location'], limit: 1 })).length > 0 // its own read: a walk is thousands of points
+  || (await t.listEvents(scope, { after, types: ['msg.user', 'heard', 'wake', 'file.write', 'file.delete'] }))
+    .some((e) => asks(e) || (e.type.startsWith('file.') && e.actor !== 'system'));
+
+/**
+ * Whether a trip is someone else's from a file and hasn't been used here (usedSince): till it is, it stays still, as a simulation's is outside its run
  * (live.js), and none of her voice is made for it (voice/ahead.js). One brought in before annai asked whose a file is isn't held back (fileEnd).
  * @param {Store} store @param {ScopeRecord} rec
  */
-export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked && (await store.tx(['events'], 'readonly', (t) => fileEnd(t, rec.id))));
+export const staysStill = async (store, rec) => Boolean(rec.imported && !rec.talked) && store.tx(['events'], 'readonly', async (t) => {
+  const end = await fileEnd(t, rec.id);
+  return end > 0 && !(await usedSince(t, rec.id, end));
+});
 
 /**
  * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
