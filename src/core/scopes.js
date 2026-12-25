@@ -43,6 +43,13 @@ export const talks = (e) => e.type === 'msg.user' || (e.type === 'heard' && !e.d
 /** Where what came in someone else's file ends in a trip's log (archive.js commitImport): what stands before it was said and done elsewhere, and is read, never acted on. @param {{ type: string, data?: any }} e */
 export const cameInFile = (e) => e.type === 'compaction' && e.data?.file === true;
 
+/**
+ * Whether a trip came in a file that isn't the user's own backup, as far as annai knows: marked so, or, imported before the mark, by its log's import entry.
+ * @param {Store} store @param {ScopeRecord} rec
+ */
+export const cameFromFile = async (store, rec) => Boolean(rec.imported)
+  || (await store.tx(['events'], 'readonly', (x) => x.listEvents(rec.id, { types: ['import'] }))).some((e) => e.data?.kind === 'trip' && !e.data.mine);
+
 /** Whether a log entry asked her for something: a line of theirs (talks), or a wake of annai's own (a reminder, new files), never one that only carries a line or her work on. recall cuts the conversation here (except at what came while she worked), and Undo takes back what she changed since the last (plan.js). @param {{ type: string, data?: any }} e */
 export const asks = (e) => talks(e) || (e.type === 'wake' && Boolean(e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
 

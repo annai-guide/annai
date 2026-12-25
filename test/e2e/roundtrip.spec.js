@@ -5,6 +5,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
 import { exportArchive, peekArchive, PRESETS } from '../../src/core/archive.js';
+import { record } from '../../src/core/agent/log.js';
 
 /** A lunch with its other places (plan ahead, part 3), made-up places. */
 const LUNCH = {
@@ -413,4 +414,37 @@ test('who made a shared trip is drawn as text, never as markup, and a long name 
   await expect(page.getByRole('heading', { level: 1, name: 'Kyoto' })).toBeVisible();
   expect(await froms()).toEqual([cut]);
   expect(await page.evaluate(() => [/** @type {any} */ (window).madeByRan, document.documentElement.scrollWidth <= innerWidth])).toEqual([undefined, true]);
+});
+
+test("a conversation that came in a file ends in a divider, and the question above it takes no tap; as one's own backup it goes on: no divider, and the question can be answered (spec §12.3)", async ({ page }) => {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const trip = await createTrip(ws, { title: 'Ferry week' });
+  await ws.write(trip, '/watches/w-1.json', { id: 'w-1', owner: 'shiori', when: { type: 'time', at: '2099-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
+  await record(store, trip, { type: 'msg.user', actor: 'user', data: { wake: 'w-a' }, texts: [['text', 'Which ferry?']] });
+  await record(store, trip, { type: 'out.ask', actor: 'shiori', data: { id: 'c-1', wake: 'w-a', question: 'The early one or the late one?', options: ['Early', 'Late'] } });
+  const { blob } = await exportArchive(store, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: '0.1.0' });
+  const buffer = Buffer.from(await blob.arrayBuffer());
+  await openApp(page);
+  for (const own of [false, true]) {
+    await goHome(page);
+    await page.getByLabel('Open an annai file').setInputFiles({ name: 'ferry.annai.zip', mimeType: 'application/zip', buffer });
+    await expect(page.locator('.card', { hasText: 'Ferry week' }).getByText(/with history · 1 reminder$/)).toBeVisible();
+    const tick = page.getByLabel('My own backup: Shiori carries on, and reminders come back');
+    await expect(tick).not.toBeChecked();
+    if (own) await tick.check();
+    await page.getByRole('button', { name: 'Import' }).click();
+    const details = /** @type {string} */ (await page.getByRole('link', { name: 'Open Ferry week' }).getAttribute('href'));
+    await goToHash(page, `${details}/talk`);
+    await expect(page.locator('.convo .you p').first()).toHaveText('Which ferry?');
+    const early = page.locator('.convo').getByRole('button', { name: 'Early' });
+    if (own) {
+      await expect(early).toBeEnabled();
+      await expect(page.locator('.convo .fresh-divider')).toHaveCount(0);
+    } else {
+      await expect(page.locator('.convo .fresh-divider')).toHaveText('This came in a file. Shiori starts fresh here.');
+      await expect(early).toBeDisabled();
+    }
+  }
 });

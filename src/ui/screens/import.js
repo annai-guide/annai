@@ -174,6 +174,11 @@ function passphraseForm(ctx, body, source, problem) {
  *   this gets the files when the user imports, saying how far it is, and gives the archive; its signal stops it when the user leaves
  */
 function preview(ctx, body, opened, desc, from, fresh, bring = null) {
+  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs, but not one that isn't encrypted where this device
+  // encrypts its own. Not asked of a plain Share, which has nothing it decides.
+  const vouched = Boolean(from) && (desc.encrypted || !from?.encrypts);
+  const own = !vouched && (desc.trips.length || desc.waiting) && (desc.kind === 'everything' || desc.include.history || desc.include.memory)
+    ? checkbox(t`My own backup: Shiori carries on, and reminders come back`, false) : null;
   /** @type {Record<string, 'new'|'replace'>} */
   const trips = {};
   for (const trip of desc.trips) trips[trip.scope] = 'new';
@@ -189,7 +194,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
   /** @param {any} trip */
   const card = (trip) => h('li', { class: 'card' },
     h('span', { class: 'name', text: trip.title }),
-    h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null].filter(Boolean).join(' · ') }),
+    h('span', { class: 'sub', text: [plural(trip.files, '# file', '# files'), size(trip.bytes), trip.history ? t`with history` : null, (vouched || own) && trip.reminders ? plural(trip.reminders, '# reminder', '# reminders') : null].filter(Boolean).join(' · ') }),
     trip.existing
       ? radios(t`You already have "${trip.existingTitle}"`, [['new', t`Add as a new one`], ['replace', t`Replace mine (yours moves to Archived)`]], 'new', (v) => { trips[trip.scope] = /** @type {any} */ (v); })
       : null);
@@ -204,11 +209,8 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
       h('span', { class: 'sub', text: [size(folded.reduce((n, /** @type {any} */ c) => n + c.bytes, 0)), mine ? plural(mine, 'you already have # of them', 'you already have # of them') : null].filter(Boolean).join(' · ') })),
     h('ul', { class: 'cards' }, ...folded.map(card))))] : [];
   const rows = desc.trips.filter((/** @type {any} */ trip) => !grouped.includes(trip) && !folded.includes(trip)).map(card);
-  // Nothing in a file proves whose it is, so the user says it; one from their backup place is theirs, but not one that isn't encrypted where this device
-  // encrypts its own. Not asked of a plain Share, which has nothing it decides.
-  const vouched = Boolean(from) && (desc.encrypted || !from?.encrypts);
-  const own = !vouched && desc.trips.length && (desc.kind === 'everything' || desc.include.history || desc.include.memory)
-    ? checkbox(t`This is my own backup: Shiori carries on where we left off, and its reminders come back`, false) : null;
+  const waiting = (vouched || own) && desc.waiting ? [h('li', { class: 'card' },
+    h('span', { class: 'name', text: t`Waiting with Shiori` }), h('span', { class: 'sub', text: plural(desc.waiting, '# file', '# files') }))] : [];
   const me = desc.hasMe ? checkbox(desc.hasInstructions ? t`Replace my profile, memory and Shiori's instructions with the ones in this file`
     : t`Replace my profile and memory with the ones in this file`, vouched && fresh) : null;
   const settings = desc.hasSettings ? checkbox(t`Replace my settings`, vouched && fresh) : null;
@@ -288,7 +290,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
   return h('div', { class: 'panel' },
     h('p', { text: what }),
     from && !vouched ? h('p', { class: 'risk-note', text: t`This backup isn't encrypted, though yours there are. Import it only if you know who made it.` }) : null,
-    rows.length + group.length + fold.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
+    rows.length + group.length + fold.length + waiting.length ? h('ul', { class: 'cards' }, ...rows, ...group, ...fold, ...waiting) : h('p', { class: 'sub', text: t`There are no trips or conversations in this file.` }),
     h('div', { class: 'checks' }, own?.el ?? null, me?.el ?? null, settings?.el ?? null, plugins?.el ?? null, keys?.el ?? null),
     settings ? runAt(desc.modelsAt) : null,
     h('div', { class: 'acts' }, go, h('a', { class: 'btn', href: leave(from), onclick: () => quit.abort() }, t`Cancel`)),

@@ -623,7 +623,8 @@ export async function modelsAt({ manifest, zip }) {
 
 /**
  * What the import preview shows, including which trips already exist here, and which are dated (a chat isn't): read from each trip.json when the
- * archive is open, null when only its manifest is (or the file can't be read).
+ * archive is open, null when only its manifest is (or the file can't be read). bytes: as the archive's entries unpack, or, with its manifest alone, as that
+ * says; reminders and waiting: how many reminders each trip has, and how many files wait with Shiori, which come only with the user's own backup.
  * @param {Store} store
  * @param {Pick<OpenedArchive, 'manifest'> & { encrypted?: boolean, zip?: ZipReader }} opened a backup that is only previewed has its manifest alone
  */
@@ -643,11 +644,12 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
   const trips = [];
   // One after the other: the file is read a window at a time, and a thousand trips asked for at once would each read one of their own.
   for (const s of manifest.scopes.filter((x) => x.record.kind === 'trip')) {
-    const files = manifest.files.filter((f) => f.scope === s.record.id);
+    const all = manifest.files.filter((f) => f.scope === s.record.id);
+    const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
     const existing = local.find((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
     trips.push({
-      scope: s.record.id, title: s.record.title, files: files.length,
-      bytes: files.reduce((n, f) => n + f.size, 0), history: Boolean(s.events),
+      scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
+      bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
       existing: existing?.id ?? null, existingTitle: existing?.title ?? null, dated: await dated(s.record.id),
     });
   }
@@ -658,6 +660,7 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
     // The texts of hers the user changed, which are in "me" (her-instructions.js).
     hasInstructions: manifest.files.some((f) => f.scope === ME && f.path.startsWith('/instructions/')),
     hasSecrets: encrypted && Boolean(manifest.secrets), modelsAt: await modelsAt({ manifest, zip }),
+    waiting: manifest.files.filter((f) => f.scope === SYS_WAITING && isGivenFile(f.path)).length,
   };
 }
 
@@ -952,10 +955,10 @@ async function commitImport(store, { manifest, mine, plan, overrides, secrets, n
       const kind = p.target === ME ? 'me' : p.mode === 'system' ? 'sys' : 'trip';
       // This device hasn't backed it up; the mirror is read from what came (backfillTrips). No annai sends a draft: a record that says so is a conversation.
       const { backup: _b, start: _s, end: _e, talked: _t, draft: _d, ...rec } = p.rec;
-      // A trip that isn't in the user's own backup is its sender's: marked so, never talked in here, and nothing in it is later than now.
+      // A trip that isn't in the user's own backup is its sender's: marked so, and nothing in it is later than now.
       const theirs = kind === 'trip' && !mine;
       const past = (/** @type {number} */ ms) => (theirs ? Math.min(ms, now) : ms);
-      await t.putScope({ ...rec, id: p.target, kind, status: 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true), talked: null } : {}) });
+      await t.putScope({ ...rec, id: p.target, kind, status: 'active', created: past(rec.created), updated: now, ...(theirs ? { imported: /** @type {const} */ (true) } : {}) });
       for (const f of p.files) {
         const hash = overrides.get(f.name)?.hash ?? f.hash;
         const size = /** @type {number} */ (sizes.get(hash));

@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, listTrips } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, listTrips, SYS_WAITING } from '../../src/core/scopes.js';
 import { exportArchive, PRESETS } from '../../src/core/archive.js';
 import { setPendingImport } from '../../src/ui/import-state.js';
 
@@ -44,7 +44,7 @@ after(() => {
 });
 const { renderImport } = await import('../../src/ui/screens/import.js');
 
-const TICK = /^This is my own backup: Shiori carries on where we left off, and its reminders come back$/;
+const TICK = /^My own backup: Shiori carries on, and reminders come back$/;
 
 /** A trip's file, or a backup's. @param {any} o */
 async function fileOf(o) {
@@ -56,11 +56,12 @@ async function fileOf(o) {
   return new File([blob], 'ferry.annai.zip');
 }
 
-/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean, passphrase?: string }} [o] */
-async function imported(file, { from = null, tick = false, passphrase } = {}) {
+/** Opens a file on the import screen, ticks what is asked, and imports it. @param {File} file @param {{ from?: any, tick?: boolean, passphrase?: string, used?: boolean }} [o] */
+async function imported(file, { from = null, tick = false, passphrase, used = true } = {}) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
+  if (used) await createTrip(ws, { title: 'Lake week' }); // a phone in use: its profile and memory aren't replaced unless asked
   setPendingImport([file], { archive: true, from });
   const screen = /** @type {any} */ (await renderImport({ store, ws, moveWaiting: async () => {} }, { params: {} }));
   const until = async (/** @type {() => any} */ ready) => {
@@ -82,12 +83,41 @@ async function imported(file, { from = null, tick = false, passphrase } = {}) {
   const settings = screen.all.find((/** @type {any} */ e) => e.tag === 'label' && e.textContent === 'Replace my settings')?.all.find((/** @type {any} */ e) => e.tag === 'input')?.checked;
   await go.on.click();
   assert.match(screen.textContent, /Imported\./);
-  const [trip] = (await listTrips(store)).active;
+  const trip = (await listTrips(store)).active.find((s) => s.title === 'Ferry week');
   assert.ok(trip, screen.textContent);
   return { asked: Boolean(label), imported: trip.imported, words, settings };
 }
 /** What of it says whose the file is. @param {Awaited<ReturnType<typeof imported>>} r */
 const whose = ({ asked, imported: mark }) => ({ asked, imported: mark });
+
+test("the preview names the reminders and the files waiting with Shiori that can come in: with one's own backup, never a plain Share", async () => {
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const id = await createTrip(ws, { title: 'Ferry week' });
+  for (const w of ['w-1', 'w-2']) await ws.write(id, `/watches/${w}.json`, { id: w, owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
+  await ws.write(SYS_WAITING, '/files/ticket.pdf', new Uint8Array([1]), { author: 'user', type: 'application/pdf' });
+  /** The rows of a file's preview. @param {Blob} blob @param {any} from */
+  const rows = async (blob, from) => {
+    const here = createMemoryStore();
+    await ensureBaseScopes(new Workspace(here));
+    setPendingImport([new File([blob], 'ferry.annai.zip')], { archive: true, from });
+    const screen = /** @type {any} */ (await renderImport({ store: here, ws: new Workspace(here) }, { params: {} }));
+    for (let i = 0; i < 300 && !/Ferry week/.test(screen.textContent); i++) await new Promise((done) => setTimeout(done, 10));
+    return screen.all.filter((/** @type {any} */ e) => e.tag === 'li').map((/** @type {any} */ e) => e.textContent);
+  };
+  const all = (await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' })).blob;
+  for (const from of [null, { target: 'bt-1', remote: { id: 'r-1' } }]) {
+    const [trip, waiting] = await rows(all, from);
+    assert.match(trip, /^Ferry week2 files · .* · with history · 2 reminders$/);
+    assert.equal(waiting, 'Waiting with Shiori1 file');
+  }
+  // A Share an annai before this one made can hold reminders: they don't come in, so they aren't named.
+  const { blob } = await exportArchive(store, { kind: 'trip', scopes: [id], include: PRESETS.share, app: 'test' });
+  const [trip, more] = await rows(blob, null);
+  assert.doesNotMatch(trip, /reminder/);
+  assert.equal(more, undefined);
+});
 
 test("a file that could be the user's own backup asks whose it is: ticked, its trips are theirs; left off, someone else's", async () => {
   for (const o of [{ kind: 'trip', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.backup }, { kind: 'everything', include: PRESETS.share },
@@ -111,9 +141,9 @@ test("from a place this device encrypts its backups at, one that isn't encrypted
   const from = { target: 'bt-1', remote: { id: 'r-1' }, encrypts: true };
   const o = { kind: 'everything', include: PRESETS.backup };
   const NOTE = /This backup isn't encrypted, though yours there are\./;
-  const plain = await imported(await fileOf(o), { from });
+  const plain = await imported(await fileOf(o), { from, used: false });
   assert.deepEqual([plain.asked, plain.imported, plain.settings, NOTE.test(plain.words)], [true, true, false, true]);
-  const sealed = await imported(await fileOf({ ...o, passphrase: 'p', iterations: 100_000 }), { from, passphrase: 'p' });
+  const sealed = await imported(await fileOf({ ...o, passphrase: 'p', iterations: 100_000 }), { from, passphrase: 'p', used: false });
   assert.deepEqual([sealed.asked, sealed.imported, sealed.settings, NOTE.test(sealed.words)], [false, undefined, true, false]);
   assert.match(sealed.words, /, encrypted\./);
 });

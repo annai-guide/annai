@@ -215,7 +215,7 @@ for (const passphrase of [undefined, 'pine needle']) {
     b.net.online = false;
     setPendingImport([new File([blob], 'backup.annai.zip')], { archive: true });
     const got = await open(app, passphrase);
-    assert.ok(got.boxes.includes('This is my own backup: Shiori carries on where we left off, and its reminders come back'));
+    assert.ok(got.boxes.includes('My own backup: Shiori carries on, and reminders come back'));
     assert.ok(got.preview.includes(RUN_AT));
     const missing = got.said.find((/** @type {string} */ l) => /couldn't be loaded/.test(l)) ?? '';
     assert.match(missing, /^DeepSeek, .*Tavily Search.*: annai's list of plugins couldn't be loaded\. Check the connection and try again\. What is missing comes by itself once annai has a connection\.$/);
