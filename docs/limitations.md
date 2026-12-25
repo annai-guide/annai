@@ -1095,11 +1095,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** annai can measure a session's upload as it goes.
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
-### With Koe · Live, other people's talk that cuts her answer can leave them waiting up to 40 seconds
+### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
 - **Kind:** deferred.
-- **What the traveller sees:** where speaking cuts her (with headphones or in a car), they ask something, she begins to answer, and others talk. Their talk cuts her, she lets it pass, and it goes on with short pauses: half an answer, then nothing from Shiori until the talk has stopped for 8 seconds, or 40 have passed since they asked. They can ask again. (On a stand-in for the live model, 2026-12-24; what real Gemini does after such a cut isn't measured.)
-- **Why:** each stretch of talk that Koe lets pass counts as something she may still answer, and starts her 8 seconds again; Kokoro waits while she owes an answer. A case of its own in that wait would be the wrong place: the question is whether she takes her cut answer up again.
-- **Revisit when:** the next version, after a look at real Gemini Live.
+- **What the traveller sees:** where speaking cuts her (with headphones or in a car), others talking to each other stop her at once. A sentence or two of theirs she mostly takes for the traveller's, and answers it or passes it on to Shiori as a request ("remind me to pay the electricity bill" too): 28 of 40 test talks; after a minute of chatter 2 of 16. Where she lets it pass she mostly goes on by herself (24 of 26 talks), beginning again in each pause, but often not to the end: of all 56 talks she told the whole rest in 11 and a part in 19, and the item she was cut in can be missing. Shiori starts 5 to 27 seconds after the cut; what she adds depends on her model. A question after two minutes of others' talk was answered 8 of 8 times. Where they stopped her themselves (a tap, or "Stop.") and others talk right after, she can take the stopped answer up again and tell the rest of it aloud: 1 of 8 test talks each, none of 16 with the words before; a tap stops her again. They can ask again, or turn off "Cut her off by speaking" (a tap still cuts her). (Real Gemini 3.8 Live in the car's mode, English and Japanese, the talks after a stop and the question after two minutes in English only, made voices, 2026-12-24 and 25.)
+- **Why:** no provider says whom words were for, and Gemini takes a single sentence for the traveller's. Two wordings of whose the talk is changed nothing there. annai asking her once to go on was tried too: once in 8 she went on after "Stop.".
+- **Revisit when:** a provider says whom a turn was for, or tells voices apart; or the traveller reports it.
 
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
