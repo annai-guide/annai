@@ -3281,15 +3281,17 @@ export class Agent {
     }
     // The turn's end, written once, where it is known: the log's reader takes it from this record, never from her reply's words.
     if (ended && !cutOwing && !(silent && unanswered())) await this.#log({ type: 'turn.end', actor: 'system', data: { wake: wakeId, handover: this.#handover } });
-    if (silent && unanswered() && !this.#queue.some((w) => owesAnswer(w) && w.scope === this.scope)) { // a line of theirs that waits is the next turn's, at once, and it answers both
+    if (silent && unanswered()) {
+      // A line of theirs that waits is the next turn's, at once, and it answers both: no card then. The record is still this turn's end in the log, quiet, so no line of it either.
+      const waits = this.#queue.some((w) => owesAnswer(w) && w.scope === this.scope);
       // Asked once more, she still said nothing: the user isn't left waiting in silence.
       const body = t`Her model finished without saying anything to you.`;
       const scope = this.scope;
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
-      await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { this.tryAgain(scope); } }] });
+      if (!waits) await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
-      await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.' } });
+      await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.', ...(waits ? { quiet: true } : {}) } });
     }
     settle();
     // Woken to talk to them herself, as Koe can't, after she last told Koe: if she has said, asked or shown them nothing herself in this turn (a search card of her model's isn't that), what the log

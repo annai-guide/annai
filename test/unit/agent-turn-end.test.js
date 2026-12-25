@@ -106,7 +106,8 @@ test('row 4, with another line of theirs typed meanwhile: no card, as her next t
     await idleAtOnce(k);
     assert.deepEqual(k.notices, []);
     assert.equal(k.requests.length, 3);
-    assert.deepEqual(await ends(k), ['turn.end:h-1']);
+    assert.deepEqual(await ends(k), ['error:silent', 'turn.end:h-1']); // the silent turn still has its end in the log
+    assert.deepEqual((await k.events(['error'])).map((/** @type {any} */ e) => e.data.quiet), [true], 'which draws no line in the conversation');
     assert.deepEqual(await reads(k), [false, '', null]);
   }
 });
