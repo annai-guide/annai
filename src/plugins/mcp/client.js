@@ -240,12 +240,12 @@ export class McpClient {
     /** @type {Response} */
     let res;
     try {
-      res = await fetch(await this.#address(), { method: 'POST', headers, body: JSON.stringify(body), ...(signal ? { signal } : {}) });
+      res = await send(fetch, await this.#address(), { method: 'POST', headers, body: JSON.stringify(body), ...(signal ? { signal } : {}) });
     } catch (e) {
       if (stopOf(e, signal)) throw stopOf(e, signal);
       if (/** @type {any} */ (e)?.kind === 'redirect') {
-        throw new McpError('server', /* en */ `The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.`,
-          t`The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.`);
+        throw new McpError('server', /* en */ `The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.`,
+          t`The MCP server ${this.server} answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.`);
       }
       // A browser says no more than that a request failed; offline, it is no use to suggest CORS.
       if (globalThis.navigator?.onLine === false) {
@@ -345,11 +345,25 @@ export class McpClient {
 function ender(address, auth, session) {
   return async ({ fetch, signal }) => {
     try {
-      await fetch(address, { method: 'DELETE', headers: { ...auth, 'Mcp-Session-Id': session }, ...(signal ? { signal } : {}) });
+      await send(fetch, address, { method: 'DELETE', headers: { ...auth, 'Mcp-Session-Id': session }, ...(signal ? { signal } : {}) });
     } catch {
       // gone already, or too slow: nothing more to do
     }
   };
+}
+
+/**
+ * Sends a request to the server; where it answers with a redirect, once more with the / at its address's end the other way, which is what servers
+ * redirect for (Starlette's router, the Python SDK's, both ways). It is the same server's address: nothing goes anywhere else.
+ * @param {Fetch} fetch @param {string} address @param {RequestInit} init
+ */
+function send(fetch, address, init) {
+  return fetch(address, init).catch((e) => {
+    const u = new URL(address);
+    u.pathname = u.pathname.endsWith('/') ? u.pathname.slice(0, -1) : `${u.pathname}/`;
+    if (e?.kind !== 'redirect' || u.href === address) throw e;
+    return fetch(u.href, init);
+  });
 }
 
 /** The start of an answer's body, as text: no more than max bytes are read. @param {Response} res @param {number} max */

@@ -178,7 +178,7 @@ test('an MCP server, a relay and a backup place that answer with a redirect say 
     const { get } = await traced();
     const mcp = new McpClient({ url: `${s.origin}/mcp`, server: 'trail', auth: async () => ({ 'X-Gate': KEY }) });
     await assert.rejects(mcp.listTools({ fetch: get }), (/** @type {any} */ e) => e instanceof McpError && e.kind === 'server'
-      && e.message === "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. Check its address: it may only need a / at the end.");
+      && e.message === "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.");
     const relay = relayClient({ base: s.origin, fetch: get });
     await assert.rejects(relay.schedule({ endpoint: 'https://push.example/1', key: 'k', id: 'i', token: 't', sendAt: 1, ttl: 1, payload: new Uint8Array(1) }),
       (/** @type {any} */ e) => e instanceof RelayError && e.passing && /answered with a redirect.*Check its address\.$/.test(e.shown));
@@ -193,4 +193,42 @@ test('an MCP server, a relay and a backup place that answer with a redirect say 
   } finally {
     s.stop();
   }
+});
+
+test('an MCP server that redirects for the / at the end of its address works as it was typed, either way, its session ended too; one that names another place is asked at two addresses of its own at most', async () => {
+  for (const [typed, at] of [['/mcp', '/mcp/'], ['/mcp/', '/mcp']]) {
+    /** @type {string[]} */
+    const seen = [];
+    const s = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (d) => { body += d; });
+      req.on('end', () => {
+        const m = body ? JSON.parse(body) : {};
+        if (req.url !== at) { res.writeHead(307, { Location: at }).end(); return; }
+        seen.push(`${req.method} ${m.method ?? ''} ${req.headers.authorization}`);
+        if (m.id === undefined) { res.writeHead(req.method === 'DELETE' ? 204 : 202).end(); return; }
+        const result = m.method === 'initialize' ? { protocolVersion: '2025-06-18', capabilities: {} } : { tools: [{ name: 'tide' }] };
+        res.writeHead(200, { 'content-type': 'application/json', 'mcp-session-id': 's1' }).end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
+      });
+    });
+    await new Promise((resolve) => s.listen(0, '127.0.0.1', () => resolve(undefined)));
+    try {
+      const { get } = await traced();
+      const origin = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (s.address()).port}`;
+      const client = new McpClient({ url: `${origin}${typed}`, server: 'trail', auth: async () => ({ Authorization: 'Bearer made-up' }) });
+      assert.deepEqual((await client.listTools({ fetch: get })).map((t) => t.name), ['tide'], typed);
+      await client.close({ fetch: get });
+      assert.deepEqual(seen, ['POST initialize Bearer made-up', 'POST notifications/initialized Bearer made-up', 'POST tools/list Bearer made-up', 'DELETE  Bearer made-up'], typed);
+    } finally {
+      s.closeAllConnections();
+      s.close();
+    }
+  }
+  /** @type {string[]} */
+  const asked = [];
+  const store = createMemoryStore();
+  await ensureBaseScopes(new Workspace(store));
+  const away = tracedFetch(store, SYS, { tool: 'mcp' }, async (url) => { asked.push(url); return new Response(null, { status: 307, headers: { location: 'https://other.example/' } }); });
+  await assert.rejects(new McpClient({ url: 'https://trail.example/mcp?key=made-up', server: 'trail', auth: async () => ({}) }).listTools({ fetch: away }), /answered with a redirect/);
+  assert.deepEqual(asked, ['https://trail.example/mcp?key=made-up', 'https://trail.example/mcp/?key=made-up']);
 });
