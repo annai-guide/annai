@@ -1099,12 +1099,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows a traveller leaving during a lookup, or lookups that run for seconds.
 - **Approved:** 2026-12-22, chief's decision C1042 (not the user's words), Q-GA option (a); undo: "Koe must keep a lookup's answer while annai is away".
 
-### After a tap, the next note waits 4 to 8 seconds, not about 2
-- **Kind:** known limitation.
-- **What the user sees:** in live voice, the user taps her while she speaks (which cuts her voice), and Kokoro's next note comes 0.5 seconds later. It is said 4 to 8 seconds after the tap, not at the 2 seconds the hold is meant to give (23 of 23 such runs, real Gemini, 2026-11-12). If the user speaks first, it comes 1.5 to 3.4 seconds after they finish, after her answer to them. Nothing is lost: all 23 were said once.
-- **Why:** the provider keeps making the reply the tap cut, with no one hearing it, for about 7 seconds (median 7.2 s), and annai holds the note until that reply ends, so that one input is in flight at a time. Ending it at the tap means closing the live session and opening a new one at every tap.
-- **Revisit when:** the wait bothers the user on a drive.
-- **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)".
+### After a tap, a line of theirs or an urgent note goes in with nothing saying the stopped reply is over
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Live on Gemini, they tap to stop her, and while she is still making the stopped reply something goes into the session that is not a note or a reminder that was waiting: a line of theirs (typed after the tap, or typed before it and held while she looked something up), an urgent note of Kokoro's, or a piece annai says itself. She may take up the stopped reply before she answers. Not measured for these; ahead of a note that was waiting, she did in 3 of 8 runs without annai's line.
+- **Why:** annai's line that the reply is over is added where what waits goes in (`#idle`); a line of theirs, an urgent note and annai's own piece go in by their own calls.
+- **Revisit when:** the next version; the mend then: add the line where every text goes in (`#text`), one place for all.
 
 ### With Koe on a chat model, a note can be lost when Koe says one note and calls already_told for another
 - **Kind:** known limitation.
@@ -1161,20 +1160,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** the newest typed line decides for all of them (`passed`, src/core/agent/loop.js). Telling them apart needs a mark for each line, and only a model knows what an "ok" speaks to. Never seen in the test talks on real models (166 requests of Kokoro's); shown with scripted ones.
 - **Revisit when:** it happens to a traveller.
 - **Approved:** chief's decision C1086 (2026-12-22, not the user's words), Q-GP option (a); undo: "a mark for each typed line".
-
-### Koe on a chat model can show "Shiori didn't answer" for a line it answers a moment later
-- **Kind:** known limitation.
-- **What the user sees:** with Koe on a chat model, in a rare turn shape (Koe's one reminder to answer already used, then a reply with a wait plus sleep, while the user types a line), a warning card ("Her model finished without saying anything to you", with Try again) shows, then Koe answers the line in the next turn. Nothing is lost; before this release the line was never answered. A reply with a question plus sleep no longer has this shape (narrowed 2026-11-14, with the ask-sleep fix, which keeps the turn going when her question comes back: one turn takes the line, and no card shows).
-- **Why:** the sleep in the same reply ends the turn before the queued line is taken, so the line gets a turn of its own, and the turn just ended counts as silent. Skipping the card while a line of the user's is still queued is a one-condition change, for a shape seen only in a probe.
-- **Revisit when:** the user sees the card followed by an answer; the fix then: no such card while a line of theirs is still queued.
-- **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
-
-### Koe on a chat model can say her question over the user after they cut her line
-- **Kind:** known limitation.
-- **What the user sees:** with Koe on a chat model, the user taps to cut her line and starts talking; her reply goes on with a note to Kokoro and then a question (or any reply with a question and sleep), and the question is said over them. Their words aren't lost: they are taken after it.
-- **Why:** the rule that holds her question back after a cut looks only at the call right after her line; finding "a question before any wait" anywhere in the reply is a wider change for two rare shapes.
-- **Revisit when:** the user hears it; the fix then: look for a question before any wait in the reply, not only the next call.
-- **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
 
 ### With live voice, a reminder can't be set while Kokoro can't answer
 - **Kind:** known limitation.
@@ -1321,11 +1306,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real booking shows the shape (0 of 20 such writes in the real runs of 2026-12-22 and 23). Then either a skill line that asks for such a booking's `start`, or a rule that reads the stored record's own word for what its start stands for.
 - **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); undo: "build the odd booking shapes".
 
-### A single flight given as `flights` (not a list) in a whole write gives no times and says nothing
+### A single flight given as `flights` (not a list) in a patch moves no time
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori writes a flight with its one leg as the `flights` value itself, not as a list of one (`{ kind: "flight", flights: { flight: "AS 1", departure: { at, tz }, arrival: { at, tz } } }`, or `flights: "AS 1 SEA-ANC 2026-11-25 06:00"`). It is stored with no start and no end, the result says only "Wrote …", the details draw the Flights line, and the Plan lists the booking under "Not on a day". A one-leg list, and a lone value under `flights+`, give the times. The same on main. In a patch the lone value moves no time either: a flight whose times are set (written as a list, or by the user), patched with a new lone leg (`flights: { flight: "AS 3", departure: { at, tz }, arrival: { at, tz } }`), keeps the old Departs, Arrives and Plan day beside the new Flights line, and says nothing. A lone object patched onto a booking whose legs are a list replaces every leg, silently (a merge patch replaces a list). Also on main. If her `unsure` names its departure, it shows as Missing, with a check, beside the Flights line, and her read result says nothing is written for it (a flight's arrival is never marked as missing). A top-level `tz` beside a lone value is refused ("tz" isn't a booking field).
-- **Why:** only a `+` key's lone value is read as one leg (`unalias`, `src/core/bookings.js`), so a lone value under `flights` gives no legs, no times and no note. The writer sees the patch, not the leg the store will hold (a merge patch puts an object into a stored object key by key), so a lone value can't be read right from the write alone.
-- **Revisit when:** a real booking shows the shape (0 of 16 in the real runs of 2026-12-22 and 23). The fix is to read a lone value as the leg the store will hold, in a whole write and in a patch (`mergePatch` with the stored `fields.flights`, passed to `unalias` as the kind is: about 8 lines, tried in a review).
+- **What the traveller sees:** a flight whose times are set (written as a list, or by the user), which Shiori patches with a new lone leg as the `flights` value itself, not as a list of one (`flights: { flight: "AS 3", departure: { at, tz }, arrival: { at, tz } }`), keeps the old Departs, Arrives and Plan day beside the new Flights line until she writes start and end, as the result tells her to when the leg has a time (of a lone text it says nothing). A lone object patched onto a booking whose legs are a list replaces every leg, silently (a merge patch replaces a list). If the booking has no times and her `unsure` names its departure, it shows as Missing, with a check, beside the Flights line, and her read result says nothing is written for it (a flight's arrival is never marked as missing). A top-level `tz` beside a lone value in a patch is refused ("tz" isn't a booking field). In a whole write a lone value that is text or has a date with a time is read as a list of one leg, as any lone value under `flights+` is; a lone leg with no time is stored as written, with no start and no end.
+- **Why:** the writer sees the patch, not the leg the store will hold (a merge patch puts an object into a stored object key by key), so a lone value can't be read right from the patch alone.
+- **Revisit when:** a real booking shows the shape (0 of 16 in the real runs of 2026-12-22 and 23). The fix is to read a lone value as the leg the store will hold (`mergePatch` with the stored `fields.flights`, passed to `unalias` as the kind is: about 8 lines, tried in a review).
 - **Approved:** 2026-12-23, chief's decision C1135 (not the user's words), Q-GW option (a); widened to what her `unsure` shows 2026-12-24, C1265, Q-IH 2 option (a); undo: "build the odd booking shapes".
 
 ### A closed annai can say "Leave soon" for an item at the destination, timed before the flight that gets the traveller there

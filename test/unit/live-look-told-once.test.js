@@ -310,7 +310,19 @@ test('she passes the question on as her voice still plays: he starts at once, no
   assert.deepEqual(await words(k), [], 'her line is not written yet');
 }, { secondMs: 300, car: true, written: 0 }));
 
-test('the page goes out of view in her look-up: he starts at once', () => looking([looks({ andThen: false })], async (k, starts) => {
+// The provider ends a reply the tap cut only when all of it would have played, nobody hearing it (real Gemini 3.8 Live: 16 to 17 s after the tap, 2026-12-25); he waited for that.
+test('a tap in the middle of her answer, and they say nothing: he starts at once and reads the line cut, not when the provider ends the reply', () => looking([{ heard: ASK, said: ANSWER, audio: tone(9) }], async (k, starts) => {
+  await soon(async () => k.agent.live.view.name === 'speaking', 8000);
+  await wait(800);
+  assert.equal(starts.length, 0, 'he waits while she tells');
+  assert.equal(k.agent.tap(), 'cut');
+  const tapped = Date.now();
+  await soon(async () => starts.length > 0, 15_000);
+  assert.ok(starts[0] - tapped < 3000, `${starts[0] - tapped} ms after the tap; the reply had some 8 s to go`);
+  assert.ok(read(k).includes('✂'), read(k).slice(-900));
+}, { car: true, written: null }));
+
+test('the page goes out of view in her look-up: he starts at once',() => looking([looks({ andThen: false })], async (k, starts) => {
   assert.equal(starts.length, 0);
   k.agent.hush('away');
   await soon(async () => starts.length > 0, 5000);
