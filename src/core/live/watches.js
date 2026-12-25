@@ -1,5 +1,6 @@
 import { newId } from '../scopes.js';
 import { notJSON } from '../workspace.js';
+import { validate } from '../schema.js';
 
 /**
  * Watches (spec §4.4: "stored as a record so it survives reloads"): /watches/<id>.json in the
@@ -45,7 +46,8 @@ export async function readWatches(ws, scope) {
   for (const f of await ws.list(scope, WATCH_DIR)) {
     if (!WATCH_FILE.test(f.path)) continue;
     const w = await ws.readJSON(scope, f.path).catch(notJSON);
-    if (w && typeof w === 'object' && typeof w.id === 'string' && typeof w.when?.type === 'string' && typeof w.fallback === 'string' && w.fallback.trim()) {
+    // By the format every write is checked by, so all that reads a watch can count on its fields: a trip that came in a file can hold anything.
+    if (w && !validate(WATCH_SCHEMA, w).length && w.fallback.trim()) {
       const { prepared: _, ...stored } = w; // only the plan's own watches carry a piece: a file that says so is no piece (it would be said as written, with no wake)
       watches.push({ ...stored, path: f.path });
     } else broken++;

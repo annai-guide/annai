@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { standInPage } from './page-kit.js';
+import { liveKit, at, iso, LA, BIXBY } from './live-kit.js';
+import { Workspace } from '../../src/core/workspace.js';
+import { createTrip, backfillTrips } from '../../src/core/scopes.js';
+import { PackKeeper } from '../../src/core/pack/keeper.js';
+
+// A trip that came in a file can hold anything: a value of another shape, a date no trip has, a text of any length. That trip shows what it can; home, every
+// other trip and all their reminders are as they were, and its Details opens, where Remove is.
+
+standInPage();
+const { renderTrips } = await import('../../src/ui/screens/trips.js');
+const { renderTrip } = await import('../../src/ui/screens/trip.js');
+const { renderPlan } = await import('../../src/ui/screens/plan.js');
+const { nextLine } = await import('../../src/ui/screens/talk.js');
+
+/** No text can be made of it. */
+const NOT_TEXT = { toString: 1, valueOf: 1 };
+const LUNCH = { id: 'lunch', title: 'Lunch', kind: 'meal', start: { at: iso('12:00'), tz: LA }, place: { name: 'Bixby', ...BIXBY } };
+const WATCH = { id: 'w-1', owner: 'shiori', when: { type: 'time', at: iso('09:30') }, fallback: 'Theirs' };
+
+/**
+ * The drive's trip with a reminder of its own at 09:00, and beside it a trip whose files and log entries are stored as given, unchecked, as an import
+ * stores them; then annai starts again. play: the odd one was talked in last, so it is the trip in play while both are happening; else the drive's is.
+ * @param {{ files?: Record<string, any>, events?: { type: string, data: any }[], dates?: { start?: string, end?: string }, play?: boolean }} odd
+ */
+async function withOdd({ files = {}, events = [], dates = { start: '2026-11-27', end: '2026-11-28' }, play = false }) {
+  /** @type {any[]} */
+  const problems = [];
+  const k = await liveKit({ problem: (e) => problems.push(e) });
+  await k.ws.write(k.trip, '/watches/w-own.json', { id: 'w-own', owner: 'shiori', when: { type: 'time', at: iso('09:00') }, fallback: 'OWN' }, { author: 'shiori' });
+  const id = await createTrip(k.ws, { title: 'Kyoto with Mia', ...dates });
+  const raw = new Workspace(k.store);
+  for (const [path, value] of Object.entries(files)) await raw.write(id, path, value, { author: 'user' });
+  for (const e of events) await k.store.tx(['events'], 'readwrite', (t) => t.appendEvent(id, { ts: at('08:00'), actor: 'system', ...e }));
+  await k.store.tx(['scopes'], 'readwrite', async (t) => t.putScope({ .../** @type {any} */ (await t.getScope(play ? id : k.trip)), talked: at('08:10') }));
+  await backfillTrips(k.ws);
+  await k.restart();
+  const tripScope = await k.store.tx(['scopes'], 'readonly', (t) => t.getScope(id));
+  const pack = new PackKeeper(/** @type {any} */ ({ store: k.store, ws: k.ws, agent: k.agent, version: '1', locale: 'en', connection: () => 'wifi', visible: () => true }));
+  const agent = { trip: id, target: id, scope: id, opening: Promise.resolve(), on: () => () => {}, open: async () => {} };
+  /** @type {any} */
+  const ctx = { ws: k.ws, store: k.store, live: k.live, registry: k.registry, agent, notices: { toast() {}, card() {} }, plugins: null, llm: null, pack, ahead: null, dock: {}, tripScope, moved: false, entry: 'e', go() {}, render() {} };
+  const trip = (/** @type {string[]} */ ...rest) => ({ parts: ['trip', id, ...rest], params: {} });
+  return {
+    k, id, problems, record: tripScope,
+    home: async () => (await renderTrips({ ...ctx, agent: k.agent })).querySelectorAll('li').map((/** @type {any} */ li) => li.textContent),
+    details: async () => (await renderTrip(ctx, trip())).textContent,
+    itinerary: async () => (await renderPlan(ctx, trip('plan'))).textContent,
+    next: () => nextLine(ctx, id),
+  };
+}
+
+test("one odd value in a trip that came in leaves home, the other trips' reminders and that trip's Details as they are", async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  for (const [name, odd] of /** @type {[string, Parameters<typeof withOdd>[0]][]} */ ([
+    ["a wake's reasons", { events: [{ type: 'msg.user', data: { text: 'Hi' } }, { type: 'wake', data: { id: 'w', reasons: true } }] }],
+    ["an item's title", { files: { '/plan/lunch.json': { ...LUNCH, title: NOT_TEXT } } }],
+    ["a place's name", { files: { '/plan/lunch.json': { ...LUNCH, place: { ...LUNCH.place, name: NOT_TEXT } } } }],
+    ["an untimed item's place's name", { files: { '/plan/lunch.json': { ...LUNCH, start: undefined, place: { ...LUNCH.place, name: NOT_TEXT } } } }],
+    ["a booking's kind", { files: { '/files/x.pdf': '%PDF', '/bookings/b.json': { id: 'b', kind: NOT_TEXT, title: 'NH 7', source: '/files/x.pdf' } } }],
+    ["a booking's day", { files: { '/files/x.pdf': '%PDF', '/bookings/b.json': { id: 'b', kind: 'flight', title: 'NH 7', source: '/files/x.pdf', start: { at: '2026-13-45', tz: LA } } } }],
+    ["a watch's expires", { files: { '/watches/w-1.json': { ...WATCH, expires: NOT_TEXT } } }],
+    ["a watch's created", { files: { '/watches/w-1.json': { ...WATCH, created: NOT_TEXT }, '/watches/w-2.json': { ...WATCH, id: 'w-2' } } }],
+    ["a firing's watch", { events: [{ type: 'trigger.fired', data: { watch: NOT_TEXT } }] }],
+    ["the trip's title", { files: { '/trip.json': { id: 't', title: NOT_TEXT, start: '2026-11-27', end: '2026-11-28' } } }],
+  ])) for (const play of [false, true]) {
+    const o = await withOdd({ ...odd, play });
+    const home = await o.home();
+    assert.ok(home.some((/** @type {string} */ x) => x.includes('Big Sur')) && home.some((/** @type {string} */ x) => /Kyoto with Mia.*Nov 27/.test(x)), `${name}: home holds both trips, with their dates: ${home}`);
+    assert.match(await o.details(), /Remove/, `${name}: Details opens`);
+    assert.ok((await o.k.live.reminders())?.some((r) => r.text === 'OWN'), `${name}: the other trip's reminder stands`);
+    await o.k.to(at('09:00') + 1000);
+    assert.ok(o.k.agent.wakes.some((w) => JSON.stringify(w).includes('OWN')) || o.k.agent.reminders.some((r) => r.text === 'OWN'), `${name}: and comes`);
+    o.k.live.dispose();
+  }
+});
+
+test('a plan that can\'t be read reminds of nothing and says so, once; a watch that isn\'t one is left out, and the good one beside it stays', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const o = await withOdd({ play: true, files: { '/plan/lunch.json': { ...LUNCH, title: NOT_TEXT }, '/watches/w-1.json': { ...WATCH, expires: 'soon' }, '/watches/w-2.json': { ...WATCH, id: 'w-2', fallback: 'Good' } } });
+  const said = await o.k.live.reminders();
+  assert.deepEqual(said?.map((r) => r.text).sort(), ['Good', 'OWN']);
+  assert.deepEqual(o.problems.map((e) => e.name), ['TypeError']);
+  o.k.live.dispose();
+});
+
+test("a trip's words of any length: its record's title is at most the 200 characters its format takes, and its card shows no more of a plan item's or of hers", async () => {
+  const long = '旅🚗'.repeat(5000);
+  const o = await withOdd({ files: { '/trip.json': { id: 't', title: long, start: '2026-11-27', end: '2026-11-28' }, '/plan/lunch.json': { ...LUNCH, title: long } } });
+  assert.equal(o.record?.title, '旅🚗'.repeat(100));
+  const card = (await o.home()).find((/** @type {string} */ x) => x.includes('Next: '));
+  assert.ok(card && card.length < 1000, `${card?.length}`);
+  o.k.live.dispose();
+  const ahead = await withOdd({ dates: { start: '2026-12-20', end: '2026-12-28' }, events: [{ type: 'out.speak', data: { text: long } }] });
+  const later = (await ahead.home()).find((/** @type {string} */ x) => x.includes('Kyoto with Mia'));
+  assert.ok(later?.includes('旅🚗旅🚗') && later.length < 1000, `${later?.length}`);
+  ahead.k.live.dispose();
+});

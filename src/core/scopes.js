@@ -344,9 +344,13 @@ async function mirrorTrip(ws, scope) {
   });
 }
 
-/** The record with trip.json's title and dates, or null when it has them already; a file with no title keeps the record's. @param {ScopeRecord} rec @param {unknown} trip */
+/**
+ * The record with trip.json's title and dates, or null when it has them already; a file with no title in words keeps the record's. At most the 200 characters
+ * its format takes (TRIP_SCHEMA): a trip that came in a file can hold any length, and home and every head show it. @param {ScopeRecord} rec @param {unknown} trip
+ */
 function mirrored(rec, trip) {
-  const title = String(/** @type {any} */ (trip)?.title ?? '').trim();
+  const given = /** @type {any} */ (trip)?.title;
+  const title = typeof given === 'string' ? [...given.trim().slice(0, 400)].slice(0, 200).join('') : ''; // 400: a character is at most two of a string's units
   const dates = tripMirror(trip);
   const { start: _s, end: _e, ...rest } = rec;
   const next = { ...rest, ...dates, title: title || rec.title };
