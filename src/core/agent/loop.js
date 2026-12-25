@@ -1312,7 +1312,7 @@ export class Agent {
    */
   async confirm(call, { question, options, no = () => null }) {
     if (call.signal?.aborted) return { stopped: true };
-    // A tap answers annai's own id, never the call's: a provider with no ids says call_0 every turn.
+    // A tap answers annai's own id, never the call's: a server may use one again.
     const tap = newId('tap');
     await this.#log({ type: 'out.ask', actor: 'system', data: { id: call.id, tap, wake: call.wake, question, options, own: true, by: null } });
     // Typed or said before it (classic voice: heard while she thought) ends it too: a heard line as its answer; a typed message stays queued, and follows whole.
