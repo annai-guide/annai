@@ -89,7 +89,7 @@ export function linkPart(ctx, { scope, title, make, hold }) {
   const draw = async () => {
     const has = Boolean(link?.at);
     about.textContent = has ? t`It has a link, updated ${relTime(Number(link?.at))}. An update keeps the same link; on GitHub, someone who has it can still find the earlier versions.`
-      : t`What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included.`;
+      : t`What you send is encrypted and kept as a secret gist on your GitHub account, whose name shows in the link. Anyone who has the link can open it, bookings and their codes included, and can find your GitHub email address unless you keep it private on GitHub (Settings → Emails).`;
     get.textContent = has ? t`Update the link` : t`Get a link`;
     get.classList.toggle('pri', !has);
     share.hidden = !has || !('share' in navigator);

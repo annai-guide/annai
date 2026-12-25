@@ -52,7 +52,7 @@ export async function renderPlan(ctx, route) {
   const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path), r.booking) : null);
   // Plan files Shiori changed last, and what Undo does, from two reads of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
-  // What the piece lines read (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces heard, from the
+  // What the piece lines read (plan ahead; the user's pick, 2026-11-30, "Keep the mark"): the pieces heard, from the
   // trip's reminder entries (nothing new stored), the spots passed and the time.
   /** @type {Pieces} */
   const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
@@ -330,8 +330,8 @@ function row(ctx, id, r, undo, here, fallbackTz, pieces, n, gap = null) {
 
 /**
  * A piece's line under its row (plan ahead, §7.1): its first sentence (brief) of its plain words, and "Not heard" beside it once the row is
- * over (a spot once passed) and the conversation's record has no entry of it said aloud (Q-BF 2: pending the user's or chief's answer; the
- * recommended form is written here). Only the plan item's own row carries it, never a set's end. @param {import('../../core/plan.js').PlanRow} r @param {Pieces} pieces
+ * over (a spot once passed) and the conversation's record has no entry of it said aloud (the user's pick, 2026-11-30, "Keep the
+ * mark"). Only the plan item's own row carries it, never a set's end. @param {import('../../core/plan.js').PlanRow} r @param {Pieces} pieces
  */
 function pieceLine(r, pieces) {
   const piece = r.from === 'item' ? pieceWords(r.item) : '';

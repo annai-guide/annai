@@ -26,7 +26,7 @@ Handing Shiori a booking should be like handing it to a good travel agent. She r
    - The dock's camera button stays for taking a photo now.
 2. **She works out what each thing is and where it goes, does it, then tells you.**
    - **What it is:** a flight, a stay, a car, a train, an event or a reservation, or just a photo of the trip.
-   - **Where it goes:** the trip whose dates and places it fits; if none fits, a new trip she starts, named and dated from the bookings (for example "Anchorage · Nov 20–27").
+   - **Where it goes:** the trip whose dates and places it fits; if none fits, a new trip she starts, named and dated from the bookings (for example "Vancouver · Mar 3–10").
    - **Then she says what she did,** with Undo.
    - She never asks where a file goes.
 3. **A trip needs only a name.**
@@ -188,8 +188,8 @@ This builds on phone-fixes-1 once it is merged (Back from the original, Claude r
 
 The user's evening, done again:
 1. On the Trips screen, with no trip open, they tap + and pick the flight PDF and the hotel screenshot.
-2. Shiori says she started "Anchorage · Nov 20–27", and the trip opens.
-3. The Plan has the flight on Nov 20 with Seattle and Anchorage times, and the stay with its check-in, its nights and its check-out.
+2. Shiori says she started "Vancouver · Mar 3–10", and the trip opens.
+3. The Plan has the flight on Mar 3 with San Francisco and Vancouver times, and the stay with its check-in, its nights and its check-out.
 4. Tapping the flight shows its details and the PDF's first page.
 5. Open the original shows the PDF, and Back returns to the details.
 6. Nothing asked where a file goes.

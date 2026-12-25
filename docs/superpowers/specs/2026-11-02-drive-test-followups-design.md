@@ -23,15 +23,13 @@ designed separately, once its questions are answered.
   one call instead of getting rejected and call again with (potentially) the correct fields"
 - GPS (typed after the drive): "I also turned gps on manually, but in ui it keeps on even when I reached home and is saying moving fast.
   maybe this is not intended?"
-- Said to Shiori while driving (from the trace):
-  - "I see the English transcript produced here by the voice mode is not exactly that accurate … tell them to not exactly trust the
-    transcript produced if it's in the voice mode … close guess to other sound close words may be required to understand what the user
-    is actually saying". And: it belongs in the base prompts for all users, not a personality.
-  - "in the real-time conversation mode, I see the agent actually talks quite a bit and especially for cases that I don't really need to
-    respond … it's definitely one request out, one request in … other times like staying silent is perfectly fine."
-  - On saving a note: Koe answered vaguely before it knew Kokoro was saving it. "let's make Kokoro send information about it's doing
-    something to Koe first. I don't know how to solve it". And: "maybe let Kokoro also read Koe's transcript, but I think it already
-    does that. So maybe in the prompts, if Koe said something that's not intended, … correct that".
+- Said to Shiori while driving (from the trace), in short:
+  - the transcripts the voice mode produces are not exactly accurate: the models shall not simply trust them, and shall read a word as one
+    that sounds close when that is what makes sense. This belongs in the base prompts for all users, not a personality.
+  - in the real-time conversation mode she talks quite a bit where no reply is needed: a request gets its answer, and at other times
+    staying silent is fine.
+  - on saving a note: Koe answered vaguely before it knew Kokoro was saving it. Kokoro shall tell Koe first what it is doing, and correct
+    Koe where it said something that was not meant.
 
 ## 1. Tidy up moves to a ⋯ menu by the title
 
@@ -74,7 +72,7 @@ New, one rule for everything with a start and an end on a later day (in their ow
 - Plan items' own reminders and watches (plan-watches.js) are not changed by this.
 
 Why the user's trip shows none of this today: its bookings carry their times under names the Plan doesn't read (section 3), so each stay
-and the car showed as one row with "+4" or "+7". The plan items standing for them have good times, so the rule above draws their days
+and the car showed as one row with a "+N" for its further days. The plan items standing for them have good times, so the rule above draws their days
 from the items, without touching what is stored.
 
 ## 3. Booking format: aliases, then refuse what is still unknown
@@ -156,7 +154,7 @@ New:
 
 ## 4. GPS: "moving fast" after arriving
 
-Cause (from the trace): after parking, the phone sent three fixes in two minutes, at 0.8 to 1.5 m/s. Leaving moving fast needs the slower
+Cause (from the trace): after parking, the phone sent only a few slow fixes. Leaving moving fast needs the slower
 speed to hold for 60 s (`LEAVE_FAST_MS`), and `ActivityTracker.feed` only decides on a new fix, so with no fix after the hold the activity
 stayed "moving fast"; the stop, arrived and dwell watches that wait for it never fired. Live mode stayed on because the user turned it on
 by hand: that is intended.
@@ -170,7 +168,7 @@ New:
   call, chosen to avoid a tunnel reading as a stop; the review's fix.) The GPS restart's "time off screen" reset happens only when
   annai comes back on screen, not when a plugin changes.
 - The UI shows the activity the tracker has now.
-- Note: the drive's arrived (3 min) and dwell (5 min) watches could not fire anyway: the user turned live mode off about 2 minutes after
+- Note: the drive's arrived and dwell watches could not fire anyway: the user turned live mode off soon after
   parking. Nothing to change there; the builder checks that arrived and dwell are also evaluated on the recheck, not only on new fixes.
 
 ## 5. Prompts: transcripts, silence, and Koe and Kokoro in step
@@ -190,7 +188,7 @@ does both), for every user. "Keep them stable": each change restarts their cache
   user asks for something Kokoro does, says it's on it, and claims nothing done until a note says so.
 - **Kokoro corrects Koe (user's second idea):** Kokoro already checks Koe's claims. A false "done" gets an immediate note of what is
   actually happening; a vague answer about what Kokoro is doing is corrected with a normal (append) note.
-- The user's own Shiori personality now has two sections Shiori added on the drive (transcripts, and "Silence is fine"). They stay the
+- The user's own Shiori personality now has sections Shiori added on the drive (on transcripts and on silence). They stay the
   user's: annai doesn't edit a personality. The handoff tells the user they can take them out.
 
 Exact words are the builder's, close to the above, short, and in the style of the files they go in.

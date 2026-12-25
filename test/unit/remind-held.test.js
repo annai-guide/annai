@@ -2158,8 +2158,8 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
   });
 }
 
-// A note of Kokoro's for the traveller whose write is still in flight when the traveller opens another conversation (the approved entry "Live Koe's tool
-// calls in flight when another conversation opens are written into the conversation opened", its note in flight): it is written in the conversation left,
+// A note of Kokoro's for the traveller whose write is still in flight when the traveller opens another conversation (the approved entry "A note
+// between Koe and Kokoro written in the very moment another conversation opens lands in the one opened"): it is written in the conversation left,
 // and stays there (Koe's delivery asks #elsewhere): shown there, silently, never said or given to Koe in the one opened. On 4fb14e7d2 the live session that opened
 // there was given it (Koe live), or annai showed it there as "Shiori's answer" (Koe on a chat model, voice off).
 for (const [mode, chat] of /** @type {[string, boolean][]} */ ([[' (Koe live)', false], [' (Koe on a chat model, voice off)', true]])) {

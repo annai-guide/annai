@@ -317,7 +317,7 @@ test('Koe live: the session drops while she says the recap asked aloud, and the 
   }
 });
 
-// The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332): OpenAI
+// The kind of the known limitation "With Koe · Live, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332): OpenAI
 // Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; a close in that answer hands the recap on, but a drop the session comes back
 // from does not (since 2026-12-22): the line goes in again, alone.
 // Her answer to the line is 12 s long, so that the stand-in (0.4 of real time: 4.8 s) is still making it as the link drops, about 2.6 s after it began: one all made is said to its end.

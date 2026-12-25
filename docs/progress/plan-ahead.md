@@ -1140,7 +1140,7 @@ The user's picks in chief's dialog, Sat 2026-12-05 about 20:00 PST, relayed by c
   drive shows a line mid-drive or late.
 - U245 (Q-BS): "Idea with no arrival seen (Recommended)", option (a): it changes part of their pick; the idea also comes when annai is opened at
   the place after the item's end, not moving fast, with 45 minutes or more free; cost: someone who arrives late and sits down gets an idea for
-  time they do not have; a wake costs about $0.05 warm to $0.39 cold.
+  time they do not have; a wake costs little on a warm cache and far more on a cold one.
 
 What the main session did with them:
 - U244's entry and the three widenings written on the branch (925384754), in U245's form, so the one review after U245's build reads them and
