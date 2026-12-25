@@ -52,13 +52,14 @@ test('the screen is there before the file, with the site, how much has come and 
   let closed = Promise.resolve();
   const s = await site((_req, res) => {
     closed = once(res, 'close');
-    res.writeHead(200, { ...OPEN, 'Content-Length': file.length });
+    // With its type: an engine may hold back a few hundred bytes of an answer to guess it from.
+    res.writeHead(200, { ...OPEN, 'Content-Type': 'application/zip', 'Content-Length': file.length });
     res.write(file.subarray(0, 300));
   });
   try {
     await openApp(page, linkTo(`${s.url}/a.annai.zip`));
     await expect(page.getByText(`Downloading from ${s.host}…`)).toBeVisible();
-    await expect(page.getByText(/^300 bytes of /)).toBeVisible();
+    await expect(page.getByText('300 bytes so far')).toBeVisible();
     await page.getByRole('link', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
     await closed;
@@ -76,9 +77,11 @@ test('a site that refuses other pages, one that cuts the file, no connection, an
   const file = await share();
   const s = await site((_req, res) => { res.writeHead(200); res.end(file); });
   const again = page.getByRole('button', { name: 'Try again' });
+  // What a browser can't tell apart: a site that lets no other page read the file, and one that can't be reached.
+  const either = page.getByText(`annai couldn't download it from ${s.host}: the site can't be reached, or it doesn't let other web apps download its files.`);
   try {
     await openApp(page, linkTo(`${s.url}/a.annai.zip`));
-    await expect(page.getByText(`${s.host} doesn't let other web apps download this file. Ask whoever sent it for the file itself.`)).toBeVisible();
+    await expect(either).toBeVisible();
     s.answer = (_req, res) => { res.writeHead(200, { ...OPEN, 'Content-Length': 5_000_000 }); res.write(Buffer.alloc(200_000), () => setTimeout(() => res.destroy(), 300)); };
     await again.click();
     await expect(page.getByText(new RegExp(`^The download from ${s.host} broke off after .+\\.$`))).toBeVisible();
@@ -91,7 +94,7 @@ test('a site that refuses other pages, one that cuts the file, no connection, an
     await context.setOffline(false);
     s.answer = (req) => { req.socket.destroy(); };
     await again.click();
-    await expect(page.getByText(`annai couldn't reach ${s.host}. Is the device offline, or the server down?`)).toBeVisible();
+    await expect(either).toBeVisible();
     s.answer = gives(file);
     await again.click();
     await expect(page.getByText('Shared Big Sur')).toBeVisible();
@@ -108,8 +111,9 @@ test("a link's key opens the file with no question and goes to no server; opened
     await expect(page.getByLabel('Passphrase')).toHaveCount(0);
     await page.getByRole('button', { name: 'Import' }).click();
     await page.getByRole('link', { name: 'Open Shared Big Sur' }).click();
+    await page.locator('main .crumbs').getByRole('link', { name: 'Conversation' }).click();
     await expect(page.locator('main .talk-head')).toBeVisible();
-    await page.goBack();
+    await page.goto('/' + linkTo(`${s.url}/a.annai#${KEY}`)); // one goBack() would land on the trip's Details
     await expect(page.getByText('You already have "Shared Big Sur"')).toBeVisible();
     await expect(page.getByLabel('Replace mine (yours moves to Archived)')).toBeChecked();
     await page.getByRole('button', { name: 'Import' }).click();

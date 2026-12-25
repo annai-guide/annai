@@ -79,6 +79,7 @@ before(async () => {
   site = `127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
 });
 beforeEach(() => {
+  leave(); // a failed test's screen is still on show, and the next at its address would be given it
   asked = [];
   standalone = false;
   env.fetch = asBrowser;
@@ -394,7 +395,7 @@ function browserSays(t, says) {
 }
 const HOME = /Have annai on your Home Screen\? A trip opened here may not show there\. Copy the link, then tap Open a link there\./;
 
-test("on a phone whose browser it is, not annai's own window, a line says that annai on the Home Screen keeps its own trips, with Copy link", async (t) => {
+test("on a phone whose browser it is, not annai's own window, a line says that a trip opened here may not show on the Home Screen, with Copy link", async (t) => {
   answer = gives(await (await sender()).share(KEY));
   const { ctx, toasts } = await device();
   const file = `http://${site}/a.annai#${KEY}`;

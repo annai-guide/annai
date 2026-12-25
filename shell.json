@@ -1,5 +1,5 @@
 {
-  "build": "78578d35faf3",
+  "build": "dcbbab14a254",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -251,7 +251,7 @@
     "/src/ui/plugin-updates.js": "e4377f5523e3",
     "/src/ui/push.js": "5cd1775505bf",
     "/src/ui/resume.js": "3daeff3debff",
-    "/src/ui/router.js": "776bee24e342",
+    "/src/ui/router.js": "317b60c010be",
     "/src/ui/save.js": "513ac16dd31a",
     "/src/ui/settings-form.js": "2d1e9f1dbd84",
     "/src/ui/screens/about.js": "1caae7f1d075",

@@ -1,7 +1,7 @@
 import { decodeSafe } from '../core/agent/net.js';
 
 /**
- * Hash routes:"#/<screen>" (shell.js's SCREENS), "#/trip/<id>/<talk, file, plan, booking, item, recap or replay>", "#/talk/me" (`me`'s lines, read-only),
+ * Hash routes: "#/<screen>" (shell.js's SCREENS), "#/trip/<id>/<talk, file, plan, booking, item, recap or replay>", "#/talk/me" (`me`'s lines, read-only),
  * plugins' pages: "#/ext/<plugin>/<screen>", "#/plugin-page/<plugin>/<page>", "#/trip/<id>/ext/<plugin>/<tab>". An old address of a file that waited with Shiori names no screen: it goes home (redirectOf).
  * "#import=<url>" (spec §12.3) becomes the import screen with that URL; one cut inside a %-escape too, which that screen says. Any other mangled link
  * (a broken %-escape) opens Trips.

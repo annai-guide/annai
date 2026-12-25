@@ -942,7 +942,7 @@ test('a route change copies the screen once it has drawn, once for a burst of ch
   k.stop();
 });
 
-test("a shared trip's link is sent as #import alone, by a screen change and by Flag: never its file's address, nor the key that opens it", async () => {
+test("a shared trip's link has its route sent as #import alone, by a screen change and by Flag: without the file's address or its key", async () => {
   const link = `#import=${encodeURIComponent('https://files.example.test/trip.annai#c0ffeec0ffeec0ffeec0ffeec0ffee00')}`;
   const k = await kit({ settings: ON, screen: () => ({ route: link, text: '[main]\nDownloading' }) });
   k.route();
