@@ -9,6 +9,7 @@ const SAFE = new Set(['accept', 'accept-language', 'content-language']);
  * @param {string} origin @returns {(url: string, init?: RequestInit) => Promise<Response>}
  */
 export function browserFetch(origin) {
+  const { fetch } = globalThis; // the one there now: a test may put this in its place
   return async (url, init = {}) => {
     const method = init.method ?? 'GET';
     const headers = new Headers(init.headers);
