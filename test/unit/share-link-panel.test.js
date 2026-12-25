@@ -282,6 +282,26 @@ test('History ticked alone and then unticked leaves Memory as it was: unticked, 
   assert.equal(q.box('Memory').checked, false);
 });
 
+test('places unticked under Share, then Link chosen again: the boxes are as asked, History too, and Update sends them', async (ctx) => {
+  const p = await panel(ctx);
+  const PLACES = 'Include where photos were taken and where you went';
+  const HISTORY = 'History (every version and the log)';
+  p.tick(HISTORY, true);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  const q = p.again();
+  await until(() => q.button('Update the link') && q.box(HISTORY).checked, 'the boxes as asked');
+  q.choose('Share: itinerary, bookings, files and notes');
+  q.tick(PLACES, false);
+  q.choose('Link: the same as Share, without photos');
+  await until(() => q.button('Update the link') && q.box(PLACES).checked && q.box(HISTORY).checked, 'as asked again');
+  q.button('Update the link')?.click();
+  await until(() => /^Updated/.test(q.said()), 'the update');
+  const { manifest } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions.at(-1).text]), link.key);
+  assert.equal(manifest.include.history, true);
+});
+
 test('a gist deleted by hand and a send that breaks off: the panel opened again still says the new link is to be sent', async (ctx) => {
   for (const at of ['POST', 'PATCH']) {
     const p = await panel(ctx);

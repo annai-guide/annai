@@ -66,8 +66,8 @@ export function exportPanel(ctx, what) {
   const asSent = () => linkOf(ctx.store, scope).then((l) => {
     const was = mode === 'link' ? l?.choices : null;
     if (!was) return;
-    // Places last: its change greys History when it must.
-    for (const [{ input }, on] of /** @type {const} */ ([[memory, was.memory], [history, was.history], [madeBy, was.madeBy], [places, was.places]])) {
+    // Places first: its change greys History when it must, and History's box, set after it, stays as asked.
+    for (const [{ input }, on] of /** @type {const} */ ([[places, was.places], [memory, was.memory], [history, was.history], [madeBy, was.madeBy]])) {
       input.checked = on;
       input.dispatchEvent(new Event('change'));
     }
