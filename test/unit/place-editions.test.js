@@ -22,7 +22,8 @@ Barcelona 41.39 2.17 ca,es|Mallorca 39.57 2.65 ca,es|Seville 37.39 -5.99 es|Bilb
 Kyiv 50.45 30.52 uk|Tromso 69.65 18.96 no|Mariehamn 60.1 19.93 sv|Helsinki 60.17 24.94 fi,sv|Reykjavik 64.15 -21.94 is|Tallinn 59.44 24.75 et|Tbilisi 41.72 44.79 ka|Kazan 55.8 49.11 ru,tt
 Siem Reap 13.36 103.86 km|Luang Prabang 19.89 102.13 lo|Hoi An 15.88 108.33 vi|Chiang Mai 18.79 98.98 th|Bali -8.51 115.26 id|Penang 5.41 100.33 ms|Male 4.175 73.509 dv|Lahore 31.55 74.34 ur
 Chennai 13.08 80.27 ta|Kolkata 22.57 88.36 bn|Varanasi 25.32 82.97 hi|Jaffna 9.66 80.02 si,ta|Erbil 36.19 44.01 ar,ckb|Fergana 40.39 71.78 uz|Santorini 36.39 25.46 el|Marrakesh 31.63 -7.99 ar,fr,zgh
-Ushuaia -54.8 -68.3 es|Easter Island -27.12 -109.35 es|Galapagos -0.74 -90.31 es|Cusco -13.53 -71.97 es,qu|Tahiti -17.65 -149.45 fr|Zanzibar -6.16 39.19 sw|Cape Town -33.92 18.42 af|Durban -29.86 31.02 zu`), []);
+Ushuaia -54.8 -68.3 es|Easter Island -27.12 -109.35 es|Galapagos -0.74 -90.31 es|Cusco -13.53 -71.97 es,qu|Tahiti -17.65 -149.45 fr|Zanzibar -6.16 39.19 sw|Cape Town -33.92 18.42 af|Durban -29.86 31.02 zu
+Auckland -36.85 174.76 mi|Wellington -41.29 174.78 mi|Douglas 54.15 -4.48 gv|Hohhot 40.84 111.75 mn,zh|Hyderabad 17.39 78.49 te,ur|Visakhapatnam 17.69 83.22 te|Nukus 42.46 59.61 kaa,uz|Comrat 46.3 28.66 gag,ro,ru|Podgorica 42.44 19.26 bs,hr,sq,sr`), []);
 });
 
 test("a town beside a border has its own country's language, not its neighbour's alone (the design's prototype gave these a neighbour's)", () => {
@@ -32,7 +33,12 @@ Uruguaiana -29.77 -57.09 pt|Leticia -4.22 -69.94 es|Rivera -30.9 -55.55 es|Sveto
 });
 
 test('English alone gives none: annai reads it already, so nothing more is asked there', () => {
-  for (const p of points('Big Sur 36.1578 -121.6722 -|Dublin 53.35 -6.26 -|Edinburgh 55.95 -3.19 -|London 51.5 -0.12 -|New York 40.71 -74.0 -|Vancouver 49.28 -123.12 -|Sydney -33.86 151.2 -|Auckland -36.85 174.76 -|Honolulu 21.31 -157.86 -')) assert.deepEqual(p.got, [], p.name);
+  for (const p of points('Big Sur 36.1578 -121.6722 -|Dublin 53.35 -6.26 -|Edinburgh 55.95 -3.19 -|London 51.5 -0.12 -|New York 40.71 -74.0 -|Vancouver 49.28 -123.12 -|Sydney -33.86 151.2 -|Honolulu 21.31 -157.86 -|Atafu -8.54 -172.5 -|Alofi -19.06 -169.92 -')) assert.deepEqual(p.got, [], p.name);
+});
+
+test("a province whose official language has no edition reads no other's in its place: Bulawayo, where Northern Ndebele has none, reads no Shona", () => {
+  assert.deepEqual(placeEditions(-20.15, 28.58), []);
+  assert.deepEqual(placeEditions(-17.83, 31.05), ['sn'], 'Harare reads it');
 });
 
 test("where a place is claimed by more than one side, every side's language is there: a point in each of Natural Earth's disputed areas, those the design's check found one-sided, and what Russia claimed later", () => {
@@ -48,13 +54,15 @@ Ceuta 35.89 -5.35 ar,es|Melilla 35.29 -2.95 ar,es|Penon de Velez 35.17 -4.30 ar,
 Taiwan 23.65 120.87 zh|Pinnacle Is. 25.77 123.53 ja,zh|Dokdo 37.24 131.86 ja,ko|Kunashir 44.1 145.9 ja,ru|Kunashir, north 44.4 146.25 ja,ru|Shikotan 43.8 146.75 ja,ru|Iturup 44.95 147.7 ja,ru|Iturup, north 45.4 148.6 ja,ru
 Demilitarized Zone 38.27 127.52 ko|Northern Limit Line 37.67 125.69 ko|North Borneo 5.26 117.74 ms,tl|Abu Musa 25.87 55.03 ar,fa|Tiran 27.94 34.55 ar|Halayib 22.45 35.49 ar|Bir Tawil 21.86 33.67 ar|Abyei 9.74 28.41 ar
 W. Sahara 25.24 -13.68 ar|W. Sahara, east of the wall 23.97 -12.63 ar|Somaliland 9.44 46.73 ar,so|Ilemi Triangle 4.79 35.18 sw|Doumera 12.72 43.15 ar|Mbane 0.81 9.38 es,fr|Mayotte -12.77 45.15 fr|Baykonur 45.98 63.38 kk,ru
-Belize 16.57 -88.60 es|Sapodilla Cayes 16.11 -88.26 es|Lawa Headwaters 2.57 -54.17 fr,nl|Brazilian Island -30.19 -57.62 es,pt|Corner of Artigas -31.01 -55.95 es,pt|Southern Patagonian Ice Field -49.51 -73.31 es`), []);
+Belize 16.57 -88.60 es|Sapodilla Cayes 16.11 -88.26 es|Lawa Headwaters 2.57 -54.17 fr,nl|Brazilian Island -30.19 -57.62 es,pt|Corner of Artigas -31.01 -55.95 es,pt|Southern Patagonian Ice Field -49.51 -73.31 es
+Falkland Is., east -51.69 -57.86 es|Falkland Is., west -51.61 -58.74 es|Essequibo 5.12 -58.94 es|Lethem 3.38 -59.8 es,pt|Courantyne Headwaters 1.5 -57.5 nl|Guantanamo 19.9 -75.1 es
+Woody Island, Paracels 16.83 112.34 vi,zh|Paracel Is. 15.78 111.2 vi,zh|Thitu, Spratlys 11.05 114.28 ms,tl,vi,zh|Spratly Is. 10.73 115.82 ms,tl,vi,zh`), []);
 });
 
-test("claimed land where nobody lives, or nobody speaks a claimant's language, has none, never one side's alone", () => {
+test("claimed land where nobody lives, soldiers and stations' staff aside, has none, never one side's alone", () => {
   for (const p of points(`
-Spratly Is. 10.73 115.82 -|Paracel Is. 15.78 111.20 -|Scarborough Reef 15.15 117.75 -|Falkland Is. -51.61 -58.74 -|S. Georgia -54.39 -36.61 -|S. Sandwich Is. -58.43 -26.34 -|Navassa 18.41 -75.01 -|Hans Island 80.83 -66.34 -
-Essequibo 5.12 -58.94 -|Chagos -6.19 71.35 -|Diego Garcia -7.30 72.40 -|Tromelin -15.89 54.52 -|Glorioso -11.56 47.30 -|Juan de Nova -17.07 42.74 -|Bassas da India -21.50 39.70 -|Europa Island -22.34 40.34 -|Matthew and Hunter -22.40 172.06 -`)) assert.deepEqual(p.got, [], p.name);
+Scarborough Reef 15.15 117.75 -|S. Georgia -54.39 -36.61 -|S. Sandwich Is. -58.43 -26.34 -|Navassa 18.41 -75.01 -|Hans Island 80.83 -66.34 -
+Chagos -6.19 71.35 -|Diego Garcia -7.30 72.40 -|Tromelin -15.89 54.52 -|Glorioso -11.56 47.30 -|Juan de Nova -17.07 42.74 -|Bassas da India -21.50 39.70 -|Europa Island -22.34 40.34 -|Matthew and Hunter -22.40 172.06 -`)) assert.deepEqual(p.got, [], p.name);
 });
 
 test('in alphabetical order, so that no side comes first', () => {

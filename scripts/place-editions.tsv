@@ -17,9 +17,10 @@
 #   - English is never listed: annai always reads it.
 #   - An edition with fewer than 3,000 articles is left out. Asked for articles within 10 km of their own best-known town (2026-12-24), Samoan's
 #     (1,208 articles) and Tongan's (2,049) gave none; Dhivehi's (3,237) and Lao's (5,684) gave two each.
-# Where a place is claimed by more than one side, its cells hold every side's official language, however small its edition, or none: never one side's
-# alone. None is for land where nobody lives, or where nobody speaks a claimant's language. One language that is official to every side is every side's,
-# and a side whose official language is English is served by English, which is always read.
+# Where a place is claimed by more than one side, its cells hold every side's official language, however small its edition, or none where nobody lives:
+# never one side's alone. Soldiers and a station's staff posted to a place don't count as living there. One language that is official to every side is
+# every side's, and a side whose official language is English is served by English, which is always read. The "Admin. by ... Claimed by ..." notes on the
+# claimed lines are Natural Earth's words, not annai's, with what they leave out said after them.
 #
 # kind	editions	places	why
 land	fa ps	Afghanistan	CLDR: fa official 50%, ps official 43%
@@ -135,7 +136,7 @@ land	es	Mexico	CLDR: es official in fact 83%
 land	ro	Moldova	CLDR: ro official 63%
 land	fr	Monaco	CLDR: fr official 99%
 land	mn	Mongolia	CLDR: mn official 93%
-land	sr	Montenegro	CLDR: sr official 100%. Montenegrin has no edition
+land	bs hr sq sr	Montenegro	CLDR: sr official 100%. Montenegrin, the official language, has no edition; Serbian, Bosnian, Albanian and Croatian are in official use by the constitution
 land	ar fr zgh	Morocco	CLDR: ar official 62%, fr official in fact 20%, zgh 22%. Tamazight is official by the constitution
 land	pt	Mozambique	CLDR: pt official 27%
 land	my	Myanmar	CLDR: my official 64%
@@ -159,7 +160,7 @@ land	es	Puerto Rico	CLDR: es official 87%
 land	sr	Republic of Serbia	CLDR: sr official 99%
 land	fr	Republic of the Congo	CLDR: fr official 84%
 land	ro	Romania	CLDR: ro official 90%
-land	ru	Russia	CLDR: ru official 94%. The republics have lines of their own
+land	ru	Russia	CLDR: ru official 94%. A republic whose own official language has an edition over the floor has a line of its own. Adygea, Altai, Buryatia, Ingushetia and Kalmykia have none: their languages' editions are under it (650, 1,119, 2,939, 2,561 and 1,578 articles); Khakas and Karelian have none at all
 land	rw	Rwanda	CLDR: rw official 77%
 land	-	S. Sudan	English alone is official
 land	pt	Sao Tome and Principe	CLDR: pt official 85%
@@ -171,9 +172,9 @@ land	sk	Slovakia	CLDR: sk official 90%
 land	sl	Slovenia	CLDR: sl official 87%
 land	ar so	Somalia	CLDR: ar official 34%, so official 78%
 land	ar so	Somaliland	as Somalia, which claims it
-land	-	South Africa	twelve official languages, each of a part: the provinces have lines of their own
+land	-	South Africa	twelve official languages, each of a part: the provinces have lines of their own, but for the Free State (Sesotho's edition is under the floor, 2,340 articles), the Eastern Cape (isiXhosa's, 2,602) and Mpumalanga (siSwati's, 1,197)
 land	es	Spain	CLDR: es official 99%
-land	-	Spratly Is.	nobody lives there but garrisons
+land	-	Spratly Is.	civilians live on some islands: the claimed line gives them every side's language
 land	si ta	Sri Lanka	CLDR: si official 68%, ta official 15%
 land	ar	Sudan	CLDR: ar official 61%
 land	sv	Sweden	CLDR: sv official 95%
@@ -198,7 +199,9 @@ land	ar	Western Sahara	CLDR: ar official 100%
 land	sn	Zimbabwe	CLDR: sn official 81%
 land	-	American Samoa; Samoa; Tonga; Lesotho; Swaziland; Malawi; Papua New Guinea; Guam; Northern Mariana Islands	English is read; the other language's edition is under the floor
 land	-	Cook Islands; Federated States of Micronesia; Kiribati; Marshall Islands; Nauru; Niue; Palau; Tuvalu	English is read; the other language has no open edition
-land	-	Anguilla; Antigua and Barbuda; Australia; Barbados; Belize; Bermuda; British Indian Ocean Territory; British Virgin Islands; Cayman Islands; Dominica; Falkland Islands; Grenada; Guernsey; Guyana; Isle of Man; Jamaica; Jersey; Montserrat; New Zealand; Norfolk Island; Pitcairn Islands; Saint Helena; Saint Kitts and Nevis; Saint Lucia; Saint Vincent and the Grenadines; Solomon Islands; South Georgia and the Islands; The Bahamas; Trinidad and Tobago; Turks and Caicos Islands; United Kingdom; United States Virgin Islands; United States of America	English is what is official or spoken there, and no other passes the rule country-wide
+land	gv	Isle of Man	CLDR: gv official 2%. Official, though few speak it
+land	mi	New Zealand	CLDR: mi official 3%. Official, though few speak it
+land	-	Anguilla; Antigua and Barbuda; Australia; Barbados; Belize; Bermuda; British Indian Ocean Territory; British Virgin Islands; Cayman Islands; Dominica; Falkland Islands; Grenada; Guernsey; Guyana; Jamaica; Jersey; Montserrat; Norfolk Island; Pitcairn Islands; Saint Helena; Saint Kitts and Nevis; Saint Lucia; Saint Vincent and the Grenadines; Solomon Islands; South Georgia and the Islands; The Bahamas; Trinidad and Tobago; Turks and Caicos Islands; United Kingdom; United States Virgin Islands; United States of America	English is what is official or spoken there, and no other passes the rule country-wide
 land	-	Gambia; Ghana; Liberia; Sierra Leone; Zambia	English is official, and no other language that is has an open edition over the floor
 land	-	Nigeria	English is official; Hausa, Igbo and Yoruba, which the constitution names beside it, each belong to a part, and have lines of their own
 land	-	Canada	English in most provinces; French is official too, and Québec and New Brunswick have lines of their own
@@ -216,7 +219,8 @@ part	fr	CH-GE CH-JU CH-NE CH-VD	Switzerland: the French-speaking cantons
 part	de fr	CH-BE CH-FR CH-VS	Switzerland: the cantons with both
 part	it	CH-TI	Switzerland: Ticino
 part	de it rm	CH-GR	Switzerland: Graubünden, all three official
-part	-	CN-X01~	the Paracel Islands, held by China: nobody lives there but garrisons
+part	-	CN-X01~	the Paracel Islands, held by China: the claimed line gives them every side's language
+part	mn zh	CN-NM	China: Inner Mongolia, both official (the Mongolian edition is in Cyrillic; Inner Mongolia writes the traditional script)
 part	bo zh	CN-XZ	China: Tibet, both official
 part	ug zh	CN-XJ	China: Xinjiang, both official
 part	ca es	ES-A ES-B ES-CS ES-GI ES-L ES-PM ES-T ES-V	Spain: Catalonia, Valencia and the Balearics, both official
@@ -233,7 +237,8 @@ part	hi	IN-AR	India: Arunachal Pradesh, where English is official and Hindi is s
 part	ml	IN-KL IN-LD	India: Kerala and Lakshadweep
 part	ta	IN-PY IN-TN	India: Tamil Nadu and Puducherry
 part	kn	IN-KA	India: Karnataka
-part	te	IN-AP IN-TG	India: Andhra Pradesh and Telangana
+part	te	IN-AP	India: Andhra Pradesh
+part	te ur	IN-TG	India: Telangana, Telugu official and Urdu its second official language, spoken by 12%
 part	mr	IN-MH	India: Maharashtra
 part	gu	IN-DH IN-GJ	India: Gujarat, Dadra and Nagar Haveli and Daman and Diu
 part	pa	IN-PB	India: Punjab
@@ -249,7 +254,7 @@ part	hi	IN-LA	India: Ladakh; claimed by Pakistan and in part by China, too
 part	ar ckb	IQ-AR IQ-DA IQ-SU	Iraq: the Kurdistan region, both official
 part	de it	IT-BZ	Italy: South Tyrol, both official
 part	fr it	IT-AO	Italy: the Aosta Valley, both official
-part	ro ru	MD-GA	Moldova: Gagauzia, both official
+part	gag ro ru	MD-GA	Moldova: Gagauzia, all three official (Gagauz's edition, 3,016 articles, is just over the floor)
 part	ha	NG-BA NG-BO NG-GO NG-JI NG-KD NG-KE NG-KN NG-KT NG-NI NG-SO NG-YO NG-ZA	Nigeria: the north, where Hausa is shared
 part	ig	NG-AB NG-AN NG-EB NG-EN NG-IM	Nigeria: the south-east, where Igbo is spoken
 part	yo	NG-EK NG-LA NG-OG NG-ON NG-OS NG-OY	Nigeria: the south-west, where Yoruba is spoken
@@ -272,26 +277,29 @@ part	mhr ru	RU-ME	Russia: Mari El, both official
 part	myv ru	RU-MO	Russia: Mordovia, Erzya and Russian official (as Moksha is, spoken by fewer)
 part	krc ru	RU-KB RU-KC	Russia: Kabardino-Balkaria and Karachay-Cherkessia, both official (Kabardian too, whose edition is under the floor, 1,676)
 part	av lez ru	RU-DA	Russia: Dagestan, the most spoken of its official languages that have an edition over the floor
+part	-	TK-X01~	New Zealand: Tokelau, where Māori is not official and Tokelauan has no edition
+part	-	ZW-BU ZW-MN ZW-MS	Zimbabwe: Bulawayo and Matabeleland, where Northern Ndebele, which has no edition, is the language
+part	kaa uz	UZ-QR	Uzbekistan: Karakalpakstan, both official there
 part	af	ZA-WC	South Africa: the Western Cape, the language most speak at home
 part	af tn	ZA-NC	South Africa: the Northern Cape, the two most speak at home
 part	tn	ZA-NW	South Africa: the North West, the language most speak at home
 part	zu	ZA-GT ZA-NL	South Africa: KwaZulu-Natal, the language most speak at home, and Gauteng, where it is the largest of many
 part	nso	ZA-LP	South Africa: Limpopo, the language most speak at home
 part	ru uk	UA-09 UA-14 UA-23 UA-65	Ukraine: Luhansk, Donetsk, Zaporizhzhia and Kherson, which Russia has claimed whole since September 2022 (later than Natural Earth's layer)
-part	crh ru uk	UA-40 UA-43	Crimea and Sevastopol: held by Russia, claimed by Ukraine, and the Crimean Tatars' own land
+part	crh ru uk	UA-40 UA-43	Crimea and Sevastopol: held by Russia, claimed by Ukraine; Crimean Tatar is spoken there
 part	ab ka ru	GE-AB	Abkhazia: Abkhaz and Russian are official to those who hold it, Georgian to Georgia
 claimed	hi ur	Jammu and Kashmir	Admin. by India; Claimed by Pakistan
 claimed	hi zh	Aksai Chin	Admin. by China; Claimed by India
-claimed	ar he	Israel	
-claimed	ar he	Gaza	
-claimed	ar he	West Bank	
+claimed	ar he	Israel	Both sides' languages
+claimed	ar he	Gaza	Both sides' languages
+claimed	ar he	West Bank	Both sides' languages
 claimed	sw	Ilemi Triangle	Admin. by Kenya; Claimed by South Sudan. South Sudan's is English
 claimed	hi zh	Arunachal Pradesh	Admin. by India; Claimed by China
 claimed	ar he	Golan Heights	Admin. By Israel; Claimed by Syria
 claimed	ar he	UNDOF Zone	UN Patrolled Zone in Syria
 claimed	ar so	Somaliland	Self admin.; Claimed by Somalia
 claimed	fr nl	Lawa Headwaters	Admin. by France; Claimed by Suriname
-claimed	-	Courantyne Headwaters	Admin. by Guyana; Claimed by Suriname. Hardly anyone lives there; Guyana's is English, and Suriname's side of the cells brings Dutch
+claimed	nl	Courantyne Headwaters	Admin. by Guyana; Claimed by Suriname. Guyana's is English; Suriname's is Dutch
 claimed	ko	Korean Demilitarized Zone (south)	Since 1953 a 2 km buffer south of the military demarcation line, patrolled by South Korea
 claimed	ko	Korean Demilitarized Zone (north)	Since 1953 a 2 km buffer north of the military demarcation line, patrolled by North Korea
 claimed	ar	W. Sahara	Admin. by Morocco; Claimed by Western Sahara; Self admin.; Claimed by Morocco. Arabic is official to both sides
@@ -299,13 +307,13 @@ claimed	ab ka ru	Abkhazia	Self admin.; Claimed by Georgia. Abkhaz and Russian ar
 claimed	ka os ru	South Ossetia	Self admin.; Claimed by Georgia. Ossetian and Russian are official to those who hold it
 claimed	sq sr	Kosovo	Claimed by Serbia
 claimed	ar es	Ceuta	Claimed by Morocco
-claimed	-	West of Essequibo River	Admin. by Guyana; Claimed by Venezuela. Guyana's is English, and few there speak Spanish; Venezuela's side of the cells brings it
+claimed	es	West of Essequibo River	Admin. by Guyana; Claimed by Venezuela. Guyana's is English; Venezuela's is Spanish
 claimed	az hy	Artsakh	Self admin.; Claimed by Azer.. Held by Azerbaijan since 2023
 claimed	hr sl	Dragonja River	Claimed by Slovenia and by Croatia
 claimed	hi ur zh	Shaksam Valley	Admin. by China; Ceded to China by Pakistan; Claimed by India
 claimed	hi ur	Gilgit-Baltistan	Admin. by Pakistan; Claimed by India
 claimed	ar es	Melilla	Claimed by Morocco
-claimed	-	Guantanamo Bay USNB	Leased to U.S.A. by Cuba; Claimed by Cuba. The United States' is English; Cuba's side of the cell brings Spanish
+claimed	es	Guantanamo Bay USNB	Leased to U.S.A. by Cuba; Claimed by Cuba. The United States' is English; Cuba's is Spanish
 claimed	hi ne	Near Om Parvat	Admin. by India; Claimed by Nepal
 claimed	es pt	Brazilian Island	Claimed by Brazil and Uruguay
 claimed	es pt	Olivenza	Admin. by Spain; Claimed by Portugal
@@ -319,14 +327,14 @@ claimed	hi zh	Samdu Valleys	Admin. by India; Claimed by China
 claimed	hi zh	Tirpani Valleys	Admin. by India; Claimed by China
 claimed	hi zh	Bara Hotii Valleys	Admin. by India; Claimed by China
 claimed	el tr	N. Cyprus	Self admin.; Claimed by Cyprus
-claimed	el tr	Cyprus U.N. Buffer Zone	
+claimed	el tr	Cyprus U.N. Buffer Zone	Both communities' languages
 claimed	hi ur	Siachen Glacier	Claimed by Pakistan and India
 claimed	kk ru	Baykonur	Leased to Russia by Kazakhstan
 claimed	es	Belize	Claimed by Guatemala; Belize's is English, and many there speak Spanish
 claimed	es	Southern Patagonian Ice Field	Claimed by Chile and Argentina; under survey
 claimed	dz zh	Bhutan (northwest valleys)	Admin. by Bhutan; Claimed by China
 claimed	dz zh	Bhutan (Chumbi salient)	Admin. by Bhutan; Claimed by China
-claimed	crh ru uk	Crimea	Admin. by Russia; Claimed by Ukraine. The Crimean Tatars' own land too
+claimed	crh ru uk	Crimea	Admin. by Russia; Claimed by Ukraine. Crimean Tatar is spoken there too
 claimed	ar he	Shebaa Farms	Admin. By Israel; Claimed by Lebanon
 claimed	sw	Ilemi Triange	Spelled so in the layer
 claimed	es pt	Corner of Artigas	Admin. by Brazil; Claimed by Uruguay
@@ -345,16 +353,16 @@ claimed	zh	Taiwan	Self admin.; Claimed by China. Both sides' language
 claimed	ar	Tiran and Sanafir Is.	Admin. by Egypt; Claimed by Saudi Arabia
 claimed	-	Juan De Nova I.	Admin. by France; Claimed by Madagascar. Nobody lives there: none, rather than one side's alone
 claimed	fr	Mayotte	Admin. by France; Claimed by Comoros. French is official to both sides
-claimed	-	Diego Garcia NSF	Leased to U.S.A by U.K.; Claimed by Mauritius and Seychelles. A base, where English is used
+claimed	-	Diego Garcia NSF	Leased to U.S.A by U.K.; Claimed by Mauritius and Seychelles. A military base: nobody lives there but those posted to it, and English is used
 claimed	ja ru	Kuril Is.	Admin. by Russia; Claimed by Japan
 claimed	-	Br. Indian Ocean Ter.	Admin. by U.K.; Claimed by Mauritius and Seychelles. Nobody lives there; every side has English
 claimed	-	S. Sandwich Is.	Admin. by U.K.; Claimed by Argentina. Nobody lives there; the United Kingdom's is English
 claimed	-	S. Georgia	Admin. by U.K.; Claimed by Argentina. Nobody lives there; the United Kingdom's is English
-claimed	-	Falkland Is.	Admin. by U.K.; Claimed by Argentina. Nobody there speaks Spanish as theirs; the United Kingdom's is English
-claimed	-	Paracel Is.	Admin. by China; Claimed by Vietnam and Taiwan. Nobody lives there: none, rather than one side's alone
+claimed	es	Falkland Is.	Admin. by U.K.; Claimed by Argentina. The United Kingdom's is English; Argentina's is Spanish
+claimed	vi zh	Paracel Is.	Admin. by China; Claimed by Vietnam and Taiwan. Civilians live there, so every side's language
 claimed	-	Europa Island	Admin. by France; Claimed by Madagascar. Nobody lives there: none, rather than one side's alone
 claimed	-	Swains Island	Admin. by American Samoa for U.S.A.; Claimed by Tokelau. Both sides' is English (Samoan's edition is under the floor, Tokelauan has none)
-claimed	-	Spratly Is.	Claimed by China, Taiwan, Malaysia, the Philippines, and Brunei. Nobody lives there: none, rather than one side's alone
+claimed	ms tl vi zh	Spratly Is.	Claimed by China, Taiwan, Malaysia, the Philippines, and Brunei (Vietnam claims them too, which Natural Earth's words leave out). Civilians live on some islands, so every side's language
 claimed	-	Bird Island	Admin. by Venezuela; Claimed by multiple. Nobody lives there
 claimed	-	Wake Atoll	Admin. by U.S.A.; Claimed by Marshall Islands. Both sides' is English (Marshallese has no open edition)
 claimed	ko	Korean islands under UN jurisdiction	Since 1953 islands south of maritime Northern Limit Line, patrolled by South Korea including Yeonpyeong, Baengnyeong, and Daecheong Is.
