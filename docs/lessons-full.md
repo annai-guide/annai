@@ -1650,3 +1650,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it told a copy of someone else's trip by the kind of file it looks like; a Backup, a full Share and the traveller's own trip are trips' files too, with more in them than the new one.
 - Lesson: a default that puts something of theirs away rests on a mark written when the thing came, never on what the file looks like; an old entry without the mark reads as not, the side that puts nothing away. A screen that starts work when it is drawn gives the same screen back when drawn again, or the work runs twice.
 - API changes: the link's form, as above; the `import` entry's `link: true`, which an older annai ignores.
+
+## 2026-12-25 After an answer of Koe's, Kokoro tells what matters, not what is left out
+- Changed: `KOKORO_PART` (src/core/koe/instructions.js): once Koe has answered, Kokoro tells it only what it got wrong, what they asked that it didn't answer, or what they must know in time (when to be there, closing times, warnings), and sleeps when there is nothing.
+- Why we had to change: asked for "everything, in detail", he went over Koe's whole answer again for each small thing it had left out (Claude Sonnet 5.6, 6 of 6 test talks).
+- Original design was wrong because: told to tell what an answer "leaves out", a model finds something in every answer; two answers to one question are the cost of two halves, and the words asked for the second.
+- Lesson: name what is worth a second answer (wrong, not answered, needed in time) and what is not (more detail), never "what is missing". Measure such a wording on the model that will read it: on a small model it helped in English alone. Of three wordings that all stopped the English one, only one held in Japanese.
+- API changes: none.
