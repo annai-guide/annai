@@ -195,8 +195,9 @@ test('the one file that held every phone (until December 2026) is taken over at 
     const [name] = Object.keys(objects);
     await writeFile(join(`${data}.d`, `${name}.json`), JSON.stringify(objects[name]));
     const a = await start();
-    assert.equal((await a.env.RELAY.waiting()).length, 3);
+    const waiting = await a.env.RELAY.waiting();
     await a.close();
+    assert.equal(waiting.length, 3);
     assert.deepEqual(await readdir(dir), ['relay.json.d']);
     for (const [n, o] of Object.entries(objects)) assert.deepEqual(JSON.parse(await readFile(join(`${data}.d`, `${n}.json`), 'utf8')), o);
     const b = await start();
