@@ -6,8 +6,8 @@ import { SAME_DRIVE_MS } from './triggers.js';
  * with 30–60 s hysteresis. GPS can't tell driving from riding a bus; both are moving fast, and
  * voice treats them the same (§10.5).
  *
- * An activity ends once no speed has said it for the hold. Leaving moving fast, the slow speeds need not agree (at a stop they wander across
- * STILL_BELOW): any that said still in the hold makes it still.
+ * An activity ends once no speed has said it for the hold. A speed from WALK_BELOW up keeps a drive going, though only one from FAST_FROM starts it (stop-and-go
+ * that reaches 7 to 11 mph). Leaving moving fast, the slow speeds need not agree (at a stop they wander across STILL_BELOW): any that said still in the hold makes it still.
  * @typedef {'still' | 'walking' | 'moving-fast' | 'unknown'} Activity
  * @typedef {import('./geo.js').Fix} Fix
  * @typedef {{ heldS: number, gapS: number, readings: Record<string, number>, heards: number }} Why  what a change rested on, for the trace
@@ -23,7 +23,7 @@ import { SAME_DRIVE_MS } from './triggers.js';
 export const STILL_BELOW = 0.5;
 /** m/s: below this, walking (a run included). */
 export const WALK_BELOW = 3;
-/** m/s: from this, moving fast (18 km/h). Between WALK_BELOW and this, nothing changes. */
+/** m/s: from this, moving fast (18 km/h). Between WALK_BELOW and this no activity starts or ends, and a drive goes on. */
 export const FAST_FROM = 5;
 /** A new activity must hold this long… */
 export const SETTLE_MS = 30_000;
@@ -122,7 +122,8 @@ export class ActivityTracker {
     const kind = speed < STILL_BELOW ? 'still' : speed < WALK_BELOW ? 'walking' : speed >= FAST_FROM ? 'fast' : 'between';
     this.#counts[kind]++;
     this.#seen = kind === 'fast' ? 'moving-fast' : kind === 'between' ? null : kind; // between: neither
-    if (this.#seen === null) { // only that she is moving: the bound is for a GPS that gives nothing, so it starts again
+    if (this.#seen === null) { // only that she is moving: a drive goes on, and the bound, for a GPS that gives nothing, starts again
+      if (this.activity === 'moving-fast') this.#noHold();
       if (this.#backAt !== null) this.#backAt = Math.max(this.#backAt, fix.at);
     } else {
       // An old record, a fast speed, and a way that says no: that drive ended unseen, or a city or a winding road only looks slow in a straight line.
