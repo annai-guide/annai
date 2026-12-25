@@ -109,7 +109,8 @@ export async function addTarget(ws, { type, config = {}, auto = 'changes', mobil
 }
 
 /**
- * Sets some of a place's fields, keeping the others; secret: what it signs in with, changed in the same transaction (as setTargetSecret does).
+ * Sets some of a place's fields, keeping the others; secret: what it signs in with, in the same transaction: the values given are kept, the
+ * others stay, and an empty one removes that value.
  * @param {Workspace} ws @param {string} id
  * @param {Partial<Omit<Target, 'id' | 'type' | 'created'>>} fields @param {{ secret?: Record<string, string> }} [o] @returns {Promise<Target>}
  */
@@ -124,8 +125,7 @@ export function setTarget(ws, id, fields, { secret } = {}) {
 
 /** Forgets a place and its secret. What is stored at the place stays there. @param {Workspace} ws @param {string} id */
 export async function removeTarget(ws, id) {
-  await change(ws, (v) => { delete v.targets[id]; });
-  await setTargetSecret(ws.store, id, null);
+  await change(ws, (v) => { delete v.targets[id]; }, (t) => t.deleteSecret(secretId(id)));
 }
 
 /** The ids of backup places' secrets begin so. They never leave this device: not even an encrypted backup with API keys holds them. */
@@ -138,14 +138,6 @@ export const secretId = (id) => `${BACKUP_SECRET_PREFIX}${id}`;
 export async function targetSecret(store, id) {
   const v = await store.tx(['secrets'], 'readonly', (t) => t.getSecret(secretId(id)));
   return v && typeof v === 'object' ? { ...v } : {};
-}
-
-/**
- * Keeps the values given (an empty one removes that value); null removes the whole secret.
- * @param {Store} store @param {string} id @param {Record<string, string> | null} values
- */
-export async function setTargetSecret(store, id, values) {
-  await store.tx(['secrets'], 'readwrite', (t) => (values === null ? t.deleteSecret(secretId(id)) : putSecret(t, id, values)));
 }
 
 /** @param {Tx} t @param {string} id @param {Record<string, string>} values */
