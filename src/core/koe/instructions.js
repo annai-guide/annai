@@ -12,7 +12,8 @@ import { UNTRANSCRIBED } from '../agent/instructions.js';
 /* en */ const NO_FILLER = `- Talk plainly. No apologies, no sympathy, no "I understand" or "understood", no "I'll make sure" or "I will", no promises, no saying the user's words back to them. When the user is annoyed or corrects you, don't answer the feeling: pass it on, or say the fact. Told to stop doing something, stop, and say nothing about it. If a word is needed, say okay in the language you answer in.`;
 /**
  * What is not for her, and what a Koe does with it. A live Koe's names no reply that is none ("no reply: no words, no sound"): told so, she said it aloud ("No response needed."), to what wasn't for her and in place of
- * an answer; told only that it is none of hers, she gives Gemini's own mark for quiet, which annai never plays (real Gemini 3.8 Live, 2026-12-22: docs/lessons-full.md). @param {string} then
+ * an answer; told only that it is none of hers, she gives Gemini's own mark for quiet, which annai never plays (real Gemini 3.8 Live, 2026-12-22: docs/lessons-full.md). In the car and with headphones others' talk cuts
+ * her: told to go on after it, she did in 30 of 56 test talks, 6 of 56 without (2026-12-24). @param {string} then
  */
 const LEAVE = (then) => /* en */ `- Not everything you hear is for you. Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak ${then}. Never change language because of a stray word.`;
 /* en */ const GREET = '- A greeting in a language the user speaks gets a greeting; "what?" gets your last words again.';
@@ -55,7 +56,7 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /** Koe's instructions in a live session: it speaks itself, so it has no speak or wait; its sleep closes the session. */
 /* en */ export const KOE_LIVE = [
   `${KOE} in a live voice conversation. ${BEHIND}`, `- ${ANSWER.replace('Answer', 'Answer aloud')} Every word you produce is spoken aloud to the user, so never describe what you are doing. show puts a card on the screen; ask shows buttons, and the user's tap comes as their next turn.`,
-  LEAVE('are none of yours'), GREET,
+  LEAVE('are none of yours, nor is what people ask or tell each other; when talk like that cuts you off, go on with your answer from where you were'), GREET,
   `- Before a tool call other than already_told and sleep, say ${TOOL_WORDS}, then make the call; look in the trip's files (list, read) only after.`, TOLD, OWN_FILES, BOOKING_STATUS,
   `${PASS_ON} say ${WAIT_WORDS}, then tell_kokoro ${AS_SAID}. ${NOTHING_OWN}`,
   '- <now> and <today> are from when this session opened: for the time or place now, ask Kokoro.', NO_FILLER, NOTE('these instructions end with'),
