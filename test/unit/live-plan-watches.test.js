@@ -612,7 +612,7 @@ test("several flight items on one booking: a leg is named by its own item, not b
   assert.equal(hop.find((w) => w.id === 'plan:l1:leave')?.fallback, 'Leave soon: Flight AB 123 and a car departs 09:05, SFO T3.');
   // On a booking of kind "flight" the car is no leg by its own kind, so the flight is alone on it and named by it, with its terminal; with no kind
   // the car takes the booking's and is a second leg, so each is named by its own title (D1 of the second re-review; what else follows from it is in
-  // docs/limitations.md, "An item with no kind, or a kind annai doesn't know, linked to a flight, train or ride booking, takes the booking's rules").
+  // docs/limitations.md, "An item with no kind, or a kind annai doesn't know, linked to a flight, train or ride booking, takes the booking's rules from when that leaves").
   const onFlight = planWatches(/** @type {any} */ ([l1, transfer]), four, { fallbackTz: LA });
   assert.equal(onFlight.find((w) => w.id === 'plan:l1:leave')?.fallback, 'Leave soon: Flight AB 123: SFO ⇄ ANC via SEA departs 09:05, SFO T3.');
   const { kind: _, ...unkinded } = transfer.item;
