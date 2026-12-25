@@ -686,6 +686,16 @@ test('web_search: Jina Search goes first when its key is set; without the key it
   assert.equal(cooldowns.left('jina'), 0); // a refused key is not a rest: it is for the user to fix
 });
 
+test("web_search: Jina Search's answer is read no further than annai reads any, and the chain goes on", async () => {
+  const { run, setKey } = await setup();
+  await setKey('jina_test_key');
+  let sent = 0;
+  const endless = () => new Response(new ReadableStream({ pull(c) { sent++; if (sent > 100) c.close(); else c.enqueue(new Uint8Array(1024 * 1024).fill(120)); } }), { headers: { 'content-type': 'application/json' } });
+  const out = await run('web_search', { query: 'q' }, (url, init) => (url.startsWith('https://s.jina.ai/') ? endless() : services(url, init)));
+  assert.match(out, /Hours and Directions/);
+  assert.ok(sent <= 12, `${sent} MB taken`); // 8 MB read, and what the stream had ready
+});
+
 test("web_search: a plugin's provider says by ready() whether it can run, reads its own key, and is handed none of Jina's, even one called jina that the user chose", async () => {
   const { registry, run, setKey, settings } = await setup();
   await setKey('jina_test_key');

@@ -28,6 +28,7 @@ test("pdfPages: a page tree's count beside dictionaries of its own, before it or
   for (const tree of [`/Type /Pages /Count 7 ${fonts} /Kids [3 0 R]`, `/Count 7 /Type /Pages /Kids [3 0 R] ${fonts}`, `${fonts} /Type /Pages /Count 7`]) assert.equal(pdfPages(utf8(`%PDF-1.7\n2 0 obj << ${tree} >> endobj\n`)), 7, tree);
   assert.equal(pdfPages(utf8('%PDF-1.7\n2 0 obj << /Type /Pages /Count 7')), 7);
   assert.equal(pdfPages(utf8('%PDF-1.7\n1 0 obj << /Type /Outlines /Count 99 >> endobj\n2 0 obj << /Type /Pages /Count 7 >> endobj\n')), 7, "the outline's count is not the tree's");
+  assert.equal(pdfPages(utf8('%PDF-1.7\n1 0 obj /Count 99 << /Type /Pages /Count 7 >> endobj\n')), 7, "what stands before the tree's dictionary opens is not its");
 });
 
 test('pdfPages: the time it takes grows with the file, whatever is in it', () => {

@@ -296,6 +296,22 @@ test('before an upload the site is asked whether it still serves the release bef
   assert.ok(late.stderr.endsWith(`or an earlier release to put both back.\nannai.guide did not serve ${m.older} before this upload, as listed above. If no release of yours explains it (one at home alone, or an upload that failed, say), make a new token for Cloudflare and see who can sign in there.\n`), late.stderr);
 });
 
+test('a look that hangs is cut off after 60 seconds, before the upload and after it, and said to be no check; the release goes on', async (t) => {
+  const m = await standInMachine(t);
+  await m.nameToken();
+  // timeout's stand-in: cut off, as its exit code 124 says, without the minute's wait.
+  await writeFile(join(m.dir, 'bin/timeout'), standIn('timeout', 'exit 124\n'), { mode: 0o755 });
+  const r = await m.release(m.now);
+  const hung = `${m.site.address} didn't answer for every file within 60 seconds\n`;
+  assert.deepEqual([r.code, r.stdout, r.current, m.site.asked], [3, asking(m.now), `releases/${m.now}`, 0]);
+  assert.equal(r.stderr, `What annai.guide served before this upload was not checked, and the release goes on: ${hung}${hung}`
+    + `What Cloudflare serves was not checked: the look above doesn't say that every answer was Cloudflare's. Cloudflare took the upload and home serves ${m.now}.\n`
+    + `Look again later: ${lookAgain(m, m.now)}\n`);
+  const looks = r.calls.filter((c) => c.startsWith('timeout '));
+  assert.ok(looks.length === 7 && looks.every((c) => c.startsWith('timeout 60 node ')), looks.join('\n'));
+  assert.ok(r.calls.some((c) => c.startsWith('wrangler deploy')), 'a look that hung before the upload stops nothing');
+});
+
 test('an upload that fails stops the release with home as it was, and says how to go on', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
