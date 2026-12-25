@@ -404,11 +404,12 @@ export function createLlm({
      * After a restore brought providers back with the settings: the plugins they use, as spec §12.3 says. A record may name any
      * plugin (an archive can be crafted), so only a model provider's is installed, checked before any download, and one this
      * installed that then brings no provider goes again, with what only it required. Then annai's own the file listed (COMING), on or
-     * off as it says: a provider's plugin listed there comes by the list, not by the provider. What couldn't be had stays to come, until it is here or annai's catalog hasn't it: finishRestore. imported: the same
-     * import brought a third party's plugins, switched off: those stay as they came, with no line.
+     * off as it says: a provider's plugin listed there comes by the list, not by the provider. What couldn't be had stays to come, until it is
+     * here or annai's catalog hasn't it: finishRestore. imported: the same import brought a third party's plugins, switched off: those
+     * stay as they came, with no line.
      * @param {{ imported?: boolean }} [o] @returns {Promise<{ installed: string[], listed: string[], failed: string[], later: boolean }>}
      *   installed: the names of the plugins that came for the providers; listed: of those the file listed besides; failed: a line for each reason, naming
-     *   what it holds back, each ended as a sentence (the last may be a card's last); later: what is missing comes by itself once there is a connection
+     *   what it holds back, each ended as a sentence (the last may be a card's last); later: the connection failed, so annai tries again by itself once there is one
      */
     restorePlugins: ({ imported = false } = {}) => queued(async () => {
       await ready;
