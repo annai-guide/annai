@@ -50,12 +50,13 @@ const TICK = /^My own backup: Shiori carries on, and my reminders come back$/;
 const GOING = /^I'm going on (this trip: remind me of it|these trips: remind me of them)$/;
 
 /** A trip's file, or a backup's. @param {any} o */
-async function fileOf({ dates = {}, watch = false, second = false, ...o }) {
+async function fileOf({ dates = {}, watch = false, second = false, booked = false, ...o }) {
   const store = createMemoryStore();
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   const id = await createTrip(ws, { title: 'Ferry week', ...dates });
   if (watch) await ws.write(id, '/watches/w-1.json', { id: 'w-1', owner: 'shiori', when: { type: 'time', at: '2027-04-02T09:00:00Z' }, fallback: 'Ferry soon.' }, { author: 'shiori' });
+  if (booked) await ws.write(id, '/bookings/ferry.json', { id: 'ferry', kind: 'ferry' }, { author: 'shiori' });
   const other = second ? [await createTrip(ws, { title: 'Kyoto days', ...dates })] : [];
   const { blob } = await exportArchive(store, { ...(o.kind === 'trip' ? { scopes: [id, ...other] } : {}), app: 'test', ...o });
   return new File([blob], 'ferry.annai.zip');
@@ -360,7 +361,7 @@ async function backupOf(trips, archived = []) {
 }
 const PLAIN = { kind: 'trip', include: PRESETS.share, share: { places: false } };
 
-test("someone else's trip ahead asks once whether the user is going on it, on at first; not their own backup, nor a chat or a finished trip, which remind of nothing", async () => {
+test("someone else's trip ahead asks once whether the user is going on it, on at first; not their own backup, nor a chat with nothing that reminds or a finished trip", async () => {
   const from = { target: 'bt-1', remote: { id: 'r-1' } };
   const all = (await backupOf({ 'Ferry week': AHEAD, 'Hill week': AHEAD, 'Old week': OVER, 'What to pack': {} })).all;
   /** @type {[string, Blob, any, string | null][]} */
@@ -369,6 +370,7 @@ test("someone else's trip ahead asks once whether the user is going on it, on at
     ['one on now', await fileOf({ ...PLAIN, dates: { start: day(-3), end: day(3) } }), null, "I'm going on this trip: remind me of it"],
     ['two ahead in one file', all, null, "I'm going on these trips: remind me of them"],
     ['a chat', await fileOf(PLAIN), null, null],
+    ['a chat that holds a booking', await fileOf({ ...PLAIN, booked: true }), null, "I'm going on this trip: remind me of it"],
     ['a finished trip', await fileOf({ ...PLAIN, dates: OVER }), null, null],
     ['from their backup place', all, from, null],
     ["from there, not encrypted as this device's are", all, { ...from, encrypts: true }, "I'm going on these trips: remind me of them"],

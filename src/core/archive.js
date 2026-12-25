@@ -13,6 +13,7 @@ import { dayIn, deviceZone } from './time.js';
 import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
+import { PLAN_FILE, BOOKING_FILE } from './plan.js';
 import { BREAKS } from './tsv.js';
 import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
@@ -699,6 +700,8 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
     const when = await dates(s.record.id);
     trips.push({
       scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length, archived,
+      // A plan or a booking reminds whether the conversation has dates or not.
+      planned: files.some((f) => PLAN_FILE.test(f.path) || BOOKING_FILE.test(f.path)),
       bytes: files.reduce((n, f) => n + (zip ? zip.size(f.name) : f.size), 0), history: Boolean(s.events),
       existing: mine[0]?.id ?? null, existingTitle: mine[0]?.title ?? null, dated: when && Boolean(when.start), ...when,
       // Here only in Archived: the user put it away, or said at its import that they only look at it.
