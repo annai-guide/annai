@@ -12,7 +12,8 @@ import { codec } from './photo-codec.js';
  * let go of) is done for what was kept, and an add again takes only the rest. Every caller looks at `failed`.
  *
  * A mail (.eml) brings what is attached to it that Shiori can read (mail.js, `kept`), each a file of its own with the mail as its source, so every road
- * for such a file works on it. The mail and its documents are one write, so an add again after a full phone never finds half of it; its photos follow, through ingest.
+ * for such a file works on it. The mail and its documents are one write, so a phone with no room for them keeps neither; its photos follow, one at a time through ingest, and
+ * one that finds no room leaves the mail to add again, beside the copy already kept.
  * @param {any} ctx @param {string} scope @param {(Blob & { name?: string })[]} files
  * @param {(done: number, total: number) => void} [progress] done: kept so far
  * @returns {Promise<{ paths: string[], kept: number, types: Record<string, string>, notes: string[], failed?: unknown }>} paths: what was kept, in the

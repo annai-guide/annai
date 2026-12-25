@@ -36,7 +36,7 @@ What they saw:
      - several of one kind: their count and days ("2 flights · Nov 20, Nov 27");
      - several of different kinds: the kinds;
      - plan items from a calendar: "Plan items from a calendar";
-     - otherwise "Waiting for Shiori to read it" or "Nothing yet", as today; of a mail and the files kept from it, what came of any of them, in place of "Nothing yet" (eml-next, 2026-12-24).
+     - otherwise "Waiting for Shiori to read it" or "Nothing yet", as today; of a file kept from a mail, what came of the mail, and of a mail what came of its files, in place of "Nothing yet" (eml-next, 2026-12-25).
    - **No record file names, no links to records, no Ask button on the row.** The whole row is one tap target.
 2. **One details screen for a file and what Shiori read from it.** The Plan, Now and Shiori's cards open the same screen for a booking that came from a file. It shows:
    - **The heading:** the row's name.
