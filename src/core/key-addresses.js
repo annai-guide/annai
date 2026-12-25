@@ -49,6 +49,7 @@ export async function noteAddresses(ws) {
   const now = await ws.store.tx(['files', 'blobs'], 'readonly', keyAddresses);
   const noted = (await ws.readJSON(SYS_DEVICE, GIVEN).catch(() => null)) ?? {};
   const all = new Map([...Object.entries(noted).map(([owner, at]) => /** @type {const} */ ([owner, new Set(/** @type {string[]} */ (at))])), ...now]);
+  if (!all.size) return all; // a new device: nothing to note
   await ensureDeviceScope(ws.store, ws.now());
   await ws.write(SYS_DEVICE, GIVEN, Object.fromEntries([...all].map(([owner, at]) => [owner, [...at]])), { author: 'system' });
   return all;
