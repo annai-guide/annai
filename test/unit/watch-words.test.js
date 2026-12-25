@@ -239,5 +239,5 @@ test("a watch the hour's limit skipped: the card that says so names it in plain 
 });
 
 test("a reminder that was removed is named by her words' first sentence as plain words", () => {
-  assert.equal(errorWords({ kind: 'trigger', gone: true, watch: 'w-gate', reminder: HERS, message: 'x' }), 'The reminder "Gate code *1234# at the north gate" was removed: annai no longer has this kind of reminder.');
+  assert.equal(errorWords({ kind: 'trigger', gone: true, watch: 'w-gate', reminder: HERS, message: 'x' }), 'The reminder "Gate code *1234# at the north gate" was removed: annai doesn\'t have this kind of reminder.');
 });

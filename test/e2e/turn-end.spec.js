@@ -784,7 +784,7 @@ test("a watch's note has no heading, so no \"Her turn ended\" over it; the other
   });
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   const note = page.locator('.convo li.system', { hasText: 'was removed' });
-  await expect(note).toHaveText('The reminder "Look for lunch here" was removed: annai no longer has this kind of reminder.'); // its whole text, which a screen reader reads: no heading
+  await expect(note).toHaveText('The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.'); // its whole text, which a screen reader reads: no heading
   await expect(note.locator('strong')).toHaveCount(0);
   await expect(page.locator('.convo li.system strong')).toHaveText(["Shiori can't reach her model", "Shiori couldn't tidy up the conversation", 'A budget ended her turn', 'Her turn ended']);
 });

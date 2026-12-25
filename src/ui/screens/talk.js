@@ -251,7 +251,7 @@ export function errorWords(d, { names } = {}) {
   if (d.kind === 'stuck') return asSentence(t`Shiori stopped: she got stuck`);
   // A reminder of a kind annai no longer has (live.js #retire), named briefly by its first words, as plain words (the line draws no link). A trigger's own
   // error, which plugins' trigger types could give (gone 2026-12-24), is shown as stored.
-  if (d.kind === 'trigger' && d.gone) return t`The reminder "${brief(plainReminder({ text: String(d.reminder) }))}" was removed: annai no longer has this kind of reminder.`;
+  if (d.kind === 'trigger' && d.gone) return t`The reminder "${brief(plainReminder({ text: String(d.reminder) }))}" was removed: annai doesn't have this kind of reminder.`;
   return null;
 }
 

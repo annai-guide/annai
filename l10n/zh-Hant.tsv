@@ -2509,7 +2509,7 @@ zq1mpt	ok	Prepared by Shiori for {0}: {1}	Shiori 為「{0}」預先準備的導�
 7ew4gb	ok	Shiori's answer: {0}	Shiori 的回答：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is her answer, shown by annai.
 n22tq9	ok	Reminder: {0}	提醒：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is the reminder's words.
 y16fvl	ok	Shiori's answer, said aloud: {0}	Shiori 的回答（已朗讀）：{0}	src/ui/screens/talk.js:221	{0} = WORDS; Note: {0} is her answer, shown by annai.
-1e2f0zb	ok	The reminder "{0}" was removed: annai no longer has this kind of reminder.	提醒「{0}」已移除：annai 已不再支援這類提醒。	src/ui/screens/talk.js:254	{0} = brief(plainReminder({ text: String(d.reminder) })); Note: {0} is the reminder's first words, as Shiori wrote them.
+exq02v	draft	The reminder "{0}" was removed: annai doesn't have this kind of reminder.	提醒「{0}」已移除：annai 沒有這類提醒。	src/ui/screens/talk.js:254	{0} = brief(plainReminder({ text: String(d.reminder) })); Note: {0} is the reminder's first words, as Shiori wrote them.
 1m8lxbu	ok	Google Search	Google 搜尋	src/ui/screens/talk.js:262	Note: the grounded card's source, "From {0}" (1gblst7) and read aloud (4fzxin): as Google writes it in Taiwan, the glossary's Google row; the same as Settings → Tools.
 6xevdr	ok	Search suggestions from Google	來自 Google 的搜尋建議	src/ui/screens/talk.js:272	
 v84pjn	ok	Shiori, no trip	Shiori（不在旅行中）	src/ui/screens/talk.js:342	Note: the name of `me`'s row among the chats on Trips, and the title of its read-only lines: the old conversation outside any trip (from before every conversation belonged to a trip), a row of old lines to read, not a button back to a conversation; 旅 / 旅行 as the glossary's trip.

@@ -155,7 +155,7 @@ test("the microphone's card: the browser's or a plugin's words keep their own en
 
 test("a reminder annai no longer has a kind for: its line in the Conversation, in every language, names it by its first words; asSentence keeps annai's English on a Japanese screen", () => {
   const line = () => errorWords({ kind: 'trigger', gone: true, watch: 'w-1', reminder: 'Look for lunch here. Mia wants ramen.', message: 'x' });
-  assert.equal(line(), 'The reminder "Look for lunch here" was removed: annai no longer has this kind of reminder.');
+  assert.equal(line(), 'The reminder "Look for lunch here" was removed: annai doesn\'t have this kind of reminder.');
   screens('ja');
   assert.equal(line(), 'リマインダー「Look for lunch here」は削除されました。この種類のリマインダーは、もう使えません。');
   assert.equal(asSentence('boom', true), 'boom.');
