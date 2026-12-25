@@ -1147,10 +1147,16 @@ export class LiveKoe {
   }
 
   /**
+   * #hers' `cut`, where what waits goes on (#idle, owesAnswer): a reply the tap cut, its line written, holds nothing, as the provider ends it only when all of it would
+   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is.
+   */
+  get #cutCounts() { return !(this.#stopped && this.#t?.logged); }
+
+  /**
    * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
    * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
    */
-  get owesAnswer() { return this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
+  get owesAnswer() { return this.#coming.size > 0 || this.#hers(this.#cutCounts, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -2219,9 +2225,9 @@ export class LiveKoe {
   #idle() {
     this.#sleepy();
     if (this.#rest()) this.#settled();
-    // A reply the tap cut, its line written, holds nothing: the provider ends it only when all of it would have played, and what goes in ends it (CUT_OFF). One not written yet is an answer they didn't hear, and is written whole first.
+    // What goes in over a reply the tap cut (#cutCounts) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
-    if (this.#hers(!(this.#stopped && this.#t?.logged)) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
+    if (this.#hers(this.#cutCounts) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
     // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
     if (this.#rotate && this.#rest()) return void this.#move('goaway');
