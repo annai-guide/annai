@@ -1,5 +1,7 @@
 import { h, t, plural, messageOf, whenGone, otherLang } from '../dom.js';
-import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME } from '../../core/scopes.js';
+import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME, SYS } from '../../core/scopes.js';
+import { secretFreeLog } from '../../core/agent/net.js';
+import { thrownWords } from '../../core/errors.js';
 import { waitingCount, tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { ValidationError } from '../../core/workspace.js';
@@ -19,6 +21,9 @@ import { slotEntries } from '../slots.js';
 /** @typedef {import('../../core/timeline.js').Row} Row */
 /** Words saying how long ago (since): the node, its moment on the device's clock, its words at a moment. @typedef {{ node: Node, at: number, words: (now: number) => string }} Since */
 /** The cards' backups, by trip (backupState). @typedef {Map<string, { at: number | null, changed: boolean }>} Backups */
+
+/** The trips whose card couldn't be drawn since annai started: the Trace says each once, though home draws again and again. @type {Set<string>} */
+const undrawn = new Set();
 
 /**
  * Home: the timeline of trips and chats (the timeline design), old to new, the trips happening at the now line and only dated trips below it.
@@ -64,7 +69,8 @@ async function drawTrips(ctx, follow, stop) {
   const byId = new Map(rows.map((s) => [s.id, s]));
   // A card reads its trip's files and log, which can hold anything where the trip came in a file: one that can't be drawn is its name and dates, and home opens.
   const card = (/** @type {any} */ s, /** @type {Row | null} */ r) => tripCard(ctx, s, r, o).catch((e) => {
-    console.warn(/* en */ "a trip's card couldn't be drawn", e);
+    if (!undrawn.has(s.id)) secretFreeLog(ctx.store, SYS)({ type: 'error', data: { message: /* en */ `The card of "${s.title}" couldn't be drawn: ${thrownWords(e)}` } }).catch(() => {});
+    undrawn.add(s.id);
     return chatLine(s, r ?? { at: talkedAt(s) }, o);
   });
   const row = (/** @type {Row} */ r) => (r.card ? card(byId.get(r.id), r) : chatLine(byId.get(r.id), r, o));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { standInPage } from './page-kit.js';
 import { liveKit, at, iso, LA, BIXBY } from './live-kit.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { createTrip, backfillTrips } from '../../src/core/scopes.js';
+import { createTrip, backfillTrips, SYS } from '../../src/core/scopes.js';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { ZipWriter } from '../../src/core/zip.js';
 import { sha256Hex } from '../../src/core/hash.js';
@@ -99,6 +99,25 @@ test('a plan that can\'t be read reminds of nothing and says so, once; a watch t
   const said = await o.k.live.reminders();
   assert.deepEqual(said?.map((r) => r.text).sort(), ['Good', 'OWN']);
   assert.deepEqual(o.problems.map((e) => e.name), ['TypeError']);
+  o.k.live.dispose();
+});
+
+test("a card that can't be drawn is its trip's name and dates, archived too, and the Trace says so once a start", async () => {
+  const o = await withOdd({});
+  // Its stamps can't be read: a card that fails, whatever made it.
+  const tx = o.k.store.tx.bind(o.k.store);
+  o.k.store.tx = (stores, mode, fn) => tx(stores, mode, (t) => fn({ ...t, listEvents: async (scope, q) => {
+    if (scope === o.id && q?.types?.includes('trigger.fired')) throw new TypeError('no stamps');
+    return t.listEvents(scope, q);
+  } }));
+  const noted = async () => (await o.k.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS))).map((/** @type {any} */ e) => e.data?.message).filter((/** @type {any} */ m) => m?.startsWith('The card of'));
+  for (const archived of [false, true]) {
+    if (archived) await o.k.store.tx(['scopes'], 'readwrite', async (t) => t.putScope({ .../** @type {any} */ (await t.getScope(o.id)), status: 'archived' }));
+    const card = (await o.home()).find((/** @type {string} */ x) => x.includes('Kyoto with Mia'));
+    assert.match(String(card), /^Kyoto with Mia.*Nov 27/, `archived ${archived}`);
+    await o.home();
+    assert.deepEqual(await noted(), ['The card of "Kyoto with Mia" couldn\'t be drawn: no stamps'], `archived ${archived}`);
+  }
   o.k.live.dispose();
 });
 
