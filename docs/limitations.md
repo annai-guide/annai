@@ -1045,12 +1045,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved (widened):** chief's decision, 2026-12-19 (C934), Q-FD option (a); undo: "keep a microphone that her turn takes open until she speaks or her turn ends, as on main before".
 - **Approved (narrowed):** chief's decision, 2026-12-20 (C944), Q-FE option (a): a tap's microphone gets no 8 seconds again from the end of her work; undo: "give a tap's microphone 8 seconds again from the end of her work".
 
-### A listening that runs before her speech in one reply can open the microphone while her words still play
-- **Kind:** deferred.
-- **What the traveller sees:** with one Shiori or Koe · Chat and Keep my music playing off, when one reply of hers has a listening before her speech (a `wait`, then a `speak` whose streamed words are still playing when the wait runs), the microphone opens while her words play and can stay open while they play and after them, up to the end of her listening (spec §10.4). Her own voice can reach the recorder (an iPhone's speaker is loud at its own microphone, as spec §10.4's trace of 2026-10-22 says), and whether her words are then taken as a line of theirs is not measured. It is rare: the model has to put a listening call before its speak in one reply.
-- **Why:** on main too, before the change to the microphone's end. Half-duplex is kept at three points, the microphone closing as her streamed words begin, when her speak's call runs, and as her question is said; a listening that opens between them has no check on whether she is speaking, and the check is a change to how every listening opens, more than a fix to a microphone's end.
-- **Revisit when:** the next version: a listening opens no microphone while her words play, and opens it when they end.
-
 ### With Koe · Live, a line said while Kokoro still looks can make Koe ask Kokoro again, or get no reply
 - **Kind:** known limitation.
 - **What the traveller sees:** with Koe · Live on Gemini, they ask for a lookup and, while Kokoro still works on it, say "What did you find?": Koe may ask Kokoro the same again, and urgently, which starts the running lookup over, so they wait longer. And where Koe answers what they said with a note of Kokoro's that she made up, annai doesn't say it (design §10.8), and what they said may go unanswered: Kokoro's real note goes in and is waited for in its place. Neither was seen with a spoken line; the first came 4 times with a typed one in the real runs of 2026-12-21.
@@ -2599,6 +2593,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** opening annai starts no voice, session, microphone or model for this (they cut the traveller's music, and need signal), and the log says neither which answer a line of Koe's was nor when a live one was begun.
 - **Revisit when:** a traveller misses an answer after opening annai again, or wants it said.
 - **Approved:** PENDING Q-IF
+
+### Her answer is on the phone and the signal drops before Koe can say it: they see only that her model can't be reached
+- **Kind:** deferred.
+- **What the traveller sees:** Shiori has looked something up and passed the answer on, and the signal is gone before Koe's request for the words to say it. A card says "Shiori can't reach her model"; the answer itself isn't shown.
+- **Why:** the words wait as Koe's to say, and annai shows them itself only at a tap, a switch or an opening.
+- **Revisit when:** the next version: the same silent card as at an opening, when neither half can be reached.
 
 ### On a small model, Shiori can say they are still at a meal they left early
 - **Kind:** known limitation.
