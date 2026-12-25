@@ -5,6 +5,10 @@ import { liveKit, at, iso, LA, BIXBY } from './live-kit.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { createTrip, backfillTrips } from '../../src/core/scopes.js';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
+import { ZipWriter } from '../../src/core/zip.js';
+import { sha256Hex } from '../../src/core/hash.js';
+import { utf8 } from '../../src/core/bytes.js';
+import { peekArchive, importArchive } from '../../src/core/archive.js';
 import { dayIn, instantAt } from '../../src/core/time.js';
 
 // A trip that came in a file can hold anything: a value of another shape, a date no trip has, a text of any length. That trip shows what it can; home, every
@@ -109,6 +113,29 @@ test("a trip's words of any length: its record's title is at most the 200 charac
   const later = (await ahead.home()).find((/** @type {string} */ x) => x.includes('Kyoto with Mia'));
   assert.ok(later?.includes('旅🚗旅🚗') && later.length < 1000, `${later?.length}`);
   ahead.k.live.dispose();
+});
+
+test("a trip that comes in has a name of at most 200 characters from its first draw, whichever part of its file gave it", async () => {
+  const long = 'Kyoto '.repeat(5000);
+  for (const [record, title] of [['Kyoto', long], [long, 'Kyoto'], [long, undefined]]) {
+    const k = await liveKit();
+    const zip = new ZipWriter();
+    const body = utf8(JSON.stringify({ id: 't-1', ...(title === undefined ? {} : { title }), start: '2026-11-27', end: '2026-11-28' }));
+    const now = at('08:00');
+    await zip.add('trips/a/trip.json', body);
+    await zip.add('annai-archive.json', utf8(JSON.stringify({
+      format: 1, app: '1.0.0', kind: 'trip', created: now, include: {}, encrypted: false, blobs: [], extras: [],
+      scopes: [{ dir: 'trips/a', record: { id: 'trip-a', kind: 'trip', title: record, status: 'active', created: now, updated: now, format: 1, tripId: 't-1' } }],
+      files: [{ name: 'trips/a/trip.json', scope: 'trip-a', path: '/trip.json', hash: await sha256Hex(body), size: body.length, type: 'application/json', author: 'user', created: now, modified: now }],
+    })));
+    const { trips: [id] } = await importArchive(k.store, await peekArchive(await zip.finish()), {});
+    for (const when of ['as it comes in', 'at the next start']) {
+      const rec = /** @type {any} */ (await k.store.tx(['scopes'], 'readonly', (t) => t.getScope(id)));
+      assert.ok(rec.title.length <= 200, `${when}: ${rec.title.length}`);
+      await backfillTrips(k.ws);
+    }
+    k.live.dispose();
+  }
 });
 
 test('a moment is read as a time when its day is a date of four digits; every day written is one', () => {
