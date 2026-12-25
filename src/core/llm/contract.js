@@ -6,7 +6,7 @@ import { list } from '../intl.js';
  * streamed reply is made of, normalized usage and normalized errors. Endpoint-type plugins
  * translate between this and one wire protocol; the core contains no protocol.
  *
- * @typedef {{ type: 'text', text: string, heard?: string, now?: true }
+ * @typedef {{ type: 'text', text: string, heard?: string, now?: true, hash?: string }
  *   | { type: 'image', mediaType: string, data: string, hash?: string, path?: string, region?: number[], page?: number, fileId?: string, missing?: boolean }
  *   | { type: 'document', mediaType: string, data: string, hash?: string, name?: string, path?: string, missing?: boolean }
  *   | { type: 'audio', mediaType: string, data: string, heard?: string }
@@ -22,7 +22,8 @@ import { list } from '../intl.js';
  *   tool's call or result), sent back unchanged, and only to the model that wrote it (spec §9.5). reasoning.model is the provider model id that wrote it: a signed block
  *   (signature or redacted) is only ever sent back to that model. audio.data is base64, sent only to a model that takes audio. speech is a heard
  *   segment (spec §10.3): annai resolves it for each model attempt into audio or words; text is its words once written down, clip a kept voice clip's hash.
- *   heard: the segment a text or audio part was resolved from (G2); sent as any text or audio. now: an earlier step's now block, kept where it
+ *   heard: the segment a text or audio part was resolved from (G2); sent as any text or audio. A text's hash: the picture's or PDF's it is the note of,
+ *   once that goes no more (limitMedia); sent as any text. now: an earlier step's now block, kept where it
  *   was sent within a turn (the keep-reasoning design §2); a type that returns natives renders it exactly as it rendered the request's tail.
  *   native: a reply as its provider returned it (Anthropic Messages' content array, Chat Completions' reasoning_details), first among the reply's parts,
  *   standing for the covers parts after it; endpoint: the endpoint and key it came from (call.js nativeKey), the only one it is sent to;

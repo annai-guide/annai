@@ -9,6 +9,18 @@ import { SYS } from '../../src/core/scopes.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { levelsFor } from '../../plugins-official/gemini-api/levels.js';
 import { bodyText } from '../fakes/body.js';
+import { startGeminiServer } from '../fakes/gemini-server.js';
+import { agentKit, idleAtOnce } from './agent-kit.js';
+import { limitMedia } from '../../src/core/agent/refusals.js';
+import { callRole } from '../../src/core/llm/fallback.js';
+import { Kept } from '../../src/core/llm/kept.js';
+import { sse } from '../../src/core/llm/sse.js';
+import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
+import { retry } from '../../src/core/llm/retry.js';
+import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { activate as anthropicMessages } from '../../plugins-official/anthropic-messages/index.js';
+import { activate as chatCompletions } from '../../plugins-official/chat-completions/index.js';
+import { activate as openaiResponses } from '../../plugins-official/openai-responses/index.js';
 
 const type = loadGemini();
 const fixture = (/** @type {string} */ name) => readFile(new URL(`../fixtures/gemini/${name}`, import.meta.url), 'utf8');
@@ -211,7 +223,6 @@ test('uploads: one multipart request to the Files API, as measured; the answer g
 });
 
 test('two calls that send the same photo at once (the two halves) upload it to Gemini once, and both name that file (photo-once)', async () => {
-  const { startGeminiServer } = await import('../fakes/gemini-server.js');
   const { Uploads } = await import('../../src/core/llm/uploads.js');
   const { Workspace } = await import('../../src/core/workspace.js');
   const { ensureBaseScopes } = await import('../../src/core/scopes.js');
@@ -244,7 +255,6 @@ test("the move-over: a model added from the OpenAI-compatible endpoint's list be
 });
 
 test('against the stand-in Gemini server: a streamed answer, a whole one, a call with its signature, the model list and an upload; the key only ever in x-goog-api-key', async () => {
-  const { startGeminiServer } = await import('../fakes/gemini-server.js');
   const s = await startGeminiServer({ key: KEY, replies: [{ thought: { summary: 'Hmm.', signature: 'TS' }, text: 'Hello there.' }, (b) => ({ text: b.stream ? 'streamed' : 'whole' }), { calls: [{ name: 'get_weather', input: { city: 'Kyoto' }, signature: 'CS' }] }] });
   try {
     const endpoint = endpointOf(type, { baseUrl: s.url });
@@ -320,6 +330,93 @@ test("a blocked tool result keeps its call answered: its result says it was left
   assert.equal(input[3].type, 'model_output', 'the photo with it is left out too');
   assert.ok(!JSON.stringify(input).includes(PAGE));
 });
+
+const SIGN = 'What does the sign say?';
+const signPhoto = (/** @type {any} */ over = {}) => ({ type: 'image', mediaType: 'image/webp', data: 'AAAA', hash: 'h1', path: '/trip/files/sign.webp', ...over });
+/** @param {...any} parts */
+const user = (...parts) => ({ role: /** @type {const} */ ('user'), parts });
+const words = (/** @type {string} */ text, over = {}) => ({ type: 'text', text, ...over });
+const answer = { role: /** @type {const} */ ('assistant'), parts: [{ type: /** @type {const} */ ('text'), text: 'Google blocked this reply for safety.' }] };
+
+test('a message Google blocked stays out in the form a later request gives it: its photo or its PDF as a note, its sound as words; a message that only looks like it goes', async () => {
+  const body = await fixture('safety-block-400.json');
+  /** What Gemini is sent once `was` was blocked and is `now` in the conversation. @param {any} was @param {any} now */
+  const sent = (was, now) => {
+    const gem = loadGemini();
+    assert.match(gem.refusal(400, body, { request: { messages: [was] } }), /stays out of what Gemini is sent/);
+    return JSON.stringify(gem.build(spec(gem, { request: { messages: [now, answer, user(words('And the weather?'))] } })).body.input);
+  };
+  /** The message as the turn after next sends it: from before the window. @param {any} m @param {number} [count] over the model's photo count instead */
+  const later = (m, count) => (count === undefined ? limitMedia([m, answer, user(words('?'))], null, 2)[0] : limitMedia([m, user(signPhoto({ hash: 'h2' }))], count)[0]);
+  const asked = user(words(SIGN), signPhoto());
+  assert.deepEqual(later(asked).parts[1], { type: 'text', text: '[photo "/trip/files/sign.webp", not sent again: read it to see it]', hash: 'h1' });
+  assert.ok(!sent(asked, later(asked)).includes(SIGN), 'its photo a note, from before the window');
+  assert.ok(!sent(asked, later(asked, 1)).includes(SIGN), "its photo a note, over the model's count");
+  const twice = limitMedia([user(signPhoto()), answer, asked]);
+  assert.match(/** @type {any} */ (twice[2].parts[1]).text, /the same as above/);
+  assert.ok(!sent(twice[2], later(asked)).includes(SIGN), 'blocked with a photo sent before, a note already then');
+  const read = user({ type: 'tool_result', id: 'c1', content: SIGN }, { type: 'document', mediaType: 'application/pdf', data: 'JVBERg==', hash: 'd1', path: '/trip/files/menu.pdf' });
+  assert.ok(!sent(read, later(read)).includes(SIGN), "a PDF's read");
+  const heard = user(words('[heard]'), { type: 'audio', mediaType: 'audio/wav', data: 'UklGRg==', heard: 's1' });
+  assert.ok(!sent(heard, user(words('[heard]'), words(SIGN, { heard: 's1' }))).includes(SIGN), 'a spoken line, written down since');
+  // The same words with another photo, or said again, are another message.
+  assert.ok(sent(asked, user(words(SIGN), signPhoto({ hash: 'h9' }))).includes(SIGN));
+  assert.ok(sent(asked, later(user(words(SIGN), signPhoto({ hash: 'h9' })))).includes(SIGN));
+  assert.ok(sent(heard, user(words('[heard]'), words(SIGN, { heard: 's2' }))).includes(SIGN));
+});
+
+test('marks made before 2026-12-24 still hold: a message blocked with its photo, now a note, and a spoken one blocked by its words', async () => {
+  const settings = memorySettings();
+  await settings.set({ blocked: ['81fcae3e0bf36349', '00217c9af57ee2ab'] }); // as the plugin's 0.10.3 on c1f6ac26d wrote them
+  const gem = loadGemini({ settings });
+  await new Promise((r) => setTimeout(r, 10));
+  const blocked = [user(words(SIGN), signPhoto()), user(words('[heard]'), words(SIGN, { heard: 's1' }))];
+  for (const m of [...blocked, ...limitMedia(blocked, null, 2)]) {
+    assert.ok(!JSON.stringify(gem.build(spec(gem, { request: { messages: [m, answer, user(words('And the weather?'))] } })).body.input).includes(SIGN));
+  }
+});
+
+test("a note's hash is annai's own: no provider is sent it", () => {
+  /** @type {any[]} */
+  const types = [];
+  for (const activate of [anthropicMessages, chatCompletions, openaiResponses]) activate({ providers: { register: (/** @type {any} */ t) => { types.push(t); return () => {}; } }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry } });
+  for (const t of [type, ...types]) {
+    const messages = limitMedia([user(words(SIGN), signPhoto({ hash: 'a-photo-hash' }), signPhoto({ hash: 'h2' }))], 1); // a note beside a photo: its parts go one by one
+    const sent = JSON.stringify(t.build(spec(t, { request: { messages } })).body);
+    assert.ok(sent.includes('fewer pictures at a time') && !sent.includes('a-photo-hash') && !sent.includes('"hash"'), t.type);
+  }
+});
+
+for (const keep of [true, false]) {
+  test(`a photo and a line whose words Google blocks: every later line is answered, ${keep ? 'Google keeping the conversation' : 'the conversation sent whole each turn'}`, async () => {
+    const block = JSON.parse(await fixture('safety-block-400.json'));
+    let refused = 0;
+    const s = await startGeminiServer({ replies: [(body) => {
+      if (JSON.stringify(body.input).includes(SIGN) && ++refused) return { error: { status: 400, body: block } };
+      return body.input.at(-1).type === 'function_result' ? { text: 'Done.' } : { calls: [{ name: 'speak', input: { text: 'Here you are.' } }, { name: 'sleep', input: {} }] };
+    }] });
+    try {
+      const k = await agentKit([{ ability: { type: 'gemini', baseUrl: s.url, tunables: { keep } } }], { models: [{ providerId: 'gemini-3.5-flash-lite', contextWindow: 1_048_576 }], agent: { timers: { set: () => 1, clear: () => {} } } });
+      const settings = memorySettings();
+      k.llm.types().set('gemini', loadGemini({ settings }));
+      const kept = new Kept({ ws: k.ws });
+      k.llm.call = async (/** @type {any} */ c) => callRole({ ...c, role: c.role ?? 'main', config: await k.llm.config(), types: k.llm.types(), keyFor: async () => KEY, bench: k.llm.bench, kept });
+      await k.ws.write(k.trip, '/files/sign.webp', new TextEncoder().encode('640x480'), { author: 'user', type: 'image/webp', meta: { width: 640, height: 480 } });
+      k.agent.send(SIGN, { photos: [{ path: '/trip/files/sign.webp' }] });
+      await idleAtOnce(k, 8000);
+      for (const line of ['And the weather?', 'Thanks. Lunch?', 'Hello?']) {
+        const before = (await k.events(['out.speak'])).length;
+        k.agent.send(line);
+        await idleAtOnce(k, 8000);
+        assert.equal((await k.events(['out.speak'])).length, before + 1, line);
+      }
+      assert.deepEqual([refused, settings.saved().blocked.length, k.notices], [1, 1, []], 'refused once, one mark, no card');
+      assert.equal(s.bodies().some((b) => b.previous_interaction_id), keep);
+    } finally {
+      await s.close();
+    }
+  });
+}
 
 test('thought summaries go only to a model that thinks: one with levels, a family Google documents thinking for, or Gemma 4 (measured); not to one annai knows nothing of', async () => {
   const config = (/** @type {any} */ over) => type.build(spec(type, { model: modelOf(over), request: { messages: [] } })).body.generation_config.thinking_summaries;
