@@ -118,7 +118,7 @@ memories afterwards.
 ## Sharing a trip
 
 - As a file: a trip's Details → Export → Share: its itinerary, bookings, files, notes and photos, without your talks with Shiori, and without places if you like.
-- As a link: Details → Export → Link: the same without photos, up to about 7 MB, encrypted and kept as a secret gist on your own GitHub account, whose name shows in the link. Only the link carries the key; GitHub never gets it, so it can't read the trip. Anyone who has the link can, bookings and their codes included. You need a GitHub account and, once a year, a token that may write gists and nothing else: annai opens GitHub's page for it filled in. Update the link sends a newer version to the same link; Take it back ends it.
+- As a link: Details → Export → Link: the same without photos and without the offline pack (your friend can download their own), up to about 7 MB, encrypted and kept as a secret gist on your own GitHub account, whose name shows in the link. Only the link carries the key; GitHub never gets it, so it can't read the trip. Anyone who has the link can, bookings and their codes included. You need a GitHub account and, once a year, a token that may write gists and nothing else: annai opens GitHub's page for it filled in. Update the link sends a newer version to the same link; Take it back ends it.
 
 ## Backups
 

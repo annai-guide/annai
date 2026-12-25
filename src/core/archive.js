@@ -183,10 +183,10 @@ const EVENT_SCHEMA = {
  * @param {Store} store
  * @param {{ kind: 'trip'|'everything', scopes?: string[], include: Include, secrets?: boolean,
  *   passphrase?: string, iterations?: number, app: string, now?: number, share?: { places: boolean, convert?: PhotoConvert, madeBy?: string, link?: boolean } }} opts
- *   share: this is a Share (§12.2): no offline pack, reminders, travel party or voice recordings go (older versions in History, when asked for, hold
- *   the middle two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
+ *   share: this is a Share (§12.2): no reminders, travel party or voice recordings go (older versions in History, when asked for, hold
+ *   the first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
- *   where Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
+ *   where no offline pack goes, Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed;
  *   seqs: scope id → the last history entry the archive holds (empty without history)
@@ -216,9 +216,9 @@ async function buildArchive(store, opts) {
     : s.id !== SYS_DEVICE && !s.draft && (s.id !== SYS || include.history))).map(async (scope) => ({
     scope,
     // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
-    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter. A Share leaves out the whole offline pack (§11.5),
-    // which the friend's annai makes again in their language: sent, it would be downloaded again by itself, and in a link it takes a third of the room.
-    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share ? '/offline/' : AHEAD_DIR)),
+    // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter. A link leaves out the whole offline pack (§11.5),
+    // which would take a third of its room: the friend can download a pack of their own.
+    files: (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(opts.share?.link ? '/offline/' : AHEAD_DIR)),
     last: include.history ? await t.lastSeq(scope.id) : 0,
   }))));
   if (!scopes.length) throw new ArchiveError(/* en */ `There is nothing to export.`, { said: { code: 'nothing' } });
@@ -238,8 +238,8 @@ async function buildArchive(store, opts) {
     const dir = dirFor(scope.id);
     // Entries appended since have later numbers. No record: the trip was removed since, and its log with it.
     const events = last ? await store.tx(['scopes', 'events'], 'readonly', async (t) => (await t.getScope(scope.id))
-      // The pack's log entries name its content, which History would otherwise bring back (the Share above).
-      && (await t.listEvents(scope.id, { before: last + 1 })).filter((e) => !(opts.share && String(e.data?.path).startsWith('/offline/'))).map((e) => withoutPhotoMeta(e, include))) : [];
+      // The pack's log entries name its content, which History would otherwise bring back (the link above).
+      && (await t.listEvents(scope.id, { before: last + 1 })).filter((e) => !(opts.share?.link && String(e.data?.path).startsWith('/offline/'))).map((e) => withoutPhotoMeta(e, include))) : [];
     if (!events) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
     const { backup: _, start: _s, end: _e, talked: _t, ...record } = scope;

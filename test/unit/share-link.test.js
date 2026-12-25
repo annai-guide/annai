@@ -357,7 +357,7 @@ test('whether any trip has a link, which Erase says goes on working: only one th
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-test("what goes: never the offline pack, by its files or through History; in a link the images Files lists and none of the trip's photos, else what a Share holds", async (ctx) => {
+test("what goes: a link leaves out the offline pack, by its files and through History, which a Share file carries; in a link the images Files lists and none of the trip's photos, else what a Share holds", async (ctx) => {
   const d = await device(ctx);
   const { ws, trip } = d;
   // A ticket's screenshot that became a booking (Files lists it), and a photo of the trip.
@@ -379,12 +379,14 @@ test("what goes: never the offline pack, by its files or through History; in a l
   for (const history of [false, true]) {
     const link = await holds({ ...PRESETS.link, history }, { places: true, link: true });
     const share = await holds({ ...PRESETS.share, history }, { places: true });
-    for (const o of [link, share]) assert.ok(!o.text.includes('Quay Toilets') && !o.text.includes('/offline/'), `no pack, History ${history}`);
+    assert.ok(!link.text.includes('Quay Toilets') && !link.text.includes('/offline/'), `no pack in a link, History ${history}`);
+    assert.ok(share.files.includes('/offline/osm/o0.json') && share.text.includes('New Quay Toilets'), `a Share file carries the pack, History ${history}`);
+    assert.equal(share.text.includes('Old Quay Toilets'), history, 'and with History what it names');
     assert.equal(link.text.includes('"file.write"'), history, 'History is there to look through when ticked');
     assert.ok(link.files.includes('/files/ticket.png') && link.files.includes('/bookings/inn.json'), 'the ticket goes with its booking');
     assert.ok(!link.files.includes('/files/quay.png') && share.files.includes('/files/quay.png'), 'a photo goes in a Share alone');
     // Reminders and the travel party among the rest: a link holds of them what a Share does.
-    assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png'));
+    assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png' && !p.startsWith('/offline/')));
     assert.deepEqual(link.party, share.party);
     assert.ok(!link.files.some((p) => p.startsWith('/watches/')), 'no reminder goes');
     assert.deepEqual(link.party, [], 'nobody is named as travelling');
