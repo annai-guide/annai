@@ -105,7 +105,7 @@ async function sender(title = 'Shared Big Sur') {
   const ws = new Workspace(store);
   await ensureBaseScopes(ws);
   const id = await createTrip(ws, { title });
-  const share = async (/** @type {string} */ passphrase = '') => (await exportArchive(store, { kind: 'trip', scopes: [id], include: PRESETS.share, passphrase: passphrase || undefined, iterations: 100_000, app: '0.1.0' })).blob;
+  const share = async (/** @type {string} */ passphrase = '', history = false) => (await exportArchive(store, { kind: 'trip', scopes: [id], include: { ...PRESETS.share, history }, passphrase: passphrase || undefined, iterations: 100_000, app: '0.1.0' })).blob;
   return { store, ws, id, share };
 }
 /** A device with annai on it, and what its screens were told. */
@@ -115,7 +115,7 @@ async function device() {
   await ensureBaseScopes(ws);
   /** @type {string[]} */ const went = [];
   /** @type {string[]} */ const toasts = [];
-  const ctx = { store, ws, moved: true, go: (/** @type {string} */ to) => went.push(to), notices: { toast: (/** @type {string} */ w) => toasts.push(w), card() {} }, moveWaiting: async () => null };
+  const ctx = { store, ws, go: (/** @type {string} */ to) => went.push(to), notices: { toast: (/** @type {string} */ w) => toasts.push(w), card() {} }, moveWaiting: async () => null };
   const active = async () => (await store.tx(['scopes'], 'readonly', (t) => t.listScopes())).filter((s) => s.kind === 'trip' && s.status === 'active');
   return { ctx, store, ws, went, toasts, active };
 }
@@ -222,9 +222,9 @@ test('drawn again at its address, it is the same screen and the same download; c
   const { ctx } = await device();
   const url = `http://${site}/a.annai.zip`;
   const s = await at(ctx, url);
-  assert.equal(await renderImport({ ...ctx, moved: false }, { params: { url } }), s.screen, 'while it downloads');
+  assert.equal(await renderImport(ctx, { params: { url } }), s.screen, 'while it downloads');
   await s.wait(/Shared Big Sur/);
-  assert.equal(await renderImport({ ...ctx, moved: false }, { params: { url } }), s.screen, 'and after');
+  assert.equal(await renderImport(ctx, { params: { url } }), s.screen, 'and after');
   assert.deepEqual(asked, ['GET /a.annai.zip']);
   leave();
   const again = await at(ctx, url);
@@ -388,7 +388,9 @@ const CHANGED = /Yours may have changes, or talks with Shiori, that this file do
 test('a link opened again takes the place of the trip it gave, when nothing was done with it here', async () => {
   const them = await sender();
   const me = await device();
-  answer = gives(await them.share(KEY));
+  // What its sender said and wrote before it came is theirs, not this user's.
+  await logEvent(them.store, them.id, { type: 'msg.user', actor: 'user', data: { text: 'Somewhere by the sea' } });
+  answer = gives(await them.share(KEY, true));
   const url = `http://${site}/a.annai#${KEY}`;
   const first = await at(me.ctx, url);
   await first.wait(/Shared Big Sur/);

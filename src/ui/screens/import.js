@@ -88,7 +88,7 @@ let onShow = null;
 
 /** A link's file (spec §12.3): the screen at once, then the download, on it; a link that names no file, or was cut, is asked for again. @param {any} ctx @param {string} address */
 function linkScreen(ctx, address) {
-  if (!ctx.moved && onShow?.address === address) return onShow.screen;
+  if (onShow?.address === address) return onShow.screen;
   const body = h('div', { class: 'screen' });
   const screen = (/** @type {any[]} */ ...above) => h('div', { class: 'screen' },
     h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), ...above, body);
