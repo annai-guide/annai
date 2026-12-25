@@ -205,6 +205,23 @@ test("with no connection an iPhone's dictation that fails or hears nothing leave
   assert.equal(await listenOnce(() => {}), 'record');
 });
 
+test("the signal coming back ends the rest an offline iPhone's dictation takes as it opens, not one a failure made (spec §10.3)", async (t) => {
+  const k = await voiceKit({ speechIn: ['dictation', 't1'] }, { dictation: true });
+  let now = Date.now();
+  k.voice.now = () => now;
+  const next = async () => (await k.voice.howToListen()).kind;
+  let online = offline(t);
+  (await k.voice.open({ .../** @type {any} */ (await k.voice.howToListen()), onSegment: () => {}, onError: (e) => assert.fail(e) })).stop();
+  assert.equal(await next(), 'record', 'offline, and it gave no words: it may be deaf');
+  online();
+  assert.equal(await next(), 'dictation');
+  now += 3 * 60_000;
+  online = offline(t);
+  await failDictation(k, 'service-not-allowed');
+  online();
+  assert.equal(await next(), 'record', 'it failed: the rest stands');
+});
+
 test("a card for each way phone dictation fails, by the browser's code (spec §17 rule 3)", async () => {
   const card = (/** @type {string} */ code, /** @type {'ios' | 'android' | 'desktop'} */ where = 'ios') => { const { title, body } = micProblem(Object.assign(new Error('x'), { code }), where); return [title, body]; };
   const other = ['Phone dictation stopped', 'Another app may be using the microphone. Tap Shiori to try again.'];

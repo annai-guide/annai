@@ -875,8 +875,10 @@ export class Voice {
       names: modelNames(cfg),
     });
     const others = kind(false);
-    // Dictation that failed rests as a model does (open's onSwitch), but where nothing else hears it is asked all the same.
-    if (!this.platform?.dictation.available() || (others.kind && !free('dictation'))) return others;
+    // Dictation that failed rests as a model does (open's onSwitch), but where nothing else hears it is asked all the same. The rest an offline
+    // iPhone's takes as it opens ('alone') holds only while it is still offline.
+    const rests = !free('dictation') && (this.#phoneAlone() || this.llm.bench.why('dictation') !== 'alone');
+    if (!this.platform?.dictation.available() || (others.kind && rests)) return others;
     const how = kind(true);
     return how.kind === 'dictation' ? { kind: how.kind, records: Boolean(others.kind) } : how;
   }
@@ -898,7 +900,7 @@ export class Voice {
     const recording = kind === 'record' ? await this.#recordWith() : undefined;
     platform.encoder?.makes().catch(() => {}); // tried while she listens, not when the first segment goes
     // There it rests until it gives words: an iPhone's can hear nothing and say so to nobody (WebKit 321436), and the next line is then recorded where something hears it.
-    if (kind === 'dictation' && this.#phoneAlone()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now());
+    if (kind === 'dictation' && this.#phoneAlone()) this.llm.bench.bench('dictation', COOLDOWN_MS, this.now(), 'alone');
     this.session('play-and-record');
     try {
       const session = await listen({
