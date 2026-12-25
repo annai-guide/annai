@@ -267,6 +267,16 @@ test("the linger wake names the day of the next item when it isn't the moment's 
   assert.equal(planWords({ event: 'linger', next: { title: 'Hearst Castle tour', at: at('16:30', '2026-11-28'), tz: LA } }), 'Next on the itinerary: Hearst Castle tour at 16:30.');
 });
 
+test('a stop holds through a coarse reading whose width covers it: indoors 30 min off the plan, a reading 600 m wide and 300 m off every 5 min, the linger wake comes once', async () => {
+  const k = await liveKit({ plan: { castle: { title: 'Castle tour', fixed: false, start: { at: iso('16:00'), tz: LA }, place: { name: 'Hearst Castle', ...HEARST } } } });
+  await k.drive(MONTEREY, RIVER_INN, at('09:00'), at('09:40'));
+  for (let i = 0; i <= 30; i++) {
+    const coarse = i % 5 === 4;
+    await k.fix(at('09:40:10') + i * 60_000, coarse ? off(RIVER_INN, 300, 0) : RIVER_INN, coarse ? { accuracy: 600, speed: 0 } : {});
+  }
+  assert.equal((await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger').length, 1);
+});
+
 /** The reminder's words for a moment: its fallback (Shiori's), and the user's, made from its data; they say the same, in English. @param {import('../../src/core/live/watches.js').Watch} watch @param {number} now */
 const wordsAt = (watch, now, o = {}) => {
   const f = PLAN.check(watch.when, here(RIVER_INN, now, o), {});
