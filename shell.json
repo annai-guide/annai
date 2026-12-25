@@ -1,5 +1,5 @@
 {
-  "build": "d98df1340624",
+  "build": "94f8672f3c06",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -202,7 +202,7 @@
     "/src/plugins/core-schemas/schemas.js": "370384d50b15",
     "/src/plugins/files/index.js": "513078c6362c",
     "/src/plugins/go/index.js": "39ee52f39fc1",
-    "/src/plugins/mcp/client.js": "bbaae197de5d",
+    "/src/plugins/mcp/client.js": "3ded65abf33b",
     "/src/plugins/mcp/index.js": "45530486487e",
     "/src/plugins/places/index.js": "8796759e696b",
     "/src/plugins/sensors/index.js": "816a2602dd98",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d25e0f9b9071",
-    "/l10n/zh-Hans.json": "b2f37b912f0d",
-    "/l10n/zh-Hant.json": "b422a7458a12"
+    "/l10n/ja.json": "b7d2a47717e5",
+    "/l10n/zh-Hans.json": "2bd225f70905",
+    "/l10n/zh-Hant.json": "4d76cf9f1898"
   }
 }

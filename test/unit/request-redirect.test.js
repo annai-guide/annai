@@ -177,8 +177,9 @@ test('an MCP server and a backup place that answer with a redirect say so, in wo
   try {
     const { get } = await traced();
     const mcp = new McpClient({ url: `${s.origin}/mcp`, server: 'trail', auth: async () => ({ 'X-Gate': KEY }) });
-    await assert.rejects(mcp.listTools({ fetch: get }), (/** @type {any} */ e) => e instanceof McpError && e.kind === 'server'
-      && e.message === "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. If its address changed, remove it and add it again with the new one.");
+    // Shiori's words and the screen's. The same sentence is met on the Add form, where nothing was added yet, and after.
+    const moved = "The MCP server trail answered with a redirect, which annai doesn't follow with your keys or data. Check its address: a server already added has to be removed and added again to change it.";
+    await assert.rejects(mcp.listTools({ fetch: get }), (/** @type {any} */ e) => e instanceof McpError && e.kind === 'server' && e.message === moved && e.shown === moved);
     const relay = relayClient({ base: s.origin, fetch: get });
     await assert.rejects(relay.schedule({ endpoint: 'https://push.example/1', key: 'k', id: 'i', token: 't', sendAt: 1, ttl: 1, payload: new Uint8Array(1) }),
       (/** @type {any} */ e) => e instanceof RelayError && e.passing);
