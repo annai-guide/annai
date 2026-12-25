@@ -4,7 +4,7 @@
 // fails) and two openings with signal after: an answer Kokoro had told Koe is on annai's silent card at the first of the three. The models are functions of what their
 // requests hold, as a sensible Koe and Kokoro (this Koe heeds annai's line that it showed an answer; what she reads there has its pin in halves-transcript). Then who
 // is woken for such an answer (nobody), a Koe that is live or has no chat model, and what the log is read to owe. Last, the page that lives, the signal going before Koe can say an answer,
-// and what annai must not give a second time.
+// and what a card or a question of Kokoro's leaves owed.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce, until } from './agent-kit.js';
@@ -479,8 +479,6 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
   const line = (type = 'out.speak') => ev(type, { half: 'koe', id: 'c1', wake: 'w1', card: { title: 'x' }, question: 'q', options: [] }, { text: 'A' });
   const live = (/** @type {any} */ data = {}, type = 'out.speak') => ev(type, { half: 'koe', wake: 'l1', live: true, card: { title: 'x' }, ...data }, { text: 'A' });
   const card = (text = 'A1', data = {}) => ev('reminder', { watch: '', answer: true, ...data, text }, {}, 'system');
-  const halves = (/** @type {string} */ state) => ev('halves', { state }, { text: state }, 'system');
-  const theirs = (/** @type {string} */ type, /** @type {any} */ data) => ev(type, { half: 'kokoro', ...data }, { text: 'x' });
   const error = (/** @type {string} */ kind) => ev('error', { half: 'koe', wake: 'w1', kind }, {}, 'system');
   /** @type {[string, () => any[][], string, boolean][]} what is owed, and whether Koe is woken for something of hers */
   const rows = [
@@ -512,12 +510,6 @@ test("what the log is read to owe of Kokoro's answers, by each half's rules, and
     ["Kokoro's search card", () => [typed(), reply(1, 'wait'), note(1), ev('grounded', { half: 'kokoro', wake: 'w2', links: [] }, { text: 'x' })], 'A1', false],
     ["Kokoro's own words", () => [typed(), reply(1, 'wait'), note(1), ev('out.speak', { half: 'kokoro' }, { text: 'A1' })], '', false],
     ["annai's own question", () => [typed(), reply(1, 'wait'), note(1), ev('out.ask', { half: 'kokoro', own: true, question: 'Remove it?', options: ['Yes'] }, {}, 'system')], 'A1', false],
-    ["Kokoro's card while Koe is down", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), theirs('out.show', { card: { title: 'Map' } })], '', false],
-    ["Kokoro's question while Koe is down", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), theirs('out.ask', { question: 'Which?', options: ['This'] })], '', false],
-    ["Kokoro's search card while Koe is down", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), theirs('grounded', { links: [] })], '', false],
-    ["annai's own question while Koe is down", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), ev('out.ask', { half: 'kokoro', own: true, question: 'Remove it?', options: ['Yes'] }, {}, 'system')], 'A1', false],
-    ["Kokoro's card once Koe is back", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), halves('koe-up'), theirs('out.show', { card: { title: 'Map' } })], 'A1', false],
-    ["Kokoro's card as a live session closes, Koe down", () => [typed(), reply(1, 'wait'), note(1), halves('koe-down'), halves('live-closed'), theirs('out.show', { card: { title: 'Map' } })], '', false],
     ['no words for them', () => [typed(), reply(1, 'wait'), bare('tool')], '', true],
   ];
   for (const [name, log, owed, takesUp] of rows) {
@@ -671,13 +663,12 @@ test("Koe · Chat, voice off: her model refuses as a watch fires, and answers ag
   assert.deepEqual((await shown(k)).filter((x) => !x.startsWith('error')), ['out.speak A1']);
 });
 
-/** Each way Kokoro puts an answer up with no `speak`: [what it is called, the entry it leaves, her reply's events, what they tap on it]. @type {[string, string, any[], string?][]} */
+/** Each way Kokoro puts an answer up with no `speak`, Koe down: [what it is called, the entry it leaves, her reply's events, what they tap on it]. @type {[string, string, any[], string?][]} */
 const UNSPOKEN = [
   ['on a card', 'out.show', [{ type: 'tool_call', id: 'p', name: 'show', input: { card: { title: 'Ramen Nagi', text: RAMEN } } }, { type: 'tool_call', id: 's', name: 'sleep', input: {} }, { type: 'stop', reason: 'tool' }]],
   ['in a question with buttons', 'out.ask', [{ type: 'tool_call', id: 'p', name: 'ask', input: { question: `${RAMEN} Shall I add it?`, options: ['Yes', 'No'] } }, { type: 'stop', reason: 'tool' }], 'No'],
-  ["on her model's own search card", 'grounded', [{ type: 'text', text: RAMEN }, { type: 'attribution', source: 'google', links: [{ url: 'https://example.com', title: 'Ramen Nagi' }], text: RAMEN, html: '' }, { type: 'stop', reason: 'end' }]],
 ];
-for (const [how, entry, reply, tap] of UNSPOKEN) test(`Koe · Chat's model fails as it is given an answer, and Kokoro, asked to tell them herself, does so ${how}: annai never shows it too, not then, not as the signal goes at their next line, nor at the next opening`, async (t) => {
+for (const [how, entry, reply, tap] of UNSPOKEN) for (const later of ['their next line finds no signal', 'annai is opened again']) test(`Koe · Chat's model fails as it is given an answer, and Kokoro, asked to tell them herself, does so ${how}: no card of annai's in that turn; ten minutes on ${later}: it is on a silent card that begins with when it was written`, async (t) => {
   useClock(t);
   const k = await agentKit([[{ text: '' }]], { koe: { type: [{ text: '' }] }, voice: VOICE });
   let gone = false;
@@ -689,7 +680,8 @@ for (const [how, entry, reply, tap] of UNSPOKEN) test(`Koe · Chat's model fails
   };
   /** @type {string[]} */
   const cards = [];
-  k.agent.on('notice', (/** @type {any} */ x) => cards.push(x.title));
+  const hear = (/** @type {any} */ agent) => agent.on('notice', (/** @type {any} */ x) => { if (x.title === ANSWER) cards.push(x.body); });
+  hear(k.agent);
   await k.agent.voice?.unlock();
   await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
   if (tap) {
@@ -700,10 +692,29 @@ for (const [how, entry, reply, tap] of UNSPOKEN) test(`Koe · Chat's model fails
   assert.deepEqual([(await k.events([entry])).length, await k.events(['reminder'])], [1, []]);
   await wait(600_000); // Koe's rest is over
   gone = true;
-  k.agent.send('Q2 line');
+  if (later === 'annai is opened again') {
+    k.agent.leaving(true);
+    const a = await page(k, { ...k.llm });
+    k.agent = a.agent;
+    hear(a.agent);
+    await a.agent.open(k.trip);
+    a.started();
+  } else k.agent.send('Q2 line');
   await wait(1);
   await idleAtOnce(k, 1e6);
-  assert.deepEqual([(await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state), cards.at(-1), await k.events(['reminder'])], [['koe-down', 'koe-up', 'koe-down'], NOBODY, []]);
+  k.agent.leaving(true);
+  const [note] = await k.events(['note']);
+  assert.deepEqual([(await shown(k)).filter((x) => x.startsWith('reminder')), cards], [[`reminder ${RAMEN}`], [`${when(note.ts)} · ${RAMEN}`]]);
+});
+
+test("Koe · Chat, voice on: her model refuses as she is given an answer, a map of Kokoro's made before she had read so comes up, and the signal goes: no card of annai's in that turn, and annai opened again ten minutes on shows the answer on a silent one", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'tell_koe', input: { text: 'A1', for_user: 'A1' } }] }, { delayMs: 3000, toolCalls: [{ name: 'show', input: { card: { title: 'Map', text: 'The way there' } } }, LOOK] }, { error: 'unreachable', message: 'no signal' }]],
+    { koe: { type: [{ error: 'auth', message: 'bad key' }] }, voice: VOICE });
+  k.agent.kokoro.wake({ kind: 'trigger', text: 'Your watch fired: near the shop.' });
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([(await k.events(['out.show'])).length, await k.events(['reminder'])], [1, []]);
+  await wait(600_000);
   k.agent.leaving(true);
   const a = await page(k, { ...k.llm });
   k.agent = a.agent;
@@ -712,10 +723,27 @@ for (const [how, entry, reply, tap] of UNSPOKEN) test(`Koe · Chat's model fails
   await wait(1);
   await idleAtOnce(k, 1e6);
   a.agent.leaving(true);
-  assert.deepEqual(await k.events(['reminder']), []);
+  assert.deepEqual((await shown(k)).filter((x) => x.startsWith('reminder')), ['reminder A1']);
 });
 
-test('Koe · Chat, voice on: they stop her before Koe says an answer, and ten minutes on there is no signal: it is on a card that begins with when it was written, and is not read aloud', async (t) => {
+test("Koe · Chat, voice on: Koe is down, Kokoro's reply searches and looks up her notes with no word of the answer, and the signal goes: it is on a card", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ text: '' }]], { koe: { type: [{ text: '' }] }, voice: VOICE });
+  let asked = 0;
+  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model }) {
+    await wait(20);
+    if (model.providerId === 'model-koe' || asked++) throw new ProviderError('unreachable', 'no signal');
+    yield { type: 'attribution', source: 'google', links: [{ url: 'https://example.com', title: 'Ramen Nagi' }], text: '', html: '' };
+    yield { type: 'tool_call', id: 'l', ...LOOK };
+    yield { type: 'stop', reason: 'tool' };
+  };
+  await k.agent.voice?.unlock();
+  await k.agent.channel.send('kokoro', RAMEN, 'append', 'tool', undefined, undefined, RAMEN);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([(await k.events(['grounded'])).length, (await shown(k)).filter((x) => x.startsWith('reminder'))], [1, [`reminder aloud ${RAMEN}`]]);
+});
+
+test('Koe · Chat, voice on: they stop her before Koe says an answer, and two minutes on there is no signal: it is on a card that begins with when it was written, and is not read aloud', async (t) => {
   useClock(t);
   const none = { error: 'unreachable', message: 'no signal' };
   const k = await agentKit([[none]], { koe: { type: [{ delayMs: 5000, toolCalls: [{ name: 'speak', input: { text: 'A1' } }, SLEEP] }, none] }, voice: VOICE });
@@ -727,12 +755,23 @@ test('Koe · Chat, voice on: they stop her before Koe says an answer, and ten mi
   await wait(1000); // Koe's request with the note is out
   k.agent.stop();
   await idleAtOnce(k, 1e6);
-  await wait(600_000);
+  await wait(120_000); // LATE_MS: from two minutes on it isn't read aloud
   k.agent.send('Q2 line');
   await wait(1);
   await idleAtOnce(k, 1e6);
   const [note] = await k.events(['note']);
   assert.deepEqual([(await shown(k)).filter((x) => x.startsWith('reminder')), cards, k.said.filter((x) => x.includes('A1'))], [['reminder A1'], [`${when(note.ts)} · A1`], []]);
+});
+
+test('Koe · Chat, voice on: a link that hangs, Koe 8 s and then Kokoro 30 s: the card is still read aloud', async (t) => {
+  useClock(t);
+  const none = { error: 'unreachable', message: 'no signal' };
+  const k = await agentKit([[{ delayMs: 30_000, ...none }]], { koe: { type: [{ delayMs: 8_000, ...none }] }, voice: VOICE });
+  await k.agent.voice?.unlock();
+  await k.agent.channel.send('kokoro', 'A1', 'append', 'tool', undefined, undefined, 'A1');
+  await wait(1);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual((await shown(k)).filter((x) => x.startsWith('reminder')), ['reminder aloud A1']);
 });
 
 test('Koe · Chat, voice on: Koe gives up on an answer while Kokoro is still looking something up, the word of it joining that turn, and the signal is gone as it ends: it is on a card', async (t) => {
@@ -767,18 +806,6 @@ test('Koe · Chat, voice on: another conversation is opened while Kokoro is aske
   await k.agent.open(k.trip);
   await idleAtOnce(k, 1e6);
   assert.deepEqual((await shown(k)).filter((x) => x.startsWith('reminder')), ['reminder A1']);
-});
-
-test('Koe · Chat, voice off: Kokoro shows one answer herself as a watch finds Koe down, then, Koe back, tells Koe another in the same turn, and Koe and the signal go: that one is on a card', async (t) => {
-  useClock(t);
-  const calls = (/** @type {any[]} */ ...toolCalls) => ({ toolCalls });
-  const k = await agentKit([[calls({ name: 'show', input: { card: { title: 'Ramen Nagi', text: 'A1' } } }, { name: 'linger', input: {} }), calls({ name: 'tell_koe', input: { text: 'A2', for_user: 'A2' } }, { name: 'dawdle', input: {} }), { error: 'unreachable', message: 'no signal' }]],
-    { koe: { type: [{ error: 'auth', message: 'bad key' }] }, voice: { mode: 'off' } });
-  const tool = (/** @type {string} */ name, /** @type {() => Promise<unknown>} */ run) => ({ name, pluginId: 'core', group: 'Talk', description: 'Looks for long.', input: { type: 'object', properties: {} }, run: async () => { await run(); return 'Found.'; } });
-  k.agent.addLoopTools([tool('linger', async () => { k.llm.bench.clear('m-koe'); await wait(100_000); }), tool('dawdle', () => wait(5000))]); // Koe is back during the first; she gives up again during the second
-  k.agent.wake({ kind: 'trigger', text: 'Your watch fired: near the shop.' });
-  await idleAtOnce(k, 1e6);
-  assert.deepEqual([(await k.events(['out.show'])).length, (await shown(k)).filter((x) => x.startsWith('reminder'))], [1, ['reminder A2']]);
 });
 
 test("Koe · Live's session is refused, with no chat model for her, and Kokoro has no signal: the answer, and a reminder that came with it, are each on a card and said aloud, and not again at the next opening", async () => {

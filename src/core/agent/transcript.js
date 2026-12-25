@@ -163,15 +163,12 @@ export class Transcript {
   /** What the restart carries: a cut turn's own, as its wakes and the user's lines it took up name it; undefined when nothing says (the newest owed). @type {string | null | undefined} */
   #carried = undefined;
   /**
-   * What the log still owes the traveller: reminders its records carried that nothing settled, and Kokoro's answers that neither Koe nor, in her place, Kokoro has said or shown them (#owing has the
-   * rule). Agent.open shows them; a turn of Kokoro's woken as Koe can't, which could reach nobody, shows the answers. held: the page that holds it in memory (no turn has it yet, or Koe's live
-   * session holds it to say), which its own open leaves to it. @type {(import('./loop.js').Reminder & { held?: string })[]}
+   * What the log still owes the traveller: reminders its records carried that nothing settled, and Kokoro's answers Koe never said (Agent.open shows them, #owing has the rule); held: the page that holds it in
+   * memory (no turn has it yet, or Koe's live session holds it to say), which its own open leaves to it. @type {(import('./loop.js').Reminder & { held?: string })[]}
    */
   owedReminders = [];
   /** A chat Koe's last reply, as its record has it: a line of hers from it says no answer that came after its request (#owing). @type {any} */
   #koeReply = {};
-  /** Koe is down, by the log's `halves` entries: Kokoro talks to them herself then, so a card or a question of hers says an answer as her line does (#owing). */
-  #koeDown = false;
   /**
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
@@ -531,8 +528,7 @@ export class Transcript {
    * (`reminder.held`, with its page's mark, `held`: no turn has it yet, or Koe's live session holds it to say) is settled by no line, only by its entry, by
    * the session's own verdict that it passed it on (`reminder.told`, never owed itself), or by the record of the turn that takes it.
    * An answer of Kokoro's with words for the user is owed from its note until a whole line, card or question of Koe's after it (a chat Koe's: from a reply that had read it), a line
-   * Kokoro says itself (while Koe is down: a card, a question or a search card of hers too, as that is how she tells them then), a newer urgent note of Kokoro's, or annai's card with
-   * those words.
+   * Kokoro says itself, a newer urgent note of Kokoro's, or annai's card with those words.
    * @param {any} e @param {any} d @param {Record<string, string>} texts
    */
   #owing(e, d, texts) {
@@ -545,8 +541,7 @@ export class Transcript {
       : (e.type === 'wake' || held || told) && Array.isArray(d.reminders) ? d.reminders.filter((r) => r?.text).map((r) => (held ? { ...r, held: String(d.page ?? '') } : r))
       : e.type === 'reminder' ? [d] : [];
     if (e.type === 'model.turn' && d.tag === KOE_TAG) this.#koeReply = d;
-    if (e.type === 'halves' && /^koe-/.test(d.state)) this.#koeDown = d.state === 'koe-down';
-    const says = (/** @type {any} */ x) => (!x.answer ? this.#koe.has(x) === koe : koe ? !(d.wake === this.#koeReply.wake && x.seq > this.#koeReply.context?.to) : e.type === 'out.speak' || this.#koeDown);
+    const says = (/** @type {any} */ x) => (!x.answer ? this.#koe.has(x) === koe : koe ? !(d.wake === this.#koeReply.wake && x.seq > this.#koeReply.context?.to) : e.type === 'out.speak');
     this.owedReminders = this.owedReminders.filter((x) => !(reaches(e) && says(x) && !('held' in x)) && !(x.answer && d.from === 'kokoro' && d.mode === 'immediate')
       && !list.some((r) => r.watch === x.watch && r.text === x.text));
     if (e.type === 'reminder' || told) return;

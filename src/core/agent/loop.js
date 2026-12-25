@@ -3275,10 +3275,10 @@ export class Agent {
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.' } });
     }
     settle();
-    // Woken to talk to them herself, as Koe can't, and she has told Koe nothing since (no signal for her either, say): nobody else may tell them what the log still owes of her answers, so it is
-    // owed here too, as at an opening. What she said, showed or asked while Koe is down, the log has settled (Transcript #owing). The log, not the transcript at hand: that one holds none of
-    // Koe's replies, so not which note a line of Koe's had read.
-    if (this.kinds.slice(this.#facts.toldAt).includes('halves') && !abort.signal.aborted) owed.push(...(await this.#load(this.scope)).owedReminders.filter((r) => r.answer));
+    // Woken to talk to them herself, as Koe can't, after she last told Koe: if she has said, asked or shown them nothing herself in this turn (a search card of her model's isn't that), what the log
+    // still owes of her answers is owed here too, as at an opening. Her card or question counts for this turn alone: the log owes the answer still (Transcript #owing).
+    // The log, not the transcript at hand: that one holds none of Koe's replies, so not which note a line of Koe's had read.
+    if (this.kinds.slice(this.#facts.toldAt).includes('halves') && !this.#facts.spoke && !abort.signal.aborted) owed.push(...(await this.#load(this.scope)).owedReminders.filter((r) => r.answer));
     // A reminder the turn still owes is annai's to show: when no model said it, and at a cut (an open; the user's Stop, silently, as the Stop
     // stops her talking, not the reminder they set), so it reaches them now, once; a restart reads it as shown.
     const cut = abort.signal.aborted && !this.#leaving && (this.#userStop || this.#cutByOpen);
