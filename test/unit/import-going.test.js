@@ -152,3 +152,21 @@ test('a reminder she sets in an archived trip is said to wait for Unarchive, and
   await unarchive(k, id);
   assert.equal(await fired(), 1);
 });
+
+test('what she set in an archived trip is listed and cancelled there, and does not come at Unarchive', async () => {
+  const { k, id } = await phone(await share({}), false);
+  const tools = Object.fromEntries(watchTools(k.live).map((t) => [t.name, t]));
+  const call = /** @type {any} */ ({ scope: id });
+  for (const time of ['10:00', '10:30']) await tools.watch_set.run({ when: { type: 'time', at: iso(time) }, fallback: 'Time for the ferry.' }, call);
+  await k.settle();
+  const listed = async () => String(await tools.watch_list.run({}, call)).match(/^w-[^\t]+/gm) ?? [];
+  const both = await listed();
+  assert.equal(both.length, 2);
+  await tools.watch_cancel.run({ id: both[0] }, call);
+  assert.deepEqual(await listed(), [both[1]]);
+  await tools.watch_cancel.run({ id: both[1] }, call);
+  assert.deepEqual(await listed(), []);
+  await unarchive(k, id);
+  await k.to(at('10:31'));
+  assert.equal((await k.events(['trigger.fired'], id)).length, 0);
+});

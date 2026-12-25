@@ -530,11 +530,16 @@ export class Live {
     return parts.join(' ');
   }
 
+  /** Her watches of a conversation: as live mode holds them, else (an archived one's, which it lets go of) from their files. @param {string} scope */
+  async #hers(scope) {
+    return this.#watches.get(scope) ?? (await readWatches(this.ws, scope)).watches;
+  }
+
   /** The watches of a conversation, hers and (for the trip in play) the plan's, as TSV (spec §7.2 watch.list). @param {string} scope */
   async listWatches(scope) {
     await this.settled();
     const rows = [];
-    for (const w of this.#watches.get(scope) ?? []) {
+    for (const w of await this.#hers(scope)) {
       rows.push([w.id, w.owner, `${describe(TYPES.get(w.when.type), w)}${w.urgent === true ? /* en */ ', urgent' : ''}`, w.repeat ? 'yes' : 'no', w.fallback, w.expires ?? '', this.#lastFired(scope, w.id)]);
     }
     if (scope === (this.#trip ?? ME)) for (const w of this.#plan) rows.push([w.id, 'system', PLAN.describe(w.when), w.repeat ? 'yes' : 'no', w.fallback, '', this.#lastFired(scope, w.id)]);
@@ -545,7 +550,7 @@ export class Live {
   async cancelWatch(scope, id) {
     if (String(id).startsWith('plan:')) throw new Error(/* en */ `${id} is one of the plan's own reminders: it follows the plan. To move it, change the plan item's time, and its booking's too for a booked flight, train or ride (the booking alone where there is no item). To stop it, remove the plan item. Only a booked flight, train, ferry, bus, coach or taxi is still reminded of from its booking; removing the booking is all that stops that, so if the booking stays, tell them it will still come.`);
     return this.#run(async () => {
-      const w = (this.#watches.get(scope) ?? []).find((x) => x.id === id);
+      const w = (await this.#hers(scope)).find((x) => x.id === id);
       if (!w) throw new Error(/* en */ `There is no watch ${id} here. watch_list shows them.`);
       await this.#drop(scope, w, 'shiori');
       return /* en */ `Cancelled ${id}.`;
