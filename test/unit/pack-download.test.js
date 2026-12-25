@@ -1064,12 +1064,12 @@ test("when every Overpass server was left (VK's switch turned off after the othe
     },
   });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
-  const left = m.failed.filter((f) => /every server was left/.test(f.why));
+  const left = m.failed.filter((f) => /servers had already failed/.test(f.why));
   assert.ok(left.length > 0, 'the parts after the switch');
-  assert.equal(left[0].why, "OpenStreetMap didn't answer (every server was left for the rest of the run).");
+  assert.equal(left[0].why, "OpenStreetMap didn't answer (all its servers had already failed in this download).");
   assert.deepEqual(left[0].said, { code: 'osm', inner: null, message: null });
   assert.ok(m.failed.every((f) => !/null/.test(f.why)));
-  assert.equal(failWords(/** @type {any} */ (left[0].said)), "OpenStreetMap didn't answer (every server was left for the rest of the run).");
+  assert.equal(failWords(/** @type {any} */ (left[0].said)), "OpenStreetMap didn't answer (all its servers had already failed in this download).");
 });
 
 test("an error answer to Wikivoyage's names lookup is a failure that says so, and no guide is looked for", async () => {

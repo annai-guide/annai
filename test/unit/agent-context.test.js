@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip, ME, DRAFT_TITLE, saveCallMe } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, setTripStatus, ME, DRAFT_TITLE, saveCallMe } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { CORE } from '../../src/core/agent/instructions.js';
@@ -10,7 +10,6 @@ import { takeSnapshot, nextSnapshot, systemText, nowBlock, nextPlanItems, buildR
 import { Warmth, ttlFor } from '../../src/core/agent/warmth.js';
 import { activate as anthropic } from '../../plugins-official/anthropic-messages/index.js';
 import { sse } from '../../src/core/llm/sse.js';
-import { record } from '../../src/core/agent/log.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 
 async function setup() {
@@ -79,6 +78,18 @@ test("the snapshot: her own memory write waits for a cold cache, a personality c
   assert.match(nextSnapshot(first, await take(), { cold: true }).memory, /tide pools/);
   const other = await createTrip(ws, { title: 'Kyoto' });
   assert.equal(nextSnapshot(first, await takeSnapshot({ ws, registry, trip: other, personalityName: 'shiori' }), { cold: false }).trip, other);
+});
+
+test('an archived conversation: she is told that nothing in it reminds, at the next wake, warm cache or not, and that it does again after Unarchive', async () => {
+  const { store, ws, trip, registry } = await setup();
+  const take = () => takeSnapshot({ ws, registry, trip, personalityName: 'shiori' });
+  const before = await take();
+  await setTripStatus(store, trip, 'archived');
+  const archived = nextSnapshot(before, await take(), { cold: false });
+  assert.match(systemText(archived), /# This conversation is archived\nNothing in it reminds the user, its plan included, until they tap Unarchive in its Details\. If they are going, or ask to be reminded, tell them that first\./);
+  assert.doesNotMatch(systemText(before), /archived/);
+  await setTripStatus(store, trip, 'active');
+  assert.doesNotMatch(systemText(nextSnapshot(archived, await take(), { cold: false })), /archived/);
 });
 
 test("a profile, global memory, trip memory or trip.json edit the user made shows at her next wake, warm cache or not, and so does a memory file they deleted; her own writes, annai's start-up and a plugin's wait for a cold cache (the snapshot review: S1)", async () => {
@@ -842,21 +853,6 @@ test("an undated conversation with one trip happening says \"today\", \"tomorrow
   assert.equal(systemText(await take()), text);
   await createTrip(ws, { title: 'Laterton', start: today, end: today });
   assert.doesNotMatch(systemText(await take()), /mean that trip/, 'two happening: which one is hers to ask');
-});
-
-test("a sent trip nobody used gives way under \"Happening now\" to one of the user's own that is on; alone it is named there", async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: BEFORE_BIG_SUR });
-  const { store, ws, registry } = await setup();
-  const { dayIn, deviceZone } = await import('../../src/core/time.js');
-  const today = /** @type {string} */ (dayIn(Date.now(), deviceZone()));
-  const sent = await createTrip(ws, { title: 'Ferry week', start: today, end: today });
-  await record(store, sent, { type: 'import', actor: 'user', data: { kind: 'trip', mine: false } });
-  await store.tx(['scopes'], 'readwrite', async (x) => x.putScope({ .../** @type {any} */ (await x.getScope(sent)), imported: true }));
-  const chat = await createTrip(ws, { title: "What's on tomorrow?" });
-  const take = async () => systemText(await takeSnapshot({ ws, registry, trip: chat, personalityName: 'shiori' }));
-  assert.ok((await take()).includes(`Happening now: "Ferry week" (${sent}).`), 'the only one on');
-  const own = await createTrip(ws, { title: 'Testville', start: today, end: today });
-  assert.ok((await take()).includes(`Happening now: "Testville" (${own}). Here "today", "tomorrow" and "the plan" mean that trip`));
 });
 
 test("a dated conversation's text says a trip or place they name may be another of theirs, found with list_trips, and it is the same on every turn: it names no trip, so nothing elsewhere moves it (real models, stage 5 finding 2)", async () => {

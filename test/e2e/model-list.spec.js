@@ -369,18 +369,18 @@ test("a Fetch whose reading of the connection fails still gives the button and t
     const chat = await addLlamaCpp(page, s);
     const release = s.holdList();
     await fetchHeld(chat, s);
-    // The key can't be read when the answer comes: the second reading of the connection fails.
+    // The settings can't be read when the answer comes: the second reading of the connection fails.
     await page.evaluate(() => {
       const transaction = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function (stores, ...rest) {
-        if ([].concat(stores).includes('secrets')) throw new Error('the key store is unreadable');
+        if ([].concat(stores).includes('files')) throw new Error('the settings are unreadable');
         return transaction.call(this, stores, ...rest);
       };
     });
     release();
     await expect(chat.getByRole('button', { name: 'Fetch model list' })).toBeEnabled();
     await expect(chat.getByText('Asking for its models…')).toHaveCount(0);
-    await expect(chat.getByText('the key store is unreadable')).toBeVisible();
+    await expect(chat.getByText('the settings are unreadable')).toBeVisible();
   } finally {
     await s.stop();
   }
