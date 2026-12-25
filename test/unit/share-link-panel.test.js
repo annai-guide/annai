@@ -4,7 +4,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { startGists } from '../fakes/gists.js';
 import { browserFetch } from '../fakes/browser-fetch.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
+import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
 import { peekArchive } from '../../src/core/archive.js';
 import { linkOf, linkAddress, saveToken, hasToken } from '../../src/core/share-link.js';
 
@@ -87,16 +87,28 @@ async function panel(ctx, { token = true } = {}) {
   const toasts = [];
   const app = { store, ws, version: 'test', notices: { toast: (/** @type {string} */ w) => toasts.push(w), card: () => () => {} } };
   const open = () => /** @type {El} */ (/** @type {any} */ (exportPanel(app, { kind: 'trip', scopes: [trip], title: 'Harbour weekend' })));
-  const el = open();
-  const all = () => el.shown();
-  const button = (/** @type {string} */ name) => all().find((x) => x.tag === 'button' && x.textContent === name);
-  /** A box or a radio by its label. @param {string} label */
-  const box = (label) => /** @type {El} */ (all().find((x) => x.tag === 'label' && x.textContent === label)?.children[0]);
-  const choose = (/** @type {string} */ label) => { const r = box(label); r.checked = true; r.dispatchEvent(new Event('change')); };
-  const said = () => all().filter((x) => x.attrs.role === 'status').map((x) => x.textContent).join('');
-  choose('Link: the same as Share, without photos');
-  await until(() => button('Get a link'), 'the panel is drawn');
-  return { gh, store, trip, el, open, all, button, box, choose, said, toasts, form: () => all().find((x) => x.tag === 'form') };
+  /** What a traveller sees and does on a panel. @param {El} el */
+  const on = (el) => {
+    const all = () => el.shown();
+    const button = (/** @type {string} */ name) => all().find((x) => x.tag === 'button' && x.textContent === name);
+    /** A box or a radio by its label. @param {string} label */
+    const box = (label) => /** @type {El} */ (all().find((x) => x.tag === 'label' && x.textContent === label)?.children[0]);
+    const choose = (/** @type {string} */ label) => { const r = box(label); r.checked = true; r.dispatchEvent(new Event('change')); };
+    /** A box ticked or unticked by a tap. @param {string} label @param {boolean} checked */
+    const tick = (label, checked) => { const b = box(label); assert.ok(!b.disabled, label); b.checked = checked; b.dispatchEvent(new Event('change')); };
+    const said = () => all().filter((x) => x.attrs.role === 'status').map((x) => x.textContent).join('');
+    return { el, all, button, box, choose, tick, said, form: () => all().find((x) => x.tag === 'form') };
+  };
+  const p = on(open());
+  p.choose('Link: the same as Share, without photos');
+  await until(() => p.button('Get a link'), 'the panel is drawn');
+  /** The Export panel opened again, as after leaving the screen, with its link chosen. */
+  const again = () => {
+    const q = on(open());
+    q.choose('Link: the same as Share, without photos');
+    return q;
+  };
+  return { ...p, gh, store, ws, trip, open, again, toasts };
 }
 
 test('a link has no photos, no passphrase and no file to save: its box is off and grey, with why; Share gives them back', async (ctx) => {
@@ -114,8 +126,10 @@ test('a link has no photos, no passphrase and no file to save: its box is off an
   assert.ok(!p.button('Get a link') && !p.box('Show who made it'));
 });
 
-test('Get a link sends the trip without its photo; tapped twice, or the panel closed and opened meanwhile, it goes once, and the boxes wait', async (ctx) => {
+test('Get a link sends the trip without its photo, a ticket\'s screenshot with its booking; tapped twice, or the panel closed and opened meanwhile, it goes once, and the boxes wait', async (ctx) => {
   const p = await panel(ctx);
+  await p.ws.write(p.trip, '/files/ticket.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), { type: 'image/png', author: 'user' });
+  await p.ws.write(p.trip, '/bookings/ferry.json', { id: 'ferry', kind: 'transport', status: 'confirmed', source: '/files/ticket.png', title: 'Harbour ferry' }, { author: 'shiori' });
   const get = await until(() => p.button('Get a link'), 'the button');
   get.click();
   get.dispatchEvent(new Event('click'));
@@ -129,7 +143,7 @@ test('Get a link sends the trip without its photo; tapped twice, or the panel cl
   assert.deepEqual(p.gh.seen.map((r) => r.method), ['POST', 'PATCH']);
   const link = /** @type {any} */ (await linkOf(p.store, p.trip));
   const { manifest } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions[1].text]), link.key);
-  assert.deepEqual(manifest.files.map((f) => f.path).sort(), ['/notes/plan.md', '/trip.json']);
+  assert.deepEqual(manifest.files.map((f) => f.path).sort(), ['/bookings/ferry.json', '/files/ticket.png', '/notes/plan.md', '/trip.json']);
   assert.deepEqual(manifest.include, { history: false, memory: false, photos: false });
   assert.ok(p.button('Update the link') && p.button('Take it back'));
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (/** @type {string} */ s) => { copied = s; } }, configurable: true });
@@ -204,4 +218,44 @@ test('too large says what to untick, and what else to do', async (ctx) => {
   await until(() => /Untick/.test(p.said()), 'the words');
   assert.equal(p.said().split('. ')[1], 'Untick History, or choose Share, then Save file.');
   assert.equal(p.gh.seen.length, 0);
+});
+
+test('a link is built as a Share and keeps its four boxes: a panel opened later shows them as sent, so Update the link puts nothing back', async (ctx) => {
+  const p = await panel(ctx);
+  await p.ws.write(ME, '/profile.md', '# Profile\n\n- What to call me: Mia\n', { author: 'user' });
+  await p.ws.write(p.trip, '/notes/plan.md', 'Quay at 48.64720, -2.00840 by nine.', { author: 'user' });
+  const PLACES = 'Include where photos were taken and where you went';
+  const HISTORY = 'History (every version and the log)';
+  const boxes = (/** @type {typeof p | ReturnType<typeof p.again>} */ q) => [HISTORY, 'Memory', PLACES, 'Show who made it'].map((l) => q.box(l).checked);
+  p.tick(PLACES, false);
+  p.tick('Memory', true);
+  p.tick('Show who made it', true);
+  p.button('Get a link')?.click();
+  await until(() => p.button('Copy link'), 'the link');
+  const link = /** @type {any} */ (await linkOf(p.store, p.trip));
+  /** What the link holds now. */
+  const held = async () => {
+    const { manifest, zip } = await peekArchive(new Blob([/** @type {any} */ (p.gh.gists.get(link.id)).versions.at(-1).text]), link.key);
+    return { madeBy: manifest.scopes[0].record.madeBy, position: new TextDecoder().decode(await zip.read(`trips/${p.trip}/notes/plan.md`)).includes('48.64720') };
+  };
+  assert.deepEqual(await held(), { madeBy: 'Mia', position: false });
+  const q = p.again();
+  await until(() => q.button('Update the link') && q.box('Show who made it').checked, 'the boxes as sent');
+  assert.deepEqual(boxes(q), [false, true, false, true]);
+  assert.ok(q.box(HISTORY).disabled, 'greyed, as places are off');
+  q.button('Update the link')?.click();
+  await until(() => /^Updated/.test(q.said()), 'the update');
+  assert.equal(p.gh.gists.get(link.id)?.versions.length, 3);
+  assert.deepEqual(await held(), { madeBy: 'Mia', position: false });
+  // Changed and sent: the next panel has the new ones.
+  q.tick(PLACES, true);
+  q.tick(HISTORY, true);
+  q.tick('Memory', false);
+  q.tick('Show who made it', false);
+  q.button('Update the link')?.click();
+  await until(() => p.gh.gists.get(link.id)?.versions.length === 4 && /^Updated/.test(q.said()), 'the second update');
+  assert.deepEqual(await held(), { madeBy: undefined, position: true });
+  const r = p.again();
+  await until(() => r.button('Update the link') && r.box(HISTORY).checked, 'the boxes as sent');
+  assert.deepEqual(boxes(r), [true, false, true, false]);
 });

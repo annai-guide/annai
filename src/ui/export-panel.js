@@ -8,6 +8,7 @@ import { codec } from './photo-codec.js';
 import { size, list, sentences } from './format.js';
 import { saveFile } from './save.js';
 import { linkPart } from './share-link.js';
+import { linkOf } from '../core/share-link.js';
 
 let n = 0;
 /** The panel whose trip is on its way to its link: opened again meanwhile, it is this same one, so nothing is sent twice. @type {{ scope: string, panel: HTMLElement } | null} */
@@ -45,6 +46,16 @@ export function exportPanel(ctx, what) {
   const syncHistory = () => grey(history, whyNoHistory, mode !== 'backup' && !places.input.checked);
   const whyNoPhotos = h('p', { id: 'export-no-photos', class: 'sub', hidden: true, text: t`Photos don't go with a link: choose Share, then Save file, to send them.` });
   places.input.addEventListener('change', syncHistory);
+  /** Ticks the boxes as the trip's link was last sent, when it has one (spec §12.2). */
+  const asSent = () => linkOf(ctx.store, scope).then((l) => {
+    const was = mode === 'link' ? l?.choices : null;
+    if (!was) return;
+    // Places last: its change greys History when it must.
+    for (const [{ input }, on] of /** @type {const} */ ([[memory, was.memory], [history, was.history], [madeBy, was.madeBy], [places, was.places]])) {
+      input.checked = on;
+      input.dispatchEvent(new Event('change'));
+    }
+  }).catch(() => {});
   const preset = isTrip
     ? radios(t`What to include`, [['backup', t`Backup: everything`], ['share', t`Share: itinerary, bookings, files and notes`], ['link', t`Link: the same as Share, without photos`]], 'backup', (v) => {
       mode = v;
@@ -56,8 +67,10 @@ export function exportPanel(ctx, what) {
       syncHistory();
       grey(photos, whyNoPhotos, v === 'link');
       for (const el of file) el.hidden = v === 'link';
-      if (v === 'link') panel.append(link ??= linkPart(ctx, toLink));
-      else link?.remove();
+      if (v === 'link') {
+        panel.append(link ??= linkPart(ctx, toLink));
+        asSent();
+      } else link?.remove();
     })
     : null;
   const pass1 = h('input', { id: `export-pass-${k}`, type: 'password', autocomplete: 'new-password' });
@@ -92,7 +105,7 @@ export function exportPanel(ctx, what) {
   const make = async (passphrase) => {
     // Settings → Shiori's name as it is now; with none, the file goes without and says so.
     const name = mode !== 'backup' && madeBy.input.checked ? callMeOf((await ctx.ws.readText(ME, '/profile.md')) ?? '') : '';
-    const share = mode !== 'backup' ? { places: places.input.checked, convert: await photoConverter(ctx), madeBy: name } : undefined;
+    const share = mode !== 'backup' ? { places: places.input.checked, convert: await photoConverter(ctx), madeBy: name, link: mode === 'link' } : undefined;
     const include = { history: history.input.checked, memory: memory.input.checked, photos: photos.input.checked };
     const result = await exportArchive(ctx.store, { kind: what.kind, scopes: what.scopes, include, secrets: keys?.input.checked ?? false, passphrase, app: ctx.version, share });
     const left = result.skipped.length ? t`Left out, because this browser can't remove where they were taken: ${list(result.skipped, 'plain')}.` : '';
@@ -135,7 +148,11 @@ export function exportPanel(ctx, what) {
   /** @type {Parameters<typeof linkPart>[1]} */
   const toLink = {
     scope, title: what.title ?? '',
-    make: async () => ({ ...(await make()), less: history.input.checked ? t`Untick History, or choose Share, then Save file.` : t`Choose Share, then Save file, to send it.` }),
+    make: async () => ({
+      ...(await make()),
+      less: history.input.checked ? t`Untick History, or choose Share, then Save file.` : t`Choose Share, then Save file, to send it.`,
+      choices: { history: history.input.checked, memory: memory.input.checked, places: places.input.checked, madeBy: madeBy.input.checked },
+    }),
     hold: (on) => {
       sending = on ? { scope, panel } : null;
       for (const el of [preset, checks]) el.inert = on;

@@ -593,27 +593,27 @@ n6hn1l	ok	Open	開く	src/core/agent/trip-tools.js:491
 1bw0b6k	ok	This file is not encrypted.	このファイルは暗号化されていません。	src/core/archive-crypto.js:90	
 1nzwtma	ok	This file is damaged.	このファイルは壊れています。	src/core/archive-crypto.js:91	
 qh6gdt	ok	Wrong passphrase, or the file is damaged.	パスフレーズが違うか、ファイルが壊れています。	src/core/archive-crypto.js:104	
-4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:68	{0} = s.why; Note: {0} is a developer's detail, in English.
-gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:69	{0} = s.path
-iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:70	
-13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:71	
-am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:71	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
-4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:91	
-1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:478	
-q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:482	{0} = errors; Note: {0} is a developer's detail, in English.
-4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:485	{0} = path
-hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:508	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:510	
-j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:517	
-lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:523	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
-1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:539	
-1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:551	{0} = (e).message; Note: {0} is a developer's detail, in English.
-1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:556	{0} = name
-21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:582	{0} = i + 1; {1} = name
-1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:586	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
-syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:682	
-qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:784	
-cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:785	
+4ngq1	ok	annai couldn't build a file it could open again: {0}	もう一度開けるファイルを作れませんでした：{0}	src/core/archive.js:69	{0} = s.why; Note: {0} is a developer's detail, in English.
+gtgen1	ok	The content of {0} is missing from storage, so it can't be exported.	{0}の内容がストレージにないため、エクスポートできません。	src/core/archive.js:70	{0} = s.path
+iy9qtd	ok	Something on this device changed while exporting, so nothing was exported. Try again.	エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。	src/core/archive.js:71	
+13a6l3r	ok	There is nothing to export.	エクスポートするものがありません。	src/core/archive.js:72	
+am2v0c	ok	API keys can only be included in an encrypted backup of everything.	APIキーを含められるのは、すべてを含む暗号化バックアップだけです。	src/core/archive.js:72	Note: "a backup of everything" is the kind (everything, not one trip); すべてを暗号化した read as "encrypted everything".
+4ohc37	ok	This file is encrypted. Enter its passphrase to open it.	このファイルは暗号化されています。開くにはパスフレーズを入力してください。	src/core/archive.js:92	
+1oint3e	ok	This file was made by a newer version of annai. Update annai, then open it again.	このファイルは新しいバージョンのannaiで作られています。annaiをアップデートしてから、もう一度開いてください。	src/core/archive.js:484	
+q7ee2s	ok	This file is damaged: {0}	このファイルは壊れています：{0}	src/core/archive.js:488	{0} = errors; Note: {0} is a developer's detail, in English.
+4er14u	ok	This file contains an unsafe file path ({0}), so annai won't open it.	このファイルには安全でないファイルパス（{0}）が含まれているため、開けません。	src/core/archive.js:491	{0} = path
+hwph32	ok	This file isn't an annai file, or it is damaged ({0}).	このファイルはannaiのファイルではないか、壊れています（{0}）。	src/core/archive.js:514	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1cut10v	ok	This zip isn't an annai file: it has no annai-archive.json.	このzipはannaiのファイルではありません（annai-archive.jsonがありません）。	src/core/archive.js:516	
+j0v5kk	ok	This file is damaged: its manifest is not readable.	このファイルは壊れています：マニフェストを読み取れません。	src/core/archive.js:523	
+lfeohr#other	ok	This file is damaged: {0} are missing.	このファイルは壊れています：{0}がありません。	src/core/archive.js:529	plural; # = missing.length; {0} = list(missing); English: "This file is damaged: {0} is missing." (one), "This file is damaged: {0} are missing." (other)
+1ujco5p	ok	This file is damaged: its keys are not readable.	このファイルは壊れています：キーを読み取れません。	src/core/archive.js:545	
+1aqa7w5	ok	This file is damaged ({0}).	このファイルは壊れています（{0}）。	src/core/archive.js:557	{0} = (e).message; Note: {0} is a developer's detail, in English.
+1txsojx	ok	This file is damaged: {0} was changed.	このファイルは壊れています：{0}が変更されています。	src/core/archive.js:562	{0} = name
+21t6o3	ok	This file is damaged: line {0} of {1} is not readable.	このファイルは壊れています：{1}の{0}行目を読み取れません。	src/core/archive.js:588	{0} = i + 1; {1} = name
+1ln7rqe	ok	This file is damaged: line {0} of {1}: {2}	このファイルは壊れています：{1}の{0}行目：{2}	src/core/archive.js:592	{0} = i + 1; {1} = name; {2} = errors.join('; '); Note: {2} is a developer's detail, in English.
+syvqmc	ok	This file is damaged: its plugin list is not readable.	このファイルは壊れています：プラグインの一覧を読み取れません。	src/core/archive.js:688	
+qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	読み込み中にこのファイルの内容の一部がこの端末から削除されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:790	
+cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	読み込み中に、置き換え対象のデータがこの端末で変更されたため、何も読み込まれませんでした。もう一度読み込んでください。	src/core/archive.js:791	
 e0756x	ok	annai tries again later.	あとで自動的に再試行します。	src/core/backup.js:43	
 pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0}のプラグインが動いていません。「設定 → バックアップ」でこのバックアップ先を開き、オンにしてください。	src/core/backup.js:45	{0} = name
 al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	{0}の暗号化バックアップ用のパスフレーズを入力して、保存してください。	src/core/backup.js:46	{0} = name
@@ -931,14 +931,14 @@ stkvyf	ok	Me	自分	src/core/scopes.js:122	Note: the conversation that is not a 
 ktdb8o	ok	Settings	設定	src/core/scopes.js:124	
 13w3r95	ok	This device	この端末	src/core/scopes.js:126	
 1jqhjwe	ok	Waiting with Shiori	Shioriが預かっているファイル	src/core/scopes.js:127	Note: the files handed to Shiori while no trip was open, which she holds until she files them: 預かる (holds for you), with ファイル so a heading says what is listed.
-17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	GitHubのトークンではありません。もう一度、全体をコピーしてください。	src/core/share-link.js:61	
-436oi1	ok	That was already removed.	すでに削除されています。	src/core/share-link.js:67	
-1t1175d	draft	This needs a GitHub token first.	先にGitHubのトークンを設定してください。	src/core/share-link.js:80	
-1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHubがトークンを受け付けませんでした。有効期限が切れている可能性があります。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:97	
-83yqx2#other	draft	GitHub asked annai to slow down. Try again in # minutes.	GitHubから一時的にアクセスを制限されました。#分後にもう一度お試しください。	src/core/share-link.js:103	plural; # = Math.max(1, Math.ceil((wait || 60) / 60)); English: "GitHub asked annai to slow down. Try again in # minute." (one), "GitHub asked annai to slow down. Try again in # minutes." (other)
-ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	このトークンにはGistを保存する権限がありません。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:107	
-x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	リンクが別のGitHubアカウントにあるか、このトークンに変更する権限がありません。リンクを作成したアカウントのトークンを貼り付けてください。	src/core/share-link.js:119	
-ytoefy	draft	This is {0}, and a link holds up to {1}.	サイズは{0}です。リンクで送れるのは{1}までです。	src/core/share-link.js:158	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
+17y9tsd	draft	That isn't a GitHub token. Copy it again, all of it.	GitHubのトークンではありません。もう一度、全体をコピーしてください。	src/core/share-link.js:63	
+436oi1	ok	That was already removed.	すでに削除されています。	src/core/share-link.js:69	
+1t1175d	draft	This needs a GitHub token first.	先にGitHubのトークンを設定してください。	src/core/share-link.js:82	
+1ey09r1	draft	GitHub didn't accept the token: it may have expired. Make a new one, and paste it here.	GitHubがトークンを受け付けませんでした。有効期限が切れている可能性があります。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:99	
+83yqx2#other	draft	GitHub asked annai to slow down. Try again in # minutes.	GitHubから一時的にアクセスを制限されました。#分後にもう一度お試しください。	src/core/share-link.js:105	plural; # = Math.max(1, Math.ceil((wait || 60) / 60)); English: "GitHub asked annai to slow down. Try again in # minute." (one), "GitHub asked annai to slow down. Try again in # minutes." (other)
+ag3c5x	draft	This token isn't allowed to keep gists. Make a new one, and paste it here.	このトークンにはGistを保存する権限がありません。新しいトークンを作成し、ここに貼り付けてください。	src/core/share-link.js:109	
+x9pcdo	draft	The link is on another GitHub account, or this token isn't allowed to change it. Paste a token of the account that made the link.	リンクが別のGitHubアカウントにあるか、このトークンに変更する権限がありません。リンクを作成したアカウントのトークンを貼り付けてください。	src/core/share-link.js:121	
+ytoefy	draft	This is {0}, and a link holds up to {1}.	サイズは{0}です。リンクで送れるのは{1}までです。	src/core/share-link.js:160	{0} = size(sealed.size); {1} = size(TEXT_MAX / 4 * 3)
 ulzb3n	ok	Midnight sun	白夜	src/core/sun.js:78	
 1fjho8h	ok	Polar night	極夜	src/core/sun.js:79	
 tqn1pi	ok	Sunrise {0}	日の出 {0}	src/core/sun.js:82	{0} = hm(sunrise)
@@ -1113,38 +1113,38 @@ snj02s	ok	In {0} ›	{0}の会話 ›	src/ui/dock.js:356	{0} = scopeTitle(typeof
 1a791in	ok	{0} has to be an object: { … }.	{0}はオブジェクト（{ … }）で入力してください。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	保存中…	src/ui/dom.js:268	
 12ek4is	ok	Saved	保存しました	src/ui/dom.js:316	
-fj0t7x	ok	History (every version and the log)	履歴（すべてのバージョンとログ）	src/ui/export-panel.js:26	
-oopaku	ok	Memory	記憶	src/ui/export-panel.js:27	Note: What Shiori remembers about you (her memory), not the device's: 記憶, as the recap's list says it; メモリー reads as the device's memory.
-1l4mw9c	ok	Photos	写真	src/ui/export-panel.js:28	
-fz72ei	ok	Include API keys (needs a passphrase)	APIキーを含める（パスフレーズが必要）	src/ui/export-panel.js:29	
-lq7cxe	ok	Include where photos were taken and where you went	写真の撮影場所と訪れた場所を含める	src/ui/export-panel.js:30	
-1t3l6e	ok	Show who made it	作成者を表示	src/ui/export-panel.js:32	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
-18keknu	ok	History holds where you were, so it needs places.	履歴には訪れた場所が含まれるため、場所も含める必要があります。	src/ui/export-panel.js:44	
-1kg5on8	draft	Photos don't go with a link: choose Share, then Save file, to send them.	リンクでは写真を送れません。写真も送るには「共有」を選び、「ファイルを保存」をタップしてください。	src/ui/export-panel.js:46	
-1lm4oja	ok	Share: itinerary, bookings, files and notes	共有：旅程、予約、ファイル、メモ	src/ui/export-panel.js:49	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
-1univj2	draft	Link: the same as Share, without photos	リンク：「共有」と同じ内容、写真なし	src/ui/export-panel.js:49	
-40d3tk	ok	What to include	含めるもの	src/ui/export-panel.js:49	
-e1v954	ok	Backup: everything	バックアップ：すべて	src/ui/export-panel.js:49	
-1pgegxa	ok	Shared.	共有しました。	src/ui/export-panel.js:74	
-li1zvd	ok	Saved to your downloads.	ダウンロードに保存しました。	src/ui/export-panel.js:74	
-1rtc92m	ok	Save file	ファイルを保存	src/ui/export-panel.js:83	
-9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	このブラウザでは撮影場所の情報を削除できないため、次の写真は含めませんでした：{0}。	src/ui/export-panel.js:98	{0} = list(result.skipped, 'plain')
-1qjrpe7	ok	It says it's from {0}.	ファイルには作成者として「{0}」が入ります。	src/ui/export-panel.js:100	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
-fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	「設定 → Shiori」で名前が設定されていないため、ファイルには作成者の名前が入りません。	src/ui/export-panel.js:100	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
-e8bmvg	ok	The passphrases don't match.	パスフレーズが一致しません。	src/ui/export-panel.js:106	
-10xxtpg	ok	API keys can only be exported with a passphrase.	APIキーをエクスポートするには、パスフレーズが必要です。	src/ui/export-panel.js:107	
-1vdabwr	ok	Building…	作成中…	src/ui/export-panel.js:111	
-ix6wsj	ok	Building and encrypting. This takes a few seconds…	作成して暗号化しています。数秒かかります…	src/ui/export-panel.js:111	
-mf5yva	ok	Ready: {0} ({1}). Tap Save file.	準備ができました：{0}（{1}）。「ファイルを保存」をタップしてください。	src/ui/export-panel.js:116	{0} = result.filename; {1} = size(result.blob.size)
-vkn7z3	ok	Build file	ファイルを作成	src/ui/export-panel.js:125	
-sxjkia	ok	Repeat passphrase	パスフレーズ（確認）	src/ui/export-panel.js:129	
-xyveyo	ok	Passphrase (optional)	パスフレーズ（任意）	src/ui/export-panel.js:129	
-kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	パスフレーズを設定すると、ファイルは暗号化されます。設定しない場合、ファイルを持っている人は誰でも中身を読めます。	src/ui/export-panel.js:130	
-1iuksn7	draft	Choose Share, then Save file, to send it.	送るには「共有」を選び、「ファイルを保存」をタップしてください。	src/ui/export-panel.js:138	
-ac72qs	draft	Untick History, or choose Share, then Save file.	「履歴」のチェックを外すか、「共有」を選んで「ファイルを保存」をタップしてください。	src/ui/export-panel.js:138	
-1sh99lf	ok	Export	エクスポート	src/ui/export-panel.js:144	
-laav31	ok	Export {0}	{0}をエクスポート	src/ui/export-panel.js:145	{0} = what.title
-xyot5w	ok	Export everything	すべてをエクスポート	src/ui/export-panel.js:145	
+fj0t7x	ok	History (every version and the log)	履歴（すべてのバージョンとログ）	src/ui/export-panel.js:27	
+oopaku	ok	Memory	記憶	src/ui/export-panel.js:28	Note: What Shiori remembers about you (her memory), not the device's: 記憶, as the recap's list says it; メモリー reads as the device's memory.
+1l4mw9c	ok	Photos	写真	src/ui/export-panel.js:29	
+fz72ei	ok	Include API keys (needs a passphrase)	APIキーを含める（パスフレーズが必要）	src/ui/export-panel.js:30	
+lq7cxe	ok	Include where photos were taken and where you went	写真の撮影場所と訪れた場所を含める	src/ui/export-panel.js:31	
+1t3l6e	ok	Show who made it	作成者を表示	src/ui/export-panel.js:33	Note: a Share option; ticked, the file says who made it, from Settings → Shiori's name.
+18keknu	ok	History holds where you were, so it needs places.	履歴には訪れた場所が含まれるため、場所も含める必要があります。	src/ui/export-panel.js:45	
+1kg5on8	draft	Photos don't go with a link: choose Share, then Save file, to send them.	リンクでは写真を送れません。写真も送るには「共有」を選び、「ファイルを保存」をタップしてください。	src/ui/export-panel.js:47	
+1lm4oja	ok	Share: itinerary, bookings, files and notes	共有：旅程、予約、ファイル、メモ	src/ui/export-panel.js:60	Note: zh 分享 here (sending a trip to someone), not the platform's Share button (共享).
+1univj2	draft	Link: the same as Share, without photos	リンク：「共有」と同じ内容、写真なし	src/ui/export-panel.js:60	
+40d3tk	ok	What to include	含めるもの	src/ui/export-panel.js:60	
+e1v954	ok	Backup: everything	バックアップ：すべて	src/ui/export-panel.js:60	
+1pgegxa	ok	Shared.	共有しました。	src/ui/export-panel.js:87	
+li1zvd	ok	Saved to your downloads.	ダウンロードに保存しました。	src/ui/export-panel.js:87	
+1rtc92m	ok	Save file	ファイルを保存	src/ui/export-panel.js:96	
+9powzm	ok	Left out, because this browser can't remove where they were taken: {0}.	このブラウザでは撮影場所の情報を削除できないため、次の写真は含めませんでした：{0}。	src/ui/export-panel.js:111	{0} = list(result.skipped, 'plain')
+1qjrpe7	ok	It says it's from {0}.	ファイルには作成者として「{0}」が入ります。	src/ui/export-panel.js:113	{0} = name; Note: after Build file, with Show who made it ticked and a name in Settings → Shiori: the name the file carries, as the Ready line's last sentence.
+fssnnc	ok	It doesn't say who made it: Settings → Shiori has no name for you.	「設定 → Shiori」で名前が設定されていないため、ファイルには作成者の名前が入りません。	src/ui/export-panel.js:113	Note: after Build file, with Show who made it ticked and no name in Settings → Shiori.
+e8bmvg	ok	The passphrases don't match.	パスフレーズが一致しません。	src/ui/export-panel.js:119	
+10xxtpg	ok	API keys can only be exported with a passphrase.	APIキーをエクスポートするには、パスフレーズが必要です。	src/ui/export-panel.js:120	
+1vdabwr	ok	Building…	作成中…	src/ui/export-panel.js:124	
+ix6wsj	ok	Building and encrypting. This takes a few seconds…	作成して暗号化しています。数秒かかります…	src/ui/export-panel.js:124	
+mf5yva	ok	Ready: {0} ({1}). Tap Save file.	準備ができました：{0}（{1}）。「ファイルを保存」をタップしてください。	src/ui/export-panel.js:129	{0} = result.filename; {1} = size(result.blob.size)
+vkn7z3	ok	Build file	ファイルを作成	src/ui/export-panel.js:138	
+sxjkia	ok	Repeat passphrase	パスフレーズ（確認）	src/ui/export-panel.js:142	
+xyveyo	ok	Passphrase (optional)	パスフレーズ（任意）	src/ui/export-panel.js:142	
+kpa27s	ok	With a passphrase, the file is encrypted. Without it, anyone with the file can read it.	パスフレーズを設定すると、ファイルは暗号化されます。設定しない場合、ファイルを持っている人は誰でも中身を読めます。	src/ui/export-panel.js:143	
+1iuksn7	draft	Choose Share, then Save file, to send it.	送るには「共有」を選び、「ファイルを保存」をタップしてください。	src/ui/export-panel.js:153	
+ac72qs	draft	Untick History, or choose Share, then Save file.	「履歴」のチェックを外すか、「共有」を選んで「ファイルを保存」をタップしてください。	src/ui/export-panel.js:153	
+1sh99lf	ok	Export	エクスポート	src/ui/export-panel.js:161	
+laav31	ok	Export {0}	{0}をエクスポート	src/ui/export-panel.js:162	{0} = what.title
+xyot5w	ok	Export everything	すべてをエクスポート	src/ui/export-panel.js:162	
 141racs#other	ok	# bookings	予約#件	src/ui/file-delete.js:15	plural; # = bookings; English: "# booking" (one), "# bookings" (other); Note: shows in a Files row's second line, and in the Delete lines, as the count of bookings (Booking: 予約/预订/預訂).
 cyn4ci#other	ok	# itinerary items	旅程の項目#件	src/ui/file-delete.js:15	plural; # = items; English: "# itinerary item" (one), "# itinerary items" (other); Note: counts the itinerary items a Delete removes along with a file or booking ("Deleted X, 2 bookings, and 1 itinerary item"; Itinerary: 旅程/行程).
 1os9dwu	ok	Also deletes the {0} Shiori read from it.	Shioriがこのファイルから読み取った{0}も削除されます。	src/ui/file-delete.js:26	{0} = group; Note: line under Delete for good on a deleted file with no copies, naming the bookings and plan items it also deletes; {0} is a list like "1 booking and 1 itinerary item"

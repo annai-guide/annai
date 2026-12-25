@@ -7,15 +7,15 @@ import { tracedFetch } from '../core/agent/net.js';
 import { SYS } from '../core/scopes.js';
 import { linkOf, linkAddress, hasToken, saveToken, sendLink, takeBack, TOKEN_PAGE } from '../core/share-link.js';
 
-/** @typedef {import('../core/share-link.js').Link} Link @typedef {import('../core/share-link.js').Way} Way */
+/** @typedef {import('../core/share-link.js').Link} Link @typedef {import('../core/share-link.js').Way} Way @typedef {import('../core/share-link.js').Choices} Choices */
 
 /**
  * A trip's link, in its Export panel (spec §12.2): Get a link; then Send, Copy, Update and Take it back; and the token they need, asked for when one is.
  * Leaving the screen stops what runs. A failure says so on the status line, and the same button tries again.
  * @param {any} ctx
- * @param {{ scope: string, title: string, make: () => Promise<{ blob: Blob, notes: string, less: string }>, hold: (on: boolean) => void }} o
- *   make: builds the Share the boxes ask for; notes: what to say of it; less: what to do when it is too large. hold: while something runs, the boxes
- *   can't change, since the link gets what they said
+ * @param {{ scope: string, title: string, make: () => Promise<{ blob: Blob, notes: string, less: string, choices: Choices }>, hold: (on: boolean) => void }} o
+ *   make: builds the Share the boxes ask for; notes: what to say of it; less: what to do when it is too large; choices: those boxes. hold: while
+ *   something runs, the boxes can't change, since the link gets what they said
  */
 export function linkPart(ctx, { scope, title, make, hold }) {
   /** @type {Link | null} */
@@ -129,8 +129,8 @@ export function linkPart(ctx, { scope, title, make, hold }) {
     form.hidden = true;
     const sent = await run(async (way) => {
       status.textContent = t`Building…`;
-      const { blob, notes, less } = await make();
-      const { link: now, fresh, unsaved } = await sendLink(ctx.store, scope, blob, way).catch((e) => {
+      const { blob, notes, less, choices } = await make();
+      const { link: now, fresh, unsaved } = await sendLink(ctx.store, scope, blob, way, { choices }).catch((e) => {
         throw e?.large ? Object.assign(e, { shown: sentences(e.shown, less) }) : e;
       });
       const words = !fresh ? t`Updated. Within about 5 minutes, the link opens this version.`

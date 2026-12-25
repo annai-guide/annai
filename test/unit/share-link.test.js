@@ -31,7 +31,7 @@ async function device(ctx, { token = MIA, accounts } = {}) {
   const left = new AbortController();
   const way = { net: tracedFetch(store, SYS, { tool: 'trip link' }, (url, init) => get(gh.at(url), init)), signal: left.signal };
   /** The trip's Share for a link, as the panel builds it. */
-  const share = async () => (await exportArchive(store, { kind: 'trip', scopes: [trip], include: PRESETS.link, share: { places: true }, app: 'test' })).blob;
+  const share = async () => (await exportArchive(store, { kind: 'trip', scopes: [trip], include: PRESETS.link, share: { places: true, link: true }, app: 'test' })).blob;
   const send = async () => sendLink(store, trip, await share(), way);
   /** What a friend's annai gets at a link: its file, opened with its key. @param {string} address */
   const open = async (address) => {
@@ -317,4 +317,41 @@ test("the token is kept trimmed, what isn't one is refused, and it can be forgot
   assert.equal(await hasToken(store), false);
   assert.deepEqual(await secretIds(store), []);
   assert.deepEqual(Object.fromEntries(new URL(TOKEN_PAGE).searchParams), { name: 'annai links', gists: 'write', expires_in: '366' });
+});
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test("what goes: never the offline pack, by its files or through History; in a link the images Files lists and none of the trip's photos, else what a Share holds", async (ctx) => {
+  const d = await device(ctx);
+  const { ws, trip } = d;
+  // A ticket's screenshot that became a booking (Files lists it), and a photo of the trip.
+  await ws.write(trip, '/files/ticket.png', PNG, { type: 'image/png', author: 'user' });
+  await ws.write(trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'confirmed', source: '/files/ticket.png', title: 'Harbour inn' }, { author: 'shiori' });
+  await ws.write(trip, '/files/quay.png', new Uint8Array([...PNG, 0]), { type: 'image/png', author: 'user' });
+  // The offline pack, written as pack/download.js writes it, one version of it replaced since.
+  for (const found of ['Old Quay Toilets', 'New Quay Toilets']) await ws.write(trip, '/offline/osm/o0.json', JSON.stringify({ places: [found] }), { author: 'system' });
+  // A reminder, and who is travelling.
+  await ws.write(trip, '/watches/buy.json', { id: 'buy', owner: 'shiori', when: { type: 'enter', lat: 35.12345, lng: 135.12345, radius: 300 }, fallback: 'Buy the ring here' }, { author: 'shiori' });
+  await ws.patch(trip, '/trip.json', { party: [{ name: 'Ben Example', age: 7 }] }, { author: 'user' });
+  /** An archive of the trip: its files' paths, every entry as text, and who it says is travelling. @param {import('../../src/core/archive.js').Include} include @param {{ places: boolean, link?: boolean }} [share] */
+  const holds = async (include, share) => {
+    const { blob } = await exportArchive(d.store, { kind: 'trip', scopes: [trip], include, share, app: 'test' });
+    const { zip, manifest } = await peekArchive(blob);
+    const read = async (/** @type {string} */ n) => new TextDecoder().decode(await zip.read(n));
+    return { files: manifest.files.map((f) => f.path).sort(), text: (await Promise.all(zip.names().map(read))).join('\n'), party: JSON.parse(await read(`trips/${trip}/trip.json`)).party };
+  };
+  for (const history of [false, true]) {
+    const link = await holds({ ...PRESETS.link, history }, { places: true, link: true });
+    const share = await holds({ ...PRESETS.share, history }, { places: true });
+    for (const o of [link, share]) assert.ok(!o.text.includes('Quay Toilets') && !o.text.includes('/offline/'), `no pack, History ${history}`);
+    assert.equal(link.text.includes('"file.write"'), history, 'History is there to look through when ticked');
+    assert.ok(link.files.includes('/files/ticket.png') && link.files.includes('/bookings/inn.json'), 'the ticket goes with its booking');
+    assert.ok(!link.files.includes('/files/quay.png') && share.files.includes('/files/quay.png'), 'a photo goes in a Share alone');
+    // Reminders and the travel party among the rest: a link holds of them what a Share does.
+    assert.deepEqual(link.files, share.files.filter((p) => p !== '/files/quay.png'));
+    assert.deepEqual(link.party, share.party);
+  }
+  assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
+  const backup = await holds(PRESETS.backup);
+  assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
 });

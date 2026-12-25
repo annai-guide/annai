@@ -12,8 +12,10 @@ import { t, plural } from './l10n.js';
  * in the link alone, after a "#", which no request carries: GitHub holds a file nobody there can read. Kept on this device alone (isDeviceSecret):
  * the token, and each trip's link.
  * @typedef {import('./types.js').Store} Store
- * @typedef {{ id: string, url: string, key: string, at: number | null }} Link
- *   id: the gist's; url: where its file is read, always as last sent; key: the file's passphrase; at: when the trip was last sent, null before it ever was
+ * @typedef {{ history: boolean, memory: boolean, places: boolean, madeBy: boolean }} Choices  what was ticked for a link's Share
+ * @typedef {{ id: string, url: string, key: string, at: number | null, choices?: Choices }} Link
+ *   id: the gist's; url: where its file is read, always as last sent; key: the file's passphrase; at: when the trip was last sent, null before it ever was;
+ *   choices: the boxes as last sent (before that, as first asked), so that Update the link doesn't put back what was left out
  * @typedef {{ net: (url: string, init: RequestInit) => Promise<Response>, signal: AbortSignal, onSend?: (bytes: number) => void }} Way
  *   net: a traced fetch; signal: the traveller left; onSend: the trip itself goes up now, this much
  */
@@ -125,16 +127,16 @@ const bodyOf = (text, fields = '') => new Blob([`{${fields}"files":{"${FILE}":{"
 /**
  * Makes a trip's gist, with nothing in it yet, and notes it. A request of its own, with a short answer, before the trip goes up: a token that won't do is
  * known at once, and what may break off half way is a change to a gist annai knows, which can be sent again.
- * @param {Store} store @param {string} scope @param {string} key @param {Way} way @returns {Promise<Link>}
+ * @param {Store} store @param {string} scope @param {string} key @param {Way} way @param {Choices} [choices] @returns {Promise<Link>}
  */
-async function make(store, scope, key, way) {
+async function make(store, scope, key, way, choices) {
   const res = await call(store, way, 'POST', '', bodyOf('annai', `"description":${JSON.stringify(ABOUT)},"public":false,`));
   if (res.status !== 201) throw await refusal(res);
   const made = await answerJSON(res, where);
   // The address GitHub gives is of the version just made; without the version it is the newest's, so an update keeps the link.
   const at = /^(https:\/\/[^\s?#]+\/raw)\/[0-9a-f]{40,64}\/annai\.txt$/.exec(made?.files?.[FILE]?.raw_url)?.[1];
   if (!at || !/^\w+$/.test(made.id)) throw fault({ code: 'unreadable', where });
-  const link = { id: made.id, url: `${at}/${FILE}`, key, at: null };
+  const link = { id: made.id, url: `${at}/${FILE}`, key, at: null, ...(choices && { choices }) };
   try {
     await keep(store, scope, link);
   } catch (e) {
@@ -147,26 +149,26 @@ async function make(store, scope, key, way) {
 /**
  * Puts a trip's Share at its link, which it gets now if it has none. Sent again (Update the link), the link and its key stay; each file is encrypted
  * anew. A gist deleted on GitHub gets a new one, and a new link.
- * @param {Store} store @param {string} scope @param {Blob} file the Share, not encrypted @param {Way} way
+ * @param {Store} store @param {string} scope @param {Blob} file the Share, not encrypted @param {Way} way @param {{ choices?: Choices }} [o] choices: what the file was built with
  * @returns {Promise<{ link: Link, fresh: boolean, unsaved?: unknown }>} fresh: a link nobody has yet; unsaved: why the phone refused to note it (it works all the same)
  */
-export async function sendLink(store, scope, file, way) {
+export async function sendLink(store, scope, file, way, { choices } = {}) {
   const had = await linkOf(store, scope);
   const key = had?.key ?? hex(crypto.getRandomValues(new Uint8Array(16)));
   const sealed = await encrypt(file, key);
   const text = await toText(sealed);
   if (text.size > TEXT_MAX) throw refuse(/* en */ 'too large for a gist', t`This is ${size(sealed.size)}, and a link holds up to ${size(TEXT_MAX / 4 * 3)}.`, { large: true });
-  const made = had ?? await make(store, scope, key, way);
+  const made = had ?? await make(store, scope, key, way, choices);
   const body = bodyOf(text);
   way.onSend?.(body.size);
   const res = await call(store, way, 'PATCH', `/${made.id}`, body);
   if (had && res.status === 404 && (await gone(store, had, way))) {
     await forget(store, scope);
-    return sendLink(store, scope, file, way);
+    return sendLink(store, scope, file, way, { choices });
   }
   if (!res.ok) throw await refusal(res);
   res.body?.cancel().catch(() => {}); // up to 1 MB of the file again
-  const link = { ...made, at: Date.now() };
+  const link = { ...made, at: Date.now(), ...(choices && { choices }) };
   const fresh = made.at === null;
   return keep(store, scope, link).then(() => ({ link, fresh }), (unsaved) => ({ link, fresh, unsaved }));
 }
