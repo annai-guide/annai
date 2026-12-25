@@ -1464,27 +1464,27 @@ alpox6	ok	The last error: {0}	最后一次错误：{0}	src/ui/plugin-cards.js:15
 fzpt3w	ok	Reload now	立即重新加载	src/ui/plugin-cards.js:32	
 11arkb9	ok	You can turn it off in Settings → Plugins.	可以在设置 → 插件中关闭它。	src/ui/plugin-cards.js:47	
 1jz4o49	ok	The plugin "{0}" didn't start	插件“{0}”没有启动	src/ui/plugin-cards.js:47	{0} = it
-44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（有新内容，更新前会先询问你）	src/ui/plugin-updates.js:88	{0} = u.name; {1} = u.installed; {2} = u.available
-trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（已更改，有新内容，更新前会先询问你）	src/ui/plugin-updates.js:88	{0} = u.name
-1kyfel6	ok	{0} (changed)	{0}（已更改）	src/ui/plugin-updates.js:89	{0} = u.name
-i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
-6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:95	
-1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:96	
-1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:96	{0} = list(updates.map(offerWords), 'plain')
-uk4kus	ok	Update	更新	src/ui/plugin-updates.js:97	
-d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:130	{0} = nameOf(u)
-1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:135	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:139	
-1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:143	
-1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:144	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:144	
-nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:145	
-1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:148	
-eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:165	{0} = u.name; {1} = u.available
-127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:166	{0} = semicolons(whatItBrings(added))
-zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:166	
-1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:167	
-15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:169	
+44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（有新内容，更新前会先询问你）	src/ui/plugin-updates.js:90	{0} = u.name; {1} = u.installed; {2} = u.available
+trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（已更改，有新内容，更新前会先询问你）	src/ui/plugin-updates.js:90	{0} = u.name
+1kyfel6	ok	{0} (changed)	{0}（已更改）	src/ui/plugin-updates.js:91	{0} = u.name
+i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:91	{0} = u.name; {1} = u.installed; {2} = u.available
+6qynmx	ok	Plugin updates are ready	有可用的插件更新	src/ui/plugin-updates.js:97	
+1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不会有任何变化。正在运行的插件更新后会暂时关闭，直到 annai 重启。	src/ui/plugin-updates.js:98	
+1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:98	{0} = list(updates.map(offerWords), 'plain')
+uk4kus	ok	Update	更新	src/ui/plugin-updates.js:99	
+d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能启动	src/ui/plugin-updates.js:132	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0} 因未知错误未能更新。	src/ui/plugin-updates.js:137	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	部分插件未能更新	src/ui/plugin-updates.js:141	
+1vsv4vh	ok	Restart annai to use the new versions	重启 annai 即可使用新版本	src/ui/plugin-updates.js:145	
+1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暂时无法使用。	src/ui/plugin-updates.js:146	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安装，下次启动 annai 时生效。	src/ui/plugin-updates.js:146	
+nb21do	ok	Restart now	立即重启	src/ui/plugin-updates.js:147	
+1do1igm	ok	Plugins updated.	插件已更新。	src/ui/plugin-updates.js:150	
+eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新内容	src/ui/plugin-updates.js:167	{0} = offeredName(u); {1} = u.available
+127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:168	{0} = semicolons(whatItBrings(added))
+zymqne	ok	Only update if you trust where it came from.	请仅在信任其来源时更新。	src/ui/plugin-updates.js:168	
+1dfe53s	ok	Nothing changes until you tap Update.	轻点“更新”之前，不会有任何变化。	src/ui/plugin-updates.js:169	
+15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:171	
 vq7cdg#other	ok	# pages	# 页	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
 1cjjnaq	ok	Kept on this device.	保存在此设备上。	src/ui/privacy.js:21	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、文件、设置和密钥都保存在这台设备上的这个浏览器里。annai 没有账户系统，annai 的任何服务器也都不会保存你的旅行或密钥。	src/ui/privacy.js:21	
@@ -2048,12 +2048,12 @@ g9t5es	ok	Plugins load through annai's offline service, which isn't running yet.
 brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	正在准备离线使用… 准备好后会自动继续。	src/ui/screens/plugin-install.js:50	
 w5due	ok	{0}; {1}	{0}；{1}	src/ui/screens/plugin-install.js:64	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
 u9eus5	ok	Code that runs in annai	在 annai 中运行的代码	src/ui/screens/plugin-install.js:73	
-17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:74	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:75	{0} = p.name
-vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:76	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:77	
-hezgd5	ok	Its provider now sends keys you give it to {0}	它的提供商现在会把你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:80	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:81	{0} = list(searches, 'plain')
+vq8vn6	ok	A model provider: {0}	模型提供商：{0}	src/ui/screens/plugin-install.js:74	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search 的搜索提供商	src/ui/screens/plugin-install.js:75	
+hezgd5	ok	Its provider now sends keys you give it to {0}	它的提供商现在会把你填入的密钥发送到 {0}	src/ui/screens/plugin-install.js:78	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	它的搜索请求现在会发送到 {0}	src/ui/screens/plugin-install.js:79	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	技能“{0}”：{1}	src/ui/screens/plugin-install.js:80	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格“{0}”	src/ui/screens/plugin-install.js:81	{0} = p.name
 yqw4or	ok	Nothing annai uses yet	暂时没有 annai 会用到的内容	src/ui/screens/plugin-install.js:82	
 1jxklq1	ok	Keys you give this provider are sent to {0}.	填入此提供商的密钥会发送到 {0}。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
 nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	填入此提供商的密钥只会发送到你填写的地址。	src/ui/screens/plugin-install.js:96	
@@ -2306,7 +2306,7 @@ ptc85g	ok	Its conversation	对话	src/ui/screens/sees.js:28
 lebwd9	ok	Koe isn't in use: Shiori is one half right now. Give Koe a model in Settings → Models to have two.	Koe 未启用：Shiori 目前独自运作。要让 Koe 和 Kokoro 一起工作，请在设置 → 模型中为 Koe 选择模型。	src/ui/screens/sees.js:40	
 n67yk1	ok	Copied.	已复制。	src/ui/screens/sees.js:48	
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	无法复制。请直接选择屏幕上的文字。	src/ui/screens/sees.js:50	
-17z59l7	ok	Plugin updates are ready: {0}.	有可用的插件更新：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(updateName), 'plain')
+17z59l7	ok	Plugin updates are ready: {0}.	有可用的插件更新：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(offeredName), 'plain')
 1ltn2ct	ok	A new version of annai is ready.	annai 的新版本已就绪。	src/ui/screens/settings.js:31	
 2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	还没有设置自动备份。请添加一个备份位置，例如 GitHub 私有仓库。	src/ui/screens/settings.js:40	
 zi2agh	ok	Backing up automatically to {0}.	自动备份到 {0}。	src/ui/screens/settings.js:40	{0} = list(kinds, 'plain')

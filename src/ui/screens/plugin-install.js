@@ -64,21 +64,21 @@ export async function serviceFirst(ctx) {
 export const semicolons = (items) => (items.length ? items.reduce((a, b) => tc('semicolons')`${a}; ${b}`) : '');
 
 /**
- * What a package brings, one line each: its code, skills, personalities,
- * its model provider, and (in an update) the new origins its provider sends keys to. A skill's name and description are its own words.
+ * What a package brings, one line each: its code, its model provider, (in an update) the new origins its provider sends keys to, then its
+ * skills and personalities: their names and descriptions are its own words, and can be long, so they stand last.
  * @param {{ code: boolean, skills: any[], personalities: any[], provider?: any, search?: any, origins?: string[], searchOrigins?: string[] }} pkg @returns {string[]}
  */
 export function whatItBrings(pkg) {
   const out = [];
   if (pkg.code) out.push(t`Code that runs in annai`);
-  for (const s of pkg.skills ?? []) out.push(t`Skill "${s.name}": ${s.description}`);
-  for (const p of pkg.personalities ?? []) out.push(t`Personality "${p.name}"`);
   if (pkg.provider) out.push(t`A model provider: ${abilityWords(pkg.provider)}`);
   if (pkg.search) out.push(t`A search provider for web_search`);
   const searches = pkg.searchOrigins ?? [];
   const keys = (pkg.origins ?? []).filter((o) => !searches.includes(o));
   if (keys.length) out.push(t`Its provider now sends keys you give it to ${list(keys, 'plain')}`);
   if (searches.length) out.push(t`Its searches now go to ${list(searches, 'plain')}`);
+  for (const s of pkg.skills ?? []) out.push(t`Skill "${s.name}": ${s.description}`);
+  for (const p of pkg.personalities ?? []) out.push(t`Personality "${p.name}"`);
   return out.length ? out : [t`Nothing annai uses yet`];
 }
 

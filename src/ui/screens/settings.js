@@ -10,7 +10,7 @@ import { exportPanel } from '../export-panel.js';
 import { openFileButton } from '../open-file.js';
 import { slotEntries } from '../slots.js';
 import { warnKept } from './provider.js';
-import { nameOf as updateName } from '../plugin-updates.js';
+import { offeredName } from '../plugin-updates.js';
 import { LANGUAGE_WORDS as W } from '../../core/languages.js';
 
 /** @param {string} title @param {...any} children */
@@ -28,7 +28,7 @@ export function sectionOrder({ waiting }) {
 
 /** What waits, in a line: a new version of annai, plugin updates (named as Updates names them); null when nothing does. @param {boolean} app @param {{ id: string, name: string, url?: string }[]} plugins */
 export function waitingWords(app, plugins) {
-  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(updateName), 'plain')}.` : '') || null;
+  return sentences(app ? t`A new version of annai is ready.` : '', plugins.length ? t`Plugin updates are ready: ${list(plugins.map(offeredName), 'plain')}.` : '') || null;
 }
 
 /**

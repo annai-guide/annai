@@ -141,7 +141,7 @@ test('updates found when annai comes back are offered on one card, once each; Ch
   assert.deepEqual(changed.slice(2), [false, true], 'found: Settings and Plugins are drawn again');
   assert.equal(k.notices.cards.length, 1);
   assert.equal(k.notices.cards[0].title, 'Plugin updates are ready');
-  assert.match(k.notices.cards[0].body, /tide-pools 1\.2\.0 → 1\.3\.0/);
+  assert.match(k.notices.cards[0].body, /tide-pools \(trails\.example\/tide-pools\/SKILL\.md\) 1\.2\.0 → 1\.3\.0/);
   k.t += DAILY;
   await k.updates.auto();
   assert.equal(k.notices.cards.length, 1, 'the same update is not offered again at every return');

@@ -1464,27 +1464,27 @@ alpox6	ok	The last error: {0}	最後のエラー：{0}	src/ui/plugin-cards.js:15
 fzpt3w	ok	Reload now	今すぐ再読み込み	src/ui/plugin-cards.js:32	
 11arkb9	ok	You can turn it off in Settings → Plugins.	「設定 → プラグイン」でオフにできます。	src/ui/plugin-cards.js:47	
 1jz4o49	ok	The plugin "{0}" didn't start	プラグイン「{0}」が起動しませんでした	src/ui/plugin-cards.js:47	{0} = it
-44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:88	{0} = u.name; {1} = u.installed; {2} = u.available
-trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（変更あり、追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:88	{0} = u.name
-1kyfel6	ok	{0} (changed)	{0}（変更あり）	src/ui/plugin-updates.js:89	{0} = u.name
-i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:89	{0} = u.name; {1} = u.installed; {2} = u.available
-6qynmx	ok	Plugin updates are ready	プラグインのアップデートがあります	src/ui/plugin-updates.js:95	
-1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	アップデートするまで何も変わりません。実行中のプラグインは、アップデート後、annaiを再起動するまでオフになります。	src/ui/plugin-updates.js:96	
-1x9jer0	ok	New versions: {0}.	新しいバージョン：{0}。	src/ui/plugin-updates.js:96	{0} = list(updates.map(offerWords), 'plain')
-uk4kus	ok	Update	アップデート	src/ui/plugin-updates.js:97	
-d5zcir	draft	{0} was updated, but it didn't start	{0}をアップデートしましたが、起動しませんでした	src/ui/plugin-updates.js:130	{0} = nameOf(u)
-1hwvled	ok	{0} failed with an unknown error.	{0}は原因不明のエラーでアップデートできませんでした。	src/ui/plugin-updates.js:135	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	アップデートできなかったプラグインがあります	src/ui/plugin-updates.js:139	
-1vsv4vh	ok	Restart annai to use the new versions	新しいバージョンを使うには、annaiを再起動してください	src/ui/plugin-updates.js:143	
-1k0lt4v	ok	Until then, {0} can't be used.	それまでは{0}を使えません。	src/ui/plugin-updates.js:144	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	アップデートはインストール済みです。次にannaiを起動したときに有効になります。	src/ui/plugin-updates.js:144	
-nb21do	ok	Restart now	今すぐ再起動	src/ui/plugin-updates.js:145	
-1do1igm	ok	Plugins updated.	プラグインをアップデートしました。	src/ui/plugin-updates.js:148	
-eaf3fx	ok	{0} {1} brings something new	{0} {1}には追加内容があります	src/ui/plugin-updates.js:165	{0} = u.name; {1} = u.available
-127j3cm	ok	New in this version: {0}.	このバージョンで追加されるもの：{0}。	src/ui/plugin-updates.js:166	{0} = semicolons(whatItBrings(added))
-zymqne	ok	Only update if you trust where it came from.	入手元を信頼できる場合だけアップデートしてください。	src/ui/plugin-updates.js:166	
-1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:167	
-15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:169	
+44nn0b	ok	{0} {1} → {2} (brings something new: you'll be asked first)	{0} {1} → {2}（追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:90	{0} = u.name; {1} = u.installed; {2} = u.available
+trjp65	ok	{0} (changed) (brings something new: you'll be asked first)	{0}（変更あり、追加内容あり：アップデート前に確認します）	src/ui/plugin-updates.js:90	{0} = u.name
+1kyfel6	ok	{0} (changed)	{0}（変更あり）	src/ui/plugin-updates.js:91	{0} = u.name
+i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:91	{0} = u.name; {1} = u.installed; {2} = u.available
+6qynmx	ok	Plugin updates are ready	プラグインのアップデートがあります	src/ui/plugin-updates.js:97	
+1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	アップデートするまで何も変わりません。実行中のプラグインは、アップデート後、annaiを再起動するまでオフになります。	src/ui/plugin-updates.js:98	
+1x9jer0	ok	New versions: {0}.	新しいバージョン：{0}。	src/ui/plugin-updates.js:98	{0} = list(updates.map(offerWords), 'plain')
+uk4kus	ok	Update	アップデート	src/ui/plugin-updates.js:99	
+d5zcir	draft	{0} was updated, but it didn't start	{0}をアップデートしましたが、起動しませんでした	src/ui/plugin-updates.js:132	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0}は原因不明のエラーでアップデートできませんでした。	src/ui/plugin-updates.js:137	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	アップデートできなかったプラグインがあります	src/ui/plugin-updates.js:141	
+1vsv4vh	ok	Restart annai to use the new versions	新しいバージョンを使うには、annaiを再起動してください	src/ui/plugin-updates.js:145	
+1k0lt4v	ok	Until then, {0} can't be used.	それまでは{0}を使えません。	src/ui/plugin-updates.js:146	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	アップデートはインストール済みです。次にannaiを起動したときに有効になります。	src/ui/plugin-updates.js:146	
+nb21do	ok	Restart now	今すぐ再起動	src/ui/plugin-updates.js:147	
+1do1igm	ok	Plugins updated.	プラグインをアップデートしました。	src/ui/plugin-updates.js:150	
+eaf3fx	ok	{0} {1} brings something new	{0} {1}には追加内容があります	src/ui/plugin-updates.js:167	{0} = offeredName(u); {1} = u.available
+127j3cm	ok	New in this version: {0}.	このバージョンで追加されるもの：{0}。	src/ui/plugin-updates.js:168	{0} = semicolons(whatItBrings(added))
+zymqne	ok	Only update if you trust where it came from.	入手元を信頼できる場合だけアップデートしてください。	src/ui/plugin-updates.js:168	
+1dfe53s	ok	Nothing changes until you tap Update.	「アップデート」をタップするまで何も変わりません。	src/ui/plugin-updates.js:169	
+15ziixp	ok	Update anyway	それでもアップデート	src/ui/plugin-updates.js:171	
 vq7cdg#other	ok	# pages	#ページ	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: a PDF's page count on its file card.
 1cjjnaq	ok	Kept on this device.	この端末に保存。	src/ui/privacy.js:21	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅、ファイル、設定、キーは、この端末のこのブラウザに保存されます。annaiにはアカウントがなく、旅やキーを保存するannaiのサーバーもありません。	src/ui/privacy.js:21	
@@ -2048,12 +2048,12 @@ g9t5es	ok	Plugins load through annai's offline service, which isn't running yet.
 brwxz0	ok	Getting annai ready for offline use… This goes on by itself once it's ready.	オフラインで使えるよう準備しています…準備ができたら自動で続行します。	src/ui/screens/plugin-install.js:50	
 w5due	ok	{0}; {1}	{0}、{1}	src/ui/screens/plugin-install.js:64	context: semicolons; {0} = a; {1} = b; Note: Items side by side, each of which may hold commas (in English a semicolon).
 u9eus5	ok	Code that runs in annai	annai内で動作するコード	src/ui/screens/plugin-install.js:73	
-17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:74	{0} = s.name; {1} = s.description
-2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:75	{0} = p.name
-vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:76	{0} = abilityWords(pkg.provider)
-1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:77	
-hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:80	{0} = list(keys, 'plain')
-18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:81	{0} = list(searches, 'plain')
+vq8vn6	ok	A model provider: {0}	モデルのプロバイダー：{0}	src/ui/screens/plugin-install.js:74	{0} = abilityWords(pkg.provider)
+1f7spnt	ok	A search provider for web_search	web_search用の検索プロバイダー	src/ui/screens/plugin-install.js:75	
+hezgd5	ok	Its provider now sends keys you give it to {0}	プロバイダーが、入力したキーを{0}に送るようになります	src/ui/screens/plugin-install.js:78	{0} = list(keys, 'plain')
+18fhlh2	ok	Its searches now go to {0}	検索が{0}に送られるようになります	src/ui/screens/plugin-install.js:79	{0} = list(searches, 'plain')
+17rzkwp	ok	Skill "{0}": {1}	スキル「{0}」：{1}	src/ui/screens/plugin-install.js:80	{0} = s.name; {1} = s.description
+2kbcmd	ok	Personality "{0}"	性格「{0}」	src/ui/screens/plugin-install.js:81	{0} = p.name
 yqw4or	ok	Nothing annai uses yet	annaiが使うものはまだ含まれていません	src/ui/screens/plugin-install.js:82	
 1jxklq1	ok	Keys you give this provider are sent to {0}.	このプロバイダーに入力したキーは{0}に送信されます。	src/ui/screens/plugin-install.js:96	{0} = list(origins)
 nfrhzr	ok	Keys you give this provider are sent only to the address you give it.	このプロバイダーに入力したキーは、指定したアドレスにだけ送信されます。	src/ui/screens/plugin-install.js:96	
@@ -2306,7 +2306,7 @@ ptc85g	ok	Its conversation	会話	src/ui/screens/sees.js:28
 lebwd9	ok	Koe isn't in use: Shiori is one half right now. Give Koe a model in Settings → Models to have two.	Koeは使われていません。いまのShioriは一人で動いています。KoeとKokoroに分けるには、「設定 → モデル」でKoeにモデルを設定してください。	src/ui/screens/sees.js:40	
 n67yk1	ok	Copied.	コピーしました。	src/ui/screens/sees.js:48	
 wllyue	ok	Copying didn't work here. Select the text on this screen instead.	ここではコピーできませんでした。画面上のテキストを選択してコピーしてください。	src/ui/screens/sees.js:50	
-17z59l7	ok	Plugin updates are ready: {0}.	プラグインのアップデートがあります：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(updateName), 'plain')
+17z59l7	ok	Plugin updates are ready: {0}.	プラグインのアップデートがあります：{0}。	src/ui/screens/settings.js:31	{0} = list(plugins.map(offeredName), 'plain')
 1ltn2ct	ok	A new version of annai is ready.	annaiの新しいバージョンの準備ができました。	src/ui/screens/settings.js:31	
 2i7wwt	ok	No automatic backups yet. Add a place to back up to, such as a private GitHub repository.	自動バックアップはまだありません。非公開のGitHubリポジトリなど、バックアップ先を追加してください。	src/ui/screens/settings.js:40	
 zi2agh	ok	Backing up automatically to {0}.	{0}に自動でバックアップしています。	src/ui/screens/settings.js:40	{0} = list(kinds, 'plain')

@@ -1,7 +1,7 @@
 import { officialUpdates, updateOfficial, officialName, fetchTranslations } from '../core/llm/official.js';
 import { addressUpdates, updateFromAddress } from '../core/package-updates.js';
 import { addsAnything } from '../core/packages.js';
-import { whatItBrings, FULL_ACCESS, keyNames, keysRisk, semicolons, unstartedCard } from './screens/plugin-install.js';
+import { whatItBrings, FULL_ACCESS, keyNames, keysRisk, semicolons, sourceHost, unstartedCard } from './screens/plugin-install.js';
 import { t, messageOf } from './dom.js';
 import { list, sentences, asSentence } from './format.js';
 
@@ -78,13 +78,15 @@ export async function knownUpdates(host) {
   return Object.keys(state).flatMap((id) => known.get(id) ?? []).filter((u) => state[u.id]?.source === (u.url ? 'url' : 'official') && state[u.id]?.fingerprint === u.from);
 }
 
-/** An update's plugin by name: annai's own in the screens' words, one from an address as written. @param {{ id: string, name: string, url?: string }} u */
-export const nameOf = (u) => (u.url ? u.name : officialName(u.id, u.name));
+/** An update's plugin by name: annai's own in the screens' words, one from an address as it is installed. @param {{ id: string, name: string, url?: string }} u */
+const nameOf = (u) => (u.url ? u.name : officialName(u.id, u.name));
+/** The same where it is offered or asked about: one from an address always says that address. @param {{ id: string, name: string, url?: string }} u */
+export const offeredName = (u) => (u.url ? `${u.name} (${sourceHost({ source: 'url', url: u.url }) ?? u.url})` : nameOf(u));
 
 /** "Tides 1.0.0 → 1.1.0", or "tide-pools (changed)" when only its files did. @param {Update} u */
 export function offerWords(u) {
   const changed = u.changed || u.installed === u.available;
-  u = { ...u, name: nameOf(u) };
+  u = { ...u, name: offeredName(u) };
   if (addsAnything(u.added)) return changed ? t`${u.name} (changed) (brings something new: you'll be asked first)` : t`${u.name} ${u.installed} → ${u.available} (brings something new: you'll be asked first)`;
   return changed ? t`${u.name} (changed)` : t`${u.name} ${u.installed} → ${u.available}`;
 }
@@ -153,7 +155,7 @@ export async function applyUpdates(ctx, updates, env) {
 
 /**
  * An update from an address that brings something new asks first, listing it; new code asks with the
- * install screen's full-trust words. Nothing changes until Update.
+ * install screen's full-trust words, first, as a card shows its first lines (notices.js). Nothing changes until Update.
  * @param {{ plugins: any, notices: any }} ctx @param {Update} u @param {Applying} env
  */
 async function askFirst(ctx, u, env) {
@@ -162,8 +164,8 @@ async function askFirst(ctx, u, env) {
   const risk = added.code ? keysRisk(await keyNames(ctx.plugins).catch(() => [])) : '';
   ctx.notices.card({
     tone: added.code ? 'risk' : 'warn',
-    title: t`${u.name} ${u.available} brings something new`,
-    body: sentences(t`New in this version: ${semicolons(whatItBrings(added))}.`, added.code ? FULL_ACCESS : '', risk, added.code ? t`Only update if you trust where it came from.` : '',
+    title: t`${offeredName(u)} ${u.available} brings something new`,
+    body: sentences(added.code ? FULL_ACCESS : '', risk, t`New in this version: ${semicolons(whatItBrings(added))}.`, added.code ? t`Only update if you trust where it came from.` : '',
       t`Nothing changes until you tap Update.`),
     actions: [
       { label: added.code ? t`Update anyway` : t`Update`, primary: true, run: () => applyUpdates(ctx, [{ ...u, agreed: true }], env) },

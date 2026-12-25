@@ -5,6 +5,8 @@ import { site, PROTO } from './provider-kit.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { getKey, providerOf } from '../../src/core/llm/config.js';
 import { installWith } from '../../src/core/requires.js';
+import { fetchPackage } from '../../src/core/packages.js';
+import { checkPlugins, offerCard, applyUpdates, offerWords, offeredName } from '../../src/ui/plugin-updates.js';
 
 // What a package from elsewhere is, on every screen that names it: what it is called here, where it came from, what it brings, and what is gone once it is.
 
@@ -48,4 +50,49 @@ test('Install fresh over a provider plugin takes the providers made from it, wit
   await kept.host.start('maple-llm');
   await kept.llm.syncProviders();
   assert.deepEqual([providerOf((await kept.llm.config()).providers[kept.made[0]]).baseUrl, await getKey(kept.store, kept.made[0])], ['https://api.else.example/v1', 'made-up-key-one']);
+});
+
+/** A site at tides.example/notes/ holding files by name; set changes them. @param {Record<string, string>} now */
+function notesSite(now) {
+  return { set: (/** @type {Record<string, string>} */ next) => { now = next; }, fetch: async (/** @type {string} */ u) => {
+    const f = now[new URL(u).pathname.replace('/notes/', '')];
+    return f === undefined ? new Response('no', { status: 404 }) : new Response(f);
+  } };
+}
+/** Tide notes, a skill, and what a version adds. @param {string} version @param {any} [more] @param {Record<string, string>} [others] */
+const notes = (version, more = {}, others = {}) => ({ 'annai-plugin.json': JSON.stringify({ id: 'tide-notes', name: 'Tide notes', version, api: 1, skills: ['skills/tides'], ...more }),
+  'skills/tides/SKILL.md': '---\nname: tides\ndescription: Tide pools.\n---\nLow tide first.', ...others });
+const NOTES = 'https://tides.example/notes/annai-plugin.json';
+const LLM = (/** @type {string} */ baseUrl) => ({ baseUrl, key: 'required', abilities: { chat: { kind: 'chat', type: 'type-x' } } });
+
+test('an update from an address is offered and asked about by the installed name with its address, whatever the new version calls itself, and what it brings stands before the package\'s own words', async () => {
+  const k = await hostKit();
+  const s = notesSite(notes('1.0.0'));
+  await k.host.install(await fetchPackage(NOTES, s), { source: 'url', url: NOTES });
+  await k.host.start('tide-notes');
+  /** @type {any[]} */
+  const cards = [];
+  const ctx = { plugins: k.host, notices: { card: (/** @type {any} */ c) => { cards.push(c); return () => {}; }, toast() {} } };
+  const env = { fetch: async () => new Response(JSON.stringify({ plugins: [] })), addressFetch: s.fetch, reload: () => {} };
+  const ask = async (/** @type {Record<string, string>} */ next) => {
+    s.set(next);
+    const { found } = await checkPlugins(k.host, env);
+    cards.length = 0;
+    offerCard(ctx, found, env);
+    await applyUpdates(ctx, found, env);
+    return { found, offer: cards[0].body, ask: cards[1] };
+  };
+  // Another name, and code: the installed name and where it is from, full access first.
+  const code = await ask(notes('1.0.1', { name: 'Tide maps', entry: 'index.js' }, { 'index.js': 'export function activate() {}' }));
+  const NAME = 'Tide notes (tides.example/notes/annai-plugin.json)';
+  assert.deepEqual(code.found.map((u) => [offeredName(u), offerWords(u)]), [[NAME, `${NAME} 1.0.0 → 1.0.1 (brings something new: you'll be asked first)`]]);
+  assert.match(code.offer, /^New versions: Tide notes \(tides\.example\/notes\/annai-plugin\.json\) 1\.0\.0 → 1\.0\.1 /);
+  assert.equal(code.ask.title, `${NAME} 1.0.1 brings something new`);
+  assert.match(code.ask.body, /^This plugin gets full access to your trips and API keys\. It can read every key saved in annai and send it anywhere\. New in this version: Code that runs in annai\. /);
+  assert.doesNotMatch(JSON.stringify(cards), /Tide maps/);
+  // Where keys go stands before a skill's description, however long.
+  const long = 'What to do by the sea, hour by hour. '.repeat(25).trim();
+  const keys = await ask(notes('1.0.2', { skills: ['skills/tides', 'skills/sea'], personalities: ['personalities/ranger.md'], provider: LLM('https://api.tides.example/v1') },
+    { 'skills/sea/SKILL.md': `---\nname: sea\ndescription: ${long}\n---\nx`, 'personalities/ranger.md': 'Calm.' }));
+  assert.match(keys.ask.body, /^New in this version: Its provider now sends keys you give it to https:\/\/api\.tides\.example; Skill "sea": What to do [^;]+; Personality "ranger"\. /);
 });

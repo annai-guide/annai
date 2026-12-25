@@ -265,7 +265,7 @@ test("Check now with a plugin whose address's site goes dead ends after that sit
     await page.getByRole('button', { name: 'Check now' }).click();
     const checking = page.getByRole('region', { name: 'Checking for updates' });
     await expect(checking.getByRole('listitem')).toHaveText([`tide-pools couldn't be checked: ${stopped(site)}`], { timeout: SAYS_MS });
-    await expect(page.getByRole('region', { name: 'Plugins' }).locator('.card .name')).toHaveText(['rock-pools 1.2.0 → 1.3.0']);
+    await expect(page.getByRole('region', { name: 'Plugins' }).locator('.card .name')).toHaveText([`rock-pools (${new URL(site.origin).host}/kits/rock-pools/SKILL.md) 1.2.0 → 1.3.0`]);
   } finally {
     site.stop();
   }

@@ -180,7 +180,7 @@ test('an update from an address is offered after a reload and changes nothing un
     routes['/kits/tides/lib.js'] = file(Buffer.from(tides['lib.js'].toString().replace("'1.0.0'", "'1.1.0'")), 'text/javascript');
     await page.reload();
     await expect(page.getByText('Plugin updates are ready')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('Tides 1.0.0 → 1.1.0')).toBeVisible();
+    await expect(page.getByText(`Tides (${new URL(site.origin).host}/kits/tides/annai-plugin.json) 1.0.0 → 1.1.0`)).toBeVisible();
     // Offered on the card and on Plugins (where the page is); nothing has changed yet.
     const chips = page.getByRole('navigation', { name: 'Shiori' });
     await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible()); // her bar is on a trip's screens only
