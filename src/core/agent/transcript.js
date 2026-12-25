@@ -503,7 +503,7 @@ export class Transcript {
       const line = blockFor(e, texts);
       if (!line) return;
       this.#line([{ type: 'text', text: line }]);
-    } else if (e.type === 'tool.result' && this.#mine(d) && this.#calls.has(d.id) && !this.#answered.has(d.id)) {
+    } else if (e.type === 'tool.result' && !d.task && this.#mine(d) && this.#calls.has(d.id) && !this.#answered.has(d.id)) { // one marked task is a helper's: it answers no call of hers
       this.#answered.add(d.id);
       const heard = (Array.isArray(d.heard) ? d.heard : []).flatMap((/** @type {string} */ id) => {
         const p = this.#heard.get(id) ?? /** @type {Part} */ ({ type: 'speech', id });

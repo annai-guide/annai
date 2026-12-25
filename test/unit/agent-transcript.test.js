@@ -430,3 +430,22 @@ test("a call whose id an earlier reply's call had waits for its own result and g
     assert.deepEqual(t.open(), []);
   }
 });
+
+// A task's helper has its calls and results in the same conversation, marked task. Where a server says "0" for every call, the helper's first has the id of the
+// task call itself.
+test("a helper's result is not its caller's, though the two calls share an id: the task's own report answers it, live and from the log", async () => {
+  const store = createMemoryStore();
+  const live = new Transcript();
+  const add = async (/** @type {any} */ ev) => live.apply(ev, await resolveEvent(store, ev));
+  const result = async (/** @type {string} */ name, /** @type {string} */ content, /** @type {any} */ more = {}) =>
+    add(await record(store, SCOPE, { type: 'tool.result', actor: 'system', data: { id: '0', name, ok: true, ms: 1, wake: 'w-1', ...more }, texts: [['content', content]] }));
+  await add(await record(store, SCOPE, { type: 'msg.user', actor: 'user', data: { wake: 'w-1' }, texts: [['text', 'When is the ferry?']] }));
+  await modelTrace(store, SCOPE).turn(info, '', '', [{ type: 'tool_call', id: '0', name: 'task', input: { prompt: 'Find the ferry time' } }]);
+  await add((await store.tx(['events'], 'readonly', (t) => t.listEvents(SCOPE, { types: ['model.turn'] }))).at(-1));
+  await result('read', 'No file at /me/nothing.md', { task: 'task_1' });
+  assert.deepEqual(live.open(), [{ id: '0', name: 'task' }]);
+  await result('task', 'The ferry leaves at ten.');
+  for (const t of [live, await Transcript.load(store, SCOPE)]) {
+    assert.deepEqual(t.messages.flatMap((m) => m.parts.map((/** @type {any} */ p) => p.content ?? p.text ?? p.input.prompt)), ['When is the ferry?', 'Find the ferry time', 'The ferry leaves at ten.']);
+  }
+});
