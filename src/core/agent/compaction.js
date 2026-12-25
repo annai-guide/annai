@@ -16,9 +16,8 @@ export const KEEP_EXCHANGES = 3;
 export const WARM_LEAD_MS = 45_000;
 /**
  * Housekeeping is due here too, whatever the model's window: a return after an hour's pause writes the whole conversation to the cache
- * again, and above this a summary costs less. On the trace's 236 Opus calls the 19 cold first steps cost $5.60, none came between 59,000
- * and 175,000 tokens, and a summary at 100,000 (33,000 kept) brings them to $2.12. The user picked "~100K" (2026-11-19). The Settings
- * threshold still decides for a smaller window.
+ * again, and above this a summary costs less. The user picked "~100K" (2026-11-19). The Settings threshold still decides for a smaller
+ * window.
  */
 export const DUE_TOKENS = 100_000;
 
@@ -29,8 +28,8 @@ export function promptTokens(u) {
 
 /**
  * The prompt a reply's call sent, in tokens, as housekeeping counts it: none from a reply in which the provider ran its own tools (a web
- * search), whose count sums the steps inside it (8 of the 9 doubled counts in the trace: up to 2.1 times the prompt around them); the
- * request's own estimate stands there. By the count, not the key: a report can name a tool it ran no time. @param {any} u
+ * search), whose count sums the steps inside it and so can read far above the prompt; the request's own estimate stands there. By the
+ * count, not the key: a report can name a tool it ran no time. @param {any} u
  */
 export function replyPrompt(u) {
   return Object.values(u?.serverTools ?? {}).some((n) => Number(n) > 0) ? 0 : promptTokens(u);

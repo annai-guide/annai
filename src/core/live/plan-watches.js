@@ -225,7 +225,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
         add('off-plan', `Planned now: ${title}, at ${place.name}.`, { event: 'off-plan', title, place: place.name }, { ...there, unsure: timeUnsure(base.end === null ? [it.start] : [it.start, it.end], marked, { fallbackTz }) });
       } else if (kind !== 'lodging') {
         // Leave and running late time a trip by car or on foot (spec §11.3). Not for a stay: its check-in is the earliest time to arrive,
-        // its check-out the latest to stay (the user's report, 2026-11-16: "Leave in about 15 min" for a check-in 3300 km away).
+        // its check-out the latest to stay (the user's report: "Leave in about 15 min" for a check-in a flight away).
         if (!carried) {
           const go = { ...there, by, late, after: waits };
           add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: prev });

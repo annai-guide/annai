@@ -6,8 +6,8 @@ the examples are made up.
 
 A file:line reference is a fact read in the code ("checked"): the first text read them at the tree of 802f71071 on 2026-11-30, its two
 checks again at 5675b84d5, and its first revision those it adds or changes at fe9060186 (that tree had no change under src/, skills/, assets/, l10n/ or test/
-since 802f71071: `git diff --stat`, checked); a reference a later revision adds or changes is read at that revision's tree, named below where it is. **(my reading)** marks an inference; "per the audit" is a number from the wakes audit of
-2026-11-16 (counts from the user's trace, machine-only notes), not read again. "Part 1" is docs/superpowers/specs/2026-11-30-plan-ahead-design.md,
+since 802f71071: `git diff --stat`, checked); a reference a later revision adds or changes is read at that revision's tree, named below where it is. **(my reading)** marks an inference; "per the audit" is what the wakes audit of
+2026-11-16 found in the user's trace (its numbers in machine-only notes), not read again. "Part 1" is docs/superpowers/specs/2026-11-30-plan-ahead-design.md,
 built and released (e0cb4cbae); "Spec" is docs/superpowers/specs/2026-10-15-annai-design.md.
 
 Written 2026-11-30 (21:40 PST) by an Opus xhigh agent; revised the same day (22:18 PST, an Opus xhigh agent) after its spec check (a fresh
@@ -545,13 +545,13 @@ it comes, on coming back too). Otherwise the design keeps a moment from being on
    in the open conversation (nothing else fired there), online; never held for when the connection comes back or quiet hours end. The wake says annai has told them what is
    next and names the free time, or says that nothing more is on the plan today; the skill asks for one idea (a place for the time, where to eat, the next stop closed today: the user's "make
    sure everything is still on track"), or a sleep. A sleep there loses nothing: annai's line was said, or shown on its card, first.
-3. **No moment on resume by itself:** the catch-up wakes her only when something fired while away (live.js:1190, checked; 0 catch-up
-   wakes in 26 days, per the audit). An end comes in it only while they are still at the item within the hour: annai's line, and her add-on
+3. **No moment on resume by itself:** the catch-up wakes her only when something fired while away (live.js:1190, checked; the audit
+   found no catch-up wake). An end comes in it only while they are still at the item within the hour: annai's line, and her add-on
    with time to fill, a wake on coming back, the one this part adds (Q-BJ 3 and Q-BN: answered (a), the user's U192, 2026-12-01), with no arrival
    annai saw too (U245).
 4. **A personality that speaks only when asked** (assets/personalities/quiet.md:6, checked: "Speak up unasked only for reminders, booked
    times, and anything that affects safety or a fixed plan") hears annai's line like anyone; the skill tells her to sleep at her add-on unless
-   what is next isn't on (the wake is then one to sleep, about $0.05 to $0.39, which annai can't see coming: §3.5).
+   what is next isn't on (the wake is then one to sleep, at a wake's cost, which annai can't see coming: §3.5).
 5. **annai's line never waits on her** (the design check, 2026-12-01: each review round found another holder of an end's words that a model's
    wake carried, kept owed until she spoke: a wake kept in a closed conversation, a turn that slept, Koe · Realtime's own list, quiet hours'
    held copy, and the wake's record a dead page leaves): it is said before she is woken, so a turn that sleeps, a cut, a tap or `already_told`
@@ -614,22 +614,19 @@ Arithmetic from the audit's numbers, labelled as such: a wake at a moment is one
 annai's line costs no model turn (a spoken line is a speech call, which no figure here counts); only her add-on (§3.2: time to fill, no piece given there) is a
 wake, so the end figures below are upper bounds.
 
-- Koe's trigger turn: $0.002 (one turn in the audit's week: n = 1). Kokoro's trigger turns, the whole trace: 14 for $2.095, a mean of
-  $0.150; the 13 without the cold $1.416 one: $0.679, a mean of $0.052. Cold Kokoro first steps: 9 of 64 turns in the week (14%); the 6 cold
-  wakes that weren't the user's: $2.303, a mean of $0.384.
-- So a moment costs about **$0.054 warm**, about **$0.39 cold** at the mean, **$1.42** at the largest seen (arithmetic).
+- A moment costs little while her cache is warm and many times that when it is cold, since the wake then writes the conversation to
+  the cache again (the audit's figures).
 - **The look-ups the skill asks for** (the next-stop check runs only in her add-on, so at an end with little time nobody checks it: a cost Q-BN counted, answered (a),
   U192, 2026-12-01; the menu at each unprepared meal arrival) are one more model
-  step each in that turn. The audit's one-step turns cost about $0.012 each warm (9 under $0.04, about $0.11 in all), so about $0.01 to
-  $0.04 more a look-up, warm **(my reading: a look-up step costs about what a one-step turn does)**; whether the audit's trigger turns held
-  look-ups wasn't split (per the audit). Each result also stays in her later requests until a summary: point 2's subject, which the
+  step each in that turn: a small cost while warm **(my reading: a look-up step costs about what a one-step turn does)**; whether the
+  audit's trigger turns held look-ups wasn't split (per the audit). Each result also stays in her later requests until a summary: point 2's subject, which the
   measurement after plan ahead counts.
 - **A typical prepared day** (my reading of one: 6 stops, 3 with an end, all with pieces, 8 spots): **no wake at its ends** whose arrival annai saw there (an end with time to fill whose arrival it didn't see there, the piece not given there, wakes her as an unprepared one does: C475), annai's lines
   (Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01); her drive watch fires on each setting off as before,
   now with words (§5.5).
-- **The same day unprepared:** at most 3 add-ons (only the ends with time to fill) with a look-up each, about $0.19 to $0.28 warm, about $1.2
-  to $1.3 cold at the mean, $4.3 or more at the worst seen; its 3 arrivals cost what they do today, plus a look-up at each meal.
-- **Cold is likelier at an end than the week's 14% (my reading, not measured):** an end follows a stay of about an hour, past a 5-minute
+- **The same day unprepared:** at most 3 add-ons (only the ends with time to fill) with a look-up each, many times dearer when they
+  come cold; its 3 arrivals cost what they do today, plus a look-up at each meal.
+- **Cold is likelier at an end than at other turns (my reading, not measured):** an end follows a stay of about an hour, past a 5-minute
   cache and near a 1-hour one (`cacheTtl`, loop.js:102, checked). The audit's proposal to defer Kokoro's wakes while her cache is cold isn't
   built; whether moments need it is for the measurement the user asked for.
 - Live voice turns show no cost in the trace (per the audit).
