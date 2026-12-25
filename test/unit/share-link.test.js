@@ -6,6 +6,8 @@ import { browserFetch } from '../fakes/browser-fetch.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, removeTrip, isDeviceSecret, linkSecret, SYS } from '../../src/core/scopes.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
+import { fileRows, readTripFiles } from '../../src/core/trip-files.js';
+import { logEvent } from '../../src/core/events.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
@@ -394,6 +396,15 @@ test("what goes: a link leaves out the offline pack, by its files and through Hi
   assert.ok(!(await holds({ ...PRESETS.share, photos: false }, { places: true })).files.includes('/files/ticket.png'), "the rule of the images Files lists is a link's alone");
   const backup = await holds(PRESETS.backup);
   assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
+});
+
+test("a photo waiting to be read doesn't go with a link: Files lists it until Shiori has read it", async (ctx) => {
+  const d = await device(ctx);
+  await d.ws.write(d.trip, '/files/beach.png', PNG, { type: 'image/png', author: 'user' });
+  await logEvent(d.store, d.trip, { type: 'wake', actor: 'system', data: { id: 'w-1', reasons: [{ kind: 'file', text: 'A new file: /trip/files/beach.png', files: ['/files/beach.png'] }] } });
+  assert.deepEqual(fileRows(await readTripFiles(d.ws, d.store, d.trip)).map((r) => [r.path, r.became[0].kind]), [['/files/beach.png', 'waiting']]);
+  const { manifest } = await peekArchive(await d.share());
+  assert.ok(!manifest.files.some((f) => f.path === '/files/beach.png'));
 });
 
 test('a gist deleted by hand, and the signal lost at either step of its replacement: the next try still says it is a new link', async (ctx) => {

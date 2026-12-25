@@ -188,7 +188,7 @@ const EVENT_SCHEMA = {
  *   share: this is a Share (§12.2): no reminders, travel party or voice recordings go (older versions in History, when asked for, hold
  *   the first two); photos go only as encoded copies, without older versions; unless places is true, nothing says where
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
- *   where no offline pack goes, Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
+ *   where no offline pack goes, Photos unticked leaves out the trip's photos, and an image Files lists goes (a ticket's screenshot), save one waiting to be read.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], withPhotos: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed; withPhotos: the mails left out of a Share with Photos or places
  *   unticked, for the photos or videos in them; seqs: scope id → the last history entry the archive holds (empty without history)
@@ -255,8 +255,9 @@ async function buildArchive(store, opts) {
     }
     /** @type {ManifestScope} */
     const ms = { dir, record };
-    // The images Files lists, which a link keeps: asked only for a link, as it reads the trip's bookings and plan.
-    const listed = new Set(opts.share?.link ? fileRows(await readTripFiles(new Workspace(store), store, scope.id)).map((r) => r.path) : []);
+    // The images Files lists, which a link keeps, save one waiting to be read, which is a photo until Shiori says otherwise: asked only for a link, as it
+    // reads the trip's bookings and plan.
+    const listed = new Set(opts.share?.link ? fileRows(await readTripFiles(new Workspace(store), store, scope.id)).filter((r) => r.became[0].kind !== 'waiting').map((r) => r.path) : []);
     for (const f of files) {
       if (!include.memory && KEEPS.includes(f.path) && scope.kind !== 'sys') continue;
       // Reminders are set for the one who shares: a Backup keeps them, a Share never has them.
