@@ -2677,3 +2677,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they tap **Say it** (on a piece's silent card, or in an item's details) while Shiori is talking in Koe · Live: annai says the piece over her, and both voices sound until one ends.
 - **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`).
 - **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does.
+
+### A line typed and not yet sent goes when annai restarts
+- **Kind:** deferred.
+- **What the traveller sees:** they type a line and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
+- **Why:** the type box keeps its words in memory only, and on Plugins it is out of sight.
+- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start.
