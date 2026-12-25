@@ -287,11 +287,12 @@ export function planWatches(items, bookings, { fallbackTz }) {
 }
 
 /**
- * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects. One
+ * A trip's plan as it stands: the watches its items make (planWatches), with its bookings and its zone, and the items' places. A read that fails rejects;
+ * files that can't be read as a plan (a trip that came in can hold anything) make none, and `odd` says why, so no other trip's reminders wait for them. One
  * reading for live mode and her voice kept ahead (voice/ahead.js), so, outside a simulation (which gives live mode its own zone), both take each
  * piece, its time and its window from the same watches.
  * @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} tz the device's zone, for a trip that names none
- * @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
+ * @returns {Promise<{ watches: Watch[], places: { name: string, lat: number, lng: number }[], odd?: unknown }>}
  */
 export async function planOf(ws, trip, tz) {
   /** @type {{ path: string, item: any }[]} */
@@ -311,7 +312,12 @@ export async function planOf(ws, trip, tz) {
   }
   const info = await read('/trip.json');
   const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
-  return { items, watches: planWatches(items, bookings, { fallbackTz }) };
+  try {
+    const places = items.flatMap(({ item: { place: p, title } }) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? [{ name: String(p.name ?? title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng }] : []));
+    return { watches: planWatches(items, bookings, { fallbackTz }), places };
+  } catch (odd) {
+    return { watches: [], places: [], odd };
+  }
 }
 
 /**

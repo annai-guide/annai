@@ -344,12 +344,17 @@ async function mirrorTrip(ws, scope) {
   });
 }
 
-/** The record with trip.json's title and dates, or null when it has them already; a file with no title keeps the record's. @param {ScopeRecord} rec @param {unknown} trip */
+/**
+ * The record with trip.json's title and dates, or null when it has them already; a file with no title in words keeps the record's. Either title is at most the
+ * 200 characters a trip's format takes (TRIP_SCHEMA): what came in a file can be of any length, and home and every head show it.
+ * @param {ScopeRecord} rec @param {unknown} trip
+ */
 function mirrored(rec, trip) {
-  const title = String(/** @type {any} */ (trip)?.title ?? '').trim();
+  const given = /** @type {any} */ (trip)?.title;
+  const title = [...((typeof given === 'string' && given.trim()) || rec.title).slice(0, 400)].slice(0, 200).join(''); // 400: a character is at most two of a string's units
   const dates = tripMirror(trip);
   const { start: _s, end: _e, ...rest } = rec;
-  const next = { ...rest, ...dates, title: title || rec.title };
+  const next = { ...rest, ...dates, title };
   return next.title !== rec.title || next.start !== rec.start || next.end !== rec.end ? next : null;
 }
 
@@ -418,11 +423,11 @@ export async function backfillTrips(ws) {
     }
   }
   for (const s of trips.filter((x) => !('talked' in x))) {
-    const dates = tripMirror(await ws.readJSON(s.id, '/trip.json').catch(notJSON));
+    const trip = await ws.readJSON(s.id, '/trip.json').catch(notJSON);
     const talked = await lastTalked(store, s.id);
     await store.tx(['scopes'], 'readwrite', async (t) => {
       const rec = await t.getScope(s.id);
-      if (rec && !('talked' in rec)) await t.putScope({ ...rec, ...dates, talked });
+      if (rec && !('talked' in rec)) await t.putScope({ ...(mirrored(rec, trip) ?? rec), talked });
     });
   }
 }
