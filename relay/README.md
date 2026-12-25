@@ -4,42 +4,43 @@ Reminders reach a closed annai as notifications through this relay (spec §11.6)
 each reminder on the phone (RFC 8291) and pads it to one size; the relay keeps it until its time,
 sends it to the phone's push service (Apple's, Google's, Mozilla's or Microsoft's) signed with its
 VAPID key (RFC 8292), and deletes it. It learns only the phone's push endpoint, when each reminder
-is due, and how many there are. It keeps no logs.
+is due, and how many there are; and it counts requests by the address they come from, which it never
+stores. It keeps no logs.
 
 It is a Cloudflare Worker with one Durable Object per push subscription: the object keeps that
 phone's reminders and wakes with its alarm at the next one's time. It has no dependencies.
 
 - `GET /v1/vapid`: the relay's public key, which phones subscribe with.
-- `POST /v1/schedule`: a reminder, `Authorization: Bearer <cancel token>` and JSON `{ endpoint, key, sendAt, ttl?, urgency?, payload, id? }`. Answers `201 { id, sendAt }`. A reminder due now is sent in the same request: `201 { id, sendAt, sent: true }`, or 410 when the phone's subscription no longer exists. Once a reminder is sent, in its own request or at its time, its id and token are remembered for 5 minutes after, so the same request sent again (its answer lost on the way) answers the same and sends nothing.
+- `POST /v1/schedule`: a reminder, `Authorization: Bearer <cancel token>` and JSON `{ endpoint, key, sendAt, ttl?, urgency?, payload, id? }`. Answers `201 { id, sendAt }`. A reminder due now is sent in the same request: `201 { id, sendAt, sent: true }`, or 410 when the phone's subscription no longer exists. Once a reminder is sent, in its own request or at its time, its id and token are remembered for 5 minutes after, so the same request sent again (its answer lost on the way) answers the same and sends nothing. `endpoint` is the browser's `PushSubscription.endpoint` as it is: written another way, it is refused.
 - `DELETE /v1/schedule/:id`, with the same `Authorization`. Answers 204.
 
 Limits:
 - an encrypted reminder: up to 4 KB;
 - 200 waiting per phone, up to 30 days ahead;
 - until a phone has had one notification through the relay, it may keep only 3 reminders, due within
-  10 minutes (annai sends a "notifications are on" one first). So an endpoint someone made up costs at
-  most three small reminders, and only until its push service refuses it at the first send;
+  10 minutes (annai sends a "notifications are on" one first);
+- a reminder whose push service is busy, down or not found is tried again with growing waits: for an
+  hour after its time (10 tries), or, until the phone has had one, for 10 minutes (5 tries; annai
+  sends its "notifications are on" again by itself). A phone its push service says is gone is
+  forgotten at once, with all that waits for it;
 - 60 requests a minute from one address (an IPv6 address counts by its /64);
 - a request body of 8 KB, read no further.
 
 Errors are `{ error, message }`.
 
-**The worst case.** From one address, made-up endpoints can hold at most about 600 reminders
-(60 a minute for 10 minutes, about 2 MB), each deleted at its first send; an hour's worth if the
-push services themselves are failing. A phone that really receives notifications holds at most 200
-(about 800 KB) for up to 30 days, and the relay remembers that it received one for 60 days after the
-last.
+**What annai asks of it.** annai keeps at most 150 of a phone's reminders here, the nearest. A day of
+travel makes about a dozen requests (annai's sample drive, 9:30 hours with live mode on: 12). The most
+one change makes is 300, when all 150 are called off and sent anew (the language changed, or the
+phone's subscription): 5 minutes at 60 a minute.
 
-**The Free plan's daily caps.** The Workers Free plan allows 100,000 Worker requests a day, and
-100,000 Durable Object requests a day; each counts every request, refused ones (429) too. One
-address at the limit makes 86,400 a day, so it stays under them, but two or three addresses at the
-limit together use a day's worth up within hours. Then the relay fails for every phone until the
-daily reset (00:00 UTC), and Cloudflare bills nothing. The Workers Paid plan removes the daily caps
-(it bills per million requests instead). annai itself needs a handful of requests per reminder.
+**The most it holds.** One of annai's reminders takes 4.8 KB, the largest the relay accepts 8 KB. A
+phone holds at most 200 (1.6 MB) for up to 30 days, and the relay remembers that it received one for
+60 days after the last. Endpoints that never received one hold, from one address, at most 1,080 at
+once (8.6 MB): 60 a minute, each there for the 10 minutes before its time and the 8 it is tried after it.
 
 ## Deploy it to your Cloudflare account
 
-You need a Cloudflare account (the Free plan is enough) and Node 22 or later. These steps run
+You need a Cloudflare account (the Free plan is enough for your own phones; see Costs) and Node 22 or later. These steps run
 wrangler, Cloudflare's tool, with `npx`; it isn't one of annai's dependencies.
 
 1. **Sign in**, from this folder (`relay/`):
@@ -85,7 +86,7 @@ wrangler, Cloudflare's tool, with `npx`; it isn't one of annai's dependencies.
 ### The rate limit
 
 `wrangler.toml` declares Cloudflare's rate-limit binding (`[[ratelimits]]`, which needs Wrangler 4.36
-or later). If your account can't have it, the relay still limits each address itself, counted in
+or later). It counts about right, not exactly, and at each Cloudflare location apart. If your account can't have it, the relay still limits each address itself, counted in
 each Worker instance rather than at each Cloudflare location: it never runs without a limit.
 
 ### Changing the key
@@ -96,9 +97,39 @@ there is no need to keep a copy of the key.
 
 ### Costs
 
-On the Free plan, Workers and Durable Objects each allow 100,000 requests a day (above). Each
-reminder costs about four (scheduled, the alarm that sends it, the send, and the alarm that forgets its
-id and token 5 minutes later), and a cancelled one about three. One person's trips use a few hundred a day at most.
+Read on Cloudflare's pages on 2026-12-24: [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+and [limits](https://developers.cloudflare.com/workers/platform/limits/),
+[Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
+[rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/). Counted by those pages' rules:
+
+| | Worker requests | Durable Object requests | rows written |
+| --- | --- | --- | --- |
+| a reminder, sent at its time | 1 | 3 (kept, sent, its id forgotten 5 minutes later) | 10 |
+| a reminder, called off | 3 | 2 | 6 |
+| a request over the limit (429) | 1 | 0 | 0 |
+| **Free plan**, for the whole account | 100,000 a day | 100,000 a day | 100,000 a day |
+| **Paid plan**, included | 10 million a month | 1 million a month | 50 million a month |
+| **Paid plan**, each million more | $0.30 | $0.15 | $1.00 |
+
+The browser's own question before a request (a CORS preflight) is a Worker request too: before every
+cancel, whose address is new each time (counted above), and now and then before the others.
+
+- **The Free plan is enough for your own phones.** Its rows are used up at about 10,000 reminders a
+  day, all phones together, which is fewer than one address may send at its limit (86,400). Past any of
+  the three, the relay stops for every phone until 00:00 UTC, and a reminder due meanwhile comes late,
+  or not at all when it is more than an hour late. Cloudflare bills nothing.
+- **A relay for many people needs the Workers Paid plan**, $5 a month for the account, with no daily
+  caps. It stores 5 GB, then $0.20 a GB each month. One address at its limit all month stays inside
+  what is included, but for about 7 million more Durable Object requests ($1) and, once 30 days of
+  its reminders wait, 16 GB more stored ($3).
+- **A rule in front of it.** A request over the limit still counts as a Worker request. One of
+  Cloudflare's rate limiting rules, which run before the Worker, keeps the bill small when an address
+  doesn't stop at 429 (a domain on the Free plan has one rule, with a period and a block of 10
+  seconds): URI path starts with `/v1/`, counted by IP, over 200 requests in 10 seconds, block. annai
+  stays under it: 60 requests, and the browser's question before each, are 120.
+- **An e-mail alert, not a spending limit.** Past a
+  [spending limit](https://developers.cloudflare.com/durable-objects/platform/spend-management/),
+  Cloudflare stops the relay for every phone, and drops an alarm set for more than 7 days before.
 
 ### Self-hosting
 
@@ -108,12 +139,17 @@ Apple refuses a subject that is neither, and has been seen refusing `mailto:` ad
 
 ## Run it on a machine of your own
 
-`serve.mjs` runs the same code in Node, with no dependencies. With `--data`, everything waiting is
-written to that file before each answer, and comes back when it starts again; the file holds each
-reminder's ciphertext, endpoint, time and cancel token, and only its owner can read it. A reminder
-that came due while the relay was down is sent when it starts, if it is less than an hour late, and
-dropped after that, so the machine and its connection must be up when reminders are due. There is no
-daily cap; the limits above still apply.
+`serve.mjs` runs the same code in Node, with no dependencies. With `--data relay.json`, what waits for
+each phone is written to a file of its own in the folder `relay.json.d` before each answer, and comes
+back when the relay starts again; the file goes once the relay keeps nothing for that phone. A file
+holds each reminder's ciphertext, endpoint, time and cancel token, and only its owner can read it. (Until December 2026 `relay.json`
+itself held every phone's; the first start takes it over.) A reminder that came due while the relay was
+down is sent when it starts, if it is less than an hour late, and dropped after that, so the machine and
+its connection must be up when reminders are due.
+
+The limits above apply, and one more: 3,000 requests a day from one address, since here every phone's
+reminders share the machine's memory. That is a whole list of 150 called off and sent anew ten times; and
+one address then adds at most 90,000 reminders in the 30 days they may wait, 0.7 GB.
 
 ```bash
 node relay/serve.mjs --port 18011 --origin https://annai.example \

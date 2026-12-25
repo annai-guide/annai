@@ -181,12 +181,11 @@ test("the in-memory storage takes at most 128 keys a call, as Cloudflare's does,
   assert.deepEqual(s.keys(), []);
 });
 
-test('one address may make 60 requests a minute: under the Free plan\'s 100,000 a day, and still far more than annai needs', async () => {
+test('one address may make 60 requests a minute: annai\'s whole list of 150, called off and sent anew, in 5 minutes', async () => {
   const k = await relayKit({ limit: null });
   let ok = 0;
   for (let i = 0; i < 61; i++) if ((await k.call('GET', '/v1/vapid', { ip: '198.51.100.9' })).status === 200) ok++;
   assert.equal(ok, 60);
-  assert.ok(60 * 60 * 24 < 100_000);
 });
 
 test('an IPv6 address counts by its /64, the block one home or phone gets: per address means something there too', async () => {

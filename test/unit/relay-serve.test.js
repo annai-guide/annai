@@ -103,6 +103,7 @@ test('wrangler.toml: one SQLite-backed Durable Object class per subscription, th
   assert.match(readme, /100,000/, 'the Free plan\'s daily caps, in plain words');
   assert.match(readme, /Workers Paid plan/);
   assert.match(readme, /60 requests a minute/);
+  assert.ok(readme.includes(`${PER_DAY.toLocaleString('en-US')} requests a day from one address`));
   const mod = await import('../../relay/src/index.js');
   assert.equal(typeof mod.default.fetch, 'function');
   assert.equal(typeof mod.PushRelay.prototype.alarm, 'function');
@@ -147,7 +148,7 @@ test('with a data file, the reminders waiting and their times survive a restart,
   }
 });
 
-test("each phone's reminders are in a file of their own: another phone's change leaves it alone, and it goes with the last of them", async () => {
+test("each phone's reminders are in a file of their own: another phone's change leaves it alone, and it goes once nothing is kept for that phone", async () => {
   const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
   const data = join(dir, 'relay.json');
   const r = await startRelay({ jwk: await newVapidJwk(), data, send: taken, timers: false });
