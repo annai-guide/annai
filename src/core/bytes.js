@@ -57,7 +57,7 @@ export function concat(parts) {
 /** Bytes as a string, a character a byte, in pieces so a large file doesn't overflow the call stack. @param {Uint8Array} b */
 export function toBinary(b) {
   let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, /** @type {any} */ (b.subarray(i, i + 0x8000)));
   return s;
 }
 
