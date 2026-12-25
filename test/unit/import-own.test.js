@@ -418,3 +418,43 @@ test("the user's own backup of everything brings a trip they had archived back a
     assert.deepEqual(await phone.held(), want);
   }
 });
+
+/** A backup of everything of what a phone holds. @param {any} store */
+const backupFrom = async (store) => new File([(await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: 'test' })).blob], 'all.annai.zip');
+
+/** A backup from a phone that holds a trip of its own twice, as "Add as a new one" leaves it; the second copy archived or not. @param {boolean} archived */
+async function twice(archived) {
+  const phone = await keptPhone();
+  const file = await fileOf({ kind: 'trip', include: PRESETS.backup, dates: AHEAD });
+  await phone.take(file, true);
+  await phone.take(file, true);
+  if (archived) await setTripStatus(phone.store, (await listTrips(phone.store)).active[1].id, 'archived');
+  return backupFrom(phone.store);
+}
+
+test('a trip the backup has in Archived comes in beside the copy here: nothing is asked about it', async () => {
+  // A friend's trip on two devices: going on it on the phone, only looked at on the tablet.
+  const share = await fileOf({ ...PLAIN, dates: AHEAD });
+  const phone = await keptPhone();
+  await phone.take(share, false);
+  const tablet = await keptPhone();
+  await tablet.take(share, false, { going: false });
+  await phone.take(await backupFrom(tablet.store), true);
+  assert.deepEqual(await phone.held(), { active: ['Ferry week (sent)'], archived: ['Ferry week'] });
+});
+
+test('a trip held twice in one backup, the second copy archived: the way back after a forgotten tick leaves it on the timeline', async () => {
+  const file = await twice(true);
+  const phone = await keptPhone();
+  await phone.take(file, false);
+  await phone.take(file, true);
+  assert.deepEqual((await phone.held()).active, ['Ferry week']);
+});
+
+test('two copies of a trip in one file replace the copy here, never each other', async () => {
+  const file = await twice(false);
+  const phone = await keptPhone();
+  await phone.take(file, false);
+  await phone.take(file, true);
+  assert.deepEqual((await phone.held()).active, ['Ferry week', 'Ferry week']);
+});

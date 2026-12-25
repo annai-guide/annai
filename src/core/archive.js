@@ -692,7 +692,9 @@ export async function describeArchive(store, { manifest, encrypted = false, zip 
   for (const s of manifest.scopes.filter((x) => x.record.kind === 'trip')) {
     const all = manifest.files.filter((f) => f.scope === s.record.id);
     const files = all.filter((f) => !f.path.startsWith(WATCH_DIR));
-    const mine = local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
+    // A backup of everything can hold a trip its device had archived: it comes in beside what is here, and nothing is asked about it.
+    const archived = manifest.kind === 'everything' && s.record.status === 'archived';
+    const mine = archived ? [] : local.filter((l) => l.kind === 'trip' && l.status === 'active' && l.tripId && l.tripId === s.record.tripId);
     const when = await dates(s.record.id);
     trips.push({
       scope: s.record.id, title: s.record.title, files: files.length, reminders: all.length - files.length,
@@ -1011,7 +1013,8 @@ async function commitImport(store, { manifest, mine, link, plan, overrides, secr
       const replaced = await replacedBy(t, p);
       const uncarried = await uncarriedNames(t, p, carried, replaced);
       if (p.mode === 'replace') {
-        for (const id of replaced) {
+        // Never what this import has just brought: a file can hold a trip twice.
+        for (const id of replaced.filter((x) => !result.trips.includes(x))) {
           const old = /** @type {ScopeRecord} */ (await t.getScope(id));
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
