@@ -64,6 +64,15 @@ test('the locked stay: the phone locked at the café from 10:02, back on screen 
   assert.deepEqual(twice.told(), [`${stayed(40)} (late by 20 min: annai was off screen)`], 'one stay from 10:00 through both locks');
 });
 
+test('a stay found due twice while a catch-up waits for its fix, by the clock and then by the fix, is told once', async () => {
+  const { k, told, locked } = await cafe({ until: '10:12' });
+  await locked(at('10:19') + 50_000); // back on screen ten seconds before the stay is due: the catch-up waits up to 15 s for a fix
+  await k.to(at('10:20'));
+  assert.deepEqual(told(), [], 'found by the clock, held for the fix');
+  await k.fix(at('10:20') + 2000, A);
+  assert.deepEqual([told(), (await k.events(['trigger.fired'])).length], [[TOLD], 1]);
+});
+
 test('deep indoors: locked at the café, back on screen with no fix: nothing (on 5e69eca47: told by the clock a minute later); told at the next fix that finds them there, "for 65 min"', async () => {
   const { k, told, locked } = await cafe();
   await locked(at('10:50'));
