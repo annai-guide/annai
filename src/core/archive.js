@@ -14,6 +14,7 @@ import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
 import { BREAKS } from './tsv.js';
+import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
 import { keyAddresses, keyOwner, noteAddresses, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
@@ -189,7 +190,7 @@ const EVENT_SCHEMA = {
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone; link: a link's,
  *   where Photos unticked leaves out the trip's photos, and an image Files lists (a ticket's screenshot) goes.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
- *   skipped: photos left out of a Share because their location couldn't be removed;
+ *   skipped: photos left out of a Share because their location couldn't be removed, and without places a mail with a picture or a video in it;
  *   seqs: scope id → the last history entry the archive holds (empty without history)
  */
 export async function exportArchive(store, opts) {
@@ -277,6 +278,10 @@ async function buildArchive(store, opts) {
           continue;
         }
         out = { ...shared, hash: shared.bytes === out.bytes ? hash : await sha256Hex(shared.bytes) };
+      } else if (noPlaces && f.type === MAIL && holdsPicture(bytes)) {
+        // It goes as it was sent or not at all: annai writes no mail anew, and what is attached to one says where it was taken.
+        skipped.push(f.path);
+        continue;
       } else if (opts.share && !opts.share.places && (sniffMediaType(bytes) !== null || /^(image|video)\//.test(f.type))) {
         // Other images (GIF, TIFF and raw photos, SVG…) and videos can hold a location too: cleaned without re-encoding, or left out.
         const stripped = stripMetadata(bytes, sniffed ?? f.type);
@@ -448,6 +453,15 @@ function validMeta(meta) {
     if (validate(PHOTO_META, one).length === 0) kept[key] = value;
   }
   return Object.keys(kept).length ? { meta: kept } : {};
+}
+
+/**
+ * Whether a mail has a picture or a video attached, a mail in it too, or draws in its page a picture that says where it was taken. A drawn one that
+ * says nothing, a logo, is the page's: a booking mail has several. @param {Uint8Array} bytes
+ */
+function holdsPicture(bytes) {
+  const { attached, pictures } = readMail(bytes);
+  return attached.some((a) => /^(image|video)\//.test(a.type) || sniffMediaType(a.bytes) !== null) || pictures.some((p) => readPhotoMeta(p.bytes).place !== undefined);
 }
 
 /**

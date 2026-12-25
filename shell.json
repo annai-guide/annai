@@ -1,5 +1,5 @@
 {
-  "build": "828cf7f00e70",
+  "build": "7efde262cf37",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "0b3255d57707",
-    "/src/core/archive.js": "fdb14b1a8ea8",
+    "/src/core/archive.js": "bc71dcbe9514",
     "/src/core/backup.js": "e6f8d666bc3f",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "a306aec986c7",
