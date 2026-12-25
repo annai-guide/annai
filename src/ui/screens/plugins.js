@@ -81,6 +81,7 @@ function row(ctx, r, update, told) {
     ...[told?.named, ...(told?.lines ?? [])].filter(Boolean).map((line) => h('p', { class: 'sub', text: line })),
     // Beside Turn on, as beside Install: one from a file may never have been on its install screen (spec §5.1, §12.3).
     r.code && !r.builtin && r.source !== 'official' && !isOn(r) ? h('p', { class: 'risk-note', text: FULL_ACCESS }) : null,
+    r.provider && r.source !== 'official' && !isOn(r) && r.origins.length ? h('p', { class: 'sub', text: t`Keys you give this provider are sent to ${list(r.origins)}.` }) : null,
     r.builtin ? null : pluginActions(ctx, r, update));
 }
 

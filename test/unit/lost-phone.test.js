@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { until } from './screen-kit.js';
-import { hostKit, codePlugin, storedModules } from './package-kit.js';
+import { hostKit, codePlugin, storedModules, files, TRAIL_LLM } from './package-kit.js';
 import { memoryPlace, memoryFilePlace, TOKEN } from './backup-kit.js';
 import { altered } from './archive-kit.js';
 import { createLlm } from '../../src/core/llm/service.js';
@@ -235,6 +235,17 @@ for (const passphrase of [undefined, 'pine needle']) {
     assert.deepEqual(await now.ask(), { to: 'api.deepseek.com', key: true });
   });
 }
+
+test("a third party's provider that is off says beside Turn on where the keys given to it go", async () => {
+  const b = await phone();
+  const app = await b.start();
+  await app.plugins.install(files({ 'annai-plugin.json': JSON.stringify({ id: 'trail-llm', name: 'Trail', version: '1.0.0', api: 1, provider: TRAIL_LLM }) }), { source: 'url', url: 'https://trails.example/annai-plugin.json' });
+  const card = async () => /** @type {any} */ (await renderPlugins(app, {})).all.filter((/** @type {any} */ e) => e.tag === 'li').find((/** @type {any} */ e) => e.textContent.startsWith('Trail'));
+  const WORDS = 'Keys you give this provider are sent to https://llm.trails.example.';
+  assert.equal((await card()).lines.includes(WORDS), false, 'on, it was said as it was installed');
+  await app.plugins.setEnabled('trail-llm', false);
+  assert.equal((await card()).lines.includes(WORDS), true);
+});
 
 test("the result is there while annai's plugins download, saying it is installing, and what came is said as they arrive", async () => {
   const a = await lost();

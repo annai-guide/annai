@@ -705,7 +705,7 @@ export class PluginHost {
         enabled: Boolean(s.enabled), active, failing: this.registry.isDisabled(id), problem, restart: this.#stale.has(id),
         kind: kindOfState(s), ...sourceOf(s), author: m?.author, homepage: m?.homepage, code: Boolean(m?.entry), settings: shown?.settings ?? null,
         // A model provider's plugin, and what it requires.
-        provider: Boolean(m?.provider), requires: Array.isArray(m?.requires) ? m.requires : [],
+        provider: Boolean(m?.provider), origins: originsOf(m), requires: Array.isArray(m?.requires) ? m.requires : [],
         // Off, the skills it has.
         skills: active ? skillsOf(id) : Array.isArray(s.skills) ? s.skills.map(String) : await this.#skillNames(id),
       });
