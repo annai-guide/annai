@@ -303,8 +303,8 @@ function goneWords(sent, gone) {
 
 /**
  * Gathering the user's messages before a turn starts (spec §6.1), in seconds. quiet: their input still this long before Kokoro behind Koe starts; photo: after a photo
- * on its own; tap: after a tap that stopped Koe · Live, which words often follow too: as long as a tap's microphone listens for the first one; typing: text in the box stops counting as typing this long
- * after its last keystroke; most: the longest any turn waits for that, from its first wake. A turn that has started never restarts.
+ * on its own; tap: after a tap that stopped Koe · Live, which words often follow too: how long Classic's tap listens for the first one (LISTEN_S), borrowed, as a live tap's microphone stays open for the
+ * quiet spell; typing: text in the box stops counting as typing this long after its last keystroke; most: the longest any turn waits for that, from its first wake. A turn that has started never restarts.
  */
 export const GATHER = Object.freeze({ quiet: 1.5, photo: 3, tap: LISTEN_S, typing: 5, most: 20 });
 /**
