@@ -537,6 +537,24 @@ test("Koe's list rests its minute whatever failed, and a model of hers out of re
     assert.ok(limited.llm.bench.until('m-koe') - Date.now() <= 10_000, `${line} her model`);
     await new Promise((r) => setTimeout(r, 70_000));
   }
+  // No connection on the device as they say the next line: no model is the reason (§9.6), so it is asked again as soon as the connection and her minute are back.
+  const away = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
+  away.agent.send('Is Nepenthe open?');
+  await idleAtOnce(away, 120_000);
+  assert.equal(away.llm.bench.outOfReach('m-koe'), true);
+  await new Promise((r) => setTimeout(r, 70_000));
+  away.agent.koe.online = () => false;
+  away.agent.send('And the museum?');
+  await idleAtOnce(away, 120_000);
+  assert.equal(away.llm.bench.until('m-koe'), 0, 'with no connection');
+  // A server that begins each reply and cuts it is no better than one that can't be reached.
+  const cuts = await agentKit([[ANSWERS]], { koe: { type: [{ error: 'network' }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    cuts.agent.send(line);
+    await idleAtOnce(cuts, 120_000);
+    if (line === 'And the museum?') assert.ok(cuts.llm.bench.until('m-koe') - Date.now() > KOE_REST_MS, 'out of reach, and cut again');
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
   // A note queued while her call fails makes a second call of hers at once, which asks nobody: it doesn't lengthen the rest.
   const queued = await agentKit([[ANSWERS]], { koe: { type: [{ error: 'server', delayMs: 2000 }] }, waits: true, agent: { secondMs: 1000 } });
   queued.agent.send('Is Nepenthe open?');

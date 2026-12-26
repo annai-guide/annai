@@ -6,7 +6,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, whyWords, askedBy, COOLDOWN_MS } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords, COOLDOWN_MS, linkFailed } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -1788,14 +1788,14 @@ export class Halves {
 
   /**
    * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute.
-   * A model of hers that couldn't be reached and was out of reach already (Bench.outOfReach) rests COOLDOWN_MS itself: the trouble is its own, and asked
+   * A model of hers that the link failed and that was out of reach already (Bench.outOfReach) rests COOLDOWN_MS itself, not with no connection on the device: the trouble is its own, and asked
    * again each minute it would keep lines waiting and the log saying that Koe can speak again, and then that she can't. A Test that passes, its provider
    * saved or another model in her list has her back after the minute.
    */
   #koeFailed(/** @type {unknown} */ e) {
     if (!this.#split) return false;
-    const asked = e instanceof AllFailedError ? askedBy(e.attempts) : [];
-    for (const a of asked) if (a.outcome === 'unreachable' && this.llm.bench?.outOfReach(a.model)) this.llm.bench.bench(a.model, COOLDOWN_MS);
+    const tried = this.koe.online() && e instanceof AllFailedError ? e.attempts : [];
+    for (const a of tried) if (linkFailed(a.outcome, a.said) && this.llm.bench?.outOfReach(a.model)) this.llm.bench.bench(a.model, COOLDOWN_MS);
     this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
     this.#route(async () => {
       await this.#refresh();
