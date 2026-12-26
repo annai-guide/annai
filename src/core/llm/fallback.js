@@ -48,7 +48,7 @@ export class Bench {
   #why = new Map();
   /** What failed, for a rest only the user can end (a refused key, no credit): such a model isn't asked anyway. @type {Map<string, string>} */
   #kind = new Map();
-  /** Models asked while resting whose failure renewed the rest: they hold no awake model back until this rest ends. @type {Set<string>} */
+  /** Models asked while resting that failed: they hold no awake model back until this rest ends. @type {Set<string>} */
   #askedWhileResting = new Set();
   /** @param {string} id @param {number} ms @param {number} [now] @param {string} [why] @param {string} [kind] the failure's kind */
   bench(id, ms, now = Date.now(), why, kind) {
@@ -70,7 +70,7 @@ export class Bench {
   why(id) {
     return this.#why.get(id);
   }
-  /** Asked while it rested, and the failure renewed its rest. @param {string} id */
+  /** Asked while it rested, and it failed. @param {string} id */
   askedResting(id) {
     this.#askedWhileResting.add(id);
   }
@@ -558,7 +558,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   borrow: warm housekeeping, which continues the conversation's live kept chain (if it has one) and deletes its own response, recording nothing
  *   tally: where this device counts provider tools with a monthly allowance (call.js billMonth)
  *   online: whether the device has a connection: with none, a model that can't be reached isn't asked again in this call
- *   linkRetries: false where nobody waits for the reply (a write-down): a model the link failed isn't asked again, nor is a recording (speech), and
+ *   linkRetries: false where nobody waits for the reply (a write-down, a tidy-up only due): a model the link failed isn't asked again, nor is a recording (speech), and
  *   neither rests for another's answer
  *   link: the waits the link's failures have had, shared by calls that are one wait for the traveller (the files read for one message or step): each call
  *   adds to it, and none starts over

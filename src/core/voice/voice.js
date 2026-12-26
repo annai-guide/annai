@@ -582,7 +582,7 @@ export class Voice {
    * @param {string} id @param {import('./resolve.js').Kept} kept @param {string} scope @param {string} [wake] @param {AbortSignal} [signal]
    * @param {boolean} [shared] a half's turn's, timed as its other sends are (speechCall)
    * @param {(e: import('../llm/contract.js').StreamEvent) => void} [onEvent] her turn's call's: told as the recording goes up (speechCall) @param {boolean} [plain]
-   * @param {boolean} [linkRetries] false: what the link failed isn't sent again (a quick decision's recording, a write-down's)
+   * @param {boolean} [linkRetries] false: what the link failed isn't sent again (a quick decision's recording, a write-down nobody waits for)
    * @returns {Promise<string>}
    */
   async #hear(id, kept, scope, wake, signal, shared = false, onEvent = undefined, plain = this.wavOnly.has(id), linkRetries = true) {
