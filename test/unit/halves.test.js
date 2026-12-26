@@ -2580,6 +2580,19 @@ for (const late of ['while her request on the typed line is out', 'once she has 
   assert.deepEqual([await p.told(), out], [['Dinner stays at seven.'], 1]);
 });
 
+// Koe has the line as her wait's answer there, not as one handed over: the page asks her reading, which must count it as typed since all the same.
+test("the same with \"no, keep it at seven\" typed into Koe's own wait: no turn of Kokoro's for the late note", async (t) => {
+  const p = await byHand(t, [tells('Dinner stays at seven.'), tells('Dinner is moved to eight.')]);
+  await p.heard('h-1', 'please move our dinner tonight to eight');
+  await p.k.agent.koe.log({ type: 'model.turn', actor: 'shiori', data: { tag: 'koe', wake: 'l1', half: 'koe', context: { from: 1, to: 1e6 } }, texts: [['parts', JSON.stringify([{ type: 'tool_call', id: 'w-1', name: 'wait', input: {} }])]] });
+  await p.typed('No, keep it at seven.', { answer: 'w-1' });
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual(await p.told(), ['Dinner stays at seven.']);
+  await p.note('Please move our dinner tonight to eight.');
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), p.k.requests.length], [['Dinner stays at seven.'], 1]);
+});
+
 // Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a note landing there isn't in it.
 for (const late of [false, true]) test(`Koe's note lands after Kokoro's request was read and before it goes out${late ? ', with the line it passes on' : ''}: her turn's end doesn't count it as answered`, async (t) => {
   const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);

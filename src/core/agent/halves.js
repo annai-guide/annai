@@ -306,7 +306,7 @@ export class Halves {
           else this.koe.enqueue(w);
         },
         kokoro: (w) => {
-          // A note that passes on what they said, as Koe reads the log (transcript.js, passedAt; a reload goes by Kokoro's, which also counts a line typed to Kokoro or into Koe's own wait): no answer of hers from before settles it, though her request had the line.
+          // A note that passes on what they said, as Koe reads the log (transcript.js, passedAt; Kokoro's reading marks the same one): no answer of hers from before settles it, though her request had the line.
           if (this.koe.transcript.passedAt === w.seq) [this.#answered, this.#newWords] = [false, this.koe.transcript.passedAt]; // the note's own place
           if (w.from === 'koe' && (this.#answered || this.#stopped.on)) return this.#setAside(this.#stopped.on, w.seq);
           this.#asked ||= w.from === 'koe';

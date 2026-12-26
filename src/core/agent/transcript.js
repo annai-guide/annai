@@ -113,7 +113,7 @@ export class Transcript {
    * on, though she had heard the line, as she may leave it out till she is asked.
    */
   #typedAt = 0;
-  /** The newest line Koe heard (one said to a card of Kokoro's own is not Koe's to pass on). */
+  /** The newest line Koe heard, with nothing typed or tapped since, else 0 (one said to a card of Kokoro's own is not Koe's to pass on). */
   #heardAt = 0;
   /** Their newest typed line, word for word: a live Koe can pass it on only after what they have said since, and that note is not about what they said. */
   #typed = '';
@@ -236,9 +236,10 @@ export class Transcript {
     if (e.type === 'msg.user') {
       this.newestPhoto = r.images.length > 0;
       this.#typed = String(texts.text ?? '').trim();
+      this.#heardAt = 0; // typed or tapped, to either half, it is newer than what they said before it (passedAt)
     }
     if (e.type === 'heard' && d.half === 'koe' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > Math.max(this.#typedAt, this.passedAt)) {
+    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > this.passedAt) {
       this.passedAt = e.seq;
       if (!koe) this.#typedAt = e.seq;
     }
