@@ -577,7 +577,7 @@ test('mark_done is a Self tool, and its result says what it did', async () => {
   const k = await agentKit([[{ toolCalls: [{ name: 'mark_done', input: { done: 'x' } }] }, say('ok')]]);
   const tool = k.agent.loopTools().find((/** @type {any} */ x) => x.name === 'mark_done');
   assert.equal(tool.group, 'Self');
-  assert.deepEqual(tool.input.required, ['done']);
+  assert.equal(tool.input.required, undefined, 'no key is demanded: a call with no words marks all the same');
   await talk(k.agent, ['Hello']);
   const [r] = (await k.events(['tool.result'])).filter((e) => e.data.name === 'mark_done');
   assert.match(r.data.content, /^Marked: /);

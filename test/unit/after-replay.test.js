@@ -66,6 +66,6 @@ test('each timeline entry in a few words', async () => {
   assert.equal(entryLine({ kind: 'stay', at: at('10:00'), to: at('10:30'), lat: 1, lng: 1, name: null, stamp: null }, LA).text, 'A stop · 30 min');
   assert.equal(routeWords({ entries: [], km: 0, stamps: [] }), 'No route was recorded. 0 stops and 0 stamps.');
   // An arrival the road shows no stay for (7a Task 5): when it came, not a stay of no time.
-  const stamp = { name: 'Cambria Pines Lodge', lat: 1, lng: 1, at: at('18:32'), plan: true };
+  const stamp = { name: 'Cambria Pines Lodge', lat: 1, lng: 1, at: at('18:32') };
   assert.deepEqual(entryLine({ kind: 'stay', at: at('18:32'), to: at('18:32'), lat: 1, lng: 1, name: 'Cambria Pines Lodge', stamp }, LA), { when: '18:32', text: 'Cambria Pines Lodge · arrived · stamp' });
 });

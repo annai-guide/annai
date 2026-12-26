@@ -10,17 +10,18 @@ import { fromBase64, toBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
-import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
-import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
+import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS, SUMMARY_HALVINGS } from './compaction.js';
+import { Transcript, resolveEvent, repair, reaches, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
 import { toolList, definitions, runTool, unreadable, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
 import { tracedFetch, withoutSecrets, shownWithoutSecrets } from './net.js';
 import { webVia } from './via.js';
 import { inQuiet, quietEnds, spentToday, budgetStop, budgetWords } from './budgets.js';
-import { PhotoCopies, requestLimits, healRegion, photoLine, fits, sourceOf } from '../request-photos.js';
-import { readRefusal, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
+import { PhotoCopies, requestLimits, healRegion, photoLine, sizeLine, fits, sourceOf } from '../request-photos.js';
+import { readRefusal, takenFormats, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
 import { photoSettings, MAX_CANVAS_PIXELS } from '../photos.js';
+import { readPhotoMeta, displaySize } from '../photo-meta.js';
 import { parsePartialJSON } from '../llm/partial-json.js';
 import { spokenText, unspoken } from './listen.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
@@ -238,6 +239,8 @@ export const KEPT_SENT_MAX = 360 * 1024;
 const REFUSED_PDF = 'pdf.refused';
 /** A provider refused what a request holds: over its window or size (context), or not accepted (a PDF's page limit, a locked file). Neither rests the model. */
 const REFUSALS = ['context', 'bad-request'];
+/** A tool's result whose pictures or document annai can't read: the tool's error, not the turn's. @param {string} name */
+const unreadMedia = (name) => ({ content: /* en */ `Error: ${name} gave back an image annai can't read, so its answer was left out.`, isError: true });
 
 /**
  * The models a call's request went to, when each of them ended in a refusal (REFUSALS, by its last attempt): their ids. null when one failed
@@ -496,6 +499,8 @@ export class Agent {
   #target = null;
   /** This page's own mark on what it holds in memory (hold): both halves share it. */
   #page = '';
+  /** The lines this page has let go (#unsaved), by their ids: a full phone refuses to let their held copies go too, so an open would take each up, and give its words back, again. @type {Set<string>} */
+  #dropped = new Set();
   /** Opens asked for and not finished: no turn starts meanwhile. */
   #opens = 0;
   /** Counts opens: only the latest one does anything. */
@@ -772,16 +777,59 @@ export class Agent {
   }
 
   /**
-   * A PDF's page picture as a request sends it (spec §7.2): as drawn within the limits a photo's copy has (#limits), else a copy under
-   * them by the same encoder, so its 1600 px stay unless its bytes need fewer. A copy this browser can't make (a phone out of canvas
+   * A picture that is no photo of theirs as a request sends it: as it is within the limits a photo's copy has (#limits), else a copy under them by the same
+   * encoder; null for one this browser can't make. @template {{ type: string, width?: number, height?: number, bytes: Uint8Array }} P
+   * @param {P} p @returns {Promise<P | { type: string, width: number, height: number, bytes: Uint8Array } | null>}
+   */
+  async #sized(p) {
+    const limits = await this.#limits();
+    if (!this.codec || fits({ type: p.type, width: p.width, height: p.height, size: p.bytes.length }, limits)) return p;
+    const { formats, quality, maxEdge, maxBytes } = limits;
+    return this.codec.encode(new Blob([/** @type {BlobPart} */ (p.bytes)], { type: p.type }), { formats, quality, maxEdge, maxBytes, maxPixels: MAX_CANVAS_PIXELS }).catch(() => null);
+  }
+
+  /**
+   * A PDF's page picture as a request sends it (spec §7.2, #sized), so its 1600 px stay unless its bytes need fewer. A copy this browser can't make (a phone out of canvas
    * memory) leaves the page as drawn: larger, and the plugin's JPEG, so read by a model that takes that and refused by one that doesn't
    * (the next reader is asked). @param {import('../pdf-pages.js').PageImage} page
    */
   async #pageCopy(page) {
-    const limits = await this.#limits();
-    if (!this.codec || fits({ type: page.type, width: page.width, height: page.height, size: page.bytes.length }, limits)) return page;
-    const { formats, quality, maxEdge, maxBytes } = limits;
-    return this.codec.encode(new Blob([/** @type {BlobPart} */ (page.bytes)], { type: page.type }), { formats, quality, maxEdge, maxBytes, maxPixels: MAX_CANVAS_PIXELS }).catch(() => page);
+    return (await this.#sized(page)) ?? page;
+  }
+
+  /**
+   * A tool's result with its pictures at a photo's size (spec §4.8, #sized), whichever tool brought them: a web page's or a server's comes as it was made, of any size and format. One of
+   * read's is such a copy already. A file a tool kept stays whole; one no copy can be made of (a drawing in SVG) is left out, in words, since every model would refuse it, in this turn and the next.
+   * Where the copy has fewer dots she reads its two sizes, as for a photo of theirs, and for one kept as a file that a region of it shows more.
+   * @param {import('./tools.js').ToolOutput} output @param {string} scope
+   */
+  async #pictures(output, scope) {
+    if (!output.images) return output;
+    const images = [];
+    /** @type {string[]} */
+    const sized = [];
+    for (const m of output.images) {
+      const bytes = m.data ? fromBase64(m.data) : await blobBytes(this.store, scope, m.hash ?? '');
+      if (!bytes) {
+        images.push(m); // gone since: #described and the log say so
+        continue;
+      }
+      const meta = readPhotoMeta(bytes);
+      const p = { type: meta.type ?? m.mediaType, ...displaySize(meta), bytes };
+      const copy = await this.#sized(p);
+      const { hash, data, ...rest } = m;
+      if (copy === p) images.push({ ...m, mediaType: p.type });
+      else if (copy) {
+        images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
+        const sent = { ...copy, made: true };
+        // A copy made for its format alone lost no dots (or its size isn't known): nothing to say, and a region would show no more.
+        /* en */ if (copy.width && copy.width < (p.width ?? 0)) sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
+      }
+    }
+    const lost = output.images.length - images.length;
+    /* en */
+    const said = !lost ? '' : `\n(${lost === 1 ? 'A picture that came with it is one' : `${lost} pictures that came with it are ones`} annai can't read, so ${lost === 1 ? 'it was' : 'they were'} left out.)`;
+    return { ...output, content: `${output.content}${sized.join('')}${said}`, images };
   }
 
   /** open: another conversation was opened ({ trip, scope }), for live mode to follow (spec §11); clear: a card's key, to take down; unsaved: typed words no write kept ({ words, error }: #unsaved). @param {'state' | 'event' | 'notice' | 'open' | 'clear' | 'unsaved'} kind @param {(x: any) => void} fn */
@@ -1010,7 +1058,7 @@ export class Agent {
     }
     // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
     // the restart.
-    if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#queue.some((w) => w.line === x.wake.line)) {
+    if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#dropped.has(String(x.wake.line)) && !this.#queue.some((w) => w.line === x.wake.line)) {
       this.#queue.push({ ...x.wake, sent: x.at, scope, at: Date.now() });
     }
     this.#emit('open', { trip, scope });
@@ -2142,7 +2190,7 @@ export class Agent {
     // The conversation only, by type: what the summary is made of, and what the cut is measured on (not Koe's, nor a reply shown as written: its model.turn has it).
     const split = this.#rules() === 'kokoro';
     const events = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: [...SAID], ...(latest ? { after: latest.data.to } : {}) })))
-      .filter((e) => !NOT_SAID.has(e.type) && (e.data?.half !== 'koe' || e.type === 'heard') && e.data?.tag !== 'koe' && (split || !['note', 'halves'].includes(e.type)) && !e.type.startsWith('out.') && e.type !== 'grounded');
+      .filter((e) => (e.data?.half !== 'koe' || e.type === 'heard') && e.data?.tag !== 'koe' && (split || !['note', 'halves'].includes(e.type)) && !e.type.startsWith('out.') && e.type !== 'grounded');
     const items = [];
     for (const e of events) {
       const texts = await storedTexts(this.store, e);
@@ -2162,10 +2210,11 @@ export class Agent {
     // summary and the log both have the words. While it can't be, housekeeping waits, unless the next request would overflow.
     const unwritten = (await this.#load(this.scope, { before: cut })).unwritten();
     if (unwritten.length && (await this.#writeDown('housekeeping', unwritten, { final: Boolean(o.forced) })).length) return false;
-    const after = events.filter((e) => e.seq >= cut);
-    const first = after.find((e) => e.type === 'msg.user')?.data?.text ?? after.find((e) => e.type === 'wake')?.data?.reasons?.[0]?.text ?? '';
+    // The part kept, named to her by the words it begins with: a line of theirs, a spoken one's as written down, or what woke her.
+    const first = (await conversationLines(this.store, events.filter((e) => e.seq >= cut)))
+      .map(({ e, text }) => text || (e.type === 'wake' && e.data?.reasons?.find((/** @type {any} */ r) => r?.text && !OWN_LINES.includes(r.kind))?.text)).find(Boolean);
     /* en */
-    const marker = first ? `the exchange that begins "${first.slice(0, 80)}"` : `event ${cut}`;
+    const marker = first ? `the exchange that begins "${String(first).slice(0, 80)}"` : 'the last exchange';
     this.#setState('away', { detail: TIDYING });
     // What the user wrote and said since the last summary, the newest last, each line once, a heard line with its last words, as the recap reads them
     // (conversationLines). USER_LINES leaves annai's own lines out, summaryLanguage the placeholders for no words; it names the language most of those
@@ -2369,11 +2418,22 @@ export class Agent {
     // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
     const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
     if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
-    // Half the utility model's window, in characters, leaves room for the instructions and the summary.
+    // Half the utility model's window, in characters, leaves room for the instructions and the summary. Found too long all the same by that model, half of what was sent goes: the same text would be refused at every return.
+    const first = chatCandidates(await this.llm.config(), 'utility')[0];
     const window = (await this.#roleModel('utility'))?.contextWindow;
-    const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
-    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
-    return r.reply.text.trim() || null;
+    let max = window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS;
+    for (let halved = 0; ; halved++) {
+      const text = renderForSummary(old.messages, max);
+      try {
+        const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
+        return r.reply.text.trim() || null;
+      } catch (e) {
+        // Only the model the text was sized for may ask for less: one resting or out of reach would have a smaller one write the summary with the middle left out, for good.
+        const said = e instanceof AllFailedError ? e.attempts.findLast((a) => a.model === first)?.outcome : undefined;
+        if (halved === SUMMARY_HALVINGS || said !== 'context') throw e;
+        max = Math.floor(text.length / 2);
+      }
+    }
   }
 
   /** Writes a conversation event in the open conversation (Self tools), or in scope's (#logIn). @param {Parameters<typeof record>[2]} ev @param {{ scope?: string }} [o] */
@@ -2644,6 +2704,7 @@ export class Agent {
     for (const w of lines) {
       if (w.logged || !w.line) continue;
       this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
+      this.#dropped.add(w.line);
     }
     const owed = lines.filter((w) => w.typed && w.text && !w.logged);
     if (!owed.length) return;
@@ -3393,12 +3454,13 @@ export class Agent {
    * with `ask`, as the utility model reads one they don't. The one learning step of a turn's repair (#repair) and of a reader's call
    * (#readerRefused). `images`: what the record now holds, when the refusal taught it something; `unmade`: formats it takes only, none of
    * which this browser can make (nothing is saved).
-   * @param {ProviderError} err @param {any} rec the model's record @param {boolean} ask
+   * @param {ProviderError} err @param {any} rec the model's record @param {import('../llm/contract.js').Request} request what it was sent @param {boolean} ask
    * @returns {Promise<{ learned: import('./refusals.js').Learned | null, images?: import('./refusals.js').Learned, unmade?: string[] }>}
    */
-  async #learn(err, rec, ask) {
+  async #learn(err, rec, request, ask) {
     const before = modelOf(rec).images ?? {};
-    let learned = readRefusal(err.message) ?? (ask ? await this.#askLimits(err.message) : null);
+    const sent = request.messages.flatMap((m) => m.parts).flatMap((p) => (p.type === 'image' ? [p.mediaType] : []));
+    let learned = readRefusal(err.message, sent) ?? (ask ? await this.#askLimits(err.message, sent) : null);
     // A refusal that states the size annai already keeps: the provider measures photos another way
     // (as encoded text, a third larger), so a quarter less, once.
     if (learned?.maxBytes && before.maxBytes && !tighter(before, learned)) {
@@ -3406,13 +3468,13 @@ export class Agent {
       if (less < before.maxBytes) learned = { ...learned, maxBytes: less };
     }
     if (!learned || !tighter(before, learned)) return { learned };
-    const images = stricter(before, learned);
+    const images = stricter(learned, before); // its words now, before what was known of its formats
     const canMake = this.codec?.canMake?.bind(this.codec);
     if (images.formats?.length && canMake && !(await Promise.all(images.formats.map((x) => canMake(x)))).some(Boolean)) return { learned, unmade: images.formats };
     // A model removed meanwhile needs no limits: nothing is saved, and nothing is made again for it.
     // Merged with the record as it is now: another refusal saved meanwhile keeps its limit.
     // What is answered is what was saved (#repair cuts a retry by its count).
-    const saved = await updateModel(this.ws, rec.id, (now) => ({ ...now, user: { ...(now.user ?? {}), images: stricter(modelOf(now).images ?? {}, learned) } })).catch((/** @type {unknown} */ e) => {
+    const saved = await updateModel(this.ws, rec.id, (now) => ({ ...now, user: { ...(now.user ?? {}), images: stricter(learned, modelOf(now).images ?? {}) } })).catch((/** @type {unknown} */ e) => {
       if (!(e instanceof NotFoundError)) throw e;
       return null;
     });
@@ -3424,11 +3486,11 @@ export class Agent {
    * the reader's record, so the next copy is made for it while a model of the half sees none (#limits). No retry and no swapped copy (a reader's request is no part of the
    * conversation's log), and no model reads a refusal the rules can't: a reader may be Utility itself, and the reading is a side job. Null,
    * as repairImages says there is no fix: the next reader is asked.
-   * @param {ProviderError} err @param {string} modelId
+   * @param {ProviderError} err @param {string} modelId @param {import('../llm/contract.js').Request} request
    */
-  async #readerRefused(err, modelId) {
+  async #readerRefused(err, modelId, request) {
     const rec = (await this.llm.config()).models[modelId];
-    if (rec) await this.#learn(err, rec, false);
+    if (rec) await this.#learn(err, rec, request, false);
     return null;
   }
 
@@ -3441,7 +3503,7 @@ export class Agent {
     const cfg = await this.llm.config();
     const rec = cfg.models[modelId];
     if (!rec || !this.#photos || !this.codec) return this.#cantSend(refusedText(null), wakeId);
-    const { learned, images, unmade } = await this.#learn(err, rec, true);
+    const { learned, images, unmade } = await this.#learn(err, rec, request, true);
     if (unmade) {
       const names = list(unmade.map((x) => x.replace('image/', '').toUpperCase()), 'or');
       return this.#cantSend(t`This model takes photos only as ${names}, which this browser can't make. Try another model in Settings → Models.`, wakeId);
@@ -3530,9 +3592,9 @@ export class Agent {
   /**
    * The utility model reads a refusal annai has no rule for; no clear answer, no limits (fails
    * closed). It never sees a key annai keeps, even one the provider echoed (spec §9.9).
-   * @param {string} said
+   * @param {string} said @param {string[]} sent the formats of the photos refused
    */
-  async #askLimits(said) {
+  async #askLimits(said, sent) {
     const message = await withoutSecrets(this.store, said);
     const ask = (/** @type {boolean} */ forced) => this.llm.call({
       role: 'utility', level: 'off', scope: this.scope, record: { tag: 'refusal' },
@@ -3557,10 +3619,10 @@ export class Agent {
       const call = r.reply.parts.find((/** @type {any} */ p) => p.type === 'tool_call' && p.name === 'limits');
       if (!call || call.input?.none) return null;
       const { maxBytes, maxEdge, maxCount } = call.input ?? {};
-      const formats = Array.isArray(call.input?.formats) ? call.input.formats.filter((/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('image/')) : undefined;
+      const formats = takenFormats(Array.isArray(call.input?.formats) ? call.input.formats.filter((/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('image/')) : [], sent);
       // A limit no model sets is a misreading, kept for good if saved: no clear answer (fails closed).
       if ((maxEdge !== undefined && !(maxEdge >= 256)) || (maxBytes !== undefined && !(maxBytes >= 65_536)) || (maxCount !== undefined && !(maxCount >= 1))) return null;
-      const out = Object.fromEntries(Object.entries({ maxBytes, maxEdge, maxCount, formats: formats?.length ? formats : undefined }).filter(([, v]) => v !== undefined));
+      const out = Object.fromEntries(Object.entries({ maxBytes, maxEdge, maxCount, formats }).filter(([, v]) => v !== undefined));
       return Object.keys(out).length ? out : null;
     } catch {
       return null;
@@ -3660,7 +3722,8 @@ export class Agent {
       if (this.#saying === c.id) this.#saying = null; // its line refused or cut: #say never reset it
       // A photo or PDF by its hash alone must be this conversation's (reach.js): another trip's is the tool's error.
       /* en */
-      if (!(await this.#readable(output, scope, c.name))) output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
+      if (!(await this.#readable(output, scope, c.name))) output = unreadMedia(c.name);
+      output = await this.#pictures(output, scope).catch(() => unreadMedia(c.name));
       // Koe answers at once: a PDF its model can't read (a live one reads none) is Kokoro's to read, not told for it.
       if (output.document && this.#half.name === 'koe' && !o.model?.input?.includes('pdf')) {
         const { document, ...rest } = output;
@@ -3707,8 +3770,7 @@ export class Agent {
       blobs.length = 0;
       images = [];
       document = null;
-      /* en */
-      output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
+      output = unreadMedia(c.name);
     }
     await this.#log({
       type: 'tool.result', actor: 'system',
@@ -3769,7 +3831,7 @@ export class Agent {
           const r = await readFile({ kind, mediaType: m.mediaType, data, ...(m.name ? { name: m.name } : {}), ...(m.path ? { path: m.path } : {}) }, model ?? {}, {
             llm: this.llm, half: this.#half.name, pages: kind === 'pdf' ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope,
             secondMs: this.secondMs, explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id, request) => this.#readerRefused(e, id, request), onEvent: this.#sends,
           });
           return (key ? await this.#keep(scope, key, kind, r, wakeId) : null) ?? r;
         })();
@@ -3811,7 +3873,7 @@ export class Agent {
           const fresh = await readFile({ kind: pdf ? 'pdf' : 'image', mediaType: part.mediaType, data: bytes ? toBase64(bytes) : '', ...(pdf && part.name ? { name: part.name } : {}), ...(!pdf && part.path ? { path: part.path } : {}) }, model, {
             llm: this.llm, half: this.#half.name, pages: pdf ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope, secondMs: this.secondMs,
             explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id, request) => this.#readerRefused(e, id, request), onEvent: this.#sends,
           });
           return (key ? await this.#keep(this.scope, key, pdf ? 'pdf' : 'image', fresh, wakeId) : null) ?? fresh;
         })();
@@ -3912,9 +3974,10 @@ export class Agent {
    * @param {AbortSignal} signal @param {{ input?: string[] }} model @param {Map<string, string>} [failed] the task's failed tellings
    * @param {string} [scope] the conversation the tool ran for
    */
-  describe(output, wakeId, signal, model, failed, scope) {
+  async describe(output, wakeId, signal, model, failed, scope = this.scope) {
+    output = await this.#pictures(output, scope).catch(() => output);
     const blind = (output.images?.length && !model.input?.includes('image')) || (output.document && !model.input?.includes('pdf'));
-    return blind ? this.#described(output, wakeId, signal, model, failed, scope) : Promise.resolve(output);
+    return blind ? this.#described(output, wakeId, signal, model, failed, scope) : output;
   }
 
   /** The output tools (spec §7.1). @returns {LoopTool[]} */
@@ -3959,7 +4022,6 @@ export class Agent {
           return { type: 'object', properties: { card: cardSchema(cardTypes(registry)) }, required: ['card'] };
         },
         run: async (/** @type {{ card: any }} */ i, /** @type {any} */ call) => {
-          if (!i.card || typeof i.card !== 'object') throw new Error('show needs a card.');
           const ok = checkCard(i.card, registry);
           if ('error' in ok) return { content: ok.error, isError: true };
           await this.#log({ type: 'out.show', actor: 'shiori', data: { id: call.id, wake: call.wake, card: ok.card } });
@@ -4004,7 +4066,7 @@ export class Agent {
       {
         name: 'wait', pluginId: core, group: 'Talk',
         description: 'Keep listening for the user’s answer for a while (with voice off, wait for typing).',
-        input: { type: 'object', properties: { seconds: { type: 'number', minimum: 1, maximum: 600 } }, required: ['seconds'] },
+        input: { type: 'object', properties: { seconds: { type: 'number', minimum: 1, maximum: 600 } } },
         run: async (/** @type {{ seconds: number }} */ i, /** @type {any} */ call) => {
           const seconds = Math.min(600, Math.max(1, Number(i.seconds) || 8));
           if (call.voice && this.voice && !this.#aloudOnly) {

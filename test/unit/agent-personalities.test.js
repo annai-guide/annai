@@ -69,8 +69,8 @@ test('"Ask me before Shiori changes her personality": a card asks; agreeing appl
   assert.equal(await k.ws.readText(ME, '/personalities/shiori.md'), '# Shiori\n\nMore stories.\n');
 });
 
-test('a call with no reason: the card that asks holds the new text alone', async () => {
-  const k = await agentKit([[tune('# Shiori\nMore stories.\n', /** @type {any} */ (undefined)), sleep]], { utility: [review(true, 'Fine.')] });
+test('a call with an empty reason: the card that asks holds the new text alone', async () => {
+  const k = await agentKit([[tune('# Shiori\nMore stories.\n', ''), sleep]], { utility: [review(true, 'Fine.')] });
   await syncPersonalities({ ws: k.ws, presets: k.presets });
   await updateAppSettings(k.ws, { shiori: { askBeforeTuning: true } });
   k.agent.send('Tell more stories');

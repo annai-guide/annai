@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampsOf, stampLabel, isArrival, stampCount } from '../../src/core/after/stamps.js';
 import { meters } from '../../src/core/live/geo.js';
-import { liveKit, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
+import { liveKit, at, iso, off, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
 
 const fired = (/** @type {string} */ hhmm, /** @type {any} */ data, day = '2026-11-27') => ({ ts: at(hhmm, day), data });
 const place = (/** @type {string | undefined} */ name, /** @type {{ lat: number, lng: number }} */ p) => ({ ...(name ? { name } : {}), lat: p.lat, lng: p.lng });
@@ -18,10 +18,10 @@ test('each arrival at a named place earns a stamp, one a place a day, oldest fir
     { ts: at('12:00'), data: { type: 'arrived', place: { name: 'Broken', lat: 'x', lng: 1 } } },
     { ts: at('12:01') }, { ts: at('12:02'), data: null },
   ];
-  assert.deepEqual(stampsOf(log, LA).map((s) => [s.name, s.plan, new Date(s.at).toISOString()]), [
-    ['Nepenthe', true, '2026-11-27T17:40:00.000Z'],
-    ['Big Sur River Inn', false, '2026-11-27T19:00:00.000Z'],
-    ['Nepenthe', true, '2026-11-28T16:00:00.000Z'],
+  assert.deepEqual(stampsOf(log, LA).map((s) => [s.name, new Date(s.at).toISOString()]), [
+    ['Nepenthe', '2026-11-27T17:40:00.000Z'],
+    ['Big Sur River Inn', '2026-11-27T19:00:00.000Z'],
+    ['Nepenthe', '2026-11-28T16:00:00.000Z'],
   ]);
   assert.equal(isArrival({ type: 'plan', event: 'late' }), false);
   assert.equal(isArrival(undefined), false);
@@ -38,7 +38,7 @@ test("a stamp's words: the first word, two when the first is short, two characte
   assert.equal(stampLabel('  '), '');
 });
 
-test('live mode names an arrival as it fires: a stop off the plan at a place of an item with no time within 300 m, else a place the offline pack names (spec §13)', async () => {
+test('live mode names an arrival as it fires: a stop at a place of an item with no time within 300 m, which nobody is told of, else a place the offline pack names (spec §13)', async () => {
   const k = await liveKit({ plan: { castle: { title: 'Castle tour', fixed: false, start: { at: iso('16:00'), tz: LA }, place: { name: 'Hearst Castle', ...HEARST } }, nepenthe: { title: 'Nepenthe, some day', fixed: false, place: { name: 'Nepenthe', ...NEPENTHE } } } });
   k.live.namers.push((p) => (meters(p, RIVER_INN) <= 500 ? { name: 'Big Sur River Inn', m: meters(p, RIVER_INN) } : null));
   await k.drive(MONTEREY, RIVER_INN, at('09:00'), at('09:40'));
@@ -49,6 +49,20 @@ test('live mode names an arrival as it fires: a stop off the plan at a place of 
   await k.stay(MCWAY, at('10:50'), at('11:12'));
   const names = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger').map((e) => e.data.place.name ?? null);
   assert.deepEqual(names, ['Big Sur River Inn', 'Nepenthe', null]);
+  // Stopping at a place of the plan isn't "somewhere that isn't on the plan": only the two others woke her.
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 2);
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /place of the plan/.test(w.text)).length, 0);
+});
+
+test("a stop by a plan place that no plan place names earns no stamp of the offline pack's: parked 400 m from the lunch, the post office there would be a second one for that visit", async () => {
+  const k = await liveKit({ plan: { lunch: { title: 'Lunch', fixed: false, start: { at: iso('12:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } } } });
+  k.live.namers.push(() => ({ name: 'Post Office', m: 10 }));
+  const parked = off(NEPENTHE, 0, 400);
+  await k.drive(MONTEREY, parked, at('10:30'), at('11:20'));
+  await k.stay(parked, at('11:20'), at('11:42'));
+  const stops = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger');
+  assert.deepEqual(stops.map((e) => e.data.place.name ?? null), [null]);
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 0);
 });
 
 test("stamps in words, and a trip's stamps read from its log for its card (spec §13: never stored)", async () => {

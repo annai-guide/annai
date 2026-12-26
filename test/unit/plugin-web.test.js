@@ -53,6 +53,12 @@ async function setup({ traced = false } = {}) {
 const html = (/** @type {string} */ body) => new Response(`<html><head><title>T</title></head><body><main>${body}</main></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 const blocked = () => { throw new TypeError('Failed to fetch'); };
 
+test("fetch gives a picture to a model that sees none too: annai has it read to it, as a photo of theirs", async () => {
+  const { run } = await setup();
+  const out = await run('fetch', { url: 'https://open.test/menu.jpg' }, () => new Response('jpeg', { headers: { 'content-type': 'image/jpeg' } }));
+  assert.deepEqual(out, { content: 'Source: https://open.test/menu.jpg (read directly): an image.', images: [{ mediaType: 'image/jpeg', data: btoa('jpeg') }] });
+});
+
 test('fetch: a site that allows browsers is read directly', async () => {
   const { run } = await setup();
   const out = await run('fetch', { url: 'https://open.test/page' }, () => html('<p>Hello</p>'));
@@ -163,7 +169,7 @@ test("fetch: then the model's own fetch tool; else a plain error that says what 
   await assert.rejects(run('fetch', { url: 'https://closed.test/a' }, reader401), (/** @type {any} */ e) => /doesn't let web apps read it/.test(e.message) && /Jina key/.test(e.message));
 });
 
-test('fetch: long text in pieces; a PDF is returned as a document (the loop words it for a model that reads none), photos only for models that take them; a 404 is an answer', async () => {
+test('fetch: long text in pieces; a PDF is returned as a document (the loop words it for a model that reads none); a 404 is an answer', async () => {
   const { run } = await setup();
   const long = await run('fetch', { url: 'https://open.test/long' }, () => new Response('x'.repeat(35_000), { headers: { 'content-type': 'text/plain' } }));
   assert.match(long, /fetch again with from: 30000$/);
@@ -270,6 +276,28 @@ test('web_search: when a service is limited (429) or down (5xx), the next is ask
   assert.match(floor, /Big Sur \(Wikivoyage\)\thttps:\/\/en\.wikivoyage\.org\/wiki\/Big_Sur\t.*Lunch from 11:30AM-4:30PM/);
   assert.match(floor, /Nepenthe\thttp:\/\/www\.nepenthebigsur\.com\//);
   assert.match(floor, /Nepenthe \(restaurant\) \(Wikipedia\)\thttps:\/\/en\.wikipedia\.org\/wiki\/Nepenthe_%28restaurant%29\ta restaurant in Big Sur/);
+});
+
+test("fetch in a dead spot rests Exa for a minute, never longer at each try, as a search does: with the signal back it reads and searches again; a refusal of Exa's own still rests it longer each time", async (t) => {
+  const was = cooldowns.now;
+  let now = was();
+  cooldowns.now = () => now;
+  t.after(() => { cooldowns.now = was; });
+  const { run } = await setup();
+  const minutes = [];
+  for (let i = 0; i < 3; i++) {
+    await assert.rejects(run('fetch', { url: 'https://open.test/page' }, blocked), /Exa couldn't be reached/);
+    minutes.push(cooldowns.left('exa') / 60_000);
+    now += cooldowns.left('exa') + 1;
+  }
+  assert.deepEqual(minutes, [1, 1, 1]);
+  minutes.length = 0;
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(run('fetch', { url: 'https://open.test/page' }, (url) => (url === EXA ? new Response('slow down', { status: 429 }) : blocked())), /its free limit/);
+    minutes.push(cooldowns.left('exa') / 60_000);
+    now += cooldowns.left('exa') + 1;
+  }
+  assert.deepEqual(minutes, [2, 4]);
 });
 
 test('web_search: a service that finds nothing, or answers what is no result, hands on to the next; the first answer with rows wins; Parallel and Firecrawl are read as they send', async () => {

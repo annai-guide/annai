@@ -48,8 +48,8 @@ export function offsetMinutes(ms, tz) {
   return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60_000);
 }
 
-/** "+01:00", "-08:00", "+05:45". @param {number} minutes */
-function offsetText(minutes) {
+/** "+01:00", "-08:00", "+05:45": an offset as a time is written with, and as a zone of its own that Intl takes. @param {number} minutes */
+export function offsetText(minutes) {
   const m = Math.abs(minutes);
   return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 }

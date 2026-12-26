@@ -438,16 +438,34 @@ test("an MCP tool's image is kept as a named file in the trip, and the result te
     assert.match(img.content, /show/);
     // What the model sees is the stored file: the tool's result names it, with no second copy of its bytes.
     assert.deepEqual(img.images, [{ mediaType: 'image/png', hash: f.hash, path: `/trip${f.path}` }]);
-    // The same map again is the file there already (review R9); a model that can't see photos is told its path alone.
+    // The same map again is the file there already (review R9); a model that can't see photos has it read to it (loop.js), so the picture comes back for it too.
     const tool = k.registry.list('tool').find((t) => t.name === 'mcp_trail_map');
     const blind = await tool.run({}, { trip: k.trip, scope: k.trip, signal: new AbortController().signal, model: { input: ['text'] }, fetch: tracedFetch(k.store, k.trip, { tool: 'mcp_trail_map' }) });
-    assert.equal(typeof blind, 'string');
-    assert.match(blind, /kept as \/trip\/files\/trail_map\.png/);
+    assert.deepEqual(blind, img);
     assert.equal((await k.ws.list(k.trip, '/files/')).length, 1);
     // Two other maps at once each get a name of their own.
     const [a, b] = await Promise.all([k.call('mcp_trail_map', { variant: 'a' }), k.call('mcp_trail_map', { variant: 'b' })]);
     assert.notEqual(a.images[0].path, b.images[0].path);
     assert.deepEqual((await k.ws.list(k.trip, '/files/')).map((x) => x.path).sort(), ['/files/trail_map-2.png', '/files/trail_map-3.png', '/files/trail_map.png']);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("an MCP tool's picture stored on its side is kept with the size it shows at, so a closer look crops the part she asked for", async () => {
+  // A JPEG stored 3000×2000 with EXIF orientation 6: it shows 2000×3000.
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x22, ...Buffer.from('Exif\0\0MM\0*'), 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0,
+    0xff, 0xc0, 0x00, 0x0b, 0x08, 2000 >> 8, 2000 & 255, 3000 >> 8, 3000 & 255, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]).toString('base64');
+  const s = await startMcpServer({ token: TOKEN });
+  try {
+    const k = await kit();
+    await k.host.addBuiltin(new URL('../../src/plugins/files/index.js', import.meta.url).href);
+    await k.servers.add({ name: 'trail', url: s.url, token: TOKEN });
+    const { images: [{ path }] } = await k.call('mcp_trail_map', { jpeg });
+    const photos = { copy: async (/** @type {any} */ _source, /** @type {any} */ crop) => ({ hash: 'h', mediaType: 'image/webp', width: crop.width, height: crop.height, made: true }) };
+    const read = k.registry.list('tool').find((t) => t.name === 'read');
+    const out = await read.run({ path, region: [0.5, 0, 1, 0.5] }, { trip: k.trip, scope: k.trip, signal: new AbortController().signal, photos });
+    assert.equal(out.content, `The photo ${path}, part [0.5, 0, 1, 0.5] (1000×1500 of 2000×3000), sent as 1000×1500.`);
   } finally {
     await s.stop();
   }

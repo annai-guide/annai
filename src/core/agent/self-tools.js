@@ -3,7 +3,7 @@ import { toolList, definitions, runTool, toolSwitches, TALK, Stuck } from './too
 import { record, storedTexts, inputText } from './log.js';
 import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
-import { asideLabel, cardText, quote, MAX_TEXT } from './blocks.js';
+import { asideLabel, cardText, quote } from './blocks.js';
 import { tracedFetch } from './net.js';
 import { newId, talks, asks, fileEnd } from '../scopes.js';
 import { isTextType } from '../paths.js';
@@ -114,7 +114,7 @@ export function selfTools(agent) {
       // number of calls only moves one later cut between the usual size and the last three exchanges (one, when forced).
       name: 'mark_done', pluginId: 'core', group: 'Self',
       description: 'Mark that a task is done (a question answered, a booking filed, a plan settled): when the conversation is next summarized, it may cut right after this, so what follows stays word for word. It changes nothing else; recall still brings back what came before.',
-      input: { type: 'object', properties: { done: { type: 'string', minLength: 1, description: 'What was done, in a few words.' } }, required: ['done'] },
+      input: { type: 'object', properties: { done: { type: 'string', minLength: 1, description: 'What was done, in a few words.' } } },
       run: async () => 'Marked: the next summary may cut after this task.',
     },
   ];
@@ -205,7 +205,7 @@ async function recall(agent, i, half = 'kokoro') {
         const { title, text, place, links, choice, booking, image } = t.card ?? {};
         const each = (/** @type {any} */ x) => (Array.isArray(x) ? x : []); // a card stored before 2026-10-21 was not checked
         const on = [title, text, place?.name, place?.address, ...each(links).flatMap((l) => [l?.label, l?.url]), ...each(choice), booking, image];
-        /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`); // with none of these, a plugin's card: what it holds
+        /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, Infinity)}`); // with none of these, a plugin's card: what it holds
       }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
       else if (e.type === 'reminder') /* en */ out.push(`#${e.seq} ${t.answer ? 'Shiori' : 'annai'} ${t.aloud ? 'said' : 'showed'}: ${t.text}`);

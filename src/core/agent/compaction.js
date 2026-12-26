@@ -2,6 +2,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { NO_WORDS } from '../handover.js';
 import { EITHER, LANGUAGES, MANDARIN, firstHan, hanRow, languageSettings, named, placed, units } from '../languages.js';
 import { quote } from './blocks.js';
+import { TALK, ALWAYS_ON } from './tools.js';
 import { oneLine } from '../tsv.js';
 
 /**
@@ -188,6 +189,20 @@ export function summaryLanguage(said, languages) {
 
 /** The most text a cold summary is written from when the utility model's window isn't known, in characters (about 100,000 tokens). */
 export const SUMMARY_MAX_CHARS = 350_000;
+/**
+ * How often a text the utility model finds too long is halved and sent again (loop.js #coldSummary). Japanese and Chinese run at about a token a character, where 3.5
+ * characters were reckoned: 1.75 times the window, which one halving mends, and a second where the reply's room counts too. Four take the 350,000 characters sent to a
+ * model with no window listed down to 22,000: Japanese in a window of 32,000 tokens, English in one of 8,000. All of them together send less than the first did.
+ */
+export const SUMMARY_HALVINGS = 4;
+
+/** The calls whose words are hers to them, and whose results are theirs back: whole in a summary, or she forgets the end of her own longer answers. */
+const WORDS = [...TALK, ...ALWAYS_ON];
+/**
+ * Of any other call, and of what it brought, the summary sees its start, this many characters: what of it mattered she then said, or wrote in a file. In the kept test talks (made-up
+ * trips, 2026-12-26) none of 508 such calls is longer, and 3 of 204 results (a fetched page, a nearby, a guide).
+ */
+const LOOKED_AT = 1500;
 
 /**
  * A conversation as plain text for the utility model, at most max characters: when longer, its start
@@ -213,11 +228,16 @@ export const photoStub = (p) => `[photo${p.path ? ` ${quote(p.path)}` : ''}${p.r
  * @param {Message[]} messages
  */
 function asText(messages) {
-  const cut = (/** @type {string} */ s, /** @type {number} */ n) => (s.length > n ? `${s.slice(0, n)}…` : s);
+  /** Whether each call's words are hers to them (WORDS), by its id: its result, right after it, is theirs back. An id is a server's, and can come again in the next reply. @type {Map<string, boolean>} */
+  const words = new Map();
+  const seen = (/** @type {string} */ id, /** @type {string} */ s) => (words.get(id) || s.length <= LOOKED_AT ? s : `${s.slice(0, LOOKED_AT)}…`);
   return messages.map((m, i) => m.parts.filter((p) => (p.type === 'text' && p.summary) || !messages[i + 1]?.parts.some((q) => q.type === 'text' && q.refused)).map((p) => {
     if (p.type === 'text') /* en */ return m.role !== 'user' ? `Shiori (notes): ${p.text}` : p.text.startsWith('[annai]') ? p.text : `User: ${p.text}`;
-    if (p.type === 'tool_call') /* en */ return `Shiori → ${p.name}(${cut(JSON.stringify(p.input ?? {}), 300)})`;
-    if (p.type === 'tool_result') return `← ${cut(String(p.content), 1500)}`;
+    if (p.type === 'tool_call') {
+      words.set(p.id, WORDS.includes(p.name));
+      /* en */ return `Shiori → ${p.name}(${seen(p.id, JSON.stringify(p.input ?? {}))})`;
+    }
+    if (p.type === 'tool_result') return `← ${seen(p.id, String(p.content))}`;
     if (p.type === 'image') /* en */ return m.role === 'user' ? `User: ${photoStub(p)}` : photoStub(p);
     if (p.type === 'document') /* en */ return `[a PDF${p.path || p.name ? ` ${quote(p.path || p.name)}` : ''}]`;
     if (p.type === 'speech') /* en */ return `User (spoke): ${p.text ?? NOT_TRANSCRIBED}`;

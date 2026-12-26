@@ -215,13 +215,20 @@ export function activate(annai) {
     {
       name: 'list', group: 'Files',
       description: "List files under a folder, as TSV: path, type, size in bytes, modified, author. The trip's offline pack (/trip/offline/) is left out unless asked for.",
-      input: { type: 'object', properties: { path: { ...PATH, default: '/' } } },
-      /** @param {{ path?: string }} i @param {any} call */
+      input: { type: 'object', properties: { path: { ...PATH, default: '/' }, from: { type: 'integer', minimum: 0, description: 'File to start from, for a long list.' } } },
+      /** @param {{ path?: string, from?: number }} i @param {any} call */
       run: async (i, call) => {
-        const rows = tsv(['path', 'type', 'size', 'modified', 'author'], (await filesUnder(i.path ?? '/', call)).map((f) => [f.shown, f.type, f.size, new Date(f.modified).toISOString(), f.author]));
+        const from = Math.max(0, i.from ?? 0);
+        const files = (await filesUnder(i.path ?? '/', call)).slice(from);
+        const [head, ...rows] = tsv(['path', 'type', 'size', 'modified', 'author'], files.map((f) => [f.shown, f.type, f.size, new Date(f.modified).toISOString(), f.author])).split('\n');
         // The conversation's root, read where she decides "it isn't there" (real models: Sonnet listed and read this trip's files, never
         // list_trips, and said another trip's hotel wasn't there). Koe has no list_trips: its instructions say it.
-        return call.trip && call.half !== 'koe' && /^(\/|\/trip\/?)?$/.test(i.path ?? '/') ? `${rows}\n${OTHER_TRIPS}` : rows;
+        const note = call.trip && call.half !== 'koe' && /^(\/|\/trip\/?)?$/.test(i.path ?? '/') ? [OTHER_TRIPS] : [];
+        // Whole rows, and how to go on, as read does: a file the result's own cut took would read as one that isn't there.
+        let room = RESULT_MAX - READ_ON - head.length - note.join().length;
+        const end = rows.findIndex((r) => (room -= r.length + 1) < 0);
+        const rest = end < 0 ? 0 : rows.length - end;
+        return [head, ...rows.slice(0, rows.length - rest), ...(rest ? [`… ${rest} more files; list again with from: ${from + end}`] : []), ...note].join('\n');
       },
     },
     {
@@ -310,19 +317,17 @@ export function activate(annai) {
       input: { type: 'object', properties: { path: PATH, old: { type: 'string' }, new: { type: 'string' } }, required: ['path', 'old', 'new'] },
       /** @param {{ path: string, old: string, new: string }} i @param {any} call */
       run: caseTolerant('edited', async (i, call) => {
-        const text = ['number', 'boolean'].includes(typeof i.new) ? String(i.new) : i.new;
-        if (typeof text !== 'string') throw new Error(`new is the text to put in old's place, so ${i.path} wasn't changed.`);
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
         const now = await ws.readText(scope, path);
         if (now === undefined) throw new Error(`No file at ${i.path}, so nothing was changed.`);
         const count = (/** @type {string} */ s) => (s ? now.split(s).length - 1 : 0);
-        let [old, next] = [i.old, text];
+        let [old, next] = [i.old, i.new];
         // Text copied from a view that shows "<" as <lt> (her to-do list in the now block, search's TSV rows) is read in that layout, the new text
         // too, when as given it matches nothing and so read it matches once.
         const lt = (/** @type {string} */ s) => s.replaceAll('<lt>', '<');
-        if (!count(old) && old?.includes('<lt>') && count(lt(old)) === 1) [old, next] = [lt(old), lt(next)];
+        if (!count(old) && old.includes('<lt>') && count(lt(old)) === 1) [old, next] = [lt(old), lt(next)];
         const n = count(old);
         if (n === 0) throw new Error(`That text isn't in ${i.path}, so it wasn't changed. read it to see what is.`);
         if (n > 1) throw new Error(`That text appears ${n} times in ${i.path}, so it wasn't changed. Give more of it, so it appears once.`);
@@ -340,8 +345,6 @@ export function activate(annai) {
       run: caseTolerant('patched', async (i, call) => {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
-        // A merge patch that isn't an object would replace the whole file with it.
-        if (typeof i.changes !== 'object' || i.changes === null || Array.isArray(i.changes)) throw new Error(`changes must be an object, the keys to change, so ${i.path} wasn't changed.`);
         recordPlace(scope, path);
         // Her short names for files start with her first one (names.js): no write of an empty file first.
         /** @type {string[]} */

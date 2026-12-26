@@ -267,7 +267,14 @@ export function activate(annai) {
       /** @param {{ lat: number, lng: number, radius?: number, kinds?: string[] }} i @param {any} call */
       async run(i, call) {
         const radius = Math.round(Math.min(20000, Math.max(50, i.radius ?? 1000)));
-        const kinds = i.kinds?.length ? i.kinds : ['sights', 'food'];
+        const wanted = i.kinds?.length ? i.kinds.map((k) => String(k).trim().toLowerCase()) : ['sights', 'food'];
+        // What it knows is looked up and the rest named, never left out in silence: a place of a kind it doesn't know would read as "nothing here".
+        const kinds = wanted.filter((k) => KIND_NAMES.includes(k));
+        const unknown = wanted.filter((k) => !KIND_NAMES.includes(k));
+        const noKind = `nearby has no kind ${unknown.map((k) => JSON.stringify(k)).join(', ')}`;
+        const itsKinds = `Its kinds: ${KIND_NAMES.join(', ')}.`;
+        if (!kinds.length) throw new Error(`${noKind}, so nothing was looked up. ${itsKinds}`);
+        const odd = unknown.length ? `\n${noKind}, so ${unknown.length > 1 ? "they weren't" : "it wasn't"} looked up. ${itsKinds}` : '';
         /** The table: the places kept and the articles kept, nearest first together. @param {Listed} places @param {Articles} articles */
         const table = (places, { theirs, own, beside = Infinity }) => tsv(['name', 'kind', 'distance_m', 'lat', 'lng', 'source', 'note'], [
           ...places.rows,
@@ -312,7 +319,7 @@ export function activate(annai) {
           const less = (/** @type {Listed} */ l) => ({ rows: l.rows.slice(0, -1), cut: true });
           let kept = { ...articles, beside: articles.theirs.rows.length };
           for (;;) {
-            const out = `${table(places, kept)}${endings(kept)}`;
+            const out = `${table(places, kept)}${endings(kept)}${odd}`;
             if (out.length <= RESULT_MAX) return out;
             if (kept.own.rows.length) kept = { ...kept, own: less(kept.own) };
             else if (kept.beside) kept = { ...kept, beside: kept.beside - 1 };

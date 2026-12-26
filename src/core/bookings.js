@@ -283,7 +283,7 @@ function timeOf(name, v, beside, zones, to, far) {
   const given = m[6] ? (m[6] === '-' ? -1 : 1) * (+m[7] * 60 + +m[8]) : 0;
   // A clock time the zone skips that day (the spring jump) is said as such, with the time instantAt reads it as (moved on by the gap).
   const wall = `${m[1]}T${m[2]}:${m[3]}`, next = isoInZone(instantAt(wall, tz), tz);
-  /* en */ if (given !== offsetMinutes(Date.parse(at), tz)) throw new Error(next.startsWith(wall) ? `${name} ${JSON.stringify(raw)} has an offset ${tz} doesn't have then (it is ${isoInZone(Date.parse(at), tz).slice(-6)}): ${how}.` : `${name} ${JSON.stringify(raw)} is a time the clocks in ${tz} skip that day: write ${next}.`);
+  /* en */ if (given !== offsetMinutes(Date.parse(at), tz)) throw new Error(/^[+-]/.test(tz) ? `${name} ${JSON.stringify(raw)} has another offset than its zone, the fixed offset ${tz}; name the place's zone: ${how}.` : next.startsWith(wall) ? `${name} ${JSON.stringify(raw)} has an offset ${tz} doesn't have then (it is ${isoInZone(Date.parse(at), tz).slice(-6)}): ${how}.` : `${name} ${JSON.stringify(raw)} is a time the clocks in ${tz} skip that day: write ${next}.`);
   return { at, tz };
 }
 

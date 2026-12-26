@@ -1630,7 +1630,7 @@ export class Live {
         continue;
       }
       const key = this.#key(x.scope, x.watch.id);
-      const f = { ...x.firing, place: this.#stampPlace(x.watch, x.firing.place) };
+      const f = { ...x.firing, place: this.#stampPlace(x.watch, x.firing) };
       // An arrival names its zone, so its stamp's day is the day where it was earned (spec §13): the plan item's, else the phone's.
       const when = /** @type {any} */ (x.watch.when);
       const tz = isArrival({ type: when?.type, event: when?.event }) ? (validZone(when?.tz) ? when.tz : this.timeZone()) : null;
@@ -1671,7 +1671,7 @@ export class Live {
     const open = this.#scope();
     /** @type {Map<string, Fired[]>} */
     const by = new Map();
-    for (const x of list) by.set(x.scope, [...(by.get(x.scope) ?? []), x]);
+    for (const x of list) if (!x.firing.quiet) by.set(x.scope, [...(by.get(x.scope) ?? []), x]);
     /** @type {Map<string, string[]>} */
     const notes = new Map();
     for (const o of opened) notes.set(o.scope, [...(notes.get(o.scope) ?? []), o.text]);
@@ -1749,10 +1749,11 @@ export class Live {
 
   /**
    * An arrival's place, named when it is at a plan place or a place a namer knows, so its stamp
-   * comes from the log alone (spec §13, choice 1). Other places are as they came.
-   * @param {Watch} w @param {import('./triggers.js').Place | undefined} p
+   * comes from the log alone (spec §13, choice 1). Other places are as they came, and a stop by a plan place (quiet) that no plan
+   * place names: at the gate, a namer's hotel by the airport would be a second stamp for one visit.
+   * @param {Watch} w @param {import('./triggers.js').Firing} f
    */
-  #stampPlace(w, p) {
+  #stampPlace(w, { place: p, quiet }) {
     if (!p || p.name || !isArrival({ type: w.when?.type, event: /** @type {any} */ (w.when)?.event })) return p;
     /** @type {{ name: string, m: number } | null} */
     let best = null;
@@ -1760,7 +1761,7 @@ export class Live {
       const d = meters(p, q);
       if (d <= STAMP_PLAN_M && (!best || d < best.m)) best = { name: q.name, m: d };
     }
-    if (!best) {
+    if (!best && !quiet) {
       for (const n of this.namers) {
         try {
           const r = n(p);

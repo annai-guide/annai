@@ -2051,3 +2051,10 @@ entries go last, in the same commit as the change:
 - Why we had to change: a plugin acted on an answer no model gave.
 - Original design was wrong because: a function that had no answer made one up.
 - Lesson: a function that can't answer says so.
+
+## 2026-12-26 A call is checked against its tool's schema before it runs
+- Changed: a call that lacks a required key, or gives a key another plain type, never reaches the tool; its result says all that is wrong at once. A near miss that reads one way only is taken: a number or true or false as text ("True" too; a yes/no key also takes "yes", "no", 1 and 0; a number past 2^53 stays text), one thing for a list (never true, false or an empty object), an object or a list as JSON text, and, for a key with a plain `type`, null for a key left out (kept where the schema says nullable) and an empty text for a key that isn't text. A required key with a default isn't demanded. `wait` and `mark_done` require nothing. `list` takes `from`.
+- Why we had to change: three searches with no query switched File tools off, and a write with no content put "undefined" in the file. The first form of the check then refused calls that had worked: an empty text left a helper with no tools, a null meant to clear a date was dropped, a wait with no seconds was refused.
+- Original design was wrong because: the schema was only shown to the model, so each tool had to defend itself, and most didn't; the check then read the schema more strictly than the calls that already worked.
+- Lesson: hold what a caller sends to the contract at the one door every call passes; take the near miss that reads one way only, an empty text as a key left out, and don't refuse a call that worked before. A caller's mistake is not the callee's crash.
+- API changes: a plugin's `run` can count on its required keys (but one with a default) and plain types. For a key with a plain `type`, it no longer sees null for a key left out, unless its schema says nullable. A model that sees no photos now has every MCP picture read to it by one that does, one request each.

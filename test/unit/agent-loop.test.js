@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { agentKit, until, hear, idleAtOnce, micOpens, refusing, slowLink } from './agent-kit.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 import { builtinUrl } from './package-kit.js';
@@ -1237,6 +1238,119 @@ test("a photo sent while Koe works is copied for the readers when Kokoro's model
   assert.deepEqual(readerSaw(k).map((/** @type {any} */ x) => x[0]), ['image/jpeg']);
 });
 
+/** A kit whose tool `map` brings these pictures, and whose codec writes a copy of any but "unreadable" ones. @param {any[]} images @param {any} [o] @param {any[]} [script] */
+const mapKit = async (images, o = {}, script = [{ toolCalls: [{ name: 'map', input: {} }] }, say('There.')]) => {
+  const k = await agentKit([script], o);
+  k.registry.add('maps', 'tool', { name: 'map', description: 'Draws a map.', input: { type: 'object' }, run: async () => ({ content: 'A map.', images: await Promise.all(images.map((x) => (typeof x === 'function' ? x(k) : x))) }) });
+  return k;
+};
+const big = (/** @type {string} */ words, /** @type {string} */ mediaType, size = 2 * 1024 * 1024) => ({ mediaType, data: Buffer.from(`${words} ${'x'.repeat(size)}`).toString('base64') });
+/** A JPEG whose header says w×h, then the words the fake codec reads its size from: a small file of many dots. turned: stored on its side (EXIF orientation 6), as a decoder shows it. @param {number} w @param {number} h @param {boolean} [turned] */
+const flat = (w, h, turned) => ({
+  mediaType: 'image/jpeg',
+  data: Buffer.concat([
+    Buffer.from([0xff, 0xd8, ...(turned ? [0xff, 0xe1, 0x00, 0x22, ...Buffer.from('Exif\0\0MM\0*'), 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
+      0xff, 0xc0, 0x00, 0x0b, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]),
+    Buffer.from(turned ? `${h}x${w}` : `${w}x${h}`),
+  ]).toString('base64'),
+});
+/** A PNG, a format no photo goes in, whose header says w×h, then the words the fake codec reads its size from. @param {number} w @param {number} h */
+const screenshot = (w, h) => ({
+  mediaType: 'image/png',
+  data: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, ...Buffer.from('IHDR'), 0, 0, w >> 8, w & 255, 0, 0, h >> 8, h & 255, 8, 2, 0, 0, 0, 0, 0, 0, 0]), Buffer.from(`${w}x${h}`)]).toString('base64'),
+});
+/** The pictures a request carries: their format and how much of it they are, in bytes. @param {any} r */
+const pictures = (r) => r.messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => [p.mediaType, Buffer.from(p.data, 'base64').length < 256 * 1024]);
+
+test('a picture a tool brings goes up at the size a photo of theirs does: one over it, or in a format their photos never go in, as a copy; one within it as it is', async (t) => {
+  useClock(t);
+  const small = { mediaType: 'image/jpeg', data: Buffer.from('800x600 small').toString('base64') };
+  const k = await mapKit([big('4000x3000', 'image/jpeg'), { mediaType: 'image/gif', data: Buffer.from('300x200 gif').toString('base64') }, small]);
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(pictures(k.requests[1]), [['image/webp', true], ['image/webp', true], ['image/jpeg', true]]);
+  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS], 'the limits of a photo of theirs; the small one is not touched');
+  assert.equal(k.requests[1].messages.at(-1).parts.at(-1).data, small.data);
+  // What the log keeps is what went, so the next page sends the same.
+  const [e] = (await k.events(['tool.result'])).filter((x) => x.data.name === 'map');
+  assert.deepEqual(e.data.images.map((/** @type {any} */ i) => i.mediaType), ['image/webp', 'image/webp', 'image/jpeg']);
+  assert.deepEqual((await Transcript.load(k.store, k.trip)).messages, k.agent.transcript.messages);
+});
+
+test("a picture a tool keeps as a file goes as a copy too: the file stays whole, and the copy keeps its path, so a read or a card finds it", async (t) => {
+  useClock(t);
+  const k = await mapKit([async (/** @type {any} */ kit) => {
+    const f = await kit.ws.write(kit.trip, '/files/map.png', Buffer.from(`4000x3000 ${'x'.repeat(1024 * 1024)}`), { author: 'shiori', type: 'image/png' });
+    return { mediaType: 'image/png', hash: f.hash, path: '/trip/files/map.png' };
+  }]);
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(pictures(k.requests[1]), [['image/webp', true]]);
+  assert.equal(k.requests[1].messages.at(-1).parts.at(-1).path, '/trip/files/map.png');
+  assert.equal((await k.ws.read(k.trip, '/files/map.png'))?.bytes.length, 1024 * 1024 + 10);
+});
+
+test('a small file of many dots goes as a copy as a large one does, and she reads its two sizes, as for a photo of theirs: for one kept as a file, that a region of it shows more', async (t) => {
+  useClock(t);
+  const k = await mapKit([flat(3000, 2000), async (/** @type {any} */ kit) => {
+    const f = await kit.ws.write(kit.trip, '/files/map.jpg', new Uint8Array(Buffer.from(flat(3000, 2000).data, 'base64')), { author: 'shiori', type: 'image/jpeg' });
+    return { mediaType: 'image/jpeg', hash: f.hash, path: '/trip/files/map.jpg' };
+  }, flat(800, 600), flat(3000, 2000, true),
+  // Copies for their format alone, one of as many dots and one of no known size: nothing to say, and no closer look would show more.
+  screenshot(800, 600), { mediaType: 'image/gif', data: Buffer.from('640x480 gif').toString('base64') }]);
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+
+  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS], 'past 2000 px, though the bytes are few, or in a format no photo goes in; the one within it is not touched');
+  const [e] = (await k.events(['tool.result'])).filter((x) => x.data.name === 'map');
+  assert.equal(e.data.content, 'A map.\n(A picture that came with it: 3000×2000, sent as 2000×1333.)\n(The photo /trip/files/map.jpg, 3000×2000, sent as 2000×1333: read it with a region for a closer look.)\n(A picture that came with it: 2000×3000, sent as 1333×2000.)', 'a photo taken on its side: the size it shows at, as a photo of theirs');
+});
+
+test('a picture a tool brings that this browser cannot read, in a format no photo goes in or too large, is left out in words: the turn goes on, with no card about a photo', async (t) => {
+  useClock(t);
+  const k = await mapKit([{ mediaType: 'image/svg+xml', data: Buffer.from('unreadable').toString('base64') }, big('4000x3000', 'image/jpeg')]);
+  // A phone that can decode neither, a 2 MB JPEG no more than a drawing.
+  k.codec.encode = async () => { throw new Error("This browser can't read that photo."); };
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(pictures(k.requests[1]), []);
+  const [e] = (await k.events(['tool.result'])).filter((x) => x.data.name === 'map');
+  assert.equal(e.data.content, "A map.\n(2 pictures that came with it are ones annai can't read, so they were left out.)");
+  assert.deepEqual([e.data.ok, k.notices.length], [true, 0]);
+});
+
+test("a picture's format is what its bytes are, whatever the tool says: a server that sends PNG and calls it JPEG", async (t) => {
+  useClock(t);
+  const png = await readFile(new URL('../fixtures/photos/screenshot.png', import.meta.url));
+  const k = await mapKit([{ mediaType: 'image/jpeg', data: png.toString('base64') }], { models: [{ images: { formats: ['image/png'] } }] });
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(pictures(k.requests[1]), [['image/png', true]]);
+  assert.deepEqual([k.requests[1].messages.at(-1).parts.at(-1).data, k.codec.calls.length], [png.toString('base64'), 0], 'it fits, so it goes as it is');
+});
+
+test("a picture a tool brings, for a model that sees none, is read by one that does, at a photo's size; a helper's tool's goes to the helper so too", async (t) => {
+  useClock(t);
+  const k = await mapKit([big('4000x3000', 'image/jpeg')], { models: [{ input: ['text'] }], utility: [{ text: 'A map; the lodge is by the lake.' }] });
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(readerSaw(k).map((/** @type {any} */ x) => x[0]), ['image/webp']);
+  assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'map')?.data.content, /the lodge is by the lake/);
+  const h = await mapKit([big('4000x3000', 'image/jpeg')], { utility: [{ toolCalls: [{ name: 'map', input: {} }] }, { text: 'By the lake.' }] }, [{ toolCalls: [{ name: 'task', input: { prompt: 'Find the lodge' } }] }, say('By the lake.')]);
+  h.agent.send('Where is it?');
+  await idleAtOnce(h);
+  assert.deepEqual(pictures(h.sent['model-u'][1]), [['image/webp', true]]);
+});
+
+test("a tool's picture whose reader says only that it takes no WebP teaches it JPEG and PNG, as a photo of theirs does", async (t) => {
+  useClock(t);
+  const k = await mapKit([big('4000x3000', 'image/jpeg')], { models: [{ input: ['text'] }], utility: [{ error: 'image', status: 400, message: 'Unsupported MIME type: image/webp' }] });
+  k.agent.send('Where is it?');
+  await idleAtOnce(k);
+  assert.deepEqual(readerSaw(k).map((/** @type {any} */ x) => x[0]), ['image/webp']);
+  assert.deepEqual((await learnedBy(k, 'm-u')).formats, ['image/jpeg', 'image/png']);
+});
+
 /** A refusal the rules read to JPEG and PNG (refusals.js readRefusal). */
 const ONLY_PNG_JPEG = { error: 'image', status: 400, message: 'Unsupported image format: PNG or JPEG only.' };
 /** What a model's record says its photos may be, as it is saved. @param {any} k @param {string} id */
@@ -1259,6 +1373,15 @@ test("a reader's refusal of a photo teaches its record the formats the provider'
   assert.equal(k.sent['model-u'].length, 2);
   assert.deepEqual(k.sent['model-u'][1].messages[0].parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => p.mediaType), ['image/jpeg']);
   assert.match(JSON.stringify(k.sent['model-0'].at(-1).messages), /described by model-u, as you can't see photos\): A menu; the fish is circled\./);
+});
+
+test("a reader that says only that it takes no WebP is learned as one that takes JPEG and PNG", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('One.')]], { models: [{ input: ['text'] }], utility: [{ error: 'image', status: 400, message: 'Unsupported MIME type: image/webp' }] });
+  await storedPhoto(k, '/files/a.webp', 'image/webp');
+  k.agent.send("What's this?", { photos: [{ path: '/trip/files/a.webp' }] });
+  await idleAtOnce(k);
+  assert.deepEqual((await learnedBy(k, 'm-u')).formats, ['image/jpeg', 'image/png']);
 });
 
 test("a reader's refusal of a PDF's pages teaches its record, and the pages of the next reading go to it as a format it takes (reader-limits-next)", async (t) => {
@@ -2294,19 +2417,33 @@ test('a turn that failed is over: later starts do not wake Shiori again for it',
   assert.doesNotMatch(JSON.stringify(k.agent.transcript.messages), /\[annai\]/);
 });
 
-test('ask with options that are not a list of one to six strings is an error Shiori sees, and nothing is shown', async (t) => {
+test('ask with options that are not a list of one to six strings is an error Shiori sees, and nothing is shown; one option alone is one button', async (t) => {
   useClock(t);
   const k = await agentKit([[
-    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'yes' } }] },
+    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'yes, no' } }] },
     { toolCalls: [{ name: 'ask', input: { question: 'Which?', options: ['1', '2', '3', '4', '5', '6', '7'] } }] },
+    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'Yes' } }] },
     { toolCalls: [{ name: 'sleep', input: {} }] },
   ]]);
   k.agent.send('Hi');
-  await idleAtOnce(k);
-  assert.equal((await k.events(['out.ask'])).length, 0);
+  await until(() => k.agent.asking);
+  assert.deepEqual((await k.events(['out.ask'])).map((e) => e.data.options), [['Yes']]);
   const asks = (await k.events(['tool.result'])).filter((e) => e.data.name === 'ask');
   assert.deepEqual(asks.map((e) => e.data.ok), [false, false]);
-  for (const a of asks) assert.match(a.data.content, /options: a list of 1 to 6/);
+  assert.match(asks[0].data.content, /"options" must be a list, not a string/);
+  assert.match(asks[1].data.content, /options: a list of 1 to 6/);
+  k.agent.send('Fine');
+  await idleAtOnce(k);
+});
+
+test('wait with no seconds and mark_done with no words run as they did: neither key is demanded of a call that did without it', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'wait', input: {} }] }, { toolCalls: [{ name: 'mark_done', input: {} }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]]);
+  k.agent.send('Hi');
+  await idleAtOnce(k, 60_000);
+  const results = (await k.events(['tool.result'])).filter((e) => e.data.name !== 'sleep');
+  assert.deepEqual(results.map((e) => [e.data.name, e.data.ok]), [['wait', true], ['mark_done', true]]);
+  assert.match(results[0].data.content, /^Nothing yet \(8 seconds\)\./);
 });
 
 test('a request cut off because the page is being left is not a failed turn: the next start answers the message', async (t) => {

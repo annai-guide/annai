@@ -300,7 +300,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
       id: 'plan:linger', owner: 'system', repeat: true, fallback: "You've stopped somewhere that isn't on the plan.", say: { event: 'linger' },
       when: {
         // places: the plan's, all of them (placesOf): stopping at a viewpoint, at the booked table, at the hotel or at today's fair isn't "somewhere that isn't on the plan".
-        type: 'plan', event: 'linger', places: placesOf(all),
+        // arrivals: the arrival reminders' places and circles; that reminder's own entry in the log is the stamp there.
+        type: 'plan', event: 'linger', places: placesOf(all), arrivals: out.filter((o) => /** @type {any} */ (o.when).event === 'arrived').map((o) => ({ id: o.id, place: o.when.place, radius: /** @type {any} */ (o.when).radius })),
         from: timed[0].at - 12 * 60 * MIN, to: /** @type {any} */ (timed.at(-1)).at + 12 * 60 * MIN,
         // "Next on the plan" names a stop: a spot passed on the road isn't one (plan ahead, §3).
         upcoming: ahead.map((r) => stopOf(r, { fallbackTz })),
@@ -368,8 +369,11 @@ function whatText(w) {
   return `${w.title} at ${time}${w.place ? `, ${w.place}` : ''}`;
 }
 
+/** A stored zone this browser takes, else none, which is the phone's clock: a logged "-07:00" from a newer backup is none before iOS 17.4. @param {string} tz */
+const knownZone = (tz) => (validZone(tz) ? tz : undefined);
+
 /** A plan time on a 24-hour clock, as the screens' language writes it. @param {number} at @param {string} tz */
-const clock = (at, tz) => clockAt(at, tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const clock = (at, tz) => clockAt(at, knownZone(tz), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** The item in a few words, for the user. @param {What} w */
 function whatWords(w) {
@@ -388,7 +392,7 @@ const calledNext = ({ title, set }) => {
   return list([word, name.join(' · ')], 'plain');
 };
 /** What is next on the plan, for the user: linger's line and an end's. @param {NonNullable<PlanSay['next']> | null} next */
-const nextWords = (next) => (next ? t`Next on the itinerary: ${calledNext(next)} at ${next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
+const nextWords = (next) => (next ? t`Next on the itinerary: ${calledNext(next)} at ${next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
 
 /**
  * What a plan reminder says to the user, made from its data where it is shown (the Conversation, Driving's latest card, its card, a push): in the
@@ -646,7 +650,13 @@ const CHECK = {
     const s = m.stop;
     if (!s || m.now < w.from || m.now > w.to || m.now - s.since < LINGER_MIN * MIN) return null;
     const far = (/** @type {any} */ p) => !p || meters(p, s) > NOT_PLANNED_M;
-    if (!w.places.every(far) || !far(mem.home) || !far(mem.lastPlace)) return null;
+    const within = (/** @type {any} */ a, /** @type {number} */ radius) => meters(a.place, s) <= radius;
+    if (w.arrivals.some((/** @type {any} */ a) => within(a, ARRIVE_M)) || !far(mem.home) || !far(mem.lastPlace)) return null;
+    const found = { at: s.since + LINGER_MIN * MIN, place: { lat: s.lat, lng: s.lng } };
+    // On the plan, at no arrival reminder's place (no time, all day, only booked, a spot they stopped at): nothing to say, but its entry in the log earns a stamp (spec §13).
+    // So too at the gate, far from the airport's point but still where annai said they had arrived: it was "off the plan".
+    if (!w.places.every(far) || w.arrivals.some((/** @type {any} */ a) => within(a, a.radius) && m.fired(a.id, a.place)))
+      return { ...found, text: 'Stopped by a place of the plan: nothing to say', fallback: '', quiet: true };
     const next = w.upcoming.find((/** @type {any} */ u) => u.at > m.now);
     // A next item on another day than the moment's names its day (its time alone reads as today's): worked out once, for Shiori's words and the user's.
     const later = Boolean(next) && dayIn(next.at, next.tz) !== dayIn(m.now, next.tz);
@@ -654,7 +664,7 @@ const CHECK = {
     const name = next ? partWords(next.title, next.set) : '';
     return {
       text: `Off plan: the user has been stopped for ${Math.round((m.now - s.since) / MIN)} min at a place that isn't on the plan (${s.lat.toFixed(4)}, ${s.lng.toFixed(4)})${next ? `; next on the plan: ${quote(name)} at ${nextAt}` : ''}. The replanning skill says what to do`,
-      at: s.since + LINGER_MIN * MIN, place: { lat: s.lat, lng: s.lng },
+      ...found,
       fallback: next ? `Next on the plan: ${name} at ${nextAt}.` : 'Nothing more is on the plan.',
       say: { event: 'linger', next: next ? nextOf(next, later) : null },
     };

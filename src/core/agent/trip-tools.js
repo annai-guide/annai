@@ -357,8 +357,8 @@ export function tripTools(app) {
     const after = note ? `\n${note}` : ''; // a booking's file ends with the screens' check: annai's words, not the trip's data
     const room = RESULT_MAX - head.length - READ_ON - after.length;
     const tail = all.slice(from);
-    const escapes = tail.slice(0, room).match(/^\s*\[/gm)?.length ?? 0; // theirs() puts a \ before a line's leading [: room for each
-    const piece = cutAt(tail, room - escapes); // never ends inside an emoji: its pair goes whole into the next piece
+    const most = tail.slice(0, room);
+    const piece = cutAt(tail, room - (theirs(most).length - most.length)); // room for the \ theirs() puts before a line's leading [; it never ends inside an emoji: its pair goes whole into the next piece
     const rest = all.length - from - piece.length;
     /* en */
     return { out: `${head}${theirs(piece)}${rest > 0 ? `\n… ${rest} more characters; read_trip again with from: ${from + piece.length}` : ''}${after}`, read: true };
