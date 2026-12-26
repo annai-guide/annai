@@ -176,7 +176,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** after a new phone, Erase, removing the trip, a trip brought back from a file as a new one, or a phone that filled up in the seconds the link was being sent (annai says then that it couldn't note it), the link goes on working and annai doesn't know it. Remove and Erase say to take it back first. Deleting the gist on GitHub ends it.
 - **Why:** the link's record holds its key and never travels.
 - **Revisit when:** the user meets it.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the links' records in the backup".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); the phone that filled up while the link was being sent: 2026-12-26, chief's decision C1478. Undo: "keep the links' records in the backup".
 
 ### Whoever has a link can find the sender's GitHub email address
 - **Kind:** known limitation.
@@ -1096,10 +1096,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
 ### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** where speaking cuts her (with headphones or in a car), others talking to each other stop her at once. A sentence or two of theirs she mostly takes for the traveller's, and answers it or passes it on to Shiori as a request ("remind me to pay the electricity bill" too): 28 of 40 test talks; after a minute of chatter 2 of 16. Where she lets it pass she mostly goes on by herself (24 of 26 talks), beginning again in each pause, but often not to the end: of all 56 talks she told the whole rest in 11 and a part in 19, and the item she was cut in can be missing. Shiori starts 5 to 27 seconds after the cut; what she adds depends on her model. A question after two minutes of others' talk was answered 8 of 8 times. Where they stopped her themselves (a tap, or "Stop.") and others talk right after, she can take the stopped answer up again and tell the rest of it aloud: 1 of 8 test talks each, none of 16 with the words before; a tap stops her again. They can ask again, or turn off "Cut her off by speaking" (a tap still cuts her). (Real Gemini 3.8 Live in the car's mode, English and Japanese, the talks after a stop and the question after two minutes in English only, made voices, 2026-12-24 and 25.)
 - **Why:** no provider says whom words were for, and Gemini takes a single sentence for the traveller's. Two wordings of whose the talk is changed nothing there. annai asking her once to go on was tried too: once in 8 she went on after "Stop.".
 - **Revisit when:** a provider says whom a turn was for, or tells voices apart; or the traveller reports it.
+- **Approved:** 2026-12-25, the user's answer (U770): "Known limitation (Recommended)"; undo: "keep it as planned work".
 
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
@@ -1223,11 +1224,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** chief's decision, 2026-11-17 (C100; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
 
 ### Photo encoder plugins
-- **Kind:** deferred.
-- **What the user sees:** a model that takes photos only in a format this browser can't make (AVIF or JPEG XL anywhere, WebP on an iPhone) is sent the photo and refuses it: the next model in the role's list is then tried, and a card says "This model takes photos only as AVIF, which this browser can't make. Try another model in Settings → Models." On an iPhone, photos go as JPEG (or PNG when a model asks for it), since Safari writes no WebP (Settings → Photos says so).
-- **Why:** the user asked on 2026-10-15 and 10-16 for plugins that add the encoders a browser lacks ("only for the encoders the browser does not have, we supply a way to add that"); they were pushed out of the photo plans (m1b, m2c) and never built. They need a plugin kind for encoders (docs/plugins.md has none), `'wasm-unsafe-eval'` in the page's security policy (`_headers`, spec §15) and a first plugin (WebP for Safari): a build of its own, as is the card that finds one in the catalog when a model refuses a format (spec §9.9). The spec's design for them stays (§4.8 "Encoders", §9.9, §15, §20), each marked later.
-- **Revisit when:** the build after the interface redesign.
-- **Approved:** 2026-11-14, the user picked "Later build; fix the card now (Recommended)".
+- **Kind:** known limitation.
+- **What the user sees:** there are none: annai makes the formats its browser can make (JPEG and PNG everywhere, WebP in Chrome and Firefox). On an iPhone, photos go as JPEG (or PNG when a model asks for it), since Safari writes no WebP (Settings → Photos says so). A model that takes photos only in a format this browser can't make (AVIF or JPEG XL anywhere, WebP on an iPhone) refuses the photo: the next model in the role's list is then tried, and a card says "This model takes photos only as AVIF, which this browser can't make. Try another model in Settings → Models."
+- **Why:** measured on twelve large real photos (2026-12-25, 2,253 encoded files): at very low quality WebP needs half to three quarters of a JPEG's bytes at the same number of pixels, but a JPEG saved with fewer pixels gets nearly all of that with no encoder (200 photos at a good look: 245 MiB as smaller JPEGs, 213 MiB as WebP). At today's quality it saves nothing on stored photos; on the copy sent to a model it saves 30 to 50 KiB, and making it took 12 to 15 times as long. It would need a new kind of plugin, a wider security policy and a 320 KB download. To save space: Settings → Photos, "Longest side, pixels" and "Quality".
+- **Revisit when:** a model the user uses takes no JPEG, or Safari learns WebP (annai then uses it by itself).
+- **Approved:** 2026-12-25, the user's answer (U773): "Leave the encoder out (Recommended)", in place of "Later build; fix the card now (Recommended)" (2026-11-14); undo: "build WebP for the iPhone".
 
 ### annai's photos can outlive 48 hours at OpenRouter
 - **Kind:** known limitation.
@@ -2545,19 +2546,37 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses an answer this way (twice in 3,800 made-up talks on a bad link; none lost).
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep her answer as owed from the moment it is written".
 
-### A question said aloud can stay without an answer when Koe passes on a later line first
-- **Kind:** known limitation.
-- **What the traveller sees:** with voice on, they ask something aloud, then type or tap another line, and Koe passes that later line on in other words before it passes on the spoken one. Shiori answers the later line; if she leaves the spoken question out then, nothing says so, and they ask again. The same can happen with two questions said one after the other and passed on one at a time, when the second is written down before Koe passes on the first.
-- **Why:** annai takes Koe's first note after a line they said to be the one about it, and can't tell what a note's words are about.
-- **Revisit when:** a traveller loses a question this way, or test talks show Koe passing on in this order often.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "hold a question open until its own words are passed on".
+### A second question said while Shiori works can go unanswered when she leaves it out
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say a second thing while Shiori works, or say one thing and type or tap another before Koe has passed the first on. Shiori hears both, and now and then she answers only one. Koe passes the other on, but no answer comes, and nothing says so. When they next write or speak, she has it in front of her; else they ask again. If annai is closed or reloaded just after such a turn, the second line can also be lost where she had told them nothing yet. The last release did the same.
+- **Why:** Kokoro hears all they say, so once she has answered, a note of Koe's about a line she had heard is old news to annai, on the page as after a reload. The log doesn't say whether the note is about a line she left out, one she has answered or one they have taken back since. A turn for each such note was built and taken out before the release (2026-12-26): it moved dinner to eight against "no, keep it at seven" in 12 of 16 test runs, and had her say an answer again. With the second question in front of her as heard, a real Gemini 3.5 Flash-Lite answered both in 8 of 8.
+- **Revisit when:** the next version: she answers all she has heard when she answers, or her record says which lines an answer is for.
 
-### Koe can say that Shiori couldn't check just after she answered
+### A line said just before opening another conversation can go unanswered when Shiori had just taken it up
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say something while Shiori is at work and has already told them something, her next request takes the line with it, and they open another conversation before she has answered. Back in the first one, Koe says "Let me check.", and no answer comes; they ask again. The last release did the same when they came straight back or asked Shiori something meanwhile; when only Koe had spoken in the other conversation, it answered.
+- **Why:** annai counts a line as read when a request with it goes out, not when that request is answered, and opening another conversation cuts the request. The mend is tried (count it at her reply); it changes the loop that every turn runs through, so it comes with the next change there.
+- **Revisit when:** the next version, with the next change to how the two halves hand each other a line.
+
+### An older request Koe passes on late can still win when Shiori said nothing to the newer one
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori answers two lines at once, Koe's note about one of them comes afterwards, and she rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check.
+- **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven". Shiori sees nothing to change and tells nobody. If Koe passes the first line on only then, she may move dinner to eight. Saying it once more mends it.
+- **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change".
+- **Revisit when:** a traveller's plan ends wrong this way, or test talks show her silent on a correction (a real Gemini 3.5 Flash-Lite told Koe that dinner stays at seven in 32 of 32, 2026-12-26).
+- **Approved:** 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
+
+### With Koe · Live, she can still say to hurry for something that has already left
+- **Kind:** deferred.
+- **What the traveller sees:** asked when they have to leave, some minutes after a ferry has gone, she now and then says to hurry, or talks as if it had not left (5 of 32 test answers: 4 of 16 in Japanese and Chinese, 1 of 16 in English; 2 of the 5 put right in her next sentence). The release of 2026-12-24 did the same (3 of 21).
+- **Why:** she has the time, the plan and when annai said "Leave in about 10 min". What is left is mostly Kokoro's words, whose record of annai's line has no time yet; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
+- **Revisit when:** the next version (chief's decision C1479): Kokoro's record of annai's own lines gets its time, and the rate is measured again; if that doesn't remove it, it goes back to chief with the figures.
+
+### Koe can say that Shiori couldn't check when nothing is waiting
+- **Kind:** known limitation.
+- **What the traveller sees:** Koe passes something on, and Shiori rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check. The last release did the same.
 - **Why:** the mark that Koe is waiting for her stays until she tells Koe something. Let go of sooner, it let a note the live model had made up be said, and lost the word that a second question couldn't be checked.
 - **Revisit when:** a traveller hears it.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "let go of Koe's question when her turn ends with nothing told".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words), for wider words ("just after she answered": that road is closed since 2026-12-26); these words: 2026-12-26, chief's decision C1478; undo: "let go of Koe's question when her turn ends with nothing told".
 
 ### Small details Koe left out of a trip told in detail aren't added unless asked
 - **Kind:** known limitation.

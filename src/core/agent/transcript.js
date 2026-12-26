@@ -108,17 +108,14 @@ export class Transcript {
 
   #owes = false;
   /**
-   * The rule: what is handed to a half is owed from where the log hands it over, until a reply of that half that had read that far (`context.to`; an error that ended her turn, `to`),
-   * or words Kokoro says herself. This is that place for the newest line of the user's handed over: a typed line's or a tap's own; for Kokoro a spoken one's is Koe's note that passes it
-   * on, though she had heard the line, as she may leave it out till she is asked, whatever they typed or tapped since.
+   * The rule: what is handed to a half is owed until a reply of that half whose request had read it (`context.to`; an error that ended her turn, `to`), or words Kokoro says herself. This is
+   * the log's place of the newest line of the user's handed over: a typed line's or a tap's own, and a spoken one's own too, from Koe's note on. The note says when it is Kokoro's, not
+   * where: she hears what they say herself, so one that comes after her request had the line is old news. It says neither which line it is about nor whether she left that one out, and a turn
+   * for it could undo their newest word ("move dinner to eight", then "no, keep it at seven"). Halves goes by the same on the page (#lineTold).
    */
   #typedAt = 0;
-  /** The newest line Koe heard (one said to a card of Kokoro's own is not Koe's to pass on). */
+  /** The newest line heard. */
   #heardAt = 0;
-  /** Their newest typed line, word for word: a live Koe can pass it on only after what they have said since, and that note is not about what they said. */
-  #typed = '';
-  /** Koe's newest note that passed on a line they said: the first after it, whatever they typed or tapped between. Any other note hands over nothing new. Halves asks Koe's own reading of it (deliver). */
-  passedAt = 0;
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -230,15 +227,9 @@ export class Transcript {
     if ((e.type === 'msg.user' && d.line) || e.type === 'heard') this.heldLines.set(d.line ?? d.id, null);
     this.#at = e.seq;
     this.#owing(e, d, texts);
-    if (e.type === 'msg.user') {
-      this.newestPhoto = r.images.length > 0;
-      this.#typed = String(texts.text ?? '').trim();
-    }
-    if (e.type === 'heard' && d.half === 'koe' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > this.passedAt) {
-      this.passedAt = e.seq;
-      if (!koe) this.#typedAt = e.seq;
-    }
+    if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
+    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
+    if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
