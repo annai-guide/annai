@@ -338,6 +338,33 @@ test('item 9 (probe I): a trigger while the page is out of view shows its remind
   }
 });
 
+test('"Hear Shiori tell it" after Kokoro has told something: what a live Koe passes on for it is taken up, and he tells it; the ask itself is no turn she owes at a reload', async () => {
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const { Transcript } = await import('../../src/core/agent/transcript.js');
+  const tells = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'tell_koe', input: { text, for_user: text } }, { name: 'sleep', input: {} }] });
+  const k = await liveKit([
+    { said: 'One moment.', audio: tone(0.2) }, { said: 'Nepenthe is open till ten.', audio: tone(0.2) },
+    { said: 'One moment.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: 'Tell the recap.' } } }, { said: 'We drove the coast.', audio: tone(0.2) },
+  ], { kokoro: [[tells('Nepenthe is open till 10.'), tells('We drove the coast.')]] });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Is Nepenthe open?');
+    await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
+    await idleAtOnce(k);
+    await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'We drove the coast.'), 5000);
+    assert.equal(k.sent['model-0'].length, 2);
+    const asked = (await k.events(['recap.asked']))[0];
+    for (const half of /** @type {const} */ (['koe', 'kokoro', 'one'])) {
+      const x = new Transcript({ half });
+      x.apply({ ...asked, seq: 1 }, { texts: {}, images: [] });
+      assert.deepEqual([x.unanswered, x.messages], [false, []], half);
+    }
+  } finally {
+    await k.done();
+  }
+});
+
 test('the page comes back in a dead spot: what Kokoro told while it was out of view is shown and said by annai, not kept until their next tap', async () => {
   const k = await liveKit([{ said: 'The station is open until ten.', audio: tone(0.1) }]);
   try {

@@ -1133,6 +1133,8 @@ export class Halves {
       if (w.fleeting && !this.#visible()) return;
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!PAST_BUDGETS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
+      // The recap asked aloud goes to Koe alone, so the ask is written for Kokoro, for a live Koe and a chat one: what Koe passes on for it is no old news (Transcript.told).
+      if (w.aloud) await this.kokoro.log({ type: 'recap.asked', actor: 'user', data: {} }, { scope }).catch(() => {}); // refused by a full phone, the recap is asked for all the same
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
       this.#koeOpen();

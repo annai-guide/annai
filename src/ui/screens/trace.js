@@ -15,7 +15,7 @@ const STAMP = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', mont
 /** What each kind of entry is, for the Kind filter, by its name in a link (#/trace?kind=Plugins). */
 const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Everything: null,
-  Conversation: ['wake', 'msg.user', 'msg.held', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved'],
+  Conversation: ['wake', 'msg.user', 'msg.held', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved', 'recap.asked'],
   // What Shiori's two halves tell each other, and the blocks annai gives Kokoro (the Koe and Kokoro design).
   Halves: ['note', 'halves'],
   Tools: ['tool.call', 'tool.result', 'trip.read'],

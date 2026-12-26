@@ -52,7 +52,7 @@ import { replyPrompt } from './compaction.js';
  * The log entry types the conversation is made of (what apply() reads; compaction aside), so it is
  * read by type: a day of location points is never walked. A type apply() learns goes here too.
  */
-export const SAID = Object.freeze(['wake', 'msg.user', 'model.turn', 'photo.replace', 'error', 'heard', 'heard.text', 'reminder', 'tool.result', 'note', 'halves', 'out.speak', 'out.show', 'out.ask', 'handover.undo', 'conversation.moved', 'turn.end', 'grounded', 'reminder.held', 'reminder.told']);
+export const SAID = Object.freeze(['wake', 'msg.user', 'model.turn', 'photo.replace', 'error', 'heard', 'heard.text', 'reminder', 'tool.result', 'note', 'halves', 'out.speak', 'out.show', 'out.ask', 'handover.undo', 'conversation.moved', 'turn.end', 'grounded', 'reminder.held', 'reminder.told', 'recap.asked']);
 /**
  * Was what she owed delivered: her line that reached the user, or a reply shown as written; not annai's own card, nor a cut line (one whose call never ran, or a live Koe line cut short). The loop's count, #owing,
  * halves' #unsaid and #retell ask it. Turn-taking (#up('koe'), #cue, apply()'s two readers) reads any out. line, a cut one too, on purpose.
@@ -243,7 +243,7 @@ export class Transcript {
     this.#owing(e, d, texts);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if ((e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) && !(d.answer && !d.split && d.half !== 'koe')) this.#saidAt = e.seq;
-    else if (!koe && e.type === 'wake' && d.reasons?.some?.((/** @type {any} */ w) => w?.again || w?.kind === 'recap')) this.#toldAt = 0; // Try again, or the recap they ask to hear: what Koe passes on now is no old news
+    else if (!koe && (e.type === 'recap.asked' || (e.type === 'wake' && d.reasons?.some?.((/** @type {any} */ w) => w?.again)))) this.#toldAt = 0; // Try again, or the recap they ask to hear: what Koe passes on now is no old news
     else if (!koe && (e.type === 'note' ? d.from === 'kokoro' && !ANNAI_NOTES.includes(d.why) : reaches(e) && (e.type !== 'grounded' || d.direct) && !d.tune && d.half !== 'koe')) this.#tells();
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
