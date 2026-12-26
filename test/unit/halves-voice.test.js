@@ -672,6 +672,26 @@ test('"Hear Shiori tell it" while Koe works: Koe tells the recap aloud, even wit
   assert.ok(read(k.agent.kokoro).includes(`[Koe said aloud] ${JSON.stringify('We drove the coast, and the fog lifted at ten.')}`));
 });
 
+test('"Hear Shiori tell it" after Kokoro has told something: what Koe passes on for it is taken up, on the page it was told on, never "nothing to add"', async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const passes = (/** @type {string} */ text) => calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text }]);
+  const k = await agentKit([[calls(['tell_koe', { text: 'Nepenthe is open till 10.' }]), calls(['tell_koe', { text: 'We drove the coast, and the fog lifted at ten.' }])]], {
+    koe: { type: { rules: [
+      { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Kokoro says so.' }]) },
+      { match: 'trip.s recap', reply: { toolCalls: [...passes('Tell the recap.').toolCalls.slice(0, 2), { name: 'wait', input: { seconds: 30 } }] } },
+      { match: 'the user wrote', reply: passes('Is Nepenthe open?') },
+    ] } },
+    voice: { mode: 'on', speechIn: ['m-hear'] },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await idleAtOnce(k);
+  const notes = (await k.events(['note'])).filter((e) => e.data.from === 'kokoro');
+  assert.deepEqual([notes.map((e) => e.data.why), k.sent['model-0'].length], [['tool', 'tool'], 2]);
+});
+
 test("Kokoro's list failing on a check nobody waits for (Koe's answer, a review) tells Koe nothing, and a card says so; a question still hears it couldn't check", async (t) => {
   useClock(t);
   const k = await agentKit([[{ error: 'overloaded', message: 'busy' }]], {
