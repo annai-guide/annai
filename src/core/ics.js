@@ -80,7 +80,7 @@ function began({ start, rule }, at) {
     return Date.UTC(year, month, day) + (((start % DAY) + DAY) % DAY);
   };
   const year = new Date(by).getUTCFullYear();
-  return Math.max(start, onset(year) <= by ? onset(year) : onset(year - 1));
+  return onset(year) <= by ? onset(year) : onset(year - 1);
 }
 
 /**

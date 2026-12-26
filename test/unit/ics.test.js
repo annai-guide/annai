@@ -74,11 +74,13 @@ test("a zone's own block, as others write it: the south, the last Sunday, a half
     // RFC 5545 §3.6.5's New York, whose summer time began in April until 2006.
     block('US-Eastern', ...part('DAYLIGHT', '19870405T020000', '-0400', 'FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T070000Z'), ...part('DAYLIGHT', '20070311T020000', '-0400', 'FREQ=YEARLY;BYMONTH=3;BYDAY=2SU'),
       ...part('STANDARD', '19671029T020000', '-0500', 'FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T060000Z'), ...part('STANDARD', '20071104T020000', '-0500', 'FREQ=YEARLY;BYMONTH=11;BYDAY=1SU')),
+    // East of Greenwich the last change comes, by the UTC its UNTIL is in, before the hour it is at on the clock.
+    block('East', ...part('STANDARD', '19961027T040000', '+0200', 'FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20151025T010000Z'), ...part('DAYLIGHT', '19970330T030000', '+0300', 'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU')),
   ];
   assert.deepEqual(instants(zoned(zones, [
     ['AUS Eastern Standard Time', '20261225T120000'], ['AUS Eastern Standard Time', '20260601T120000'], ['Mitteleuropäische Zeit', '20261024T120000'], ['Mitteleuropäische Zeit', '20261025T120000'],
-    ['India Standard Time', '20261126T120000'], ['Customized Time Zone', '20260315T120000'], ['Customized Time Zone', '20260314T120000'], ['US-Eastern', '20060320T120000'], ['US-Eastern', '20260320T120000'],
-  ])).map((x) => x[0]), ['2026-12-25T01:00', '2026-06-01T02:00', '2026-10-24T10:00', '2026-10-25T11:00', '2026-11-26T06:30', '2026-03-15T14:30', '2026-03-14T15:30', '2006-03-20T17:00', '2026-03-20T16:00']);
+    ['India Standard Time', '20261126T120000'], ['Customized Time Zone', '20260315T120000'], ['Customized Time Zone', '20260314T120000'], ['US-Eastern', '20060320T120000'], ['US-Eastern', '20260320T120000'], ['East', '20151225T120000'],
+  ])).map((x) => x[0]), ['2026-12-25T01:00', '2026-06-01T02:00', '2026-10-24T10:00', '2026-10-25T11:00', '2026-11-26T06:30', '2026-03-15T14:30', '2026-03-14T15:30', '2006-03-20T17:00', '2026-03-20T16:00', '2015-12-25T10:00']);
 });
 
 test('a zone annai cannot read is said to be guessed, as before: no block, a block with no offset, or a rule or times of another kind', () => {

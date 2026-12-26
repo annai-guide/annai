@@ -779,7 +779,8 @@ export class Agent {
 
   /**
    * A picture that is no photo of theirs as a request sends it: as it is within the limits a photo's copy has (#limits), else a copy under them by the same
-   * encoder; null for one this browser can't make. @param {{ type: string, width?: number, height?: number, bytes: Uint8Array }} p
+   * encoder; null for one this browser can't make. @template {{ type: string, width?: number, height?: number, bytes: Uint8Array }} P
+   * @param {P} p @returns {Promise<P | { type: string, width: number, height: number, bytes: Uint8Array } | null>}
    */
   async #sized(p) {
     const limits = await this.#limits();

@@ -151,7 +151,7 @@ export function fitInput(tool, input) {
     if (near !== undefined) fit[k] = near;
     /* en */ else wrong.push(`${k} must be ${wordsOf(k)}, not ${Object.values(TYPES).find((t) => t.is(v))?.words}`);
   }
-  const lacks = (Array.isArray(tool.input?.required) ? tool.input.required : []).filter((/** @type {string} */ k) => !Object.hasOwn(fit, k) || fit[k] === undefined);
+  const lacks = (Array.isArray(tool.input?.required) ? tool.input.required : []).filter((/** @type {string} */ k) => !Object.hasOwn(fit, k));
   if (lacks.length) {
     const named = lacks.map((/** @type {string} */ k) => (wordsOf(k) ? `${k} (${wordsOf(k)})` : k));
     /* en */ wrong.unshift(`it needs ${named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named.at(-1)}` : named[0]}`);
