@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, hear } from './agent-kit.js';
 import { compactionNeed, cutAt, renderForSummary, coldSystem, summaryLanguage } from '../../src/core/agent/compaction.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { ME } from '../../src/core/scopes.js';
@@ -206,6 +206,32 @@ test('warm: the model holding the cache summarizes from the cached conversation,
   assert.deepEqual(k.notices, []);
 });
 
+test('warm: the part kept is named by the words it begins with, spoken ones and what woke her too', async (t) => {
+  useClock(t);
+  const upTo = (/** @type {any} */ k) => /up to \(not including\) (.*), to replace that part/.exec(k.requests.at(-1).tail)?.[1];
+  const spoken = await agentKit([[say('a'), say('b'), say('c'), { text: 'Sum.' }]], { voice: { playMs: 5, speechIn: ['m-hear'], hears: ['where should we eat', 'the first one', 'is it far'] }, agent: { timers: NO_TIMERS } });
+  for (let i = 0; i < 3; i++) {
+    spoken.agent.tap();
+    await until(() => spoken.agent.state.name === 'listening');
+    await hear(spoken, 'where-lunch');
+    await until(() => spoken.requests.length > i);
+    await idleAtOnce(spoken);
+  }
+  assert.equal(await spoken.agent.compact('warm', { forced: true, keepTokens: 0 }), true);
+  assert.equal(upTo(spoken), 'the exchange that begins "is it far"');
+  const woken = await agentKit([[say('a'), say('b'), say('c'), say('d'), { text: 'Sum.' }]], { agent: { timers: NO_TIMERS } });
+  woken.agent.send('One');
+  await idleAtOnce(woken);
+  woken.agent.wake({ kind: 'plugin', plugin: 'weather', text: 'Rain by four' });
+  await idleAtOnce(woken);
+  for (const m of ['Two', 'Three']) {
+    woken.agent.send(m);
+    await idleAtOnce(woken);
+  }
+  assert.equal(await woken.agent.compact('warm', { keepTokens: 0 }), true);
+  assert.equal(upTo(woken), 'the exchange that begins "Rain by four"', 'three exchanges are kept, the first of them this one');
+});
+
 test('due at a pause: housekeeping waits until shortly before the cache expires', async () => {
   /** @type {{ fn: () => void, ms: number }[]} */
   const timers = [];
@@ -286,6 +312,149 @@ test("cold: what the utility model is sent fits its window, so a huge exchange c
   const { languageSettings } = await import('../../src/core/languages.js');
   assert.equal(sent.system, coldSystem(summaryLanguage(`Message 4 ${'y'.repeat(6000)}`, languageSettings({}, undefined))));
   assert.ok(sent.messages[0].parts[0].text.length <= 2000 * 3.5 * 0.5, `${sent.messages[0].parts[0].text.length}`);
+});
+
+test('cold: what she said, showed and asked goes to the utility model whole, however long: after a break of hours she still knows her own longer answers', async () => {
+  const day = (/** @type {string} */ last) => `${'Start at the harbour, then the market hall and the old lighthouse on the point. '.repeat(30)}${last}`;
+  const k = await agentKit([[
+    { toolCalls: [{ name: 'speak', input: { text: day('Third, Granite Oven, open till ten.') } }, { name: 'show', input: { title: 'Saturday', text: day('Back by the 18:40 ferry.') } }, { name: 'sleep', input: {} }] },
+    say('ok'),
+  ]], { utility: [{ text: 'Summary.' }] });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`Message ${i}`);
+    await idleAtOnce(k);
+  }
+  assert.equal(await k.agent.compact('cold'), true);
+  const text = k.requests.at(-1).messages[0].parts[0].text;
+  assert.match(text, /Message 0/, 'the part summarized');
+  assert.match(text, /Third, Granite Oven, open till ten\./, 'the end of what she said');
+  assert.match(text, /Back by the 18:40 ferry\./, 'the end of what she showed');
+});
+
+test("renderForSummary: her words to them, and theirs back in a call's result, go whole; any other call, and what it brought, by its start, whatever id the server gives", () => {
+  const long = (/** @type {string} */ end) => `${'w'.repeat(4000)} ${end}`;
+  /** @param {string} name @param {any} input @param {string} content @param {string} [id] */
+  const step = (name, input, content, id = 'c1') => /** @type {any[]} */ ([{ role: 'assistant', parts: [{ type: 'tool_call', id, name, input }] }, { role: 'user', parts: [{ type: 'tool_result', id, content }] }]);
+  const read = (/** @type {any[]} */ m) => renderForSummary(m).split('\n\n');
+  for (const [name, input] of /** @type {[string, any][]} */ ([['speak', { text: long('END') }], ['show', { title: 'Day', text: long('END') }], ['ask', { question: long('END'), options: ['a'] }], ['tell_koe', { text: 'x', for_user: long('END') }]])) {
+    const [call, result] = read(step(name, input, long('ANSWER')));
+    assert.match(call, /END/, `${name}: the call`);
+    assert.match(result, /ANSWER$/, `${name}: what they answered`);
+  }
+  // One id for every call, as some servers give: the fetch after a speak is a fetch.
+  const [, , call, result] = read([...step('speak', { text: 'hi' }, 'said'), ...step('fetch', { url: long('END') }, long('ANSWER'))]);
+  for (const x of [call, result]) assert.ok(x.length > 1500 && x.length < 1530 && x.includes('…'), `the start alone: ${x.length}`);
+  // What the kept test talks hold of the other tools (the most of a file's text she wrote, 597 characters) is under the cut.
+  assert.match(read(step('write', { path: '/trip/plan/a.json', content: `${'p'.repeat(1000)} END` }, 'Wrote it.'))[0], /END/);
+});
+
+test('cold: a text the utility model finds too long goes again at half its length, until it fits: a Japanese talk at a token a character, and a model whose window annai does not know', async () => {
+  for (const [what, contextWindow, takes] of /** @type {[string, number | undefined, number][]} */ ([['a window of 20,000 tokens, Japanese', 20_000, 20_000], ['no window listed', undefined, 9_000]])) {
+    /** @type {number[]} */
+    const asked = [];
+    const hold = async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-u') return;
+      const n = c.request.messages[0].parts[0].text.length;
+      asked.push(n);
+      if (n > takes) throw new ProviderError('context', 'prompt is too long', { status: 400 });
+    };
+    const k = await agentKit([[say('ok')]], { utility: [{ text: 'Summary.' }], utilityModel: contextWindow ? { contextWindow } : {}, hold });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`${i} ${'明日は港に行きます。'.repeat(1200)}`);
+      await idleAtOnce(k);
+    }
+    assert.equal(await k.agent.compact('cold', { keepTokens: 0 }), true, what);
+    assert.ok(asked.length > 1 && asked[0] > takes, `${what}: refused first (${asked})`);
+    asked.slice(1).forEach((n, i) => assert.ok(n <= asked[i] / 2, `${what}: half of what was refused (${asked})`));
+    assert.equal((await k.events(['compaction'])).length, 1, what);
+  }
+});
+
+test('cold: a summary whose text is cut in the middle of an emoji is written all the same, at a server that reads only whole characters', async () => {
+  /** @type {string[]} */
+  const bodies = [];
+  const fetch = async (/** @type {any} */ _url, /** @type {any} */ init) => {
+    bodies.push(String(init.body));
+    if (/\\ud[89a-f]/i.test(bodies.at(-1) ?? '')) return new Response('{"error":{"message":"The request body is not valid JSON: no low surrogate in string"}}', { status: 400 });
+    return new Response('data: {"choices":[{"delta":{"content":"They planned a ferry."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: `/trip/${'🛳'.repeat(1000)}` } }] }, say('ok')]], { fetch, utility: /** @type {any} */ ({ ability: { type: 'chat-completions', baseUrl: 'https://llm.example/v1' } }) });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`Message ${i}`);
+    await idleAtOnce(k);
+  }
+  assert.equal(await k.agent.compact('cold'), true);
+  assert.match(bodies.at(-1) ?? '', /🛳\ufffd…/, 'the cut fell inside one');
+  assert.match(/** @type {any} */ (k.agent.transcript.messages[0].parts[0]).text, /They planned a ferry\.$/);
+});
+
+test('cold: a text that never fits, and a refusal for any other reason, end: at most four halvings, and none for a key refused', async () => {
+  for (const [kind, asks] of /** @type {[any, number][]} */ ([['context', 5], ['auth', 1]])) {
+    let asked = 0;
+    const hold = async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-u') return;
+      asked++;
+      throw new ProviderError(kind, 'refused', { status: 400 });
+    };
+    const k = await agentKit([[say('ok')]], { hold, utility: [{ text: 'never' }] });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`Message ${i} ${'z'.repeat(2000)}`);
+      await idleAtOnce(k);
+    }
+    await assert.rejects(k.agent.compact('cold'), (/** @type {any} */ e) => e.attempts[0].outcome === kind);
+    assert.equal(asked, asks, kind);
+  }
+});
+
+test("cold: only the model the text was sized for, saying itself that it is too long, has it halved: one at its rate limit or out of reach leaves the whole conversation for the next try, never a smaller model writing from a part of it", async (t) => {
+  useClock(t);
+  for (const [what, kind, asks, second] of /** @type {[string, any, number, object][]} */ ([['at its rate limit', 'rate', 1, { contextWindow: 8_000 }], ['out of reach', 'network', 3, { contextWindow: 8_000 }],
+    // A second model annai can't pass over by its window, which says itself that the text is too long: its word halves nothing.
+    ['at its rate limit, beside one of no listed window', 'rate', 1, {}]])) {
+    /** @type {number[]} */
+    const asked = [];
+    const hold = async (/** @type {any} */ c) => {
+      if (!isSummary(c.request)) return;
+      const n = c.request.messages[0].parts[0].text.length;
+      if (c.model.providerId !== 'model-0') {
+        if (n > 9_000) throw new ProviderError('context', 'too long', { status: 400 });
+        return;
+      }
+      asked.push(n);
+      throw new ProviderError(kind, 'no', kind === 'rate' ? { status: 429 } : {});
+    };
+    // No utility model: both of the main list, a large one and a small one.
+    const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5')], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, second] });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`${i} ${'z'.repeat(8000)}`);
+      await idleAtOnce(k);
+    }
+    await new Promise((r) => setTimeout(r, 2 * 3_600_000)); // the cache is cold: the summary is the utility model's
+    assert.equal(await k.agent.summarizeNow(), 'failed', what);
+    assert.equal((await k.events(['compaction'])).length, 0, what);
+    assert.equal(k.notices.at(-1)?.title, "Shiori couldn't summarize the conversation", what);
+    // As often as before the build, and each time the whole of it.
+    assert.equal(asked.length, asks, `${what}: ${asked}`);
+    assert.ok(asked.every((n) => n === asked[0] && n > 30_000), `${what}: the four exchanges the summary is of, whole (${asked})`);
+  }
+  // The first saying it, beside a second too small to be asked: halved, and written by the first.
+  /** @type {number[]} */
+  const asked = [];
+  const hold = async (/** @type {any} */ c) => {
+    if (!isSummary(c.request) || c.model.providerId !== 'model-0') return;
+    asked.push(c.request.messages[0].parts[0].text.length);
+    if (asked.at(-1) > 20_000) throw new ProviderError('context', 'too long', { status: 400 });
+  };
+  const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5'), { text: 'From half.' }], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, { contextWindow: 8_000 }] });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`${i} ${'z'.repeat(8000)}`);
+    await idleAtOnce(k);
+  }
+  await new Promise((r) => setTimeout(r, 2 * 3_600_000));
+  assert.equal(await k.agent.summarizeNow(), 'done');
+  assert.equal(asked.length, 2, `${asked}`);
+  assert.ok(asked[0] > 30_000 && asked[1] < asked[0] / 2 + 100, `${asked}`);
+  assert.match(/** @type {any} */ (k.agent.transcript.messages[0].parts[0]).text, /From half\.$/);
 });
 
 test('summaries see photos as stubs with their path and part', async () => {

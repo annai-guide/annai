@@ -91,7 +91,7 @@ export function noReader(kind, { plugin = false, photos = false } = {}) {
  * @param {{ llm: { call: Function, config: () => Promise<any>, bench: import('../llm/fallback.js').Bench }, half: 'one' | 'kokoro' | 'koe', pages: import('../pdf-pages.js').PdfPages | null,
  *   signal: AbortSignal, wakeId: string, scope: string, secondMs: number, explain: (e: unknown, role: string) => string | Promise<string>, store: import('../types.js').Store,
  *   shared?: boolean, copy?: (page: import('../pdf-pages.js').PageImage) => Promise<import('../pdf-pages.js').PageImage>,
- *   learn?: (err: import('../llm/contract.js').ProviderError, modelId: string) => Promise<null>, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }} o
+ *   learn?: (err: import('../llm/contract.js').ProviderError, modelId: string, request: import('../llm/contract.js').Request) => Promise<null>, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }} o
  *   explain: why a reader failed, in English for the model (the loop's, which knows whether the device is online, and blanks every key annai keeps);
  *   store: whose keys the PDF pages plugin's error is blanked of; shared: the half's turn shares the link with the other half's (loop.js), and
  *   so does each reader's send; copy: a page picture as a request sends it (the loop's: under the photos' request limits, the readers'

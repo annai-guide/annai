@@ -15,6 +15,7 @@ import { forget as forgetHistory } from '../forget.js';
 import { anySignal } from '../signals.js';
 import { isFetchFailure, isBadAddress } from '../registry.js';
 import { thrownWords } from '../errors.js';
+import { wellFormed } from '../web-search.js';
 
 /**
  * One model call (spec §9.1): the endpoint type builds the request, annai merges in the
@@ -426,7 +427,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       const built = /** @type {NonNullable<EndpointType['build']>} */ (type.build)(spec);
       url = built.url;
       sameOrigin(endpoint, built.url, ability); // the key goes only to the ability's address
-      const body = JSON.stringify(applyPatches(built.body, endpoint, model, level, patches));
+      // Every text in it as whole characters: half of one, left where a text was cut, is no JSON a strict server reads, and it would be refused at every send. Here, once for every cut.
+      const body = JSON.stringify(applyPatches(built.body, endpoint, model, level, patches), (_, v) => (typeof v === 'string' ? wellFormed(v) : v));
       bytes = utf8Length(body); // in the trace: how much a kept turn saves
       // The dock's Sending… (spec §16.3): from here, with the request built and its address checked, until the send ends. A run type makes its own
       // requests, whose send annai doesn't see.

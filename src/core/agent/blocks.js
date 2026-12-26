@@ -8,17 +8,14 @@ import { storedTexts } from './log.js';
 import { dueWords } from '../time.js';
 import { BREAKS } from '../tsv.js';
 
-/** The longest text Koe reads from one place (a guard). */
-export const MAX_TEXT = 100_000;
-
 /** Text not annai's own, as Koe reads it: no tag of any spelling survives (security reviews). @param {string} text */
-export function escapeTags(text) {
-  const s = String(text ?? '');
-  return (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT)}…` : s).replace(/</g, '‹').replace(/>/g, '›');
-}
+export const escapeTags = (text) => String(text ?? '').replace(/</g, '‹').replace(/>/g, '›');
 
-/** Words not annai's, as Koe reads them: no tag, and no line that starts like one of annai's labels. @param {string} text */
-export const theirs = (text) => escapeTags(text).replace(/^(\s*)\[/gm, '$1\\[');
+/**
+ * Words not annai's, as Koe reads them: no tag, and no line that starts like one of annai's labels, whatever stands before the "[" (spaces, control and format characters,
+ * marks, a blank braille cell). Line by line (tsv.js BREAKS), so a long run of any of them costs its length. @param {string} text
+ */
+export const theirs = (text) => escapeTags(text).replace(/[^\n\v\f\r\u0085\u2028\u2029]+/g, (line) => line.replace(/^([\s\p{C}\p{M}\p{DI}\u2800]*)\[/u, '$1\\['));
 
 /** Words inside a label, quoted, so a label or a new line in them can't pass for annai's (JSON leaves U+0085, U+2028 and U+2029 raw, which read as line breaks). Read back it is the same words, a path too. @param {unknown} text */
 export const quote = (text) => JSON.stringify(String(text ?? '')).replace(BREAKS, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
@@ -184,7 +181,7 @@ export function saidWithout(e, texts) {
   const d = e.data ?? {};
   if (d.half === 'koe' && !d.live) return null;
   if (e.type === 'out.speak') /* en */ return `[said to the user] ${quote(texts.text)}`;
-  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card, MAX_TEXT))}`; // whole: they may ask Koe about any of it
+  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card, Infinity))}`; // whole: they may ask Koe about any of it
   if (e.type === 'out.ask') /* en */ return `[asked the user] ${askText(d)}`;
   return null;
 }

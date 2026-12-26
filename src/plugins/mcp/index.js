@@ -8,7 +8,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { anySignal } from '../../core/signals.js';
 import { freePath } from '../../core/photos.js';
 import { outsideName } from '../../core/paths.js';
-import { readPhotoMeta } from '../../core/photo-meta.js';
+import { readPhotoMeta, displaySize } from '../../core/photo-meta.js';
 import { fromBase64 } from '../../core/bytes.js';
 import { sha256Hex } from '../../core/hash.js';
 import { t, plural } from '../../core/l10n.js';
@@ -224,10 +224,8 @@ export async function activate(annai) {
     let content = await withoutSecrets(store, out.content);
     if (out.isError) throw new Error(failed(content));
     if (!out.images) return content;
-    // Each image is kept as a file in the trip, named (spec §4.9), and the model is told its path, so show can show it;
-    // a model that can't see photos gets the path alone, as read gives it. One that can't be kept leaves the words.
+    // Each image is kept as a file in the trip, named (spec §4.9), and the model is told its path, so show can show it. One that can't be kept leaves the words.
     const scope = call?.trip ?? ME;
-    const sees = !call?.model || call.model.input?.includes('image');
     const images = [];
     for (const im of out.images) {
       /* en */
@@ -237,7 +235,7 @@ export async function activate(annai) {
         const shown = `/${scope === ME ? 'me' : 'trip'}${entry.path}`;
         /* en */
         content = content.replace(was, `An image (${im.mediaType}), kept as ${shown}: show can show it.`);
-        if (sees) images.push({ mediaType: im.mediaType, hash: entry.hash, path: shown });
+        images.push({ mediaType: im.mediaType, hash: entry.hash, path: shown });
       } catch (e) {
         /* en */
         content = content.replace(was, `An image (${im.mediaType}), which annai couldn't keep: ${thrownWords(e)}`);
@@ -257,9 +255,9 @@ export async function activate(annai) {
       const hash = await sha256Hex(bytes);
       const there = (await annai.files.list(scope, '/files/')).find((/** @type {any} */ f) => f.hash === hash);
       if (there) return there;
-      const meta = readPhotoMeta(bytes);
-      const path = await freePath(annai.files, scope, `${outsideName(`${server}_${tool}`.replace(/[^\p{L}\p{N}_-]+/gu, '-'), 'image')}.${EXT[type] ?? 'png'}`);
-      return annai.files.write(scope, path, bytes, { author: 'shiori', type, source: `${server}: ${tool}`, meta: meta.width && meta.height ? { width: meta.width, height: meta.height } : {} });
+      const size = displaySize(readPhotoMeta(bytes)); // as it shows, the size a photo of theirs is kept with: read's region is cut on it
+      const path = await freePath(annai.files, scope, `${outsideName(`${server}_${tool}`.replace(/[^\p{L}\p{N}_-]+/gu, '-'), 'image')}.${EXT[type]}`);
+      return annai.files.write(scope, path, bytes, { author: 'shiori', type, source: `${server}: ${tool}`, meta: size.width && size.height ? size : {} });
     });
     keeping = work.catch(() => {});
     return work;

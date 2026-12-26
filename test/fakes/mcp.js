@@ -158,7 +158,8 @@ export async function startMcpServer({ token, sse = false, sessions = true, expo
           const sum = Number(args.a) + Number(args.b);
           return answer({ content: [{ type: 'text', text: String(sum) }], structuredContent: { sum } });
         }
-        // A variant is another image: the same PNG with bytes after its end.
+        // A variant is another image: the same PNG with bytes after its end. A jpeg (base64) is sent as given.
+        if (name === 'map' && args.jpeg) return answer({ content: [{ type: 'image', data: String(args.jpeg), mimeType: 'image/jpeg' }] });
         if (name === 'map') return answer({ content: [{ type: 'image', data: args.variant ? Buffer.concat([Buffer.from(PNG, 'base64'), Buffer.from(String(args.variant))]).toString('base64') : PNG, mimeType: 'image/png' }] });
         if (name === 'whoami') return answer({ content: [{ type: 'text', text: `You sent: ${req.headers.authorization ?? 'nothing'}` }] });
         if (name === 'fail') return answer({ content: [{ type: 'text', text: 'This tool failed on purpose.' }], isError: true });

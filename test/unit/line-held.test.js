@@ -657,6 +657,29 @@ test('a held typed line is typed still: a phone that refuses it at the next star
   assert.deepEqual(store.back.map((/** @type {any} */ x) => x.words), ['Q2 And the museum?']);
 });
 
+test('a page that starts on a full phone gives a held line back to the box once, however often its conversation is opened, and once there is room sends nothing of its own; a later page still finds it', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, { kit: { ready: new Promise(() => {}) } });
+  const there = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q2 And the museum?', { typed: true });
+  k.agent.send('Q3 Yes?', { chose: true });
+  await pause();
+  /** @type {any} */
+  let store;
+  await nextPage(k, { open: (a) => { store = refusing(k); store.full('all'); return a.open(k.trip); } });
+  for (const scope of [there, k.trip, there, k.trip, k.trip]) {
+    await k.agent.open(scope);
+    await idleAtOnce(k, 1e6);
+  }
+  assert.deepEqual(store.back.map((/** @type {any} */ x) => x.words), ['Q2 And the museum?']);
+  store.full(null);
+  await k.agent.open(there);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([(await counts(k, 2)).written, (await counts(k, 3)).written], [0, 0], "neither goes of itself: the typed words are in the box, theirs to send, and the tap waits for annai's next start");
+  assert.deepEqual(await heldIn(k), ['Q2 And the museum?', 'Q3 Yes?'], 'the phone refused to let them go too');
+});
+
 test('a line typed during Start fresh outlives the page, also with something written after it before the mark (typed-now review, Z2)', async (t) => {
   useClock(t);
   for (const setup of [ONE, TWO]) {

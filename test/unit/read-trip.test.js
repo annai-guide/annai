@@ -261,6 +261,17 @@ test("read_trip's read-on line is never the one cut: a long name, and lines that
   assert.equal(pieces.map((p) => p.text).join(''), text, 'from the read-on line, nothing skipped or doubled');
 });
 
+test("read_trip's piece holds the backslash of every line that starts like a label, whatever stands before it, and still says how to read on", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const text = '\u200b[1]\n'.repeat(20_000);
+  await k.ws.write(TV, '/notes/marks.md', text, { author: 'user' });
+  const out = await readCut(k, { trip: TV, path: '/notes/marks.md' });
+  assert.ok(out.length <= RESULT_MAX);
+  assert.match(out, READ_ON);
+  assert.match(out, /\n\u200b\\\[1\]\n/);
+});
+
 test("read_trip's piece never ends inside an emoji: the pair goes whole into the next piece, and the pieces are the file (review of backlog 6)", async (t) => {
   useClock(t);
   const k = await kit();

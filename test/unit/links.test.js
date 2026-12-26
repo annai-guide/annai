@@ -37,6 +37,8 @@ test('mapsLinks: Apple and Google directions; a mode only one has gives one link
   assert.deepEqual(mapsLinks(c, { destination: '36.22,-121.75', origin: 'Carmel', mode: 'transit' })[1].url,
     'https://www.google.com/maps/dir/?api=1&destination=36.22%2C-121.75&travelmode=transit&origin=Carmel');
   assert.deepEqual(mapsLinks(c, { destination: 'x', mode: 'bike' }).map((l) => l.label), ['Google Maps']);
+  // A mode a model leaves empty, which the call check passes on for a key with no plain type: by car.
+  for (const mode of /** @type {any[]} */ ([null, ''])) assert.deepEqual(mapsLinks(c, { destination: 'x', mode }), mapsLinks(c, { destination: 'x', mode: 'drive' }), JSON.stringify(mode));
   assert.throws(() => mapsLinks(c, { destination: ' ' }), /needs a destination/);
   assert.throws(() => mapsLinks(c, { destination: 'x', mode: 'teleport' }), /No maps app here gives teleport directions/);
 });

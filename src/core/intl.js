@@ -184,7 +184,7 @@ export function dateRange(start, end) {
  */
 export const when = (at, tz, options = { dateStyle: 'medium', timeStyle: 'short' }) => make(Intl.DateTimeFormat, tz ? { ...options, timeZone: tz } : options).format(at);
 
-/** "Wed, 25 Nov, 10:30": an instant in a zone, on a 24-hour clock, as the Replay and the Simulate clocks show it. @param {number} at @param {string} tz */
+/** "Wed, 25 Nov, 10:30": an instant in a zone, on a 24-hour clock, as the Replay and the Simulate clocks show it. @param {number} at @param {string} [tz] */
 export const dayClock = (at, tz) => when(at, tz, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** A zone by a name people use at an instant: "PT", "Japan Time", never "America/Los_Angeles". @param {number} at @param {string} tz */

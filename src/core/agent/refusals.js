@@ -9,8 +9,20 @@ import { quote } from './blocks.js';
 
 const FORMAT_NAMES = /** @type {Record<string, string>} */ ({ jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', heic: 'image/heic' });
 
-/** @param {string} message @returns {Learned | null} */
-export function readRefusal(message) {
+/**
+ * The formats a refusal says a model takes, from those it names and those just sent. One just sent isn't one of them ("Unsupported MIME type: image/webp", "image/webp is not
+ * supported; use image/jpeg"): what else is named is, and with nothing else JPEG and PNG. A JPEG sent beside another format isn't the one refused. A JPEG sent alone and refused
+ * in words that name JPEG teaches nothing (the list of what a server takes, for a damaged photo): any other format is a worse one for a photo.
+ * @param {string[]} named @param {string[]} sent @returns {string[] | undefined}
+ */
+export function takenFormats(named, sent) {
+  if (!named.length || (named.includes('image/jpeg') && sent.length && sent.every((f) => f === 'image/jpeg'))) return undefined;
+  const others = named.filter((f) => f === 'image/jpeg' || !sent.includes(f));
+  return others.length ? others : ['image/jpeg', 'image/png'];
+}
+
+/** @param {string} message @param {string[]} [sent] the formats of the photos refused, where they are known @returns {Learned | null} */
+export function readRefusal(message, sent = []) {
   const m = String(message ?? '');
   /** @type {Learned} */
   const out = {};
@@ -23,7 +35,8 @@ export function readRefusal(message) {
   if (edge && /dimension|size|edge|width|height|pixels/i.test(m)) out.maxEdge = Number(edge[1]);
   if (/format|mime|type|supported/i.test(m)) {
     const found = [...m.matchAll(/image\/(jpeg|jpg|png|gif|webp|avif|heic)|\b(jpeg|jpg|png|gif|webp|avif|heic)\b/gi)].map((x) => FORMAT_NAMES[(x[1] ?? x[2]).toLowerCase()]);
-    if (found.length) out.formats = [...new Set(found)];
+    const formats = takenFormats([...new Set(found)], sent);
+    if (formats) out.formats = formats;
   }
   const count = /(?:max(?:imum)?(?: is)?|at most|up to)\D{0,10}(\d+)\s*(?:images|\.?\s*$)|(\d+)\s*images?\s*(?:max|maximum|at most)/i.exec(m);
   if (count && /image/i.test(m) && /many|count|max|at most|up to/i.test(m) && !out.maxBytes && !out.maxEdge) out.maxCount = Number(count[1] ?? count[2]);
@@ -111,14 +124,17 @@ export function limitMedia(messages, maxCount, from = 0) {
   }));
 }
 
-/** The smaller of two limits each, for saving what a refusal taught. @param {Learned} a @param {Learned} b @returns {Learned} */
+/** The smaller of two limits each; of two lists of formats, what both hold, or a's where they share none (an empty list reads as no limit). @param {Learned} a @param {Learned} b @returns {Learned} */
 export function stricter(a, b) {
   /** @type {Learned} */
   const out = { ...a };
   for (const k of /** @type {const} */ (['maxBytes', 'maxEdge', 'maxCount'])) {
     if (b[k] !== undefined) out[k] = a[k] === undefined ? b[k] : Math.min(/** @type {number} */ (a[k]), /** @type {number} */ (b[k]));
   }
-  if (b.formats?.length) out.formats = a.formats?.length ? a.formats.filter((f) => b.formats?.includes(f)) : [...b.formats];
+  if (b.formats?.length) {
+    const both = a.formats?.filter((f) => b.formats?.includes(f)) ?? [];
+    out.formats = both.length ? both : a.formats?.length ? a.formats : [...b.formats];
+  }
   return out;
 }
 

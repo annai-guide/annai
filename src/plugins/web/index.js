@@ -3,7 +3,7 @@ import { htmlToText } from '../../core/html-text.js';
 import { toBase64 } from '../../core/bytes.js';
 import { anySignal } from '../../core/signals.js';
 import { readAppSettings } from '../../core/settings.js';
-import { normalizeRows, restsOn, cooldowns, isFloor, ROWS, CHAIN, READY_MS } from '../../core/web-search.js';
+import { normalizeRows, restsOn, mayBeLink, cooldowns, isFloor, ROWS, CHAIN, READY_MS } from '../../core/web-search.js';
 import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
@@ -81,8 +81,8 @@ export function activate(annai) {
     /* en */
     return `${head}\n\n${part}${rest > 0 ? `\n… ${rest} more characters; fetch again with from: ${start + part.length}` : ''}`;
   };
-  /** A response as what the model reads. @param {Response} res @param {string} url @param {any} call @param {number} from @param {string} how */
-  const readResponse = async (res, url, call, from, how) => {
+  /** A response as what the model reads; one that can't see a picture has it told in words (loop.js). @param {Response} res @param {string} url @param {number} from @param {string} how */
+  const readResponse = async (res, url, from, how) => {
     const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     /* en */
     const name = new URL(url).pathname.split('/').pop() || 'document';
@@ -92,13 +92,10 @@ export function activate(annai) {
       });
       /* en */
       if (!bytes) return `Source: ${url} (${how})\n\nThis ${type} is over 10 MB, too big to read here.`;
-      const input = call.model?.input ?? ['text'];
       if (type === 'application/pdf') {
         /* en */
         return { content: `Source: ${url} (${how}): a PDF.`, document: { mediaType: 'application/pdf', data: toBase64(bytes), name } };
       }
-      /* en */
-      if (!input.includes('image')) return `Source: ${url} (${how})\n\nIt's an image, and this model can't see images.`;
       /* en */
       return { content: `Source: ${url} (${how}): an image.`, images: [{ mediaType: type, data: toBase64(bytes) }] };
     }
@@ -147,7 +144,7 @@ export function activate(annai) {
         try {
           const got = await step(call, async (signal) => {
             const res = await call.fetch(href, { signal, redirect: 'follow' });
-            return res.ok ? { read: await readResponse(res, href, call, from, 'read directly') } : { status: res.status };
+            return res.ok ? { read: await readResponse(res, href, from, 'read directly') } : { status: res.status };
           });
           if ('read' in got) return got.read;
           if (got.status === 404 || got.status === 410) throw Object.assign(new Error(`The site answered ${got.status}: there's no page at ${href}.`), { final: true });
@@ -184,7 +181,7 @@ export function activate(annai) {
           why.push('Exa found no text there');
         } catch (e) {
           if (call.signal.aborted) throw e;
-          if (restsOn(e)) cooldowns.rest('exa');
+          if (restsOn(e)) cooldowns.rest('exa', !mayBeLink(e));
           why.push(/** @type {any} */ (e)?.late ? "Exa didn't answer in time" : thrownWords(e));
         }
       }
@@ -272,8 +269,7 @@ export function activate(annai) {
       };
       /** Rests what failed, never the floor: a failure by timeout or network alone, with nothing answering, may be the connection's, so nobody climbs. @param {boolean} answered */
       const settle = (answered) => {
-        const link = (/** @type {any} */ e) => e?.late || e?.kind === 'network' || e?.kind === 'cors' || e instanceof TypeError;
-        const climb = answered || empty || !failed.every((f) => link(f.e));
+        const climb = answered || empty || !failed.every((f) => mayBeLink(f.e));
         for (const f of failed) if (!f.p.always && restsOn(f.e)) cooldowns.rest(f.p.id, climb);
       };
       /** Whether a provider can run, asked for no longer than READY_MS or what the search has left. @param {any} p @param {number} room */

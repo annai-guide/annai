@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce } from './agent-kit.js';
-import { readRefusal, limitMedia } from '../../src/core/agent/refusals.js';
+import { readRefusal, limitMedia, stricter } from '../../src/core/agent/refusals.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { modelOf } from '../../src/core/llm/config.js';
 import { FILE_BOOKING } from '../../src/core/bookings.js';
@@ -13,6 +13,68 @@ test('the usual refusals are read by rules', () => {
   assert.deepEqual(readRefusal('Invalid MIME type. Only image/jpeg, image/png, image/gif, and image/webp are supported.'), { formats: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] });
   assert.deepEqual(readRefusal('Too many images in request. Max is 20.'), { maxCount: 20 });
   assert.equal(readRefusal('Something else went wrong'), null);
+});
+
+test('a refusal that names the format just sent says the model does not take that one: what else it names is taken, else JPEG and PNG; a JPEG refused so teaches nothing', () => {
+  const WEBP = ['image/webp'];
+  for (const [said, sent, formats] of /** @type {[string, string[], string[] | undefined][]} */ ([
+    ['Unsupported MIME type: image/webp', WEBP, ['image/jpeg', 'image/png']],
+    ['image/webp is not supported; use image/jpeg', WEBP, ['image/jpeg']],
+    ["messages.0.content.0.image.source.base64.media_type: Input should be 'image/jpeg', 'image/png', 'image/gif' or 'image/webp'", WEBP, ['image/jpeg', 'image/png', 'image/gif']],
+    ['Unsupported image format: PNG or JPEG only.', WEBP, ['image/png', 'image/jpeg']],
+    ['Unsupported MIME type: image/webp', ['image/jpeg', 'image/webp'], ['image/jpeg', 'image/png']],
+    ['Only image/png is supported.', ['image/jpeg'], ['image/png']],
+    // A JPEG beside the refused one (a PDF's page, a tool's picture) is no sign the JPEG was refused: only one sent alone says that.
+    ['Only image/jpeg is supported.', ['image/jpeg', 'image/webp'], ['image/jpeg']],
+    ['Supported formats: jpeg, png', ['image/jpeg', 'image/webp'], ['image/jpeg', 'image/png']],
+    ['image/webp is not supported; use image/jpeg', ['image/jpeg', 'image/webp'], ['image/jpeg']],
+    // A damaged JPEG, say: an iPhone would send PNG from then on, far fewer dots in the same bytes.
+    ["Your image must be of one of these formats: ['png', 'jpeg', 'gif', 'webp']", ['image/jpeg'], undefined],
+    ['Unsupported MIME type: image/jpeg', ['image/jpeg'], undefined],
+  ])) assert.deepEqual(readRefusal(said, sent), formats ? { formats } : null, `${said}, sent ${sent}`);
+});
+
+test('two limits with no format in common keep the first of them, never an empty list, which reads as no limit', () => {
+  assert.deepEqual(stricter({ formats: ['image/webp'], maxEdge: 800 }, { formats: ['image/jpeg'], maxEdge: 600 }), { formats: ['image/webp'], maxEdge: 600 });
+  assert.deepEqual(stricter({ formats: ['image/webp', 'image/png'] }, { formats: ['image/jpeg', 'image/png'] }), { formats: ['image/png'] });
+  assert.deepEqual(stricter({ formats: [] }, { formats: ['image/jpeg'] }), { formats: ['image/jpeg'] });
+});
+
+/** The kit's codec writes one format's bytes as another's; here a copy in another format is other bytes, as a browser's is. @param {any} k */
+const realCopies = (k) => {
+  const encode = k.codec.encode;
+  k.codec.encode = async (/** @type {any[]} */ ...a) => {
+    const out = await encode(...a);
+    return { ...out, bytes: new TextEncoder().encode(`${out.type} ${new TextDecoder().decode(out.bytes)}`) };
+  };
+};
+
+for (const [who, message] of [['its rules', 'Unsupported MIME type: image/webp'], ['the utility model', 'We can not decode this kind of picture (WebP).']]) {
+  test(`a model that takes no WebP and says only that gets the photo as JPEG, in that turn and from then on (read by ${who})`, async () => {
+    const k = await agentKit([[{ error: 'image', status: 400, message }, done, done]], { utility: [{ toolCalls: [{ name: 'limits', input: { formats: ['image/webp'] } }] }] });
+    realCopies(k);
+    await photo(k);
+    k.agent.send('What is this?', { photos: [{ path: '/trip/files/p.webp' }] });
+    await idleAtOnce(k);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), []);
+    const types = () => k.sent['model-0'].map((/** @type {any} */ r) => r.messages.at(-1).parts.filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => p.mediaType));
+    assert.deepEqual(types(), [['image/webp'], ['image/jpeg']]);
+    assert.deepEqual(modelOf((await k.llm.config()).models['m-0']).images.formats, ['image/jpeg', 'image/png']);
+    k.agent.send('And here?', { photos: [{ path: '/trip/files/p.webp', region: [0, 0, 0.5, 0.5] }] });
+    await idleAtOnce(k);
+    assert.deepEqual(types().at(-1), ['image/jpeg'], 'the next one at the first try');
+  });
+}
+
+test("a refusal that names a format the model's record leaves out is believed over the record: the photo goes as that, on a phone that can't make the one the record names too", async () => {
+  const k = await agentKit([[{ error: 'image', status: 400, message: 'Only image/jpeg is supported.' }, done]], { models: [{ images: { formats: ['image/webp'] } }], codecFormats: ['image/jpeg'] });
+  realCopies(k);
+  await photo(k);
+  k.agent.send('What is this?', { photos: [{ path: '/trip/files/p.webp' }] });
+  await idleAtOnce(k);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), []);
+  assert.equal(k.sent['model-0'].at(-1).messages.at(-1).parts.find((/** @type {any} */ p) => p.type === 'image').mediaType, 'image/jpeg');
+  assert.deepEqual(modelOf((await k.llm.config()).models['m-0']).images.formats, ['image/jpeg']);
 });
 
 test('limitMedia: the oldest photos over the count become stubs', () => {
