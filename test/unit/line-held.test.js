@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce, refusing, holdAtDoor } from './agent-kit.js';
 import { liveKit, tone, soon } from './koe-live-kit.js';
-import { Agent } from '../../src/core/agent/loop.js';
+import { Agent, lineOf } from '../../src/core/agent/loop.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
@@ -418,7 +418,11 @@ test('a tap dropped with the card for a conversation that is not open, and a que
   asks(w);
   const full = refusing(w);
   full.full((/** @type {any} */ ev) => ev.type === 'msg.user' && Boolean(ev.data.answer));
-  w.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'out.ask') w.agent.send('Yes', { chose: true }); }); // her question is up, its wait not yet
+  // Her question is up, its wait not yet: the tap goes to his agent itself, as Halves.send gets there only later, when the wait is up.
+  w.agent.on('event', (/** @type {any} */ e) => {
+    const at = w.agent.kokoro.target ?? ME;
+    if (e.type === 'out.ask') w.agent.kokoro.send('Yes', { chose: true, ...w.agent.kokoro.holdLine(lineOf('Yes', { chose: true }), at) });
+  });
   w.agent.send('Q1 a?');
   await idleAtOnce(w, 1e6);
   assert.equal(full.tried.length, 1, 'the tap was her question\'s answer');
@@ -1176,7 +1180,7 @@ test('a queued tap that becomes the answer to her question, up already, says whe
   useClock(t);
   const k = await kit(ONE, { reply: (_, has) => (has.lines.includes('Q1') && !has.heard.includes('Q2') ? { calls: [{ name: 'ask', input: { question: 'When?', options: ['Q2 Now', 'Later'] } }] } : null) });
   let words = '';
-  k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'out.ask') words = thawed(k, 'Q2 Now', { chose: true, typed: false }); }); // before its wait exists
+  k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'out.ask') words = thawed({ agent: k.agent.kokoro }, 'Q2 Now', { chose: true, typed: false }); }); // before its wait exists
   k.agent.send('Q1 a?');
   await idleAtOnce(k, 1e6);
   const line = (await eventsIn(k, ['msg.user'])).at(-1);

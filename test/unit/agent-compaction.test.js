@@ -263,7 +263,7 @@ test("housekeeping from the timer that fails says so in a notice that names its 
   assert.match(k.notices[0].body, /^E0 \/ model-0: .*bad main key.* She will try again later\.$/is);
 });
 
-test('housekeeping from the timer in a dead spot, whatever the phone says of its connection, raises no card: nobody asked for it, and the next turn after the cache has gone cold tidies up', async (t) => {
+test('housekeeping from the timer in a dead spot, whatever the phone says of its connection, raises no card: nobody asked for it', async (t) => {
   useClock(t);
   for (const online of [true, false]) {
     /** @type {(() => void)[]} */

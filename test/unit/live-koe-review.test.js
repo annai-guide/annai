@@ -383,6 +383,7 @@ test('the page comes back in a dead spot: what Kokoro told while it was out of v
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
     await idleAtOnce({ agent: k.agent.live });
+    await wait(2500); // a tap holds what is kept about 2 s: a note still there would be told by now
     assert.deepEqual(await k.events(['out.speak']), [], 'and never told again by the next session');
   } finally {
     hidden(false);
