@@ -574,7 +574,7 @@ test("a download cut off before its end: the pack is said to lack something, the
   const english = keeper('en-US');
   const japanese = keeper('ja-JP');
   try {
-    await english.download(t.trip);
+    const { at } = await english.download(t.trip);
     assert.equal((await japanese.status(t.trip)).why, 'missing', 'Japanese is listed, its files are not there');
     // The page is closed after the files are written and before the manifest is.
     const anyWs = /** @type {any} */ (t.ws);
@@ -583,7 +583,7 @@ test("a download cut off before its end: the pack is said to lack something, the
     await assert.rejects(japanese.download(t.trip), /the page closed/);
     anyWs.writeMany = writeMany;
     const cut = await japanese.status(t.trip);
-    assert.deepEqual([cut.why, cut.byItself, cut.manifest?.stopped, cut.manifest?.at], ['missing', true, true, ''], 'its run never ended');
+    assert.deepEqual([cut.why, cut.byItself, cut.manifest?.stopped, cut.manifest?.at], ['missing', true, false, at], 'every list the pack wants is there (a place reads its own Japanese), only Japanese guides to come: it is the pack it was');
     const asked = net.asked.length;
     await japanese.download(t.trip);
     // Wikipedia was asked twice in all, English's part by the English keeper and Japanese's by the Japanese download that stopped; this one asked it nothing.

@@ -6,7 +6,7 @@ import { loadPack } from '../../src/core/pack/read.js';
 import { planFor } from '../../src/core/pack/plan.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { packWords } from '../../src/ui/offline-pack.js';
-import { packTrip, services, overpass, fakeAgent } from './pack-kit.js';
+import { packTrip, services, overpass, wikipedia, fakeAgent } from './pack-kit.js';
 
 // A download cut off by the page going away (closed, locked, ended by the phone behind another app): what came is the pack, and it goes on by itself when annai
 // is open again (the traveller, 2026-11-29: "pre generate and download … before we are out in the wild with maybe spotty internet").
@@ -233,23 +233,77 @@ test("a month-old whole pack whose refresh is cut off stays the pack it was: dow
   }
 });
 
-test('a run cut off over a pack whose files are all new has no end: a Try again or the update after a rename says it was stopped, never that the pack is a month old', async () => {
-  for (const start of /** @type {((t: Awaited<ReturnType<typeof packTrip>>) => Promise<unknown>)[]} */ ([
-    (t) => t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' }),
-    (t) => t.ws.patch(t.trip, '/plan/nepenthe.json', { place: { name: 'Nepenthe Restaurant' } }, { author: 'user' }),
-  ])) {
-    const t = await packTrip();
-    await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
-    await start(t);
-    await cutAt(t, () => true, 1);
-    const next = page(t, {}, { connection: 'cellular' });
-    try {
-      const { lines, button } = packWords(await next.keeper.status(t.trip), 'cellular');
-      assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('It is more than a month old.'), lines.join('\n'));
-      assert.match(String(button), /^Download the rest \(about /);
-    } finally {
-      next.keeper.dispose();
-    }
+test('a Try again cut off over a pack whose files are all new has no end: it says it was stopped, never that the pack is a month old', async () => {
+  const t = await packTrip();
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  await t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' });
+  await cutAt(t, () => true, 1);
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const { lines, button } = packWords(await next.keeper.status(t.trip), 'cellular');
+    assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('It is more than a month old.'), lines.join('\n'));
+    assert.match(String(button), /^Download the rest \(about /);
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
+/**
+ * A pack a month old whose refresh, two hours ago, ended with parts that failed, each old copy kept: Nepenthe's places (Overpass stopped early, an answer
+ * annai can't use, which waits for Try again), and with `list`, Bixby's Wikipedia list too (a 503).
+ * @param {{ list?: boolean }} [o]
+ */
+async function failedRefresh(o = {}) {
+  const t = await packTrip();
+  let now = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => now;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  now = Date.now() - 2 * 3_600_000;
+  const net = services({
+    overpass: (url, init) => (decodeURIComponent(String(init?.body)).includes('around:5000,36.2213') ? { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' } : overpass(url, init)),
+    wikipedia: (url) => (o.list && url.includes('ggscoord=36.3715') ? new Response('', { status: 503 }) : wikipedia(url)),
+  });
+  await downloadPack({ ws: t.ws, scope: t.trip, ...net, version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  t.ws.now = () => Date.now();
+  return t;
+}
+
+test('a Try again over a kept old copy that the page cuts off is not forgotten: annai goes on with it by itself as soon as it is open', async () => {
+  const t = await failedRefresh();
+  const before = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await before.keeper.status(t.trip);
+    assert.deepEqual([s.why, s.byItself, s.manifest?.failed.length], ['missing', false, 1], 'it waits for Try again');
+  } finally {
+    before.keeper.dispose();
+  }
+  await cutAt(t, isOsm, 1);
+  const next = page(t);
+  try {
+    next.keeper.poke();
+    await until(() => whole(next.keeper, t.trip));
+    assert.equal(next.net.asked.filter(isOsm).length, 1, 'the part that failed');
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
+test('a list that failed and came in a run the page then cut off is no longer listed as not downloaded', async () => {
+  const t = await failedRefresh({ list: true });
+  const before = page(t, {}, { connection: 'cellular' });
+  try {
+    assert.equal((await before.keeper.status(t.trip)).manifest?.failed.length, 2);
+  } finally {
+    before.keeper.dispose();
+  }
+  await cutAt(t, isOsm, 1); // the list came again, the map part didn't
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await next.keeper.status(t.trip);
+    const { lines } = packWords(s, 'cellular');
+    assert.ok(!lines.some((l) => /didn't download/.test(l)) && lines.includes('The download was stopped before the end.'), lines.join('\n'));
+  } finally {
+    next.keeper.dispose();
   }
 });
 
