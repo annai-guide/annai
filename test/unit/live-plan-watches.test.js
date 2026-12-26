@@ -2054,15 +2054,15 @@ test("annai's line at an item's end names what the Next line does, from the Itin
   const checkIn = file('in', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, booking: '/trip/bookings/inn.json', start: { at: iso('15:00'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
   const inn = bothSay([checkIn, BREAKFAST], [GULL_INN], 'breakfast', '09:00', '2026-11-28');
   assert.equal(inn.row, 'Check out · Gull Inn at 11:00');
-  assert.equal(inn.said, 'Breakfast: its planned time is over. Next on the itinerary: Check out · Gull Inn at 11:00. About 24 min by car.');
+  assert.equal(inn.said, 'Breakfast: its planned time is over. Next on the itinerary: Check out, Gull Inn at 11:00. About 24 min by car.');
   assert.equal(inn.fallback, 'Breakfast: its planned time is over. Next on the plan: Check out · Gull Inn at 11:00. About 24 min by car.');
   assert.match(inn.text, /next on the plan: "Check out · Gull Inn" \(a stay's check-in or check-out, 11:00: annai counts no time to leave for it\)/);
   // Each booked thing with no item.
   for (const [what, b, row, said] of /** @type {[string, [string, any], string, RegExp][]} */ ([
     ['a dinner', ticket('table', '19:00', '21:00', { kind: 'restaurant', title: 'Pier Table', place: { name: 'Pier Table', ...GULLP } }), 'Pier Table at 19:00', /Next on the itinerary: Pier Table at 19:00\. About 24 min by car\. Leave by 18:36\.$/],
     ['a tour', ticket('tour', '14:30', undefined, { kind: 'event', title: 'Seal tour' }), 'Seal tour at 14:30', /Next on the itinerary: Seal tour at 14:30\.$/],
-    ["a car's return", ['/bookings/car.json', { ...ticket('car', '09:00')[1], kind: 'car', title: 'Rental', start: { at: iso('09:00', '2026-11-25'), tz: LA }, end: { at: iso('17:00'), tz: LA }, place: { name: 'Desk', ...GULLP } }], 'Return · Rental at 17:00', /Next on the itinerary: Return · Rental at 17:00\. About 24 min by car\. Leave by 16:36\.$/],
-    ['a ferry under way', ticket('boat', '12:30', '14:10', { kind: 'ferry', title: 'Bay ferry', place: { name: 'Pier', ...GULLP } }), 'Arrive · Bay ferry at 14:10', /Next on the itinerary: Arrive · Bay ferry at 14:10\.$/],
+    ["a car's return", ['/bookings/car.json', { ...ticket('car', '09:00')[1], kind: 'car', title: 'Rental', start: { at: iso('09:00', '2026-11-25'), tz: LA }, end: { at: iso('17:00'), tz: LA }, place: { name: 'Desk', ...GULLP } }], 'Return · Rental at 17:00', /Next on the itinerary: Return, Rental at 17:00\. About 24 min by car\. Leave by 16:36\.$/],
+    ['a ferry under way', ticket('boat', '12:30', '14:10', { kind: 'ferry', title: 'Bay ferry', place: { name: 'Pier', ...GULLP } }), 'Arrive · Bay ferry at 14:10', /Next on the itinerary: Arrive, Bay ferry at 14:10\.$/],
   ])) {
     const x = bothSay([LUNCH], [b], 'lunch', '13:00');
     assert.match(x.said, said, what);
@@ -2073,9 +2073,9 @@ test("annai's line at an item's end names what the Next line does, from the Itin
   assert.match(bothSay([LUNCH], [table], 'lunch', '13:00').text, /next on the plan: "Pier Table" \(booked; not sure the time was read right, 19:00\)/);
   // A rental written as a plan item is picked up at its desk, so there is a time to leave for it; an "Ends" is nowhere to be: no trip is counted to it.
   const rental = file('car', { title: 'Rental', kind: 'car', start: { at: iso('14:30'), tz: LA }, end: { at: iso('10:00', '2026-11-29'), tz: LA }, place: { name: 'Desk', ...GULLP } });
-  assert.match(bothSay([LUNCH, rental], [], 'lunch', '13:00').said, /Next on the itinerary: Pick up · Rental at 14:30\. About 24 min by car\. Leave by 14:06\.$/);
+  assert.match(bothSay([LUNCH, rental], [], 'lunch', '13:00').said, /Next on the itinerary: Pick up, Rental at 14:30\. About 24 min by car\. Leave by 14:06\.$/);
   const fest = file('fest', { title: 'Sea festival', start: { at: iso('10:00', '2026-11-26'), tz: LA }, end: { at: iso('22:00'), tz: LA }, place: { name: 'Shore', ...GULLP } });
-  assert.match(bothSay([LUNCH, fest], [], 'lunch', '13:00').said, /Next on the itinerary: Ends · Sea festival at 22:00\.$/);
+  assert.match(bothSay([LUNCH, fest], [], 'lunch', '13:00').said, /Next on the itinerary: Ends, Sea festival at 22:00\.$/);
   // Two at one time: by title, as the Itinerary orders them.
   const pair = ['Zoo', 'Aquarium'].map((title, n) => file(`p${n}`, { title, start: { at: iso('15:00'), tz: LA } }));
   const two = bothSay([LUNCH, ...pair], [], 'lunch', '13:00');
@@ -2094,7 +2094,7 @@ test("a thing's own end is not what is next at its end: a stay's check-out at it
   assert.match(over([show, walk], [], 'show', '00:45'), /Next on the itinerary: Cliff walk at 11:30\.$/);
   // Breakfast till 11:00 and the check-out at 11:00: the check-out is next.
   const long = { ...BREAKFAST, item: { ...BREAKFAST.item, end: { at: iso('11:00', '2026-11-28'), tz: LA } } };
-  assert.match(over([long, walk], [GULL_INN], 'breakfast', '11:00'), /Next on the itinerary: Check out · Gull Inn at 11:00\./);
+  assert.match(over([long, walk], [GULL_INN], 'breakfast', '11:00'), /Next on the itinerary: Check out, Gull Inn at 11:00\./);
 });
 
 test("a place only a booking has is a place of the plan: stopped at the booked dinner, or at the hotel, annai doesn't say that it isn't on the itinerary; its next is the Itinerary's", () => {
@@ -2105,7 +2105,7 @@ test("a place only a booking has is a place of the plan: stopped at the booked d
   assert.equal(stopped(GULLP, '19:30'), null);
   const f = stopped(HEARST, '17:00');
   assert.equal(planWords(/** @type {any} */ (f?.say)), 'Next on the itinerary: Pier Table at 19:00.');
-  assert.equal(planWords(/** @type {any} */ (stopped(HEARST, '22:00')?.say)), 'Next on the itinerary: Check out · Gull Inn at Sat, Nov 28, 11:00.');
+  assert.equal(planWords(/** @type {any} */ (stopped(HEARST, '22:00')?.say)), 'Next on the itinerary: Check out, Gull Inn at Sat, Nov 28, 11:00.');
   // Bookings alone, with nothing planned, set no watch for it: every stop of such a trip is off a plan it doesn't have.
   assert.equal(planWatches([], new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger'), undefined);
 });

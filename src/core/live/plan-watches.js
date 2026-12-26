@@ -3,7 +3,7 @@ import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, RIDE_MAX_MS, kindOf, kindOfRow, kindWord, anotherThing, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, planRows, timedRows, partName, partWords, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
-import { sentences, num, when as clockAt, dayClock } from '../intl.js';
+import { sentences, num, list, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
 import { notJSON } from '../workspace.js';
 
@@ -375,8 +375,14 @@ function whatWords(w) {
 /** A trip's minutes, for the user: by car or on foot. @param {number} minutes @param {string | undefined} mode */
 const tripWords = (minutes, mode) => (mode === 'walk' ? t`About ${num(minutes)} min on foot.` : t`About ${num(minutes)} min by car.`);
 
+/** What is next by its row's name (partName), in a line that is said aloud too: "Check out, Gull Inn", as a voice may read the row's dot out. @param {NonNullable<PlanSay['next']>} next */
+const calledNext = ({ title, set }) => {
+  if (!set) return title;
+  const [word, ...name] = partName(title, set).split(' · ');
+  return list([word, name.join(' · ')], 'plain');
+};
 /** What is next on the plan, for the user: linger's line and an end's. @param {NonNullable<PlanSay['next']> | null} next */
-const nextWords = (next) => (next ? t`Next on the itinerary: ${partName(next.title, next.set)} at ${next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
+const nextWords = (next) => (next ? t`Next on the itinerary: ${calledNext(next)} at ${next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
 
 /**
  * What a plan reminder says to the user, made from its data where it is shown (the Conversation, Driving's latest card, its card, a push): in the
