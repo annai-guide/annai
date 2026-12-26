@@ -35,7 +35,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 30455,
+      "size": 30634,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -44,7 +44,7 @@
       },
       "files": {
         "annai-plugin.json": "caa18243777e60969873e86f866a5d0a3447fc9b7a21dd2952a44fe668bc4cee",
-        "index.js": "303b12f230d226c3679a7c2920588659963632da7d20449d5064397de7e8d7cb"
+        "index.js": "58b67eb8a97637c8aeeb683ebcd22ab3c1dd3f3b65fab9f54f65ce1385742671"
       }
     },
     {
@@ -742,7 +742,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 17815,
+      "size": 17932,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -752,7 +752,7 @@
       },
       "files": {
         "annai-plugin.json": "f4f207303482cb0504a1f61591dc894f9ac2e41dfa4a900a965140403031b661",
-        "index.js": "ade930b2836030ecbb807cd3c3ae29ec375631c6623742b5ab2312798a22c610"
+        "index.js": "fb0a057de16f2b43ed71fdc9c95dc3192642063fc293df64b018491ca8bb4144"
       }
     },
     {

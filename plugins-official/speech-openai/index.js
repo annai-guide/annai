@@ -75,8 +75,9 @@ const join = (base, path) => String(base).replace(/\/+$/, '') + path;
 /** @param {any} endpoint @param {string | null} key @returns {Record<string, string>} */
 const auth = (endpoint, key) => ({ ...(key ? { authorization: `Bearer ${key}` } : {}), ...(endpoint.headers ?? {}) });
 
-/** A sharper kind for an error, from OpenAI's error code. @param {number} _status @param {string} body */
-function classify(_status, body) {
+/** A sharper kind for an error, from OpenAI's error code. @param {number} status @param {string} body */
+function classify(status, body) {
+  if (status === 413) return null; // too large is that, whatever code it comes with (Groq's says rate_limit_exceeded)
   try {
     return CODES[JSON.parse(body)?.error?.code] ?? null;
   } catch {

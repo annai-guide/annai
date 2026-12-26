@@ -440,6 +440,8 @@ function usageOf(u) {
  * plugin's (decision 15). @param {number} status @param {string} body
  */
 function classify(status, body) {
+  // A request too large is that, whatever code it comes with (Groq's 413 says rate_limit_exceeded): core reads it, and a summary makes it fit.
+  if (status === 413) return null;
   try {
     const j = JSON.parse(body);
     const e = (Array.isArray(j) ? j[0] : j)?.error; // Google's APIs send a list of one

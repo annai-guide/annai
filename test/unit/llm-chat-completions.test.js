@@ -197,6 +197,13 @@ test("a per-minute limit whose words name a billing page is too many requests, b
   assert.deepEqual([e.kind, e.retryAfter], ['rate', 4000]);
 });
 
+test("a request too large is too large, whatever its code says (Groq's 413 carries rate_limit_exceeded): it is summarised and tried again, and rests nothing", () => {
+  // Groq's body as developers report it, the organization made up.
+  const body = JSON.stringify({ error: { message: 'Request too large for model `openai/gpt-oss-120b` in organization `org_example` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 9995, please reduce your message size and try again.', type: 'tokens', code: 'rate_limit_exceeded' } });
+  assert.equal(type.classify(413, body), null);
+  assert.equal(typeError(type, 413, body, new Headers()).kind, 'context');
+});
+
 test("classify: the protocol names no provider's own limits: OpenRouter's free-model limit is its plugin's (provider-openrouter.test.js)", () => {
   const daily = JSON.stringify({ error: { code: 429, message: 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day' } });
   assert.equal(type.classify(429, daily), null);
