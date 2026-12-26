@@ -1145,7 +1145,7 @@ test("the Offline pack panel says annai keeps it up to date by itself only where
 
 test("a pack whose manifest doesn't say when it was downloaded says only that it was, never \"just now\"", () => {
   const base = { stops: 2, why: null, estimate: 120 * 1024, running: null };
-  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [], guides: [], voyage: ['en'], failed: [], stopped: false };
+  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm', items: 1300 }], guides: [], voyage: ['en'], failed: [], stopped: false };
   assert.equal(packWords(/** @type {any} */ ({ ...base, manifest }), 'wifi').lines[0], 'Downloaded · 1.2 MB · 1,200 places, 40 Wikipedia summaries, 0 Wikivoyage guides.');
   assert.equal(downloadedWhen(''), '');
   assert.equal(downloadedWhen('not a time'), '');

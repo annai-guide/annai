@@ -20,7 +20,7 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
 function standIn() {
   /** @type {Set<() => void>} */
   const fns = new Set();
-  const m = { files: [], guides: [], failed: [], at: new Date().toISOString(), stopped: false, bytes: 1000, places: 2, summaries: 1 };
+  const m = { files: [{ kind: 'osm', path: '/offline/osm/o1.json' }], guides: [], failed: [], at: new Date().toISOString(), stopped: false, bytes: 1000, places: 2, summaries: 1 };
   const k = {
     /** @type {any} */
     s: { stops: 2, manifest: m, why: null, news: false, byItself: false, estimate: 0, running: null },

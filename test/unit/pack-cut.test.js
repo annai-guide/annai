@@ -116,6 +116,9 @@ test('a tap on Download is kept though nothing had come when the page went: the 
   const next = page(t);
   try {
     assert.equal((await next.ws.list(t.trip, '/offline/')).length, 1, 'only that it was asked for');
+    // No "Downloaded · 0 bytes": nothing came, and the panel says only that the run was stopped.
+    const { lines } = packWords(await next.keeper.status(t.trip), 'wifi');
+    assert.ok(lines[0] === 'The download was stopped before the end.' && !lines.some((l) => /^Downloaded/.test(l)), lines.join('\n'));
     next.keeper.poke();
     await until(() => whole(next.keeper, t.trip));
     assert.equal((await next.keeper.status(t.trip)).manifest?.files.length, 7);

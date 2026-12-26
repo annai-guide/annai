@@ -47,7 +47,8 @@ export function packWords(s, connection) {
     };
   }
   const when = downloadedWhen(m.at);
-  const lines = [when ? t`Downloaded ${when} · ${size(m.bytes)} · ${holds(m)}.` : t`Downloaded · ${size(m.bytes)} · ${holds(m)}.`];
+  // With no file at all nothing came (a run cut off before the first part, or one whose parts all failed): the lines below say why.
+  const lines = !m.files.length ? [] : [when ? t`Downloaded ${when} · ${size(m.bytes)} · ${holds(m)}.` : t`Downloaded · ${size(m.bytes)} · ${holds(m)}.`];
   if (m.guides.length) lines.push(t`Guides: ${list(m.guides.map((g) => g.title), 'plain')}.`);
   if (m.failed.length) {
     // Which part and why, from what the failure kept; one kept before then, in the English it kept.
