@@ -5,6 +5,7 @@ import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
+import { dueWords, isoInZone } from '../time.js';
 import { storedTexts, inputText } from './log.js';
 import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
@@ -970,9 +971,12 @@ export class Halves {
     const said = all.filter(({ e, d }) => e.type !== 'reminder' && !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     const own = all.filter(({ e }) => e.type === 'reminder' && (said.length < 40 || e.seq > said[0].e.seq)).slice(-5);
+    // A line of annai's own says when, as a line of theirs sent late does (sentWords): read as said now, "Leave in about 10 min" was told again 25 minutes on. An answer of
+    // Kokoro's shown late says when she wrote it, as its card does.
+    const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : '');
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => [...said, ...passed, ...own].includes(l)).map(({ e, d, text }) => (e.type === 'reminder' ? '' : sentWords(d)) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
-      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ '[shown to the user]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
+      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ `[shown to the user${when(e, d)}]` : /* en */ `[said to the user${when(e, d)}]`} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
 
