@@ -7,8 +7,9 @@ import { isSpot } from './plan.js';
  * Calendar files (spec §8): importing .ics creates plan items, and the plan exports as .ics.
  * The parts of RFC 5545 that calendars use for events.
  * @typedef {{ at: string, tz: string, allDay?: boolean }} Time
- * @typedef {{ uid: string, summary: string, start: Time | null, end: Time | null, location: string, geo: { lat: number, lng: number } | null,
- *   description: string, repeats: boolean, notes: string[] }} CalendarEvent  notes: what annai had to guess, for the plan item's notes
+ * @typedef {{ uid: string, instance: string, summary: string, start: Time | null, end: Time | null, location: string, geo: { lat: number, lng: number } | null,
+ *   description: string, repeats: boolean, notes: string[] }} CalendarEvent  instance: which time of a repeating event this one stands in for (RECURRENCE-ID), ''
+ *   for none; notes: what annai had to guess, for the plan item's notes
  */
 
 export const MAX_EVENTS = 500;
@@ -104,7 +105,7 @@ export function parseIcs(text, { defaultTz }) {
   for (const l of lines) {
     if (l.name === 'BEGIN') {
       if (ev) depth++;
-      else if (l.value.toUpperCase() === 'VEVENT') ev = { uid: '', summary: '', start: null, end: null, location: '', geo: null, description: '', repeats: false, notes: [], status: '', duration: null };
+      else if (l.value.toUpperCase() === 'VEVENT') ev = { uid: '', instance: '', summary: '', start: null, end: null, location: '', geo: null, description: '', repeats: false, notes: [], status: '', duration: null };
       continue;
     }
     if (l.name === 'END') {
@@ -120,6 +121,7 @@ export function parseIcs(text, { defaultTz }) {
     }
     if (!ev || depth) continue;
     if (l.name === 'UID') ev.uid = l.value.trim();
+    else if (l.name === 'RECURRENCE-ID') ev.instance = l.value.trim();
     else if (l.name === 'SUMMARY') ev.summary = unescapeText(l.value);
     else if (l.name === 'LOCATION') ev.location = unescapeText(l.value);
     else if (l.name === 'DESCRIPTION') ev.description = unescapeText(l.value);
@@ -149,12 +151,12 @@ function fnv(s) {
 
 /**
  * A plan item for each event, at a path made from its UID, so adding the same file again updates
- * the same items. Calendar events have set times, so they are fixed.
+ * the same items; a changed time of a repeating event, which has the series' UID, is an item of its own. Calendar events have set times, so they are fixed.
  * @param {CalendarEvent[]} events @returns {{ path: string, item: Record<string, any> }[]}
  */
 export function planItems(events) {
   return events.map((e, i) => {
-    const key = e.uid || `${e.summary}|${e.start?.at ?? i}`;
+    const key = [e.uid || `${e.summary}|${e.start?.at ?? i}`, e.instance].filter(Boolean).join(' ');
     const slug = key.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
     const id = `ics-${slug}-${fnv(key)}`;
     // What annai adds to an item is written in English: the plan is the trip's, kept, backed up and read by Shiori as written.

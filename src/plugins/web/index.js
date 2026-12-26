@@ -3,7 +3,7 @@ import { htmlToText } from '../../core/html-text.js';
 import { toBase64 } from '../../core/bytes.js';
 import { anySignal } from '../../core/signals.js';
 import { readAppSettings } from '../../core/settings.js';
-import { normalizeRows, restsOn, cooldowns, isFloor, ROWS, CHAIN, READY_MS } from '../../core/web-search.js';
+import { normalizeRows, restsOn, mayBeLink, cooldowns, isFloor, ROWS, CHAIN, READY_MS } from '../../core/web-search.js';
 import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
@@ -181,7 +181,7 @@ export function activate(annai) {
           why.push('Exa found no text there');
         } catch (e) {
           if (call.signal.aborted) throw e;
-          if (restsOn(e)) cooldowns.rest('exa');
+          if (restsOn(e)) cooldowns.rest('exa', !mayBeLink(e));
           why.push(/** @type {any} */ (e)?.late ? "Exa didn't answer in time" : thrownWords(e));
         }
       }
@@ -269,8 +269,7 @@ export function activate(annai) {
       };
       /** Rests what failed, never the floor: a failure by timeout or network alone, with nothing answering, may be the connection's, so nobody climbs. @param {boolean} answered */
       const settle = (answered) => {
-        const link = (/** @type {any} */ e) => e?.late || e?.kind === 'network' || e?.kind === 'cors' || e instanceof TypeError;
-        const climb = answered || empty || !failed.every((f) => link(f.e));
+        const climb = answered || empty || !failed.every((f) => mayBeLink(f.e));
         for (const f of failed) if (!f.p.always && restsOn(f.e)) cooldowns.rest(f.p.id, climb);
       };
       /** Whether a provider can run, asked for no longer than READY_MS or what the search has left. @param {any} p @param {number} room */

@@ -55,6 +55,31 @@ test('write, read, edit, patch and delete, as Shiori, in the open trip and in /m
   assert.equal(await ws.read(trip, '/notes/dinner.md'), undefined);
 });
 
+test('list of a folder with more files than a result holds stops at a whole row and says how to go on, and the lists together name every file', async () => {
+  const { ws, trip, run } = await setup();
+  const names = Array.from({ length: 900 }, (_, i) => `/files/${i < 700 ? `2026-11-26-${1000 + i}` : `pass-${i}`}.jpg`);
+  for (const n of names) await ws.write(trip, n, utf8('x'), { author: 'user', type: 'image/jpeg' });
+  /** @type {string[]} */
+  const seen = [];
+  let from = 0;
+  for (let i = 0; i < 9; i++) {
+    const out = await run('list', { path: '/trip', ...(from ? { from } : {}) });
+    assert.ok(out.length <= RESULT_MAX, `${out.length}`);
+    assert.match(out, /These are only this conversation's files/);
+    const lines = out.split('\n');
+    assert.equal(lines[0], 'path\ttype\tsize\tmodified\tauthor');
+    const rows = lines.filter((x) => x.startsWith('/trip/'));
+    for (const r of rows) assert.equal(r.split('\t').length, 5, 'a whole row');
+    seen.push(...rows.map((r) => r.split('\t')[0]));
+    const on = /^… (\d+) more files; list again with from: (\d+)$/m.exec(out);
+    if (!on) break;
+    from = Number(on[2]);
+    assert.equal(from, seen.length);
+  }
+  assert.ok(from > 0, 'the premise: more than one result');
+  assert.deepEqual(seen, (await ws.list(trip, '/')).map((/** @type {any} */ f) => `/trip${f.path}`));
+});
+
 test('errors are plain and say what to do', async () => {
   const { run } = await setup();
   await run('write', { path: '/trip/notes/a.md', content: 'one two one' });

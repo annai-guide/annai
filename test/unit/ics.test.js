@@ -45,6 +45,20 @@ test('parseIcs: zones, UTC, floating and all-day times, durations, escapes, fold
   assert.deepEqual(breakfast.start, { at: '2026-11-28T08:00:00-05:00', tz: NY });
 });
 
+test('a time of a repeating event that was moved is a plan item of its own, whether its file holds the whole series or that time alone, and the series keeps its own', async () => {
+  const series = ['BEGIN:VEVENT', 'UID:tour@example.com', 'SUMMARY:Harbour tour', 'DTSTART;TZID=America/New_York:20261124T100000', 'RRULE:FREQ=DAILY;COUNT=4', 'END:VEVENT'];
+  const moved = ['BEGIN:VEVENT', 'UID:tour@example.com', 'RECURRENCE-ID;TZID=America/New_York:20261126T100000', 'SUMMARY:Harbour tour (moved)', 'DTSTART;TZID=America/New_York:20261126T143000', 'END:VEVENT'];
+  const off = ['BEGIN:VEVENT', 'UID:tour@example.com', 'RECURRENCE-ID;TZID=America/New_York:20261127T100000', 'STATUS:CANCELLED', 'SUMMARY:Harbour tour', 'DTSTART;TZID=America/New_York:20261127T100000', 'END:VEVENT'];
+  const items = (/** @type {string[][]} */ ...evs) => planItems(parseIcs(['BEGIN:VCALENDAR', ...evs.flat(), 'END:VCALENDAR'].join('\r\n'), { defaultTz: NY }));
+  const both = items(series, moved, off);
+  assert.deepEqual(both.map((x) => [x.item.title, x.item.start.at]), [['Harbour tour', '2026-11-24T10:00:00-05:00'], ['Harbour tour (moved)', '2026-11-26T14:30:00-05:00']]);
+  assert.equal(new Set(both.map((x) => x.path)).size, 2);
+  assert.match(both[0].item.notes, /^This repeats in the calendar/);
+  assert.equal(both[1].item.notes, undefined);
+  assert.equal(items(series)[0].path, both[0].path, 'the series is at the path it had');
+  assert.deepEqual(items(moved), [both[1]]);
+});
+
 test('parseIcs: broken lines are skipped, and a huge calendar is refused in plain words', () => {
   const broken = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:x', 'SUMMARY no colon here', 'DTSTART:not-a-date', 'SUMMARY:Kept', 'END:VEVENT', 'END:VCALENDAR'].join('\n');
   assert.deepEqual(parseIcs(broken, { defaultTz: NY }).map((e) => [e.summary, e.start]), [['Kept', null]]);

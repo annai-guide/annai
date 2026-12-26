@@ -148,8 +148,11 @@ export function normalizeRows(rows, query, limit = ROWS) {
 export function restsOn(e) {
   if (globalThis.navigator?.onLine === false) return false;
   const s = Number(e?.status);
-  return Boolean(e?.late) || Boolean(e?.rest) || s === 429 || s === 402 || s >= 500 || e instanceof TypeError || e?.kind === 'cors' || e?.kind === 'network';
+  return Boolean(e?.rest) || s === 429 || s === 402 || s >= 500 || mayBeLink(e);
 }
+
+/** Whether a failure may be the connection's rather than the provider's: no answer in time, or none to be had. One like it, with nobody answering, doesn't make a rest climb. @param {any} e */
+export const mayBeLink = (e) => Boolean(e?.late) || e?.kind === 'network' || e?.kind === 'cors' || e instanceof TypeError;
 
 /** Providers that failed and are left alone: a minute, doubling at each failure in a row to 30 minutes, in memory, ended by a success. */
 export class Cooldowns {

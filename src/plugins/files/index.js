@@ -215,13 +215,20 @@ export function activate(annai) {
     {
       name: 'list', group: 'Files',
       description: "List files under a folder, as TSV: path, type, size in bytes, modified, author. The trip's offline pack (/trip/offline/) is left out unless asked for.",
-      input: { type: 'object', properties: { path: { ...PATH, default: '/' } } },
-      /** @param {{ path?: string }} i @param {any} call */
+      input: { type: 'object', properties: { path: { ...PATH, default: '/' }, from: { type: 'integer', minimum: 0, description: 'File to start from, for a long list.' } } },
+      /** @param {{ path?: string, from?: number }} i @param {any} call */
       run: async (i, call) => {
-        const rows = tsv(['path', 'type', 'size', 'modified', 'author'], (await filesUnder(i.path ?? '/', call)).map((f) => [f.shown, f.type, f.size, new Date(f.modified).toISOString(), f.author]));
+        const from = Math.max(0, i.from ?? 0);
+        const files = (await filesUnder(i.path ?? '/', call)).slice(from);
+        const [head, ...rows] = tsv(['path', 'type', 'size', 'modified', 'author'], files.map((f) => [f.shown, f.type, f.size, new Date(f.modified).toISOString(), f.author])).split('\n');
         // The conversation's root, read where she decides "it isn't there" (real models: Sonnet listed and read this trip's files, never
         // list_trips, and said another trip's hotel wasn't there). Koe has no list_trips: its instructions say it.
-        return call.trip && call.half !== 'koe' && /^(\/|\/trip\/?)?$/.test(i.path ?? '/') ? `${rows}\n${OTHER_TRIPS}` : rows;
+        const note = call.trip && call.half !== 'koe' && /^(\/|\/trip\/?)?$/.test(i.path ?? '/') ? [OTHER_TRIPS] : [];
+        // Whole rows, and how to go on, as read does: a file the result's own cut took would read as one that isn't there.
+        let room = RESULT_MAX - READ_ON - head.length - note.join().length;
+        const end = rows.findIndex((r) => (room -= r.length + 1) < 0);
+        const rest = end < 0 ? 0 : rows.length - end;
+        return [head, ...rows.slice(0, rows.length - rest), ...(rest ? [`… ${rest} more files; list again with from: ${from + end}`] : []), ...note].join('\n');
       },
     },
     {
