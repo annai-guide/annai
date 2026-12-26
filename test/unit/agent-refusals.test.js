@@ -24,6 +24,10 @@ test('a refusal that names the format just sent says the model does not take tha
     ['Unsupported image format: PNG or JPEG only.', WEBP, ['image/png', 'image/jpeg']],
     ['Unsupported MIME type: image/webp', ['image/jpeg', 'image/webp'], ['image/jpeg', 'image/png']],
     ['Only image/png is supported.', ['image/jpeg'], ['image/png']],
+    // A JPEG beside the refused one (a PDF's page, a tool's picture) is no sign the JPEG was refused: only one sent alone says that.
+    ['Only image/jpeg is supported.', ['image/jpeg', 'image/webp'], ['image/jpeg']],
+    ['Supported formats: jpeg, png', ['image/jpeg', 'image/webp'], ['image/jpeg', 'image/png']],
+    ['image/webp is not supported; use image/jpeg', ['image/jpeg', 'image/webp'], ['image/jpeg']],
     // A damaged JPEG, say: an iPhone would send PNG from then on, far fewer dots in the same bytes.
     ["Your image must be of one of these formats: ['png', 'jpeg', 'gif', 'webp']", ['image/jpeg'], undefined],
     ['Unsupported MIME type: image/jpeg', ['image/jpeg'], undefined],

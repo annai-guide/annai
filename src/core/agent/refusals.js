@@ -11,13 +11,13 @@ const FORMAT_NAMES = /** @type {Record<string, string>} */ ({ jpeg: 'image/jpeg'
 
 /**
  * The formats a refusal says a model takes, from those it names and those just sent. One just sent isn't one of them ("Unsupported MIME type: image/webp", "image/webp is not
- * supported; use image/jpeg"): what else is named is, and with nothing else JPEG and PNG. A JPEG refused in words that name JPEG teaches nothing (the list of what a server takes,
- * for a damaged photo): any other format is a worse one for a photo.
+ * supported; use image/jpeg"): what else is named is, and with nothing else JPEG and PNG. A JPEG sent beside another format isn't the one refused. A JPEG sent alone and refused
+ * in words that name JPEG teaches nothing (the list of what a server takes, for a damaged photo): any other format is a worse one for a photo.
  * @param {string[]} named @param {string[]} sent @returns {string[] | undefined}
  */
 export function takenFormats(named, sent) {
-  if (!named.length || (named.includes('image/jpeg') && sent.includes('image/jpeg'))) return undefined;
-  const others = named.filter((f) => !sent.includes(f));
+  if (!named.length || (named.includes('image/jpeg') && sent.length && sent.every((f) => f === 'image/jpeg'))) return undefined;
+  const others = named.filter((f) => f === 'image/jpeg' || !sent.includes(f));
   return others.length ? others : ['image/jpeg', 'image/png'];
 }
 
