@@ -217,7 +217,7 @@ The entries are grouped into builds by the code they share; each build's entries
 
 ## Waiting for the user
 
-- **Q-IY (U774), for the user: which languages an iPhone with no signal understands.** With no signal, annai now asks the iPhone's own dictation first, so the words are in the chat at once (the user, 2026-12-25: "did it. works."). That dictation hears one language at a time, the first one listed in Settings; a sentence in another listed language comes out as wrong words. (a) **Dictation first only when one language is listed; with several, a voice line waits as a recording until there is a signal, as today (recommended, and what is built):** no wrong words, ever. (b) Always dictation first: words at once in the first language, nonsense in the others, with a known limitation that says so. (c) Never by itself: whoever wants it puts Phone dictation first by hand in Settings. Nothing waits on the answer. The user's words it touches: "I personally speak english chinese and japanese".
+Nothing waits for the user now (2026-12-25, 16:38 PST).
 
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
 
