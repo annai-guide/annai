@@ -2915,6 +2915,42 @@ test('a tap whose microphone is still opening as her words begin: when the open 
   assert.equal(k.agent.tapOpening, false);
 });
 
+// The phone's question about the microphone can go unanswered for good: getUserMedia then never settles, and opens run one after another.
+for (const how of ['the Stop, then a tap', 'a tap again', "a tap while her own listening's microphone is asked for, then one more"]) for (const late of ['is let open', 'is refused']) test(`a microphone nobody answers the phone's question about is let go by ${how}, and listens; the first one, when it ${late} after that, is heard by no one and leaves the sound as it is`, async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Where to?' } }, { name: 'wait', input: { seconds: 60 } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: ['to the pier'] } });
+  const open = k.platform.mic.open;
+  let asked = 0;
+  let closed = 0;
+  /** @type {any} */
+  let answer = null;
+  k.platform.mic.open = () => { asked++; return new Promise((yes, no) => { answer = { yes, no }; }); };
+  if (/her own/.test(how)) k.agent.send('Plan the day');
+  else k.agent.tap();
+  await until(() => asked === 1, 20_000);
+  k.platform.mic.open = open;
+  if (/Stop/.test(how)) k.agent.stop();
+  k.agent.tap();
+  if (/one more/.test(how)) k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  assert.deepEqual([mics(k), k.agent.tapOpening, k.platform.sessions.at(-1)], [['mic open'], false, 'play-and-record']);
+  if (late === 'is let open') answer.yes({ close: () => { closed++; } });
+  else answer.no(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }));
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([closed, k.platform.sessions.at(-1), k.agent.state.name, k.notices], [late === 'is let open' ? 1 : 0, 'play-and-record', 'listening', []]);
+});
+
+test('the read of how to listen fails as the window after she spoke opens: nothing listens on, and nothing is left waiting for it', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Here you are.' } }, { name: 'list', input: { path: '/trip/' } }] }, { text: 'done' }]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  let reads = 0;
+  k.voice.howToListen = async () => { reads++; throw new Error('The phone refused the read.'); };
+  k.agent.send('Where is it?');
+  await until(() => reads > 0, 20_000);
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual([k.agent.listensOn, k.agent.state.name], [false, 'sleeping']);
+});
+
 // A phone's player can hang as it starts (a play() that never settles), so its stop is never told: the tap's microphone waits for no such word.
 test("her words that never end, not even when stopped (a voice stuck), before her wait's microphone: none opens over them, and a tap listens at once (spec §10.4)", async (t) => {
   useClock(t);

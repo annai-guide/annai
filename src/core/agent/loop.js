@@ -92,7 +92,7 @@ import { safeHref } from '../markdown.js';
  *   what a turn's requests keep from its first step to its end (the keep-reasoning design §3): the system text (rebuilt only from a new snapshot,
  *   after housekeeping), the tools and provider tools, the reasoning level, the half's rule for its messages, and where the previous turn began;
  *   wake: the turn's wake, whose window (Transcript.windowFrom) the step request and the warm summary read
- * @typedef {{ owner: 'tap' | 'turn' | 'after', by: number, mark: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null }} Ear
+ * @typedef {{ owner: 'tap' | 'turn' | 'after', by: number, mark: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null, letGo: () => void }} Ear
  *   a microphone open (spec §10.4). owner: whose it is: a tap's (a line begun in it is for her, #route; it outlives her turn's end), her turn's (her own listening's, from its open,
  *   or a tap's once she took a line from it), or the window after she spoke's; by: its one end, given as it opens, as a tap claims it or as her turn's becomes the window (#openEarNow,
  *   #after), which nothing said or judged moves (#armEar); mark: new as it opens and at each tap's claim (#marks); timer: that close; scope: its conversation (#route)
@@ -4501,8 +4501,9 @@ export class Agent {
     // Half-duplex (spec §10.4): none opens by itself over her words that streamed in ahead of their call (a wait before her speak in one reply); it opens as they end. A tap has
     // stopped them, and waits for nothing.
     if (owner !== 'tap') for (const u of this.#utterances.values()) await u.done;
-    const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops));
-    this.#earLock = run.catch(() => {});
+    // An open that fails before its own catch (a store read) is answered as one that couldn't listen: whoever waits for it goes on.
+    const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops)).catch(() => /* en */ "annai couldn't start listening.");
+    this.#earLock = run;
     return run;
   }
 
@@ -4543,18 +4544,20 @@ export class Agent {
     // Its end passed while it waited (voice back on late, a slow read of how to listen): nothing opens, so the audio session never flickers to play-and-record.
     if (end() <= Date.now()) return /* en */ 'Listening stopped.';
     /** @type {Ear} */
-    const ear = { owner, by: end(), mark: ++this.#marks, scope: this.#target ?? ME, session: null };
+    const ear = { owner, by: end(), mark: ++this.#marks, scope: this.#target ?? ME, session: null, letGo: () => {} };
+    /** @type {Promise<null>} */
+    const over = new Promise((r) => { ear.letGo = () => r(null); });
     this.#ear = ear;
     try {
       const session = await voice.open({
-        ...how, scope: this.scope,
+        ...how, scope: this.scope, gone: over,
         onSegment: (h) => this.#heard(h, ear),
         onSpeech: () => this.#speechStarted(),
         onQuiet: () => this.#speechStopped(),
         onError: (e) => this.#earFailed(e),
       });
-      if (this.#ear !== ear) {
-        session.stop(); // closed while it opened (voice off, a Stop): nothing listens
+      if (!session || this.#ear !== ear) {
+        session?.stop(); // closed while it opened (voice off, a Stop): nothing listens
         voice.session('playback'); // the open set play-and-record after that close did playback: the session goes back (opens run one after another, so no newer ear is open)
         return voice.on ? /* en */ 'Listening stopped.' : /* en */ 'voice mode is off.';
       }
@@ -4589,6 +4592,7 @@ export class Agent {
     clearTimeout(ear?.timer);
     this.#ear = null;
     ear?.session?.stop(); // speech going on becomes a segment first, with its own start
+    ear?.letGo(); // one still starting is over now, whether or not the phone's question is ever answered
     if (this.#speaking) {
       this.#spoke(false);
       this.poke();
@@ -4839,7 +4843,9 @@ export class Agent {
       return 'cut';
     }
     if (!canListen) return 'typing';
-    if (this.#tapping) return 'listening'; // one tap, one microphone: a second tap while it opens is the same wish
+    // One tap, one microphone: a second tap while it opens is the same wish. But one the phone was asked for and hasn't given (its question may never be answered) is asked for again.
+    if (this.#tapping && (!this.#ear || this.#ear.session)) return 'listening';
+    if (this.#tapping) this.#closeEar();
     this.#tapListen();
     return 'listening';
   }
@@ -4870,9 +4876,8 @@ export class Agent {
     this.tapOpening = true;
     const mine = (this.#tapping = {});
     if (!this.#ear && !this.#pending) this.#setState('opening');
-    // An open that fails before its own catch (a store read) is answered as one that couldn't listen: no "One moment…" or tapOpening is left.
-    this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
-      this.tapOpening = false;
+    this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).then(async (deaf) => {
+      this.tapOpening = Boolean(this.#tapping && this.#tapping !== mine);
       // A newer tap took its place while it opened, or her words began (a Stop ends the open itself, as 'Listening stopped.'): a newer tap's open joins this microphone, or opens its own. Nothing closes here.
       if (this.#tapping !== mine) return void this.#emit('state', this.state);
       this.#tapping = null;
