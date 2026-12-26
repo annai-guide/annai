@@ -169,7 +169,7 @@ test("fetch: then the model's own fetch tool; else a plain error that says what 
   await assert.rejects(run('fetch', { url: 'https://closed.test/a' }, reader401), (/** @type {any} */ e) => /doesn't let web apps read it/.test(e.message) && /Jina key/.test(e.message));
 });
 
-test('fetch: long text in pieces; a PDF is returned as a document (the loop words it for a model that reads none), photos only for models that take them; a 404 is an answer', async () => {
+test('fetch: long text in pieces; a PDF is returned as a document (the loop words it for a model that reads none); a 404 is an answer', async () => {
   const { run } = await setup();
   const long = await run('fetch', { url: 'https://open.test/long' }, () => new Response('x'.repeat(35_000), { headers: { 'content-type': 'text/plain' } }));
   assert.match(long, /fetch again with from: 30000$/);

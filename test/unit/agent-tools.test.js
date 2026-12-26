@@ -103,6 +103,7 @@ test('a call that lacks a key its tool needs, or gives a key something else, is 
     [{ lat: 1, kinds: null }, 'it needs "kinds" (a list)'],
     [{ lat: 'north', kinds: [] }, '"lat" must be a number, not a string'],
     [{ lat: 1, kinds: 'food, sights' }, '"kinds" must be a list, not a string'],
+    ...['food; fuel', 'はい、いいえ', 'はい，いいえ', 'はい；いいえ', 'yes\nno'].map((kinds) => /** @type {[any, string]} */ ([{ lat: 1, kinds }, '"kinds" must be a list, not a string'])),
     [{ lat: '', kinds: [], urgent: 'maybe', when: ['x'], from: true }, 'it needs "lat" (a number); "urgent" must be true or false, not a string; "when" must be an object, not a list; "from" must be a number, not true or false'],
     [{ latitude: 36.2, kinds: [], note: { a: 1 } }, 'it needs "lat" (a number); "note" must be a string, not an object; it has no "latitude", only "lat", "from", "kinds", "note", "urgent", "when", "content", "mode", "end"'],
   ])) assert.deepEqual(looks(given), { error: `Error: look wasn't run: ${said}.` });

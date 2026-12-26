@@ -57,7 +57,7 @@ test('write, read, edit, patch and delete, as Shiori, in the open trip and in /m
 
 test('list of a folder with more files than a result holds stops at a whole row and says how to go on, and the lists together name every file', async () => {
   const { ws, trip, run } = await setup();
-  const names = Array.from({ length: 900 }, (_, i) => `/files/${i < 700 ? `2026-11-26-${1000 + i}` : `pass-${i}`}.jpg`);
+  const names = Array.from({ length: 1500 }, (_, i) => `/files/${i < 700 ? `2026-11-26-${1000 + i}` : `pass-${i}`}.jpg`);
   for (const n of names) await ws.write(trip, n, utf8('x'), { author: 'user', type: 'image/jpeg' });
   /** @type {string[]} */
   const seen = [];
@@ -120,7 +120,7 @@ test('edit writes a number or a boolean as its text, the obvious variant a model
 test("patch takes only an object: anything else (JSON text that isn't one, from a model that gives objects as text) changes nothing, where a merge patch would replace the whole file with it", async () => {
   const { ws, run } = await setup();
   await run('write', { path: '/me/notes.json', content: { a: 1 } });
-  for (const changes of ['{"a": 2', 'text', ['a'], 3, null]) {
+  for (const changes of ['{"a": 2', 'text', ['a'], 3, null, '["a"]', '3', 'null']) {
     await assert.rejects(run('patch', { path: '/me/notes.json', changes }), /patch wasn't run: ("changes" must be an object, not (a string|a list|a number)|it needs "changes" \(an object\))\./);
   }
   assert.deepEqual(await ws.readJSON(ME, '/notes.json'), { a: 1 });
