@@ -79,6 +79,8 @@ test("review 1: a flight's or train's time never takes the trip's only zone; an 
   // An offset the chosen zone doesn't have at that instant (here Alaska is -09:00 in November): refused, naming the right one.
   assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-11-20T15:00:00-08:00' }), /^Error: checkin "2026-11-20T15:00:00-08:00" has an offset America\/Anchorage doesn't have then \(it is -09:00\): write start as/);
   assert.throws(() => guard({ ...base, kind: 'flight', depart: { at: '2026-07-01T08:00:00-08:00', tz: 'America/Los_Angeles' } }), /has an offset America\/Los_Angeles doesn't have then \(it is -07:00\)/);
+  // A zone that is itself an offset (a calendar's event can have one) has no other at any time: it "doesn't have -07:00 then (it is -07:00)" was said.
+  assert.throws(() => guard({ ...base, kind: 'flight', depart: { at: '2026-07-01T08:00:00-06:00', tz: '-07:00' } }), /^Error: depart "2026-07-01T08:00:00-06:00" has another offset than its zone, the fixed offset -07:00; name the place's zone: write start as/);
   assert.equal(guard({ ...base, kind: 'lodging', checkin: '2026-11-20T15:00:00Z', tz: 'Europe/London' }).start.at, '2026-11-20T15:00:00Z');
   assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-13-45T25:00' }), /isn't a date with a time/);
 });
