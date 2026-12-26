@@ -636,8 +636,8 @@ export function planRows(items, bookings, { fallbackTz }) {
     const apart = draws || (span && booking && spanOf(booking));
     // An item with no end that starts with its booking ends with it, by the booking's kind: a car's pick-up written `other` isn't on till its return. On its row, so that
     // every reader has it, unless the booking draws that end as a row of its own.
-    const lent = !apart && ref && held && (item.end ?? null) === null && momentOf(held.start, fallbackTz) === momentOf(item.start, fallbackTz) ? untilOf(held, kindOf(null, held)) : undefined;
-    const lends = lent !== undefined && ref && held && !drawnAs(ref, held).split;
+    const lent = held && !apart && (item.end ?? null) === null && momentOf(held.start, fallbackTz) === momentOf(item.start, fallbackTz) ? untilOf(held, kindOf(null, held)) : undefined;
+    const lends = lent && ref && held && !drawnAs(ref, held).split;
     const view = apart ? withoutEnd(item) : lends ? { ...item, end: lent } : item;
     out.push({ ...base, item: view, from: 'item', ...timesOf(view, fallbackTz), set: draws ? { kind, part: 'start' } : null, line: null, until: apart ? untilOf(item, kind) : lends ? undefined : lent });
     if (draws) rest(base, view, item.end, kind, span, ref && booking && !other ? (end) => standsFor(ref, end, path) : undefined);
@@ -686,11 +686,13 @@ function tripDays(start, end) {
 /** The order of rows with the same time: by title, as the language sorts words. One tie-break for the Itinerary, its numbers, Driving's strip and Directions. @param {PlanRow} a @param {PlanRow} b */
 export const byTitle = (a, b) => sortWords(String(a.item.title ?? ''), String(b.item.title ?? ''));
 
+/** Whether a row has a moment to come and to pass: timed, and not all day. @param {PlanRow} r */
+export const isTimed = (r) => r.at !== null && r.item.kind !== 'all-day';
 /**
- * The rows with a moment to come and to pass (timed, not all day), soonest first: the one list that what is next is read from, by the Next line, home's card and
+ * The timed rows (isTimed), soonest first: the one list that what is next is read from, by the Next line, home's card and
  * Driving (now.js upcoming) and by annai's own lines (plan-watches.js). @param {PlanRow[]} rows
  */
-export const timedRows = (rows) => rows.filter((r) => r.at !== null && r.item.kind !== 'all-day').sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at) || byTitle(a, b));
+export const timedRows = (rows) => rows.filter(isTimed).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at) || byTitle(a, b));
 
 /**
  * Rows by day: every day of the trip (even empty), then any other day with something on it, in order; each day's quiet lines first, then

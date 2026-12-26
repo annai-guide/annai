@@ -121,6 +121,8 @@ test('"Where are you?" offers the places of today first, then of the days neares
   const plan = {};
   // Ten places of tomorrow, whose files sort before today's.
   for (let n = 0; n < 10; n++) plan[`a${n}`] = item(`1${n % 10}:00`, null, { title: `Later ${n}`, start: { at: iso(`1${n}:00`, '2026-11-28'), tz: LA }, place: { name: `Later ${n}`, ...off(MONTEREY, n * 500, 0) } });
+  // One long past, first by the clock.
+  plan.old = item('09:00', null, { title: 'Old', start: { at: iso('09:00', '2026-11-20'), tz: LA }, place: { name: 'Later past', ...MONTEREY } });
   plan.lunch = LUNCH;
   plan.walk = item('10:00', null, { title: 'Walk', place: { name: 'Beach path', ...BIXBY } });
   plan.view = item('11:00', null, { title: 'View', kind: 'spot', place: { name: 'View point', ...BIXBY } });

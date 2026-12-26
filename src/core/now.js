@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, carries, isSpot, timedRows } from './plan.js';
+import { LEG_MAX_KM, carries, isSpot, isTimed, timedRows } from './plan.js';
 import { waitsFor } from './live/plan-watches.js';
 
 /**
@@ -26,17 +26,14 @@ export function over(r, { passed } = {}) {
   return Number.isFinite(end) && end > start ? end : r.from === 'end' && carries(r) ? start : start + 30 * MIN;
 }
 
-/** A row with a moment to pass: timed, and not all day. @param {PlanRow} r */
-const timed = (r) => r.at !== null && r.item.kind !== 'all-day';
-
 /**
  * Whether a row is over at now: it has a moment (timed, not all day) and `over` is before it. The one answer for the rows Driving draws behind You
  * (with the rides that have left) and the ones the Itinerary marks "Not heard". @param {PlanRow} r @param {number} now @param {{ passed?: Set<string> }} [o]
  */
-export const isOver = (r, now, { passed } = {}) => timed(r) && over(r, { passed }) < now;
+export const isOver = (r, now, { passed } = {}) => isTimed(r) && over(r, { passed }) < now;
 
 /** Whether a flight, a train or a ride (carries) has left: its place is where it leaves from, so it is no stop ahead. @param {PlanRow} r @param {number} now */
-const left = (r, now) => timed(r) && /** @type {number} */ (r.at) <= now && carries(r);
+const left = (r, now) => isTimed(r) && /** @type {number} */ (r.at) <= now && carries(r);
 
 /**
  * The plan's next items: those not over yet, soonest first (the same time: by title, as the Itinerary orders them, so its numbers, the strip and

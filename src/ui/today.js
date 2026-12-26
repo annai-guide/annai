@@ -88,9 +88,9 @@ export function followPlay(live, trip, moved) {
 /**
  * A tap on Driving that comes as words. A quick ask goes to the trip in play now: opened first, unless a live session is open, which opening would close; it
  * then goes to the open conversation. A choice on a card goes to the card's own (of), where alone it means something: opened first whatever is open. One that
- * won't open throws, and nothing is asked. @param {any} ctx @param {string} text @param {string} [of] the conversation of the card tapped
+ * won't open throws, and nothing is asked. @param {any} ctx @param {string} text @param {{ of?: string }} [o] of: the conversation of the card tapped
  */
-export async function askIn(ctx, text, of) {
+export async function askIn(ctx, text, { of } = {}) {
   const id = of ?? drivingTrip(ctx);
   if (id !== ctx.agent.target && (of || !ctx.agent.sessionOpen)) {
     await updateAppSettings(ctx.ws, { activeTrip: id });

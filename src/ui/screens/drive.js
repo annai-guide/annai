@@ -89,10 +89,10 @@ function likelyPlaces(rows, today) {
   return [...out.values()].slice(0, 8);
 }
 
-/** Sends a tap's words to Shiori (askIn), or says that they weren't. @param {any} ctx @param {string} text @param {string} [of] @returns {Promise<boolean>} */
-async function askShiori(ctx, text, of) {
+/** Sends a tap's words to Shiori (askIn), or says that they weren't. @param {any} ctx @param {string} text @param {{ of?: string }} [o] askIn's @returns {Promise<boolean>} */
+async function askShiori(ctx, text, o) {
   try {
-    await askIn(ctx, text, of);
+    await askIn(ctx, text, o);
     return true;
   } catch (e) {
     if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`Shiori wasn't asked`, body: sentences(messageOf(e), t`Try again.`), errors: [e] });
@@ -291,7 +291,7 @@ async function eventCard(ctx, e) {
   const say = wording(app, true);
   const hers = (/** @type {string} */ x) => say(x, { before });
   const who = () => h('span', { class: 'who', text: t`Shiori` });
-  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => { askShiori(ctx, o, e.scope); }, say: hers }));
+  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => { askShiori(ctx, o, { of: e.scope }); }, say: hers }));
   const text = String({ ...d, ...(await storedTexts(ctx.store, e)) }.text ?? '');
   if (!d.voice) return h('div', { class: 'shiori-card' }, who(), h('p', { ...hers(text), text }));
   // Said aloud: its words show, marked; with "Show what she says" off they fold away until asked (spec §2 principle 4, §16.1).
