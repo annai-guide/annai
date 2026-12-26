@@ -198,7 +198,7 @@ test("a watch's wake with a reminder, when Koe is back from its rest and the pho
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'down', "Koe's list failed whole: it rests");
   clock += 10 * 60_000;
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   store.full('all');
   k.agent.wake({ kind: 'trigger', text: 'Your watch fired.', fallbacks: [{ watch: 'w1', text: LEAVE }] });
   await idleAtOnce(k);

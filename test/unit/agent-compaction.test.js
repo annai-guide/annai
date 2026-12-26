@@ -41,6 +41,33 @@ test('the cut keeps about a third of the threshold, never fewer than three excha
   assert.equal(cutAt(items.slice(0, 6), { keepTokens: 0, minExchanges: 1 }), 5);
 });
 
+test("a tidy-up that is only due and loses one send to the link is sent again: the summary is written, with no card, from the timer and at a cold turn's start", async (t) => {
+  useClock(t);
+  const small = (/** @type {string} */ text) => say(text, { usage: { input: 50, output: 5 } });
+  const drop = { error: 'network', message: 'The connection dropped.' };
+  for (const when of ['timer', 'cold turn']) {
+    /** @type {(() => void)[]} */
+    const timers = [];
+    const written = [drop, { text: 'They said hello.' }];
+    const k = await agentKit([[small('1'), small('2'), small('3'), small('4'), say('5', { usage: { input: 7500, output: 5 } }), ...(when === 'timer' ? written : [small('6')])]], {
+      waits: true, models: [{ contextWindow: 10000 }], utility: written, agent: { timers: { set: (/** @type {() => void} */ fn) => timers.push(fn), clear: () => {} } },
+    });
+    for (let i = 1; i <= 5; i++) {
+      k.agent.send(`Turn ${i}`);
+      await idleAtOnce(k);
+    }
+    if (when === 'timer') {
+      timers[0]();
+      await new Promise((r) => setTimeout(r, 10_000));
+    } else {
+      await new Promise((r) => setTimeout(r, 2 * 3_600_000));
+      k.agent.send('Good morning');
+      await idleAtOnce(k, 60_000);
+    }
+    assert.deepEqual([k.notices, (await k.events(['compaction'])).length], [[], 1], when);
+  }
+});
+
 test('cold: the utility model writes the summary; the last three exchanges stay word for word', async () => {
   const k = await agentKit([[say('ok')]], { utility: [{ text: 'They planned dinner at Nepenthe.' }] });
   for (let i = 0; i < 5; i++) {

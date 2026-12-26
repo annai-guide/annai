@@ -50,6 +50,13 @@ test('below the threshold, or with no readable answer, the main model decides', 
   assert.equal((await decide({ prompt: 'p', options, call: mumble.call })).by, 'main');
 });
 
+test('a main model whose answer names no option has decided nothing: it throws, as when no model decides, and never gives the first option as certain (10.5)', async () => {
+  for (const text of ['', 'Let me think about the light first.']) {
+    const f = fake({ decide: [{ text: 'Hmm.' }], main: [{ text }] });
+    await assert.rejects(decide({ prompt: 'p', options, call: f.call }), /No model decided/, JSON.stringify(text));
+  }
+});
+
 test('a decide model that refuses the forced tool (it thinks): the main model decides by letter', async () => {
   /** @type {{ role: string, request: any }[]} */
   const seen = [];

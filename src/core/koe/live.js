@@ -8,7 +8,7 @@ import { spentToday, budgetStop } from '../agent/budgets.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
 import { ProviderError } from '../llm/contract.js';
-import { COOLDOWN_MS } from '../llm/fallback.js';
+import { COOLDOWN_MS, linkFailed } from '../llm/fallback.js';
 import { strayLanguage } from '../languages.js';
 import { joinPcm } from '../voice/pcm.js';
 import { VoiceLevel } from '../voice/level.js';
@@ -89,8 +89,8 @@ const BARE = [...SILENT, 'silent'].map((w) => w.replace(/_/g, ' '));
 const HINTS = '/voice-hints.json';
 /** Where her voice doesn't reach the microphone, so speaking may cut her off (spec §10.4): elsewhere, half-duplex. */
 const DUPLEX = ['headphones', 'car'];
-/** The link's failures at an open, and no protocol: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
-const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled', 'type-missing']);
+/** What rests no live model beside the link's own failures (linkFailed): no connection in an open's time, a close, no protocol (the user's pick, 2026-11-30: only a provider's refusals rest it). */
+const NOT_ITS_FAULT = new Set(['timeout', 'cancelled', 'type-missing']);
 /** A turn ends once its streamed transcript (heardLive) stops growing this long past the pause, STALL_MIN_MS at least, if the microphone agrees. */
 const STALL_MS = 1500;
 const HEARD_AFTER_MS = 1000;
@@ -564,7 +564,7 @@ export class LiveKoe {
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
-    const s = over ? null : await this.#connect(id, why, asked, () => this.c.voiceOut?.()).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    const s = over ? null : await this.#connect(id, why, asked, () => this.c.voiceOut?.()).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !linkFailed(e.kind) && !NOT_ITS_FAULT.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (asked !== this.#gen || !s) {
       this.failed = !s && !over && asked === this.#gen;
       s?.close('closed');
@@ -2387,16 +2387,16 @@ export class LiveKoe {
     this.#moveOn(); // what she has said on to its end, or what came since cut, is answered, as with the link up
     this.#unmark(mark); // the connection that was to answer it is gone; one that came since waits for the next
     const n = ++this.#tries;
-    const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
+    const link = kind !== 'auth' && kind !== 'region' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
       // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for.
       await this.#opening;
       if (gen === this.#gen && (await this.#reconnect(why))) return;
     }
-    // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), but no "Tap to try again." after "not found": a refused key ends a session that was up, and the line went into it.
+    // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), but no "Tap to try again." after "not found": a refused key, or a country not served, ends a session that was up, and the line went into it.
     // Gemini closes an idle session with a 1008 whose words name no key and no limit, read as not found, 120 s after her last turn ended with nothing from annai since (live-idle-close.test.js), and "Tap to try again." would then come over nothing lost.
-    if (gen === this.#gen && ['auth', 'rate', 'server'].includes(kind)) this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
+    if (gen === this.#gen && ['auth', 'rate', 'server', 'region'].includes(kind)) this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
     this.#gone(cut, gen, kind !== 'not-found');
   }
 

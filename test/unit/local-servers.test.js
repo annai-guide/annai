@@ -91,7 +91,8 @@ const CASES = /** @type {[string, import('../fakes/model-server.js').Flavour, Re
 test("each local server's off level sends its own thinking switch: llama.cpp reasoning_effort none and enable_thinking false; vLLM and SGLang reasoning_effort and chat_template_kwargs; Ollama reasoning_effort none; LM Studio nothing", async () => {
   for (const [plugin, flavour, off, medium] of CASES) {
     const k = await kit();
-    const s = await startFakeServer({ flavour, cors: '*' });
+    // Its quick answer names no option, so the main model is asked, and names one.
+    const s = await startFakeServer({ flavour, cors: '*', replies: [{ text: 'OK' }, { text: 'OK' }, { text: 'OK' }, { text: 'A' }] });
     try {
       await setUp(k, plugin, s.origin);
       const fields = ['reasoning_effort', 'chat_template_kwargs', 'reasoning'];
@@ -114,7 +115,7 @@ test("each local server's off level sends its own thinking switch: llama.cpp rea
 
 test("the quick decision's line in Trace holds no password: a plugin's prompt may quote an address with a name and password, and is blanked, then cut to 500 characters (userinfo-fix1)", async () => {
   const k = await kit();
-  const s = await startFakeServer({ flavour: 'llamacpp', cors: '*' });
+  const s = await startFakeServer({ flavour: 'llamacpp', cors: '*', replies: [{ text: 'A' }] });
   try {
     await setUp(k, 'provider-llamacpp', s.origin);
     const options = [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }];

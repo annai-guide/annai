@@ -2,7 +2,7 @@ import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './bl
 import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
-import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
+import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, firstWordsMs, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
 import { ProviderError } from '../llm/contract.js';
 import { modelOf, modelNames, providerOf, updateModel, KOE_REALTIME } from '../llm/config.js';
 import { NotFoundError } from '../workspace.js';
@@ -4114,11 +4114,10 @@ export class Agent {
     return (this.voice.on || asked) && (await toolSwitches(this.ws)).speak !== false;
   }
 
-  /** How long her first words may take with voice on (spec §9.6: tighter for voice); the role's own limit when lower. @param {string} role */
+  /** How long her first words may take with voice on (spec §9.6: tighter for voice); the role's own wait when shorter: the one set for it, or Koe · Chat's 8 s unset. @param {string} role */
   async #firstWordsMs(role) {
     const { firstWordsSeconds } = await /** @type {import('../voice/voice.js').Voice} */ (this.voice).settings();
-    const own = (await this.llm.config()).roles?.[role]?.firstOutputSeconds;
-    return Math.min(firstWordsSeconds, own ?? Infinity) * 1000;
+    return Math.min(firstWordsSeconds * 1000, firstWordsMs(await this.llm.config(), role, Infinity));
   }
 
   /**

@@ -298,5 +298,5 @@ test("a Gemini transcription whose reply drops while it is read is the link's: n
   await assert.rejects(speechCall({ type: hear, endpoint, model, key: KEY, audio: { data: new Uint8Array(4000), mediaType: 'audio/wav', seconds: 0.1 }, fetch: drops }), (e) => { err = e; return true; });
   assert.ok(err instanceof ProviderError && err.kind === 'network', `${err?.kind}: ${err?.message}`);
   assert.equal(err.message, 'The connection dropped.');
-  assert.deepEqual([nextStep(err, 0, false), restOf(err, false)], [{}, 0]);
+  assert.deepEqual([nextStep(err, 0, false), restOf(err)], [{}, 0]);
 });

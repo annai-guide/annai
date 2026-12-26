@@ -54,7 +54,7 @@ export function formatCost(usd) {
 /** @type {Record<string, string>} */
 const OUTCOMES = {
   ok: t`answered`, auth: t`key rejected`, credit: t`out of credit`, rate: t`too many requests`, overloaded: t`overloaded`,
-  context: t`too long for it`, image: t`didn't take the photo`, upload: t`photo upload expired`, blocked: t`doesn't allow web apps`,
+  context: t`too long for it`, image: t`didn't take the photo`, upload: t`photo upload expired`, blocked: t`doesn't allow web apps`, region: t`doesn't serve this country`,
   unreachable: t`couldn't connect`, 'bad-request': t`refused the request`, 'not-found': t`unknown model or address`, server: t`provider error`,
   network: t`connection dropped`, timeout: t`too slow to start`, cancelled: t`stopped`, plugin: t`plugin failed`, removed: t`removed`,
   'type-missing': t`its plugin is missing`, off: t`its ability is switched off`, redirect: t`redirected elsewhere`, benched: t`resting after an error`, 'no-images': t`doesn't take photos`, 'no-tools': t`can't use tools`,

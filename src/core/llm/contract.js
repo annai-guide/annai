@@ -81,8 +81,10 @@ import { list } from '../intl.js';
  *   (Reply.native); opaque to the core, which never shows or stores it. covers: how many of the reply's parts it stands in for when sent back (default
  *   all of them, as Anthropic Messages sends it); 0 for a native sent beside the parts (Chat Completions' reasoning_details), so its whole size counts.
  *   attribution: a reply the provider's search grounded, to show the user as it came (G4), once, at its end.
- * @typedef {'auth' | 'credit' | 'rate' | 'overloaded' | 'context' | 'image' | 'upload' | 'blocked' | 'unreachable'
+ * @typedef {'auth' | 'credit' | 'rate' | 'overloaded' | 'context' | 'image' | 'upload' | 'blocked' | 'region' | 'unreachable'
  *   | 'bad-request' | 'not-found' | 'server' | 'network' | 'timeout' | 'cancelled' | 'plugin' | 'type-missing' | 'redirect' | 'forgotten' | 'reasoning'} ErrorKind
+ *   blocked: the browser may not call the address (CORS); region: the provider doesn't serve the place the connection comes out in: no fault of
+ *   the key's, and another network ends it, so it isn't auth, whose rest only the user can end;
  *   type-missing: the protocol plugin a model's ability needs isn't running, and a call never installs one; redirect: see noRedirect;
  *   forgotten: the provider no longer has the kept turn a call continued (G2);
  *   reasoning: a bad request that sent natives, which may be the provider refusing them: callOnce makes it, never a plugin, and callRole asks the same
@@ -100,7 +102,8 @@ const PLAIN = Object.freeze({
   image: "This model didn't accept the photo.",
   upload: 'A photo uploaded earlier has expired.',
   blocked: "This address doesn't allow web apps like annai to call it.",
-  unreachable: "annai couldn't reach this address. It may be down, or it may not allow web apps.",
+  region: "The provider doesn't seem to serve the country your connection comes out in. With a travel eSIM, that can be another country than the one you are in. Use another provider's model, or another network.",
+  unreachable: "annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps.",
   'bad-request': "The provider didn't accept the request. Check the tunables on its provider's page.",
   'not-found': "The provider doesn't know this model or address. Check the model id and the base URL.",
   server: 'The provider had a problem on its side.',
@@ -127,7 +130,8 @@ function shown(kind, provider) {
     case 'image': return t`This model didn't accept the photo.`;
     case 'upload': return t`A photo uploaded earlier has expired.`;
     case 'blocked': return t`This address doesn't allow web apps like annai to call it.`;
-    case 'unreachable': return t`annai couldn't reach this address. It may be down, or it may not allow web apps.`;
+    case 'region': return t`The provider doesn't seem to serve the country your connection comes out in. With a travel eSIM, that can be another country than the one you are in. Use another provider's model, or another network.`;
+    case 'unreachable': return t`annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps.`;
     case 'bad-request': return t`The provider didn't accept the request. Check the tunables on its provider's page.`;
     case 'not-found': return t`The provider doesn't know this model or address. Check the model id and the base URL.`;
     case 'server': return t`The provider had a problem on its side.`;
@@ -361,8 +365,18 @@ function retryDelayOf(body) {
 const BAD_KEY = /\binvalid (?:api|auth)[ _-]?key\b|\b(?:api|auth)[ _-]?key (?:is )?(?:not valid|invalid)\b/i;
 const BAD_KEY_REASON = /"reason"\s*:\s*"API_KEY_INVALID"/;
 
+/**
+ * What a maker answers where it doesn't serve the place a connection comes out in (a travel eSIM's, say): OpenAI's code and
+ * sentence (a 403), Google's sentence (a 400). As developers quote them on the makers' forums (read 2026-12-25). Not Google's
+ * "… without a billing account linked": billing lifts that one, so it keeps Google's words.
+ */
+const NOT_SERVED = /\bunsupported_country_region_territory\b|\bcountry, region, or territory not supported\b|\buser location is not supported\b(?![^."]*\bwithout a billing)/i;
+/** Whether an error's words say so. @param {string} words */
+export const notServed = (words) => NOT_SERVED.test(words);
+
 /** @param {number} status @param {string} message @param {string} [body] @returns {ErrorKind} */
 function kindOf(status, message, body = '') {
+  if ((status === 403 || status === 400) && notServed(body)) return 'region';
   if (status === 401 || status === 403 || (status === 400 && (BAD_KEY.test(message) || BAD_KEY_REASON.test(body)))) return 'auth';
   if (status === 402) return 'credit';
   if (status === 404) return 'not-found';

@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening, holdNextStep, holdAtDoor } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening, holdNextStep, holdAtDoor, rescript } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { WRITE_DOWN } from '../../src/core/voice/voice.js';
+import { NOT_TRANSCRIBED } from '../../src/core/voice/resolve.js';
+import { readConfig, saveRoles } from '../../src/core/llm/config.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
@@ -82,6 +85,51 @@ test('voice off: speak shows a bubble and listens to nothing; the now block says
   assert.match(on.requests[0].tail, /voice: on/);
   assert.equal(calls[0].firstOutputMs, 15_000);
   assert.equal(typeof calls[0].speech, 'function');
+});
+
+test("with voice on, each half waits for its model's first words the shorter of the voice's wait and its role's own: Koe · Chat the 8 s its field shows, or what is typed there, never the voice's 15 (20.3)", async (t) => {
+  useClock(t);
+  for (const [typed, koes] of /** @type {[number | undefined, number][]} */ ([[undefined, 8_000], [12, 12_000], [40, 15_000]])) {
+    const k = await agentKit([{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }] } }] }], { koe: { talk: { rules: [{ match: '.', reply: say('Here.') }] } }, voice: {} });
+    if (typed) {
+      const { roles } = await readConfig(k.ws);
+      await saveRoles(k.ws, { ...roles, 'koe-classic': { ...roles['koe-classic'], firstOutputSeconds: typed } });
+    }
+    /** @type {any[]} */
+    const calls = [];
+    const call = k.llm.call;
+    k.llm.call = (/** @type {any} */ c) => { calls.push(c); return call(c); };
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    assert.equal(calls.find((c) => c.role === 'koe-classic').firstOutputMs, koes, `Koe · Chat, ${typed ?? 'nothing'} typed`);
+  }
+});
+
+test("voice's wait for her first words over 30 s holds for one Shiori and Kokoro with nothing typed for their role, as only Koe · Chat has a shorter wait unset; a wait typed for the role still holds where it is shorter (spec §9.6)", async (t) => {
+  useClock(t);
+  const quiet = { toolCalls: [{ name: 'sleep', input: {} }] };
+  for (const [name, koe, typed, wants] of /** @type {[string, boolean, number | undefined, number][]} */ ([['one Shiori', false, undefined, 60_000], ['one Shiori, 20 typed', false, 20, 20_000], ['Kokoro beside Koe', true, undefined, 60_000]])) {
+    // Kokoro has voice's wait only while she talks herself, with Koe down (a refused key here).
+    const k = await agentKit([[say('Here.'), quiet]], { voice: {}, ...(koe ? { koe: { talk: [{ error: 'auth', message: 'bad key' }] } } : {}) });
+    await updateAppSettings(k.ws, { voice: { firstWordsSeconds: 60 } });
+    if (typed) {
+      const { roles } = await readConfig(k.ws);
+      await saveRoles(k.ws, { ...roles, main: { ...roles.main, firstOutputSeconds: typed } });
+    }
+    /** @type {any[]} */
+    const calls = [];
+    const call = k.llm.call;
+    k.llm.call = (/** @type {any} */ c) => { calls.push(c); return call(c); };
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    if (koe) {
+      assert.equal(k.agent.koeState, 'down');
+      calls.length = 0;
+      k.agent.send('And lunch?');
+      await idleAtOnce(k);
+    }
+    assert.equal(calls.find((c) => c.role === 'main').firstOutputMs, wants, name);
+  }
 });
 
 test('tapping her while she speaks cuts her voice, keeps where, and opens the microphone; what is said next answers (spec §10.4)', async (t) => {
@@ -289,10 +337,10 @@ for (const waits of [false, true]) {
 test("a spoken reply that breaks off on every try of two models: the last model's words are written too, named by it (spec §9.6)", async (t) => {
   useClock(t);
   const broken = (/** @type {string} */ text) => speakStep(`${text} Second one never comes.`, { breakAt: 4, pieceMs: 20 });
-  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {} });
+  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {}, waits: true });
   k.agent.send('Hi');
   await idleAtOnce(k, 120_000);
-  assert.equal(k.requests.length, 6, 'each model, three tries, all broken off');
+  assert.equal(k.requests.length, 6, 'a reply that broke off had got through, so each model has both of its tries, all broken off');
   assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), ...Array(3).fill('Model two says that. [cut]')]);
   const by = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.by?.name);
   assert.deepEqual(by, [...Array(3).fill('model-0'), ...Array(3).fill('model-1')], 'each line names the model whose speech it was');
@@ -3636,4 +3684,76 @@ test('one Shiori, voice on, speak then wait in one reply: speak doesn\'t listen;
   assert.equal((await results(k, 'speak'))[0].data.content, 'Said aloud.');
   assert.equal((await results(k, 'wait'))[0].data.content, 'The user said:');
   assert.deepEqual(mics(k).slice(0, 1), ['mic open']);
+});
+
+/** Transcriptions that fail as `fails` says, the next call of each, then hear as the kit does. @param {any} k @param {(n: number) => string | null} fails */
+function deafFor(k, fails) {
+  const hears = k.llm.transcribe;
+  let n = 0;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    const kind = fails(n++);
+    if (kind) throw new ProviderError(/** @type {any} */ (kind), 'Failed to fetch');
+    return hears(c);
+  };
+}
+
+test("a spoken no to annai's card is written down over a blip, as somebody waits with the card up: one dropped upload, and the card is declined", async (t) => {
+  useClock(t);
+  const k = await agentKit([[]], { voice: { mode: 'on', speechIn: ['m-hear'], hears: ['no, not now'], playMs: 300 } });
+  await k.voice.unlock();
+  const got = k.agent.confirm({ id: 'c1', wake: 'w1' }, { question: 'Carry on in Kyoto?', options: ['Open', 'Not now'], no: (h) => (/^no/i.test(h) ? 'Not now' : null) });
+  await until(() => k.agent.state.name === 'waiting' && !k.voice.speaker.speaking, 40_000);
+  deafFor(k, (n) => (n === 0 ? 'network' : null));
+  k.voice.hold();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  await hear(k, 'where-lunch');
+  assert.equal((await got).chosen, 'Not now');
+});
+
+test("Start fresh is a line's last chance to be written down: a write-down that drops there is sent again, and the words are kept; in a dead spot its lines wait for the link once, not once a line", async (t) => {
+  useClock(t);
+  const drop = { error: 'network', message: 'The connection dropped.' };
+  // The turn's own write-down drops on every try, then, a minute later, Start fresh's drops once.
+  const k = await agentKit([[say('Tacos.'), drop, drop, drop, drop, { text: 'where is lunch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio'] }, waits: true });
+  const line = async (/** @type {any} */ on) => {
+    on.agent.tap();
+    await until(() => on.agent.state.name === 'listening', 60_000);
+    await hear(on, 'where-lunch');
+    await idleAtOnce(on, 600_000);
+  };
+  await line(k);
+  assert.equal((await k.events(['heard.text'])).length, 0);
+  await new Promise((r) => setTimeout(r, 60_000));
+  assert.equal(await k.agent.startFresh(), 'done');
+  assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['where is lunch']);
+  const dead = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio', 'm-hear'] }, waits: true });
+  deafFor(dead, () => 'unreachable');
+  for (let i = 0; i < 3; i++) await line(dead);
+  assert.equal(dead.agent.transcript.unwritten().length, 3);
+  await new Promise((r) => setTimeout(r, 60_000));
+  const from = Date.now();
+  await dead.agent.startFresh();
+  assert.ok(Date.now() - from < 4500, `${Date.now() - from} ms`);
+});
+
+test("Try again, a while after the card, is waited for as the line was: an upload that drops as they tap it is sent again, and she gets the words", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text'] }], voice: { speechIn: ['m-hear'] }, waits: true });
+  deafFor(k, () => 'unreachable');
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 60_000);
+  await hear(k, 'where-lunch');
+  await until(() => k.notices.some((/** @type {any} */ n) => /can't reach/.test(n.title)), 600_000);
+  await idleAtOnce(k, 600_000);
+  await new Promise((r) => setTimeout(r, 5000));
+  let n = 0;
+  k.llm.transcribe = async () => { if (n++ === 0) throw new ProviderError('network', 'The connection dropped.'); return { text: 'what was said', cost: 0, ms: 1 }; };
+  await rescript(k, [say('Tacos it is.')]);
+  const before = k.requests.length;
+  k.agent.tryAgain();
+  await idleAtOnce(k, 600_000);
+  const sent = k.requests[before].messages.flatMap((/** @type {any} */ m) => m.parts).map((/** @type {any} */ p) => p.text ?? '').join('\n');
+  assert.match(sent, /what was said/);
+  assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
 });

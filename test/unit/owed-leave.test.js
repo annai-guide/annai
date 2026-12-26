@@ -79,7 +79,7 @@ async function nextStart(k, trip = k.trip) {
 
 /** The next start with Shiori as two halves (a new page's Halves, Koe on or off as the models say). @param {any} k @returns {Promise<{ agent: any, cards: any[], first: { requests: number } }>} */
 async function nextHalves(k) {
-  for (const m of ['m-0', 'm-koe']) k.llm.bench.clear(m);
+  for (const m of ['m-0', 'm-koe', 'koe-classic']) k.llm.bench.clear(m);
   const agent = new Halves({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: k.voice ?? null, timeZone: () => 'UTC', secondMs: 10 });
   agent.addLoopTools(selfTools(agent.kokoro));
   const { cards, first } = listen(k, agent);
@@ -499,7 +499,7 @@ for (const [who, kokoro, restarter] of /** @type {const} */ ([
     k.agent.leaving();
     await idleAtOnce(k);
     const other = await createTrip(k.ws, { title: 'Kyoto' });
-    for (const m of ['m-0', 'm-koe']) k.llm.bench.clear(m);
+    for (const m of ['m-0', 'm-koe', 'koe-classic']) k.llm.bench.clear(m);
     const agent = new Halves({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 });
     agent.addLoopTools(selfTools(agent.kokoro));
     const { cards } = listen(k, agent);

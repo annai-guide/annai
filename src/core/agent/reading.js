@@ -4,7 +4,7 @@
  * as a photo's request copy is, under its byte cap;
  * and only when nothing can, a note naming the setting that fixes it. Everything here is words a model reads: English.
  */
-import { chatCandidates, firstWordsMs, AllFailedError, COOLDOWN_MS } from '../llm/fallback.js';
+import { chatCandidates, firstWordsMs, AllFailedError, COOLDOWN_MS, askedBy, linkFailed } from '../llm/fallback.js';
 import { KOE_CLASSIC, modelOf } from '../llm/config.js';
 import { fromBase64, toBase64 } from '../bytes.js';
 import { MAX_PAGES, PAGE_EDGE } from '../pdf-pages.js';
@@ -79,8 +79,8 @@ export function noReader(kind, { plugin = false, photos = false } = {}) {
  * Reads a file for a model that can't take it. Every reader call is a side job: reasoning off, in the trace as a describe, waiting for
  * its first words the longer of its role's wait and DESCRIBE_S, and timed as any model call is (call.js: until the answer's headers, also
  * its request's time to go up, twice that when shared). The reading has no clock over its readers: one that sends headers and then no
- * first words fails and rests 3 minutes, as any model does (§9.6); one whose send got no headers in its time fails, and rests as long only
- * once a later reader read the file in its place (something else reads meanwhile), else the next reading asks it again (§4.8); either way
+ * first words fails and rests 3 minutes, as any model does (§9.6); one the link failed (no connection, a dropped reply, or no headers in its
+ * send's time) rests as long only once a later reader read the file in its place, else the next reading asks it again (§4.8); either way
  * the next reader is asked. Only a PDF's pages' drawing, which no call times, stops at DESCRIBE_PDF_S; all of it stops at signal (the
  * turn's stop). "Can read" means can and did: a reader that fails passes it on. A photo goes to a reader as it came, its request copy,
  * and a PDF's pages as copy makes them: the loop makes both for the readers' own photo limits too, as their records state them, when a
@@ -118,7 +118,7 @@ export async function readFile(file, model, o) {
   const wait = (role) => Math.max(firstWordsMs(cfg, role), DESCRIBE_S * o.secondMs);
   /** What failed last, in words. */
   let failed = '';
-  /** The readers whose send was cut in this reading: they rest once a reader of another role read it in their place (callRole's rule, across roles). @type {string[]} */
+  /** The readers the link failed in this reading: they rest once a reader of another role read it in their place (callRole's rule, across roles). @type {string[]} */
   const cut = [];
   /**
    * The first reader role's model that takes kind and answers, else null; sent: the parts it was sent. @param {string} kind
@@ -139,7 +139,7 @@ export async function readFile(file, model, o) {
           return { ...r, sent };
         }
       } catch (e) {
-        if (e instanceof AllFailedError) cut.push(...e.attempts.filter((a) => a.said?.code === 'send').map((a) => a.model));
+        if (e instanceof AllFailedError) cut.push(...askedBy(e.attempts).filter((a) => linkFailed(a.outcome, a.said)).map((a) => a.model));
         /* en */
         failed ||= `It couldn't be described: ${await o.explain(e, role)}`;
       }

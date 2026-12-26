@@ -2021,3 +2021,33 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: it left out what it couldn't read and said nothing, so a failure looked like a removal; and the answer to that was one flag, which couldn't say whether the screen had ever had the file.
 - Lesson: a screen that keeps what it last read must tell a file that is gone from one that couldn't be read, and ask again.
 - API changes: `tripPlan`'s result has `unread` (a list of paths) and `files`; `readTripFiles` takes `{ shown }`, the record whose failed read is the caller's error.
+
+## 2026-12-25 Whose fault a failure is is one question
+- Changed: what the link failed is sent again after 1 s, then 3 s, until 4 s after the link's first failure, whoever sends; a reply that had begun and broke off had got through, so the 4 s count anew from it. A model that stayed out of reach while another answered right after is asked once, until it answers. `linkFailed` (no connection, a dropped reply, a send of photos or files with no answer) is the one rule for chat, a photo's readers, a transcription and a live voice's opening: such a failure rests no model by itself, only once another answered in its place. A quick decision's list rests once its tries are had (not its model, which Koe may share), and Koe · Chat's list rests a minute, a model of hers that the link failed and that was out of reach already three. A server error's and an overloaded server's tries stay each model's. A model that rests and can't be reached gives up its place as the one asked.
+- Why we had to change: a dead spot took the only model away for 3 minutes, once the link was back. The first build of the new rule then paid the tries again for every model, every asker and the quick decision: up to 28 s before the card for a spoken line with three models and two transcription entries, and 4 s on every line for good where one provider was down. The first mend still paid them for each transcription model and each photo, let one dropped write-down that nobody waited for rest the main model, and could rest Koe's model minutes late, when it worked again.
+- Original design was wrong because: the failure of a link was judged by its model alone, and the first mend counted the tries where the request is made rather than where the traveller waits. The tries were counted per call, per recording and per photo, with switches at each call site.
+- Lesson: decide whose fault a failure is in one place, and count a wait against the link, in one place and by the clock: told by each caller who waits for what, it needed a new exception every review round.
+
+## 2026-12-25 A rest that goes had also kept things from happening
+- Changed: a note queued for Koe no longer asks a model that just failed by the link, as Koe's list rests on the bench for a minute like any other rest.
+- Why we had to change: with no rest on her model, a note queued for Koe asked her dead model again, and she could have talked beside Kokoro.
+- Original design was wrong because: a model's rest was also what kept the next ask away, and nothing said so.
+- Lesson: when a rest goes, look for what it also kept from happening.
+
+## 2026-12-25 An error's kind says what ends it
+- Changed: a country the provider doesn't serve is its own kind, `region` (told in annai's words, with what to do; a live voice refused for it rests and isn't connected again); Anthropic's `forbidden` is one only with its words "Request not allowed", and Google's "without a billing account linked" keeps Google's words. A 413 is `context` whatever code it comes with (Groq's says `rate_limit_exceeded`, which had made annai wait out a minute instead of summarizing).
+- Why we had to change: a travel eSIM coming out in another country read as a rejected key, whose rest only the traveller can end.
+- Original design was wrong because: the kind was read from the status, which said nothing of what ends the failure.
+- Lesson: an error's kind says what ends it, not which status it came with.
+
+## 2026-12-25 Anthropic's photo uploads switch goes
+- Changed: the Anthropic Messages type has no uploads route or switch; a stored "on" does nothing and photos go inside the request.
+- Why we had to change: Anthropic's files API refuses a browser, so the switch could only work with another server speaking the protocol.
+- Original design was wrong because: a switch off for the maker, and a route kept for servers nobody was known to run.
+- Lesson: before removing a switch, say who else it served. A custom server that did take uploads now gets every photo again at each step, slower on a weak link.
+
+## 2026-12-25 A decision nobody made is not the first option
+- Changed: `annai.llm.decide` throws "No model decided" when neither the quick-decision model nor the main model names an option, as docs/plugins.md already said; before, it gave the first option for certain.
+- Why we had to change: a plugin acted on an answer no model gave.
+- Original design was wrong because: a function that had no answer made one up.
+- Lesson: a function that can't answer says so.

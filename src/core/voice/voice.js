@@ -2,7 +2,7 @@ import { readAppSettings, updateAppSettings } from '../settings.js';
 import { voiceMode, routeOf, offNote } from './mode.js';
 import { SYS, SYS_DEVICE, ensureDeviceScope, newId } from '../scopes.js';
 import { ProviderError } from '../llm/contract.js';
-import { COOLDOWN_MS, chatCandidates, nextStep, restOf, noLink, deviceOnline } from '../llm/fallback.js';
+import { COOLDOWN_MS, chatCandidates, nextStep, restOf, linkFailed, deviceOnline } from '../llm/fallback.js';
 import { speechKind, modelOf, modelNames, abilityOf, STAND_INS } from '../llm/config.js';
 import { Speaker, speechOutEntries, speechOutIds, Arrivals, playStream } from './speaker.js';
 import { estimateSeconds } from './stream-start.js';
@@ -38,9 +38,9 @@ const SAMPLE_EVERY_MS = 60_000;
 /** A heard segment; a live session's speech comes as its samples. @param {import('./resolve.js').Heard | { id: string, pcm: Int16Array, rate: number }} h */
 const segmentOf = (h) => ('pcm' in h ? { id: h.id, audio: { data: encodeWav(h.pcm, h.rate), mediaType: 'audio/wav', seconds: h.pcm.length / h.rate } } : h);
 
-/** How long a failed voice rests: none offline (noLink), else what the provider asked for, else the usual cooldown (spec §9.6). @param {unknown} e */
+/** How long a failed voice rests: none when the link failed it offline, else what the provider asked for, else the usual cooldown (spec §9.6): a voice after it, the phone's own at last, says it meanwhile. @param {unknown} e */
 export function restFor(e) {
-  if (e instanceof ProviderError && noLink(e)) return 0;
+  if (e instanceof ProviderError && linkFailed(e.kind) && !deviceOnline()) return 0;
   return e instanceof ProviderError && e.retryAfter !== undefined ? e.retryAfter : COOLDOWN_MS;
 }
 
@@ -593,11 +593,13 @@ export class Voice {
     const stopped = (/** @type {unknown} */ cause = undefined) => new ProviderError('cancelled', /* en */ 'Stopped.', { cause, said: { code: 'kind' } });
     for (let retry = 0; ; retry++) {
       if (signal?.aborted) throw stopped();
+      const started = this.now();
       try {
         const hints = modelLanguages(await this.languages());
         const languages = this.unhinted.has(id) ? { ...hints, spoken: [] } : hints;
         const text = String((await this.llm.transcribe({ modelId: id, audio: { ...audio, seconds: kept.audio?.seconds }, scope, wake, signal, languages, shared, ...(onEvent ? { onEvent } : {}) })).text ?? '');
         if (plain) this.wavOnly.add(id);
+        this.llm.bench.answered(id, started);
         return text;
       } catch (e) {
         // A Stop first, whatever failed (the last try's error body, read as the traveller stopped, too): the failure it cut short is not the model's to be rested for.
@@ -609,9 +611,10 @@ export class Voice {
           return this.#hear(id, kept, scope, wake, signal, shared, onEvent, plain);
         }
         if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true);
-        // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit, for a dropped reply only
-        // while online, as chat's are for a 5xx or an overloaded server. What it leaves is rested by restOf.
-        const wait = e instanceof ProviderError ? nextStep(e, retry).wait : undefined;
+        // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit; for no connection or a
+        // dropped reply only while online and while the link is still waited for (Bench.linkWait), as chat's are; for a 5xx or an overloaded server.
+        // What it leaves is the call's cut list's, or rested by restOf.
+        const wait = e instanceof ProviderError ? nextStep(e, retry, deviceOnline(), () => this.llm.bench.linkWait(id, retry, started, this.now(), kind === 'network')).wait : undefined;
         if (wait === undefined) throw e;
         await this.sleep(wait, signal);
       }
@@ -944,7 +947,7 @@ export class Voice {
    * @returns {(model: { id?: string, name: string, input: string[] }, request: import('../llm/contract.js').Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }) => Promise<import('../llm/contract.js').Request>}
    */
   resolver(scope, wake, list, shared = false) {
-    /** Transcription models whose send was cut in this call, or that couldn't be reached: asked once a call, as chat asks a cut model once (fallback.js's nextStep). @type {Set<string>} */
+    /** Transcription models the link failed in this call, their tries done: not asked again in it, as chat asks no such model again (fallback.js linkFailed). @type {Set<string>} */
     const cut = new Set();
     /** The asks that failed in this call, a transcription model's for one segment: not made again in it, whether in a later pass of the list or in the last pass (resolve.js), so a recording a model refused (it rests nothing) goes up once a call. @type {Set<string>} */
     const failed = new Set();
@@ -977,12 +980,11 @@ export class Voice {
         const b = this.store ? await readBlob(this.store, scope, hash, { quiet: true }) : undefined;
         return b ? { data: new Uint8Array(b.data), mediaType: b.type } : null;
       },
-      // A recording that never went up in its send's time (speech.js), or a model that couldn't be reached at all (offline, a link with no data,
-      // or its server down): the link as likely as the model. It is not asked again in this call (cut), as chat doesn't ask a cut model again,
-      // and rests only once another model heard it (transcribe); else the next call's resolver asks it again. Any other failure that is a
-      // ProviderError rests as a chat model's does (restOf); one that is not rests COOLDOWN_MS.
+      // The link as likely as the model (linkFailed: chat's rule): it is not asked again in this call (cut), and rests only once another model
+      // heard the recording (transcribe); else the next call's resolver asks it again. Any other failure that is a ProviderError rests as a chat
+      // model's does (restOf); one that is not rests COOLDOWN_MS.
       onFail: (id, e) => {
-        if (e instanceof ProviderError && (e.said?.code === 'send' || e.kind === 'unreachable')) return void cut.add(id);
+        if (e instanceof ProviderError && linkFailed(e.kind, e.said)) return void cut.add(id);
         const ms = e instanceof ProviderError ? restOf(e) : COOLDOWN_MS;
         if (ms) this.llm.bench.bench(id, ms, this.now());
       },

@@ -254,6 +254,21 @@ test("a reader cut in one role rests once a reader of a later role described the
     assert.equal(bench.until('u') > Date.now(), rests, `answered by ${by}: ${JSON.stringify(text)}`);
     assert.equal(bench.until('u2'), 0);
   }
+  // No connection and a dropped reply are the link's too, by the same rule (C1317).
+  for (const outcome of ['unreachable', 'network']) {
+    const bench = new Bench();
+    const r = readers({ utility: async () => { throw new AllFailedError([{ model: 'u', name: 'U', outcome, ms: 5, error: 'Failed to fetch' }]); }, main: async () => ({ reply: { text: 'A pelican.', stop: 'end' }, answeredBy: 'm', modelId: 'm' }) });
+    assert.equal((await readWith(photo, { call: r.call, bench })).how, 'told');
+    assert.ok(bench.until('u') > Date.now(), outcome);
+  }
+  // Its last failure decides, as in a list of its own: a rate limit after a dropped reply is the reader's own, so nothing longer is put on it here.
+  {
+    const bench = new Bench();
+    const tries = [{ model: 'u', name: 'U', outcome: 'network', ms: 5, error: 'The connection dropped.' }, { model: 'u', name: 'U', outcome: 'rate', ms: 5, error: 'Slow down.' }];
+    const r = readers({ utility: async () => { throw new AllFailedError(tries); }, main: async () => ({ reply: { text: 'A pelican.', stop: 'end' }, answeredBy: 'm', modelId: 'm' }) });
+    assert.equal((await readWith(photo, { call: r.call, bench })).how, 'told');
+    assert.equal(bench.until('u'), 0);
+  }
   // Nothing described it: no later reader answered in the cut one's place, so it rests nothing, and the next photo asks it again.
   for (const later of /** @type {const} */ ([
     () => new AllFailedError([{ model: 'm', name: 'M', outcome: 'server', ms: 5, error: 'M is down.' }]),

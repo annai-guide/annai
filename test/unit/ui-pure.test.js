@@ -201,6 +201,7 @@ test('outcomeText: what happened to a model, in a few words', () => {
   assert.equal(outcomeText('credit'), 'out of credit');
   assert.equal(outcomeText('benched'), 'resting after an error');
   assert.equal(outcomeText('no-images'), "doesn't take photos");
+  assert.equal(outcomeText('region'), "doesn't serve this country");
   assert.equal(outcomeText('something-new'), 'something-new');
 });
 

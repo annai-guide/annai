@@ -5,7 +5,7 @@ import { activate } from '../../plugins-official/chat-completions/index.js';
 import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
-import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { ProviderError, errorFromResponse, typeError } from '../../src/core/llm/contract.js';
 import { callOnce } from '../../src/core/llm/call.js';
 import { bodyText } from '../fakes/body.js';
 
@@ -188,6 +188,20 @@ test('classify: OpenAI-style error codes', () => {
   assert.equal(type.classify(404, body('model_not_found')), 'not-found');
   assert.equal(type.classify(400, body('something_else')), null);
   assert.equal(type.classify(500, 'not json'), null);
+});
+
+test("a per-minute limit whose words name a billing page is too many requests, by its code, never out of credit (9.3)", () => {
+  // Groq's words, as a developer posted them (Discourse's forum, read 2026-12-25), the organization's id made up.
+  const body = JSON.stringify({ error: { message: 'Rate limit reached for model `openai/gpt-oss-120b` in organization `org_example` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7431, Requested 995. Please try again in 3.195s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing', type: 'tokens', code: 'rate_limit_exceeded' } });
+  const e = typeError(type, 429, body, new Headers({ 'retry-after': '4' }));
+  assert.deepEqual([e.kind, e.retryAfter], ['rate', 4000]);
+});
+
+test("a request too large is too large, whatever its code says (Groq's 413 carries rate_limit_exceeded): it is summarised and tried again, and rests nothing", () => {
+  // Groq's body as developers report it, the organization made up.
+  const body = JSON.stringify({ error: { message: 'Request too large for model `openai/gpt-oss-120b` in organization `org_example` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 9995, please reduce your message size and try again.', type: 'tokens', code: 'rate_limit_exceeded' } });
+  assert.equal(type.classify(413, body), null);
+  assert.equal(typeError(type, 413, body, new Headers()).kind, 'context');
 });
 
 test("classify: the protocol names no provider's own limits: OpenRouter's free-model limit is its plugin's (provider-openrouter.test.js)", () => {

@@ -5,7 +5,8 @@ import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink, ass
 import { endsQuestion } from '../../src/ui/screens/talk.js';
 import { soon } from './koe-live-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
-import { channelTool } from '../../src/core/agent/halves.js';
+import { channelTool, KOE_REST_MS } from '../../src/core/agent/halves.js';
+import { COOLDOWN_MS } from '../../src/core/llm/fallback.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { prefixFingerprint } from '../../src/core/agent/context.js';
@@ -483,13 +484,98 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.equal((await k.events(['msg.user'])).at(-1).data.split, undefined);
   // Later, Koe answers again.
   clock += 10 * 60_000;
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Hello?');
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'text');
   assert.deepEqual((await k.events(['halves'])).map((e) => e.data.state), ['koe-down', 'koe-up']);
   assert.equal((await k.events(['halves'])).at(-1).data.text, 'Koe is speaking again.');
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
+});
+
+const DOWN = { error: 'unreachable', message: 'Failed to fetch' };
+const ANSWERS = calls(['speak', { text: 'Till ten.' }]);
+
+test("only Koe's provider down: her list rests its minute each time and her model nothing at first; the first line waits for it, 1 and 3 s; once Kokoro has answered in her place her model is out of reach, so after the minute it is asked once with no wait, and then it rests three minutes itself; a Test that passes ends that (§9.6)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
+  const asks = [];
+  const rests = [];
+  for (const line of ['Is Nepenthe open?', 'And the museum?', 'And the bridge?']) {
+    const before = k.sent['model-koe']?.length ?? 0;
+    k.agent.send(line);
+    await idleAtOnce(k, 120_000);
+    asks.push(k.sent['model-koe'].length - before);
+    rests.push(['koe-classic', 'm-koe'].map((id) => Math.max(0, k.llm.bench.until(id) - Date.now())));
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  assert.deepEqual(asks, [3, 1, 0]);
+  assert.ok(rests.slice(0, 2).every(([list]) => list > 0 && list <= KOE_REST_MS), `her list ${JSON.stringify(rests)}`);
+  assert.ok(rests[0][1] === 0 && rests[1][1] > KOE_REST_MS && rests[1][1] <= COOLDOWN_MS, `her model ${JSON.stringify(rests)}`);
+  k.llm.bench.clear('m-koe'); // as a Test that passes, or its provider saved, does (service.js)
+  k.agent.send('And the lighthouse?');
+  await idleAtOnce(k, 120_000);
+  assert.ok(k.sent['model-koe'].length > 4, 'asked again at once');
+});
+
+test("Koe's list rests its minute whatever failed, and a model of hers out of reach only what its own failure asks for: a rate limit's few seconds are no three minutes (§9.6)", async (t) => {
+  useClock(t);
+  // Two models of hers: one out of reach, one that refuses the request (no rest, no mark), so not every model she asked is out of reach.
+  const two = await agentKit([[ANSWERS]], { koe: { talk: [DOWN], type: [{ error: 'bad-request', message: 'no' }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    two.agent.send(line);
+    await idleAtOnce(two, 120_000);
+    assert.ok(two.llm.bench.until('koe-classic') - Date.now() <= KOE_REST_MS, line);
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  // Out of reach since the last line, and then it answers with a rate limit: the link and its server work.
+  const limited = await agentKit([[ANSWERS]], { koe: { type: [DOWN, DOWN, DOWN, { error: 'rate', retryAfter: 10_000 }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    limited.agent.send(line);
+    await idleAtOnce(limited, 120_000);
+    if (line === 'And the museum?') assert.deepEqual([limited.sent['model-koe'].length, limited.llm.bench.outOfReach('m-koe')], [4, true]);
+    assert.ok(limited.llm.bench.until('m-koe') - Date.now() <= 10_000, `${line} her model`);
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  // No connection on the device as they say the next line: no model is the reason (§9.6), so it is asked again as soon as the connection and her minute are back.
+  const away = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
+  away.agent.send('Is Nepenthe open?');
+  await idleAtOnce(away, 120_000);
+  assert.equal(away.llm.bench.outOfReach('m-koe'), true);
+  await new Promise((r) => setTimeout(r, 70_000));
+  away.agent.koe.online = () => false;
+  away.agent.send('And the museum?');
+  await idleAtOnce(away, 120_000);
+  assert.equal(away.llm.bench.until('m-koe'), 0, 'with no connection');
+  // A server that begins each reply and cuts it is no better than one that can't be reached.
+  const cuts = await agentKit([[ANSWERS]], { koe: { type: [{ error: 'network' }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    cuts.agent.send(line);
+    await idleAtOnce(cuts, 120_000);
+    if (line === 'And the museum?') assert.ok(cuts.llm.bench.until('m-koe') - Date.now() > KOE_REST_MS, 'out of reach, and cut again');
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  // A note queued while her call fails makes a second call of hers at once, which asks nobody: it doesn't lengthen the rest.
+  const queued = await agentKit([[ANSWERS]], { koe: { type: [{ error: 'server', delayMs: 2000 }] }, waits: true, agent: { secondMs: 1000 } });
+  queued.agent.send('Is Nepenthe open?');
+  await new Promise((r) => setTimeout(r, 500));
+  await queued.agent.channel.send('kokoro', 'It is saved.', 'append', 'tool');
+  await idleAtOnce(queued, 120_000);
+  assert.equal(queued.sent['model-koe'].length, 3);
+  assert.ok(queued.llm.bench.until('koe-classic') - Date.now() <= KOE_REST_MS);
+});
+
+test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {
+  useClock(t);
+  for (const [order, koe] of /** @type {const} */ ([["Kokoro fails after Koe", DOWN], ["Kokoro fails before Koe", { ...DOWN, delayMs: 100 }]])) {
+    const k = await agentKit([[DOWN, DOWN, DOWN, ANSWERS]], { koe: { type: [koe, koe, koe, ANSWERS] } });
+    k.agent.send("Is Nepenthe open?");
+    await idleAtOnce(k, 120_000);
+    k.llm.bench.clear("koe-classic"); // Koe's own minute is over
+    k.agent.send("And the museum?");
+    await idleAtOnce(k, 120_000);
+    assert.equal(k.llm.bench.until("m-koe"), 0, order);
+  }
 });
 
 // A line cut while Koe said it passes nothing on (transcript.js reaches, one rule for the loop and for halves): the traveller heard "First sentence here." and
@@ -651,7 +737,7 @@ test("Koe failing twice while Kokoro works asks Kokoro to talk directly once, no
   k.agent.send('Is Nepenthe open?');
   await until(() => k.agent.koeState === 'down', 3000);
   clock += 10 * 60_000; // Koe's rest is over
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Hello?'); // to Koe again, which fails again while Kokoro's first turn still runs
   await idleAtOnce(k);
   // What woke Kokoro, as its requests' now block says: taken mid-turn or not, "Koe can't speak" once.
@@ -770,7 +856,7 @@ test("Kokoro's system text and tool definitions are byte-identical across voice 
   await updateAppSettings(k.ws, { voice: { mode: 'on' } });
   await k.voice.refresh();
   clock += 10 * 60_000;
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Two');
   await idleAtOnce(k); // Koe up again, and talks aloud (K2)
   await updateAppSettings(k.ws, { voice: { mode: 'off' } });
@@ -2448,9 +2534,9 @@ test("a stop while Kokoro's call sends the photo behind a Koe asleep, and a call
       assertDockNotListening(k);
     }
     await idleAtOnce(k);
-    const from = told.indexOf('thinking Tap to talk [Sending…]');
-    assert.ok(from >= 0, `${how}: the dock said Sending…`);
-    assert.ok(!told.slice(from + 1).some((x) => /Sending/.test(x)), `${how}: nothing says Sending… after it ended: ${told.slice(from)}`);
+    // With no connection it is sent twice more (nextStep), each send saying Sending… and its end: the last one's end is what counts.
+    const from = told.lastIndexOf('thinking Tap to talk [Sending…]');
+    assert.equal(told.filter((x) => /Sending/.test(x)).length, how === 'stopped' ? 1 : 3, `${how}: the dock said Sending… for each send`);
     assert.match(told[from + 1] ?? '', /^thinking Tap to talk \[Thinking/, `${how}: the send's end says Thinking: ${told.slice(from)}`); // before the sleeping Koe's state hides it
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk'], how);
     assert.equal(told.at(-1), 'sleeping Tap to talk', how);
@@ -2766,7 +2852,7 @@ test("Koe passes a second question while Kokoro's turn on the first runs, which 
   await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
   const notes = await p.k.events(['note']);
-  assert.deepEqual([out, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], [2, 1, []]);
+  assert.deepEqual([out, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], [4, 1, []], 'her second turn has its two more tries');
 });
 
 // What she says on her way to an answer ("I am looking it up.") settles nothing: the question stays hers until the turn is over.

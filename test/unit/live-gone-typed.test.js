@@ -800,8 +800,8 @@ test('a line she answers with a card alone (show), then the link dies, no microp
   }
 });
 
-for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone', false], ['the microphone listening', true]])) {
-  test(`a line in a session the provider closes with 1008 and "API key not valid" (read as a refused key), ${name}: no try is made, the model rests, and the card of the line, never "Tap to try again." (a tap would not reach a model that rests)`, async () => {
+for (const [code, reason, as] of /** @type {const} */ ([[1008, 'API key not valid. Please pass a valid API key.', '1008 and "API key not valid" (read as a refused key)'], [1007, 'User location is not supported for the API use.', '1007 and "User location is not supported" (a country it does not serve)']])) for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone', false], ['the microphone listening', true]])) {
+  test(`a line in a session the provider closes with ${as}, ${name}: no try is made, the model rests, and the card of the line, never "Tap to try again." (a tap would not reach a model that rests)`, async () => {
     const k = await liveKit([{ silent: true }]);
     try {
       await k.voice.unlock();
@@ -812,11 +812,11 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
       k.agent.send(LINE);
       await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
       const d = dead(k);
-      k.server.close(1008, 'API key not valid. Please pass a valid API key.');
+      k.server.close(code, reason);
       await until(() => k.agent.live.state === 'closed', 5000);
       await idleAtOnce(k);
       assert.equal(d.asked(), 0, 'no try is made');
-      assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'a refused key rests the model');
+      assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the refusal rests the model');
       // Kokoro takes the line once she is down; scripted to sleep, he brings a card of his own where that comes after it (a loaded host): not what this is about.
       assert.deepEqual(notes(k).filter(([title]) => title !== "Shiori didn't answer"), GONE);
     } finally {
@@ -1149,7 +1149,7 @@ test('a typed line the model never answers, then the provider closes the session
 // both, his "couldn't check" is words for Koe, who has no session left to say it: annai's card says her model can't be reached (halves.js #backstop; plan decision 21).
 const PASSED = { said: 'Let me check.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: LINE } } };
 const UNREACHED = [{ rules: [{ match: '.', reply: { error: 'unreachable', message: 'No link.' } }] }];
-const CANT = [["Shiori can't reach her model", "model-0: annai couldn't reach this address. It may be down, or it may not allow web apps."]];
+const CANT = [["Shiori can't reach her model", "model-0: annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps."]];
 /** A typed line passed on, her "Let me check." said and no microphone; every call of Kokoro's waits until free(). @param {any[]} [turns] @param {any[]} [kokoro] */
 async function passed(turns = [PASSED], kokoro = UNREACHED) {
   let free = () => {};

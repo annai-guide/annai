@@ -203,6 +203,7 @@ test('close codes become kinds: 1007 "API key not valid" auth, 1008 not-found, q
   assert.deepEqual(kinds, ['auth', 'not-found', 'rate', 'rate', 'server', 'network', 'network', 'network']);
   assert.equal(closeKind({ ...ECHO, classifyClose: undefined }, 1007, 'API key not valid.'), 'auth', 'a key the provider refuses, in its words, is auth by default too');
   assert.equal(closeKind({ ...ECHO, classifyClose: () => 'bogus' }, 1011, 'Internal error occurred.'), 'server', 'a kind annai doesn\'t know is ignored');
+  assert.equal(closeKind({ ...ECHO, classifyClose: () => 'bad-request' }, 1007, 'User location is not supported for the API use.'), 'region', 'a place the provider does not serve, whatever the protocol makes of the code (9.2)');
   // Through a session: refused before it was ready, ready rejects with the kind; a socket that never opened is unreachable.
   FakeSocket.made = [];
   const a = open();
@@ -426,6 +427,27 @@ test('live(): a session closed with 1008 before it is ready rests the model', as
   FakeSocket.made[0].drop(1008, 'models/gemini-nope is not found for API version v1alpha');
   await assert.rejects(session.ready, (e) => e instanceof ProviderError && e.kind === 'not-found');
   assert.equal((await session.closed).kind, 'not-found');
+  await tick();
+  assert.equal(llm.bench.until(m.id) > Date.now(), true);
+});
+
+test('live(): a session refused before it is ready for a country the provider does not serve rests the model', async () => {
+  const registry = new Registry();
+  const store = createMemoryStore();
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  registry.add('echo', 'endpoint-type', ECHO);
+  const p = newProvider('provider-test', { user: { name: 'Gemini', baseUrl: 'https://live.test', abilities: { live: { kind: 'realtime', type: 'echo-live' } } } });
+  const m = newModel(p.id, 'live', { user: { providerId: 'live-1' } });
+  await saveProvider(ws, p, [m]);
+  await setKey(store, p.id, KEY);
+  FakeSocket.made = [];
+  const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: async () => { throw new Error('no request'); }, openSocket: socket });
+  const session = await llm.live(m.id, { instructions: 'You are Koe.', context: '', tools: [] }, { scope: SYS, wake: 'w-region' });
+  await tick();
+  FakeSocket.made[0].drop(1007, 'User location is not supported for the API use.');
+  await assert.rejects(session.ready, (e) => e instanceof ProviderError && e.kind === 'region');
+  await session.closed;
   await tick();
   assert.equal(llm.bench.until(m.id) > Date.now(), true);
 });

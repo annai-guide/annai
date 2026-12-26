@@ -68,15 +68,16 @@ function samples(odd, bytes) {
 const asksPcm = (model, t) => t.format === 'pcm' || t.stream !== false
   || [].concat(t.pcmOnly ?? []).some((/** @type {unknown} */ p) => typeof p === 'string' && p !== '' && String(model.providerId).startsWith(p));
 const EXT = /** @type {Record<string, string>} */ ({ 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/aac': 'aac', 'audio/flac': 'flac' });
-const CODES = /** @type {Record<string, string>} */ ({ invalid_api_key: 'auth', insufficient_quota: 'credit', model_not_found: 'not-found' });
+const CODES = /** @type {Record<string, string>} */ ({ invalid_api_key: 'auth', insufficient_quota: 'credit', rate_limit_exceeded: 'rate', model_not_found: 'not-found' });
 
 /** @param {string} base @param {string} path */
 const join = (base, path) => String(base).replace(/\/+$/, '') + path;
 /** @param {any} endpoint @param {string | null} key @returns {Record<string, string>} */
 const auth = (endpoint, key) => ({ ...(key ? { authorization: `Bearer ${key}` } : {}), ...(endpoint.headers ?? {}) });
 
-/** A sharper kind for an error, from OpenAI's error code. @param {number} _status @param {string} body */
-function classify(_status, body) {
+/** A sharper kind for an error, from OpenAI's error code. @param {number} status @param {string} body */
+function classify(status, body) {
+  if (status === 413) return null; // too large is that, whatever code it comes with (Groq's says rate_limit_exceeded)
   try {
     return CODES[JSON.parse(body)?.error?.code] ?? null;
   } catch {

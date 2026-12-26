@@ -1,4 +1,4 @@
-import { ProviderError, KINDS, explain, sameOrigin } from '../llm/contract.js';
+import { ProviderError, KINDS, explain, sameOrigin, notServed } from '../llm/contract.js';
 import { NO_USAGE, costOf, addCost } from '../llm/cost.js';
 import { addressProblem } from '../llm/provider-desc.js';
 import { SLOW_UPLINK } from '../llm/uploads.js';
@@ -79,7 +79,7 @@ export function liveOrigin(endpoint, url, ability) {
 
 /**
  * What a close means (spec §9.9): the protocol's reading, else annai's, the words first (Gemini's 1007 is a bad field
- * and a bad key both): a refused key auth; quota rate; 1008 or "not found" not-found; 1011 server; else network. A reading that throws is none,
+ * and a bad key both): a place not served region, before the protocol's reading, which goes by the code; a refused key auth; quota rate; 1008 or "not found" not-found; 1011 server; else network. A reading that throws is none,
  * told to onBug (the protocol's crash, counted against its plugin).
  * @param {EndpointType} type @param {number} code @param {string} reason @param {(e: unknown) => void} [onBug] @returns {ErrorKind}
  */
@@ -91,6 +91,7 @@ export function closeKind(type, code, reason, onBug = () => {}) {
   } catch (e) {
     onBug(e); // a broken reading is none
   }
+  if (notServed(reason)) return 'region';
   if (KINDS.has(k)) return k;
   if (/api key|unauthenticated|permission denied/i.test(reason)) return 'auth';
   if (/quota|resource_exhausted|rate limit/i.test(reason)) return 'rate';
@@ -99,15 +100,15 @@ export function closeKind(type, code, reason, onBug = () => {}) {
 }
 
 /**
- * Rests a live session's model for the provider's refusal before the session is ready (U161, the user's pick of 2026-11-30): a refused key, a limit or a
- * server failure, or a close read as not found, as a model that is gone gives. A link rests nothing. A session that was up is its holder's to rest, when it gives up on it, not
+ * Rests a live session's model for the provider's refusal before the session is ready (U161, the user's pick of 2026-11-30): a refused key, a limit,
+ * a country it doesn't serve or a server failure, or a close read as not found, as a model that is gone gives. A link rests nothing. A session that was up is its holder's to rest, when it gives up on it, not
  * while it is about to connect again (LiveKoe, #closed): a rest meanwhile would take Koe off the model it connects again to. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {() => void} rest
  */
 export function restOnRefusal(session, rest) {
   let up = false; // set as ready resolves, before a later close settles `closed`
   session.ready.then(() => { up = true; }, () => {});
   session.closed.then(({ kind }) => {
-    if (!up && (kind === 'auth' || kind === 'rate' || kind === 'server' || kind === 'not-found')) rest();
+    if (!up && (kind === 'auth' || kind === 'rate' || kind === 'server' || kind === 'not-found' || kind === 'region')) rest();
   });
 }
 

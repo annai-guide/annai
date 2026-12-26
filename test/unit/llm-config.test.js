@@ -83,6 +83,21 @@ test("a user's changes to one ability never touch another's, and headers belong 
   assert.deepEqual(endpointOf((await readConfig(ws)).providers[rec.id], 'chat').headers, { 'HTTP-Referer': 'https://annai.guide' });
 });
 
+test("an ability's own address typed the same as the description's provider address is kept: with the provider moved to a proxy that serves chat alone, its calls go where it says (20.4)", () => {
+  const rec = { ...router(), user: { baseUrl: 'https://proxy.example/v1' } };
+  // As the provider's page saves the field (provider.js saver): what differs from the ability without the user's changes.
+  const typed = (/** @type {string} */ baseUrl) => diffLayer({ baseUrl }, providerBase(rec).abilities.voice);
+  const layer = typed('https://openrouter.ai/api/v1');
+  assert.deepEqual(layer, { baseUrl: 'https://openrouter.ai/api/v1' });
+  const { abilities } = providerOf({ ...rec, user: { ...rec.user, abilities: { voice: layer } } });
+  assert.deepEqual([abilities.voice.baseUrl, abilities.chat.baseUrl], ['https://openrouter.ai/api/v1', 'https://proxy.example/v1']);
+  assert.deepEqual(typed(''), {}, "emptied, it is the provider's again, and nothing is stored");
+  // One the description gives the ability itself is its base: typed the same, nothing is stored; emptied, it is taken off.
+  const own = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
+  assert.deepEqual(diffLayer({ baseUrl: 'http://localhost:8880/v1' }, providerBase(own).abilities.voice), {});
+  assert.deepEqual(diffLayer({ baseUrl: '' }, providerBase(own).abilities.voice), { baseUrl: '' });
+});
+
 test('one key per provider, only in secrets (spec §9.9)', async () => {
   const { ws, store } = await setup();
   const rec = router();

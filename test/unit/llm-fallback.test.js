@@ -10,7 +10,7 @@ import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { decide } from '../../src/core/llm/decide.js';
-import { callRole, photosAsWords, candidates, Bench, AllFailedError, COOLDOWN_MS, continueAfter, failedText, attemptWhy, restText, whyWords, estimateTokens, restOf, nextStep } from '../../src/core/llm/fallback.js';
+import { callRole, photosAsWords, candidates, Bench, AllFailedError, COOLDOWN_MS, continueAfter, failedText, attemptWhy, restText, whyWords, whyOf, estimateTokens, restOf, nextStep } from '../../src/core/llm/fallback.js';
 import { activate as scripted } from '../../plugins-official/scripted-model/index.js';
 import { useClock } from './clock.js';
 
@@ -403,16 +403,210 @@ test("U314: not Koe's chat, nor a side job: their one model refused for a per-mi
   }
 });
 
-test("a connection failure while the device is offline benches nobody and isn't retried; online, it still benches (emulator pass)", async () => {
+test("a connection failure while the device is offline benches nobody and isn't retried (emulator pass)", async () => {
   const s = setup([[{ error: 'unreachable', message: 'Failed to fetch' }], [{ error: 'network', message: 'The connection dropped.' }]]);
   await assert.rejects(call(s, { online: () => false }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'unreachable,network');
   assert.deepEqual(s.waits, []);
   assert.equal(s.bench.until('m-0'), 0);
   assert.equal(s.bench.until('m-1'), 0);
-  // Back online, the same failure is the model's (a server that is down): it rests, so turns don't wait on it.
-  await assert.rejects(call(s, { online: () => true }));
-  assert.ok(s.bench.until('m-0') > 1_000_000);
-  assert.ok(s.bench.until('m-1') > 1_000_000);
+});
+
+/** Over a clock that goes on as its waits do, as the app's does. @param {ReturnType<typeof setup>} s @param {any} [over] */
+const inTime = (s, over = {}) => call(s, { sleep: async (/** @type {number} */ ms) => { s.waits.push(ms); s.tick(ms); }, ...over });
+const askedOf = (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.model).join();
+const DEAD = [{ error: 'unreachable', message: 'Failed to fetch' }];
+const DROPS = [{ error: 'network', message: 'The connection dropped.' }];
+
+test("a dead spot is no model's fault: one that can't be reached, or whose reply drops, is asked twice more after 1 and 3 s, and rests nothing while no other model answered; a line later on asks as the first did (C1317)", async () => {
+  // The link back a second later: the same model answers, and rests nothing for the failure before.
+  for (const kind of ['unreachable', 'network']) {
+    const blip = setup([[{ error: kind }, { text: 'Hi.' }], [{ text: 'B.' }]]);
+    assert.equal((await inTime(blip)).answeredBy, 'model-0', kind);
+    assert.deepEqual([blip.waits, blip.bench.until('m-0')], [[1000], 0], kind);
+  }
+  const s = setup([DEAD, DROPS]);
+  for (const go of [1, 2]) {
+    s.waits.length = 0;
+    await assert.rejects(inTime(s), (e) => e instanceof AllFailedError && askedOf(e) === 'm-0,m-0,m-0,m-1,m-1,m-1', `line ${go}`);
+    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000, 1000, 3000], 0, 0], `line ${go}`);
+    s.tick(4001); // they read the card
+  }
+});
+
+test("there is one link, so it is waited for once, till 4 s after its first failure, whoever sends: not once a model, nor once a call; an overloaded server's and a server error's tries stay each model's own", async () => {
+  const s = setup([DEAD, [{ error: 'server' }], DEAD]);
+  await assert.rejects(inTime(s), AllFailedError);
+  assert.deepEqual(s.waits, [1000, 3000, 1000, 3000], "the link's once, then the server's own two");
+  const three = setup([DEAD, DEAD, DEAD]);
+  await assert.rejects(inTime(three), (e) => askedOf(e) === 'm-0,m-0,m-0,m-1,m-2');
+  // The next call of the same line (a photo, the other half, a write-down) finds it waited for: up to 4 s after the last failure.
+  three.tick(4000);
+  three.waits.length = 0;
+  await assert.rejects(inTime(three, { role: 'decide', models: ['m-2'] }), (e) => askedOf(e) === 'm-2');
+  assert.deepEqual(three.waits, []);
+  // Requests that take their time to fail are counted by when they were sent: one that takes 6 s is sent once more, and the next model once.
+  const slow = setup([DEAD, DEAD]);
+  await assert.rejects(inTime(slow, { online: () => { slow.tick(6000); return true; } }), (e) => askedOf(e) === 'm-0,m-0,m-1');
+});
+
+test("what a model was sent right after another failed says its trouble was its own, however long it then took to answer", async () => {
+  const s = setup([DEAD, [{ text: 'B.' }]]);
+  await inTime(s, { onEvent: (/** @type {any} */ ev) => { if (ev.type === 'text') s.tick(12_000); } });
+  s.tick(COOLDOWN_MS + 1); // past m-0's rest: another answered in its place
+  s.waits.length = 0;
+  await assert.rejects(inTime(s, { models: ['m-0'] }), (e) => askedOf(e) === 'm-0');
+  assert.deepEqual(s.waits, []);
+});
+
+test("two sends at the same moment (the two halves) each have both tries, side by side: the link's time runs out, not a count they share", async () => {
+  const s = setup([DEAD]);
+  const failed = await Promise.all([call(s), call(s)].map((p) => p.catch((e) => askedOf(e))));
+  assert.deepEqual(failed, ['m-0,m-0,m-0', 'm-0,m-0,m-0']);
+});
+
+test("whatever gets through ends the dead spot: a link that drops the first send of each request in a row has each sent again", async () => {
+  const s = setup([[DROPS[0], { text: 'One.' }, DEAD[0], { text: 'Two.' }, DROPS[0], { text: 'Three.' }, DEAD[0], { text: 'Four.' }]]);
+  for (const words of ['One.', 'Two.', 'Three.', 'Four.']) assert.equal((await inTime(s)).reply.text, words);
+  assert.deepEqual(s.waits, [1000, 1000, 1000, 1000]);
+});
+
+test("a reply that had begun and broke off had got through, so the link is waited for anew: it is sent again however long it ran after an earlier failure, and each send still has at most two waits", async () => {
+  for (const first of [DEAD[0], DROPS[0]]) {
+    const s = setup([[first, DROPS[0], { text: 'Hi.' }]]);
+    let sends = 0;
+    // The second send's reply runs 20 s, then breaks off.
+    const r = await inTime(s, { online: () => { if (++sends === 2) s.tick(20_000); return true; } });
+    assert.deepEqual([r.reply.text, s.waits], ['Hi.', [1000, 3000]], first.error);
+  }
+  const s = setup([DROPS]);
+  await assert.rejects(inTime(s, { online: () => { s.tick(20_000); return true; } }), (e) => askedOf(e) === 'm-0,m-0,m-0');
+});
+
+test("a model the link failed to the end while another answered right after is out of reach for a reason of its own: asked once, with no wait, until it answers; the link's waits are there for the others meanwhile", async () => {
+  // m-0: its server is down for two lines, then back, then over a link that drops one send. m-1 is asked by another call (the other half, say).
+  const s = setup([[DEAD[0], DEAD[0], DEAD[0], DEAD[0], { text: 'Back.' }, DROPS[0], { text: 'Over a blip.' }], [{ text: 'B.' }, DROPS[0], { text: 'B again.' }]]);
+  const line = async (/** @type {string} */ id) => { s.waits.length = 0; const r = await inTime(s, { models: [id] }).then((x) => x.reply.text, askedOf); return [r, s.waits.length]; };
+  assert.deepEqual(await line('m-0'), ['m-0,m-0,m-0', 2]);
+  assert.deepEqual(await line('m-1'), ['B.', 0]);
+  s.tick(60_000);
+  assert.deepEqual(await line('m-0'), ['m-0', 0]);
+  assert.deepEqual(await line('m-1'), ['B again.', 1], 'its failure said nothing of the link');
+  s.tick(60_000);
+  assert.deepEqual(await line('m-0'), ['Back.', 0]);
+  assert.deepEqual(await line('m-0'), ['Over a blip.', 1]);
+});
+
+test("a dead spot's models are waited for again on the next line, though another model answered since: only one that answered right after them says it wasn't the link; and one the traveller has tested or changed is waited for anew", async () => {
+  const s = setup([[DEAD[0], DEAD[0], DEAD[0], DROPS[0], { text: 'Hi.' }], [{ text: 'B.' }]]);
+  await assert.rejects(inTime(s, { models: ['m-0'] }), AllFailedError);
+  s.tick(60_000);
+  await inTime(s, { models: ['m-1'] });
+  assert.equal((await inTime(s, { models: ['m-0'] })).reply.text, 'Hi.');
+  const t = setup([[DEAD[0], DEAD[0], DEAD[0], DROPS[0], { text: 'Hi.' }], [{ text: 'B.' }]]);
+  await assert.rejects(inTime(t, { models: ['m-0'] }), AllFailedError);
+  await inTime(t, { models: ['m-1'] });
+  t.bench.clear('m-0'); // Settings: Test, or its provider saved
+  assert.equal((await inTime(t, { models: ['m-0'] })).reply.text, 'Hi.');
+});
+
+test("a quick decision goes by the same tries, and once they are had, what the link failed rests its own list, not its model, which Koe may share", async () => {
+  const blip = setup([[DROPS[0], { text: 'A' }]]);
+  assert.equal((await inTime(blip, { role: 'decide' })).reply.text, 'A');
+  assert.equal(blip.bench.until('decide'), 0, 'a reply that got through rests nothing');
+  const s = setup([DEAD]);
+  await assert.rejects(inTime(s, { role: 'decide' }), (e) => askedOf(e) === 'm-0,m-0,m-0');
+  assert.deepEqual([s.bench.until('decide'), s.bench.until('m-0')], [1_004_000 + COOLDOWN_MS, 0]);
+  // Within the rest the next quick decision asks nobody, so a slow dead server holds up no line behind another.
+  s.waits.length = 0;
+  await assert.rejects(inTime(s, { role: 'decide' }), (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'benched');
+  assert.deepEqual(s.waits, []);
+  // Replies that begin and break off each time are the link's too.
+  const drops = setup([[DROPS[0], DROPS[0], DROPS[0]]]);
+  await assert.rejects(inTime(drops, { role: 'decide' }), AllFailedError);
+  assert.ok(drops.bench.until('decide') > 1_000_000 + COOLDOWN_MS);
+  // Only for what the link failed: a model that refuses the request, or no connection on the device, rests nothing; nor does it rest another role's list.
+  const refused = setup([[{ error: 'bad-request' }]]);
+  await assert.rejects(inTime(refused, { role: 'decide' }), AllFailedError);
+  assert.equal(refused.bench.until('decide'), 0);
+  const off = setup([DEAD]);
+  await assert.rejects(call(off, { role: 'decide', online: () => false }), AllFailedError);
+  assert.equal(off.bench.until('decide'), 0);
+  const main = setup([DEAD]);
+  await assert.rejects(inTime(main), AllFailedError);
+  assert.equal(main.bench.until('main'), 0);
+});
+
+test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {
+  for (const kind of ['unreachable', 'network']) {
+    const s = setup([[{ error: kind }], [{ text: 'From model-1.' }]]);
+    assert.equal((await call(s)).answeredBy, 'model-1', kind);
+    assert.deepEqual([s.bench.until('m-0'), s.bench.until('m-1')], [1_000_000 + COOLDOWN_MS, 0], kind);
+    assert.deepEqual((await call(s)).attempts.map((a) => `${a.model}:${a.outcome}`), ['m-0:benched', 'm-1:ok'], kind);
+  }
+  const down = setup([[{ error: 'server' }]]);
+  await assert.rejects(call(down));
+  assert.equal(down.bench.until('m-0'), 1_000_000 + COOLDOWN_MS);
+  // Its last failure decides: a rate limit after a dropped reply keeps the rest it stated.
+  const limited = setup([[{ error: 'network' }, { error: 'rate', retryAfter: 5000 }], [{ text: 'From model-1.' }]]);
+  await call(limited);
+  assert.equal(limited.bench.until('m-0'), 1_000_000 + 5000);
+});
+
+test("the link's two tries are its own: a photo repaired twice for the model takes none of them (10.2)", async () => {
+  const s = setup([[{ error: 'image' }, { error: 'image' }, { error: 'network' }, { error: 'unreachable' }, { text: 'A pelican.' }]]);
+  const r = await call(s, { repairImages: async (/** @type {any} */ _e, /** @type {any} */ _id, /** @type {any} */ request) => request });
+  assert.equal(r.reply.text, 'A pelican.');
+  assert.deepEqual(r.attempts.map((a) => a.outcome), ['image', 'image', 'network', 'unreachable', 'ok']);
+  assert.deepEqual(s.waits, [1000, 3000]);
+});
+
+test('a reply the link cut after its first words goes on at the same model, as a dropped reply is asked again: with one model in the list too; any other failure part-way goes to the next at once (10.3)', async () => {
+  /** @type {any[]} */
+  const seen = [];
+  const cuts = ['Kyoto', ' is'];
+  const model = /** @type {any} */ ({ type: 'cuts', name: 'Cuts', pluginId: 'cuts', run: async function* (/** @type {any} */ c) {
+    seen.push(c.request.messages);
+    const text = cuts.shift();
+    yield { type: 'text', text: text ?? ' old.' };
+    if (text) throw new ProviderError('network', 'The connection dropped.');
+    yield { type: 'stop', reason: 'end' };
+  } });
+  const s = setup([[]], { types: [['cuts', model]], endpointTypes: ['cuts'], models: [{ input: ['text', 'image'] }] });
+  const r = await call(s);
+  assert.deepEqual([r.reply.text, r.attempts.map((a) => a.outcome), s.waits, s.bench.until('m-0')], ['Kyoto is old.', ['network', 'network', 'ok'], [1000, 3000], 0]);
+  assert.deepEqual(seen.map((m) => m.length), [1, 2, 2], 'told once what it had said, the latest whole');
+  assert.match(seen[2][1].parts[0].text, /You had already said: "Kyoto is✂"/);
+  // A photo repaired for it goes as repaired, with what it had said.
+  seen.length = 0;
+  cuts.push('A');
+  const photo = (/** @type {string} */ data) => ({ messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data, hash: data }] }] });
+  let refused = false;
+  const fussy = { ...model, run: async function* (/** @type {any} */ c) { if (!refused) { refused = true; throw new ProviderError('image', 'Too large.'); } yield* model.run(c); } };
+  const t = setup([[]], { types: [['fussy', fussy]], endpointTypes: ['fussy'], models: [{ input: ['text', 'image'] }] });
+  assert.equal((await call(t, { request: photo('BIGG'), repairImages: async () => photo('SMOL') })).reply.text, 'A old.');
+  assert.deepEqual(seen.map((m) => [m[0].parts[0].data, m.length]), [['SMOL', 1], ['SMOL', 2]]);
+  // Not the link's: a provider that breaks off is left for the next model at once, and rests nothing, as before.
+  const breaks = /** @type {any} */ ({ type: 'breaks', name: 'Breaks', pluginId: 'breaks', run: async function* () { yield { type: 'text', text: 'Kyoto is' }; throw new ProviderError('overloaded', 'Busy.'); } });
+  const u = setup([[], [{ text: ' old.' }]], { types: [['breaks', breaks]], endpointTypes: ['breaks', 'scripted'] });
+  const next = await call(u);
+  assert.deepEqual([next.reply.text, u.waits, u.bench.until('m-0')], ['Kyoto is old.', [], 0]);
+});
+
+test("a rest that ends sooner than the one a model has changes nothing of it: not its end, and not why it rests (10.4)", async () => {
+  // Two calls at once on one model: one refused for the day, the other timed out after it.
+  const s = setup([[{ text: 'Never asked.' }], [{ text: 'B.' }]]);
+  s.bench.bench('m-0', 3_600_000, 1_000_000, 'its daily limit is used up; it rests until 17:00', 'rate');
+  s.bench.bench('m-0', COOLDOWN_MS, 1_000_000);
+  assert.equal(s.bench.until('m-0'), 1_000_000 + 3_600_000);
+  assert.equal(s.bench.why('m-0'), 'its daily limit is used up; it rests until 17:00');
+  assert.deepEqual((await call(s, { askResting: true })).attempts[0], { model: 'm-0', name: 'model-0', outcome: 'benched', ms: 0, error: 'its daily limit is used up; it rests until 17:00', restsUntil: 1_000_000 + 3_600_000 });
+  // A refused key is the user's to end, whatever else failed beside it.
+  s.bench.bench('m-1', COOLDOWN_MS, 1_000_000, undefined, 'auth');
+  s.bench.bench('m-1', COOLDOWN_MS - 1, 1_000_000, undefined, 'timeout');
+  assert.equal(s.bench.usersToEnd('m-1'), true);
+  // One that outlasts it is the new one's, why and all.
+  s.bench.bench('m-0', 7_200_000, 1_000_000);
+  assert.deepEqual([s.bench.until('m-0'), s.bench.why('m-0')], [1_000_000 + 7_200_000, undefined]);
 });
 
 test('why every model failed, for a card: one line per model, each reason once, in words, never a code (emulator pass)', () => {
@@ -434,13 +628,23 @@ test('why every model failed, for a card: one line per model, each reason once, 
     'Gemini 3.5 Flash Lite: Its daily limit is used up; it rests until 17:00.',
     "step-5-preview: It doesn't take photos.",
     "Gemini 3.8 Live: It isn't a chat model.",
-    "Far away: annai couldn't reach this address. It may be down, or it may not allow web apps.",
+    "Far away: annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps.",
   ]);
   assert.equal(text.split(busy).length - 1, 1, 'said once');
   for (const code of ['benched', 'no-images', 'not-chat', 'Failed to fetch']) assert.doesNotMatch(text, new RegExp(code));
   // With no connection, that is the reason; models that couldn't have answered anyway still say why.
   assert.deepEqual(failedText([attempts[5], attempts[7], { model: 'm-0', name: 'E0', outcome: 'network', ms: 1, error: 'The connection dropped.' }], { offline: true }).split('\n'),
     ['This device is offline.', "step-5-preview: It doesn't take photos."]);
+});
+
+test("in a place a provider doesn't serve, the card says so in annai's words, with what to do, not the provider's own; the model rests as after any refusal, and her own call asks it again at its list's end, as another network may do (9.2)", async () => {
+  const s = setup([[{ error: 'region', status: 403, message: 'Request not allowed' }, { text: 'On the hotel Wi-Fi.' }]]);
+  const e = await call(s, { askResting: true }).catch((x) => x);
+  assert.ok(e instanceof AllFailedError);
+  assert.equal(failedText(e.attempts), "model-0: The provider doesn't seem to serve the country your connection comes out in. With a travel eSIM, that can be another country than the one you are in. Use another provider's model, or another network.");
+  assert.equal(whyWords(whyOf(e), true), failedText(e.attempts), 'and to a model');
+  assert.equal(s.bench.until('m-0'), 1_000_000 + COOLDOWN_MS);
+  assert.equal((await call(s, { askResting: true })).reply.text, 'On the hotel Wi-Fi.');
 });
 
 test("a provider's own words end as a sentence on the failure card: a stop after them unless they end in one, a ?, a ! or an ellipsis (a closing quote or bracket after it too), the same rule as every card", () => {
@@ -663,14 +867,16 @@ test('a reply cut off partway is continued by the next model, without repeating 
       yield { type: 'stop', reason: 'end' };
     },
   });
-  const s = setup([[{ text: 'Kyoto is', cut: true }], []], { types: [['spy', spy]], endpointTypes: ['scripted', 'spy'] });
+  // Cut after its first words, then not to be had again: its two tries over, the next model goes on from there, and the first rests.
+  const s = setup([[{ text: 'Kyoto is', cut: true }, { error: 'unreachable' }], []], { types: [['spy', spy]], endpointTypes: ['scripted', 'spy'] });
   /** @type {string[]} */
   const streamed = [];
   const r = await call(s, { onEvent: (/** @type {any} */ e) => { if (e.type === 'text') streamed.push(e.text); } });
   assert.equal(r.reply.text, 'Kyoto is the old capital.');
   assert.equal(streamed.join(''), 'Kyoto is the old capital.');
   assert.match(seen.messages.at(-1).parts[0].text, /You had already said: "Kyoto is✂"/);
-  assert.deepEqual(r.attempts.map((a) => a.outcome), ['network', 'ok']);
+  assert.deepEqual(r.attempts.map((a) => a.outcome), ['network', 'unreachable', 'unreachable', 'ok']);
+  assert.equal(s.bench.until('m-0'), 1_000_000 + COOLDOWN_MS);
   assert.equal(continueAfter(hello, 'x').messages.length, 2);
 });
 
@@ -1088,13 +1294,11 @@ test("a photo model cut by its send that a turn asked while it rested is marked 
   assert.deepEqual(await turn(), ['m-0:no-images', 'm-1:benched', 'm-0:ok']);
 });
 
-test("restOf, what a failure rests once its retries are done, by nextStep's table with callRole's two exceptions: nothing for a stop, for no connection while the device is offline, for a request the model refused or a cut send; else what nextStep benches, a rate limit's own time, and 3 minutes for a 5xx whatever its Retry-After says, as chat's (cut-send-next, restOf)", () => {
-  const rest = (/** @type {any} */ kind, /** @type {any} */ more = {}, online = true) => restOf(new ProviderError(kind, kind, more), online);
+test("restOf, what a failure rests once its retries are done, by nextStep's table: nothing for a stop, for what the link failed (no connection, a dropped reply, a cut send) or for a request the model refused; else what nextStep benches, a rate limit's own time, and 3 minutes for a 5xx whatever its Retry-After says, as chat's (cut-send-next, restOf)", () => {
+  const rest = (/** @type {any} */ kind, /** @type {any} */ more = {}) => restOf(new ProviderError(kind, kind, more));
   const sent = { said: { code: 'send', seconds: 82 } };
-  assert.deepEqual([rest('cancelled'), rest('unreachable', {}, false), rest('network', {}, false), rest('bad-request'), rest('timeout', sent), rest('unreachable', sent)], [0, 0, 0, 0, 0, 0]);
-  assert.deepEqual([rest('unreachable'), rest('network'), rest('server'), rest('overloaded'), rest('timeout', { said: { code: 'late' } }), rest('rate'), rest('rate', { retryAfter: 600_000 })], [180_000, 180_000, 180_000, 180_000, 180_000, 180_000, 600_000]);
-  // Offline, only a failure to connect says nothing about the model: a model that was reached and timed out rests.
-  assert.equal(rest('timeout', { said: { code: 'late' } }, false), 180_000);
+  assert.deepEqual([rest('cancelled'), rest('unreachable'), rest('network'), rest('bad-request'), rest('timeout', sent)], [0, 0, 0, 0, 0]);
+  assert.deepEqual([rest('server'), rest('overloaded'), rest('timeout', { said: { code: 'late' } }), rest('rate'), rest('rate', { retryAfter: 600_000 })], [180_000, 180_000, 180_000, 180_000, 600_000]);
   // A short rate limit: its own time, as nextStep rests it at once (it is never waited out on the same model).
   assert.equal(rest('rate', { retryAfter: 5_000 }), 5_000);
   assert.deepEqual([nextStep(new ProviderError('rate', 'rate', { retryAfter: 5_000 }), 0, true), nextStep(new ProviderError('rate', 'rate'), 0, true)], [{ bench: 5_000 }, { bench: COOLDOWN_MS }]);
@@ -1503,6 +1707,15 @@ test("two resting photo models, the first dead on a short rest: turn 2 asks the 
   const next = await call(s, { askResting: true, read: failed, request, now: () => 1_030_000 });
   assert.equal(next.answeredBy, 'model-2');
   assert.deepEqual(seen.map((x) => x.model), ['model-2']);
+});
+
+test("a resting model that can't be reached gives up its place as the one asked: the next turn asks a working model that rests, though its rest ends later", async () => {
+  const s = setup([[{ error: 'unreachable' }], [{ text: 'From model-1.' }]]);
+  s.bench.bench('m-0', 100_000, 1_000_000); // its rest ends first
+  s.bench.bench('m-1', 180_000, 1_000_000);
+  await assert.rejects(call(s, { askResting: true }), AllFailedError);
+  assert.equal(s.bench.triedResting('m-0'), true);
+  assert.equal((await call(s, { askResting: true })).answeredBy, 'model-1');
 });
 
 // Round 13.
