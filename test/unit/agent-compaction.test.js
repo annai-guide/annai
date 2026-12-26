@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, hear } from './agent-kit.js';
 import { compactionNeed, cutAt, renderForSummary, coldSystem, summaryLanguage } from '../../src/core/agent/compaction.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { ME } from '../../src/core/scopes.js';
@@ -204,6 +204,32 @@ test('warm: the model holding the cache summarizes from the cached conversation,
   assert.equal((await k.events(['compaction']))[0].data.mode, 'warm');
   assert.equal(k.requests.length, 6, "its summary is plain text, as asked: housekeeping isn't the user's turn, so nobody asks again (spec §7.1)");
   assert.deepEqual(k.notices, []);
+});
+
+test('warm: the part kept is named by the words it begins with, spoken ones and what woke her too, never by a number she cannot see', async (t) => {
+  useClock(t);
+  const upTo = (/** @type {any} */ k) => /up to \(not including\) (.*), to replace that part/.exec(k.requests.at(-1).tail)?.[1];
+  const spoken = await agentKit([[say('a'), say('b'), say('c'), { text: 'Sum.' }]], { voice: { playMs: 5, speechIn: ['m-hear'], hears: ['where should we eat', 'the first one', 'is it far'] }, agent: { timers: NO_TIMERS } });
+  for (let i = 0; i < 3; i++) {
+    spoken.agent.tap();
+    await until(() => spoken.agent.state.name === 'listening');
+    await hear(spoken, 'where-lunch');
+    await until(() => spoken.requests.length > i);
+    await idleAtOnce(spoken);
+  }
+  assert.equal(await spoken.agent.compact('warm', { forced: true, keepTokens: 0 }), true);
+  assert.equal(upTo(spoken), 'the exchange that begins "is it far"');
+  const woken = await agentKit([[say('a'), say('b'), say('c'), say('d'), { text: 'Sum.' }]], { agent: { timers: NO_TIMERS } });
+  woken.agent.send('One');
+  await idleAtOnce(woken);
+  woken.agent.wake({ kind: 'plugin', plugin: 'weather', text: 'Rain by four' });
+  await idleAtOnce(woken);
+  for (const m of ['Two', 'Three']) {
+    woken.agent.send(m);
+    await idleAtOnce(woken);
+  }
+  assert.equal(await woken.agent.compact('warm', { keepTokens: 0 }), true);
+  assert.equal(upTo(woken), 'the exchange that begins "Rain by four"', 'three exchanges are kept, the first of them this one');
 });
 
 test('due at a pause: housekeeping waits until shortly before the cache expires', async () => {

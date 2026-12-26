@@ -497,6 +497,8 @@ export class Agent {
   #target = null;
   /** This page's own mark on what it holds in memory (hold): both halves share it. */
   #page = '';
+  /** The lines this page has let go (#unsaved), by their ids: a full phone refuses to let their held copies go too, so an open would take each up, and give its words back, again. @type {Set<string>} */
+  #dropped = new Set();
   /** Opens asked for and not finished: no turn starts meanwhile. */
   #opens = 0;
   /** Counts opens: only the latest one does anything. */
@@ -1011,7 +1013,7 @@ export class Agent {
     }
     // What the user sent to a page that died before a turn took it (holdLine): queued as it was sent, with the time they sent it. Kokoro's half takes it, as it does
     // the restart.
-    if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#queue.some((w) => w.line === x.wake.line)) {
+    if (this.#half.name !== 'koe') for (const x of transcript.heldLines.values()) if (x && x.page !== this.#page && !this.#dropped.has(String(x.wake.line)) && !this.#queue.some((w) => w.line === x.wake.line)) {
       this.#queue.push({ ...x.wake, sent: x.at, scope, at: Date.now() });
     }
     this.#emit('open', { trip, scope });
@@ -2160,10 +2162,11 @@ export class Agent {
     // summary and the log both have the words. While it can't be, housekeeping waits, unless the next request would overflow.
     const unwritten = (await this.#load(this.scope, { before: cut })).unwritten();
     if (unwritten.length && (await this.#writeDown('housekeeping', unwritten, { final: Boolean(o.forced) })).length) return false;
-    const after = events.filter((e) => e.seq >= cut);
-    const first = after.find((e) => e.type === 'msg.user')?.data?.text ?? after.find((e) => e.type === 'wake')?.data?.reasons?.[0]?.text ?? '';
+    // The part kept, named to her by the words it begins with: a line of theirs, a spoken one's as written down, or what woke her.
+    const first = (await conversationLines(this.store, events.filter((e) => e.seq >= cut)))
+      .map(({ e, text }) => text || (e.type === 'wake' && e.data?.reasons?.find((/** @type {any} */ r) => r?.text && !OWN_LINES.includes(r.kind))?.text)).find(Boolean);
     /* en */
-    const marker = first ? `the exchange that begins "${first.slice(0, 80)}"` : `event ${cut}`;
+    const marker = first ? `the exchange that begins "${String(first).slice(0, 80)}"` : 'the last exchange';
     this.#setState('away', { detail: TIDYING });
     // What the user wrote and said since the last summary, the newest last, each line once, a heard line with its last words, as the recap reads them
     // (conversationLines). USER_LINES leaves annai's own lines out, summaryLanguage the placeholders for no words; it names the language most of those
@@ -2650,6 +2653,7 @@ export class Agent {
     for (const w of lines) {
       if (w.logged || !w.line) continue;
       this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
+      this.#dropped.add(w.line);
     }
     const owed = lines.filter((w) => w.typed && w.text && !w.logged);
     if (!owed.length) return;
