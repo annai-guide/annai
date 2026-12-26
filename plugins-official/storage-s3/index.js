@@ -104,8 +104,9 @@ function where(s, key) {
 
 /**
  * One signed request (Signature Version 4). A body goes as UNSIGNED-PAYLOAD: hashing a whole archive
- * would need all of it in memory.
+ * would need all of it in memory. One that gets no answer goes once more, but not an upload.
  * @param {S} s @param {string} method @param {string} key @param {{ query?: [string, string][], body?: Blob, signal?: AbortSignal }} [o]
+ * @returns {Promise<Response>}
  */
 async function call(s, method, key, { query = [], body, signal } = {}) {
   const t = where(s, key);
@@ -115,10 +116,14 @@ async function call(s, method, key, { query = [], body, signal } = {}) {
   const { authorization } = await signV4({ method, path: t.path, query, headers, payloadHash, region: s.region, service: 's3', accessKeyId: s.key, secretAccessKey: s.secret, date });
   const qs = query.map(([k, v]) => `${uriEncode(k)}=${uriEncode(v)}`).join('&');
   const { host: _, ...sent } = headers; // the browser sends Host itself
-  return s.net(`${t.origin}${uriEncode(t.path, false)}${qs ? `?${qs}` : ''}`, {
+  const ask = () => s.net(`${t.origin}${uriEncode(t.path, false)}${qs ? `?${qs}` : ''}`, {
     method, signal,
     headers: { ...sent, authorization, ...(body === undefined ? {} : { 'content-type': 'application/octet-stream' }) },
     ...(body === undefined ? {} : { body }),
+  });
+  return ask().catch((e) => {
+    if (body || signal?.aborted) throw e;
+    return ask();
   });
 }
 

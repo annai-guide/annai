@@ -26,8 +26,19 @@ test("a stop is a stop, in annai's own words, whatever the plugin's error said",
   const place = memoryPlace();
   const d = await device(place);
   const id = await placeOn(d);
-  place.failNext(Object.assign(new Error(`stopped while sending ${TOKEN}`), { name: 'AbortError' }));
+  const said = Object.assign(new Error(`stopped while sending ${TOKEN}`), { name: 'AbortError' });
+  const { put } = place.type;
+  place.type.put = async () => {
+    d.backups.stop(id);
+    throw said;
+  };
   await assert.rejects(d.backups.backUp(id), (/** @type {any} */ e) => e?.name === 'AbortError' && !String(e.message).includes(TOKEN));
+  assert.equal((await d.backups.get(id))?.hold, null);
+  // An error that only calls itself one, with nobody having stopped anything, is a failure: kept, waited out, and its words blanked.
+  place.type.put = put;
+  place.failNext(said);
+  await assert.rejects(d.backups.backUp(id), (e) => e instanceof TargetError && e.kind === 'other' && !e.message.includes(TOKEN));
+  assert.equal((await d.backups.get(id))?.hold?.kind, 'error');
 });
 
 test("a place's note and the backups it lists carry no secret into its record, the log or the screen", async () => {

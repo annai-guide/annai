@@ -117,25 +117,40 @@ export async function treeId(files) {
   return hashDir(nest(files));
 }
 
+/** The last restore, when it broke off: its key, and its archive with the first files in it. @type {{ key: string, out: any, done: number } | null} */
+let left = null;
+
 /**
- * Each name's bytes, read up to width at a time, handed to take in the order given: a backup's files are
- * many and small, and one at a time each waits a round trip (review R14). The first failure is thrown.
- * @param {string[]} names @param {(name: string) => Promise<Uint8Array>} read
- * @param {(name: string, bytes: Uint8Array, i: number) => Promise<void>} take @param {number} [width]
+ * A backup's files in an archive (annai's ZipWriter), in the order given, each name's bytes read up to width at a time: they are
+ * many and small, and one at a time each waits a round trip (review R14). The first failure is thrown. What came before it is kept
+ * in memory, so the next try of the same backup (key) goes on from there, unless the traveller stopped it.
+ * @param {string} key @param {string[]} names @param {(name: string) => Promise<Uint8Array>} read
+ * @param {{ zip: any, signal?: AbortSignal, onProgress: (p: any) => void, width?: number }} o
  */
-export async function readInOrder(names, read, take, width = 6) {
+export async function readInOrder(key, names, read, { zip, signal, onProgress, width = 6 }) {
+  const part = left?.key === key ? left : { key, out: new zip.ZipWriter(), done: 0 };
+  left = null;
+  const rest = names.slice(part.done);
   /** @type {Promise<Uint8Array>[]} */
   const reads = [];
   const more = () => {
-    if (reads.length >= names.length) return;
-    const p = read(names[reads.length]);
+    if (reads.length >= rest.length) return;
+    const p = read(rest[reads.length]);
     p.catch(() => {}); // thrown when its turn comes
     reads.push(p);
   };
   for (let k = 0; k < width; k++) more();
-  for (let i = 0; i < names.length; i++) {
-    const bytes = await reads[i];
-    more();
-    await take(names[i], bytes, i);
+  try {
+    for (const [i, name] of rest.entries()) {
+      const bytes = await reads[i];
+      more();
+      await part.out.add(name, bytes, { compress: false });
+      part.done++;
+      onProgress({ phase: 'downloading', done: part.done, total: names.length });
+    }
+  } catch (e) {
+    if (!signal?.aborted) left = part;
+    throw e;
   }
+  return part.out;
 }

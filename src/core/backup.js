@@ -11,6 +11,7 @@ import { OFFICIAL_NAMES, STORAGE_NAMES } from './official-names.js';
 import { officialName, pluginName } from './llm/official.js';
 import { sentences, size } from './intl.js';
 import { thrownWords } from './errors.js';
+import { aborted } from './signals.js';
 
 /**
  * Backups to the places this device backs up to (spec §12.4); a storage type moves them. Single writer: a place whose newest backup is
@@ -35,7 +36,7 @@ import { thrownWords } from './errors.js';
 
 /**
  * One of annai's own backup errors in the screens' words, made from its data, when thrown and again when a hold that keeps it is shown.
- * null for a code this annai doesn't know (a later one's): shown as an old hold.
+ * null for a code this annai doesn't know (a later one's): the hold's English is shown then, as for one from before holds said what they were.
  * @param {Said} s @param {string} [place] the place's name as the screens show it (its kind's, kindNames); else its type
  * @returns {string | null}
  */
@@ -85,10 +86,13 @@ export function holdWords(h, place) {
 }
 
 /**
- * A hold kept before holds said what they were: it has neither said nor offline. Its words are the English annai wrote then, which a
- * screen shows as a line of their own, marked English, never inside a sentence of the screens' language. @param {any} h
+ * Whether a try failed because the place gave no answer, or not all of one: the link's failure, not the place's (hold). A plugin that says so in words of
+ * its own marks its error noAnswer. @param {TargetError & { said?: Said }} e
  */
-export const oldHold = (h) => h?.kind === 'error' && ((!('said' in h) && !('offline' in h)) || (h.said && backupWords(h.said) === null));
+const unanswered = (e) => Boolean(e.noAnswer) || ['unreachable', 'cut', 'quiet'].includes(e.said?.code ?? '');
+
+/** @returns {DOMException} */
+const stopped = () => /* en */ new DOMException('The backup was stopped.', 'AbortError');
 
 /**
  * One of annai's own errors, by the shown rule: its English for the log and the hold (message), the screens' words (shown), and what
@@ -198,7 +202,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       ? await withoutSecretsIn(store, te.choices.slice(0, 20).map((c) => ({ label: String(c?.label ?? '').slice(0, 200), config: settingsOf(rec, c?.config) })), { strict: true })
         .catch(() => undefined)
       : undefined;
-    const cleaned = new TargetError(te?.kind ?? (/** @type {any} */ (e)?.kind === 'redirect' ? 'setup' : 'other'), message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, ...(choices ? { choices } : {}) });
+    const cleaned = new TargetError(te?.kind ?? (/** @type {any} */ (e)?.kind === 'redirect' ? 'setup' : 'other'), message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, noAnswer: te?.noAnswer, ...(choices ? { choices } : {}) });
     // The screens' words and what it was go with it (annai's own errors, an archive's): message stays the English the log keeps.
     const { said } = /** @type {any} */ (e) ?? {};
     const shown = /** @type {any} */ (e)?.shown ?? (said ? backupWords(said) ?? undefined : undefined);
@@ -213,9 +217,6 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     if (config && typeof config === 'object') for (const [k, v] of Object.entries(config)) if (keys.has(k) && typeof v === 'string' && v.length <= 200) out[k] = v;
     return out;
   }
-
-  /** @param {unknown} e */
-  const stopped = (e) => /** @type {any} */ (e)?.name === 'AbortError';
 
   /**
    * A backup a place listed, as annai keeps and shows it: only what it needs, and no secret, since
@@ -234,10 +235,11 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
 
   /**
    * Calls a place's type. A bug in its code counts against its plugin (spec §5.5); every other
-   * error comes back clean.
-   * @template T @param {Place} rec @param {string} what @param {(t: StorageType, c: TargetContext) => Promise<T>} fn @returns {Promise<T>}
+   * error comes back clean. signal: the traveller's stop, or a restore that goes first, which ends the call at once, whatever the plugin still waits on:
+   * the backups behind it wait for this call, not for the plugin to notice.
+   * @template T @param {Place} rec @param {string} what @param {(t: StorageType, c: TargetContext) => Promise<T>} fn @param {AbortSignal} [signal] @returns {Promise<T>}
    */
-  async function call(rec, what, fn) {
+  async function call(rec, what, fn, signal) {
     const type = typeOf(rec.type);
     if (!type) throw await about(rec, 'setup', (name) => /* en */ `The plugin for ${name} isn't running.`, { code: 'plugin-off' });
     // Offline, no place answers, whatever it would guess why (browser access, its address): said so, and tried again once back.
@@ -245,12 +247,14 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     if (!online()) throw offline();
     const by = registry.owner('storage-type', type.type)?.pluginId; // the plugin that registered it, never a field it carries
     try {
-      const got = await fn(type, { config: { ...rec.config }, secret: { ...rec.secret }, device: { id: await deviceId(ws), label }, app });
+      const id = await deviceId(ws);
+      signal?.throwIfAborted();
+      const got = await Promise.race([fn(type, { config: { ...rec.config }, secret: { ...rec.secret }, device: { id, label }, app }), aborted(signal)]);
       if (by) registry.succeeded(by); // the place's call returned: its plugin's run of failures is over
       return got;
     } catch (e) {
-      // A stop is a stop, in annai's own words: whatever the plugin's error said may hold a secret.
-      if (stopped(e)) throw /* en */ new DOMException('The backup was stopped.', 'AbortError');
+      // A stop is a stop, in annai's own words: whatever the plugin's error said may hold a secret. It is told by the signal, never by an error's name.
+      if (signal?.aborted) throw stopped();
       if (!online()) throw offline();
       const cleaned = await clean(e, rec);
       // A bug counts against the plugin (spec §5.5), told without any secret its message echoed.
@@ -270,12 +274,13 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }
     else if (e.kind === 'large') h = { kind: 'large', bytes: e.bytes ?? 0, at };
     else {
-      // Offline is no failure of the place's, nor is a change while the backup was built ('changed'): the count stays.
+      // Only what the place answered counts, and waits longer each time. The link's failure doesn't (this device offline, no answer from the place), nor a
+      // change while the backup was built ('changed'): the count stays, and the next try comes after the first wait.
       const was = rec.hold?.kind === 'error' ? rec.hold.count : 0;
       const { said, shown } = /** @type {any} */ (e);
-      const changed = said?.code === 'changed';
-      const count = online() && !changed ? was + 1 : was;
-      h = { kind: 'error', message: e.message, said: said ?? null, ...(online() ? {} : { offline: true }), at, count, retryAt: e.retryAt ?? at + retryDelay(changed ? 1 : count), needsYou: NEEDS_YOU.has(e.kind),
+      const theirs = online() && said?.code !== 'changed' && !unanswered(e);
+      const count = theirs ? was + 1 : was;
+      h = { kind: 'error', message: e.message, said: said ?? null, ...(online() ? {} : { offline: true }), at, count, retryAt: e.retryAt ?? at + retryDelay(theirs ? count : 1), needsYou: NEEDS_YOU.has(e.kind),
         // A place's plugin's own words (annai's own say what they were), kept with their language: a screen in another shows its English.
         ...(!said && typeof shown === 'string' && shown !== e.message ? { shown, lang: lang() } : {}) };
     }
@@ -285,20 +290,20 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     return e;
   }
 
-  /** What a place lists, as annai keeps it. @param {Place} rec */
-  async function listed(rec) {
-    const got = await call(rec, 'list', (t, c) => t.list(c));
+  /** What a place lists, as annai keeps it. @param {Place} rec @param {AbortSignal} [signal] */
+  async function listed(rec, signal) {
+    const got = await call(rec, 'list', (t, c) => t.list(c), signal);
     return Promise.all((Array.isArray(got) ? got : []).map(keptRemote));
   }
 
   /**
    * Before a whole file is sent: its size against what may go without asking, and every backup the place lists (single writer). A newer
    * one is held with what was listed with it. A git place checks both in its own put.
-   * @param {Place} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me
+   * @param {Place} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me @param {AbortSignal} signal
    */
-  async function beforeFile(rec, bytes, over, maxUpload, me) {
+  async function beforeFile(rec, bytes, over, maxUpload, me, signal) {
     if (bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
-    const there = await listed(rec);
+    const there = await listed(rec, signal);
     const newer = newerOf(there, rec.last, me, over);
     if (newer) throw Object.assign(await about(rec, 'newer', (name) => /* en */ `There is a newer backup at ${name}.`, { code: 'newer' }, { remote: newer }), { known: knownOf(there) });
     return there;
@@ -307,14 +312,14 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   /**
    * Keeps the last few backups this device made at a whole-file place, deleting older ones;
    * another device's are never touched. A failure here is logged, and the backup still counts.
-   * @param {Place} rec @param {string} me @param {unknown} made the one just made: the newest, whatever a clock that was wrong dated another
+   * @param {Place} rec @param {string} me @param {RemoteBackup[]} there what the place listed before the one just made, which is the newest whatever a
+   *   clock that was wrong dated another @param {AbortSignal} signal
    */
-  async function keepLast(rec, me, made) {
+  async function keepLast(rec, me, there, signal) {
     if (typeof typeOf(rec.type)?.delete !== 'function') return;
     try {
-      const own = (await call(rec, 'list', (t, c) => t.list(c))).filter((b) => b.device === me).sort((a, b) => Number(b.id === made) - Number(a.id === made) || b.at - a.at);
-      for (const b of own.slice(Math.max(1, rec.keep ?? 3))) {
-        await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id));
+      for (const b of there.filter((x) => x.device === me).sort((x, y) => y.at - x.at).slice(Math.max(1, rec.keep ?? 3) - 1)) {
+        await call(rec, 'delete', (t, c) => /** @type {NonNullable<StorageType['delete']>} */ (t.delete)(c, b.id), signal);
         await log('backup.prune', { target: rec.id, type: rec.type, backup: b.id });
       }
     } catch (e) {
@@ -341,23 +346,24 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         kind: 'everything', include: { ...PRESETS.backup }, app, now: Date.now(), ...(passphrase ? { passphrase, secrets: Boolean(rec.keys) } : {}),
       });
       const name = file ? backupFileName({ at: built.manifest.created, label, device: me, encrypted: Boolean(passphrase) }) : built.filename;
-      const there = file ? await beforeFile(rec, built.blob.size, overHold, maxUpload, me) : null;
+      const there = file ? await beforeFile(rec, built.blob.size, overHold, maxUpload, me, stop.signal) : null;
       const result = await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
         base, maxUpload, signal: stop.signal,
         onProgress: (p) => {
+          if (running.get(id)?.stop !== stop) return; // a plugin that goes on after a stop
           running.set(id, { ...p, stop, reason });
           emit();
         },
-      }));
+      }), stop.signal);
       const at = Number.isFinite(result?.at) ? result.at : now();
       const made = await keptRemote({ id: result?.id, at });
       await recordBackup(store, built.seqs, at);
       await setTarget(ws, id, { last: { id: made.id, at, seqs: Object.fromEntries(built.seqs), bytes: built.blob.size, ...(there ? { known: knownOf(there) } : {}) }, hold: null });
       await log('backup', { target: id, type: rec.type, reason, backup: made.id, files: Number.isFinite(result?.files) ? result.files : null, uploaded: Number.isFinite(result?.uploaded) ? result.uploaded : built.blob.size, ms: now() - started });
-      if (file) await keepLast(rec, me, result?.id);
+      if (there) await keepLast(rec, me, there, stop.signal);
       return result;
     } catch (e) {
-      if (stopped(e)) throw e;
+      if (stop.signal.aborted) throw stopped();
       throw await hold(rec, e instanceof TargetError ? e : await clean(e));
     } finally {
       running.delete(id);
@@ -420,7 +426,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         }
         if (u && (u.username || u.password)) throw Object.assign(new TargetError('setup', /* en */ "Put the user name and the password in their own fields, not in the address."), { shown: t`Put the user name and the password in their own fields, not in the address.` });
       }
-      const signIn = Boolean(secret && Object.keys(secret).length);
+      // The place's screen sends every field with Save and test: only one that changed asks for a new test.
+      const moved = Object.entries(config ?? {}).some(([k, v]) => v !== (rec.config[k] ?? '')) || Object.entries(secret ?? {}).some(([k, v]) => v !== (rec.secret[k] ?? ''));
       const encrypting = encrypt ?? rec.encrypt ?? false;
       const withKeys = encrypt === false ? false : keys ?? rec.keys ?? false;
       // Checked before anything is kept: a change that fails keeps no new sign-in or passphrase.
@@ -436,7 +443,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         ...(askAbove === undefined ? {} : { askAbove: askAbove === null ? null : Math.round(askAbove) }),
         ...(encrypt === undefined && keys === undefined ? {} : { encrypt: encrypting, keys: withKeys }),
         ...(keep === undefined ? {} : { keep: Math.min(30, Math.max(1, Math.round(Number(keep) || 3))) }),
-        ...(config || signIn ? { checked: null } : {}),
+        ...(moved ? { checked: null } : {}),
       }, { secret: { ...secret, ...(passphrase === undefined ? {} : { passphrase }) } });
       emit();
     },
@@ -512,7 +519,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const type = typeOf(rec.type);
       // Only a place that keeps the unpacked tree: a whole archive file may be encrypted, and its preview needs the passphrase form.
       if (type?.stores !== 'tree' || typeof type.peek !== 'function') return null;
-      const manifest = await call(rec, 'peek', (t, c) => /** @type {NonNullable<StorageType['peek']>} */ (t.peek)(c, backupId, { signal: o.signal }));
+      const manifest = await call(rec, 'peek', (t, c) => /** @type {NonNullable<StorageType['peek']>} */ (t.peek)(c, backupId, { signal: o.signal }), o.signal);
       try {
         checkManifest(manifest);
       } catch (e) {
@@ -533,7 +540,6 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     download: (id, backupId, { signal } = {}) => {
       // The user is waiting for this: an automatic backup in its way stops, and carries on later as usual.
       for (const p of running.values()) if (p.reason === 'auto') p.stop.abort();
-      const stopped = () => /* en */ new DOMException('The backup was stopped.', 'AbortError');
       return serial(async () => {
         if (signal?.aborted) throw stopped();
         const rec = await target(id);
@@ -548,14 +554,12 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
           const blob = await call(rec, 'get', (t, c) => t.get(c, backupId, {
             signal: stop.signal,
             onProgress: (p) => {
+              if (running.get(id)?.stop !== stop) return;
               running.set(id, { ...p, stop, reason: 'download' });
               emit();
             },
-          }));
-          // A cancel as the download ends throws the backup away, and the trace says so.
-          const cut = Boolean(signal?.aborted);
-          await log('backup.download', { target: id, type: rec.type, backup: backupId, bytes: blob.size, ...(cut ? { stopped: true } : {}) });
-          if (cut) throw stopped();
+          }), stop.signal);
+          await log('backup.download', { target: id, type: rec.type, backup: backupId, bytes: blob.size });
           return blob;
         } finally {
           signal?.removeEventListener('abort', forward);

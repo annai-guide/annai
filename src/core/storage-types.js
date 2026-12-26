@@ -30,8 +30,9 @@ export class TargetError extends Error {
   /**
    * @param {'newer'|'large'|'rate'|'auth'|'refused'|'missing'|'setup'|'other'} kind
    * @param {string} message what happened and what to do next
-   * @param {{ remote?: RemoteBackup, bytes?: number, retryAt?: number, choices?: Choice[], shown?: string }} [extra]
-   *   remote: the newer backup ("newer"); bytes: what the upload would be ("large"); retryAt: when to try again ("rate");
+   * @param {{ remote?: RemoteBackup, bytes?: number, retryAt?: number, noAnswer?: boolean, choices?: Choice[], shown?: string }} [extra]
+   *   remote: the newer backup ("newer"); bytes: what the upload would be ("large"); retryAt: when to try again ("rate"); noAnswer: the place gave
+   *   none ("other"), so it is the link's failure: annai tries again soon, however often it happens;
    *   choices: what the user may pick from, for a field left empty ("setup"); shown: the screens' words, message staying English
    *   for the log and a hold (the shown rule; a plugin's annai.l10n.both gives both)
    */
@@ -43,6 +44,7 @@ export class TargetError extends Error {
     this.remote = extra.remote;
     this.bytes = extra.bytes;
     this.retryAt = extra.retryAt;
+    this.noAnswer = extra.noAnswer;
     this.choices = extra.choices;
   }
 }

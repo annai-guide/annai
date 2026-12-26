@@ -1,0 +1,372 @@
+// Backups over a link that breaks: a request nobody answers, one that is lost, a slow one. Each kind of place is annai's own plugin,
+// run by annai's plugin host, against its stand-in server; the link between them does what a test tells it.
+import { fileURLToPath } from 'node:url';
+import { relative, join } from 'node:path';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { createMemoryStore } from '../fakes/store-memory.js';
+import { Workspace } from '../../src/core/workspace.js';
+import { makeSchemaFor } from '../../src/core/schema.js';
+import { kindOf, ensureBaseScopes, createTrip, SYS } from '../../src/core/scopes.js';
+import { Registry } from '../../src/core/registry.js';
+import { PluginHost } from '../../src/core/plugins.js';
+import { createBackups } from '../../src/core/backup.js';
+import { peekArchive } from '../../src/core/archive.js';
+import { QUIET_MS } from '../../src/core/answer.js';
+import { sendMs } from '../../src/core/llm/uploads.js';
+import { startGitHub } from '../fakes/github.js';
+import { startForgejo } from '../fakes/forgejo.js';
+import { startGitLab, PROJECT, TOKEN as LAB_TOKEN } from '../fakes/gitlab.js';
+import { startS3, ACCESS, SECRET } from '../fakes/s3.js';
+import { startWebDAV, USER, PASSWORD } from '../fakes/webdav.js';
+import { dead, watch, turns, fakeTimeouts } from './dead-kit.js';
+import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
+
+const REPO = 'me/annai-backup';
+/** @typedef {{ start: () => Promise<any>, place: (s: any) => { config: Record<string, string>, secret: Record<string, string> } }} Kind */
+/** annai's five kinds of place, each with its stand-in. @type {Record<string, Kind>} */
+const KINDS = {
+  github: { start: () => startGitHub({ repos: { [REPO]: { files: { 'README.md': 'mine' } } } }), place: (s) => ({ config: { repo: REPO, api: s.origin }, secret: { token: s.token } }) },
+  forgejo: { start: () => startForgejo({ repos: { [REPO]: {} } }), place: (s) => ({ config: { server: s.origin, owner: 'me', repo: 'annai-backup' }, secret: { token: s.token } }) },
+  gitlab: { start: () => startGitLab(), place: (s) => ({ config: { project: `${s.origin}/${PROJECT}` }, secret: { token: LAB_TOKEN } }) },
+  s3: { start: () => startS3({ buckets: ['trips'] }), place: (s) => ({ config: { endpoint: s.origin, region: 'us-east-1', bucket: 'trips' }, secret: { accessKeyId: ACCESS, secretAccessKey: SECRET } }) },
+  webdav: { start: () => startWebDAV({ folders: ['/dav/', '/dav/annai/'] }), place: (s) => ({ config: { url: `${s.origin}/dav/annai`, user: USER }, secret: { password: PASSWORD } }) },
+};
+
+/**
+ * The link: asked, what was asked for since the last clear; rule, what becomes of the n-th of them (from 1): it arrives, it is lost at
+ * once, it arrives and its answer is lost (unheard), nothing ever answers it, or its answer stops after its first part.
+ */
+function link() {
+  const l = {
+    /** @type {string[]} */
+    asked: [],
+    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls'} */
+    rule: () => 'arrives',
+    fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const what = `${init?.method ?? 'GET'} ${new URL(url).pathname}`;
+      const how = l.rule(l.asked.push(what), what);
+      if (how === 'arrives') return fetch(url, init);
+      if (how === 'unheard') await (await fetch(url, init)).arrayBuffer();
+      if (how === 'lost' || how === 'unheard') throw new TypeError('Failed to fetch');
+      return dead(init, how === 'never' ? 'never' : 'headers');
+    },
+  };
+  return l;
+}
+
+/** A phone with one place of a kind, tested, its stand-in and the link to it. @param {string} kind */
+async function phoneOn(kind) {
+  const dir = new URL(`../../plugins-official/storage-${kind}/`, import.meta.url);
+  const served = `/plugins/storage-${kind}/`;
+  /** @type {any[]} */
+  const logged = [];
+  const registry = new Registry({ log: (ev) => { logged.push(ev); } });
+  const store = createMemoryStore();
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  /** @type {Map<string, Uint8Array>} */
+  const files = new Map();
+  for (const e of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile()) continue;
+    const name = relative(fileURLToPath(dir), join(e.parentPath, e.name));
+    files.set(name, new Uint8Array(await readFile(new URL(name, dir))));
+  }
+  const host = new PluginHost({ registry, workspace: ws, importModule: (url) => import(url.startsWith(served) ? new URL(url.slice(served.length), dir).href : url) });
+  const l = link();
+  host.connect({ fetch: l.fetch });
+  await host.install(files, { source: 'official' });
+  await host.start(`storage-${kind}`);
+  const backups = createBackups({ store, ws, registry, plugins: host, app: 'test', label: 'iPhone', noun: 'phone' });
+  const trip = await createTrip(ws, { title: 'Big Sur' });
+  await ws.write(trip, '/notes/bixby.md', 'Bixby Bridge, 1932', { author: 'user' });
+  await ws.write(trip, '/files/gate.jpg', new Uint8Array(3000).fill(0), { author: 'user' });
+  const server = await KINDS[kind].start();
+  const id = await backups.add(kind);
+  await backups.update(id, KINDS[kind].place(server));
+  await backups.check(id);
+  let n = 0;
+  return {
+    backups, id, link: l, server, logged, store, registry,
+    hold: async () => /** @type {any} */ ((await backups.get(id))?.hold),
+    /** Something new to back up, a photo's worth of bytes that isn't text among it. */
+    change: async () => {
+      n++;
+      await ws.write(trip, `/files/p${n}.jpg`, new Uint8Array([0, ...crypto.getRandomValues(new Uint8Array(500))]), { author: 'user' });
+    },
+  };
+}
+
+/** A server's silence, and ten seconds more: the few KB of these requests take less to go up. */
+const QUIET = QUIET_MS + 10_000;
+
+/** Lets the fake clock run on, a stretch at a time, until the work is over or the time is; how long it took. @param {import('node:test').TestContext} t @param {{ state: string }} w @param {number} ms */
+async function wait(t, w, ms, step = QUIET) {
+  let at = 0;
+  for (;;) {
+    await turns(() => w.state !== 'pending', 40);
+    if (w.state !== 'pending' || at >= ms) return at;
+    t.mock.timers.tick(step);
+    at += step;
+  }
+}
+
+for (const kind of Object.keys(KINDS)) {
+  test(`${kind}: a request nobody answers ends, whichever of a backup's it is, and the next backup goes ahead`, { timeout: 60_000 }, async (t) => {
+    const p = await phoneOn(kind);
+    try {
+      fakeTimeouts(t);
+      for (let from = 1; ; from++) {
+        await p.change();
+        p.link.asked.length = 0;
+        p.link.rule = (n) => (n >= from ? 'never' : 'arrives');
+        const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
+        await turns(() => w.state !== 'pending' || p.link.asked.length >= from);
+        // The first ask, and the one more that a request which can be repeated gets; Forgejo's upload, which can't, and two asks whether it still answers.
+        const took = await wait(t, w, 4 * QUIET);
+        if (p.link.asked.length < from) {
+          assert.ok(from > 2, 'every request of a backup had its turn');
+          break;
+        }
+        const which = `from request ${from}, ${p.link.asked[from - 1]}`;
+        // After a whole file is up, what is left is the clean-up: the backup counts.
+        if (w.state === 'done') assert.match(p.link.asked[from - 1], /^(GET|DELETE|PROPFIND) /, which);
+        else {
+          assert.equal(w.state, 'failed', which);
+          assert.ok((await p.hold()).retryAt - (await p.hold()).at === 15 * 60_000 && (await p.hold()).count === 0, `${which}: the link's, not the place's: ${JSON.stringify(await p.hold())}`);
+        }
+        assert.ok(took <= (kind === 'forgejo' ? 3 : 2) * QUIET, `${which}: ${took} ms`);
+        assert.deepEqual(p.backups.running(), [], which);
+        p.link.rule = () => 'arrives';
+        const next = watch(p.backups.backUp(p.id));
+        await turns(() => next.state !== 'pending');
+        assert.equal(next.state, 'done', `${which}: ${next.error}`);
+        assert.equal(await p.hold(), null, which);
+      }
+      assert.deepEqual(p.logged, [], 'the plugin is blamed for nothing');
+    } finally {
+      await p.server.stop();
+    }
+  });
+
+  test(`${kind}: a request that is lost once is asked once more, wherever a second one can do no harm`, { timeout: 60_000 }, async () => {
+    // On the way there, or on the way back: then the server has done it.
+    for (const how of /** @type {const} */ (['lost', 'unheard'])) {
+      const p = await phoneOn(kind);
+      try {
+        /** @type {string[]} */
+        const ended = [];
+        for (let from = 1; ; from++) {
+          await p.change();
+          p.link.asked.length = 0;
+          p.link.rule = (n) => (n === from ? how : 'arrives');
+          const ok = await p.backups.backUp(p.id).then(() => true, () => false);
+          if (p.link.asked.length < from) {
+            assert.ok(from > 2, 'every request of a backup had its turn');
+            break;
+          }
+          if (!ok) {
+            ended.push(p.link.asked[from - 1].split(' ')[0]);
+            assert.ok(!(await p.hold()).needsYou, `${how}: no card for a request the link lost: ${JSON.stringify(await p.hold())}`);
+          }
+          p.link.rule = () => 'arrives';
+          await p.backups.backUp(p.id);
+          assert.equal(await p.hold(), null);
+        }
+        // A whole file goes up once in a try: a second one would send all of it again. A commit Forgejo made is seen as the branch having moved.
+        assert.deepEqual(ended, { github: [], forgejo: how === 'lost' ? [] : ['POST'], gitlab: ['PUT'], s3: ['PUT'], webdav: ['PUT'] }[kind], how);
+      } finally {
+        await p.server.stop();
+      }
+    }
+  });
+}
+
+test('a whole file has the time its bytes take on the slowest link annai allows for, and ends after it', async (t) => {
+  const p = await phoneOn('webdav');
+  try {
+    fakeTimeouts(t);
+    await p.change();
+    p.link.rule = (_, what) => (what.startsWith('PUT') ? 'never' : 'arrives');
+    const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
+    await turns(() => p.link.asked.some((x) => x.startsWith('PUT')));
+    const events = await p.store.tx(['scopes'], 'readonly', (/** @type {any} */ x) => x.listScopes());
+    assert.ok(events.length);
+    t.mock.timers.tick(QUIET_MS);
+    await turns(() => w.state !== 'pending', 50);
+    assert.equal(w.state, 'pending', 'its bytes may still be going up');
+    t.mock.timers.tick(sendMs(100_000)); // the backup of this phone is a few KB
+    await turns(() => w.state !== 'pending');
+    assert.equal(w.state, 'failed');
+    assert.equal(p.link.asked.filter((x) => x.startsWith('PUT')).length, 1, 'never a second time in the same try');
+  } finally {
+    await p.server.stop();
+  }
+  // 25 MB, what goes without asking on a connection the browser doesn't name: 49 minutes and 56 seconds, and the 20 s of any request.
+  assert.equal(Math.round(sendMs(25 * 1024 * 1024) / 1000), 2996);
+});
+
+test("an answer that stops coming ends too, and a download that keeps coming doesn't, however long it takes", async (t) => {
+  const p = await phoneOn('webdav');
+  try {
+    const { id } = await p.backups.backUp(p.id);
+    fakeTimeouts(t);
+    p.link.rule = () => 'stalls';
+    const w = watch(p.backups.download(p.id, id));
+    await wait(t, w, 3 * QUIET_MS);
+    assert.equal(w.state, 'failed');
+    assert.deepEqual(p.backups.running(), []);
+    // Slow, and alive: a part every 15 s.
+    const whole = await p.server.files().get(`/dav/annai/${id}`);
+    let sent = 0;
+    const { fetch } = globalThis;
+    p.link.rule = () => 'arrives';
+    globalThis.fetch = /** @type {any} */ (async () => new Response(new ReadableStream({
+      pull: async (c) => {
+        await new Promise((r) => { setTimeout(r, 15_000); });
+        const part = whole.subarray(sent, sent + Math.ceil(whole.length / 6));
+        sent += part.length;
+        if (part.length) c.enqueue(new Uint8Array(part));
+        else c.close();
+      },
+    }, { highWaterMark: 0 })));
+    try {
+      const slow = watch(p.backups.download(p.id, id));
+      const took = await wait(t, slow, 10 * QUIET_MS, 5000);
+      assert.equal(slow.state, 'done', String(slow.error));
+      assert.ok(took > 4 * QUIET_MS, `${took} ms`);
+      assert.equal((await peekArchive(/** @type {Blob} */ (slow.value))).manifest.kind, 'everything');
+    } finally {
+      globalThis.fetch = fetch;
+    }
+  } finally {
+    await p.server.stop();
+  }
+});
+
+test('Stop ends a backup at once, whatever its place still waits on; what was in its way goes ahead, and nothing it says later shows', async () => {
+  for (const place of [memoryPlace(), memoryFilePlace()]) {
+    const d = await device(place);
+    const id = await (place.type.type === 'memory' ? placeOn(d) : d.backups.add('memory-file'));
+    await d.backups.backUp(id);
+    const { list, put } = place.type;
+    for (const part of /** @type {const} */ (['list', 'put'])) {
+      if (part === 'list' && place.type.stores === 'tree') continue; // a tree's own put lists
+      /** @type {any} */
+      let late = null;
+      place.type[part] = /** @type {any} */ ((/** @type {any[]} */ ...a) => new Promise(() => { late = a.at(-1); }));
+      const running = d.backups.backUp(id);
+      await until(() => late !== null);
+      d.backups.stop(id);
+      await assert.rejects(running, (/** @type {any} */ e) => e?.name === 'AbortError');
+      late.onProgress?.({ phase: 'uploading', done: 1, total: 2 });
+      assert.deepEqual([d.backups.running(), d.backups.progress(id), (await d.backups.get(id))?.hold], [[], null, null], part);
+      // An automatic one gives way to a restore.
+      late = null;
+      const auto = d.backups.backUp(id, { reason: 'auto' });
+      await until(() => late !== null);
+      Object.assign(place.type, { list, put });
+      const [there] = await d.backups.remote(id);
+      const blob = await d.backups.download(id, there.id);
+      assert.ok(blob.size > 0);
+      await assert.rejects(auto, (/** @type {any} */ e) => e?.name === 'AbortError');
+    }
+  }
+});
+
+test('after a Stop a git place asks for nothing more: the backup is not finished behind their back', async () => {
+  for (const kind of ['github', 'forgejo']) {
+    const p = await phoneOn(kind);
+    try {
+      await p.backups.backUp(p.id);
+      for (let at = 1; ; at++) {
+        await p.change();
+        p.link.asked.length = 0;
+        p.link.rule = (n) => {
+          if (n === at) p.backups.stop(p.id);
+          return 'arrives';
+        };
+        const ended = await p.backups.backUp(p.id).then(() => 'done', (/** @type {any} */ e) => e?.name);
+        if (p.link.asked.length < at) {
+          assert.ok(at > 4, 'every request of a backup had its turn');
+          break;
+        }
+        assert.equal(ended, 'AbortError', `${kind} ${at}`);
+        await new Promise((r) => { setTimeout(r, 30); });
+        assert.equal(p.link.asked.length, at, `${kind}, stopped at ${p.link.asked[at - 1]}: ${p.link.asked.slice(at).join(', ')}`);
+      }
+      p.link.rule = () => 'arrives';
+      await p.backups.backUp(p.id);
+    } finally {
+      await p.server.stop();
+    }
+  }
+});
+
+test('a restore that broke off goes on from the file it was at; one the traveller stopped starts afresh', async () => {
+  for (const kind of ['github', 'forgejo']) {
+    const p = await phoneOn(kind);
+    try {
+      for (let i = 0; i < 20; i++) await p.change();
+      const { id } = await p.backups.backUp(p.id);
+      const files = () => p.link.asked.filter((x) => /\/git\/blobs\/|\/media\//.test(x)).length;
+      p.link.asked.length = 0;
+      const whole = await p.backups.download(p.id, id);
+      const all = files();
+      assert.ok(all > 20, `${all} files`);
+      // The link breaks after ten files, and comes back.
+      p.link.asked.length = 0;
+      p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
+      await assert.rejects(p.backups.download(p.id, id));
+      p.link.rule = () => 'arrives';
+      p.link.asked.length = 0;
+      /** @type {number[]} */
+      const done = [];
+      const off = p.backups.on(() => { const now = p.backups.progress(p.id); if (now?.total) done.push(now.done); });
+      const again = await p.backups.download(p.id, id);
+      off();
+      // The ten files less the five that may have been on their way with the one that broke, and the backup's list of files once more.
+      assert.ok(files() <= all - 4, `${kind}: ${files()} of ${all} asked for again`);
+      assert.ok(Math.min(...done) > 4, `${kind}: it goes on at ${Math.min(...done)}`);
+      assert.deepEqual((await peekArchive(again)).manifest, (await peekArchive(whole)).manifest);
+      assert.deepEqual((await peekArchive(again)).zip.names(), (await peekArchive(whole)).zip.names());
+      // What came whole is let go of: the next one asks for every file.
+      p.link.asked.length = 0;
+      await p.backups.download(p.id, id);
+      assert.equal(files(), all, kind);
+      // Stopped by the traveller: nothing of it is kept.
+      const stop = new AbortController();
+      p.link.asked.length = 0;
+      p.link.rule = () => {
+        if (files() > 10) stop.abort();
+        return 'arrives';
+      };
+      await assert.rejects(p.backups.download(p.id, id, { signal: stop.signal }), (/** @type {any} */ e) => e?.name === 'AbortError');
+      p.link.rule = () => 'arrives';
+      p.link.asked.length = 0;
+      await p.backups.download(p.id, id);
+      assert.equal(files(), all, kind);
+    } finally {
+      await p.server.stop();
+    }
+  }
+});
+
+test('the trace says of a request nobody answered that nobody did', async (t) => {
+  const p = await phoneOn('github');
+  try {
+    fakeTimeouts(t);
+    await p.change();
+    p.link.rule = () => 'never';
+    const w = watch(p.backups.backUp(p.id));
+    await wait(t, w, 3 * QUIET_MS);
+    assert.equal(w.state, 'failed');
+    assert.match(String(w.error?.shown), / stopped answering\. Check the connection and try again\.$/);
+    assert.equal((await p.hold()).said?.code, 'quiet');
+    const traced = await p.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(SYS, { types: ['net.request'] }));
+    assert.deepEqual(traced.slice(-2).map((/** @type {any} */ e) => [e.data.status, / stopped answering: nothing came for 20 seconds\.$/.test(e.data.error)]), [[0, true], [0, true]]);
+  } finally {
+    await p.server.stop();
+  }
+});

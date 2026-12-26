@@ -15,6 +15,17 @@ export function anySignal(signals) {
   return c.signal;
 }
 
+/** Rejects with the signal's reason as it aborts, for a race. @param {AbortSignal} [signal] */
+export function aborted(signal) {
+  /** @type {Promise<never>} */
+  const p = new Promise((_, reject) => {
+    if (signal?.aborted) reject(signal.reason);
+    else signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  p.catch(() => {});
+  return p;
+}
+
 /**
  * Waits ms, or until the signal aborts, whichever comes first: the wait before a call is sent again (callRole's, a transcription's), which a Stop
  * ends at once. It settles either way; the caller reads its signal after it. No signal reaches a plugin's `helpers.retry` (retry.js defaults to this

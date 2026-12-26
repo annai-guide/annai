@@ -145,10 +145,8 @@ test("an export that found the trip changing twice: the hold keeps its code, whi
   assert.equal(holdWords(hold), 'エクスポート中にこの端末のデータが変更されたため、エクスポートできませんでした。もう一度お試しください。');
 });
 
-test("a hold whose said this annai doesn't know is shown as an old hold, never as 'this device is offline'", async () => {
-  const { oldHold } = await import('../../src/core/backup.js');
+test("a hold whose said this annai doesn't know is shown by its English, never as 'this device is offline'", () => {
   const later = { kind: 'error', message: 'Something a later annai said.', said: { code: 'from-later' }, at: 1, count: 1, retryAt: 2, needsYou: false };
-  assert.equal(oldHold(later), true);
   assert.equal(holdWords(/** @type {any} */ (later)), 'Something a later annai said.');
 });
 

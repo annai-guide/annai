@@ -129,6 +129,26 @@ test("keeps the last few of this device's backups; another device's are never de
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
 
+test('a whole-file backup asks its place for the list once, and the older ones go by it, whatever order it came in', async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  const id = await filePlaceOn(phone, { keep: 2 });
+  const { list } = place.type;
+  let asked = 0;
+  place.type.list = async () => {
+    asked++;
+    return (await list()).reverse();
+  };
+  /** @type {string[]} */
+  const made = [];
+  for (let i = 0; i < 4; i++) {
+    await later();
+    made.push((await phone.backups.backUp(id)).id);
+  }
+  assert.equal(asked, 4);
+  assert.deepEqual([...place.files.keys()].sort(), made.slice(-2));
+});
+
 test('the backup just made is never the one deleted, whatever a clock that ran ahead dated an earlier one', async () => {
   for (const keep of [1, 2]) {
     const place = memoryFilePlace();

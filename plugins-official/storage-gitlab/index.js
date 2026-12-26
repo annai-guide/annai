@@ -26,9 +26,9 @@ function projectOf(typed) {
 
 /**
  * A refusal of kind: its English for the log and a hold, and the screens' words beside it (annai's shown rule; annai.l10n.both).
- * @param {G} g @param {string} kind @param {{ message: string, shown: string }} w
+ * @param {G} g @param {string} kind @param {{ message: string, shown: string }} w @param {object} [extra]
  */
-const refuse = (g, kind, w) => new g.TargetError(kind, w.message, { shown: w.shown });
+const refuse = (g, kind, w, extra = {}) => new g.TargetError(kind, w.message, { ...extra, shown: w.shown });
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -60,17 +60,17 @@ export function activate(annai) {
 /**
  * A backup's upload that got no answer, or a 413. It comes right after a request that did get through, so a proxy's limit on a request's
  * size is as likely as the signal: such a refusal seldom lets a web page read it.
- * @param {G} g @param {string} kind @param {Blob} body
+ * @param {G} g @param {string} kind @param {Blob} body @param {object} [extra]
  */
-const notTaken = (g, kind, body) => refuse(g, kind, g.l10n.both`The upload to ${g.host} (${g.l10n.format.size(body.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`);
+const notTaken = (g, kind, body, extra) => refuse(g, kind, g.l10n.both`The upload to ${g.host} (${g.l10n.format.size(body.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`, extra);
 
 /**
  * One request to the project's API, at the address the traveller gave and nowhere else: a browser takes a header of GitLab's own name
- * along to wherever a redirect leads, so none is followed.
- * @param {G} g @param {string} method @param {string} [path] @param {{ body?: Blob, signal?: AbortSignal, backup?: boolean }} [o]
+ * along to wherever a redirect leads, so none is followed. One that gets no answer goes once more, but not an upload.
+ * @param {G} g @param {string} method @param {string} [path] @param {{ body?: Blob, signal?: AbortSignal, backup?: boolean, again?: boolean }} [o]
  *   backup: the body is a backup, not Save and test's few bytes
  */
-async function call(g, method, path = '', { body, signal, backup } = {}) {
+async function call(g, method, path = '', { body, signal, backup, again = !body } = {}) {
   const { both } = g.l10n;
   if (!g.api) throw refuse(g, 'setup', both`Paste the project's address as your browser shows it. It starts with https://, for example https://gitlab.com/you/annai-backup.`);
   if (!/^[\x21-\x7e]+$/.test(g.token)) throw refuse(g, 'setup', both`Paste the access token, then save.`);
@@ -82,9 +82,10 @@ async function call(g, method, path = '', { body, signal, backup } = {}) {
     });
   } catch (e) {
     if (signal?.aborted) throw e;
-    if (backup && body) throw notTaken(g, 'other', body);
+    if (again) return call(g, method, path, { signal, again: false });
+    if (backup && body) throw notTaken(g, 'other', body, { noAnswer: true });
     // Offline, no such server, a certificate this device doesn't trust, a sign-in page in front: to a web page, each is no answer.
-    throw refuse(g, 'other', both`annai couldn't reach ${g.host}. annai tries again later. If this device is online, open ${g.host} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.`);
+    throw refuse(g, 'other', both`annai couldn't reach ${g.host}. annai tries again later. If this device is online, open ${g.host} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.`, { noAnswer: true });
   }
 }
 

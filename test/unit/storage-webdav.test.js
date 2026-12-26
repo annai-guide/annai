@@ -82,6 +82,26 @@ test('a folder that was removed is made again at the next backup', async () => {
   }
 });
 
+test("a folder that is gone and can't be made again is told as Save and test tells it, and needs the traveller", async () => {
+  const dav = await startWebDAV({ folders: ['/dav/', '/dav/trips/', '/dav/trips/annai/'] });
+  try {
+    const { type } = davType();
+    const at = ctx(dav, { url: `${dav.origin}/dav/trips/annai` });
+    const put = () => type.put(at, { blob: new Blob(['x']), name: named(1_800_000_000_000, 'phone0000a'), manifest: {} }, opts);
+    // Its folder and the one above it were removed: some servers answer the upload and the making with a 409, others with a 404.
+    dav.remove('/dav/trips/');
+    await assert.rejects(put(), refused('missing', /^The folder above 127\.0\.0\.1:\d+\/dav\/trips\/annai\/ doesn't exist on the server/));
+    dav.garbleNext({ method: 'MKCOL', status: 404, body: '' });
+    await assert.rejects(put(), refused('missing', /^The folder above /));
+    dav.garbleNext({ method: 'MKCOL', status: 403, body: '' });
+    await assert.rejects(put(), refused('refused', /doesn't let this user change the folder/));
+    dav.garbleNext({ method: 'MKCOL', status: 404, body: '' });
+    await assert.rejects(type.check(at), refused('missing', /^The folder above /));
+  } finally {
+    await dav.stop();
+  }
+});
+
 test('what a WebDAV server refuses comes back in plain words, with what to do', async () => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {

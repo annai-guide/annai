@@ -21,9 +21,9 @@ import { blobId, nest, GitPathError, readInOrder, pathWords } from './git.js';
  * @typedef {{ server: string, host: string, owner: string, repo: string, branch: string }} Where
  * @typedef {Where & { base: string, token: string, device: { id: string, label: string }, app: string, TargetError: any, zip: any,
  *   read: (res: Response, how: string, where: string, o?: { max?: number }) => Promise<any>,
- *   net: (url: string, init?: RequestInit) => Promise<Response>, l10n: any }} F
+ *   net: (url: string, init?: RequestInit) => Promise<Response>, l10n: any, signal?: AbortSignal }} F
  *   read: annai's reader of a server's answer: whatever is wrong with an answer is the server's doing (a TargetError), never a bug here;
- *   l10n: annai.l10n, its words on annai's screens
+ *   l10n: annai.l10n, its words on annai's screens; signal: the traveller's stop, on every request, so that nothing goes on after it
  * @typedef {{ sha: string, size: number }} RemoteFile
  * @typedef {{ sha: string, message: string, at: number }} Commit a commit, as a branch or the commit list tells of it
  * @typedef {{ operation: 'create' | 'update' | 'delete', path: string, sha?: string, size: number }} Op
@@ -100,10 +100,10 @@ function where(config) {
 /** @param {any} annai */
 export function activate(annai) {
   const { TargetError, zip, readAnswer } = annai.helpers;
-  /** @param {any} c @returns {F} */
-  const client = (c) => {
+  /** @param {any} c @param {{ signal?: AbortSignal }} [o] @returns {F} */
+  const client = (c, o) => {
     const w = where(c.config);
-    return { ...w, base: `${w.server}/api/v1`, token: String(c.secret.token ?? '').trim(), device: c.device, app: c.app, TargetError, zip, read: readAnswer, net: annai.net.fetch, l10n: annai.l10n };
+    return { ...w, base: `${w.server}/api/v1`, token: String(c.secret.token ?? '').trim(), device: c.device, app: c.app, TargetError, zip, read: readAnswer, net: annai.net.fetch, l10n: annai.l10n, signal: o?.signal };
   };
   const { t } = annai.l10n;
   return annai.storage.register({
@@ -129,9 +129,9 @@ export function activate(annai) {
     }),
     check: (/** @type {any} */ c) => check(client(c)),
     list: (/** @type {any} */ c) => list(client(c)),
-    put: (/** @type {any} */ c, /** @type {any} */ archive, /** @type {any} */ o) => put(client(c), archive, o),
-    get: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => get(client(c), id, o),
-    peek: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => peek(client(c), id, o),
+    put: (/** @type {any} */ c, /** @type {any} */ archive, /** @type {any} */ o) => put(client(c, o), archive, o),
+    get: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => get(client(c, o), id, o),
+    peek: (/** @type {any} */ c, /** @type {string} */ id, /** @type {any} */ o) => peek(client(c, o), id),
   });
 }
 
@@ -214,25 +214,27 @@ function ready(g, empty = false) {
 
 /**
  * One request to the server's API, with only the headers servers let web apps send:
- * Authorization, and Content-Type for a body. No answer at all is unreachable.
+ * Authorization, and Content-Type for a body. A read that gets no answer goes once more; no answer
+ * at all is unreachable.
  * @param {F} g @param {string} method @param {string} path after /api/v1
- * @param {{ body?: any, signal?: AbortSignal }} [o] @returns {Promise<Response>}
+ * @param {{ body?: any, again?: boolean }} [o] @returns {Promise<Response>}
  */
-async function request(g, method, path, { body, signal } = {}) {
+async function request(g, method, path, { body, again = method === 'GET' } = {}) {
   try {
     return await g.net(`${g.base}${path}`, {
       method,
-      signal,
+      signal: g.signal,
       headers: { authorization: `token ${g.token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect') throw e;
+    if (g.signal?.aborted || /** @type {any} */ (e)?.kind === 'redirect') throw e;
+    if (again) return request(g, method, path, { again: false });
     throw unreachable(g);
   }
 }
 
-/** A request to the repository. @param {F} g @param {string} method @param {string} path after /repos/<owner>/<name> @param {{ body?: any, signal?: AbortSignal }} [o] */
+/** A request to the repository. @param {F} g @param {string} method @param {string} path after /repos/<owner>/<name> @param {{ body?: any }} [o] */
 const call = (g, method, path, o) => request(g, method, `/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}${path}`, o);
 
 /** Whether a 413 is Forgejo's quota rather than a limit on a request's size. @param {F} g @param {Response} res */
@@ -380,15 +382,15 @@ async function headOf(g, branch) {
 /**
  * A commit's files, by path, page by page; null when it isn't a commit there. Forgejo says
  * truncated on every page once there are several, the last too, so the count decides.
- * @param {F} g @param {string} sha @param {AbortSignal} [signal] @returns {Promise<Map<string, RemoteFile> | null>}
+ * @param {F} g @param {string} sha @returns {Promise<Map<string, RemoteFile> | null>}
  */
-async function snapshot(g, sha, signal) {
+async function snapshot(g, sha) {
   /** @type {Map<string, RemoteFile>} */
   const files = new Map();
   let seen = 0;
   for (let page = 1; ; page++) {
     if (page > MAX_PAGES) throw refuse(g, 'refused', g.l10n.both`${named(g)} holds more files than annai reads, so annai can't use it. Choose a new private repository.`);
-    const res = await call(g, 'GET', `/git/trees/${sha}?recursive=true&per_page=${PER_PAGE}&page=${page}`, { signal });
+    const res = await call(g, 'GET', `/git/trees/${sha}?recursive=true&per_page=${PER_PAGE}&page=${page}`);
     if (res.status === 400 || res.status === 404) return null;
     if (!res.ok) throw await failure(g, res);
     const t = await g.read(res, 'json', g.host);
@@ -488,10 +490,10 @@ function refuseForeign(g, name, files) {
  * Backs up the archive: its files on the branch, plus the README and the like the repository
  * holds, as one commit, or as parts and then the commit that is the backup.
  * @param {F} g @param {{ blob: Blob }} archive
- * @param {{ base?: string | null, maxUpload?: number, onProgress?: (p: any) => void, signal?: AbortSignal, maxFile?: number, part?: { bytes: number, files: number } }} [o]
+ * @param {{ base?: string | null, maxUpload?: number, onProgress?: (p: any) => void, maxFile?: number, part?: { bytes: number, files: number } }} [o]
  *   maxFile and part: smaller, for tests
  */
-async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, signal, maxFile = MAX_FILE, part = PART } = {}) {
+async function put(g, archive, { base = null, maxUpload = Infinity, onProgress = () => {}, maxFile = MAX_FILE, part = PART } = {}) {
   const { both, format } = g.l10n;
   const repo = await repoInfo(g);
   // Under its name as it is now: a renamed one's old name is answered with a redirect, which an upload doesn't follow. A read does, in Chromium;
@@ -504,7 +506,7 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
   /** @type {Map<string, RemoteFile>} */
   let old = new Map();
   if (head) {
-    const snap = await snapshot(g, head.sha, signal);
+    const snap = await snapshot(g, head.sha);
     if (!snap) throw unreadable(g);
     old = snap;
     const remote = await newest(g, branch, head);
@@ -565,10 +567,11 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
   let expected = head?.sha ?? null;
   /**
    * Sends ops as one commit (the backup when last), in halves when the request is too large for
-   * the server or a proxy in front of it, or never gets an answer while the server still answers.
+   * the server or a proxy in front of it, or never gets an answer while the server still answers;
+   * one file alone, which has no halves, goes once more then (again), as the link may have lost it.
    * @param {Op[]} ops @param {boolean} last @returns {Promise<{ sha: string, at: number }>}
    */
-  const send = async (ops, last) => {
+  const send = async (ops, last, again = true) => {
     /** @type {any[]} */
     const files = [];
     for (const op of ops) {
@@ -577,9 +580,10 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
     /** @type {Response | null} */
     let res = null;
     try {
-      res = await call(g, 'POST', '/contents', { body: { branch, message: message(g, last), files }, signal });
+      res = await call(g, 'POST', '/contents', { body: { branch, message: message(g, last), files } });
     } catch (e) {
       if (!(/** @type {any} */ (e)?.noAnswer)) throw e;
+      await headOf(g, branch); // throws as the link's failure when nothing answers: no request is too large then
     }
     if (res?.status === 201) {
       // The answer repeats the files sent, in base64.
@@ -597,9 +601,10 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
         await send(ops.slice(0, half), false);
         return send(ops.slice(half), last);
       }
+      if (res === null && again) return send(ops, last, false);
       const [op] = ops;
-      // One file alone: when the server still answers, it is this file's size that is refused.
-      if (op.operation === 'delete' || (res === null && !(await answers(g, branch)))) throw unreachable(g);
+      // One file alone, and the server still answers: it is this file's size that is refused.
+      if (op.operation === 'delete') throw unreachable(g);
       throw refuse(g, 'refused', both`${g.host} didn't take ${shown(op.path)} (${format.size(op.size)}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.`);
     }
     // Any refusal may be the branch moving meanwhile, whatever its status says: a file's id that no longer
@@ -624,24 +629,13 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
   return { id: made.sha, at: made.at, uploaded: bytes, files: total };
 }
 
-/** Whether the server answers at all. @param {F} g @param {string} branch */
-async function answers(g, branch) {
-  try {
-    await call(g, 'GET', `/branches/${pathPart(branch)}`);
-    return true;
-  } catch (e) {
-    if (/** @type {any} */ (e)?.noAnswer) return false;
-    throw e;
-  }
-}
-
 /**
  * Checks that an id is one of the place's backups, and not just part of one cut off half way.
- * @param {F} g @param {string} id @param {AbortSignal} [signal]
+ * @param {F} g @param {string} id
  */
-async function backupCommit(g, id, signal) {
+async function backupCommit(g, id) {
   const { both } = g.l10n;
-  const commit = HEX.test(id) ? await call(g, 'GET', `/git/commits/${id}?stat=false&verification=false&files=false`, { signal }) : null;
+  const commit = HEX.test(id) ? await call(g, 'GET', `/git/commits/${id}?stat=false&verification=false&files=false`) : null;
   if (!commit || [400, 404, 422].includes(commit.status)) throw refuse(g, 'missing', both`That backup isn't in ${named(g)} on ${g.host}.`);
   if (!commit.ok) throw await failure(g, commit);
   const c = await g.read(commit, 'json', g.host);
@@ -663,15 +657,15 @@ function manifestOf(g, bytes) {
 /**
  * What one backup holds, from its annai-archive.json alone: two requests, whatever the number of files.
  * The import screen previews with this, and the files come when the user imports (get).
- * @param {F} g @param {string} id @param {{ signal?: AbortSignal }} [o]
+ * @param {F} g @param {string} id
  */
-async function peek(g, id, { signal } = {}) {
+async function peek(g, id) {
   ready(g);
-  await backupCommit(g, id, signal);
+  await backupCommit(g, id);
   /** @type {Uint8Array} */
   let bytes;
   try {
-    bytes = await raw(g, MANIFEST, id, signal, MANIFEST_MAX);
+    bytes = await raw(g, MANIFEST, id, MANIFEST_MAX);
   } catch (e) {
     if (e instanceof g.TargetError && /** @type {any} */ (e).kind === 'missing') throw refuse(g, 'missing', g.l10n.both`That commit isn't an annai backup.`);
     throw e;
@@ -682,25 +676,21 @@ async function peek(g, id, { signal } = {}) {
 /**
  * One backup, as an archive file annai opens on its import screen: the files the backup's
  * annai-archive.json names, read from that commit.
- * @param {F} g @param {string} id @param {{ onProgress?: (p: any) => void, signal?: AbortSignal }} [o]
+ * @param {F} g @param {string} id @param {{ onProgress?: (p: any) => void }} [o]
  */
-async function get(g, id, { onProgress = () => {}, signal } = {}) {
+async function get(g, id, { onProgress = () => {} } = {}) {
   ready(g);
   const { both } = g.l10n;
-  await backupCommit(g, id, signal);
-  const files = await snapshot(g, id, signal);
+  await backupCommit(g, id);
+  const files = await snapshot(g, id);
   if (!files) throw refuse(g, 'missing', both`That backup isn't in ${named(g)} on ${g.host}.`);
   if (!files.has(MANIFEST)) throw refuse(g, 'missing', both`That commit isn't an annai backup.`);
-  const manifestBytes = await raw(g, MANIFEST, id, signal, MANIFEST_MAX);
+  const manifestBytes = await raw(g, MANIFEST, id, MANIFEST_MAX);
   const manifest = manifestOf(g, manifestBytes);
   const lists = [manifest?.files, manifest?.blobs, manifest?.extras].map((l) => (Array.isArray(l) ? l : []));
   const names = [...new Set(lists.flat().map((x) => x?.name).filter((n) => typeof n === 'string' && n !== MANIFEST))];
   for (const name of names) if (!files.has(name)) throw refuse(g, 'missing', both`This backup is damaged: ${shown(name)} is missing from ${named(g)}.`);
-  const out = new g.zip.ZipWriter();
-  await readInOrder(names, (name) => raw(g, name, id, signal), async (name, bytes, i) => {
-    await out.add(name, bytes, { compress: false });
-    onProgress({ phase: 'downloading', done: i + 1, total: names.length });
-  });
+  const out = await readInOrder(`${g.base} ${named(g)} ${id}`, names, (name) => raw(g, name, id), { zip: g.zip, signal: g.signal, onProgress });
   await out.add(MANIFEST, manifestBytes, { compress: false });
   return out.finish();
 }
@@ -708,10 +698,10 @@ async function get(g, id, { onProgress = () => {}, signal } = {}) {
 /**
  * One file's bytes at a commit, at most max of them. The media address gives a file stored with
  * Git LFS as itself, and git/blobs leaves out files over 10 MiB, so annai reads files there.
- * @param {F} g @param {string} path @param {string} ref @param {AbortSignal} [signal] @param {number} [max]
+ * @param {F} g @param {string} path @param {string} ref @param {number} [max]
  */
-async function raw(g, path, ref, signal, max = MAX_FILE) {
-  const res = await call(g, 'GET', `/media/${pathPart(path)}?ref=${ref}`, { signal });
+async function raw(g, path, ref, max = MAX_FILE) {
+  const res = await call(g, 'GET', `/media/${pathPart(path)}?ref=${ref}`);
   if (res.status === 404) throw refuse(g, 'missing', g.l10n.both`This backup is damaged: ${shown(path)} is missing from ${named(g)}.`);
   if (!res.ok) throw await failure(g, res);
   return /** @type {Uint8Array} */ (await g.read(res, 'bytes', g.host, { max }));
