@@ -424,8 +424,9 @@ function streamKind(code, message) {
   return kindOf(code, message) ?? (/^(invalid|unsupported)_/.test(String(code ?? '')) ? 'bad-request' : 'server');
 }
 
-/** A sharper kind for an error response, or null. @param {number} _status @param {string} body */
-function classify(_status, body) {
+/** A sharper kind for an error response, or null. @param {number} status @param {string} body */
+function classify(status, body) {
+  if (status === 413) return null; // too large is that, whatever code it comes with: core reads it, and a summary makes it fit
   try {
     const e = JSON.parse(body)?.error;
     return /** @type {any} */ (kindOf(e?.code ?? e?.type, e?.message));

@@ -5,7 +5,7 @@ import { activate } from '../../plugins-official/openai-responses/index.js';
 import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
-import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { ProviderError, errorFromResponse, typeError } from '../../src/core/llm/contract.js';
 import { applyPatches, callOnce } from '../../src/core/llm/call.js';
 import { testModel } from '../../src/core/llm/check.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
@@ -379,6 +379,12 @@ test('classify: OpenAI’s error codes', () => {
   assert.equal(type.classify(400, body('invalid_prompt')), 'bad-request');
   assert.equal(type.classify(400, body('something_else')), null);
   assert.equal(type.classify(500, 'not json'), null);
+});
+
+test('a request too large is too large, whatever its code says: a 413 carrying rate_limit_exceeded is summarised and tried again, and rests nothing', () => {
+  const body = JSON.stringify({ error: { message: 'Request too large for gpt-6-luna on tokens per minute (TPM): Limit 8000, Requested 9995.', type: 'tokens', code: 'rate_limit_exceeded' } });
+  assert.equal(type.classify(413, body), null);
+  assert.equal(typeError(type, 413, body, new Headers()).kind, 'context');
 });
 
 test('an HTTP 401, 429 and 400 context error each fail the call with their kind', async () => {
