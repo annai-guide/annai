@@ -268,6 +268,46 @@ test('a Try again cut off over a pack whose files are all new has no end: it say
   }
 });
 
+test('an update after a rename that the page cuts off leaves the pack from before it: the old plan and end kept, the itinerary said to have changed, never a stop', async () => {
+  const t = await packTrip();
+  const before = await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  await t.ws.patch(t.trip, '/plan/nepenthe.json', { place: { name: 'Nepenthe Restaurant' } }, { author: 'user' });
+  await cutAt(t, () => true, 1);
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await next.keeper.status(t.trip);
+    assert.deepEqual([s.why, s.byItself, s.manifest?.key, s.manifest?.at], ['plan', true, before.key, before.at]);
+    const { lines, button } = packWords(s, 'cellular');
+    assert.ok(lines.includes('The itinerary changed since.') && !lines.includes('The download was stopped before the end.'), lines.join('\n'));
+    assert.match(String(button), /^Update \(about /);
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
+test("a tap on Download the rest that the page cuts off after a Stop leaves the pack stopped, as the Stop did", async () => {
+  const t = await packTrip();
+  let now = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => now;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  // The month's refresh, two hours ago, stopped by the traveller at its first map part: the older copies of the others stay.
+  now = Date.now() - 2 * 3_600_000;
+  const stop = new AbortController();
+  const net = services({ overpass: (url, init) => { stop.abort(); return overpass(url, init); } });
+  const stopped = await downloadPack({ ws: t.ws, scope: t.trip, ...net, version: '1', editions: ['en'], signal: stop.signal, gapMs: 0, now: () => now });
+  assert.deepEqual([stopped.stopped, stopped.failed], [true, []]);
+  t.ws.now = () => Date.now();
+  await cutAt(t, isOsm, 1);
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await next.keeper.status(t.trip);
+    assert.deepEqual([s.why, s.manifest?.stopped, s.manifest?.at], ['missing', true, stopped.at]);
+    assert.ok(packWords(s, 'cellular').lines.includes('The download was stopped before the end.'));
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
 /**
  * A pack a month old whose refresh, two hours ago, ended with parts that failed, each old copy kept: Nepenthe's places (Overpass stopped early, an answer
  * annai can't use, which waits for Try again), and with `list`, Bixby's Wikipedia list too (a 503).
