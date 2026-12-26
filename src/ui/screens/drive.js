@@ -8,12 +8,11 @@ import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
 import { routeStrip, nextStop, dayStrip } from '../../core/now.js';
 import { loadLinks, mapsLinks } from '../../core/links.js';
-import { tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { distance, duration, sentenceGap, sentences, speaksScreens, wording, replyBefore, num, brief } from '../format.js';
 import { knownFix } from '../live-chip.js';
 import { planDays, stopNumbers, isSpot, pieceWords } from '../../core/plan.js';
-import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
+import { nowOf, todayOf, driveBack, drivingTrip, askIn, followPlan } from '../today.js';
 import { quote } from '../../core/agent/blocks.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
@@ -127,13 +126,12 @@ export async function renderDrive(ctx) {
   const latest = h('div', { class: 'drive-latest', 'aria-live': 'polite' });
   /** @type {string | null | undefined} */
   let asked; // the stop they're for: a fix moves their start, and rebuilds nothing under a finger
+  let offered = ''; // the places "Where are you?" offers, for the same reason: it is drawn again each minute
   const mine = wording(await readAppSettings(ctx.ws), true);
   /** Where "You" stood in the prepared strip at the last draw: the strip scrolls to it when it moves (and as it opens), and else stays where the traveller left it. */
   let youAt = -1;
-  await live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
-  let plan = await tripPlan(ctx.ws, id);
-  const draw = () => {
-    const { rows, rides } = plan;
+  /** @param {Awaited<ReturnType<typeof import('../../core/trip-files.js').tripPlan>>} plan */
+  const draw = ({ rows, rides }) => {
     const here = live ? knownFix(live) : null; // not a position from before the GPS was lost
     const now = nowOf(live);
     const activity = live?.activity ?? 'unknown';
@@ -197,9 +195,13 @@ export async function renderDrive(ctx) {
         onclick: async () => { if (await askShiori(ctx, text)) ctx.notices.toast(t`Asked Shiori: ${text}`); },
       }, label)));
     }
-    gps.replaceChildren(...(live && !live.on ? [h('button', { class: 'btn pri', type: 'button', onclick: () => live.setLive(true) }, t`Turn GPS on`)] : []));
+    const notOn = Boolean(live && !live.on);
+    if (notOn !== gps.childElementCount > 0) gps.replaceChildren(...(notOn ? [h('button', { class: 'btn pri', type: 'button', onclick: () => live.setLive(true) }, t`Turn GPS on`)] : []));
     const lost = live?.on && (live.gps === 'denied' || live.gps === 'unavailable');
     const places = lost ? likelyPlaces(rows, todayOf(live)) : [];
+    const offer = lost ? JSON.stringify(places) : '';
+    if (offer === offered) return;
+    offered = offer;
     where.replaceChildren(...(!lost ? [] : [
       h('p', { class: 'sub', text: places.length ? t`Where are you?` : sentences(t`Where are you?`, t`The itinerary has no places to choose from yet.`) }),
       ...places.map((p) => h('button', {
@@ -210,7 +212,6 @@ export async function renderDrive(ctx) {
         },
       }, p.name))]));
   };
-  draw();
   // While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left, and then it stops listening.
   let drawing = true;
   /** @type {((() => void) | undefined)[]} */
@@ -221,17 +222,9 @@ export async function renderDrive(ctx) {
     stop();
     return true;
   };
-  // A plan changed (prompt: live mode has read it) or a reminder was made (urgent): what Shiori changed is on the road at once, not once she is done, and a piece
-  // said or shown passes its spot with no fix to say so. A read that fails, of the folders or of one file (unread), leaves the plan as it was. A calm look reads
-  // nothing and draws all the same: with no position, nothing else does as the clock passes a stop.
-  offs.push(live?.onChange(() => { if (!gone()) draw(); }), live?.onReminders?.(async (/** @type {string} */ level) => {
-    if (gone()) return;
-    if (level !== 'calm') {
-      const read = await tripPlan(ctx.ws, id).catch(() => plan);
-      if (!read.unread) plan = read;
-    }
-    draw();
-  }));
+  // What Shiori changes is on the road at once, not once she is done (followPlan); the position draws it again.
+  const follow = await followPlan(ctx, id, draw, gone);
+  offs.push(follow.stop, live?.onChange(() => { if (!gone()) follow.draw(); }));
   // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the entries are taken in their order in the log,
   // the newest drawing kept, whichever ends first.
   let held = NOTHING;

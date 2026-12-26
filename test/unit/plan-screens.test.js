@@ -7,6 +7,7 @@ import { createTrip } from '../../src/core/scopes.js';
 import { record } from '../../src/core/agent/log.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { loadLinks } from '../../src/core/links.js';
+import { ManualClock } from '../../src/core/live/clock.js';
 
 // Driving, the Next line and the Itinerary say the plan as it is now (W2, 2026-12-25): a change made by voice reaches them where they are, a tap on a card goes to
 // the conversation the card is in, and a change nobody could make on a full phone says so. Whole screens on the stand-in page, over a real live mode.
@@ -97,44 +98,133 @@ test('the Next line follows a plan made or changed in the conversation it sits o
   k.live.dispose();
 });
 
-test("a file of the plan that can't be read as it is read again takes nothing off Driving or the Next line: they keep what they show (Driving dropped the stop and led to the one after it), and follow again once it reads", async () => {
-  const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
-  const screen = await renderDrive(k.ctx);
-  const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
-  assert.deepEqual([road(screen).stops, line.textContent], [['Cliffside Diner', 'Harbor Grill'], 'Next: 12:00 Lunch']);
-  const read = k.ws.readJSON.bind(k.ws);
-  let failing = true;
-  k.ws.readJSON = (/** @type {string} */ scope, /** @type {string} */ path) => (failing && path === '/plan/lunch.json' ? Promise.reject(new DOMException('Connection to Indexed Database server lost', 'UnknownError')) : read(scope, path));
-  await k.ws.patch(k.trip, '/plan/tea.json', { notes: 'x' }, { author: 'shiori' });
-  await k.settle();
+/** A workspace for the screens whose read of `path` (or list of `dir`) is refused while `failing()` says so; live mode reads through the real one. */
+function refusing(/** @type {any} */ ws, /** @type {string} */ path, /** @type {() => boolean} */ failing) {
+  const broken = () => Promise.reject(new DOMException('Connection to Indexed Database server lost', 'UnknownError'));
+  return new Proxy(ws, {
+    get: (t, p) => {
+      if (p === 'readJSON' || p === 'list') return (/** @type {string} */ scope, /** @type {string} */ x) => (failing() && x === path ? broken() : t[p](scope, x));
+      return typeof t[p] === 'function' ? t[p].bind(t) : t[p];
+    },
+  });
+}
+/** A minute on live mode's clock: the screens draw again, and read again while a read is owed. @param {Awaited<ReturnType<typeof kit>>} k */
+const minute = async (k) => {
+  await k.to(k.clock.now() + 61_000);
   await new Promise((done) => setTimeout(done, 100));
-  assert.deepEqual([road(screen).stops, road(screen).to, line.textContent], [['Cliffside Diner', 'Harbor Grill'], 'Directions to Cliffside Diner', 'Next: 12:00 Lunch']);
-  failing = false;
-  await k.ws.patch(k.trip, '/plan/lunch.json', { title: 'Late lunch' }, { author: 'shiori' });
-  await until(() => line.textContent === 'Next: 12:00 Late lunch', `it follows again: ${line.textContent}`);
-  // Nothing planned: the line's timer goes, and the run can end.
-  for (const path of ['/plan/lunch.json', '/plan/tea.json']) await k.ws.delete(k.trip, path, { author: 'shiori' });
-  await until(() => line.style.visibility === 'hidden', 'no line left');
-  k.live.dispose();
+};
+const SEA = { name: 'Sea Table', ...BIXBY };
+
+test("a plan file, or a folder of them, that can't be read as it is read again takes nothing off Driving or the Next line: they keep what they show (Driving dropped the stop and led to the one after it), and read again each minute until they can, with nothing written meanwhile (they waited for the next change)", async () => {
+  for (const what of ['/plan/lunch.json', '/plan/']) {
+    const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
+    let failing = false;
+    k.ctx.ws = refusing(k.ws, what, () => failing);
+    const screen = await renderDrive(k.ctx);
+    const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+    const shows = () => [road(screen).stops, road(screen).to, line.textContent];
+    const was = [['Cliffside Diner', 'Harbor Grill'], 'Directions to Cliffside Diner', 'Next: 12:00 Lunch'];
+    assert.deepEqual(shows(), was, what);
+    failing = true;
+    await k.ws.patch(k.trip, '/plan/lunch.json', { title: 'Late lunch', place: SEA }, { author: 'shiori' });
+    await k.settle();
+    await new Promise((done) => setTimeout(done, 100));
+    assert.deepEqual(shows(), was, what);
+    await minute(k);
+    assert.deepEqual(shows(), was, `${what}: still unreadable`);
+    failing = false;
+    await minute(k);
+    assert.deepEqual(shows(), [['Sea Table', 'Harbor Grill'], 'Directions to Sea Table', 'Next: 12:00 Late lunch'], what);
+    k.live.dispose();
+  }
 });
 
-test('with no position, Driving passes a stop as the clock passes it, a place said or none (it kept Directions to the lunch at 14:00, while the Next line named the tea)', async () => {
-  for (const said of [false, true]) {
-    const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
-    k.sensors.error('denied');
+test("a booking that can't be read at all holds nothing up, and one that reads after all is shown at the next minute (one missing record stopped Driving and the Next line following any change)", async () => {
+  const tour = { id: 'tour', kind: 'event', status: 'confirmed', source: '/files/t.pdf', title: 'Lighthouse tour', start: { at: iso('17:00'), tz: LA }, place: { name: 'Old Lighthouse', ...BIXBY } };
+  for (const comesBack of [false, true]) {
+    const k = await kit({ plan: { lunch: LUNCH }, bookings: { tour } });
+    let failing = true;
+    k.ctx.ws = refusing(k.ws, '/bookings/tour.json', () => failing);
+    const screen = await renderDrive(k.ctx);
+    const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+    assert.deepEqual([road(screen).stops, line.textContent], [['Cliffside Diner'], 'Next: 12:00 Lunch']);
+    if (comesBack) {
+      failing = false;
+      await minute(k);
+      assert.deepEqual(road(screen).stops, ['Cliffside Diner', 'Old Lighthouse']);
+    } else {
+      await k.ws.patch(k.trip, '/plan/lunch.json', { title: 'Late lunch', place: GRILL }, { author: 'shiori' });
+      await until(() => line.textContent === 'Next: 12:00 Late lunch' && road(screen).stops[0] === 'Harbor Grill', `the change reaches both: ${line.textContent}, ${JSON.stringify(road(screen))}`);
+    }
+    k.live.dispose();
+  }
+});
+
+test('with no position, GPS denied, a place said or GPS off, Driving and the Next line pass a stop a second past its minute, as the clock does (Driving kept Directions to the lunch at 14:00, with GPS off too)', async () => {
+  for (const [gps, said] of /** @type {const} */ ([['denied', false], ['denied', true], ['off', false]])) {
+    const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) }, live: gps !== 'off' });
+    if (gps === 'denied') k.sensors.error('denied');
     await k.settle();
     if (said) {
       await k.live.place({ name: 'Bixby', ...BIXBY });
       await k.settle();
     }
     const screen = await renderDrive(k.ctx);
-    assert.deepEqual(road(screen).stops, ['Cliffside Diner', 'Harbor Grill'], `a place said: ${said}`);
-    await k.to(at('14:00'));
-    await k.settle();
-    await until(() => road(screen).stops.length === 1, `a place said: ${said}, ${JSON.stringify(road(screen))}`);
-    assert.deepEqual([road(screen).stops, road(screen).to], [['Harbor Grill'], 'Directions to Harbor Grill']);
+    const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+    assert.deepEqual(road(screen).stops, ['Cliffside Diner', 'Harbor Grill'], `${gps}, said: ${said}`);
+    await k.to(at('13:00') + 1000);
+    assert.deepEqual([road(screen).stops, road(screen).to, line.textContent], [['Harbor Grill'], 'Directions to Harbor Grill', 'Next: 15:00 Tea'], `${gps}, said: ${said}`);
     k.live.dispose();
   }
+});
+
+test("the screens keep their minute only while there is something to move on to, and only while they are on the page", async () => {
+  // The screens' timers alone, on a clock of their own: live mode's are its own business.
+  const screens = async (/** @type {Parameters<typeof kit>[0]} */ o = {}) => {
+    const k = await kit(o);
+    const clock = new ManualClock(k.clock.now());
+    k.ctx.live = new Proxy(k.live, { get: (t, p) => (p === 'clock' ? clock : typeof (/** @type {any} */ (t))[p] === 'function' ? (/** @type {any} */ (t))[p].bind(t) : (/** @type {any} */ (t))[p]) });
+    const screen = await renderDrive(k.ctx);
+    const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+    return { k, clock, nodes: [screen.querySelector('.route-strip'), line] };
+  };
+  const none = await screens();
+  assert.equal(none.clock.pending, 0, 'nothing planned: no timer of either');
+  const one = await screens({ plan: { lunch: LUNCH } });
+  assert.equal(one.clock.pending, 2);
+  for (const node of one.nodes) Object.defineProperty(node, 'isConnected', { get: () => false, configurable: true });
+  await one.clock.advanceTo(one.clock.now() + 61_000);
+  assert.equal(one.clock.pending, 0, 'left: both stop');
+  none.k.live.dispose();
+  one.k.live.dispose();
+});
+
+test('a minute or a calm look takes no button from under a finger: "Where are you?" and "Turn GPS on" stay the same buttons, and a fix\'s look draws nothing', async () => {
+  const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
+  k.sensors.error('denied');
+  await k.settle();
+  /** @type {((level: string) => void)[]} */
+  const heard = [];
+  const on = k.live.onReminders.bind(k.live);
+  k.live.onReminders = (/** @type {any} */ fn) => { heard.push(fn); return on(fn); };
+  const screen = await renderDrive(k.ctx);
+  const places = () => screen.querySelectorAll('button').filter((/** @type {any} */ b) => b.textContent === 'Harbor Grill');
+  const [offered] = places();
+  await minute(k);
+  assert.equal(places()[0], offered);
+  const you = screen.querySelector('.you');
+  for (const fn of heard) fn('calm');
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(screen.querySelector('.you'), you);
+  k.live.dispose();
+  const l = await kit({ plan: { lunch: LUNCH }, live: false });
+  const off = await renderDrive(l.ctx);
+  const on_ = () => off.querySelectorAll('button').find((/** @type {any} */ b) => b.textContent === 'Turn GPS on');
+  const button = on_();
+  assert.ok(button);
+  await minute(l);
+  assert.equal(on_(), button);
+  l.live.dispose();
 });
 
 test("a choice tapped on Driving's card goes to the conversation the card is in: opened first when another is open, a live session there or not (it went into the chat that was open, a stray \"Tempura\")", async () => {

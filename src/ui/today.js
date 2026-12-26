@@ -1,5 +1,5 @@
 import { h, t } from './dom.js';
-import { sunPlace } from '../core/now.js';
+import { sunPlace, upcoming } from '../core/now.js';
 import { sunChips } from '../core/sun.js';
 import { dayIn, deviceZone } from '../core/time.js';
 import { liveText, knownFix } from './live-chip.js';
@@ -7,9 +7,52 @@ import { distance } from './format.js';
 import { component, mount, slotEntries } from './slots.js';
 import { parseHash } from './router.js';
 import { updateAppSettings } from '../core/settings.js';
+import { tripPlan } from '../core/trip-files.js';
+import { realClock } from '../core/live/clock.js';
 
 /** Now, by live mode's own clock: a simulation's while one runs (spec §13). @param {any} live */
 export const nowOf = (live) => live?.clock?.now() ?? Date.now();
+
+/**
+ * A trip's plan on a screen that stays (Driving, the conversation's Next line): read and drawn, read again as live mode tells of a changed plan or a reminder
+ * made (not "calm", a fix's look), and drawn again a second past each minute (a row's times are to the minute) while a row is ahead, as live mode looks each
+ * minute only with GPS on. A read that can't read a file the screen had isn't taken: the screen keeps the last whole one, and reads again each minute while any
+ * file can't be read. It stops once gone() says the screen has left.
+ * @param {any} ctx @param {string} id @param {(plan: Awaited<ReturnType<typeof tripPlan>>) => void} draw @param {() => boolean} gone
+ * @returns {Promise<{ draw: () => void, stop: () => void }>} draw: the plan held, drawn again (Driving, as the position changes)
+ */
+export async function followPlan(ctx, id, draw, gone) {
+  await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
+  const clock = ctx.live?.clock ?? realClock();
+  let plan = await tripPlan(ctx.ws, id);
+  let owed = plan.unread.length > 0;
+  /** @type {any} */
+  let timer;
+  /** @type {(() => void) | undefined} */
+  let off;
+  const stop = () => {
+    clock.clear(timer);
+    off?.();
+  };
+  const paint = () => {
+    draw(plan);
+    clock.clear(timer);
+    if (owed || upcoming(plan.rows, clock.now(), 1, { passed: ctx.live?.passed?.(id) }).length) timer = clock.set(() => { again(owed).catch(() => {}); }, 61_000 - (clock.now() % 60_000));
+  };
+  /** @param {boolean} read whether the plan is read again first */
+  const again = async (read) => {
+    if (gone()) return stop();
+    if (read) {
+      const got = await tripPlan(ctx.ws, id).catch(() => null); // a folder that can't be listed: nothing to take
+      owed = !got || got.unread.length > 0;
+      if (got && !got.unread.some((p) => plan.files.includes(p))) plan = got;
+    }
+    paint();
+  };
+  paint();
+  off = ctx.live?.onReminders?.((/** @type {string} */ level) => { if (level !== 'calm') again(true).catch(() => {}); });
+  return { draw: () => draw(plan), stop };
+}
 
 /** Today's date on live mode's clock and zone, so a simulation's day counts. @param {any} live */
 export const todayOf = (live) => dayIn(nowOf(live), live?.timeZone?.() ?? deviceZone());
