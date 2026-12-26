@@ -984,6 +984,9 @@ export async function callRole(c) {
     const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
     if (again) return again;
   }
+  // A quick decision the link failed rests its own list once its tries are had, as Koe's list rests: a slow dead one isn't asked at every line, one
+  // behind another, and a model it shares with another list isn't passed over there for it (§9.7).
+  if (role === 'decide' && online() && askedBy(attempts).some((a) => linkFailed(a.outcome, a.said))) bench.bench(role, COOLDOWN_MS, now());
   await record(null, said);
   throw new AllFailedError(attempts, said, began ? byOf(last) : undefined);
 }

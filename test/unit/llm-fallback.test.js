@@ -500,12 +500,27 @@ test("a dead spot's models are waited for again on the next line, though another
   assert.equal((await inTime(t, { models: ['m-0'] })).reply.text, 'Hi.');
 });
 
-test("a quick decision goes by the same rule, and what the link failed rests neither its list nor its model, which Koe may share", async () => {
+test("a quick decision goes by the same tries, and once they are had, what the link failed rests its own list, not its model, which Koe may share", async () => {
   const blip = setup([[DROPS[0], { text: 'A' }]]);
   assert.equal((await inTime(blip, { role: 'decide' })).reply.text, 'A');
+  assert.equal(blip.bench.until('decide'), 0, 'a reply that got through rests nothing');
   const s = setup([DEAD]);
   await assert.rejects(inTime(s, { role: 'decide' }), (e) => askedOf(e) === 'm-0,m-0,m-0');
-  assert.deepEqual([s.bench.until('decide'), s.bench.until('m-0')], [0, 0]);
+  assert.deepEqual([s.bench.until('decide'), s.bench.until('m-0')], [1_004_000 + COOLDOWN_MS, 0]);
+  // Within the rest the next quick decision asks nobody, so a slow dead server holds up no line behind another.
+  s.waits.length = 0;
+  await assert.rejects(inTime(s, { role: 'decide' }), (e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'benched');
+  assert.deepEqual(s.waits, []);
+  // Only for what the link failed: a model that refuses the request, or no connection on the device, rests nothing; nor does it rest another role's list.
+  const refused = setup([[{ error: 'bad-request' }]]);
+  await assert.rejects(inTime(refused, { role: 'decide' }), AllFailedError);
+  assert.equal(refused.bench.until('decide'), 0);
+  const off = setup([DEAD]);
+  await assert.rejects(call(off, { role: 'decide', online: () => false }), AllFailedError);
+  assert.equal(off.bench.until('decide'), 0);
+  const main = setup([DEAD]);
+  await assert.rejects(inTime(main), AllFailedError);
+  assert.equal(main.bench.until('main'), 0);
 });
 
 test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {
