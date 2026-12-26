@@ -2089,6 +2089,30 @@ test("a Stop while a tap's live session is still failing to open: the Stop's clo
   }
 });
 
+test("the review waits for a live Koe's answer, and for what she said to be written: Kokoro's one request holds it", async () => {
+  let clock = Date.parse('2026-11-26T12:00:00Z');
+  const ANSWER = 'The gas station is two miles on.';
+  const k = await liveKit([{ heard: 'Where is the gas?', said: ANSWER, audio: tone(0.5), delayMs: 600 }], { agent: { now: () => clock, secondMs: 100 } });
+  try {
+    const log = k.agent.koe.log.bind(k.agent.koe);
+    k.agent.koe.log = async (/** @type {any} */ ev, /** @type {any} */ o) => { if (ev.type === 'out.speak') await new Promise((r) => { setTimeout(r, 300); }); return log(ev, o); }; // a slow write
+    await k.voice.unlock();
+    await log({ type: 'heard', actor: 'user', data: { id: 'h-0', ms: 900, source: 'live', text: 'La la la.', dismissed: true } }); // a line Kokoro hasn't seen
+    clock += 4 * 60_000;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => (k.sent['model-0'] ?? []).length > 0, 6000);
+    await idleAtOnce(k, 6000);
+    const [first] = k.sent['model-0'];
+    assert.match(first.tail, /woke for: a review: /);
+    assert.ok(JSON.stringify(first.messages).includes(ANSWER), 'her answer is in it');
+    assert.equal(k.sent['model-0'].length, 1);
+  } finally {
+    await k.done();
+  }
+});
+
 // Second half: the open has failed already and the follow-up is reading Koe's way again when the Stop comes; only the follow-up's own check of the Stop (the mark) keeps
 // the card and the microphone away.
 test("a Stop pressed while a failed live open's follow-up reads Koe's way again: no \"Tap to try again.\" card and no microphone follow it (Astra 2)", async () => {
