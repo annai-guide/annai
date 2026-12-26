@@ -1213,9 +1213,19 @@ test('a question of hers that no voice could say: a card says why it was silent,
   k.agent.send('We are running late');
   await until(() => k.agent.pendingId !== null, 60_000);
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori couldn't speak aloud"]);
+  assert.deepEqual(mics(k), []); // nobody heard a question: nothing listens for its answer
   k.agent.answer(k.agent.pendingId, 'Yes');
   await idleAtOnce(k, 60_000);
   assert.equal((await results(k, 'ask'))[0].data.content, 'Not said aloud: no voice in the speech-out list could speak. It was shown on screen instead; the user may type. The user chose: Yes');
+});
+
+test('a line of hers that no voice could say: the same card says why it was silent', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Shall we go?' } }] }, sleep]], { voice: {} });
+  k.llm.synthesize = async () => { throw new Error('no connection'); };
+  k.agent.send('We are running late');
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori couldn't speak aloud"]);
 });
 
 /** A tap's microphone opens for what waits by hand, then fails. @param {any} k */

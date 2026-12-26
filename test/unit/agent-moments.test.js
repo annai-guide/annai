@@ -669,6 +669,7 @@ test("her add-on's turn fails as it sets up: it is no turn under way any more, s
   k.agent.wake(addOn());
   await until(() => failed > 0);
   await idleAtOnce(k);
+  assert.deepEqual([k.agent.turning, k.agent.voicing], [false, false]);
   k.voice.refresh = refresh;
   void k.agent.remind([{ watch: 'train', text: 'Train at 10:40.' }], k.trip, { aloud: true });
   await until(() => k.voice.speaker.speaking);

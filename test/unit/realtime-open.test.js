@@ -1267,3 +1267,18 @@ test('a session annai closes while it waits ends once, by that close', async (t)
   await sleep(50);
   assert.deepEqual([s.ended().kind, (await events(s.store)).filter((/** @type {any} */ e) => e.data.state === 'closed').length], [null, 1]);
 });
+
+test('an echoed end of an earlier turn, come while they speak a third, clears nothing that went up since the last end: the link is given the time it needs', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.audio(new Uint8Array(114_286)); // 7.5 s at 128 kbit/s on the wire
+  s.session.activity('end');
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(114_286));
+  s.session.activity('end');
+  s.session.activity('start');
+  s.echo('end'); // of the first turn
+  await sleep(6000);
+  assert.equal(s.ended(), null);
+});

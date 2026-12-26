@@ -663,6 +663,7 @@ test("one Shiori, voice on: a line said through a tap's microphone while she wor
   assert.ok(k.requests.length >= 2, 'her next call came without a further answer');
   assert.ok(JSON.stringify(k.requests.at(-1)).includes('actually make it somewhere vegetarian'), 'and read the heard line');
   await idleAtOnce(k, 60_000);
+  assert.match((await k.events(['tool.result'])).find((/** @type {any} */ e) => e.data.name === 'ask').data.content, /the user spoke before it could be/);
 });
 
 // The check's B6 (a), as design check 4's route D reads it: a tap's microphone while she works ends 8 s from the tap, and a line heard in it moves nothing, so a long task does not hold the
@@ -1986,6 +1987,7 @@ test("another conversation opened while her turn still sets up its voice cuts th
     if (what === 'a line') k.agent.send('When does it leave?');
     else await k.agent.wake({ kind: 'trigger', text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
     await until(() => setting);
+    assert.deepEqual(k.agent.kinds, [what === 'a line' ? 'user' : 'trigger'], what); // the turn's own, from its start
     const opened = k.agent.open(B);
     k.voice.refresh = refresh;
     release();
