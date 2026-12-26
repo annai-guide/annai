@@ -7,6 +7,7 @@ import { liveKit, soon, tone, texts } from './koe-live-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
 import { NOTE, FOR_USER, tell, wait } from './live-flight-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 
 const RATE = 16_000;
 const FUEL = { said: FOR_USER, audio: tone(0.3) };
@@ -84,6 +85,30 @@ test('a tap on a session she speaks in with no microphone, a note waiting: their
     const hears = Date.now();
     await soon(async () => notes(k) === 1, 6000);
     assert.ok(Date.now() - hears >= 1900 && Date.now() - hears < 3000, `it went in ${Date.now() - hears} ms after the microphone opened`);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a tap while a session connects that never comes up starts no quiet spell: what a Stop kept for the next session stays kept', async () => {
+  const k = await liveKit([{ said: 'Breakfast is at seven thirty, then the falls at nine forty five.', audio: tone(6) }], { agent: { secondMs: 100 }, pace: 1 });
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 10 } }); // the spell: 1 s here
+    await k.voice.unlock();
+    k.platform.streamSpeed = 1;
+    k.agent.send('Read me my plan.');
+    await until(() => k.platform.streams.length === 1, 6000);
+    await tell(k);
+    await wait(300);
+    k.agent.stop();
+    await idleAtOnce(k, 4000);
+    k.llm.live = async () => { await wait(500); throw new ProviderError('unreachable', 'No link.'); };
+    await k.agent.wake({ kind: 'trigger', text: 'Sunset in 30 minutes' }); // annai opens one to say it
+    await until(() => k.agent.live.state === 'opening', 3000);
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => k.agent.live.state === 'closed', 3000);
+    await wait(1500);
+    assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'the note waits for the next session, on no card');
   } finally {
     await k.done();
   }

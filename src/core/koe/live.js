@@ -2449,7 +2449,7 @@ export class LiveKoe {
   #poke() {
     clearTimeout(this.#quiet);
     this.#lapsed = false;
-    if (this.state !== 'closed') this.#quiet = setTimeout(() => this.#quietEnd(), this.#brief ? this.#answerMs : this.#quietMs);
+    if (this.state === 'open') this.#quiet = setTimeout(() => this.#quietEnd(), this.#brief ? this.#answerMs : this.#quietMs);
   }
 
   /**
