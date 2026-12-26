@@ -1134,7 +1134,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they type a request, tap in the middle of her answer and say nothing. After 8 seconds she tells the rest once. Where they had asked aloud, she doesn't go on with that answer. A tap over "One moment." has the same wait: where they say nothing, the answer comes about 6 seconds later than it would without it.
 - **Why:** a typed request may not have reached the thinking half yet, and annai can't tell that from an answer they had enough of.
 - **Revisit when:** it bothers a traveller.
-- **Approved:** pending.
+- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words), in narrower words; these are asked again (docs/progress.md, Q-JD); undo: "after a tap she stays quiet".
 
 ### After a tap that stopped her, "go on" may skip what was never heard
 - **Kind:** known limitation.
@@ -2600,14 +2600,14 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they say or type a second thing while she works, or just as a reminder goes off, or say one thing and type or tap another right after, and now and then only one is answered. When they next write or speak she has both in front of her; else they ask again.
 - **Why:** she is told to answer both in one go. The log can't say which line an answer was for: asked to name them, a small model named them wrong. A turn for each late note moved dinner against their last word.
 - **Revisit when:** a traveller meets it.
-- **Approved:** pending.
+- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words), in narrower words; these are asked again (docs/progress.md, Q-JD); undo: "a turn for each thing said".
 
 ### An older request Koe passes on late can still win when Shiori said nothing to the newer one
 - **Kind:** known limitation.
 - **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven", and Koe passes the first line on only then. She may move dinner to eight where she saw nothing to change and told nobody, or where they had said something more meanwhile that she had not read. Saying it once more mends it.
 - **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change". A line she has not read may be what a late note is about, so that note wakes her too.
 - **Revisit when:** a traveller's plan ends wrong this way, or test talks show her silent on a correction (a real Gemini 3.5 Flash-Lite told Koe that dinner stays at seven in 32 of 32, 2026-12-26).
-- **Approved:** pending, for the wider words. The narrower ones: 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
+- **Approved:** the wider words are asked (docs/progress.md, Q-JD). The narrower ones: 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
 
 ### With Koe · Live, she can still say to hurry for something that has already left
 - **Kind:** deferred.
