@@ -2715,6 +2715,42 @@ for (const told of [false, true]) test(`a line said here, ${told ? 'answered wit
   assert.deepEqual([hers() - before, (await p.told()).at(-1)], [told ? 0 : 1, told ? 'Check-in is at 3, and parking is free.' : 'Parking is free.']);
 });
 
+// Said while her turn, which has told Koe already, still runs: opening another conversation ends that turn, and what no request of hers has read is still hers here.
+for (const mine of [true, false]) for (const elsewhere of [false, true]) test(`a line said during a turn ${mine ? 'the user' : 'annai'} started, which has told Koe already, then another conversation opened${elsewhere ? ', a question answered there' : ''}: coming back, Koe's note about it takes a turn of Kokoro's`, async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  let other = '';
+  /** @type {Promise<any> | null} */
+  let left = null;
+  const looks = { toolCalls: [{ name: 'tell_koe', input: { text: 'Rain from three.', for_user: 'Rain from three.' } }, { name: 'list', input: { path: '/trip/' } }] };
+  p = await byHand(t, [looks, ...(elsewhere ? [tells('The museum opens at 9.')] : []), ...(mine ? [sleep] : []), tells('Parking is free.')], {
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0' || ++out !== 2) return;
+      await p.heard('h-1', 'and is there parking');
+      left = createTrip(p.k.ws, { title: 'Elsewhere' }).then((id) => p.k.agent.open(other = id));
+      await new Promise((_, no) => { c.signal.addEventListener('abort', () => no(c.signal.reason), { once: true }); });
+    },
+  });
+  const { k } = p;
+  const here = k.trip;
+  if (mine) await p.typed('Will it rain?');
+  else k.agent.kokoro.enqueue({ kind: 'trigger', text: 'a watch: rain', logged: false });
+  await until(() => left);
+  await left;
+  await until(() => k.agent.koe.scope === other);
+  await idleAtOnce(k, 1e6);
+  if (elsewhere) await p.typed('When does the museum open?');
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(here);
+  await until(() => k.agent.koe.scope === here);
+  await idleAtOnce(k, 1e6);
+  const before = out;
+  await p.note('Is there parking?');
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([out - before, (await p.told()).at(-1)], [1, 'Parking is free.']);
+});
+
 // Two questions of Koe's for one thing said: her turn on the first ends well telling nobody, and the second still waits for her.
 test("Koe passes a second question while Kokoro's turn on the first runs, which says nothing: her turn on the second failing is told to Koe as couldn't check, once, and no card", async (t) => {
   /** @type {any} */
