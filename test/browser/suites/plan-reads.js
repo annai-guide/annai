@@ -305,6 +305,27 @@ export default function (test, assert) {
     await until(() => (root.textContent ?? '').includes('Dusk cruise'), 'drawn again');
     await sleep(100);
     assert.equal(document.activeElement?.id ?? '', '');
+    // A change that lands while a screen is being drawn, after it has read what changed, is drawn too (the redraw stood back at the screen left, and the old words stayed).
+    const readJSON = k.ctx.ws.readJSON;
+    let reached = () => {};
+    let letGo = () => {};
+    const readIt = new Promise((ok) => { reached = () => ok(undefined); });
+    const held = new Promise((ok) => { letGo = () => ok(undefined); });
+    k.ctx.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
+      const value = await readJSON.call(k.ctx.ws, scope, path);
+      if (path === '/plan/lunch.json') {
+        k.ctx.ws.readJSON = readJSON;
+        reached();
+        await held;
+      }
+      return value;
+    };
+    location.hash = `#/trip/${encodeURIComponent(k.trip)}/item?path=${encodeURIComponent('/plan/lunch.json')}`;
+    await readIt;
+    await k.ctx.ws.patch(k.trip, '/plan/lunch.json', { title: 'Lunch on the cliff' }, { author: 'shiori' });
+    await sleep(100);
+    letGo();
+    await until(() => title() === 'Lunch on the cliff', `the item's details are drawn as it is now; they say "${title()}"`);
     // Her turn ends in the very moment of a tap on another trip's conversation, its move not yet heard: the redraw of home stands back (it took the tap back to the open one's).
     await go('#/trips');
     const other = await createTrip(k.ctx.ws, { title: 'Another coast' });
