@@ -124,6 +124,10 @@ export class Transcript {
   get told() { return this.#toldAt > 0 && this.#toldAt >= this.#saidAt; }
   /** Something handed over is not settled yet. */
   get pending() { return this.#owes; }
+  /** How far the request of this turn's first reply since he last told something had read. */
+  #workedAt = 0;
+  /** They said more while he worked: a line of theirs came after that, and he has told nothing since, so both are still to tell (loop.js, MORE). */
+  get more() { return this.#underway && this.#workedAt > this.#toldAt && this.#saidAt > this.#workedAt; }
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -335,6 +339,7 @@ export class Transcript {
       const late = this.#since.filter((x) => x.seq > to);
       if (late.length) this.#unadd(late.flatMap((x) => x.parts));
       this.#since = [];
+      if (d.wake !== this.#lastWake || this.#workedAt <= this.#toldAt) this.#workedAt = Math.min(to, e.seq); // his work on what they had said by then begins here
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
         this.#turns.push({ wake: this.#lastWake, at: this.messages.length - 1 });

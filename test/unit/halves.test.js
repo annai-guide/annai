@@ -2780,6 +2780,37 @@ test("a question she left out, passed on by Koe after her answer: her turn on th
   assert.ok(JSON.stringify(p.k.requests[1].messages).includes('Is there parking?'));
 });
 
+// The words of the line, as measured (2026-12-26: evidence/w3a-words, form A): another wording is measured again.
+const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
+test("a line of theirs that joins Kokoro's work before he has told anything is named by annai's last line in his requests, until he has told; his other requests have no such line", async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+  p = await byHand(t, [looks, looks, { toolCalls: [{ name: 'tell_koe', input: { text: 'Check-in is at 3, and there is parking.' } }] }, sleep], {
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) { await p.heard('h-2', 'and is there parking'); await p.note('Is there parking?'); } },
+  });
+  await p.typed('When is check-in?');
+  await idleAtOnce(p.k, 1e6);
+  const tails = p.k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail));
+  assert.deepEqual(tails.map((/** @type {string} */ x) => x.endsWith(`</now>\n${MORE}`)), [false, true, true, false]);
+  assert.ok(!tails[0].includes(MORE) && !tails[3].includes(MORE));
+});
+
+test("while she is one Shiori, a line that joins her work gets no such line: her instructions have no other half to tell", async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+  k = await agentKit([[looks, looks, calls(['speak', { text: 'At 3.' }])]], { hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) k.agent.send('And is there parking?'); } });
+  k.agent.send('When is check-in?');
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.sent['model-0'].length, 3);
+  assert.ok(JSON.stringify(k.sent['model-0'][1].messages).includes('And is there parking?'), 'it joined her turn');
+  assert.ok(k.sent['model-0'].every((/** @type {any} */ r) => !String(r.tail).includes(MORE)));
+});
+
 // Told is told only until they speak, type or ask to try again.
 for (const next of ['a line said', 'a line typed', 'Try again']) test(`${next} after her answer opens it again: Koe's next note takes a turn of Kokoro's`, async (t) => {
   const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')], { koe: { type: [{ text: '' }], talk: { rules: [{ match: '.', reply: calls(['speak', { text: 'One moment.' }]) }] } } });

@@ -787,8 +787,3 @@ test('after an answer of Koe\'s, Kokoro tells what is wrong, not answered or to 
   assert.match(KOKORO_PART, /; Koe adds nothing, so when the answer is yours, leave nothing out that the user asked\./);
   assert.doesNotMatch(KOKORO_PART, /leaves out/);
 });
-
-// What he tells answers all they had said by then (Transcript.told), so he is told to answer both. Word for word as measured (2026-12-26: evidence/w3-design, a3): another wording is measured again.
-test('when they say something more while he works, one note of Kokoro\'s says both: what he found or did for the line before, then the answer to the new one', () => {
-  assert.ok(KOKORO_PART.includes('leave nothing out that the user asked. When they say something more while you work ([heard] lines too), one note says both: first what you found or did for the line before (that it is saved, say), then the answer to the new one.\n'));
-});

@@ -251,6 +251,13 @@ function refusedBy(attempts) {
   const asked = askedBy(attempts);
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
+/**
+ * annai's line at the end of Kokoro's request while something they said came after he began his work and he has told nothing since (Transcript.more). annai takes his telling something as the answer to all
+ * they had said by then (Transcript.told), so he is told to answer both. The same words in his instructions stood far above: he dropped the older answer, or that a note was saved, in 12 of 30 answers, and in
+ * 5 of 8 with voice off. With the line he told both in 12 of 12, and 4 of 4 with voice off; where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
+ * (Gemini 3.5 Flash-Lite, 2026-12-26; the full count: evidence/w3a-words).
+ */
+/* en */ const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -2114,7 +2121,8 @@ export class Agent {
     if (this.#half.tail) return this.#half.tail(now);
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
-    return nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
+    const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
+    return koe && this.transcript.more ? `${block}\n${MORE}` : block; // behind Koe only: one Shiori answers each line herself
   }
 
   /**

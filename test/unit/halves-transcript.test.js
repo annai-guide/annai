@@ -972,3 +972,62 @@ test("the time a restart says is that of the user's newest line no turn of hers 
     }
   }
 });
+
+// Where annai's line at the end of Kokoro's request shows (loop.js, MORE): only while something they said came after he began his work and he has told nothing since.
+test('a line of theirs that joined his work since he last told something is said to be more, live and after a reload, and after a summary in the middle of the turn', async () => {
+  const heard = (/** @type {string} */ id, /** @type {string} */ text) => ({ type: 'heard', actor: 'user', data: { id, source: 'live', half: 'koe', text } });
+  const typed = (/** @type {string} */ text) => ({ type: 'msg.user', actor: 'user', data: { split: true }, texts: [['text', text]] });
+  const note = (/** @type {string} */ from) => ({ type: 'note', actor: 'shiori', data: { from, mode: 'append', why: 'tool' }, texts: [['text', 'x']] });
+  const wake = (/** @type {string} */ id) => ({ type: 'wake', actor: 'system', data: { id, half: 'kokoro', reasons: [{ kind: 'user', text: 'x' }], handover: null } });
+  const speak = { type: 'out.speak', actor: 'shiori', data: { half: 'kokoro' }, texts: [['text', 'open']] };
+  const end = (/** @type {string} */ w) => ({ type: 'turn.end', actor: 'system', data: { wake: w, half: 'kokoro', handover: null } });
+  const stop = (/** @type {string} */ w) => ({ type: 'error', actor: 'system', data: { wake: w, half: 'kokoro', kind: 'stopped', message: 'x' } });
+  /** His reply, one call; its request had read all but the last `back` entries. @param {string} w @param {string} name @param {number} [back] */
+  const reply = (w, name, back = 0) => ({ reply: /** @type {const} */ ([w, name, back]) });
+  const result = (/** @type {string} */ name) => ({ result: name });
+  /** A summary of what stands before the newest wake, as it is made in the middle of a turn. */
+  const summary = { summary: true };
+  const [asked, both] = [[heard('a', 'ramen?'), note('koe'), wake('w1')], [heard('b', 'tram?')]];
+  /** @type {[string, any[], boolean][]} */
+  const rows = [
+    ['a line while his look-up runs', [...asked, reply('w1', 'read'), ...both, result('read')], true],
+    ['one that comes while his first reply is being made', [...asked, ...both, reply('w1', 'read', 1), result('read')], true],
+    ['still there a step later', [...asked, ...both, reply('w1', 'read', 1), result('read'), reply('w1', 'list'), result('list')], true],
+    ['gone once he has told both', [...asked, ...both, reply('w1', 'read', 1), result('read'), reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe')], false],
+    ['one line and a look-up', [...asked, reply('w1', 'read'), result('read')], false],
+    ['two lines before he began', [heard('a', 'eight'), typed('no, seven thirty'), wake('w1'), reply('w1', 'list'), result('list')], false],
+    ['told and ended, then a new line', [...asked, reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe'), end('w1'), ...both, note('koe'), wake('w2'), reply('w2', 'list'), result('list')], false],
+    ['slept with nothing told, then a new line and a look-up', [heard('a', 'nice'), wake('w1'), reply('w1', 'sleep'), result('sleep'), end('w1'), ...both, note('koe'), wake('w2'), reply('w2', 'list'), result('list')], false],
+    ['stopped, then a new line and a look-up', [typed('ramen?'), wake('w1'), reply('w1', 'read'), result('read'), stop('w1'), typed('tram?'), wake('w2'), reply('w2', 'list'), result('list')], false],
+    ['voice off, told by speak, then typed', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), typed('tram?')], false],
+    ['voice off, typed while that speak was being made', [typed('ramen?'), wake('w1'), typed('tram?'), reply('w1', 'speak', 1), speak, result('speak')], false],
+    ['voice off, saved, then typed', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), typed('and tomorrow?')], true],
+    ['told, one more step, then typed (shown, the words say "tell both": seen once in four real runs, 2026-12-26)', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), reply('w1', 'mark_done'), result('mark_done'), typed('tram?')], true],
+    ['a summary in the middle of the turn keeps it', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), ...both, result('read'), summary], true],
+  ];
+  for (const [what, events, want] of rows) {
+    const store = createMemoryStore();
+    let live = new Transcript({ half: 'kokoro' });
+    let last = 0;
+    let woke = 0;
+    let n = 0;
+    /** @type {Record<string, string>} */
+    const open = {};
+    for (const x of events) {
+      let ev = x;
+      if (x.reply) {
+        const [w, tool, back] = x.reply;
+        open[tool] = `c${++n}`;
+        ev = { type: 'model.turn', actor: 'system', data: { tag: TALK_TAG, half: 'kokoro', wake: w, endLogged: true, handover: null, context: { from: 1, to: last - back }, parts: JSON.stringify([{ type: 'tool_call', id: open[tool], name: tool, input: {} }]) } };
+      } else if (x.result) ev = { type: 'tool.result', actor: 'system', data: { id: open[x.result], name: x.result, half: 'kokoro', ok: true, content: 'done' } };
+      else if (x.summary) ev = { type: 'compaction', actor: 'system', data: { from: 1, to: woke - 1, mode: 'cold' }, texts: [['summary', 'Earlier talk.']] };
+      const e = await record(store, SCOPE, ev);
+      last = e.seq;
+      if (e.type === 'wake') woke = e.seq;
+      if (x.summary) live = await Transcript.load(store, SCOPE, { half: 'kokoro' }); // as the loop reads it again (reread)
+      else live.apply(e, await resolveEvent(store, e));
+    }
+    const again = await Transcript.load(store, SCOPE, { half: 'kokoro' });
+    assert.deepEqual([live.more, again.more], [want, want], what);
+  }
+});
