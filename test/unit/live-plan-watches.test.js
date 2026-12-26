@@ -2149,3 +2149,11 @@ test("a place only a booking has is a place of the plan: stopped at the booked d
   // Bookings alone, with nothing planned, set no watch for it: every stop of such a trip is off a plan it doesn't have.
   assert.equal(planWatches([], new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger'), undefined);
 });
+
+test("a wait at the gate, 800 m from the airport's point, isn't off the plan once annai has said they arrived there (its circle is 2 km); before that, a stop near the airport is", () => {
+  const linger = find('plan:linger').when;
+  const gate = off(/** @type {any} */ (find('plan:flight:arrived').when.place), 0, 800);
+  const wait = (/** @type {(id: string) => boolean} */ fired) => PLAN.check(linger, here(gate, at('13:00', '2026-11-29'), { stop: { ...gate, since: at('12:40', '2026-11-29') }, fired }), { home: MONTEREY });
+  assert.equal(wait((id) => id === 'plan:flight:arrived')?.quiet, true);
+  assert.match(wait(() => false)?.text ?? '', /isn't on the plan/);
+});

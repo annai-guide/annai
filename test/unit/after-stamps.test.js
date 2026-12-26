@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampsOf, stampLabel, isArrival, stampCount } from '../../src/core/after/stamps.js';
 import { meters } from '../../src/core/live/geo.js';
-import { liveKit, at, iso, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
+import { liveKit, at, iso, off, LA, MONTEREY, RIVER_INN, NEPENTHE, MCWAY, HEARST } from './live-kit.js';
 
 const fired = (/** @type {string} */ hhmm, /** @type {any} */ data, day = '2026-11-27') => ({ ts: at(hhmm, day), data });
 const place = (/** @type {string | undefined} */ name, /** @type {{ lat: number, lng: number }} */ p) => ({ ...(name ? { name } : {}), lat: p.lat, lng: p.lng });
@@ -52,6 +52,17 @@ test('live mode names an arrival as it fires: a stop at a place of an item with 
   // Stopping at a place of the plan isn't "somewhere that isn't on the plan": only the two others woke her.
   assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 2);
   assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /place of the plan/.test(w.text)).length, 0);
+});
+
+test("a stop by a plan place that no plan place names earns no stamp of the offline pack's: parked 400 m from the lunch, the post office there would be a second one for that visit", async () => {
+  const k = await liveKit({ plan: { lunch: { title: 'Lunch', fixed: false, start: { at: iso('12:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } } } });
+  k.live.namers.push(() => ({ name: 'Post Office', m: 10 }));
+  const parked = off(NEPENTHE, 0, 400);
+  await k.drive(MONTEREY, parked, at('10:30'), at('11:20'));
+  await k.stay(parked, at('11:20'), at('11:42'));
+  const stops = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger');
+  assert.deepEqual(stops.map((e) => e.data.place.name ?? null), [null]);
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 0);
 });
 
 test("stamps in words, and a trip's stamps read from its log for its card (spec §13: never stored)", async () => {
