@@ -114,7 +114,7 @@ export class Transcript {
    * for it could undo their newest word ("move dinner to eight", then "no, keep it at seven"). Halves goes by the same on the page (#lineTold).
    */
   #typedAt = 0;
-  /** The newest line Koe heard (one said to a card of Kokoro's own is not Koe's to pass on). */
+  /** The newest line heard. */
   #heardAt = 0;
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
@@ -228,7 +228,7 @@ export class Transcript {
     this.#at = e.seq;
     this.#owing(e, d, texts);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
-    if (e.type === 'heard' && d.half === 'koe' && !d.dismissed) this.#heardAt = e.seq;
+    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
     if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
