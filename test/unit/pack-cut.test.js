@@ -116,6 +116,7 @@ test('a tap on Download is kept though nothing had come when the page went: the 
   const next = page(t);
   try {
     assert.equal((await next.ws.list(t.trip, '/offline/')).length, 1, 'only that it was asked for');
+    assert.equal((await loadPack(next.ws, t.trip))?.downloaded, '', 'no file, no day to say');
     // No "Downloaded · 0 bytes": nothing came, and the panel says only that the run was stopped.
     const { lines } = packWords(await next.keeper.status(t.trip), 'wifi');
     assert.ok(lines[0] === 'The download was stopped before the end.' && !lines.some((l) => /^Downloaded/.test(l)), lines.join('\n'));
@@ -247,6 +248,21 @@ test('a run cut off over a pack whose files are all new has no end: a Try again 
       next.keeper.dispose();
     }
   }
+});
+
+test("a run cut off over a month-old pack dates it by its oldest file, not its newest: what came today is not said of what didn't", async () => {
+  const t = await packTrip();
+  let now = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => now;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  const day = new Date(now).toISOString().slice(0, 10);
+  now = Date.now();
+  // A stop added since: the pack lacks its parts, so the run has no end until it is done.
+  await t.ws.write(t.trip, '/plan/mcway.json', { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z' }, place: { name: 'McWay Falls', lat: 36.158, lng: -121.672 } }, { author: 'user' });
+  await cutAt(t, isOsm, 2);
+  const pack = await loadPack(t.ws, t.trip);
+  assert.ok(pack?.manifest.files.some((f) => f.at >= now), 'some came today');
+  assert.equal(pack?.day, day);
 });
 
 test('a download the last release left cut off (its parts, and no pack.json): read as the pack it is, and it goes on by itself', async () => {
