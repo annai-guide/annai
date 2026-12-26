@@ -238,7 +238,7 @@ export class Transcript {
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
     if ((e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) && !(d.answer && !d.split && d.half !== 'koe')) this.#saidAt = e.seq;
     else if (!koe && e.type === 'wake' && d.reasons?.some?.((/** @type {any} */ w) => w?.again)) this.#toldAt = 0; // Try again: what Koe passes on now is no old news
-    else if (!koe && (e.type === 'note' ? d.from === 'kokoro' && !ANNAI_NOTES.includes(d.why) : reaches(e) && e.type !== 'grounded' && !d.tune && d.half !== 'koe')) this.tells();
+    else if (!koe && (e.type === 'note' ? d.from === 'kokoro' && !ANNAI_NOTES.includes(d.why) : reaches(e) && (e.type !== 'grounded' || d.direct) && !d.tune && d.half !== 'koe')) this.#tells();
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
@@ -353,7 +353,7 @@ export class Transcript {
       // What was handed over after its request (`to`) wasn't read: it stays owed, or a reload before she reads it would never take it up.
       this.#readAt = Math.min(to, e.seq);
       if (this.#given.at <= to) this.unanswered = false;
-      if (!koe && !this.#last.length && parts.some((p) => p.type === 'text' && p.text.trim())) this.tells(); // words that end a turn are a note to Koe
+      if (!koe && !this.#last.length && parts.some((p) => p.type === 'text' && p.text.trim())) this.#tells(); // words that end a turn are a note to Koe
       // Her turn is under way until the loop logs its end. A reply from before the loop logged one (no `endLogged` key) is read as its turn's end.
       this.#underway = 'endLogged' in d;
       if (this.#underway) this.waiting = this.#owes ? 'user' : this.#last.length ? 'turn' : '';
@@ -582,7 +582,7 @@ export class Transcript {
   }
 
   /** Kokoro tells Koe, or the user, something: what was handed over about lines her request had read is settled, a note that came meanwhile too. */
-  tells() {
+  #tells() {
     this.#toldAt = this.#readAt;
     if (this.#toldAt >= this.#given.line) this.unanswered = false;
   }

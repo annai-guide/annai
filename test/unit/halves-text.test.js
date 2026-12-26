@@ -479,6 +479,26 @@ test("the same where Kokoro's search card is the whole answer: nobody is asked a
   await idleAtOnce(k);
   assert.deepEqual([(await k.events(['grounded'])).length, (await shown(k)).slice(1)], [1, [['out.speak', 'koe', 'One moment.']]]);
   assert.deepEqual([k.sent['model-koe'].length, k.sent['model-0'].length], [1, 1]);
+  // Left and come back to, the log alone decides what she told: the card is marked as her answer, so nobody goes back to it.
+  await k.agent.open(await createTrip(k.ws, { title: 'Carmel' }));
+  await idleAtOnce(k);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-0'].length, (await k.events(['grounded']))[0].data.direct], [1, true]);
+});
+
+test("voice off, Kokoro's whole reply a changed personality: it answers nothing, so Koe's question that comes late is still hers to answer, on the open page as after a reload", async (t) => {
+  useClock(t);
+  const tune = calls(['tune_personality', { text: '# Shiori\nShorter.\n', reason: 'shorter answers' }]);
+  /** @type {any} */
+  let k = null;
+  k = await slowKit([[tune, REPLY]], { koe: { type: KOE }, utility: [{ toolCalls: [{ name: 'review', input: { approve: true, why: 'ok' } }] }],
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe') await until(() => k.sent['model-0']?.length > 0 && !k.agent.kokoro.busy, 5000); } });
+  await syncPersonalities({ ws: k.ws, presets: k.presets });
+  k.agent.send('Is Nepenthe open? And talk shorter.');
+  await idleAtOnce(k, 60_000);
+  assert.equal(k.sent['model-0'].length, 2, 'Koe asked, and the card was no answer');
+  assert.deepEqual((await shown(k)).slice(-1), [['out.speak', 'kokoro', ANSWER]]);
 });
 
 test("voice off, Koe waits without passing anything on, and Kokoro has nothing to say: Koe hears so and answers, as ever", async (t) => {

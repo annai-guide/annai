@@ -321,7 +321,8 @@ export class Halves {
         koe: () => (this.#split ? (this.#direct() ? 'direct' : this.#works() ? this.koeState : 'down') : null),
         hidden: async () => (this.#split ? [] : ['tell_koe']),
         // Its errors while Koe talks are set aside: Koe tells the user, and a card says what needs saying. Not where she tells the user herself: the line, with its Try again, stays.
-        mark: (type) => (this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
+        // A search card she gives while she tells the user herself is her answer to them, and says so (transcript.js): else the log can't tell it from the card annai shows beside Koe's words.
+        mark: (type) => (type === 'grounded' && this.#direct() ? { direct: true } : this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
         logged: async (e, r) => {
           if (e.type === 'note' && e.data?.why === 'stopped') this.#stopped.seq = e.seq;
           // A line of the user's, whichever half wrote it (annai's card writes its answers through this one): a Stop no longer holds.
@@ -332,7 +333,6 @@ export class Halves {
           // Her own words or card out (voice off): they answer the line from here on, not only from her turn's end; a failure after them is a card, whatever was typed meanwhile.
           if (reaches(e) && this.#direct()) {
             this.#asked = false;
-            this.kokoro.transcript.tells(); // a search card, a card a tool of hers writes: the log alone can't say that they were her answer
             this.#lineTold();
           } else if (e.type === 'out.show' && !e.data?.tune && this.#works()) this.#cards.push({ line: /** @type {string} */ (saidWithout(e, e.data)), choice: (e.data.card?.choice ?? []).map((/** @type {unknown} */ x) => String(x).trim()) });
           if (this.#split) await this.koe.observe(e, r);
