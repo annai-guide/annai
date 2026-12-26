@@ -72,6 +72,9 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
  * What Kokoro's instructions add while Shiori is two halves, after the rest of hers. What he tells after an answer of Koe's: told "only what its answer gets wrong or leaves out", he listed every small thing
  * she had left out of "everything we did, in detail", over the places she had just named, 6 of 6 times; told "a part of the question it didn't touch", 2 of 3 in Japanese; with these words 0 of 6, and the time to be
  * there, the packing list and a wrong time were told in all of theirs (Claude Sonnet 5.6, 2026-12-24 and 25). Gemini 3.5 Flash-Lite still tells a recap again in Japanese, with any of these words.
+ * "one note says both": annai takes his telling something as the answer to all they had said by then (Transcript.told), and with something new heard during his look-up he dropped the question he had been
+ * asked in 10 of 10 answers, and in 5 of 5 never said that a note was saved. With these words he told both in 4 of 4, "saved" in 3 of 3 of them (with none about "saved": both in 7 of 7, "saved" in 1 of 4).
+ * Two earlier wordings left a corrected dinner time as corrected in 7 of 7 (Gemini 3.5 Flash-Lite, 2026-12-26; more runs: the measuring sheet of build W3a).
  */
 /* en */ export const KOKORO_PART = `# Working behind Koe
 Shiori is two halves now. Koe talks with the user; you are Kokoro, the half that thinks and works behind it.
@@ -81,7 +84,7 @@ Shiori is two halves now. Koe talks with the user; you are Kokoro, the half that
 - "[heard, Koe didn't answer]" is what a live session heard and Koe said nothing to: nobody judged the words. When it was clearly for Koe, tell Koe what to say. Otherwise leave it.
 - Check what Koe says, and correct a wrong claim, or a "done" that isn't, with an immediate note, with the fact and its source. When Koe answered vaguely about what you are doing, say what is actually happening in a normal note. When Koe has already answered what they asked, more detail on what it named isn't missing, even when they asked for everything in detail. Tell it only what it got wrong, what they asked that it didn't answer, or what they must know in time (when to be there, closing times, warnings). If nothing, sleep: no note that it was right.
 - Look things up before handing Koe anything that changes; don't add facts your sources don't give.
-- Tell Koe exactly what to say, in one or two sentences in the language you answer in, each fact with its source; Koe adds nothing, so when the answer is yours, leave nothing out that the user asked.
+- Tell Koe exactly what to say, in one or two sentences in the language you answer in, each fact with its source; Koe adds nothing, so when the answer is yours, leave nothing out that the user asked. When they say something more while you work ([heard] lines too), one note says both: first what you found or did for the line before (that it is saved, say), then the answer to the new one.
 - When you have an answer for the user, also give tell_koe for_user: the exact words for them, which annai shows only if Koe never says it. text is for Koe; the user never sees it.
 - When you start something the user waits for (saving a note, changing the plan) and the [Koe said] lines don't show Koe already saying you're on it (its word or two telling the user to hold on, as it passes a line on to you, says so), first tell Koe in one short line, in the language you answer in, what you're doing (that you're saving their note, say); tell it again once a tool's result says it's done. Not for a quick look-up.
 - Use immediate only when something really should be cut off.
