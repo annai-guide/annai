@@ -1184,6 +1184,19 @@ test("what is next names a booked ride wherever the Itinerary draws it: beside a
   }
 });
 
+test("at an item's end, an Arrive named as next has no two hours before it, and only the item's own end row is left out: a check-in's end still names its stay's check-out tomorrow", () => {
+  const cafe = { name: 'Cafe', ...BIXBY };
+  const endNext = (/** @type {any[]} */ items, /** @type {[string, any][]} */ bookings, /** @type {string} */ id) => /** @type {any} */ (planWatches(/** @type {any} */ (items), new Map(bookings), { fallbackTz: LA }).find((w) => w.id === `plan:${id}:ended`)).when.next;
+  // A booked flight that left in the morning: after lunch what is next is its Arrive, and nothing is to be at an airport for two hours before.
+  const lunch = onPlan('lunch', { start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: cafe });
+  const arrive = endNext([lunch], [ticket('ua', '10:00', '16:00')], 'lunch');
+  assert.deepEqual([arrive.set?.part, arrive.at, arrive.by], ['end', at('16:00'), at('16:00')]);
+  // A check-in item on its stay's booking.
+  const checkIn = onPlan('in', { kind: 'lodging', booking: '/trip/bookings/inn.json', start: { at: iso('15:00'), tz: LA }, end: { at: iso('15:30'), tz: LA }, place: cafe });
+  const out = endNext([checkIn], [ticket('inn', '15:00', undefined, { kind: 'lodging', end: { at: iso('11:00', '2026-11-28'), tz: LA } })], 'in');
+  assert.deepEqual([out?.title, out?.set?.part, out?.at], ['INN', 'end', at('11:00', '2026-11-28')]);
+});
+
 test("an item that says no kind annai knows is no flight, train or ride when it starts before its booking leaves: it reads as one written `other` (a bag drop at 13:05 took the 14:05 flight's \"Leave soon\", an hour early); at that very moment or later it is one, with the flight's 2 hours", () => {
   const link = { booking: '/trip/bookings/ua.json' };
   const lunch = onPlan('lunch', { start: { at: iso('13:30'), tz: LA }, place: { name: 'Grill', ...MONTEREY } });
