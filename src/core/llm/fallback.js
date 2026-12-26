@@ -457,7 +457,7 @@ export function continueAfter(request, said) {
 /**
  * Whether a failure is as likely the link's as the model's: it couldn't be reached, its reply dropped, or photos or files got no answer in their
  * send's time (call.js sendCut). A dead spot is no model's fault, so it rests nothing by itself: its model rests once another model answered in
- * its place, which says the link works (§9.6), and never for an ask nobody waits on; a quick decision's model aside, which rests at once. Asked by every send annai retries (nextStep), by whoever rests a model for another's answer (callRole, a
+ * its place, which says the link works (§9.6), and never for an ask nobody waits on (a quick decision rests its own list: callRole). Asked by every send annai retries (nextStep), by whoever rests a model for another's answer (callRole, a
  * photo's readers, a transcription) and by an open of Koe's live voice. @param {string} kind the failure's, or an attempt's outcome @param {import('./contract.js').Said} [said]
  */
 export const linkFailed = (kind, said) => kind === 'unreachable' || kind === 'network' || said?.code === 'send';
@@ -466,7 +466,7 @@ export const linkFailed = (kind, said) => kind === 'unreachable' || kind === 'ne
  * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`).
  * Wait and go again, rest the model once its retries are done, or neither. A rate limit is never waited out on the same model: it rests for the
  * wait it stated (none stated: COOLDOWN_MS) and the next is asked at once; Shiori's own call has its one wait at its list's end (callRole, §9.6).
- * What the link failed rests nothing (linkFailed; a quick decision's model, which callRole rests at once, aside). With no connection on the device (airplane mode, say) waiting won't help either: the model
+ * What the link failed rests nothing (linkFailed). With no connection on the device (airplane mode, say) waiting won't help either: the model
  * is asked again as soon as the connection is back.
  * @param {ProviderError} err @param {number} retry how many waits have been had, and no other go-again (0 after the first try): the call's for the link's failures (linkFailed), the
  *   model's for its server's own @param {boolean} [online] what the device says (default: the browser's)
@@ -844,8 +844,7 @@ export async function callRole(c) {
         // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
         // The link's tries are the call's (overLink); an overloaded server's and a server error's are each model's.
         const link = linkFailed(err.kind);
-        // A quick decision's model the link failed rests at once: it has no tries, and a slow dead one would hold every line (§9.6).
-        const step = link && role === 'decide' && online() ? { bench: COOLDOWN_MS } : nextStep(err, link ? overLink.tries : retry, online());
+        const step = nextStep(err, link ? overLink.tries : retry, online());
         if (step.wait !== undefined) {
           if (link) overLink.tries++;
           else retry++;
@@ -962,6 +961,9 @@ export async function callRole(c) {
     const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
     if (again) return again;
   }
+  // A quick decision the link failed rests its own list at once, as Koe's list rests: a slow dead one isn't asked at every line, and a model it shares
+  // with another list isn't passed over there for it (§9.7).
+  if (role === 'decide' && online() && askedBy(attempts).some((a) => linkFailed(a.outcome, a.said))) bench.bench(role, COOLDOWN_MS, now());
   await record(null, said);
   throw new AllFailedError(attempts, said, began ? byOf(last) : undefined);
 }

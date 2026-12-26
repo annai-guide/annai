@@ -448,10 +448,10 @@ test("a quick decision's call tries the link no more, and says so to the speech 
   for (const kind of ['unreachable', 'network']) {
     const s = setup([[{ error: kind }]]);
     await assert.rejects(call(s, { role: 'decide', speech }), (e) => e instanceof AllFailedError && e.attempts.length === 1, kind);
-    assert.deepEqual([s.waits, s.bench.until('m-0')], [[], 1_000_000 + COOLDOWN_MS], kind);
+    assert.deepEqual([s.waits, s.bench.until('decide'), s.bench.until('m-0')], [[], 1_000_000 + COOLDOWN_MS, 0], kind);
     const off = setup([[{ error: kind }]]);
     await assert.rejects(call(off, { role: 'decide', online: () => false }));
-    assert.equal(off.bench.until('m-0'), 0, `${kind}, no connection on the device: the model isn't the reason`);
+    assert.equal(off.bench.until('decide'), 0, `${kind}, no connection on the device: the model isn't the reason`);
   }
   heard.splice(2);
   const written = setup([[{ error: 'unreachable' }]]);
