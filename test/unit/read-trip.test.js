@@ -138,6 +138,15 @@ test("read_trip says a booked time annai isn't sure of, as the screens mark it (
   assert.match(out, /\tNH 14\t/);
 });
 
+test("read_trip gives an all-day item no end: its stored one is the day after its last (a festival of April 3 to 5 was told as on until the 6th)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const day = (/** @type {string} */ d) => ({ at: `${d}T00:00:00+09:00`, tz: 'Asia/Tokyo' });
+  await k.ws.write(TV, '/plan/fest.json', { id: 'fest', title: 'Spring festival', kind: 'all-day', fixed: false, start: day('2027-04-03'), end: day('2027-04-06') }, { author: 'shiori' });
+  const out = words(await run(k, 'read_trip', { trip: TV }));
+  assert.match(out, /\n2027-04-03T00:00:00\+09:00\t\tSpring festival\t/);
+});
+
 test('read_trip with no path or query: its last lines, however many set-aside heard lines (a drive with music) came after them', async (t) => {
   useClock(t);
   const k = await kit();

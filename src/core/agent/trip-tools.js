@@ -319,11 +319,11 @@ export function tripTools(app) {
     const counted = [[photos, 'photo'], [pdfs, 'PDF'], [others, 'other file']].filter(([n]) => n).map(([n, what]) => `${n} ${what}${n === 1 ? '' : 's'}`);
     const lines = await linesOf(rec, LAST_LINES);
     // The Itinerary's rows with a time, so a booked flight with no plan item and a stay's check-out are in it; `until`: the end a row of its own has. A time the screens
-    // mark unsure is said so, as her open trip's list says it.
+    // mark unsure is said so, as her open trip's list says it. An all-day row has no end here: its stored one is the day after its last, as calendars write it.
     const { rows, tz } = await tripPlan(ws, rec.id);
     const plan = rows.flatMap((r) => {
       if (r.at === null) return [];
-      const till = r.item.end ?? r.until;
+      const till = r.item.kind === 'all-day' ? undefined : r.item.end ?? r.until;
       /* en */ const unsure = timeUnsure([r.item.start, till], r.booking, { fallbackTz: tz }) ? ' (not sure the time was read right)' : '';
       return [{ at: r.at, cells: [r.item.start.at, till?.at ?? '', `${rowWords(r)}${unsure}`, r.item.place?.name ?? ''] }];
     }).sort((a, b) => a.at - b.at).map((x) => x.cells);
