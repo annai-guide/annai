@@ -1002,6 +1002,7 @@ test('a line of theirs that joined his work since he last told something is said
     ['voice off, told by speak, then typed', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), typed('tram?')], false],
     ['voice off, typed while that speak was being made', [typed('ramen?'), wake('w1'), typed('tram?'), reply('w1', 'speak', 1), speak, result('speak')], false],
     ['voice off, saved, then typed', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), typed('and tomorrow?')], true],
+    ['nor once his turn is over', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), end('w1'), typed('and tomorrow?')], false],
     ['told, one more step, then typed (shown, the words say "tell both": seen once in four real runs, 2026-12-26)', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), reply('w1', 'mark_done'), result('mark_done'), typed('tram?')], true],
     ['a summary in the middle of the turn keeps it', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), ...both, result('read'), summary], true],
   ];
