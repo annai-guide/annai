@@ -405,6 +405,8 @@ test('classify: Anthropic error types', () => {
   assert.equal(type.classify(403, body('permission_error')), 'auth');
   // No type of Anthropic's error list: what it answers where it refuses the connection, not the key (9.2).
   assert.equal(type.classify(403, body('forbidden', 'Request not allowed')), 'region');
+  // Another server speaking this protocol may say "forbidden" for a key of its own: read by its status, and its words shown.
+  assert.equal(type.classify(403, body('forbidden', 'Invalid token')), null);
   assert.equal(type.classify(402, body('billing_error')), 'credit');
   assert.equal(type.classify(429, body('rate_limit_error')), 'rate');
   assert.equal(type.classify(529, body('overloaded_error')), 'overloaded');

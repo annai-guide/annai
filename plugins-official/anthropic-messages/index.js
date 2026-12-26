@@ -32,6 +32,8 @@ const TYPES = /** @type {Record<string, string>} */ ({
   // serve, a proxy), with a key that works elsewhere (read 2026-12-25). A key without the right is a permission_error.
   forbidden: 'region',
 });
+/** The kind an error's type says. "forbidden" is one only with Anthropic's words: another server's is read by its status, and shows what it says. @param {any} e */
+const typeKind = (e) => (e?.type === 'forbidden' && !/request not allowed/i.test(String(e.message ?? '')) ? undefined : TYPES[e?.type]);
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -250,7 +252,7 @@ async function* read(res, sse, ProviderError, spec) {
     if (!e || typeof e !== 'object') continue; // no event: a server's null
     const type = e.type ?? event;
     if (type === 'error') {
-      throw new ProviderError(TYPES[e.error?.type] ?? 'server', String(e.error?.message ?? 'The provider reported an error.'));
+      throw new ProviderError(typeKind(e.error) ?? 'server', String(e.error?.message ?? 'The provider reported an error.'));
     } else if (type === 'message_start') {
       const u = e.message?.usage;
       if (u?.cache_creation) hour = u.cache_creation.ephemeral_1h_input_tokens ?? 0;
@@ -352,7 +354,8 @@ function classify(_status, body) {
     return null;
   }
   if (!e?.type) return null;
-  if (TYPES[e.type]) return TYPES[e.type];
+  const kind = typeKind(e);
+  if (kind) return kind;
   if (e.type !== 'invalid_request_error') return null;
   const m = String(e.message ?? '');
   if (/prompt is too long|too many tokens|context/i.test(m)) return 'context';
