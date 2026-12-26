@@ -176,7 +176,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** after a new phone, Erase, removing the trip, a trip brought back from a file as a new one, or a phone that filled up in the seconds the link was being sent (annai says then that it couldn't note it), the link goes on working and annai doesn't know it. Remove and Erase say to take it back first. Deleting the gist on GitHub ends it.
 - **Why:** the link's record holds its key and never travels.
 - **Revisit when:** the user meets it.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep the links' records in the backup".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); the phone that filled up while the link was being sent: 2026-12-26, chief's decision C1478. Undo: "keep the links' records in the backup".
 
 ### Whoever has a link can find the sender's GitHub email address
 - **Kind:** known limitation.
@@ -2558,12 +2558,25 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai counts a line as read when a request with it goes out, not when that request is answered, and opening another conversation cuts the request. The mend is tried (count it at her reply); it changes the loop that every turn runs through, so it comes with the next change there.
 - **Revisit when:** the next version, with the next change to how the two halves hand each other a line.
 
+### An older request Koe passes on late can still win when Shiori said nothing to the newer one
+- **Kind:** known limitation.
+- **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven". Shiori sees nothing to change and tells nobody. If Koe passes the first line on only then, she may move dinner to eight. Saying it once more mends it.
+- **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change".
+- **Revisit when:** a traveller's plan ends wrong this way, or test talks show her silent on a correction (a real Gemini 3.5 Flash-Lite told Koe that dinner stays at seven in 32 of 32, 2026-12-26).
+- **Approved:** 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
+
+### With Koe · Live, she can still say to hurry for something that has already left
+- **Kind:** deferred.
+- **What the traveller sees:** asked when they have to leave, some minutes after a ferry has gone, she now and then says to hurry, or talks as if it had not left (5 of 32 test answers: 4 of 16 in Japanese and Chinese, 1 of 16 in English; 2 of the 5 put right in her next sentence). The release of 2026-12-24 did the same (3 of 21).
+- **Why:** she has the time, the plan and when annai said "Leave in about 10 min". What is left is mostly Kokoro's words, whose record of annai's line has no time yet; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
+- **Revisit when:** the next version (chief's decision C1479): Kokoro's record of annai's own lines gets its time, and the rate is measured again; if that doesn't remove it, it goes back to chief with the figures.
+
 ### Koe can say that Shiori couldn't check when nothing is waiting
 - **Kind:** known limitation.
 - **What the traveller sees:** Koe passes something on, and Shiori rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check. The last release did the same.
 - **Why:** the mark that Koe is waiting for her stays until she tells Koe something. Let go of sooner, it let a note the live model had made up be said, and lost the word that a second question couldn't be checked.
 - **Revisit when:** a traveller hears it.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words), for wider words ("just after she answered": that road is closed since 2026-12-26); undo: "let go of Koe's question when her turn ends with nothing told".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words), for wider words ("just after she answered": that road is closed since 2026-12-26); these words: 2026-12-26, chief's decision C1478; undo: "let go of Koe's question when her turn ends with nothing told".
 
 ### Small details Koe left out of a trip told in detail aren't added unless asked
 - **Kind:** known limitation.
