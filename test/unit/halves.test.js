@@ -5,7 +5,8 @@ import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink, ass
 import { endsQuestion } from '../../src/ui/screens/talk.js';
 import { soon } from './koe-live-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
-import { channelTool } from '../../src/core/agent/halves.js';
+import { channelTool, KOE_REST_MS } from '../../src/core/agent/halves.js';
+import { COOLDOWN_MS } from '../../src/core/llm/fallback.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { prefixFingerprint } from '../../src/core/agent/context.js';
@@ -495,20 +496,43 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
 const DOWN = { error: 'unreachable', message: 'Failed to fetch' };
 const ANSWERS = calls(['speak', { text: 'Till ten.' }]);
 
-test("only Koe's provider down: her list rests its minute and her model nothing; the first line waits for it, 1 and 3 s, and once Kokoro has answered in her place each ask after her minute is made once, with no wait (§9.6)", async (t) => {
+test("only Koe's provider down: her list rests its minute and her model nothing; the first line waits for it, 1 and 3 s; once Kokoro has answered in her place her model is out of reach, so after the minute it is asked once with no wait, and then her list rests three minutes (§9.6)", async (t) => {
   useClock(t);
   const k = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
   const asks = [];
+  const rests = [];
   for (const line of ['Is Nepenthe open?', 'And the museum?', 'And the bridge?']) {
     const before = k.sent['model-koe']?.length ?? 0;
     k.agent.send(line);
     await idleAtOnce(k, 120_000);
     asks.push(k.sent['model-koe'].length - before);
-    assert.ok(k.llm.bench.until('koe-classic') > Date.now(), `${line} her list rests`);
+    rests.push(k.llm.bench.until('koe-classic') - Date.now());
+    assert.ok(rests.at(-1) > 0, `${line} her list rests`);
     assert.equal(k.llm.bench.until('m-koe'), 0, `${line} her model doesn't`);
     await new Promise((r) => setTimeout(r, 70_000));
   }
-  assert.deepEqual(asks, [3, 1, 1]);
+  assert.deepEqual(asks, [3, 1, 0]);
+  assert.ok(rests[0] <= KOE_REST_MS && rests[1] > KOE_REST_MS && rests[1] <= COOLDOWN_MS, `rests ${rests}`);
+});
+
+test("Koe's list rests its minute only where a model she asked may yet answer, or she asked none (§9.6)", async (t) => {
+  useClock(t);
+  // Two models of hers: one out of reach, one that refuses the request (no rest, no mark), so not every model she asked is out of reach.
+  const two = await agentKit([[ANSWERS]], { koe: { talk: [DOWN], type: [{ error: 'bad-request', message: 'no' }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    two.agent.send(line);
+    await idleAtOnce(two, 120_000);
+    assert.ok(two.llm.bench.until('koe-classic') - Date.now() <= KOE_REST_MS, line);
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  // A note queued while her call fails makes a second call of hers at once, which asks nobody: it doesn't lengthen the rest.
+  const queued = await agentKit([[ANSWERS]], { koe: { type: [{ error: 'server', delayMs: 2000 }] }, waits: true, agent: { secondMs: 1000 } });
+  queued.agent.send('Is Nepenthe open?');
+  await new Promise((r) => setTimeout(r, 500));
+  await queued.agent.channel.send('kokoro', 'It is saved.', 'append', 'tool');
+  await idleAtOnce(queued, 120_000);
+  assert.equal(queued.sent['model-koe'].length, 3);
+  assert.ok(queued.llm.bench.until('koe-classic') - Date.now() <= KOE_REST_MS);
 });
 
 test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {

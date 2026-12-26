@@ -6,7 +6,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords, askedBy, COOLDOWN_MS } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -397,7 +397,7 @@ export class Halves {
         kokoroDown: () => Boolean(this.#lost.kokoro),
         failed: (why, e) => {
           const both = this.#down('koe', why, e);
-          return this.#koeFailed() && (both ?? true);
+          return this.#koeFailed(e) && (both ?? true);
         },
         ended: (t) => { if (t.ok) this.#up('koe'); },
         unsaid: (notes) => this.#backstop(notes),
@@ -1786,10 +1786,16 @@ export class Halves {
     return this.#failTold;
   }
 
-  /** Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. */
-  #koeFailed() {
+  /**
+   * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute, or
+   * COOLDOWN_MS where every model this call of hers asked was already out of reach (Bench.outOfReach): the trouble is their own, and asked again
+   * each minute they would keep lines waiting and the log saying that Koe can speak again, and then that she can't.
+   */
+  #koeFailed(/** @type {unknown} */ e) {
     if (!this.#split) return false;
-    this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
+    const asked = e instanceof AllFailedError ? askedBy(e.attempts) : [];
+    const own = asked.length > 0 && asked.every((a) => this.llm.bench?.outOfReach(a.model));
+    this.llm.bench?.bench(KOE_CLASSIC, own ? COOLDOWN_MS : KOE_REST_MS);
     this.#route(async () => {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,

@@ -118,6 +118,10 @@ export class Bench {
     if (wait === undefined) this.#unreached.set(id, now);
     return wait;
   }
+  /** Whether the link failed it while another answered right after, and it hasn't answered since: asked once, with no wait. @param {string} id */
+  outOfReach(id) {
+    return this.#unreached.get(id) === Infinity;
+  }
   /** A model answered what it was sent at `started`: the link works, and those it failed just before are out of reach for a reason of their own. @param {string} id @param {number} started */
   answered(id, started) {
     this.#linkLast = 0;
