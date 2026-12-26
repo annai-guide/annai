@@ -768,7 +768,7 @@ export class Halves {
     this.#told = { scope, state }; // before the write, so a refresh meanwhile doesn't write it twice
     const owed = state !== 'koe-up' && this.#unsaid;
     if (owed) this.#unsaid = false;
-    const unsaid = owed ?/* en */ " What you last told Koe didn't reach the user." : '';
+    const unsaid = owed ? /* en */ " What you last told Koe didn't reach the user." : '';
     await this.kokoro.log({ type: 'halves', actor: 'system', data: { state }, texts: [['text', `${BLOCKS[state]}${unsaid}`]] }).catch((e) => {
       // refused: the next refresh writes it, with what it owed
       if (this.#told.scope === scope && this.#told.state === state) this.#told = was;
