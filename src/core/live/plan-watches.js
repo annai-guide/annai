@@ -93,6 +93,8 @@ export const FREE_MIN = 45;
 const MIN = 60_000;
 /** @param {any} p @returns {p is { lat: number, lng: number }} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+/** A place with a position, by its own name, else its item's title. @param {any} p @param {unknown} title @returns {Place | null} */
+const placeOf = (p, title) => (hasPoint(p) ? { name: String(/** @type {any} */ (p).name ?? title), lat: p.lat, lng: p.lng } : null);
 /** "/plan/nepenthe.json" → "nepenthe". @param {string} path */
 const slug = (path) => path.replace(/^\/plan\//, '').replace(/\.json$/, '');
 
@@ -149,7 +151,7 @@ function stopOf(r, o) {
   const title = String(it.title ?? slug(r.path));
   const flight = kind === 'flight' && !ends;
   // Nobody has to be anywhere for an "Ends" (a festival's last evening): no trip is counted to it, as to an Arrive, which has no place.
-  const place = hasPoint(it.place) && (!ends || kind === 'lodging' || kind === 'car') ? { name: String(it.place.name ?? title), lat: it.place.lat, lng: it.place.lng } : null;
+  const place = !ends || kind === 'lodging' || kind === 'car' ? placeOf(it.place, title) : null;
   return {
     title, ...(partWords('', set) ? { set } : {}), at, tz, by: flight ? at - AIRPORT_EARLY_MIN * MIN : at, fixed: it.fixed, stay: kind === 'lodging',
     ride: !(set && kind === 'car') && comesForThem(it, booking), // a car with a set is a rental, its pick-up and its return at the desk
@@ -183,7 +185,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
   for (const x of timed) {
     const { item: it, tz, end } = x;
     const title = String(it.title ?? slug(x.path));
-    const place = hasPoint(it.place) ? { name: String(it.place.name ?? title), lat: it.place.lat, lng: it.place.lng } : null;
+    const place = placeOf(it.place, title);
     const ref = bookingRef(it.booking) ?? '';
     const booking = bookings.get(ref) ?? null;
     const kind = kindOf(it, booking);
@@ -291,7 +293,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       id: 'plan:linger', owner: 'system', repeat: true, fallback: "You've stopped somewhere that isn't on the plan.", say: { event: 'linger' },
       when: {
         // places: every row's, a spot's and a booking's too: stopping at a viewpoint, at the booked table or at the hotel isn't "somewhere that isn't on the plan".
-        type: 'plan', event: 'linger', places: rows.flatMap(({ item: { place: p, title } }) => (hasPoint(p) ? [{ name: String(/** @type {any} */ (p).name ?? title), lat: p.lat, lng: p.lng }] : [])),
+        type: 'plan', event: 'linger', places: rows.flatMap((r) => placeOf(r.item.place, r.item.title) ?? []),
         from: timed[0].at - 12 * 60 * MIN, to: /** @type {any} */ (timed.at(-1)).at + 12 * 60 * MIN,
         // "Next on the plan" names a stop: a spot passed on the road isn't one (plan ahead, §3).
         upcoming: ahead.map((r) => stopOf(r, { fallbackTz })),

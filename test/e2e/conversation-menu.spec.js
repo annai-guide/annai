@@ -184,7 +184,7 @@ test('a trip with plan rows shows "Next: 13:00 Lunch", which opens the Itinerary
   const none = await startTrip(page, 'Nothing planned');
   await goToHash(page, `#/trip/${none}/talk`);
   await expect(page.locator('.talk-head')).toBeVisible();
-  await expect(page.locator('.next-line')).toHaveCount(0);
+  await expect(page.locator('.next-line')).toBeHidden(); // nothing planned: no line, and no room for one
   await goHome(page);
   const id = await startTrip(page, 'Big Sur');
   await writeRecords(page, id, { write: {

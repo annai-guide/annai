@@ -7,10 +7,12 @@ import { renderPlan } from '../../../src/ui/screens/plan.js';
 import { renderTrips } from '../../../src/ui/screens/trips.js';
 import { renderDrive } from '../../../src/ui/screens/drive.js';
 import { nextLine } from '../../../src/ui/screens/talk.js';
+import { startShell } from '../../../src/ui/shell.js';
+import { Registry } from '../../../src/core/registry.js';
 
 // What the screens that read live mode's passed() (home's card, the conversation's Next line, the Itinerary's piece lines, Driving's strip) do when live
 // mode's first read of the plan comes late (tripsRead), and when one of its urgent reminders is told while a screen is being drawn (plan ahead, §3, fix
-// round 4). In a real DOM, over the memory store, with live mode as a stand-in that tells what a test says. Made-up places along a made-up coast road.
+// round 4); and that they follow a change of the plan (W2). In a real DOM, over the memory store, with live mode as a stand-in that tells what a test says. Made-up places along a made-up coast road.
 
 /** 12:00 on 2027-04-02, UTC: live mode's clock. */
 const NOW = Date.parse('2027-04-02T12:00:00Z');
@@ -93,6 +95,11 @@ async function kit({ late = false, hold } = {}) {
       passed.add(PATH[id]);
       for (const fn of [...listeners]) fn('urgent');
     },
+    /** Shiori changes the plan, and live mode tells it once it has read the change. @param {() => Promise<unknown>} write */
+    async change(write) {
+      await write();
+      for (const fn of [...listeners]) fn('prompt');
+    },
   };
 }
 
@@ -149,11 +156,57 @@ export default function (test, assert) {
     const behind = () => [...screen.querySelectorAll('.route-strip li.behind .name')].map((n) => n.textContent);
     assert.deepEqual(behind(), [], 'both spots ahead before the piece');
     await k.tell('kestrel'); // live mode's onChange (the stand-in's never fires) is not what tells it: only a reminder is
+    await until(() => behind().length === 1, `the spot goes behind You; behind: ${behind()}`);
     assert.deepEqual(behind(), ['1 Kestrel Bridge']);
     screen.remove();
     assert.equal(k.listening(), 1, 'Driving hears live mode\'s reminders');
     await k.tell('gull'); // a screen that is gone is not drawn, and stops listening
     assert.equal(k.listening(), 0);
+  });
+
+  test('Driving follows a change of the plan: a stop changed by voice is the new place on the strip and in Directions, with the screen as it was', async () => {
+    const k = await kit();
+    const { ws } = k.ctx;
+    for (const id of ['kestrel', 'gull']) await ws.delete(k.trip, `/plan/${id}.json`, { author: 'user' });
+    const lunch = (/** @type {string} */ name, /** @type {number} */ lat) => ({ id: 'lunch', title: 'Lunch', fixed: true, start: at('13:00'), place: { name, lat, lng: 98.7654 } });
+    await ws.write(k.trip, '/plan/lunch.json', lunch('Cliffside Diner', 12.2), { author: 'shiori' });
+    const screen = await renderDrive(k.ctx);
+    document.body.append(screen);
+    const names = () => [...screen.querySelectorAll('.route-strip .name')].map((n) => n.textContent);
+    const leads = () => [...screen.querySelectorAll('.maps-card a')].map((a) => decodeURIComponent(/** @type {HTMLAnchorElement} */ (a).href));
+    assert.deepEqual(names(), ['Cliffside Diner']);
+    assert.ok(leads().length > 0 && leads().every((x) => x.includes('12.2,98.7654')), String(leads()));
+    const quick = screen.querySelector('.quick-ask');
+    await k.change(() => ws.write(k.trip, '/plan/lunch.json', lunch('Harbor Grill', 12.1), { author: 'shiori' }));
+    await until(() => names()[0] === 'Harbor Grill', `the new place on the strip; it shows ${names()}`);
+    assert.equal(screen.querySelector('.maps-card .card-title')?.textContent, 'Directions to Harbor Grill');
+    assert.ok(leads().every((x) => x.includes('12.1,98.7654')), String(leads()));
+    assert.equal(screen.querySelector('.quick-ask'), quick, 'the same screen, drawn in place');
+    screen.remove();
+  });
+
+  test("the conversation's Next line comes when the first item is planned there, and the words under it stay where they are", async () => {
+    const k = await kit();
+    const { ws } = k.ctx;
+    for (const id of ['kestrel', 'gull']) await ws.delete(k.trip, `/plan/${id}.json`, { author: 'user' });
+    const line = await nextLine(k.ctx, k.trip);
+    const words = Object.assign(document.createElement('p'), { textContent: 'What about lunch by the sea?' });
+    const tall = Object.assign(document.createElement('div'), {});
+    tall.style.setProperty('height', '3000px');
+    const page = document.createElement('div');
+    page.append(line, words, tall);
+    document.body.append(page);
+    document.documentElement.style.setProperty('overflow-anchor', 'none'); // as in annai (base.css): the page holds nothing still by itself
+    assert.equal(line.getBoundingClientRect().height, 0, 'no line, and no room for one, while nothing is planned');
+    scrollTo(0, 200);
+    const was = words.getBoundingClientRect().top;
+    await k.change(() => ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: true, start: at('13:00') }, { author: 'shiori' }));
+    await until(() => line.textContent === 'Next: 13:00 Lunch', `the line comes; it says "${line.textContent}"`);
+    assert.ok(line.getBoundingClientRect().height > 0);
+    assert.ok(Math.abs(words.getBoundingClientRect().top - was) <= 1, `the words moved by ${words.getBoundingClientRect().top - was}`);
+    scrollTo(0, 0);
+    document.documentElement.style.removeProperty('overflow-anchor');
+    page.remove();
   });
 
   test('a reminder told while the Itinerary reads the pieces heard is not missed: the piece said then is not "Not heard"', async () => {
@@ -194,5 +247,46 @@ export default function (test, assert) {
     await until(() => next() === 'Next: 12:15 Gull Point', `the card's Next goes on from the spot; it says "${next()}"`);
     assert.equal(redraws, 1);
     screen.remove();
+  });
+
+  // Last: it starts a shell, which follows this page's address from then on.
+  test("the shell: the dock is big on Driving alone, also when Driving is left while it is still being built; and home's card follows a change of the plan once the app is idle", async () => {
+    const k = await kit({ late: true });
+    const go = (/** @type {string} */ hash) => new Promise((done) => {
+      addEventListener('hashchange', done, { once: true });
+      location.hash = hash;
+    });
+    await go('#/about');
+    const agent = {
+      ...k.ctx.agent, state: { name: 'sleeping', label: '' }, trip: k.trip, scope: k.trip, open: async () => {}, typing() {}, tap() {}, idle: async () => {},
+    };
+    const root = document.createElement('div');
+    document.body.append(root);
+    startShell(root, /** @type {any} */ ({
+      registry: new Registry(), plugins: { active: new Map(), langOf: () => 'en' }, store: k.store, ws: k.ctx.ws, live: k.ctx.live, agent, version: 'test',
+      updates: { restart: async () => {}, waiting: false, plugins: async () => [] },
+    }));
+    const big = () => root.querySelector('nav.dock')?.classList.contains('voice');
+    await until(() => (root.textContent ?? '').includes('About'), 'the first screen');
+    assert.equal(big(), false);
+    // Driving waits for live mode's first read of the plan (late): left before it comes.
+    await go('#/drive');
+    await sleep(100);
+    assert.equal(big(), true);
+    await go('#/about');
+    k.release();
+    await sleep(300);
+    assert.equal(big(), false, 'left while it was being built');
+    await go('#/drive');
+    await until(() => Boolean(root.querySelector('.screen.drive')), 'Driving is on the page');
+    assert.equal(big(), true);
+    await go('#/trips');
+    const next = () => root.querySelector('.trip-card .sub.next')?.textContent;
+    await until(() => next() === 'Next: 12:05 Kestrel Bridge', `home's card; it says "${next()}"`);
+    assert.equal(big(), false);
+    // Shiori, still at work on the plan while they are home.
+    await k.ctx.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: true, start: at('12:02') }, { author: 'shiori' });
+    await until(() => next() === 'Next: 12:02 Lunch', `home's card follows; it says "${next()}"`);
+    root.remove();
   });
 }

@@ -2068,6 +2068,18 @@ test("annai's line at an item's end names what the Next line does, from the Itin
     assert.match(x.said, said, what);
     assert.equal(x.row, row, what);
   }
+  // What nobody said can move is "booked" for Shiori, as in her list of the plan, and its own marks go with it.
+  const table = ticket('table', '19:00', '21:00', { kind: 'restaurant', title: 'Pier Table', unsure: ['start'] });
+  assert.match(bothSay([LUNCH], [table], 'lunch', '13:00').text, /next on the plan: "Pier Table" \(booked; not sure the time was read right, 19:00\)/);
+  // A rental written as a plan item is picked up at its desk, so there is a time to leave for it; an "Ends" is nowhere to be: no trip is counted to it.
+  const rental = file('car', { title: 'Rental', kind: 'car', start: { at: iso('14:30'), tz: LA }, end: { at: iso('10:00', '2026-11-29'), tz: LA }, place: { name: 'Desk', ...GULLP } });
+  assert.match(bothSay([LUNCH, rental], [], 'lunch', '13:00').said, /Next on the itinerary: Pick up · Rental at 14:30\. About 24 min by car\. Leave by 14:06\.$/);
+  const fest = file('fest', { title: 'Sea festival', start: { at: iso('10:00', '2026-11-26'), tz: LA }, end: { at: iso('22:00'), tz: LA }, place: { name: 'Shore', ...GULLP } });
+  assert.match(bothSay([LUNCH, fest], [], 'lunch', '13:00').said, /Next on the itinerary: Ends · Sea festival at 22:00\.$/);
+  // Two at one time: by title, as the Itinerary orders them.
+  const pair = ['Zoo', 'Aquarium'].map((title, n) => file(`p${n}`, { title, start: { at: iso('15:00'), tz: LA } }));
+  const two = bothSay([LUNCH, ...pair], [], 'lunch', '13:00');
+  assert.deepEqual([two.row, two.said.includes('Aquarium')], ['Aquarium at 15:00', true]);
   // With nothing booked and nothing planned, both say nothing.
   assert.deepEqual([bothSay([LUNCH], [], 'lunch', '13:01').row, bothSay([LUNCH], [], 'lunch', '13:01').said], [null, 'Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.']);
 });
