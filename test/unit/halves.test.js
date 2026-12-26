@@ -492,6 +492,48 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
+// Koe can reach none of her models, and Kokoro works: another model answered in their place, as in a list of its own, so they rest (§9.6).
+const DOWN = { error: "unreachable", message: "Failed to fetch" };
+const ANSWERS = calls(["speak", { text: "Till ten." }]);
+/** Koe's one model (m-koe) after a line: how long it still rests, in ms. @param {any} k */
+const koeRests = (k) => Math.max(0, k.llm.bench.until("m-koe") - Date.now());
+
+test("Koe's model the link failed rests 3 minutes once Kokoro answers in its place, whichever of the two comes first; not Kokoro's own model, nor with no connection on the device", async (t) => {
+  useClock(t);
+  for (const [order, koe] of /** @type {const} */ ([["Koe fails first", [DOWN]], ["Kokoro answers first", [{ ...DOWN, delayMs: 5000 }]]])) {
+    const k = await agentKit([[ANSWERS]], { koe: { type: koe } });
+    k.agent.send("Is Nepenthe open?");
+    await idleAtOnce(k, 120_000);
+    assert.ok(koeRests(k) > 170_000, `${order}: ${koeRests(k)}`);
+    assert.equal(k.llm.bench.until("m-0"), 0, order);
+  }
+  // One model in both lists: it just answered her.
+  const both = await agentKit([[DOWN, DOWN, DOWN, ANSWERS]], { koe: {} });
+  const cfg = await readConfig(both.ws);
+  await saveRoles(both.ws, { ...cfg.roles, "koe-classic": { models: ["m-0"], level: "off" } });
+  both.agent.send("Is Nepenthe open?");
+  await idleAtOnce(both, 120_000);
+  assert.ok((await both.events(["halves"])).length, "Koe did fail");
+  assert.equal(both.llm.bench.until("m-0"), 0, "the model that answered her is not rested");
+  const off = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, agent: { online: () => false } });
+  off.agent.send("Is Nepenthe open?");
+  await idleAtOnce(off, 120_000);
+  assert.equal(off.llm.bench.until("m-koe"), 0, "offline");
+});
+
+test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {
+  useClock(t);
+  for (const [order, koe] of /** @type {const} */ ([["Kokoro fails after Koe", DOWN], ["Kokoro fails before Koe", { ...DOWN, delayMs: 100 }]])) {
+    const k = await agentKit([[DOWN, DOWN, DOWN, ANSWERS]], { koe: { type: [koe, koe, koe, ANSWERS] } });
+    k.agent.send("Is Nepenthe open?");
+    await idleAtOnce(k, 120_000);
+    k.llm.bench.clear("koe-classic"); // Koe's own minute is over
+    k.agent.send("And the museum?");
+    await idleAtOnce(k, 120_000);
+    assert.equal(k.llm.bench.until("m-koe"), 0, order);
+  }
+});
+
 // A line cut while Koe said it passes nothing on (transcript.js reaches, one rule for the loop and for halves): the traveller heard "First sentence here." and
 // no more, so Kokoro is still told that its note never reached them. On main the last try's sentence is never written, so the line assertion fails there; written, and read by the plain
 // out. rule of halves' #unsaid, it would pass the note on and the block would lose its sentence "What you last told Koe didn't reach the user."

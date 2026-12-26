@@ -6,7 +6,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords, askedBy, linkFailed, COOLDOWN_MS } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -199,6 +199,8 @@ export class Halves {
   #kokoroCut = false;
   /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
+  /** Koe's models the link failed in a call of hers that found no other: they rest once Kokoro's turn works, another model answering in their place (§9.6). @type {string[]} */
+  #koeCut = [];
   /** The newest of their lines, or of Koe's notes passing one on, that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
   #newWords = 0;
   /** Koe's notes set aside (#setAside), not yet written as settled; to: the newest one's place in the log. @type {{ scope: string, stopped: boolean, to: number | undefined } | null} */
@@ -397,7 +399,7 @@ export class Halves {
         kokoroDown: () => Boolean(this.#lost.kokoro),
         failed: (why, e) => {
           const both = this.#down('koe', why, e);
-          return this.#koeFailed() && (both ?? true);
+          return this.#koeFailed(e) && (both ?? true);
         },
         ended: (t) => { if (t.ok) this.#up('koe'); },
         unsaid: (notes) => this.#backstop(notes),
@@ -1747,6 +1749,7 @@ export class Halves {
    */
   #down(side, why, e) {
     if (!this.#split) return null;
+    if (side === 'kokoro') this.#koeCut = []; // nobody answered in their place
     const resting = e instanceof AllFailedError && e.attempts.every((a) => a.outcome === 'benched');
     if (!resting || !this.#lost[side]) this.#lost[side] = why;
     const { koe, kokoro } = this.#lost;
@@ -1787,9 +1790,11 @@ export class Halves {
   }
 
   /** Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. */
-  #koeFailed() {
+  #koeFailed(/** @type {unknown} */ e) {
     if (!this.#split) return false;
     this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
+    // Not where Kokoro's last call failed too: a dead spot is no model's fault.
+    this.#koeCut = e instanceof AllFailedError && !this.#lost.kokoro ? askedBy(e.attempts).filter((a) => linkFailed(a.outcome, a.said)).map((a) => a.model) : [];
     this.#route(async () => {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
@@ -1817,6 +1822,10 @@ export class Halves {
     if (t.ok) {
       this.#why = '';
       this.#up('kokoro');
+      // She answered in place of Koe's models the link failed, so the link works, and they rest (not with no connection on the device, where a
+      // model on it answered; nor the one that answered her).
+      if (t.modelId && this.kokoro.online()) for (const id of this.#koeCut) if (id !== t.modelId) this.llm.bench?.bench(id, COOLDOWN_MS);
+      this.#koeCut = [];
     }
     // It talked to the user itself (Koe down): a "Koe can't speak" wake that came meanwhile is answered already.
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);

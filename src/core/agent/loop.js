@@ -153,8 +153,8 @@ import { safeHref } from '../markdown.js';
  * @property {(on: boolean, line?: { id: string, at: number, her?: boolean }) => void} [speech]  its microphone hears someone begin to speak, or stop (line: with the
  *   segment they made, when it began, and whether annai's voice was playing then), for annai's card when the other half holds it
  * @property {(h: Heard) => Promise<boolean>} [card]  annai's card, which the other half holds, hears its microphone's line first (Agent.cardTakes): true, it took it
- * @typedef {{ wakeId: string, ok: boolean, cut: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null }} TurnEnd
- *   cut: the user's Stop, or another conversation or Start fresh, ended it (ok can be true of one cut at a tool); by: the model that answered the turn's last call
+ * @typedef {{ wakeId: string, ok: boolean, cut: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null, modelId: string | null }} TurnEnd
+ *   cut: the user's Stop, or another conversation or Start fresh, ended it (ok can be true of one cut at a tool); by: the model that answered the turn's last call; modelId: its id
  *   finalText: a last reply's text with no tool calls; told: it told the other half (or a gated call did)
  */
 
@@ -590,7 +590,7 @@ export class Agent {
    * carries it in, Wake.window), else 0: no later turn's wait runs on to it (#listenFor). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
    * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer). toldAt: how many of its wakes it had taken as it last told the other half (untold).
    */
-  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0 };
+  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0, modelId: /** @type {string | null} */ (null) };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
   #userStop = false;
   /** The user's stops so far (stop(), interrupt()): a microphone open asked before one opens nothing (#openEar). */
@@ -2704,7 +2704,7 @@ export class Agent {
     try {
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
+      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0, modelId: null };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
@@ -3073,6 +3073,7 @@ export class Agent {
         });
         // Who answered: Shiori's lines from this call's tools carry it (the Conversation names the model under each).
         this.#by = { name: result.answeredBy, first: result.first ?? null, tried: Boolean(result.tried) };
+        this.#facts.modelId = result.modelId;
       } catch (e) {
         this.#callCut = null;
         this.#calling = false;
