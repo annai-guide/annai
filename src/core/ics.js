@@ -87,7 +87,7 @@ function began({ start, rule }, at) {
  * DTSTART or DTEND as a time in its zone: the TZID when annai knows it (directly, or by the IANA name the calendar's own VTIMEZONE gives), else by that block's rules (Outlook's names are
  * Windows', in Windows' language, or "Customized Time Zone"), else the default zone, with a note. A time read by a block's rules keeps its own hour, the one their ticket says: in the default
  * zone where that has the same offset at that moment, else in the offset itself as its zone ("-08:00"); where the browser takes no such zone, in the default zone, with a note.
- * @param {{ params: Record<string, string>, value: string }} line @param {string} defaultTz @param {Map<string, Zone>} zones
+ * @param {{ name: string, params: Record<string, string>, value: string }} line @param {string} defaultTz @param {Map<string, Zone>} zones
  * @returns {{ time: Time, note: string } | null}
  */
 function timeOf(line, defaultTz, zones) {

@@ -144,7 +144,7 @@ test("a moved or edited first time takes the series' place, one item at its path
   const series = ['BEGIN:VEVENT', 'UID:tour@example.com', 'SUMMARY:Harbour tour', 'DTSTART;TZID=America/New_York:20261124T100000', 'RRULE:FREQ=DAILY;COUNT=4', 'END:VEVENT'];
   const items = (/** @type {string[][]} */ ...evs) => planItems(parseIcs(['BEGIN:VCALENDAR', ...evs.flat(), 'END:VCALENDAR'].join('\r\n'), { defaultTz: NY }));
   const path = items(series)[0].path;
-  const at = (/** @type {string} */ recurrence, /** @type {string[]} */ ...more) => ['BEGIN:VEVENT', 'UID:tour@example.com', recurrence, 'SUMMARY:Harbour tour (moved)', ...more.flat(), 'DTSTART;TZID=America/New_York:20261124T143000', 'END:VEVENT'];
+  const at = (/** @type {string} */ recurrence, /** @type {string[]} */ more = []) => ['BEGIN:VEVENT', 'UID:tour@example.com', recurrence, 'SUMMARY:Harbour tour (moved)', ...more, 'DTSTART;TZID=America/New_York:20261124T143000', 'END:VEVENT'];
   // The override before or after its series, its time written as the series' or in UTC: the same first time.
   for (const [what, moved] of /** @type {[string, string[]][]} */ ([['as the series writes it', at('RECURRENCE-ID;TZID=America/New_York:20261124T100000')], ['in UTC', at('RECURRENCE-ID:20261124T150000Z')]])) {
     for (const evs of [[series, moved], [moved, series]]) {
