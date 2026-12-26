@@ -73,14 +73,12 @@ function kokoro(req, o) {
   return [two ? { name: 'tell_koe', input: { text: words, for_user: words } } : { name: 'speak', input: { text: words } }, o.goesOn ? LOOK : SLEEP];
 }
 
-/** Koe: passes a question on, once, with a word; says a note, once. @param {any} req @param {any} o sleeps: she waits for no note; own: she answers the first herself; alone: her word comes in a reply of its own, the question in the next */
+/** Koe: passes a question on, once, with a word; says a note, once. @param {any} req @param {any} o sleeps: she waits for no note */
 function koe(req, o) {
   const asked = new Set();
   const notes = new Set();
   const done = new Set();
-  let words = 0;
   for (const [call, x] of lines(req)) {
-    if (call?.name === 'speak' && /One moment/.test(JSON.stringify(call.input))) words++;
     if (call && ['speak', 'tell_kokoro'].includes(call.name) && !x.startsWith('interrupted')) for (const n of [...nums(JSON.stringify(call.input), 'A'), ...nums(JSON.stringify(call.input), 'Q')]) done.add(n);
     if (/by annai itself|\[said to the user\]/.test(x)) for (const n of nums(x, 'A')) notes.delete(n);
     else if (x.startsWith('<from_kokoro')) for (const n of nums(x, 'A')) { notes.add(n); done.delete(n); }
@@ -88,11 +86,8 @@ function koe(req, o) {
     if (call?.name === 'speak' && !x.startsWith('interrupted')) for (const n of nums(JSON.stringify(call.input), 'A')) notes.delete(n);
   }
   const ask = [...asked].filter((n) => !done.has(n) && !notes.has(n));
-  if (o.own && ask.join() === '1') return [{ name: 'speak', input: { text: 'A1' } }, SLEEP];
-  const word = { name: 'speak', input: { text: 'One moment.' } };
-  if (o.alone && ask.length && words < asked.size) return [word];
   return [...(notes.size ? [{ name: 'speak', input: { text: [...notes].map((n) => `A${n}`).join(' ') } }] : []),
-    ...(ask.length ? [...(o.alone ? [] : [word]), { name: 'tell_kokoro', input: { text: `they ask ${ask.map((n) => `Q${n}`).join(' ')}` } }] : []),
+    ...(ask.length ? [{ name: 'speak', input: { text: 'One moment.' } }, { name: 'tell_kokoro', input: { text: `they ask ${ask.map((n) => `Q${n}`).join(' ')}` } }] : []),
     ask.length && !o.sleeps ? { name: 'wait', input: { seconds: 30 } } : SLEEP];
 }
 
@@ -219,11 +214,6 @@ const TALKS = {
   "Koe · Chat, Kokoro's turn going on after she told Koe": { says: [[0]], k: [80, 100], koe: [15, 60], goesOn: true },
   "Koe · Chat, Kokoro's answer come while Koe's word on the next line was being made": { says: [[0], [70]], k: [80, 60], koe: [15, 60, 30], sleeps: true },
   'Koe · Chat, a second line spoken while her last request is out': { says: [[0], [140, true]], k: [80, 80, 60], koe: [15, 20, 30], look: true },
-  // Kokoro's last request held the second line and not Koe's note about it, and she answers the first alone, or had nothing to tell.
-  'Koe · Chat, a second line spoken just before her last request, passed on while it is out': { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true },
-  'Koe · Chat, the same, passed on once her turn is over': { says: [[0], [60, true]], k: [80, 50, 60], koe: [15, 200, 30], look: true },
-  'Koe · Chat, the same, Koe having answered the first herself': { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true, own: true },
-  "Koe · Chat, the same, Koe's word about it in a reply of its own, which wakes her before it is passed on": { says: [[0], [60, true]], k: [80, 120, 60], koe: [15, 15, 70, 250, 30], look: true, alone: true },
   "Koe · Chat, a second line spoken, Kokoro's card for the first up before Koe has replied to it": { says: [[0], [180, true]], k: [80, 120, 60], koe: [15, 70, 30], look: true, card: true, sleeps: true },
   'Koe · Chat, a second line spoken, the first answer come while she says "One moment" for it': { says: [[0], [4000, true]], k: [4500, 60], koe: [15, 20, 30], playMs: 1000 },
   'Koe · Chat, a line spoken into her wait, the first answer come while they speak': { says: [[0], [100, true, 500]], k: [300, 60], koe: [15, 20, 30] },

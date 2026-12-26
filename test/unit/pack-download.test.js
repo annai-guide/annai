@@ -13,6 +13,11 @@ const V = '9.9.9';
 /** English alone, as before editions. */
 const EN = ['en'];
 const files = async (/** @type {any} */ ws, /** @type {string} */ trip) => (await ws.list(trip, '/offline/')).map((/** @type {any} */ f) => f.path).sort();
+/** A pack file as it is, without when it came. */
+const saved = async (/** @type {any} */ ws, /** @type {string} */ trip, /** @type {string} */ path) => {
+  const { got: _, ...file } = await ws.readJSON(trip, path);
+  return file;
+};
 const body = (/** @type {any} */ a) => decodeURIComponent(String(a.init.body ?? '')).replace(/\+/g, ' ');
 /** The Overpass servers a download asked, each once, in the order first asked. @param {{ url: string }[]} asked */
 const overpassHosts = (asked) => [...new Set(asked.filter((a) => a.url.endsWith('/api/interpreter')).map((a) => new URL(a.url).hostname))];
@@ -178,7 +183,8 @@ test('parts a month old are downloaded again, and kept as they were when that fa
   await downloadPack({ ws, scope: trip, fetch: fresh.fetch, version: V, editions: EN, gapMs: 0, now: later });
   assert.equal(fresh.asked.filter((a) => a.url.includes('overpass')).length, 3);
   const before = await files(ws, trip);
-  const contents = async () => Object.fromEntries(await Promise.all(before.filter((p) => p !== MANIFEST).map(async (p) => [p, await ws.readText(trip, p)])));
+  // A part that failed keeps its bytes; a guide, which still answers, is downloaded again and says so (`got`): as it was but for that.
+  const contents = async () => Object.fromEntries(await Promise.all(before.filter((p) => p !== MANIFEST).map(async (p) => [p, p.includes('/wikivoyage/') ? await saved(ws, trip, p) : await ws.readText(trip, p)])));
   const was = await contents();
   const down = services({ overpass: () => new Response('', { status: 503 }), wikipedia: () => new Response('', { status: 503 }) });
   const m = await downloadPack({ ws, scope: trip, fetch: down.fetch, version: V, editions: EN, gapMs: 0, now: () => later() + STALE_MS + 86_400_000 });
@@ -799,8 +805,10 @@ test("a download that stopped before its manifest: the files it left keep the ed
   await assert.rejects(downloadPack({ ws, scope: trip, fetch: net().fetch, version: V, editions: ['ja', 'en'], gapMs: 0 }), /the page closed/);
   anyWs.writeMany = writeMany;
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
-  assert.ok((await files(ws, trip)).includes(pathOf(part, 'ja')), 'the Japanese file is there, the manifest still the English-only one');
-  assert.deepEqual((await readManifest(ws, trip))?.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition), ['en']);
+  assert.ok((await files(ws, trip)).includes(pathOf(part, 'ja')), 'the Japanese file is there');
+  const kept = /** @type {any} */ (await ws.readJSON(trip, MANIFEST));
+  assert.deepEqual(kept.files.filter((/** @type {any} */ f) => f.kind === 'wikipedia').map((/** @type {any} */ f) => f.edition), ['en'], 'pack.json names what the pack had as the run began');
+  assert.deepEqual((await readManifest(ws, trip))?.files.filter((f) => f.kind === 'wikipedia').map((f) => f.edition), ['en', 'ja'], 'the file itself says it is Japanese');
   // The next download keeps it as Japanese, and asks nothing of Wikipedia.
   const next = net();
   const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -1162,7 +1170,7 @@ test("guides in the traveller's other editions: English's file where it was, eac
     ['Big Sur', [['zh', '大蘇爾']]],
   ]);
   assert.equal(guideFile('Big Sur', 'zh').path, guideFile('Big Sur').path.replace(/\.json$/, '.zh.json'));
-  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('Big Sur', 'zh').path))), { title: '大蘇爾', text: EDITION_GUIDES.zh['大蘇爾'] });
+  assert.deepEqual(await saved(ws, trip, guideFile('Big Sur', 'zh').path), { title: '大蘇爾', text: EDITION_GUIDES.zh['大蘇爾'] });
   // Each guide file in the manifest, by its path alone: the edition is in the path, and in the guide's entry.
   const guideFiles = m.files.filter((f) => f.kind === 'wikivoyage').map((f) => f.path).sort();
   assert.deepEqual(guideFiles, [guideFile('Big Sur').path, guideFile('Big Sur', 'zh').path, guideFile('Cambria (California)').path, guideFile('Cambria (California)', 'ja').path].sort());
@@ -1496,7 +1504,7 @@ test("a page with no link to English is that edition's guide, its name settled t
   // Each file by its key, `ja:<title>`: no English file for them.
   assert.deepEqual(await files(ws, trip), [guideFile('Beppu').path, guideFile('Beppu', 'ja').path, guideFile('ja:中津市', 'ja').path, guideFile('ja:杵築市', 'ja').path, MANIFEST].sort());
   assert.deepEqual(m.guides.map((g) => g.path), [guideFile('Beppu').path, guideFile('ja:中津市', 'ja').path, guideFile('ja:杵築市', 'ja').path]);
-  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('ja:中津市', 'ja').path))), { title: '中津市', text: '中津市は大分県北部の市。' });
+  assert.deepEqual(await saved(ws, trip, guideFile('ja:中津市', 'ja').path), { title: '中津市', text: '中津市は大分県北部の市。' });
   // On disk, English's in `guides` as before, and the rest apart in `editionOnly`, which an older annai skips: its `guides` are English's alone, each
   // in English's file by its title, so it never shows a Japanese text as English Wikivoyage's.
   const stored = /** @type {any} */ (await ws.readJSON(trip, MANIFEST));
@@ -1524,7 +1532,7 @@ test("a reader of Japanese and Chinese: a Japanese page with no English link bri
   assert.deepEqual(namesAsked(net.asked, 'zh.wikivoyage.org'), [], 'Chinese is never asked the name: Japanese settled it');
   assert.deepEqual(textsAsked(net.asked, 'zh'), ['綠市']);
   assert.deepEqual(m.voyage, ['en', 'ja', 'zh']);
-  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('ja:みどり市', 'zh').path))), { title: '綠市', text: '綠市是群馬縣的城市。' });
+  assert.deepEqual(await saved(ws, trip, guideFile('ja:みどり市', 'zh').path), { title: '綠市', text: '綠市是群馬縣的城市。' });
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   assert.deepEqual((await pack.guide('みどり市', ['ja', 'zh', 'en'])).map((p) => `${p.edition} ${p.title}`), ['ja みどり市', 'zh 綠市']);
   assert.deepEqual(await pack.guide('綠市', ['ja', 'zh', 'en']), [], 'its Chinese title was never asked: read online, where English is asked first');
@@ -1619,7 +1627,7 @@ test("a Wikipedia list's title is kept only where English or the list's own edit
     assert.deepEqual(m.guides, [], editions.join());
     assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikivoyage/')), [], editions.join());
     assert.deepEqual([textsAsked(net.asked, 'zh'), textsAsked(net.asked, 'en')], [[], []], 'no text of Baishan is asked for');
-    const panel = packWords({ stops: 1, manifest: m, why: null, byItself: false, estimate: 0, running: null }, 'wifi').lines.join('\n');
+    const panel = packWords({ stops: 1, manifest: m, why: null, news: false, byItself: false, estimate: 0, running: null }, 'wifi').lines.join('\n');
     assert.doesNotMatch(panel, /Guides:|Baishan|白山/);
     assert.match(panel, /0 Wikivoyage guides/);
     // The same title in Chinese's list too is Chinese's own: Chinese settles it, and the guide is English's Baishan with its Chinese page.
@@ -1773,6 +1781,7 @@ test("the manifest's guides only an edition has, as read: an entry with no editi
   const g = (/** @type {Record<string, unknown>} */ o) => ({ title: '中津市', asked: ['中津市'], path: guideFile('ja:中津市', 'ja').path, also: [], ...o });
   const base = { format: 1, key: 'k', at: '2026-12-15T09:00:00.000Z', files: [], failed: [], stopped: false, bytes: 1, voyage: ['en', 'ja'],
     guides: [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }] };
+  for (const path of [guideFile('Beppu').path, guideFile('ja:中津市', 'ja').path]) await ws.write(trip, path, { title: 'a title', text: 'a text' }, { author: 'system' });
   await ws.write(trip, MANIFEST, JSON.stringify({ ...base, editionOnly: [g({ edition: 'ja' }), g({}), g({ edition: 'en' }), g({ edition: 5 }), { edition: 'ja', title: '杵築市' }] }), { author: 'system' });
   const m = /** @type {import('../../src/core/pack/download.js').Manifest} */ (await readManifest(ws, trip));
   assert.deepEqual(m.guides, [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }, { ...g({}), edition: 'ja' }]);
@@ -2025,7 +2034,7 @@ test("a Wikipedia request that never answers is given up after 25 s, the foregro
     /** @type {import('../../src/core/pack/download.js').Manifest | null} */
     let m = null;
     const done = downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0, busyMs: 1 }).then((x) => { m = x; });
-    await turns();
+    for (let k = 0; k < 500 && !net.asked.length; k++) await turns(); // pack.json is written first, and its hash takes real time
     assert.deepEqual(net.asked.map((a) => new URL(a.url).hostname), ['en.wikipedia.org'], "Wikipedia's part first");
     mock.timers.tick(24_999);
     await turns();

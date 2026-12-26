@@ -107,8 +107,8 @@ test('D5: a session a note opens to speak shows her thinking while it opens, not
     const micOpen = slowMic(k);
     tell(k);
     await until(() => k.agent.live.state === 'open', 5000);
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(k.agent.live.view.name, 'thinking', 'her microphone starting, for a session opened to speak');
+    await until(() => views.length > 0, 3000);
+    assert.equal(views[0].name, 'thinking', 'her microphone starting, for a session opened to speak'); // the first shown: on a loaded host she may have spoken by now
     micOpen();
     await until(() => k.agent.live.listening, 3000);
     assert.ok(!views.some((v) => v.name === 'opening'), JSON.stringify(views));

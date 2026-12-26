@@ -184,7 +184,7 @@ test('a trip with plan rows shows "Next: 13:00 Lunch", which opens the Itinerary
   const none = await startTrip(page, 'Nothing planned');
   await goToHash(page, `#/trip/${none}/talk`);
   await expect(page.locator('.talk-head')).toBeVisible();
-  await expect(page.locator('.next-line')).toHaveCount(0);
+  await expect(page.locator('.next-line')).toBeHidden(); // nothing planned: no line, and no room for one
   await goHome(page);
   const id = await startTrip(page, 'Big Sur');
   await writeRecords(page, id, { write: {
@@ -249,10 +249,11 @@ const iso = (/** @type {number} */ ms) => new Date(ms).toISOString().replace(/\.
 // item (the next test), so with the real clock this one failed in CI whenever it ran in the ten minutes after midnight UTC (2026-11-12, 00:09).
 test("the Next line keeps its place when the trip's last row ends, so the conversation doesn't move", async ({ page }) => {
   await page.clock.install({ time: new Date('2030-11-27T12:00:00Z') });
-  // Ends in 8 s: room to measure first, even on a cold start.
-  const top = await conversationWithTea(page, (now) => ({ start: iso(now - 10 * 60_000), end: iso(now + 8_000) }));
+  // Ends on a whole minute, as a plan's times do: the line passes it a second after.
+  const top = await conversationWithTea(page, (now) => ({ start: iso(now - 10 * 60_000), end: iso(Math.ceil((now + 20_000) / 60_000) * 60_000) }));
   const was = await top();
   await expect(page.locator('.next-line a')).toBeVisible(); // measured before the row ended
+  await page.clock.fastForward(90_000);
   await expect(page.locator('.next-line a')).toBeHidden({ timeout: 15_000 }); // over: the line says nothing
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await top()).toBe(was);

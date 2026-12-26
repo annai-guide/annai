@@ -3,7 +3,7 @@
  * knows as Overpass filters, which kinds a place's tags make it, and a place as one short row.
  * @typedef {[id: string, name: string, kind: string, lat: number, lng: number, note: string, kinds: string]} OsmRow
  *   id: "n123" (node), "w45" (way), "r6" (relation); kind: the tag value nearby shows ("viewpoint",
- *   "historic castle"); note: its website or Wikipedia tag; kinds: the kinds it is, comma-separated
+ *   "historic castle"); note: its website or Wikipedia tag, then "hours …" (a pack from before 2026-12-25 has no hours); kinds: the kinds it is, comma-separated
  */
 
 /**
@@ -33,7 +33,7 @@ export const overpassChains = (app) => (app?.places?.vkOverpass === true ? [OVER
 export const overpassServers = (app) => overpassChains(app).flat();
 
 /** Each kind's tags: a key, and the values it takes (matched whole), or null for any value. */
-export const KINDS = /** @type {Readonly<Record<string, [string, string | null][]>>} */ (Object.freeze({
+const KINDS = /** @type {Readonly<Record<string, [string, string | null][]>>} */ (Object.freeze({
   sights: [['tourism', 'attraction|viewpoint|museum|gallery|artwork|zoo|aquarium'], ['historic', null], ['natural', 'waterfall|peak|beach|cave_entrance|arch']],
   food: [['amenity', 'restaurant|cafe|fast_food|bar|pub|ice_cream']],
   fuel: [['amenity', 'fuel|charging_station']],
@@ -66,12 +66,16 @@ export function kindsOf(tags) {
 const r4 = (/** @type {number} */ x) => Math.round(x * 1e4) / 1e4;
 const str = (/** @type {unknown} */ v) => (typeof v === 'string' ? v : '');
 
-/** An Overpass element as a row, or null when it has no position. @param {any} e @returns {OsmRow | null} */
+/**
+ * An Overpass element as a row, or null when it has no position. Its note is all nearby says beside it, online and from the pack: its website (or
+ * Wikipedia page), and its opening hours where OpenStreetMap has them. @param {any} e @returns {OsmRow | null}
+ */
 export function osmRow(e) {
   const lat = e?.lat ?? e?.center?.lat;
   const lng = e?.lon ?? e?.center?.lon;
   if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const t = e.tags && typeof e.tags === 'object' ? e.tags : {};
   const kind = str(t.tourism) || str(t.amenity) || str(t.natural) || str(t.leisure) || str(t.shop) || (t.historic ? `historic ${str(t.historic)}` : str(t.boundary));
-  return [`${str(e.type).charAt(0) || 'x'}${e.id ?? ''}`, str(t.name) || str(t.brand) || str(t.operator), kind, r4(lat), r4(lng), str(t.website) || str(t.wikipedia), kindsOf(t).join(',')];
+  const note = [str(t.website) || str(t.wikipedia), str(t.opening_hours) && /* en */ `hours ${t.opening_hours}`].filter(Boolean).join(' · ');
+  return [`${str(e.type).charAt(0) || 'x'}${e.id ?? ''}`, str(t.name) || str(t.brand) || str(t.operator), kind, r4(lat), r4(lng), note, kindsOf(t).join(',')];
 }

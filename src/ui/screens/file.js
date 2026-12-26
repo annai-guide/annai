@@ -3,7 +3,7 @@ import { readNames } from '../../core/names.js';
 import { quotedPath } from '../../core/handover.js';
 import { isTextType, isGivenFile, typeForPath } from '../../core/paths.js';
 import { text } from '../../core/bytes.js';
-import { ValidationError } from '../../core/workspace.js';
+import { ValidationError, ChangedError } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
 import { readAppSettings } from '../../core/settings.js';
 import { relTime, size, num, takenText, pathParts, authorName, speaksScreens, list } from '../format.js';
@@ -154,12 +154,17 @@ function named(names, path, plain, showPath = true) {
  * words shown as the schema's are. @param {string} id @param {string} path @returns {((before: any, next: any) => any) | undefined}
  */
 function timesGuard(id, path) {
-  if (!(kindOf(id) === 'trip' && PLAN_FILE.test(path)) && !isBookingPath(id, path)) return undefined;
+  const booking = isBookingPath(id, path);
+  if (!(kindOf(id) === 'trip' && PLAN_FILE.test(path)) && !booking) return undefined;
   return (before, next) => {
-    try { checkTimes(before, next); } catch (e) { throw new ValidationError(path, [/** @type {Error} */ (e).message]); }
+    try { checkTimes(before, next, { booking }); } catch (e) { throw new ValidationError(path, [/** @type {Error} */ (e).message]); }
     return next;
   };
 }
+
+/** What a Save says of a file written since the editor drew it: who changed it, and that Save again puts the typed text in its place. @param {ChangedError} e */
+const changedWords = (e) => (e.author === null ? t`This was deleted since you opened it. Your text isn't saved yet: tap Save again to put it back.`
+  : t`${authorName(e.author)} changed this since you opened it. Your text isn't saved yet: tap Save again to put it in its place. The other version stays in History.`);
 
 /** @param {any} ctx @param {string} id @param {any} entry @param {Uint8Array} content */
 function editor(ctx, id, entry, content) {
@@ -168,16 +173,19 @@ function editor(ctx, id, entry, content) {
     const area = h('textarea', { id: 'file-content', class: 'editor', rows: '16', spellcheck: entry.type === 'text/markdown' ? 'true' : 'false' });
     area.value = text(content);
     const errors = h('ul', { class: 'errors', role: 'alert', hidden: true });
+    /** The version the text was drawn from, or that they were told of: the one a Save may take the place of. */
+    let over = entry.hash;
     const save = async () => {
       errors.hidden = true;
       try {
-        await ctx.ws.write(id, entry.path, area.value, { author: 'user', type: entry.type, guard: timesGuard(id, entry.path) });
+        over = (await ctx.ws.write(id, entry.path, area.value, { author: 'user', type: entry.type, guard: timesGuard(id, entry.path), over })).hash;
         await ctx.render();
         ctx.notices.toast(t`Saved`);
       } catch (e) {
         explainStorageFull(ctx, e);
+        if (e instanceof ChangedError) over = e.hash;
         // A schema's refusals are its English (decision 11), marked so.
-        errors.replaceChildren(...(e instanceof ValidationError ? e.errors.map((m) => h('li', { lang: 'en', text: m })) : [h('li', { text: messageOf(e) })]));
+        errors.replaceChildren(...(e instanceof ValidationError ? e.errors.map((m) => h('li', { lang: 'en', text: m })) : [h('li', { text: e instanceof ChangedError ? changedWords(e) : messageOf(e) })]));
         errors.hidden = false;
       }
     };
@@ -281,8 +289,8 @@ function historyView(ctx, id, path, history, current, brought) {
           ? h('button', { class: 'btn', type: 'button', onclick: async () => {
             try {
               await ctx.ws.restore(id, path, v.new, { author: 'user' });
-            } catch {
-              ctx.notices.toast(t`That version isn't stored on this device.`);
+            } catch (e) {
+              if (!explainStorageFull(ctx, e)) ctx.notices.toast(t`That version isn't stored on this device.`);
               return;
             }
             await ctx.render();

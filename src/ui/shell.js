@@ -50,6 +50,9 @@ import { uiSignature, syncThemes, cleanUp, slotEntries, component, dockKey, plug
 
 const SCREENS = { sees: renderSees, trips: renderTrips, trip: renderTrip, file: renderFile, settings: renderSettings, import: renderImport, trace: renderTrace, plugins: renderPlugins, add: renderAdd, 'plugin-install': renderPluginInstall, models: renderModels, shiori: renderShiori, talk: renderTalk, tools: renderTools, plan: renderPlan, booking: renderBooking, item: renderItem, voice: renderVoice, drive: renderDrive, backups: renderBackups, recap: renderRecap, replay: renderReplay, simulate: renderSimulate, notifications: renderNotifications, ext: renderExt, 'plugin-page': renderPluginPage, 'trip-ext': renderTripTab, mcp: renderMcp, welcome: renderWelcome, about: renderAbout, experimental: renderExperimental, updates: renderUpdates, languages: renderLanguages };
 
+/** The screens drawn again as a whole when a plan changes; Driving and a conversation's Next line read it again in place. */
+const SHOWS_PLAN = new Set(['plan', 'trips', 'item', 'booking']);
+
 /** How often a draw waiting for the traveller looks again (whenFree's own figure): drawn within half a second of them letting go, a few reads a look. */
 const LET_GO_MS = 500;
 
@@ -291,7 +294,7 @@ export function startShell(root, core) {
   /**
    * Would a draw again take what the traveller is doing: a control typed or chosen in and not stored (a save says so: `stored`), the caret in a
    * field they entered; with no tap asking (unasked), all of it, the caret in any field, an error shown (not data-kept), a list being dragged or a
-   * press on (dock-hides.js: until its click, or a moment after it is up).
+   * press on (dock-hides.js: until its click, or a moment after it is up), or a two-step act of theirs under way (a booking's Delete).
    * @param {{ unasked?: boolean }} o
    */
   const holds = (o) => {
@@ -300,7 +303,7 @@ export function startShell(root, core) {
     const a = caretIn();
     return (a !== null && (enteredAt.get(a) ?? 0) > since)
       || [...main.querySelectorAll('input:not([type=file]), select, textarea')].some((el) => (typedAt.get(el) ?? 0) > since)
-      || (o.unasked === true && (pressing() || main.querySelector('.role-item.dragging, [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null));
+      || (o.unasked === true && (pressing() || main.querySelector('.role-item.dragging, .two-step:disabled, [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null));
   };
   /** @param {{ moved?: boolean, unasked?: boolean }} [o] moved: a new screen or an entry of the history, not a redraw of this one; unasked: no tap asked for it */
   async function render(o = {}) {
@@ -401,6 +404,7 @@ export function startShell(root, core) {
     // Shiori's bar only on a trip's screens, Driving and a plugin's own screen ("#/ext/…", where walking hands over), not a plugin's page: the user, 2026-11-29,
     // "shiori bottom bar shall only be visible in a trip?", and "Only in a conversation" for home. Elsewhere it shows in the cases shiori.css names.
     document.body.classList.toggle('no-dock', !(route.parts[0] === 'trip' || route.name === 'drive' || route.name === 'ext'));
+    /** @type {any} */ (ctx).dock?.setLarge(route.name === 'drive'); // the big dock while Driving is on screen, voice or not (spec §16.2)
     const screen = SCREENS[route.name] ?? SCREENS.trips;
     try {
       if (failed) throw failed.error;
@@ -498,15 +502,16 @@ export function startShell(root, core) {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
   });
-  // An Itinerary on screen is drawn again once the app is idle after a change to its plan, a booking or the trip's record, whoever made it (her turn,
-  // however it began: its button, the dock, Koe, live mode, a plugin's send; or the traveller); never at each write, which would move the rows under the
-  // traveller's finger. One bit for the app, no listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write
-  // would wait for her own turn's end.
+  // An Itinerary on screen, home with its cards' Next, or an item's or a booking's details (their Open in Maps would lead to the old place) is drawn again once the
+  // app is idle after a change to a plan, a booking or a trip's record, whoever made it (her turn, however it began: its button, the dock, Koe, live mode, a plugin's send; or the
+  // traveller); never at each write, which would move the rows under the traveller's finger. One bit for the app, no listener per draw. The listener returns nothing:
+  // the workspace awaits what one returns, and her write would wait for her own turn's end. A move under way at her turn's end draws its own screen: a redraw then,
+  // of an address no screen is at or being drawn at, would take a tap on another conversation back to the open one.
   let planChanged = false;
   core.ws?.onChange((/** @type {import('../core/workspace.js').Change} */ c) => {
-    if (planChanged || shown.name !== 'plan' || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;
+    if (planChanged || !SHOWS_PLAN.has(shown.name) || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;
     planChanged = true;
-    const draw = () => { planChanged = false; if (shown.name === 'plan') redraw(); };
+    const draw = () => { planChanged = false; if (SHOWS_PLAN.has(shown.name) && location.hash === shown.hash) redraw(); };
     (core.agent?.idle() ?? Promise.resolve()).then(draw, draw);
   });
   render({ moved: true });

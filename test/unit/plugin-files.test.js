@@ -1288,3 +1288,28 @@ test("a plan item's time with an offset out of range (+25:00, +24:00, -08:60: it
   assert.deepEqual((await ws.readJSON(trip, '/plan/lunch.json')).start, { at: '2026-12-12T12:30:00-08:00', tz: LA });
   await assert.rejects(run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00+23:59', tz: LA } } }), { message: offBy('start', '2026-12-12T12:30:00+23:59', LA, '-08:00') });
 });
+
+test("a plan item that ends before it starts is refused in words when her write changes either time, and nothing is stored: a night show with one date on both, a lunch moved by its start alone; one that is so already is hers to change elsewhere, and both times together mend it (it was stored, drawn 22:00-00:45 and over at 22:30)", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/show.json';
+  const la = (/** @type {string} */ at) => ({ at: `2026-12-${at}:00-08:00`, tz: LA });
+  const show = { id: 'show', title: 'Night show', fixed: true };
+  const words = (/** @type {string} */ end, /** @type {string} */ start) => `end "2026-12-${end}:00-08:00" is before start "2026-12-${start}:00-08:00", so nothing was written: a plan item ends after it starts. What goes on past midnight ends on the next day's date; to move an item, give its start and its end together.`;
+  await assert.rejects(run('write', { path, content: { ...show, start: la('12T22:00'), end: la('12T00:45') } }), { message: words('12T00:45', '12T22:00') });
+  assert.equal(await ws.read(trip, '/plan/show.json'), undefined);
+  await run('write', { path, content: { ...show, start: la('12T22:00'), end: la('13T00:45') } });
+  // Moved by one time alone: refused, and stored as it was; by both, taken.
+  await assert.rejects(run('patch', { path, changes: { start: la('13T21:00') } }), { message: words('13T00:45', '13T21:00') });
+  await assert.rejects(run('edit', { path, old: '2026-12-13T00:45', new: '2026-12-12T00:45' }), { message: words('12T00:45', '12T22:00') });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/show.json')).start, la('12T22:00'));
+  await run('patch', { path, changes: { start: la('13T21:00'), end: la('13T23:45') } });
+  // The same moment is no stretch, but is not before; another zone's clock may read earlier; an all-day item's end is a day after.
+  await run('write', { path: '/trip/plan/same.json', content: { ...show, id: 'same', start: la('12T22:00'), end: la('12T22:00') } });
+  await run('write', { path: '/trip/plan/fly.json', content: { ...show, id: 'fly', start: { at: '2026-12-13T08:00:00+09:00', tz: 'Asia/Tokyo' }, end: la('12T20:00') } });
+  await run('write', { path: '/trip/plan/fair.json', content: { ...show, id: 'fair', kind: 'all-day', start: la('12T00:00'), end: la('13T00:00') } });
+  // One stored so, by an import or an older annai: a change of anything else goes through.
+  await ws.write(trip, '/plan/old.json', { ...show, id: 'old', start: la('12T22:00'), end: la('12T00:45') }, { author: 'user' });
+  await run('patch', { path: '/trip/plan/old.json', changes: { notes: 'Row 4.' } });
+  await run('patch', { path: '/trip/plan/old.json', changes: { end: la('13T00:45') } });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/old.json')).end, la('13T00:45'));
+});

@@ -198,3 +198,70 @@ test("a quick chat open as moving fast begins: Driving shows the trip in play's 
     await llm.stop();
   }
 });
+
+test("asked on the road for the other lunch place, Shiori changes the plan, and Driving leads there: the strip, Directions and what \"How long?\" asks, with the screen never left (it kept the plan it opened with)", async ({ page, context }) => {
+  const other = { name: 'Harbor Grill', lat: 36.27, lng: -121.807 };
+  const llm = await startModelServer({ '/b/v1/messages': [
+    sse(anthropicToolReply([{ name: 'sleep', input: {} }])), // live mode coming on
+    sse(anthropicToolReply([{ name: 'patch', input: { path: '/trip/plan/lunch.json', changes: { place: other } } }])),
+    sse(anthropicToolReply([{ name: 'sleep', input: {} }])),
+  ] });
+  try {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 36.60, longitude: -121.89, accuracy: 10 });
+    await page.clock.install({ time: new Date() });
+    await openApp(page, '#/models');
+    await waitForServiceWorker(page);
+    await addProvider(page, 'Custom provider', { ability: 'Anthropic Messages', name: 'Stand-in', url: `${llm.origin}/b`, key: 'sk-test-b', model: 'b-model' });
+    await page.getByLabel('Add a model to main').selectOption({ label: 'Stand-in / b-model' });
+    await page.getByRole('button', { name: 'Add to main' }).click();
+    await page.goto('/#/trips');
+    const trip = await startTrip(page, 'Big Sur');
+    const lunch = new Date(Date.now() + 2 * 3_600_000).toISOString().replace(/\.\d+Z$/, 'Z');
+    await writeRecords(page, trip, { write: { '/plan/lunch.json': { id: 'lunch', title: 'Lunch', fixed: true, start: { at: lunch, tz: 'UTC' }, place: { name: 'Nepenthe', lat: 36.2213, lng: -121.7567 } } } });
+    await page.goto('/#/talk');
+    await page.locator('.live-chip').click();
+    await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(1);
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await page.goto('/#/drive');
+    const strip = page.getByRole('list', { name: 'The road ahead' });
+    await expect(strip).toContainText('Nepenthe');
+    await expect(page.getByText('Directions to Nepenthe')).toBeVisible();
+    await page.getByRole('button', { name: 'Food' }).click(); // the user's words, whatever they are: the stand-in changes the lunch place
+    await expect(strip).toContainText('Harbor Grill');
+    await expect(strip).not.toContainText('Nepenthe');
+    await expect(page.getByText('Directions to Harbor Grill')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Apple Maps' })).toHaveAttribute('href', /daddr=36\.27%2C-121\.807/);
+    await page.getByRole('button', { name: 'How long?' }).click();
+    await expect.poll(() => userLines(page, trip)).toContainEqual(expect.stringContaining('Harbor Grill'));
+  } finally {
+    await llm.stop();
+  }
+});
+
+test('the big dock is Driving\'s alone, with voice off: on as it opens, gone as it is left, and when it is left before it has come', async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Big Sur');
+  await page.goto('/#/talk');
+  await expect.poll(() => new URL(page.url()).hash).toBe(`#/trip/${trip}/talk`);
+  const dock = page.locator('nav.dock');
+  await expect(dock).not.toHaveClass(/\bvoice\b/);
+  await page.goto('/#/drive');
+  await expect(page.getByRole('heading', { name: 'Driving' })).toBeVisible();
+  await expect(dock).toHaveClass(/\bvoice\b/);
+  await page.getByRole('main').getByRole('link', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Driving' })).toHaveCount(0);
+  await expect(dock).not.toHaveClass(/\bvoice\b/);
+  // There and back in one go: Driving's draw is given up part way.
+  await page.evaluate(async (away) => {
+    const moved = () => new Promise((done) => { addEventListener('hashchange', done, { once: true }); });
+    const there = moved();
+    location.hash = '#/drive';
+    await there;
+    const back = moved();
+    location.hash = away;
+    await back;
+  }, `#/trip/${trip}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Big Sur' })).toBeVisible();
+  await expect(dock).not.toHaveClass(/\bvoice\b/);
+});

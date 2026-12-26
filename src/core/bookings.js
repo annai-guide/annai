@@ -320,14 +320,23 @@ function same(a, b) {
  * and time, a zone annai knows, an offset that zone has then): one rule, one wording. Only a time this write changes is checked: `next` is as
  * it will be stored (a patch merged in, so a patch of `at` alone meets the stored zone), and one it leaves alone or carries back as it was is
  * never refused (it may be the user's own, or older). A real date and time with no offset, in a zone annai knows, passes here: the format check refuses it.
- * @param {unknown} before as stored, or undefined @param {unknown} next as it will be stored
+ * Then their order, when either changes: an end before its start is refused (a round trip's arrival and departure under one booking came out with Nov 25 for
+ * its start and Nov 20 for its end; a night show with one date on both was drawn to 00:45 and over at 22:30). Instants, each in its own zone.
+ * @param {unknown} before as stored, or undefined @param {unknown} next as it will be stored @param {{ booking?: boolean }} [o] a booking's: its own words
  */
-export function checkTimes(before, next) {
+export function checkTimes(before, next, { booking = false } = {}) {
   const [old, now] = [record(before), record(next)];
-  for (const k of ['start', 'end']) {
+  const changed = ['start', 'end'].filter((k) => !same(now?.[k], old?.[k]));
+  for (const k of changed) {
     const time = record(now?.[k]);
-    if (typeof time?.at === 'string' && typeof time.tz === 'string' && !same(time, old?.[k])) timeOf(k, time, undefined, [], k, false);
+    if (typeof time?.at === 'string' && typeof time.tz === 'string') timeOf(k, time, undefined, [], k, false);
   }
+  const [start, end] = [record(now?.start), record(now?.end)];
+  const [from, to] = [start, end].map((x) => (validZone(x?.tz) ? instantAt(x?.at, x?.tz) : NaN));
+  if (!(changed.length && to < from)) return;
+  /* en */ throw new Error(`end ${JSON.stringify(end?.at)} is before start ${JSON.stringify(start?.at)}, so nothing was written: ${booking
+    ? "a booking ends after it starts. Check each date against the booking (an overnight trip arrives on the next day's date), and write a round trip's two ways as two bookings."
+    : "a plan item ends after it starts. What goes on past midnight ends on the next day's date; to move an item, give its start and its end together."}`);
 }
 
 /**
@@ -520,14 +529,8 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
   // A whole write may be another booking, typed over one from a file: deleting that file would take it, so she is told how to take it off.
   /* en */ if (!changes && kept.includes('source')) notes.push('If the booking is no longer from that file, patch source to null.');
-  // A start or an end written as stored gets the check its aliases get, when this write changes it (checkTimes, a plan item's too).
-  checkTimes(old, next);
-  // A booking is one stretch of time: a write that changes its start or its end must not leave the end before the start (a round trip's
-  // arrival and departure, written under one booking, came out with Nov 25 for its start and Nov 20 for its end). Instants, each in its own zone.
-  const [from, to] = [next.start, next.end].map((x) => (record(x) && validZone(record(x)?.tz) ? instantAt(record(x)?.at, record(x)?.tz) : NaN));
-  if (to < from && (!same(next.start, old?.start) || !same(next.end, old?.end))) {
-    /* en */ throw new Error(`end ${JSON.stringify(record(next.end)?.at)} is before start ${JSON.stringify(record(next.start)?.at)}, so nothing was written: a booking ends after it starts. Check each date against the booking (an overnight trip arrives on the next day's date), and write a round trip's two ways as two bookings.`);
-  }
+  // A start or an end written as stored gets the check its aliases get, when this write changes it, and their order (checkTimes, a plan item's too).
+  checkTimes(old, next, { booking: true });
   // `unsure+` on a booking with no unsure key adds to the parts marked now (checkOf), so the rest stay marked.
   const patch = record(changes);
   if (patch && Object.hasOwn(patch, 'unsure+') && !Object.hasOwn(patch, 'unsure') && old && !('unsure' in old) && Array.isArray(next.unsure)) {

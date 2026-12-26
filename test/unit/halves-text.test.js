@@ -535,6 +535,21 @@ test("voice off, Kokoro's turn on a typed line ends telling nobody before Koe wa
   assert.deepEqual(await results(k, 'koe', 'wait'), ['Kokoro tells the user itself.']);
 });
 
+test("voice off, Kokoro has answered in one conversation, and Koe waits in another where he hasn't: her wait runs there", async (t) => {
+  useClock(t);
+  const k = await slowKit([{ rules: [{ match: '.', reply: REPLY }] }], { koe: { type: [PASSED, goesOn(['speak', { text: 'Let me see.' }], ['wait', { seconds: 1 }]), sleep] } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).at(-1), ['out.speak', 'kokoro', ANSWER]);
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  await k.agent.open(other);
+  k.agent.send('Hello');
+  await idleAtOnce(k);
+  const waited = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(other, { types: ['tool.result'] }))).filter((/** @type {any} */ e) => e.data.half === 'koe' && e.data.name === 'wait').map((/** @type {any} */ e) => e.data.content);
+  assert.equal(waited.length, 1);
+  assert.notEqual(waited[0], 'Kokoro tells the user itself.');
+});
+
 test("voice off, Undo's Stop falls after Koe passed the line on and before her wait: the wait ends at once all the same, so Undo doesn't sit it out", async (t) => {
   useClock(t);
   /** @type {() => void} */
