@@ -2303,19 +2303,23 @@ test('a turn that failed is over: later starts do not wake Shiori again for it',
   assert.doesNotMatch(JSON.stringify(k.agent.transcript.messages), /\[annai\]/);
 });
 
-test('ask with options that are not a list of one to six strings is an error Shiori sees, and nothing is shown', async (t) => {
+test('ask with options that are not a list of one to six strings is an error Shiori sees, and nothing is shown; one option alone is one button', async (t) => {
   useClock(t);
   const k = await agentKit([[
-    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'yes' } }] },
+    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'yes, no' } }] },
     { toolCalls: [{ name: 'ask', input: { question: 'Which?', options: ['1', '2', '3', '4', '5', '6', '7'] } }] },
+    { toolCalls: [{ name: 'ask', input: { question: 'Go?', options: 'Yes' } }] },
     { toolCalls: [{ name: 'sleep', input: {} }] },
   ]]);
   k.agent.send('Hi');
-  await idleAtOnce(k);
-  assert.equal((await k.events(['out.ask'])).length, 0);
+  await until(() => k.agent.asking);
+  assert.deepEqual((await k.events(['out.ask'])).map((e) => e.data.options), [['Yes']]);
   const asks = (await k.events(['tool.result'])).filter((e) => e.data.name === 'ask');
   assert.deepEqual(asks.map((e) => e.data.ok), [false, false]);
-  for (const a of asks) assert.match(a.data.content, /options: a list of 1 to 6/);
+  assert.match(asks[0].data.content, /options must be a list, not text/);
+  assert.match(asks[1].data.content, /options: a list of 1 to 6/);
+  k.agent.send('Fine');
+  await idleAtOnce(k);
 });
 
 test('a request cut off because the page is being left is not a failed turn: the next start answers the message', async (t) => {

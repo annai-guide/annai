@@ -8,7 +8,7 @@ import { kindOf, ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.
 import { readNames } from '../../src/core/names.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
-import { runTool, RESULT_MAX, READ_ON } from '../../src/core/agent/tools.js';
+import { runTool, fitInput, RESULT_MAX, READ_ON } from '../../src/core/agent/tools.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { wellFormed } from '../../src/core/web-search.js';
 import { checkOf, checkTimes } from '../../src/core/bookings.js';
@@ -16,6 +16,13 @@ import { swapped, shioriUndos } from '../../src/core/plan.js';
 import { exportArchive, peekArchive, importArchive, PRESETS } from '../../src/core/archive.js';
 import { readTripFiles, fileDetails, fileRows } from '../../src/core/trip-files.js';
 import { outlook, bookingSite, b64 } from './mail-kit.js';
+
+/** A call's input as its tool gets it, or the refusal thrown. @param {any} tool @param {any} input */
+const fitted = (tool, input) => {
+  const fit = fitInput(tool, input);
+  if ('error' in fit) throw new Error(fit.error);
+  return fit.input;
+};
 
 async function setup() {
   const registry = new Registry();
@@ -27,8 +34,8 @@ async function setup() {
   await host.addBuiltin(new URL('../../src/plugins/files/index.js', import.meta.url).href);
   const trip = await createTrip(ws, { title: 'Big Sur' });
   const tools = Object.fromEntries(registry.entries('tool').map((e) => [e.item.name, e.item]));
-  /** @param {string} name @param {any} input @param {any} [model] */
-  const run = (name, input, model = { input: ['text', 'image'] }) => tools[name].run(input, { scope: trip, trip, signal: new AbortController().signal, model, wake: 'w', author: 'shiori' });
+  /** As her turn runs one: the call checked against the tool's schema first. @param {string} name @param {any} input @param {any} [model] */
+  const run = async (name, input, model = { input: ['text', 'image'] }) => tools[name].run(fitted(tools[name], input), { scope: trip, trip, signal: new AbortController().signal, model, wake: 'w', author: 'shiori' });
   return { ws, trip, run, tools };
 }
 
@@ -66,9 +73,9 @@ test("a failed write, edit or patch says plainly that the file wasn't changed (e
   await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: '"', new: "'" }), /appears \d+ times in \/trip\/plan\/drive\.json, so it wasn't changed\./);
   await assert.rejects(run('edit', { path: '/trip/plan/none.json', old: 'a', new: 'b' }), /No file at \/trip\/plan\/none\.json, so nothing was changed\./);
   // A call with no new (or one that isn't text or a number or a boolean) would put the word "undefined" or "[object Object]" over old.
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south' }), /^Error: new is the text to put in old's place, so \/trip\/plan\/drive\.json wasn't changed\./);
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: null }), /new is the text to put in old's place/);
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: { a: 1 } }), /new is the text to put in old's place/);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south' }), /edit wasn't run: it needs new \(text\)\./);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: null }), /edit wasn't run: it needs new \(text\)\./);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: { a: 1 } }), /edit wasn't run: new must be text, not an object\./);
   await assert.rejects(run('patch', { path: '/trip/plan/none.json', changes: { title: 'x' } }), /No file at \/trip\/plan\/none\.json, so nothing was changed\./);
   await assert.rejects(run('write', { path: '/trip/plan/drive.json', content: { title: 3 } }), /doesn't match its format, so it wasn't written:/);
   assert.equal(await ws.readText(trip, '/plan/drive.json'), before);
@@ -89,9 +96,11 @@ test("patch takes only an object: anything else (JSON text that isn't one, from 
   const { ws, run } = await setup();
   await run('write', { path: '/me/notes.json', content: { a: 1 } });
   for (const changes of ['{"a": 2', 'text', ['a'], 3, null]) {
-    await assert.rejects(run('patch', { path: '/me/notes.json', changes }), /^Error: changes must be an object, the keys to change, so \/me\/notes\.json wasn't changed\./);
+    await assert.rejects(run('patch', { path: '/me/notes.json', changes }), /patch wasn't run: (changes must be an object, not (text|a list|a number)|it needs changes \(an object\))\./);
   }
   assert.deepEqual(await ws.readJSON(ME, '/notes.json'), { a: 1 });
+  await run('patch', { path: '/me/notes.json', changes: '{"b": 2}' });
+  assert.deepEqual(await ws.readJSON(ME, '/notes.json'), { a: 1, b: 2 }, 'JSON text that is one is one');
 });
 
 // A real run (2026-12-15): asked for backup places for a dinner the traveller had planned, she wrote the item whole, and its kind and end went. Her

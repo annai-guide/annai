@@ -7,6 +7,7 @@ import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
+import { fitInput } from '../../src/core/agent/tools.js';
 import { loadBuiltinSkills } from '../../src/plugins/skills/index.js';
 
 async function setup() {
@@ -19,10 +20,14 @@ async function setup() {
   const catalog = await readFile(new URL('../../catalog/links.json', import.meta.url), 'utf8');
   const tools = Object.fromEntries(registry.entries('tool').map((e) => [e.item.name, e.item]));
   /** @param {string} name @param {any} input @param {boolean} [online] */
-  const run = (name, input, online = true) => tools[name].run(input, {
+  const run = async (name, input, online = true) => {
+    const fit = fitInput(tools[name], input); // as her turn runs one
+    if ('error' in fit) throw new Error(fit.error);
+    return tools[name].run(fit.input, {
     scope: trip, trip, signal: new AbortController().signal, model: { input: ['text'] },
     fetch: async () => { if (!online) throw new TypeError('Failed to fetch'); return new Response(catalog, { status: 200 }); },
-  });
+    });
+  };
   return { registry, tools, run };
 }
 
@@ -43,10 +48,10 @@ test('maps_link and search_link give links to show, in the Go group', async () =
 test("search_link takes params only as an object: anything else (JSON text that isn't one, from a model that gives objects as text) is refused in words that say so", async () => {
   const { run } = await setup();
   for (const params of ['{"place": "Hoboken"', 'Hoboken', ['Hoboken'], 3, null]) {
-    await assert.rejects(run('search_link', { kind: 'hotel', params }), /^Error: params must be an object of the search's fields, such as \{"place": "Big Sur", "checkin": "2026-11-25"\}, so nothing was searched\./);
+    await assert.rejects(run('search_link', { kind: 'hotel', params }), /search_link wasn't run: (params must be an object, not (text|a list|a number)|it needs params \(an object\))\./);
   }
-  // Left out, it is no fields: the search says which it needs.
-  await assert.rejects(run('search_link', { kind: 'hotel' }), /A hotel search needs/);
+  // Given with none of its fields, the search says which it needs.
+  await assert.rejects(run('search_link', { kind: 'hotel', params: {} }), /A hotel search needs/);
 });
 
 test('without the catalog, the tools say so plainly', async () => {

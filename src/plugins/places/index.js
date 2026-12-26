@@ -267,7 +267,10 @@ export function activate(annai) {
       /** @param {{ lat: number, lng: number, radius?: number, kinds?: string[] }} i @param {any} call */
       async run(i, call) {
         const radius = Math.round(Math.min(20000, Math.max(50, i.radius ?? 1000)));
-        const kinds = i.kinds?.length ? i.kinds : ['sights', 'food'];
+        const kinds = i.kinds?.length ? i.kinds.map((k) => String(k).trim().toLowerCase()) : ['sights', 'food'];
+        // Said, not left out: a place of a kind it doesn't know would read as "nothing here".
+        const unknown = kinds.filter((k) => !KIND_NAMES.includes(k));
+        if (unknown.length) throw new Error(`nearby has no kind ${unknown.map((k) => JSON.stringify(k)).join(', ')}, so nothing was looked up. Its kinds: ${KIND_NAMES.join(', ')}.`);
         /** The table: the places kept and the articles kept, nearest first together. @param {Listed} places @param {Articles} articles */
         const table = (places, { theirs, own, beside = Infinity }) => tsv(['name', 'kind', 'distance_m', 'lat', 'lng', 'source', 'note'], [
           ...places.rows,

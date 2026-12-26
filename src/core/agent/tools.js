@@ -99,6 +99,69 @@ function cut(s) {
 /** The refusal of a call whose arguments are no object (cut short, broken, a list), else null. */
 export const unreadable = (name, input) => (typeof input === 'object' && input !== null && !Array.isArray(input) ? null : { content: /* en */ `Error: the input for ${name} wasn't valid JSON.`, isError: true });
 
+/** The JSON a text is, else undefined. @param {unknown} v */
+const parsed = (v) => {
+  try {
+    return typeof v === 'string' ? JSON.parse(v) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const isObject = (/** @type {unknown} */ v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const NUMBER = { words: 'a number', is: (/** @type {unknown} */ v) => typeof v === 'number', from: (/** @type {any} */ v) => (typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined) };
+/** A schema's plain types: their words, what is one, and what is taken for one that can be read one way only (else undefined). @type {Record<string, { words: string, is: (v: unknown) => boolean, from: (v: any) => unknown }>} */
+/* en */
+const TYPES = {
+  string: { words: 'text', is: (v) => typeof v === 'string', from: (v) => (typeof v === 'number' || typeof v === 'boolean' ? String(v) : undefined) },
+  number: NUMBER, integer: NUMBER,
+  boolean: { words: 'true or false', is: (v) => typeof v === 'boolean', from: (v) => (v === 'true' ? true : v === 'false' ? false : undefined) },
+  // "food, sights" is no one thing: she says which.
+  array: { words: 'a list', is: Array.isArray, from: (v) => (Array.isArray(parsed(v)) ? parsed(v) : typeof v === 'string' && /[,;，、；\n]/.test(v) ? undefined : [v]) },
+  object: { words: 'an object', is: isObject, from: (v) => (isObject(parsed(v)) ? parsed(v) : undefined) },
+  null: { words: 'null', is: (v) => v === null, from: () => undefined },
+};
+
+/**
+ * A call's input as its tool's schema asks for it, or why the tool isn't run, in words that say all that is wrong at once: a model's malformed call is no crash of the plugin whose tool it
+ * is (spec §5.5). Only what a tool's code trips over, at the top: the keys the schema requires, and each key's plain type. A near miss that reads one way only is taken (TYPES), and null is
+ * a key left out. Ranges, names and what is inside are the tool's to judge.
+ * @param {Pick<Tool, 'name' | 'input'>} tool @param {Record<string, any>} input @returns {{ input: Record<string, any> } | { error: string }}
+ */
+export function fitInput(tool, input) {
+  const props = isObject(tool.input?.properties) ? tool.input.properties : {};
+  /** The types a key's schema names; none: anything goes. @param {string} k @returns {string[]} */
+  const typesOf = (k) => {
+    const types = Object.hasOwn(props, k) ? [props[k]?.type ?? []].flat() : [];
+    return types.every((t) => Object.hasOwn(TYPES, t)) ? types : [];
+  };
+  /* en */
+  const wordsOf = (/** @type {string} */ k) => typesOf(k).map((t) => TYPES[t].words).join(' or ');
+  const fit = { ...input };
+  /** @type {string[]} */
+  const wrong = [];
+  for (const [k, v] of Object.entries(input)) {
+    const types = typesOf(k);
+    // A list where text or an object is asked is JSON for a file all the same (write).
+    if (!types.length || types.some((t) => TYPES[t].is(v)) || (Array.isArray(v) && types.includes('string') && types.includes('object'))) continue;
+    if (v === null) {
+      delete fit[k];
+      continue;
+    }
+    const near = types.map((t) => TYPES[t].from(v)).find((x) => x !== undefined);
+    if (near !== undefined) fit[k] = near;
+    /* en */ else wrong.push(`${k} must be ${wordsOf(k)}, not ${Object.values(TYPES).find((t) => t.is(v))?.words}`);
+  }
+  const lacks = (Array.isArray(tool.input?.required) ? tool.input.required : []).filter((/** @type {string} */ k) => !Object.hasOwn(fit, k) || fit[k] === undefined);
+  if (lacks.length) {
+    const named = lacks.map((/** @type {string} */ k) => (wordsOf(k) ? `${k} (${wordsOf(k)})` : k));
+    /* en */ wrong.unshift(`it needs ${named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named.at(-1)}` : named[0]}`);
+    // One of them under another name, likely.
+    const other = Object.keys(input).filter((k) => !Object.hasOwn(props, k));
+    /* en */ if (other.length && Object.keys(props).length) wrong.push(`it has no ${other.join(', ')}, only ${Object.keys(props).join(', ')}`);
+  }
+  /* en */ return wrong.length ? { error: `Error: ${tool.name} wasn't run: ${wrong.join('; ')}.` } : { input: fit };
+}
+
 /**
  * Runs a tool. Errors become results the model sees (spec §6.7), every key annai keeps blanked in their words (§9.9: a plugin may repeat
  * its provider's error, its key in the address); a stop by the user ends a tool
@@ -109,6 +172,8 @@ export const unreadable = (name, input) => (typeof input === 'object' && input !
 export async function runTool(tool, input, call, store) {
   const bad = unreadable(tool.name, input);
   if (bad) return { output: bad, ms: 0 };
+  const fit = fitInput(tool, input);
+  if ('error' in fit) return { output: { content: fit.error, isError: true }, ms: 0 };
   const started = Date.now();
   const limit = UNTIMED.includes(tool.name) ? 0 : TOOL_MS.ms;
   const late = new AbortController();
@@ -124,7 +189,7 @@ export async function runTool(tool, input, call, store) {
   /** @type {ToolOutput} */
   let output;
   try {
-    output = normalize(await Promise.race([Promise.resolve().then(() => tool.run(input, limit ? { ...call, signal: anySignal([call.signal, late.signal]) } : call)), stopped]));
+    output = normalize(await Promise.race([Promise.resolve().then(() => tool.run(fit.input, limit ? { ...call, signal: anySignal([call.signal, late.signal]) } : call)), stopped]));
   } catch (e) {
     const err = /** @type {any} */ (e);
     // The stop's and the time limit's words are annai's; a tool's are the note when the keys can't be read.

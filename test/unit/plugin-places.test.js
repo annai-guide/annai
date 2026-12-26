@@ -94,6 +94,17 @@ test("nearby's query at its defaults: the 250 m circle first, then the 500 and 1
   assert.equal(overpassQuery(asked), `[out:json][timeout:20][maxsize:67108864];${circle(250)}if (count(nwr) < 40) {${circle(500)}}if (count(nwr) < 40) {${circle(1000)}}out center tags 400;`);
 });
 
+test('nearby says when it has no such kind, naming those it has, and asks nothing: "nothing of that kind here" would be false', async () => {
+  const { run } = await setup();
+  /** @type {string[]} */
+  const asked = [];
+  const ask = (/** @type {string} */ url) => { asked.push(url); return url.includes('overpass') ? { elements: [] } : noWiki; };
+  await assert.rejects(run('nearby', { ...McWay, kinds: ['food', 'toilet', 'atm'] }, ask), /^Error: nearby has no kind "toilet", "atm", so nothing was looked up\. Its kinds: sights, food, fuel, parking, toilets, lodging, shops, parks\.$/);
+  assert.deepEqual(asked, []);
+  await run('nearby', { ...McWay, kinds: ['Food '] }, ask);
+  assert.ok(asked.length > 0, 'the case and a space around it are no other kind');
+});
+
 test("nearby's query for other radii and kinds: circles each half the next (a quarter of the area), down to the first of 300 m or less, each with the asked kinds", async () => {
   const { run, asked } = await setup();
   /** The circles nearby asks for, smallest first, each as its radius and its statements with the radius taken out. @param {any} input */
