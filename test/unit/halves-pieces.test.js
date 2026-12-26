@@ -59,7 +59,8 @@ test('a prepared piece: a "Prepared by Shiori" card with the piece as plain word
   assert.equal(card?.body, 'Coming up is Kestrel Bridge: look left, at the gorge.'); // marks gone, a link by its name
   await until(() => k.said.includes('Coming up is Kestrel Bridge: look left, at the gorge.'));
   const [entry] = await k.events(['reminder']);
-  assert.deepEqual(entry.data, { watch: 'plan:kestrel:near', text: 'Coming up is **Kestrel Bridge**: look left, at [the gorge](https://example.org/gorge).', prepared: PREPARED, aloud: true });
+  assert.deepEqual(entry.data, { watch: 'plan:kestrel:near', text: 'Coming up is **Kestrel Bridge**: look left, at [the gorge](https://example.org/gorge).', prepared: PREPARED, at: entry.data.at, aloud: true });
+  assert.match(entry.data.at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
 });
 
 test('with sound not unlocked (no tap in annai since it started), a piece shows on a silent card and its entry has no aloud: the record "Not heard" reads (plan ahead, §5; Q-BF 3)', async () => {
@@ -113,7 +114,7 @@ test("a piece's silent card has Say it: that one tap lets sound play and says th
   assert.equal(voiced(k), PIECE);
   await idleAtOnce(k);
   const entries = await k.events(['reminder']);
-  assert.deepEqual(entries.map((/** @type {any} */ e) => e.data), [{ watch: 'plan:kestrel:near', text: PIECE, prepared: PREPARED }], 'one entry, with no aloud: "Not heard" stays, as after any Say it');
+  assert.deepEqual(entries.map((/** @type {any} */ e) => e.data), [{ watch: 'plan:kestrel:near', text: PIECE, prepared: PREPARED, at: entries[0].data.at }], 'one entry, with no aloud: "Not heard" stays, as after any Say it');
   assert.equal(k.notices.length, 1, 'no other card');
 });
 
@@ -676,7 +677,7 @@ test("a live session that opens after annai said a piece, showed a reminder and 
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await until(() => voiced(k).includes(PIECE));
     // Kokoro's answer, shown long after he wrote it: its time is when he wrote it, as its card says, and no line of theirs sent late.
-    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-11-27T08:00:00-08:00' } });
+    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-11-27T08:00:00-08:00', at: '2026-11-27T19:00:00-08:00' } });
     await idleAtOnce(k);
     clock += 25 * 60_000;
     k.agent.send('What was that bridge?');
@@ -690,9 +691,10 @@ test("a live session that opens after annai said a piece, showed a reminder and 
   }
 });
 
-test("an old line of annai's says when it was said, and no line of the traveller's or of Koe's does: read 25 minutes later, \"Leave in about 10 min\" is not said now", async () => {
+test("an old line of annai's says when it was said, on the clock it was said by though they are in another zone since, and no line of the traveller's or of Koe's does: read 25 minutes later, \"Leave in about 10 min\" is not said now", async () => {
   let clock = Date.parse('2026-11-27T13:12:00+09:00');
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { agent: { now: () => clock, timeZone: () => 'Asia/Tokyo' } });
+  let zone = 'Asia/Tokyo';
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { agent: { now: () => clock, timeZone: () => zone } });
   try {
     const leave = 'Leave in about 10 min: Harbour Ferry at 13:30. About 8 min on foot.';
     const line = (/** @type {string} */ type, /** @type {string} */ actor, /** @type {any} */ data) => record(k.store, k.trip, { now: clock, type, actor, data });
@@ -702,6 +704,7 @@ test("an old line of annai's says when it was said, and no line of the traveller
     await line('out.speak', 'shiori', { id: 's-1', half: 'koe', live: true, text: 'Sure.' });
     await line('out.speak', 'shiori', { id: 's-2', half: 'kokoro', text: 'It stays dry tomorrow.' });
     clock += 25 * 60_000;
+    zone = 'Asia/Taipei';
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;

@@ -558,6 +558,15 @@ export class Live {
   }
 
   /**
+   * A conversation's next reminder set for a time, for Koe's view (main.js): null for none, undefined where live mode can't say now (not loaded yet, or a simulation).
+   * @param {string | null} scope @returns {Promise<Mirrored | null | undefined>}
+   */
+  async next(scope) {
+    const all = await this.reminders();
+    return all ? all.find((r) => r.scope === scope && r.due >= this.clock.now()) ?? null : undefined;
+  }
+
+  /**
    * What a closed annai can still say through the push relay (spec §11.6, 6b choices 1 and 2): time watches in every conversation, and the "coming up" and "leave soon" of the trip
    * in play and of an open conversation that isn't happening; null until live mode has loaded, and during a simulation.
    * held hears what the plans of the trips in waiting say, by key: of those that wait to be talked in, the ones with copies at the relay.

@@ -197,8 +197,7 @@ async function boot() {
   push = new PushMirror({ store, ws, live, source: browserSource(), notice: (n) => pushCard(n), online: () => navigator.onLine !== false });
   agent.addLoopTools(watchTools(live));
   agent.sense = () => ({ ...live.nowInfo(), passed: live.passed(agent.target) });
-  // Koe's view of the trip names the open conversation's next reminder.
-  agent.next = async () => (await live.reminders())?.find((r) => r.scope === agent.scope && r.due >= Date.now()) ?? null;
+  agent.next = () => live.next(agent.scope); // Koe's view of the trip names the open conversation's next reminder
   const awake = keepAwake({ live, ws, agent });
   // Developer → Simulate a trip (spec §13): one at a time, shared by its screen and the live chip.
   const sim = new SimRun({ store, ws, registry, agent, live, llm });

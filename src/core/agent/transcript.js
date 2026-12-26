@@ -1,8 +1,9 @@
 import { TALK_TAG, KOE_TAG, record, storedTexts } from './log.js';
 import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
-import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn } from './blocks.js';
+import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
 import { oneLine } from '../tsv.js';
+import { dueWords } from '../time.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
 import { FILE_BOOKING } from '../bookings.js';
@@ -106,14 +107,29 @@ export class Transcript {
 
   #owes = false;
   /**
-   * The rule: what is handed to a half is owed until a reply of that half whose request had read it (`context.to`; an error that ended her turn, `to`), or words Kokoro says herself. This is
-   * the log's place of the newest line of the user's handed over: a typed line's or a tap's own, and a spoken one's own too, from Koe's note on. The note says when it is Kokoro's, not
-   * where: she hears what they say herself, so one that comes after her request had the line is old news. It says neither which line it is about nor whether she left that one out, and a turn
-   * for it could undo their newest word ("move dinner to eight", then "no, keep it at seven"). Halves goes by the same on the page (#lineTold).
+   * The rule: what is handed to a half (a line typed to it, a tap, Koe's note) is owed until a reply of that half whose request had read it (`context.to`; an error that ended her turn, `to`),
+   * or until Kokoro has told something with every line of theirs before it read. All of it is places in the log, so the page and a reload have one answer (Halves asks told and pending).
+   * The newest handed over: where it stands, and the newest line of theirs it can be about.
    */
-  #typedAt = 0;
-  /** The newest line heard. */
-  #heardAt = 0;
+  #given = { at: 0, line: 0 };
+  /** The newest line of theirs: typed, tapped or said; an answer to Kokoro's own question is in its result. */
+  #saidAt = 0;
+  /** How far the request of this half's last reply had read; and that of the reply Kokoro last told Koe, or the user, something in. */
+  #readAt = 0;
+  #toldAt = 0;
+  /**
+   * Kokoro has told something since their last words, all of them read: she heard them herself, so a note of Koe's is old news then. It says neither which line it is about nor whether she
+   * left that one out, and a turn for it could undo their newest word ("move dinner to eight", then "no, keep it at seven").
+   */
+  get told() { return this.#toldAt > 0 && this.#toldAt >= this.#saidAt; }
+  /** Something handed over is not settled yet. */
+  get pending() { return this.#owes; }
+  /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
+  get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
+  /** How far the request of this turn's first reply since he last told something had read; 0, with all they said told by then. */
+  #workedAt = 0;
+  /** They said more while he worked: a line of theirs came after that, and he has told nothing since, so both are still to tell (loop.js, MORE). */
+  get more() { return this.#underway && this.#workedAt > this.#toldAt && this.#saidAt > this.#workedAt; }
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
    * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
@@ -226,8 +242,9 @@ export class Transcript {
     this.#at = e.seq;
     this.#owing(e, d, texts);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
-    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
+    if ((e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) && !(d.answer && !d.split && d.half !== 'koe')) this.#saidAt = e.seq;
+    else if (!koe && e.type === 'wake' && d.reasons?.some?.((/** @type {any} */ w) => w?.again || w?.kind === 'recap')) this.#toldAt = 0; // Try again, or the recap they ask to hear: what Koe passes on now is no old news
+    else if (!koe && (e.type === 'note' ? d.from === 'kokoro' && !ANNAI_NOTES.includes(d.why) : reaches(e) && (e.type !== 'grounded' || d.direct) && !d.tune && d.half !== 'koe')) this.#tells();
     const late = sentWords(d);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) {
@@ -324,6 +341,8 @@ export class Transcript {
       const late = this.#since.filter((x) => x.seq > to);
       if (late.length) this.#unadd(late.flatMap((x) => x.parts));
       this.#since = [];
+      // His work on what they had said by then begins here, once a turn: a restart goes on with the one the page cut. All of it told (a reminder's turn), he works on nothing of theirs.
+      if (!this.#underway || this.#workedAt <= this.#toldAt) this.#workedAt = this.told ? 0 : Math.min(to, e.seq);
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
         this.#turns.push({ wake: this.#lastWake, at: this.messages.length - 1 });
@@ -339,12 +358,13 @@ export class Transcript {
       this.#last = parts.flatMap((p) => (p.type === 'tool_call' ? [p.id] : []));
       this.#held.push(...late);
       this.#flushHeld();
-      // A typed line newer than what its request held (`to`) wasn't read: it stays owed, or a reload before she reads it would never take it up.
-      const unread = this.#typedAt > to;
-      if (!unread) this.unanswered = false;
+      // What was handed over after its request (`to`) wasn't read: it stays owed, or a reload before she reads it would never take it up.
+      this.#readAt = Math.min(to, e.seq);
+      if (this.#given.at <= to) this.unanswered = false;
+      if (!koe && !this.#last.length && parts.some((p) => p.type === 'text' && p.text.trim())) this.#tells(); // words that end a turn are a note to Koe
       // Her turn is under way until the loop logs its end. A reply from before the loop logged one (no `endLogged` key) is read as its turn's end.
       this.#underway = 'endLogged' in d;
-      if (this.#underway) this.waiting = unread ? 'user' : this.#last.length ? 'turn' : '';
+      if (this.#underway) this.waiting = this.#owes ? 'user' : this.#last.length ? 'turn' : '';
       else if (this.#mine(d)) {
         if (!('handover' in d) || d.handover === this.#handover) this.#handover = null;
         this.#carried = undefined;
@@ -360,6 +380,8 @@ export class Transcript {
     } else if (e.type === 'note') {
       // One Shiori reads no notes, but owes Koe's question as Kokoro did, until her turn.
       if (this.half === 'one' && d.from === 'koe') {
+        if (this.told) return;
+        this.#given = { at: e.seq, line: this.#saidAt };
         this.unanswered = true;
         this.waiting = 'user';
         return;
@@ -374,10 +396,11 @@ export class Transcript {
       if (d.quiet || d.why === 'card') return;
       // An answer with words for the user is annai's to show if Koe never says it (#owing): she owes nothing for it, and a turn of hers with only a wait (and the sleep
       // after it) still open is over. With a call before the wait still open (her word on their next line, or passing it on), she has not begun to wait: the turn is taken up.
-      if (!koe || !answerIn(d.why, texts.forUser, texts.text)) {
+      if (koe ? !answerIn(d.why, texts.forUser, texts.text) : !this.told) {
+        if (!koe) this.#given = { at: e.seq, line: this.#saidAt };
         this.unanswered = true;
         this.waiting = 'wake';
-      } else if (this.open().length && this.open().every((c) => c.name === 'wait' || c.name === 'sleep')) this.#underway = false;
+      } else if (koe && this.open().length && this.open().every((c) => c.name === 'wait' || c.name === 'sleep')) this.#underway = false;
     } else if (e.type === 'halves') {
       if (this.half !== 'kokoro') return;
       this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }]);
@@ -385,7 +408,7 @@ export class Transcript {
       const line = this.half === 'kokoro' ? (d.half === 'koe' ? blockFor(e, texts) : null) : koe ? saidWithout(e, texts) : null;
       if (!line) return;
       this.#line([{ type: 'text', text: line }]);
-      if (koe && (d.half !== 'kokoro' || e.type !== 'out.show')) this.unanswered = false; // a card of Kokoro's settles nothing (#typedAt's rule); one with no half is one Shiori's own answer
+      if (koe && (d.half !== 'kokoro' || e.type !== 'out.show')) this.unanswered = false; // a card of Kokoro's settles nothing Koe owes, only words do; one with no half is one Shiori's own answer
     } else if (e.type === 'photo.replace') {
       // A refused photo's new copy (spec §4.8): every place it was sent now sends it. A copy itself replaced later (its bytes gone)
       // is still swapped in, so the next one finds it. One an import didn't carry is kept as data.was (spec §12.3).
@@ -438,11 +461,14 @@ export class Transcript {
         this.#underway = false; // the turn it ended is over
         this.#carried = undefined;
       }
-      if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
-      // Another error read nothing: it settles only what she owed, and of the typed lines only those its `to` reaches (what her turn had taken; on the record that
-      // she had answered Koe, the note it is about), so one written since stays owed.
-      // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
-      else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
+      if (this.#mine(d) && d.kind === 'stopped') {
+        this.unanswered = false; // her Stop settles all before it, a line Koe heard too
+        this.#toldAt = Math.max(this.#toldAt, Number(d.to) || 0); // and what Koe passes on after of what her turn had: nobody goes back to it unless they ask again (what they said as they stopped her is past it)
+      }
+      // Another error read nothing: it settles only what she owed, and of what was handed over only what its `to` reaches (what her turn had taken; on an older annai's
+      // record that she had answered Koe, kind 'answered', the note it is about), so what came since stays owed.
+      // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles it all.
+      else if (this.#mine(d) && this.#given.at <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
       if (this.#mine(d) && d.kind === 'stopped') this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
@@ -506,7 +532,7 @@ export class Transcript {
               : d.budget === 'wakesPerHour' ? 'annai had already woken you as often this hour as the user allows' : "you couldn't be reached";
       const user = ended || d.answer ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
-      this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
+      this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself${d.at ? ` at ${dueWords(d.at)}` : ''}, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {
       // What Koe changed: Kokoro knows, and owes nothing for it.
       const line = blockFor(e, texts);
@@ -559,8 +585,16 @@ export class Transcript {
    * join() (loop.js) takes the owed one up, though its record may not be written yet (an older log, a kill between the writes).
    */
   #joined() {
-    this.#typedAt = this.#at;
+    this.#given = { at: this.#at, line: this.#at };
     if (this.#carried === null) this.#carried = this.#handover;
+  }
+
+  /** Kokoro tells Koe, or the user, something: what was handed over about lines her request had read is settled, a note that came meanwhile too. */
+  #tells() {
+    this.#toldAt = this.#readAt;
+    if (this.#toldAt < this.#given.line) return;
+    this.unanswered = false;
+    if (this.waiting === 'user') this.waiting = 'turn'; // she has answered: a restart in the middle of her turn must not say she hadn't
   }
 
   #heardSettled() {

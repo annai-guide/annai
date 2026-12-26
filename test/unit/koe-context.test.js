@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce } from './agent-kit.js';
+import { useClock } from './clock.js';
 import { compactView } from '../../src/core/koe/context.js';
 import { nextPlanItems, planWords } from '../../src/core/agent/context.js';
 import { planWatches, PLAN } from '../../src/core/live/plan-watches.js';
@@ -99,6 +100,24 @@ test("Koe's view has each booking till it ends, whatever stands for it in the pl
   assert.equal(ahead.split('</today>').length, 2, ahead);
 });
 
+test("the next reminder in Koe's view: what it is and when, that there is none, or that annai doesn't know now, which is Kokoro's to say", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }] } }] } }, agent: { now: () => now, timeZone: () => LA } });
+  const line = async (/** @type {any} */ next) => {
+    k.agent.next = next;
+    k.agent.send('Any reminder?');
+    await idleAtOnce(k);
+    return /\nnext reminder: (.*)\n/.exec(k.sent['model-koe'].at(-1).tail)?.[1];
+  };
+  const leave = { when: 'Thu 2026-11-26 12:00 (GMT-8)', text: 'Leave for lunch' };
+  const UNKNOWN = 'not known now; ask Kokoro';
+  assert.equal(await line(async () => leave), 'Thu 2026-11-26 12:00 (GMT-8) Leave for lunch');
+  assert.equal(await line(async () => null), 'none');
+  assert.equal(await line(async () => undefined), UNKNOWN, 'live mode has not loaded, or simulates a trip (main.js)');
+  assert.equal(await line(() => new Promise((r) => { setTimeout(() => r(leave), 400); })), UNKNOWN, 'busy with its own work');
+  assert.equal(await line(() => Promise.reject(new Error('no read'))), UNKNOWN, 'a read that failed');
+});
+
 test("the compact view lists today's ends of things over several days at their times: a check-out, a car's return, an arrival (the drive-test follow-ups, section 2)", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
@@ -109,7 +128,7 @@ test("the compact view lists today's ends of things over several days at their t
   await write('/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: false, start: at('2026-11-26T12:30:00') });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   // The inn's check-out is its booking's own row: "booked", nothing said of what can move; the car's return is its fixed plan item's.
-  assert.match(view, /\n11:00\tCheck out · Cliffside Test Inn\tbooked\t\n12:30\tLunch\t\t\nnext planned day, 2026-11-27:\n18:00\tReturn · Rental car \(Airport lot\)\tcan't be moved\t\n/);
+  assert.match(view, /\n11:00\tCheck out · Cliffside Test Inn\tbooked\t\n12:30\tLunch\t\t\ntomorrow, Friday 2026-11-27:\n18:00\tReturn · Rental car \(Airport lot\)\tcan't be moved\t\n/);
   assert.doesNotMatch(view, /Pick up|day \d of/);
 });
 

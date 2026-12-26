@@ -203,14 +203,18 @@ test('a reminder that comes while she tells waits with it, past the cap of every
   assert.ok(read(k).includes(ANSWER) && read(k).includes('Check out is at nine.'), read(k).slice(-900));
 }, { secondMs: 150, car: true })); // GATHER's cap is 3 s here, KOE_TELLS_S 6 s; she has told it about 4.7 s after her word
 
-for (const [when, holding] of /** @type {[string, number][]} */ ([['while "Let me check." plays', 1.5], ['after it', 0.3]])) test(`a tap ${when}: her answer still comes, written, and he waits for it`, () => looking([looks({ audio: tone(holding), endAt: 100 }), found({ delayMs: 1500 })], async (k, starts) => {
+for (const [when, holding] of /** @type {[string, number][]} */ ([['while "Let me check." plays', 1.5], ['after it', 0.3]])) test(`a tap ${when}: her answer still comes, written, nobody goes on with it, and he reads it with what they say next`, () => looking([
+  looks({ audio: tone(holding), endAt: 100 }), found({ delayMs: 1500 }), { heard: 'Thanks.', said: 'You are welcome.', audio: tone(0.5) },
+], async (k, starts) => {
   await wait(100);
-  k.agent.tap();
+  assert.equal(k.agent.tap(), 'cut');
   await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+  await wait(GATHER.tap * 250 + 500); // his 8 s after a tap, 2 s here, and more
+  assert.deepEqual(starts, [], 'he is not woken for the answer they stopped');
+  k.platform.mic.feed(cat(await clip('where-eat'), quiet(1.5)), 16_000);
   await soon(async () => starts.length > 0, 15_000);
-  assert.ok(starts[0] >= Number(await toldAt(k)), 'not before it is written');
-  assert.ok(read(k).includes(ANSWER), read(k).slice(-900));
-}, { car: true, written: holding > 1 ? 0 : 1 }));
+  assert.ok(read(k).includes(ANSWER) && read(k).includes('Thanks.'), read(k).slice(-900));
+}, { car: true, written: holding > 1 ? 0 : 1, secondMs: 250 }));
 
 test('they talk over "Let me check.": he starts once she has told what she found and answered them', () => looking([looks({ audio: tone(1.5), endAt: 100 }), found({ delayMs: 1500 }), { heard: 'Thanks.', said: 'You are welcome.', audio: tone(0.5) }], async (k, starts) => {
   await wait(100);

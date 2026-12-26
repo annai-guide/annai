@@ -251,6 +251,13 @@ function refusedBy(attempts) {
   const asked = askedBy(attempts);
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
+/**
+ * annai's line at the end of Kokoro's request while something they said came after he began his work and he has told nothing since (Transcript.more). annai takes his telling something as the answer to all
+ * they had said by then (Transcript.told), so he is told to answer both. The same words in his instructions stood far above: he dropped the older answer, or that a note was saved, in 12 of 30 answers, and in
+ * 5 of 8 with voice off. With the line he told both in 12 of 12, and 4 of 4 with voice off; where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
+ * (Gemini 3.5 Flash-Lite, 2026-12-26; four runs a scene, more are owed).
+ */
+/* en */ const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -296,9 +303,10 @@ function goneWords(sent, gone) {
 
 /**
  * Gathering the user's messages before a turn starts (spec §6.1), in seconds. quiet: their input still this long before Kokoro behind Koe starts; photo: after a photo
- * on its own; typing: text in the box stops counting as typing this long after its last keystroke; most: the longest any turn waits for that, from its first wake. A turn that has started never restarts.
+ * on its own; tap: after a tap that stopped Koe · Live, which words often follow too: how long Classic's tap listens for the first one (LISTEN_S), borrowed, as a live tap's microphone stays open for the
+ * quiet spell; typing: text in the box stops counting as typing this long after its last keystroke; most: the longest any turn waits for that, from its first wake. A turn that has started never restarts.
  */
-export const GATHER = Object.freeze({ quiet: 1.5, photo: 3, typing: 5, most: 20 });
+export const GATHER = Object.freeze({ quiet: 1.5, photo: 3, tap: LISTEN_S, typing: 5, most: 20 });
 /**
  * How many turns that worked try to write a segment down before it is written as not transcribed and its sound let go (spec §10.3); an unforced housekeeping
  * write-down keeps the sound and counts nothing, and a forced one lets it go at once. Three: not measured, a guess from the first version (2026-10-16); it
@@ -1591,6 +1599,9 @@ export class Agent {
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
   get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
 
+  /** Kokoro has told something since their last words, all read (Transcript.told): one her transcript takes only once her call is over counts too (observe). */
+  get toldAll() { return this.transcript.told && !this.#inbox.some(({ e }) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)); }
+
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
     if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
@@ -2110,7 +2121,8 @@ export class Agent {
     if (this.#half.tail) return this.#half.tail(now);
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
-    return nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
+    const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
+    return koe && this.transcript.more ? `${block}\n${MORE}` : block; // behind Koe only: one Shiori answers each line herself
   }
 
   /**
@@ -2494,7 +2506,8 @@ export class Agent {
       const sent = this.#sentLate(r.sent, scope);
       const loud = aloud && !sent && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
+      // When it is shown, on the clock they live by now: each half reads it with its line, or "Leave in about 10 min" is told as if said now, hours later (chief's decision C1479, 2026-12-26).
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, at: isoInZone(this.#stamp(scope), this.timeZone()), ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
@@ -2595,14 +2608,13 @@ export class Agent {
 
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
-   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. The record
-   * that she had answered Koe already (Halves' #settleAside) ends no turn and names the note it is about: all up to it is settled. A Stop's record
-   * settles everything before it, whatever it says.
-   * @param {Parameters<typeof record>[2]} ev
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
+   * record settles everything before it, whatever it says.
+   * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
-  #marked(ev) {
+  #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = this.#taken && ev.type === 'error' && ev.data?.wake && !('to' in ev.data) ? { to: this.#taken } : {};
+    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2614,7 +2626,7 @@ export class Agent {
     return this.#serially(async () => {
       const open = scope === (this.#target ?? ME);
       if (open && scope === this.scope) return this.#write(ev);
-      const e = await record(this.store, scope, { now: this.#stamp(scope), ...this.#marked(ev) });
+      const e = await record(this.store, scope, { now: this.#stamp(scope), ...this.#marked(ev, scope === this.scope) });
       if (!open) this.#emit('event', e); // heard as a held wake's writer's are (#keptIn): a draft is named by a spoken line, live mode follows its rows
       else {
         if (scope === this.scope) this.#joinLate(e);
@@ -2656,7 +2668,7 @@ export class Agent {
     try {
       const reasonOf = (/** @type {Wake} */ w) => ({
         kind: w.kind, text: told(w), ...(w.plugin ? { plugin: w.plugin } : {}), ...(w.files?.length ? { files: w.files } : {}), ...(w.titles?.length ? { titles: w.titles } : {}),
-        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}),
+        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}), ...(w.again ? { again: true } : {}),
       });
       const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
       // Her recap is her line, shown where it is written: below the user's line it came with (a move's arrival).

@@ -41,6 +41,9 @@ export function wrapNote(text, nonce, { forUser, up } = {}) {
   return `<from_kokoro id="${nonce}">${escapeTags(`${noteText(text, forUser)}${up ? `\n${up}` : ''}`)}</from_kokoro>`;
 }
 
+/** The notes annai writes to a half, which no model wrote (notes between the halves). @type {readonly string[]} */
+export const ANNAI_NOTES = Object.freeze(['card', 'kokoro-failed', 'nothing-to-add', 'stopped']);
+
 /** Koe's session nonce, fresh each time annai starts. */
 export function newNonce() {
   return [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');

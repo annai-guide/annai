@@ -6,9 +6,12 @@ import assert from 'node:assert/strict';
 import { tone, soon, liveKit, say, ARRIVING } from './koe-live-kit.js';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
+import { GATHER } from '../../src/core/agent/loop.js';
 import { RATE, PASS, FOR_USER, LOOKS, CONT, tell, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros, textsIn } from './live-flight-kit.js';
 
 const OKAY = { said: 'Okay.', audio: tone(0.3) };
+/** For everything to be done after a tap where they had typed: Kokoro waits GATHER.tap for their words before his turn on that line. */
+const HIS = GATHER.tap * 1000 + 2000;
 
 /** The user speaks, and the stand-in hears their turn end. @param {any} k */
 const speaks = (k) => k.platform.mic.feed(cat(hum(0.8), quiet(1)), RATE);
@@ -532,7 +535,7 @@ test('OpenAI Realtime: a line typed before the tap, behind the reply the tap cut
     assert.equal(k.agent.tap(), 'cut');
     await tell2(k);
     await soon(async () => (await words(k)).includes(PASS), 15_000);
-    await idleAtOnce(k);
+    await idleAtOnce(k, HIS);
     const all = await lines(k);
     assert.deepEqual(all.slice(1).map((l) => [l.text, l.voice, l.cut]), [[YES.said, false, false], [PASS, true, false]]);
     assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, YES.said)) - 100, 'one input at a time: the note waits for the answer to their line');
@@ -562,7 +565,7 @@ for (const [what, o] of /** @type {[string, any][]} */ ([
       const tapped = Date.now() - t0;
       await o.send?.(k);
       await soon(async () => (await words(k)).includes(o.says), 10_000);
-      await idleAtOnce(k);
+      await idleAtOnce(k, HIS);
       const went = w.at(o.in) - tapped;
       assert.ok(went >= 2500 && went < 4500, `it went in ${went} ms after the tap; the end came 2600 ms after it`);
     } finally {
@@ -614,7 +617,7 @@ test('OpenAI Realtime: a tap while the answer to a look-up that outlasted the re
     const tapped = Date.now() - t0;
     await tell2(k);
     await soon(async () => (await words(k)).includes(PASS), 15_000);
-    await idleAtOnce(k);
+    await idleAtOnce(k, HIS);
     const went = w.at(/pass closes/) - tapped;
     assert.ok(went >= 1900 && went < 4000, `the note went in ${went} ms after the tap: the user's 2 s, not the 8 s of an answer that isn't coming`);
   } finally {
@@ -696,7 +699,7 @@ test('a tap before the `interrupted` a typed line brought is in: the line is sti
     await soon(async () => did === 'cut', 5000);
     await tell2(k);
     await soon(async () => (await words(k)).includes(PASS), 25_000);
-    await idleAtOnce(k);
+    await idleAtOnce(k, HIS);
     assert.ok(w.at(/pass closes/) >= (await lineAt(k, t0, YES.said)) - 100, 'one input at a time: the note waits for the answer to their line');
   } finally {
     WebSocket.prototype.send = send;

@@ -1,7 +1,7 @@
 import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
-import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn } from './blocks.js';
-import { linesOf, STOPPED, reaches } from './transcript.js';
+import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
+import { linesOf, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
@@ -69,8 +69,6 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
  * have just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word (real Live and Gemini, 2026-12-23).
  */
 /* en */ const CARD_ASK = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
-/** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
-const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
@@ -98,16 +96,14 @@ const NONSTOP_AT = "the live session's microphone has heard non-stop sound";
 const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** Why Koe's answer to what was heard wakes Kokoro. */
 const ANSWERED = /* en */ 'Koe answered the user';
-/** A wake for something Koe answers too, or has answered: Kokoro reads her answer to it first (#hold). @param {Wake} w */
-const hers = (w) => isTheirs(w) || w.text === ANSWERED;
+/** A wake for something Koe answers too, or has answered (a review can begin at a line she answers): Kokoro reads her answer to it first (#hold). @param {Wake} w */
+const hers = (w) => isTheirs(w) || w.text === ANSWERED || w.text === REVIEW;
 /** The conversation's lines, for the review. */
 const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask'];
 
 /** The notes between the halves: written into the conversation, then handed over; the sender never waits. */
 /** The key of Kokoro's card for a turn its models all failed. */
 const KOKORO_CARD = 'model:kokoro';
-/** The notes annai writes to a half, which no model wrote (notes between the halves: a refused one tells, as #note does). @type {string[]} */
-const ANNAI_NOTES = ['card', 'kokoro-failed', 'nothing-to-add', 'stopped'];
 /** The key of the card for both halves' models failing. */
 const BOTH_CARD = 'model:both';
 /** What the dock shows of a state: her look, the words under her and in the sign; a change of any is told. @param {import('./loop.js').State} s */
@@ -185,8 +181,8 @@ export class Halves {
   #later = false;
   /** What Kokoro was told last, in which conversation. @type {{ scope: string | null, state: Told }} */
   #told = { scope: null, state: 'koe-up' };
-  /** The user's last input (typed, sent or heard), and whether it was a photo on its own: Kokoro waits for it to go quiet (GATHER). */
-  #input = { at: 0, photo: false };
+  /** The user's last input (typed, sent or heard; a tap that stopped her), and what it was: Kokoro waits for it to go quiet (GATHER). @type {{ at: number, kind: 'quiet' | 'photo' | 'tap' }} */
+  #input = { at: 0, kind: 'quiet' };
   /** @type {Promise<unknown>} both halves' writes, one at a time */
   #lock = Promise.resolve();
   /** @type {Promise<unknown>} what the user typed and what woke Shiori, in order */
@@ -198,12 +194,6 @@ export class Halves {
   #koeTrip = undefined;
   /** Opening another conversation cut a turn of Kokoro's: its paused line is hers, not Koe's. */
   #kokoroCut = false;
-  /** The conversations where Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke there: Koe asking about it again wakes nobody. @type {Set<string>} */
-  #answered = new Set();
-  /** By conversation, the newest of their lines there that no model call of Kokoro's has read yet, by its place in the log. Her turn's end then doesn't make Koe's questions about it answered, whether it ended or another conversation cut it. @type {Map<string, number>} */
-  #newWords = new Map();
-  /** Koe's notes set aside (#setAside), not yet written as settled; to: the newest one's place in the log. @type {{ scope: string, stopped: boolean, to: number | undefined } | null} */
-  #aside = null;
   /** Heard words Kokoro hasn't woken for: Koe answering them wakes it. */
   #cue = false;
   /** The ids of Kokoro's turns woken for non-stop sound alone: their notes with no words for the user belong to that stretch (#ofStretch). @type {Set<string>} */
@@ -269,7 +259,7 @@ export class Halves {
   /** A refresh for writes under /llm/ is waiting to run: more writes meanwhile (a provider and its models) join it. */
   #llmChanged = false;
   #lastCard = { key: '', at: 0 };
-  /** The open conversation's next reminder, for Koe's view (set by the app): its time in words (dueWords), and what it says. @type {(() => Promise<{ when: string, text: string } | null>) | null} */
+  /** The open conversation's next reminder, for Koe's view (set by the app): its time in words (dueWords), and what it says; null: none; undefined: not known now. @type {(() => Promise<{ when: string, text: string } | null | undefined>) | null} */
   next = null;
   /** The settings read as annai starts: no turn runs before. @type {Promise<unknown>} */
   #ready;
@@ -305,7 +295,7 @@ export class Halves {
           else this.koe.enqueue(w);
         },
         kokoro: (w) => {
-          if (w.from === 'koe' && (this.#answered.has(this.kokoro.scope) || this.#stopped.on)) return this.#setAside(this.#stopped.on, w.seq);
+          if (w.from === 'koe' && (this.kokoro.toldAll || this.#stopped.on)) return;
           this.#asked ||= w.from === 'koe';
           this.#wakeKokoro(w);
         },
@@ -331,7 +321,8 @@ export class Halves {
         koe: () => (this.#split ? (this.#direct() ? 'direct' : this.#works() ? this.koeState : 'down') : null),
         hidden: async () => (this.#split ? [] : ['tell_koe']),
         // Its errors while Koe talks are set aside: Koe tells the user, and a card says what needs saying. Not where she tells the user herself: the line, with its Try again, stays.
-        mark: (type) => (this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
+        // A search card she gives while she tells the user herself is her answer to them, and says so (transcript.js): else the log can't tell it from the card annai shows beside Koe's words.
+        mark: (type) => (type === 'grounded' && this.#direct() ? { direct: true } : this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
         logged: async (e, r) => {
           if (e.type === 'note' && e.data?.why === 'stopped') this.#stopped.seq = e.seq;
           // A line of the user's, whichever half wrote it (annai's card writes its answers through this one): a Stop no longer holds.
@@ -351,9 +342,8 @@ export class Halves {
         joined: (wakeId) => { this.#nonstop.delete(wakeId); },
         gate: (call) => this.#gate(call),
         failed: (why, e) => this.#down('kokoro', why, e) ?? this.#kokoroFailed(why, e),
-        calling: (context) => {
+        calling: () => {
           this.#nothingTold = false;
-          if (context && context.to >= (this.#newWords.get(this.kokoro.scope) ?? Infinity)) this.#newWords.delete(this.kokoro.scope); // not by one read from the log before it came
           this.#unseen = 0; // it reads every line so far
         },
         ended: (t) => this.#kokoroEnded(t),
@@ -390,7 +380,7 @@ export class Halves {
         calling: (context) => { if (context && context.to >= this.#stopped.seq) this.#stopped.on = false; },
         hold: () => 0, // Koe answers at once (GATHER)
         // Koe waits for no note where Kokoro tells the user herself. A wait for nothing passed on goes on as ever.
-        gate: async ({ name }) => (name === 'wait' && this.#direct() && !annais(this.koe.kinds) && (this.#asked || this.#answered.has(this.kokoro.scope)) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
+        gate: async ({ name }) => (name === 'wait' && this.#direct() && !annais(this.koe.kinds) && (this.#asked || this.kokoro.toldAll) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
         paused: () => !this.#kokoroCut,
         // How Kokoro's last call ended (#down, #up): when it failed, Koe answers a line nothing can hear, with it as not transcribed (loop.js, the turn's standIn).
         kokoroDown: () => Boolean(this.#lost.kokoro),
@@ -434,7 +424,7 @@ export class Halves {
       told: (state) => this.#block(state),
       dropped: (cut) => this.#dropped(cut),
       changed: () => this.#liveChanged(),
-      back: () => this.#heardNow(this.#input.photo),
+      back: () => this.#heardNow(this.#input.kind),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
       // works: his turn on it runs, or waits for something else than her (#hold; they type, a photo is made, he tidies up), or each would wait for the other.
@@ -949,7 +939,7 @@ export class Halves {
    * Of what annai said or showed itself (a piece, an item's end, a reminder, an answer of Kokoro's on a card) the last 5, beside the 40 too: a day's drive with thirty pieces would take thirty of them, and five are its last hour or more. One said before the forty began stays out, as what she let pass does: it would stand above them with the gap unmarked. Asked "What was that place?" right after a piece, she named it at once 6 of 6 times; without these lines she named the evening's restaurant 5 of 6 times; she said no piece again unasked (0 of 18; real Gemini 3.8 Live, 2026-12-25).
    * A line of annai's own says when it was said or shown, and that it is not now, as a line of theirs sent late does (sentWords); an answer of Kokoro's shown late says when she wrote it, as its card does. Read as said now,
    * "Leave in about 10 min" was told again 25 minutes later, the ferry gone: "in about ten minutes" or "now" in 4 of 6. With the time, "in ten minutes" in none of 32; 5 of the 32 still sounded as if the ferry could be caught, 3 of them
-   * in Kokoro's words, whose log has the line with no time (real Gemini 3.8 Live, 2026-12-26).
+   * in Kokoro's words, whose log had the line with no time (real Gemini 3.8 Live, 2026-12-26; it has the entry's `at` since: transcript.js).
    * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
    * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). goes gives those ids, asked once the lines are read, so a line sent meanwhile is one of them. @param {() => Set<string | number>} [goes]
    */
@@ -970,7 +960,7 @@ export class Halves {
     const said = all.filter(({ e, d }) => e.type !== 'reminder' && !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     const own = all.filter(({ e }) => e.type === 'reminder' && (said.length < 40 || e.seq > said[0].e.seq)).slice(-5);
-    const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : '');
+    const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? d.at ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : ''); // an entry from before `at`: when it was written
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => [...said, ...passed, ...own].includes(l)).map(({ e, d, text }) => (e.type === 'reminder' ? '' : sentWords(d)) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
       : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ `[shown to the user${when(e, d)}]` : /* en */ `[said to the user${when(e, d)}]`} ${escapeTags(quote(text))}`));
@@ -1039,6 +1029,8 @@ export class Halves {
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];
+      this.#asked = this.#cue = this.#owed = false;
+      this.#unseen = 0;
       // Realtime coming back is worked out again in the conversation opened.
       if (this.#back !== undefined) {
         this.#stopBack();
@@ -1053,6 +1045,8 @@ export class Halves {
       const mark = {};
       this.#switching = mark;
       opening.finally(() => { if (this.#switching === mark) this.#switching = null; }).catch(() => {});
+      // A line said there before it was left: Koe's word on it wakes Kokoro here too ("Let me check.", passed on or not).
+      opening.then(() => { if (this.kokoro.target === trip) this.#cue ||= this.kokoro.transcript.unread; }).catch(() => {});
     }
     this.#emitHalves(); // the left one's turn isn't this one's sign
     opening.finally(() => this.#emitHalves()).catch(() => {});
@@ -1078,7 +1072,7 @@ export class Halves {
    */
   send(text, o = {}) {
     this.#bothTold = false;
-    this.#heardNow(Boolean(o.photos?.length) && !String(text ?? '').trim());
+    this.#heardNow(o.photos?.length && !String(text ?? '').trim() ? 'photo' : 'quiet');
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     // Kept now (Agent.holdLine): the route below may wait, for the conversation being opened, the plugins as annai starts, or a line before it.
     const sent = lineOf(text, own);
@@ -1239,6 +1233,13 @@ export class Halves {
     this.voice?.unlock();
     this.#koeOpen();
     const did = this.live.tap();
+    if (did === 'cut') {
+      // They stopped her answer to something said: nobody goes on with it (woken for it, he told the rest in 25 of 25 runs, her line saying that they had tapped or not: Gemini 3.5 Flash-Lite, 2026-12-26),
+      // nor where her word before a look-up had woken him already. A line they typed is his as it was written.
+      this.#cue = false;
+      this.kokoro.drop((w) => hers(w) && !isTheirs(w));
+      this.#heardNow('tap');
+    }
     const opened = this.live.tapping;
     const mark = this.#stopMark;
     if (did === 'listening' && opened) this.#tapFollow = opened.then((r) => (r === 'failed' ? this.#liveTapFailed(mark) : undefined)).catch(this.#gone); // the tap is gone
@@ -1286,7 +1287,6 @@ export class Halves {
   /** The user's Try again: the half that talks answers their last message; a Stop holds no more, as when they write again. */
   tryAgain() {
     this.#stopped.on = this.#stopHeld = false;
-    this.#answered.delete(this.kokoro.scope);
     this.talking.tryAgain();
   }
 
@@ -1387,9 +1387,9 @@ export class Halves {
     this.kokoro.photoComing(on);
   }
 
-  /** The user typed, sent or said something now. @param {boolean} photo a photo on its own */
-  #heardNow(photo) {
-    this.#input = { at: Date.now(), photo };
+  /** The user typed, sent or said something now; or sent a photo on its own, or tapped to stop her, which words often follow. @param {'quiet' | 'photo' | 'tap'} [kind] */
+  #heardNow(kind = 'quiet') {
+    this.#input = { at: Date.now(), kind };
     this.kokoro.poke();
   }
 
@@ -1405,13 +1405,13 @@ export class Halves {
     const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
-    // they typed, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
+    // they typed or one a review begins at, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
     const live = this.live.owesAnswer;
-    const owes = last && last.kind !== 'note' && (live || (isTheirs(last) && this.koe.turning && !this.#koeSpoke));
+    const owes = last && last.kind !== 'note' && (live || ((isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke));
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
-    return Math.max(0, answer, this.#input.at + (this.#input.photo ? GATHER.photo : GATHER.quiet) * this.secondMs - Date.now());
+    return Math.max(0, answer, this.#input.at + GATHER[this.#input.kind] * this.secondMs - Date.now());
   }
 
   /**
@@ -1589,8 +1589,8 @@ export class Halves {
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
   async #koeTail(now) {
     const block = nowBlock({ ...now, plan: null, reasons: now.reasons.map(escapeTags), place: escapeTags(now.place ?? 'unknown'), activity: escapeTags(now.activity ?? 'unknown') });
-    // Live mode's reminders wait for its own work: Koe never waits long on them.
-    const next = this.next ? await Promise.race([this.next().catch(() => null), new Promise((r) => { setTimeout(() => r(null), 150); })]) : null;
+    // Live mode's reminders wait for its own work: Koe never waits long on them. No answer (undefined) is not "none".
+    const next = this.next ? await Promise.race([this.next().catch(() => undefined), new Promise((r) => { setTimeout(() => r(undefined), 150); })]) : null;
     const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, passed: now.passed, next: /** @type {any} */ (next) });
     const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, or thanks, an “ok” or a “never mind” that answers no question of Shiori\'s (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
@@ -1635,7 +1635,7 @@ export class Halves {
       this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
-    if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
+    if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow();
     if (typed) this.#input.at = Date.now(); // the quiet counts from the written line: one written late (its photos' copies, annai just started) goes to her only after this
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.
@@ -1648,8 +1648,6 @@ export class Halves {
     if (reaches(e)) this.#retell = [];
     if (typed || (e.type === 'heard' && !e.data?.dismissed && this.koeState !== 'live')) this.#retold();
     if (typed || (e.type === 'heard' && !e.data?.dismissed)) {
-      this.#answered.delete(e.scope);
-      this.#newWords.set(e.scope, e.seq);
       this.#failTold = false;
       this.#bothTold = false;
       this.#ownCued = false;
@@ -1849,33 +1847,9 @@ export class Halves {
 
   /** Kokoro has told Koe, or the user, what their last words asked: Koe's question about them takes no turn, and ends no question of hers. */
   #lineTold() {
-    if (this.#newWords.has(this.kokoro.scope)) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
-    this.#answered.add(this.kokoro.scope);
+    if (this.kokoro.transcript.pending) return; // handed over about words her last call didn't read: still to answer (her next turn)
     this.#asked = false;
-    const came = this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').at(-1); // while she answered
-    if (came) this.#setAside(false, came.seq);
-  }
-
-  /**
-   * Koe's notes Kokoro doesn't take up on purpose (she answered since the user's last words, or their Stop holds): a quiet error with a wake
-   * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there:
-   * it settles all up to the newest of them (a Stop's, everything before it), a turn the open cut among it. @param {boolean} stopped @param {number} [to] that note's place in the log
-   */
-  #setAside(stopped, to) {
-    this.#aside = { scope: this.kokoro.scope, stopped, to };
-    this.#settleAside();
-  }
-
-  #settleAside() {
-    const a = this.#aside;
-    if (!a) return;
-    if (this.kokoro.busy) return void this.kokoro.idle().then(() => this.#settleAside(), () => {});
-    this.#aside = null;
-    // Another conversation opened meanwhile: the one left is its own (a turn cut there is taken up, and reads the note).
-    if (a.scope !== this.kokoro.scope || this.kokoro.switching || !this.kokoro.transcript.unanswered) return;
-    const p = this.kokoro.log({ type: 'error', actor: 'system', data: { kind: a.stopped ? 'stopped' : 'answered', to: a.to, wake: newId('w'), message: a.stopped ? STOPPED : TOLD_ALREADY, quiet: true } }).catch(this.#gone);
-    this.#sending.add(p);
-    p.finally(() => this.#sending.delete(p));
+    this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe'); // while she answered
   }
 
   /**

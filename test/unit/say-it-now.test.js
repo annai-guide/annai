@@ -7,7 +7,7 @@
 // wake, whose words name no reminder. Made-up places.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, idleAtOnce } from './agent-kit.js';
+import { agentKit, idleAtOnce, untimed } from './agent-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { told } from '../../src/core/agent/loop.js';
 
@@ -98,7 +98,7 @@ for (const [why, script, shownFor] of /** @type {[string, any[], string][]} */ (
     k.agent.send('Where can we eat tonight?');
     await idleAtOnce(k);
     assert.ok(k.requests.length > before, 'their line went to her');
-    const lines = userTexts(k.requests[before]);
+    const lines = userTexts(k.requests[before]).map(untimed);
     const wake = lines.indexOf(`[annai] ${TEA.text} ${SAY_IT}`);
     const shown = lines.indexOf(`[annai] Shown by annai itself, since ${shownFor}: "Tea at the pier."`);
     assert.ok(wake >= 0, `the wake line, with the sentence: ${JSON.stringify(lines)}`);

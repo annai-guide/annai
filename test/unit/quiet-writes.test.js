@@ -258,34 +258,31 @@ test("Koe waits on a Kokoro with nothing to add, the first note refused: a card 
   assert.deepEqual((await k.events(['note'])).map((/** @type {any} */ e) => [e.data.from, e.data.why]), [['kokoro', 'nothing-to-add']]);
 });
 
-// halves.js #settleAside: Koe's note Kokoro doesn't take up, as she had told Koe, written as settled (a quiet "answered" record her transcript reads).
-for (const full of [false, true]) {
-  test(`Koe's note Kokoro had answered already: its settled record ${full ? 'refused: one card says so' : 'written with room: no card'}`, async (t) => {
-    useClock(t);
-    let koeCalls = 0;
-    const k = await agentKit([{ rules: [
-      { match: 'the user wrote', times: 1, reply: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
-      { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3.' }]) },
-    ] }], {
-      voice: {}, koe: { type: { rules: [
-        { match: 'the user wrote', reply: calls(['speak', { text: 'On it.' }]) },
-        { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }], ['tell_kokoro', { text: 'Anything more about check-in?' }]) },
-        { match: '.', reply: sleep },
-      ] } },
-      // Koe answers her note once her turn is over.
-      hold: async (c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await new Promise((r) => setTimeout(r, 50)); },
-    });
-    const cards = raw(k);
-    const store = refusing(k);
-    if (full) store.full((ev) => ev.type === 'error' && ev.data?.kind === 'answered');
-    k.agent.send('When is check-in?');
-    await new Promise((r) => setTimeout(r, 200));
-    await idleAtOnce(k);
-    assert.equal((k.sent['model-0'] ?? []).length, 1, 'Koe\'s question took no turn of Kokoro\'s');
-    await toldOnce(cards, full ? 1 : 0, 'the settled record');
-    assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'answered').length, full ? 0 : 1);
+// Koe's note Kokoro doesn't take up, as she had told Koe: the log says so by itself, so nothing is written of it, which a full phone could refuse.
+test("Koe's note Kokoro had answered already: no record of it and no card", async (t) => {
+  useClock(t);
+  let koeCalls = 0;
+  const k = await agentKit([{ rules: [
+    { match: 'the user wrote', times: 1, reply: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
+    { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3.' }]) },
+  ] }], {
+    voice: {}, koe: { type: { rules: [
+      { match: 'the user wrote', reply: calls(['speak', { text: 'On it.' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }], ['tell_kokoro', { text: 'Anything more about check-in?' }]) },
+      { match: '.', reply: sleep },
+    ] } },
+    // Koe answers her note once her turn is over.
+    hold: async (c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await new Promise((r) => setTimeout(r, 50)); },
   });
-}
+  const cards = raw(k);
+  refusing(k).full((ev) => ev.type === 'error');
+  k.agent.send('When is check-in?');
+  await new Promise((r) => setTimeout(r, 200));
+  await idleAtOnce(k);
+  assert.ok((await k.events(['note'])).some((/** @type {any} */ e) => e.data.from === 'koe'), 'Koe asked');
+  assert.equal((k.sent['model-0'] ?? []).length, 1, 'Koe\'s question took no turn of Kokoro\'s');
+  await toldOnce(cards, 0, 'no record');
+});
 
 // halves.js #koeOpen: Koe's own open, whose repair of a call its cut turn left open is a write. Refused, the open goes on without it (tool-result-next):
 // Koe opens the conversation on the full phone too (its next turn's start gives the call its result: refused-result.test.js).

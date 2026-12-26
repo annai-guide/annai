@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce, micOpens, assertStopOpenedNoMic } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, micOpens, assertStopOpenedNoMic, untimed } from './agent-kit.js';
 import { clip, quiet, cat, burst } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
@@ -1937,7 +1937,7 @@ const readOf = (k) => {
   const texts = (/** @type {any} */ r) => r.messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text);
   const req = k.requests.find((/** @type {any} */ r) => texts(r).some((/** @type {string} */ x) => x.startsWith('[annai] a watch fired')));
   assert.ok(req, 'a request carried the wake');
-  return { lines: texts(req).filter((/** @type {string} */ x) => x.startsWith('[annai]')), woke: req.tail.match(/^woke for: .*$/m)?.[0] };
+  return { lines: texts(req).filter((/** @type {string} */ x) => x.startsWith('[annai]')).map(untimed), woke: req.tail.match(/^woke for: .*$/m)?.[0] };
 };
 /** annai's line for a reminder it showed while a question waited, and the line of the wake it came with. @param {string} text */
 const shownLine = (text) => `[annai] Shown by annai itself, since it came due while a question to the user was waiting for their answer: "${text}" The user has it; there is nothing more to tell them about it.`;
@@ -2050,7 +2050,7 @@ test("with voice on and no Koe model, a turn a reminder began that draws annai's
   k.agent.answer(/** @type {string} */ (k.agent.kokoro.pendingId), 'Not now');
   await idleAtOnce(k);
   assert.deepEqual(await reminders(k), { filed: [['Leave for the station.', true]], cards: 1 }, 'not again at the turn\'s end');
-  const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown and said aloud by annai/.test(x));
+  const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown and said aloud by annai/.test(x)).map(untimed);
   assert.deepEqual(lines, [SAY_LINE, saidLine('Leave for the station.')]);
 });
 
@@ -2079,7 +2079,7 @@ for (const voice of [false, true]) {
       const req = k.requests.find((/** @type {any} */ r) => texts(r).includes(CUE_LINE));
       assert.ok(req, 'a request carried the cue\'s wake as shown');
       const line = voice ? saidLine : shownLine;
-      assert.deepEqual(texts(req).filter((/** @type {string} */ x) => /watch fired|Shown/.test(x)).filter((/** @type {string} */ x) => x.includes('old town') || x === CUE_LINE), [line('Near the old town.'), CUE_LINE]);
+      assert.deepEqual(texts(req).filter((/** @type {string} */ x) => /watch fired|Shown/.test(x)).filter((/** @type {string} */ x) => x.includes('old town') || x === CUE_LINE).map(untimed), [line('Near the old town.'), CUE_LINE]);
     }
   });
 }
@@ -2998,7 +2998,7 @@ for (const [what, script] of /** @type {[string, any[]][]} */ ([["read_trip's ca
     k.agent.answer(/** @type {string} */ (k.agent.kokoro.pendingId), 'Not now');
     await idleAtOnce(k);
     assert.deepEqual(await shown(k), { filed: [BOTH[0]], cards: [BOTH[0]] }, 'not again once it was answered');
-    const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown by annai/.test(x));
+    const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown by annai/.test(x)).map(untimed);
     assert.deepEqual(lines, [SAY_LINE, shownLine(BOTH[0])], 'what she reads: the wake that began her turn, then that annai showed its reminder, which the user has');
   });
 }
@@ -3029,7 +3029,7 @@ test("with Koe set, a reminder due while Koe's own question with buttons waits i
   k.agent.answer(/** @type {string} */ (k.agent.koe.pendingId), 'Lunch');
   await idleAtOnce(k);
   assert.deepEqual(await shown(k), { filed: [BOTH[0]], cards: [BOTH[0]] }, 'not again once it was answered');
-  const lines = k.sent['model-koe'].at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown by annai/.test(x));
+  const lines = k.sent['model-koe'].at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown by annai/.test(x)).map(untimed);
   assert.deepEqual(lines, [shownLine(BOTH[0]), '[annai] "a watch fired (annai has already shown the user its reminder.)"'], "what Koe reads: Koe's lines are annai's, quoted");
 });
 
