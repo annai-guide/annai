@@ -1,5 +1,5 @@
 {
-  "build": "d060b41fc235",
+  "build": "76b429e89cb7",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -82,7 +82,7 @@
     "/src/core/llm/connection.js": "0a5598b9a2e2",
     "/src/core/llm/contract.js": "27bb31f650fd",
     "/src/core/llm/decide.js": "63cb2fb7dbb5",
-    "/src/core/llm/fallback.js": "cc0794e8efbf",
+    "/src/core/llm/fallback.js": "077c8cc031ed",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "107ad08a6737",
     "/src/core/llm/provider-desc.js": "9a50b6f3df74",
@@ -191,7 +191,7 @@
     "/src/core/voice/settings.js": "246513dfd036",
     "/src/core/voice/speaker.js": "57dba7555e13",
     "/src/core/voice/stream-start.js": "824d34b902ff",
-    "/src/core/voice/voice.js": "e918faece093",
+    "/src/core/voice/voice.js": "833b40f3d644",
     "/src/core/voice/where.js": "e2638215a68b",
     "/src/core/types.js": "626258cb0d0c",
     "/src/core/ui-slots.js": "355a32f019cb",

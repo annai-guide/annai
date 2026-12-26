@@ -582,9 +582,10 @@ export class Voice {
    * @param {string} id @param {import('./resolve.js').Kept} kept @param {string} scope @param {string} [wake] @param {AbortSignal} [signal]
    * @param {boolean} [shared] a half's turn's, timed as its other sends are (speechCall)
    * @param {(e: import('../llm/contract.js').StreamEvent) => void} [onEvent] her turn's call's: told as the recording goes up (speechCall) @param {boolean} [plain]
+   * @param {boolean} [linkRetries] false: what the link failed isn't sent again (a quick decision's recording)
    * @returns {Promise<string>}
    */
-  async #hear(id, kept, scope, wake, signal, shared = false, onEvent = undefined, plain = this.wavOnly.has(id)) {
+  async #hear(id, kept, scope, wake, signal, shared = false, onEvent = undefined, plain = this.wavOnly.has(id), linkRetries = true) {
     const cfg = await this.llm.config();
     const accepts = plain ? ['wav'] : audioIn(cfg, this.llm.types(), id);
     const audio = await audioFor(kept, accepts, this.platform?.encoder);
@@ -606,12 +607,12 @@ export class Voice {
         // A 400 naming the language field: asked again without the user's languages, and not hinted again (as a refused style is dropped).
         if (kind === 'bad-request' && /language/i.test(/** @type {Error} */ (e).message) && !this.unhinted.has(id) && modelLanguages(await this.languages()).spoken.length) {
           this.unhinted.add(id);
-          return this.#hear(id, kept, scope, wake, signal, shared, onEvent, plain);
+          return this.#hear(id, kept, scope, wake, signal, shared, onEvent, plain, linkRetries);
         }
-        if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true);
+        if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true, linkRetries);
         // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit; for no connection or a
         // dropped reply only while online, as chat's are; for a 5xx or an overloaded server. What it leaves is the call's cut list's, or rested by restOf.
-        const wait = e instanceof ProviderError ? nextStep(e, retry).wait : undefined;
+        const wait = e instanceof ProviderError && (linkRetries || !linkFailed(e.kind, e.said)) ? nextStep(e, retry).wait : undefined;
         if (wait === undefined) throw e;
         await this.sleep(wait, signal);
       }
@@ -938,28 +939,28 @@ export class Voice {
    * The speech hook for llm.call (spec §10.3): heard speech resolved for each model attempt.
    * Transcriptions are traced in scope, for the wake, and stop with the call's signal. The function's options: plain: the model
    * refused the audio format it was sent: WAV until annai restarts; signal: the call's; standIn: callRole's last pass, where a segment nothing can hear
-   * for the model goes as not transcribed (resolveSpeech); onEvent: the call's (callRole's), told as a recording goes up for it (speechCall: her turn's dock says Sending…).
+   * for the model goes as not transcribed (resolveSpeech); linkRetries: false, as callRole says of a quick decision; onEvent: the call's (callRole's), told as a recording goes up for it (speechCall: her turn's dock says Sending…).
    * @param {string} scope @param {string} [wake] @param {string[]} [list] the speech-in list, when not the role's
    * @param {boolean} [shared] a half's turn that shares the link with the other half's: its transcriptions are timed on twice their bytes (§4.8)
-   * @returns {(model: { id?: string, name: string, input: string[] }, request: import('../llm/contract.js').Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }) => Promise<import('../llm/contract.js').Request>}
+   * @returns {(model: { id?: string, name: string, input: string[] }, request: import('../llm/contract.js').Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, linkRetries?: boolean, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }) => Promise<import('../llm/contract.js').Request>}
    */
   resolver(scope, wake, list, shared = false) {
     /** Transcription models the link failed in this call, their tries done: not asked again in it, as chat asks no such model again (fallback.js linkFailed). @type {Set<string>} */
     const cut = new Set();
     /** The asks that failed in this call, a transcription model's for one segment: not made again in it, whether in a later pass of the list or in the last pass (resolve.js), so a recording a model refused (it rests nothing) goes up once a call. @type {Set<string>} */
     const failed = new Set();
-    return async (model, request, { plain, signal, standIn, onEvent } = {}) => {
+    return async (model, request, { plain, signal, standIn, linkRetries, onEvent } = {}) => {
       if (plain && model.id) this.wavOnly.add(model.id);
-      const c = await this.#resolve(scope, wake, signal, shared, cut, failed, onEvent);
+      const c = await this.#resolve(scope, wake, signal, shared, cut, failed, onEvent, linkRetries);
       return resolveSpeech(request, model, { ...c, ...(list ? { list } : {}), plain: Boolean(model.id && this.wavOnly.has(model.id)), ...(standIn ? { standIn: true } : {}) });
     };
   }
 
   /**
    * @param {string} scope @param {string} [wake] @param {AbortSignal} [signal] @param {boolean} [shared] @param {Set<string>} [cut] the models cut in this call (resolver's) @param {Set<string>} [failed] the asks that failed in it (resolver's)
-   * @param {(e: import('../llm/contract.js').StreamEvent) => void} [onEvent] the call's (resolver's) @returns {Promise<import('./resolve.js').Resolve>}
+   * @param {(e: import('../llm/contract.js').StreamEvent) => void} [onEvent] the call's (resolver's) @param {boolean} [linkRetries] #hear's @returns {Promise<import('./resolve.js').Resolve>}
    */
-  async #resolve(scope, wake, signal, shared = false, cut = new Set(), failed = new Set(), onEvent = undefined) {
+  async #resolve(scope, wake, signal, shared = false, cut = new Set(), failed = new Set(), onEvent = undefined, linkRetries = true) {
     const cfg = await this.llm.config();
     const types = this.llm.types();
     return {
@@ -968,7 +969,7 @@ export class Voice {
       failed,
       asr: (id) => speechKind(cfg, types, id) === 'in' && this.llm.bench.until(id) <= this.now() && !cut.has(id),
       transcribe: async (id, kept) => {
-        const text = await this.#hear(id, kept, scope, wake, signal, shared, onEvent);
+        const text = await this.#hear(id, kept, scope, wake, signal, shared, onEvent, undefined, linkRetries);
         for (const x of cut) this.llm.bench.bench(x, COOLDOWN_MS, this.now()); // another heard it in their place: the cut ones rest (§10.3)
         return text;
       },

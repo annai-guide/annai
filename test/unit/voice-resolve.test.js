@@ -511,6 +511,16 @@ test("a transcription that can't connect while the phone says it is online is se
   assert.equal(one.llm.uploads.length, 6, 'the next call asks it again');
 });
 
+test("a quick decision's resolver doesn't send again a recording the link failed; a server's own tries are kept", async () => {
+  for (const [kind, uploads] of /** @type {const} */ ([['unreachable', 1], ['network', 1], ['server', 3]])) {
+    const k = await phone({});
+    k.llm.transcribe = async () => { k.llm.uploads.push({ modelId: 'groq' }); throw new ProviderError(kind, kind); };
+    const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
+    await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request, { linkRetries: false }), /nothing in the speech-in list worked for txt/);
+    assert.equal(k.llm.uploads.length, uploads, kind);
+  }
+});
+
 test("words a transcription model made for a segment are used while every transcription entry rests, and by an earlier entry once it rests no more: made once (cut-send-next, 7)", async () => {
   const k = await phone({});
   const request = asked([{ type: 'speech', id: (await k.hear()).id }]);

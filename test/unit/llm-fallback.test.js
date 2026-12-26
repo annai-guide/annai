@@ -440,6 +440,22 @@ test("the link's two tries are the call's, not each model's: there is one link (
   assert.deepEqual(late.waits, [1000, 3000]);
 });
 
+test("a quick decision's call tries the link no more, and says so to the speech hook (its recording isn't sent again either); a server's own tries are kept", async () => {
+  /** @type {any[]} */
+  const heard = [];
+  const speech = async (/** @type {any} */ _m, /** @type {any} */ request, /** @type {any} */ o) => { heard.push(o.linkRetries); return request; };
+  for (const kind of ['unreachable', 'network']) {
+    const s = setup([[{ error: kind }]]);
+    await assert.rejects(call(s, { role: 'decide', speech }), (e) => e instanceof AllFailedError && e.attempts.length === 1, kind);
+    assert.deepEqual(s.waits, [], kind);
+  }
+  const busy = setup([[{ error: 'overloaded' }]]);
+  await assert.rejects(call(busy, { role: 'decide', speech }));
+  assert.deepEqual(busy.waits, [500, 1500]);
+  await call(setup([[{ text: 'Hi.' }]]), { speech });
+  assert.deepEqual(heard, [false, false, false, false, false, undefined], 'a call whose reply is waited for says nothing of it');
+});
+
 test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {
   for (const kind of ['unreachable', 'network']) {
     const s = setup([[{ error: kind }], [{ text: 'From model-1.' }]]);
