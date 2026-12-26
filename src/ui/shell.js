@@ -502,15 +502,16 @@ export function startShell(root, core) {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
   });
-  // An Itinerary on screen, or home with its cards' Next, is drawn again once the app is idle after a change to a plan, a booking or a trip's record, whoever made it (her turn,
-  // however it began: its button, the dock, Koe, live mode, a plugin's send; or the traveller); never at each write, which would move the rows under the
-  // traveller's finger. One bit for the app, no listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write
-  // would wait for her own turn's end.
+  // An Itinerary on screen, or home with its cards' Next, is drawn again once the app is idle
+  // after a change to a plan, a booking or a trip's record, whoever made it (her turn, however it began: its button, the dock, Koe, live mode, a plugin's send; or the
+  // traveller); never at each write, which would move the rows under the traveller's finger. One bit for the app, no listener per draw. The listener returns nothing:
+  // the workspace awaits what one returns, and her write would wait for her own turn's end. A move under way at her turn's end draws its own screen: a redraw then,
+  // of an address the screen on show isn't at, would take a tap on another conversation back to the open one.
   let planChanged = false;
   core.ws?.onChange((/** @type {import('../core/workspace.js').Change} */ c) => {
     if (planChanged || !SHOWS_PLAN.has(shown.name) || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;
     planChanged = true;
-    const draw = () => { planChanged = false; if (SHOWS_PLAN.has(shown.name)) redraw(); };
+    const draw = () => { planChanged = false; if (SHOWS_PLAN.has(shown.name) && location.hash === drawnHash) redraw(); };
     (core.agent?.idle() ?? Promise.resolve()).then(draw, draw);
   });
   render({ moved: true });

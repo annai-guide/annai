@@ -287,6 +287,19 @@ export default function (test, assert) {
     // Shiori, still at work on the plan while they are home.
     await k.ctx.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: true, start: at('12:02') }, { author: 'shiori' });
     await until(() => next() === 'Next: 12:02 Lunch', `home's card follows; it says "${next()}"`);
+    // Her turn ends in the very moment of a tap on another trip's conversation, its move not yet heard: the redraw of home stands back (it took the tap back to the open one's).
+    const other = await createTrip(k.ctx.ws, { title: 'Another coast' });
+    await until(() => (root.textContent ?? '').includes('Another coast'), 'home, drawn again');
+    let done = () => {};
+    agent.idle = () => new Promise((ok) => { done = () => ok(undefined); });
+    await k.ctx.ws.patch(k.trip, '/plan/lunch.json', { notes: 'x' }, { author: 'shiori' });
+    location.hash = `#/trip/${other}/talk`;
+    done();
+    for (let i = 0; i < 5; i++) await null;
+    const after = location.hash;
+    location.hash = '#/about';
+    assert.equal(after, `#/trip/${other}/talk`);
+    await sleep(100);
     root.remove();
   });
 }
