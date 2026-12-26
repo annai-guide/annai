@@ -138,13 +138,16 @@ test("read_trip says a booked time annai isn't sure of, as the screens mark it (
   assert.match(out, /\tNH 14\t/);
 });
 
-test("read_trip gives an all-day item no end: its stored one is the day after its last (a festival of April 3 to 5 was told as on until the 6th)", async (t) => {
+test("read_trip gives an all-day item of several days its last day as its end, and one of a single day none: its stored end is the day after (a festival of April 3 to 5 was told as one day, and before that as on till the 6th)", async (t) => {
   useClock(t);
   const k = await kit();
   const day = (/** @type {string} */ d) => ({ at: `${d}T00:00:00+09:00`, tz: 'Asia/Tokyo' });
-  await k.ws.write(TV, '/plan/fest.json', { id: 'fest', title: 'Spring festival', kind: 'all-day', fixed: false, start: day('2027-04-03'), end: day('2027-04-06') }, { author: 'shiori' });
+  const allDay = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ from, /** @type {string} */ to) => k.ws.write(TV, `/plan/${id}.json`, { id, title, kind: 'all-day', fixed: false, start: day(from), end: day(to) }, { author: 'shiori' });
+  await allDay('fest', 'Spring festival', '2027-04-03', '2027-04-06');
+  await allDay('fair', 'Fair day', '2027-04-07', '2027-04-08');
   const out = words(await run(k, 'read_trip', { trip: TV }));
-  assert.match(out, /\n2027-04-03T00:00:00\+09:00\t\tSpring festival\t/);
+  assert.match(out, /\n2027-04-03T00:00:00\+09:00\t2027-04-05\tSpring festival\t/);
+  assert.match(out, /\n2027-04-07T00:00:00\+09:00\t\tFair day\t/);
 });
 
 test('read_trip with no path or query: its last lines, however many set-aside heard lines (a drive with music) came after them', async (t) => {
