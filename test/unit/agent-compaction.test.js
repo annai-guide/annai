@@ -41,6 +41,22 @@ test('the cut keeps about a third of the threshold, never fewer than three excha
   assert.equal(cutAt(items.slice(0, 6), { keepTokens: 0, minExchanges: 1 }), 5);
 });
 
+test("a tidy-up that is only due is one nobody waits on: it asks a model that can't be reached once; a forced one, waited on, tries the link", async (t) => {
+  useClock(t);
+  const down = { error: 'unreachable', message: 'Failed to fetch' };
+  for (const [mode, forced, asks] of /** @type {const} */ ([['cold', false, 1], ['cold', true, 3], ['warm', false, 1], ['warm', true, 6]])) {
+    const k = await agentKit([[say('a'), say('b'), say('c'), say('d'), down]], { utility: [down], agent: { timers: NO_TIMERS } });
+    for (const m of ['one', 'two', 'three', 'four']) {
+      k.agent.send(m);
+      await idleAtOnce(k);
+    }
+    const before = k.requests.length;
+    await assert.rejects(k.agent.compact(mode, { forced, keepTokens: 0 }));
+    // A forced warm summary that fails is written cold, which fails too.
+    assert.equal(k.requests.length - before, asks, `${mode}, forced ${forced}`);
+  }
+});
+
 test('cold: the utility model writes the summary; the last three exchanges stay word for word', async () => {
   const k = await agentKit([[say('ok')]], { utility: [{ text: 'They planned dinner at Nepenthe.' }] });
   for (let i = 0; i < 5; i++) {

@@ -2177,12 +2177,12 @@ export class Agent {
     let wrote = mode;
     let summary;
     try {
-      summary = mode === 'warm' ? await this.#warmSummary(marker, settings, language, signal, o.frozen) : await this.#coldSummary(cut, language, signal);
+      summary = mode === 'warm' ? await this.#warmSummary(marker, settings, language, signal, o) : await this.#coldSummary(cut, language, signal, o);
     } catch (e) {
       // A cut first (leaving the page aborts only this summary's controller, a Stop or another conversation opening the turn's): nothing failed, and nothing more is sent.
       if (!o.forced || mode !== 'warm' || this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) throw e;
       wrote = 'cold';
-      summary = await this.#coldSummary(cut, language, signal);
+      summary = await this.#coldSummary(cut, language, signal, o);
     }
     if (!summary) return false;
     await this.#serially(() => this.#holdAgain()); // a line no turn has written may lie in the part cut: past the mark's reach again
@@ -2322,9 +2322,10 @@ export class Agent {
   /**
    * Warm: the cached conversation, the housekeeping instruction as the tail; memory moves only. Its system text is the half's own, as a turn's
    * is, so it reads the turn's cache; within a turn (frozen), the turn's tools, provider tools and level too (the keep-reasoning design §3).
-   * @param {string} marker @param {AgentSettings} settings @param {string} language @param {AbortSignal} signal @param {Frozen | null} [frozen]
+   * A tidy-up that is only due (not forced) is one nobody waits on, so it makes no tries for the link, and the same for the cold summary.
+   * @param {string} marker @param {AgentSettings} settings @param {string} language @param {AbortSignal} signal @param {{ forced?: boolean, frozen?: Frozen | null }} o
    */
-  async #warmSummary(marker, settings, language, signal, frozen = null) {
+  async #warmSummary(marker, settings, language, signal, { forced = false, frozen = null }) {
     const { tools, providerTools, shows } = frozen ?? (await this.#toolsNow());
     if (!this.#snapshot) this.#snapshot = await takeSnapshot({ ws: this.ws, registry: this.registry, trip: this.trip, personalityName: settings.personality, locale: this.voice?.locale });
     const system = frozen?.system ?? this.#systemFor(this.#snapshot, shows);
@@ -2340,7 +2341,7 @@ export class Agent {
         // each as words, wherever it is (a PDF just read kept every model from tidying up).
         newestPhoto: false, newestDocument: false };
       await this.#loadKept(this.scope);
-      const r = await this.llm.call({ role: 'main', request, ...(frozen ? { level: frozen.level } : {}), scope: this.scope, prefer: this.#warmth.last?.modelId, borrow: true, signal, record: { tag: 'compaction' }, readings: (/** @type {string} */ hash, /** @type {boolean} */ sees) => this.#keptNow(hash, sees), ...(this.voice ? { speech: this.voice.resolver(this.scope) } : {}) });
+      const r = await this.llm.call({ role: 'main', request, ...(frozen ? { level: frozen.level } : {}), scope: this.scope, prefer: this.#warmth.last?.modelId, borrow: true, signal, linkRetries: forced, record: { tag: 'compaction' }, readings: (/** @type {string} */ hash, /** @type {boolean} */ sees) => this.#keptNow(hash, sees), ...(this.voice ? { speech: this.voice.resolver(this.scope) } : {}) });
       const calls = r.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       if (!calls.length) return r.reply.text.trim() || null;
       /** @type {import('../llm/contract.js').Part[]} */
@@ -2359,8 +2360,8 @@ export class Agent {
     return null;
   }
 
-  /** Cold: the utility model, from the older part as text. @param {number} cut @param {string} language @param {AbortSignal} signal */
-  async #coldSummary(cut, language, signal) {
+  /** Cold: the utility model, from the older part as text. @param {number} cut @param {string} language @param {AbortSignal} signal @param {{ forced?: boolean }} o */
+  async #coldSummary(cut, language, signal, { forced = false }) {
     const old = await this.#load(this.scope, { before: cut });
     // Words written down since (by housekeeping, just now) count for the part summarized.
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['heard.text'], after: cut - 1 }))) old.apply(e, { texts: {}, images: [] });
@@ -2371,7 +2372,7 @@ export class Agent {
     // Half the utility model's window, in characters, leaves room for the instructions and the summary.
     const window = (await this.#roleModel('utility'))?.contextWindow;
     const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
-    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
+    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, linkRetries: forced, record: { tag: 'compaction' } });
     return r.reply.text.trim() || null;
   }
 
