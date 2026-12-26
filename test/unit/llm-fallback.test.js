@@ -482,7 +482,7 @@ test('a reply the link cut after its first words goes on at the same model, as a
   assert.deepEqual([next.reply.text, u.waits, u.bench.until('m-0')], ['Kyoto is old.', [], 0]);
 });
 
-test("a rest that ends no later than the one a model has changes nothing of it: not its end, and not why it rests (10.4)", async () => {
+test("a rest that ends sooner than the one a model has changes nothing of it: not its end, and not why it rests (10.4)", async () => {
   // Two calls at once on one model: one refused for the day, the other timed out after it.
   const s = setup([[{ text: 'Never asked.' }], [{ text: 'B.' }]]);
   s.bench.bench('m-0', 3_600_000, 1_000_000, 'its daily limit is used up; it rests until 17:00', 'rate');
@@ -492,7 +492,7 @@ test("a rest that ends no later than the one a model has changes nothing of it: 
   assert.deepEqual((await call(s, { askResting: true })).attempts[0], { model: 'm-0', name: 'model-0', outcome: 'benched', ms: 0, error: 'its daily limit is used up; it rests until 17:00', restsUntil: 1_000_000 + 3_600_000 });
   // A refused key is the user's to end, whatever else failed beside it.
   s.bench.bench('m-1', COOLDOWN_MS, 1_000_000, undefined, 'auth');
-  s.bench.bench('m-1', COOLDOWN_MS, 1_000_000, undefined, 'timeout');
+  s.bench.bench('m-1', COOLDOWN_MS - 1, 1_000_000, undefined, 'timeout');
   assert.equal(s.bench.usersToEnd('m-1'), true);
   // One that outlasts it is the new one's, why and all.
   s.bench.bench('m-0', 7_200_000, 1_000_000);

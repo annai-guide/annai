@@ -54,8 +54,8 @@ export class Bench {
   bench(id, ms, now = Date.now(), why, kind) {
     // A new rest (the last one had ended) forgets that it was asked while resting.
     if (!(this.until(id) > now)) this.#askedWhileResting.delete(id);
-    // One that ends no later than the rest it has (two calls at once, say) changes nothing of it: not its end, nor why.
-    if (this.until(id) >= now + ms) return;
+    // One that ends sooner than the rest it has (two calls at once, say) changes nothing of it: not its end, nor why.
+    if (this.until(id) > now + ms) return;
     if (kind) this.#kind.set(id, kind);
     else this.#kind.delete(id);
     this.#until.set(id, now + ms);
