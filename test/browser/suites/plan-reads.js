@@ -326,6 +326,24 @@ export default function (test, assert) {
     await sleep(100);
     letGo();
     await until(() => title() === 'Lunch on the cliff', `the item's details are drawn as it is now; they say "${title()}"`);
+    // Their own Delete is not drawn over while it runs (the screen said "This file can't be found" before it went back).
+    await go(`#/trip/${encodeURIComponent(k.trip)}/booking?path=${encodeURIComponent('/bookings/dawn.json')}`);
+    await until(() => title() === 'Dawn tour · Dusk cruise', `the file's details; they say "${title()}"`);
+    const tx = k.store.tx;
+    let free = () => {};
+    const freed = new Promise((ok) => { free = () => ok(undefined); });
+    let writes = 0;
+    k.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (mode === 'readwrite' && ++writes === 2
+      ? freed.then(() => tx.call(k.store, stores, mode, fn)) : tx.call(k.store, stores, mode, fn)));
+    const remove = /** @type {HTMLButtonElement} */ (root.querySelector('.two-step'));
+    remove.click();
+    remove.click();
+    await sleep(700); // past the half second a waiting draw looks again
+    assert.equal(remove.disabled, true, 'the delete is still running');
+    assert.ok(!/can.t be found/.test(root.textContent ?? ''), 'the screen stays while its own delete runs');
+    free();
+    await until(() => !location.hash.includes('/booking'), 'it goes on once deleted');
+    k.store.tx = tx;
     // Her turn ends in the very moment of a tap on another trip's conversation, its move not yet heard: the redraw of home stands back (it took the tap back to the open one's).
     await go('#/trips');
     const other = await createTrip(k.ctx.ws, { title: 'Another coast' });
