@@ -180,6 +180,30 @@ test('a month-old pack whose refresh is cut off each time the page goes away sti
   }
 });
 
+test("a second stage that a cut run fetched again, its lists a month old, is not fetched once more by the next run: pack.json names only what the run takes as it is", async () => {
+  const t = await packTrip();
+  const editions = ['ja', 'en'];
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions, gapMs: 0 });
+  // The lists and the maps are a month old, the second stages not: the next run brings the lists again, the stages with them, and the maps last.
+  const m = /** @type {any} */ (await t.ws.readJSON(t.trip, MANIFEST));
+  await t.ws.patch(t.trip, MANIFEST, { files: m.files.map((/** @type {any} */ f) => (f.kind === 'wikipedia-editions' || f.kind === 'wikivoyage' ? f : { ...f, at: f.at - STALE_MS - 86_400_000 })) }, { author: 'system' });
+  // The page goes as the first map part is asked for.
+  let gone = false;
+  let cut = false;
+  const net = services();
+  const ws = new Workspace({ ...t.store, tx: (/** @type {any[]} */ ...a) => (gone ? new Promise(() => {}) : t.store.tx(.../** @type {[any, any, any]} */ (a))) });
+  downloadPack({ ws, scope: t.trip, fetch: async (url, init) => {
+    if (isOsm({ url })) cut = gone = true;
+    return net.fetch(url, init);
+  }, version: '1', editions, gapMs: 0 }).catch(() => {});
+  await until(() => cut);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(net.asked.some((a) => a.url.includes('wikidata')), 'the stages were fetched again');
+  const again = services();
+  await downloadPack({ ws: t.ws, scope: t.trip, ...again, version: '1', editions, gapMs: 0 });
+  assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length], [0, 0]);
+});
+
 test('a download the last release left cut off (its parts, and no pack.json): read as the pack it is, and it goes on by itself', async () => {
   const t = await packTrip();
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });

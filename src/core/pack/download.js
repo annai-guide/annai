@@ -267,15 +267,6 @@ async function fetchPack(o) {
   /** When a file the pack has came. @param {string} path */
   const cameAt = (path) => prev.get(path)?.at || have.get(path)?.modified || 0;
   const fresh = (/** @type {string} */ path) => have.has(path) && now() - cameAt(path) <= STALE_MS;
-  /**
-   * Writes pack.json for a run that goes: with no `at`, as it hasn't ended, so one the page's end cuts off is known for that and goes on at the next look
-   * (keeper.js); and with its guides, as a guide's file doesn't say the names that led to it. It names only the files this run takes as they are: each
-   * other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written, with nothing to keep in step.
-   * @param {Guide[]} guides
-   */
-  const going = (guides) => ws.write(scope, MANIFEST, stored({ ...old, key: plan.key, at: '', files: old.files.filter((f) => fresh(f.path)), guides, failed: [], stopped: true }), { author: 'system' });
-  // Before anything is asked: a tap on Download is kept however soon the page goes.
-  await going(old.guides);
   /** @type {Map<string, PackFile>} */
   const files = new Map();
   /** @type {Failure[]} */
@@ -349,6 +340,18 @@ async function fetchPack(o) {
   for (const w of want) {
     if (fresh(w.path) && !lacksIds(prev.get(w.path), w.part, o.editions) && listsOf(w).every((l) => files.has(l) && cameAt(l) <= cameAt(w.path))) keepOld(w.path);
   }
+  // What this run takes as it is: the files kept above, and the guides still fresh (kept when they are reached). Read once, before anything is asked, so that a
+  // file this run downloads again is never named with when it came before.
+  const named = old.files.filter((f) => files.has(f.path) || (f.kind === 'wikivoyage' && fresh(f.path)));
+  /**
+   * Writes pack.json for a run that goes: with no `at`, as it hasn't ended, so one the page's end cuts off is known for that and goes on at the next look
+   * (keeper.js); and with its guides, as a guide's file doesn't say the names that led to it. It names only those files: each
+   * other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written, with nothing to keep in step.
+   * @param {Guide[]} guides
+   */
+  const going = (guides) => ws.write(scope, MANIFEST, stored({ ...old, key: plan.key, at: '', files: named, guides, failed: [], stopped: true }), { author: 'system' });
+  // Before anything is asked: a tap on Download is kept however soon the page goes.
+  await going(old.guides);
   const todo = want.filter((w) => !files.has(w.path));
   /** @type {Map<string, Failure>} what each file this run didn't get failed with */
   const lost = new Map();
