@@ -110,14 +110,17 @@ export class Transcript {
   /**
    * The rule: what is handed to a half is owed from where the log hands it over, until a reply of that half that had read that far (`context.to`; an error that ended her turn, `to`),
    * or words Kokoro says herself. This is that place for the newest line of the user's handed over: a typed line's or a tap's own; for Kokoro a spoken one's is Koe's note that passes it
-   * on, though she had heard the line, as she may leave it out till she is asked, whatever they typed or tapped since.
+   * on, though she had heard the line, as she may leave it out till she is asked.
    */
   #typedAt = 0;
   /** The newest line Koe heard (one said to a card of Kokoro's own is not Koe's to pass on). */
   #heardAt = 0;
   /** Their newest typed line, word for word: a live Koe can pass it on only after what they have said since, and that note is not about what they said. */
   #typed = '';
-  /** Koe's newest note that passed on a line they said: the first after it, whatever they typed or tapped between. Any other note hands over nothing new. Halves asks Koe's own reading of it (deliver). */
+  /**
+   * Koe's newest note that passed on a line they said: the first after it, with nothing typed or tapped since. A line since is the newer word, and a late note about the older one
+   * could undo it ("move dinner to eight" said, then "no, keep it at seven" typed). Any other note hands over nothing new. Halves asks Koe's own reading of it (deliver).
+   */
   passedAt = 0;
   /**
    * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
@@ -235,7 +238,7 @@ export class Transcript {
       this.#typed = String(texts.text ?? '').trim();
     }
     if (e.type === 'heard' && d.half === 'koe' && !d.dismissed) this.#heardAt = e.seq;
-    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > this.passedAt) {
+    if (e.type === 'note' && d.from === 'koe' && texts.text !== this.#typed && this.#heardAt > Math.max(this.#typedAt, this.passedAt)) {
       this.passedAt = e.seq;
       if (!koe) this.#typedAt = e.seq;
     }

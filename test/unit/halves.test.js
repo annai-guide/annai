@@ -2551,8 +2551,8 @@ async function byHand(t, replies, more = {}) {
 /** Kokoro's reply that answers, with these words. */
 const tells = (/** @type {string} */ text) => calls(['tell_koe', { text, for_user: text }]);
 
-// Her turn on the later line had the spoken one in its request and may leave it out: Koe's note about it, however late, hands it to her.
-for (const chose of [false, true]) test(`a line they said, then one ${chose ? 'tapped' : 'typed'} before Koe has passed the first on: once she has answered the later one, Koe's note takes a turn of hers`, async (t) => {
+// The later line is the newer word, and her turn on it had the spoken one in its request: Koe's late note about the older one takes no turn of hers.
+for (const chose of [false, true]) test(`a line they said, then one ${chose ? 'tapped' : 'typed'} before Koe has passed the first on: once she has answered the later one, Koe's note takes no turn of hers`, async (t) => {
   const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
   await p.heard('h-1', 'and is there parking');
   await p.typed('When is check-in?', chose ? { chose: true } : {});
@@ -2560,7 +2560,24 @@ for (const chose of [false, true]) test(`a line they said, then one ${chose ? 't
   assert.deepEqual(await p.told(), ['Check-in is at 3.']);
   await p.note('Is there parking?');
   await idleAtOnce(p.k);
-  assert.deepEqual([await p.told(), p.k.requests.length], [['Check-in is at 3.', 'Parking is free.'], 2]);
+  assert.deepEqual([await p.told(), p.k.requests.length], [['Check-in is at 3.'], 1]);
+});
+
+// Why the older line stays the older word: a late note about it, given a turn, could undo what they typed since. Koe's note can come while her request on the typed line is out, or once she has answered.
+for (const late of ['while her request on the typed line is out', 'once she has answered it']) test(`"move our dinner to eight" said, then "no, keep it at seven" typed, then Koe's late note about the first ${late}: no turn of Kokoro's for it`, async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  const passed = () => p.note('Please move our dinner tonight to eight.');
+  p = await byHand(t, [tells('Dinner stays at seven.'), tells('Dinner is moved to eight.')], {
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1 && late.startsWith('while')) await passed(); },
+  });
+  await p.heard('h-1', 'please move our dinner tonight to eight');
+  await p.typed('No, keep it at seven.');
+  await idleAtOnce(p.k, 1e6);
+  if (late.startsWith('once')) await passed();
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), out], [['Dinner stays at seven.'], 1]);
 });
 
 // Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a note landing there isn't in it.
@@ -2577,8 +2594,8 @@ for (const late of [false, true]) test(`Koe's note lands after Kokoro's request 
     }
     return config();
   };
-  if (!late) await p.heard('h-1', 'and is there parking');
   await p.typed('When is check-in?');
+  if (!late) await p.heard('h-1', 'and is there parking'); // said after the typed line: the note that passes it on is about their newest word
   await idleAtOnce(k, 1e6); // her second turn gathers after their last line first (GATHER)
   assert.deepEqual([gap, await p.told()], [true, ['Check-in is at 3.', 'Parking is free.']]);
 });
