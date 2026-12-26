@@ -4114,10 +4114,10 @@ export class Agent {
     return (this.voice.on || asked) && (await toolSwitches(this.ws)).speak !== false;
   }
 
-  /** How long her first words may take with voice on (spec §9.6: tighter for voice); the role's own wait when shorter, Koe · Chat's 8 s unset too. @param {string} role */
+  /** How long her first words may take with voice on (spec §9.6: tighter for voice); the role's own wait when shorter: the one set for it, or Koe · Chat's 8 s unset. @param {string} role */
   async #firstWordsMs(role) {
     const { firstWordsSeconds } = await /** @type {import('../voice/voice.js').Voice} */ (this.voice).settings();
-    return Math.min(firstWordsSeconds * 1000, firstWordsMs(await this.llm.config(), role));
+    return Math.min(firstWordsSeconds * 1000, firstWordsMs(await this.llm.config(), role, Infinity));
   }
 
   /**

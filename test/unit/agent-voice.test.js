@@ -9,6 +9,7 @@ import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { WRITE_DOWN } from '../../src/core/voice/voice.js';
 import { NOT_TRANSCRIBED } from '../../src/core/voice/resolve.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
@@ -101,6 +102,33 @@ test("with voice on, each half waits for its model's first words the shorter of 
     k.agent.send('Hi');
     await idleAtOnce(k);
     assert.equal(calls.find((c) => c.role === 'koe-classic').firstOutputMs, koes, `Koe · Chat, ${typed ?? 'nothing'} typed`);
+  }
+});
+
+test("voice's wait for her first words over 30 s holds for one Shiori and Kokoro with nothing typed for their role, as only Koe · Chat has a shorter wait unset; a wait typed for the role still holds where it is shorter (spec §9.6)", async (t) => {
+  useClock(t);
+  const quiet = { toolCalls: [{ name: 'sleep', input: {} }] };
+  for (const [name, koe, typed, wants] of /** @type {[string, boolean, number | undefined, number][]} */ ([['one Shiori', false, undefined, 60_000], ['one Shiori, 20 typed', false, 20, 20_000], ['Kokoro beside Koe', true, undefined, 60_000]])) {
+    // Kokoro has voice's wait only while she talks herself, with Koe down (a refused key here).
+    const k = await agentKit([[say('Here.'), quiet]], { voice: {}, ...(koe ? { koe: { talk: [{ error: 'auth', message: 'bad key' }] } } : {}) });
+    await updateAppSettings(k.ws, { voice: { firstWordsSeconds: 60 } });
+    if (typed) {
+      const { roles } = await readConfig(k.ws);
+      await saveRoles(k.ws, { ...roles, main: { ...roles.main, firstOutputSeconds: typed } });
+    }
+    /** @type {any[]} */
+    const calls = [];
+    const call = k.llm.call;
+    k.llm.call = (/** @type {any} */ c) => { calls.push(c); return call(c); };
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    if (koe) {
+      assert.equal(k.agent.koeState, 'down');
+      calls.length = 0;
+      k.agent.send('And lunch?');
+      await idleAtOnce(k);
+    }
+    assert.equal(calls.find((c) => c.role === 'main').firstOutputMs, wants, name);
   }
 });
 

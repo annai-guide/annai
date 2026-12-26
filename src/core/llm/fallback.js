@@ -569,9 +569,10 @@ const heardIds = (was, now) => (was === now ? now : {
 
 /**
  * How long a role waits for a model's first words, in ms: its own setting, else 8 seconds for Koe and 30 for the rest. Output restarts
- * it: 30 s of nothing is a dead link (a listed Claude at Anthropic, medium: 5.4 s at most, 2026-12-21). @param {ModelConfig} config @param {string} role
+ * it: 30 s of nothing is a dead link (a listed Claude at Anthropic, medium: 5.4 s at most, 2026-12-21). `unset` is the wait in seconds of a role other
+ * than Koe with none set: Infinity where voice's own wait is the other bound (loop.js), so that one decides. @param {ModelConfig} config @param {string} role @param {number} [unset]
  */
-export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutputSeconds ?? (role === KOE_CLASSIC ? 8 : 30)) * 1000;
+export const firstWordsMs = (config, role, unset = 30) => (config.roles?.[role]?.firstOutputSeconds ?? (role === KOE_CLASSIC ? 8 : unset)) * 1000;
 
 /**
  * Calls a role's models in order until one answers (spec §9.6), and records the whole call as
