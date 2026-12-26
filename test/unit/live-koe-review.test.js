@@ -338,6 +338,31 @@ test('item 9 (probe I): a trigger while the page is out of view shows its remind
   }
 });
 
+test('the page comes back in a dead spot: what Kokoro told while it was out of view is shown and said by annai, not kept until their next tap', async () => {
+  const k = await liveKit([{ said: 'The station is open until ten.', audio: tone(0.1) }]);
+  try {
+    await k.voice.unlock();
+    hidden(true);
+    await k.agent.channel.send('kokoro', 'Tell the user the station is open until ten.', 'append', 'tool', undefined, undefined, 'The station is open until ten.');
+    await idleAtOnce(k);
+    assert.deepEqual([k.server.connections().length, (await k.events(['reminder'])).length], [0, 0], 'it waits for the page');
+    k.server.goDead('refused');
+    hidden(false);
+    k.agent.shown();
+    await soon(async () => (await k.events(['reminder'])).length === 1, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), ['The station is open until ten.'], 'once');
+    k.server.goDead('works');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await idleAtOnce({ agent: k.agent.live });
+    assert.deepEqual(await k.events(['out.speak']), [], 'and never told again by the next session');
+  } finally {
+    hidden(false);
+    await k.done();
+  }
+});
+
 test("item 11 (consent): a session a trigger opened listens after it speaks only for the answer window (Settings → Voice's \"Listen for an answer\"), not the quiet spell; once the user taps (or types, or she answers what she heard), the spell holds", async () => {
   const { updateAppSettings } = await import('../../src/core/settings.js');
   const k = await liveKit([{ said: 'The sun sets in half an hour.', audio: tone(0.1) }, { heard: 'thanks', said: 'You are welcome.', audio: tone(0.1) }]);

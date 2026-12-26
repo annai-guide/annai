@@ -838,6 +838,79 @@ test('an answer to an end that comes while they speak again pays for that end al
   assert.equal(s.ended()?.ms, 5000);
 });
 
+test('sound that never stops, turn after turn, each end answered as the next turn has begun: what the answers say is up is not counted again, and a link that dies then is found in the time the last turn needs', async (t) => {
+  for (const [what, type] of /** @type {[string, any][]} */ ([['each edge answered by name', ANSWERS_STARTS], ['any message an answer', SPEAKS]])) await t.test(what, async (tt) => {
+    const s = await speaks(tt, 100, { type });
+    const named = type === ANSWERS_STARTS;
+    for (let i = 0; i < 8; i++) { // eight turns of 3 s, 7.5 s each at 128 kbit/s on the wire, on a link that takes them as they come
+      s.session.activity('start');
+      if (i) s.echo('end');
+      if (named) s.echo('start');
+      s.session.audio(new Uint8Array(114_286));
+      await sleep(3000);
+      s.session.activity('end');
+    }
+    const from = Date.now(); // the link is dead
+    await s.session.closed;
+    const ms = Date.now() - from;
+    assert.ok(ms > 7000 && ms < 7600, `${ms} ms`); // what 3 s of the last turn left, 4.5 s, and the 3 s
+  });
+});
+
+test("the sound of the turn they speak now keeps its time as the answer to their last end comes, twice over or not: what went out since that end is still going up", async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.audio(new Uint8Array(114_286)); // 7.5 s
+  s.session.activity('end');
+  await sleep(100);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(114_286));
+  await sleep(100);
+  s.echo('end');
+  s.echo('start');
+  await sleep(7000);
+  assert.equal(s.session.behind, true);
+  await sleep(600);
+  assert.equal(s.session.behind, false);
+});
+
+test("a typed line's photo is up once she begins to answer it, in sound, words or a call: a link that dies then is found in 3 s, not in the time the photo was given", async (t) => {
+  for (const [what, event] of /** @type {[string, any][]} */ ([
+    ['sound', { type: 'audio', data: { length: 4 } }], ['words', { type: 'said', text: 'A pier.', final: true }], ['a call', { type: 'tool', id: '1', name: 'read', input: {} }],
+  ])) await t.test(what, async (tt) => {
+    const type = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => ({ ...SPEAKS.attach(sock, c), image: () => sock.send('i'.repeat(338_000)) }) }; // 254 KB in base64: 22 s
+    const s = await speaks(tt, 100, { type });
+    s.session.image({ mediaType: 'image/webp', data: '' });
+    s.session.text('What is this?');
+    await sleep(3000);
+    assert.equal(s.session.behind, true);
+    s.ws().receive(event);
+    assert.equal(s.session.behind, false);
+    s.ws().receive({ type: 'made' });
+    s.ws().receive({ type: 'turn', end: 'done' });
+    await sleep(1000);
+    const from = Date.now();
+    s.session.activity('start'); // into a dead link
+    await s.session.closed;
+    assert.equal(Math.round((Date.now() - from) / 10), 300);
+  });
+});
+
+test('what she still says of an earlier answer tells nothing of a photo sent meanwhile: it keeps its time until she begins on something new', async (t) => {
+  const type = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => ({ ...SPEAKS.attach(sock, c), image: () => sock.send('i'.repeat(338_000)) }) };
+  const s = await speaks(t, 100, { type });
+  s.session.text('Tell me about the pier.');
+  s.ws().receive({ type: 'said', text: 'It was', final: false });
+  s.session.image({ mediaType: 'image/webp', data: '' });
+  s.session.text('What is this?');
+  s.ws().receive({ type: 'said', text: ' built in 1907.', final: true });
+  assert.equal(s.session.behind, true);
+  s.ws().receive({ type: 'turn', end: 'interrupted' });
+  s.ws().receive({ type: 'said', text: 'A gull.', final: true });
+  assert.equal(s.session.behind, false);
+});
+
 test('once the start before an end is answered, her sound, her words or a call answer that end too', async (t) => {
   for (const [what, events] of /** @type {[string, any[]][]} */ ([
     ['her sound', [{ type: 'audio', data: { length: 4 } }, { type: 'made' }]],

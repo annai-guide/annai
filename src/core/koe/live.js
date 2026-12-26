@@ -813,7 +813,6 @@ export class LiveKoe {
     const stops = ['tap', 'sleep', 'fresh'].includes(why);
     this.#notes = this.#notes.filter((n) => !n.theirs && !(stops && n.s) && (n.wake || !n.answered));
     const handed = ['tap', 'sleep', 'away', 'erase'].includes(why) ? [] : this.#notes.filter((n) => n.wake);
-    this.#notes = this.#notes.filter((n) => !handed.includes(n));
     this.#closing = null;
     this.#readying = null;
     this.#stopped = false;
@@ -841,7 +840,7 @@ export class LiveKoe {
     this.#notIgnoring();
     // Kokoro's notes it owes: a page out of view has them go in once back (shown()), and the user's Stop with the next session (handed
     // on, a Stop had annai read one aloud); any other close, a sleep too, hands them on (Halves), and the wakes the rule above hands on after them.
-    if (why !== 'away' && why !== 'tap' && (this.#owed.waiting.length || handed.length)) this.c.owed([...this.#owed.waiting.splice(0), ...handed.flatMap((n) => (n.wake ? [n.wake] : []))]);
+    if (why !== 'away' && why !== 'tap') this.#handOn(handed);
     const was = this.state;
     // The user's turn going on ends first: no session is left waiting for its end.
     if (this.#speaking && !this.#speaking.waits) this.#s?.activity('end', {});
@@ -1417,9 +1416,22 @@ export class LiveKoe {
     return !took;
   }
 
-  /** The page is back in view: what waited is said, in a session without the microphone, which a tap opens. */
+  /**
+   * The page is back in view: what waited is said, in a session without the microphone, which a tap opens. Where none can open (a dead spot, today's spend reached), Kokoro's notes and the wakes are handed on, as at a
+   * close (Halves shows and says them); a close meanwhile, or the page gone again, places them by its own rule.
+   */
   async shown() {
-    if ((this.#notes.length || this.#owed.waiting.length) && (await this.open('shown'))) this.#idle();
+    if (!this.#notes.length && !this.#owed.waiting.length) return;
+    const gen = this.#gen;
+    if (await this.open('shown')) return this.#idle();
+    if (gen === this.#gen && this.c.visible()) this.#handOn(this.#notes.filter((n) => n.wake));
+  }
+
+  /** What no session takes goes to Halves: the notes and reminders owed, and these wakes. @param {Waiting[]} wakes */
+  #handOn(wakes) {
+    this.#notes = this.#notes.filter((n) => !wakes.includes(n));
+    const owed = [...this.#owed.waiting.splice(0), ...wakes.flatMap((n) => n.wake ?? [])];
+    if (owed.length) this.c.owed(owed);
   }
 
   /**
@@ -1468,7 +1480,7 @@ export class LiveKoe {
     if (!due) return;
     const t = this.#t;
     const wasBehind = due.behind;
-    due.behind = due.text !== '' && Boolean(this.#s?.behind);
+    due.behind = Boolean(this.#s?.behind);
     // Kokoro's work holds no wait of a look-up's: what they say or send waits for that one (#looksUp).
     if (due.behind || wasBehind || (due.text !== '' && this.c.asked(true) && !due.more) || this.#tools || (t?.bytes && !t.before && !t.cut)) return this.#wait();
     this.#due = null;

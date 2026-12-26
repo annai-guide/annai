@@ -248,6 +248,22 @@ test('the link dies after the calling turn\'s own end has come, before her words
   assert.deepEqual([k.server.connections().length, await silences(k)], [2, []]);
 }));
 
+// What she looked up can take longer to go up than annai's 8 s wait: a long file at 128 kbit/s. The 8 s and the session's 5 s keep their real ratio here, 2 s and 1.25 s; the result needs 3.5 s more.
+test('the link dies as a large result of her look-up goes up: the question is not let go meanwhile, and the next session gets it again', () => live([LOOKS, ANSWERED], async (k) => {
+  const koe = k.agent.live.c.koe;
+  const call = koe.liveCall.bind(koe);
+  koe.liveCall = async (/** @type {any[]} */ ...a) => ({ ...(await call(...a)), content: 'x'.repeat(200_000) });
+  await say(k, 'where-eat');
+  await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+  k.server.goDead();
+  await soon(async () => k.server.connections().length === 2, 10_000);
+  await soon(async () => (await words(k)).includes(ANSWER), 5000);
+  await idleAtOnce(k);
+  const [first, second] = speech(k);
+  assert.deepEqual(second, first, 'the same turn');
+  assert.deepEqual(await silences(k), []);
+}, { agent: { secondMs: 250 }, live: { secondMs: 250 } }));
+
 // This too passes with the link up, the stand-in saying nothing after the call's answer: what it pins is that the line goes to the next session.
 test('a typed line, her first answer to it a look-up with no words, and the link dies once that turn has ended: the next session gets the line again', () => live([{ tool: { name: 'watch_list', args: {} } }, ANSWERED], async (k) => {
   k.agent.send('Is the museum open?');
