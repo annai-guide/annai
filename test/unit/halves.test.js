@@ -2736,7 +2736,7 @@ for (const mine of [true, false]) for (const elsewhere of [false, true]) test(`a
   const here = k.trip;
   if (mine) await p.typed('Will it rain?');
   else k.agent.kokoro.enqueue({ kind: 'trigger', text: 'a watch: rain', logged: false });
-  await until(() => left);
+  await until(() => left !== null);
   await left;
   await until(() => k.agent.koe.scope === other);
   await idleAtOnce(k, 1e6);
