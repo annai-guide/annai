@@ -18,10 +18,10 @@ import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
 import { tracedFetch, withoutSecrets, shownWithoutSecrets } from './net.js';
 import { webVia } from './via.js';
 import { inQuiet, quietEnds, spentToday, budgetStop, budgetWords } from './budgets.js';
-import { PhotoCopies, requestLimits, healRegion, photoLine, fits, sourceOf } from '../request-photos.js';
+import { PhotoCopies, requestLimits, healRegion, photoLine, sizeLine, fits, sourceOf } from '../request-photos.js';
 import { readRefusal, takenFormats, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
 import { photoSettings, MAX_CANVAS_PIXELS } from '../photos.js';
-import { readPhotoMeta } from '../photo-meta.js';
+import { readPhotoMeta, displaySize } from '../photo-meta.js';
 import { parsePartialJSON } from '../llm/partial-json.js';
 import { spokenText, unspoken } from './listen.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
@@ -799,28 +799,35 @@ export class Agent {
   /**
    * A tool's result with its pictures at a photo's size (spec §4.8, #sized), whichever tool brought them: a web page's or a server's comes as it was made, of any size and format. One of
    * read's is such a copy already. A file a tool kept stays whole; one no copy can be made of (a drawing in SVG) is left out, in words, since every model would refuse it, in this turn and the next.
+   * Where a copy was made she reads its two sizes, as for a photo of theirs, and for one kept as a file that a region of it shows more.
    * @param {import('./tools.js').ToolOutput} output @param {string} scope
    */
   async #pictures(output, scope) {
     if (!output.images) return output;
     const images = [];
+    /** @type {string[]} */
+    const sized = [];
     for (const m of output.images) {
       const bytes = m.data ? fromBase64(m.data) : await blobBytes(this.store, scope, m.hash ?? '');
       if (!bytes) {
         images.push(m); // gone since: #described and the log say so
         continue;
       }
-      const { type, width, height } = readPhotoMeta(bytes);
-      const p = { type: type ?? m.mediaType, width, height, bytes };
+      const meta = readPhotoMeta(bytes);
+      const p = { type: meta.type ?? m.mediaType, ...displaySize(meta), bytes };
       const copy = await this.#sized(p);
       const { hash, data, ...rest } = m;
       if (copy === p) images.push({ ...m, mediaType: p.type });
-      else if (copy) images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
+      else if (copy) {
+        images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
+        const sent = { ...copy, made: true };
+        /* en */ sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
+      }
     }
     const lost = output.images.length - images.length;
     /* en */
     const said = !lost ? '' : `\n(${lost === 1 ? 'A picture that came with it is one' : `${lost} pictures that came with it are ones`} annai can't read, so ${lost === 1 ? 'it was' : 'they were'} left out.)`;
-    return { ...output, content: `${output.content}${said}`, images };
+    return { ...output, content: `${output.content}${sized.join('')}${said}`, images };
   }
 
   /** open: another conversation was opened ({ trip, scope }), for live mode to follow (spec §11); clear: a card's key, to take down; unsaved: typed words no write kept ({ words, error }: #unsaved). @param {'state' | 'event' | 'notice' | 'open' | 'clear' | 'unsaved'} kind @param {(x: any) => void} fn */
