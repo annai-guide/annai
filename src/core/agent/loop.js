@@ -248,6 +248,8 @@ function refusedBy(attempts) {
   const asked = askedBy(attempts);
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
+/** The readings of one call, or of one step: one per file, and the link's tries they share (callRole's `link`), so a dead spot is waited out once, however many photos. */
+const newReads = () => Object.assign(/** @type {Map<string, Promise<import('./reading.js').Reading>>} */ (new Map()), { link: { tries: 0 } });
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -3044,8 +3046,8 @@ export class Agent {
       let result;
       const cut = new AbortController();
       const before = this.#reached;
-      /** This call's readings, for its second pass: one per file, the same file twice or for the next model. @type {Map<string, Promise<import('./reading.js').Reading>>} */
-      const readMemo = new Map();
+      /** This call's readings, for its second pass: one per file, the same file twice or for the next model. */
+      const readMemo = newReads();
       try {
         this.#half.calling?.(context);
         this.#calling = true;
@@ -3185,8 +3187,8 @@ export class Agent {
       let endTurn = false;
       /** A call of this reply failed: its sleep doesn't end the turn (AWAKE_MAX a turn), so she reads the error and has another step. */
       let broke = false;
-      /** This step's readings: two reads of one file in one reply read it once. @type {Map<string, Promise<import('./reading.js').Reading>>} */
-      const reads = new Map();
+      /** This step's readings: two reads of one file in one reply read it once. */
+      const reads = newReads();
       this.#asked = false;
       let cutCall = false;
       for (const [i, c] of ordered.entries()) {
@@ -3616,7 +3618,7 @@ export class Agent {
   /**
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
-   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
+   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: ReturnType<typeof newReads>, awake?: string, unsent?: boolean }} o
    *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
@@ -3740,9 +3742,9 @@ export class Agent {
    * @param {Map<string, string>} [failed] a helper's readings that failed, by what was sent: not sent again in its task
    * @param {string} [scope] the conversation the tool ran for, its photos read for it
    * @param {boolean} [fresh] an explicit read: read afresh, and the new reading replaces the kept one ("read it again" must read it again)
-   * @param {Map<string, Promise<import('./reading.js').Reading>>} [stepReads] this step's readings: two reads of one file in one reply read it once
+   * @param {ReturnType<typeof newReads>} [stepReads] this step's readings: two reads of one file in one reply read it once
    */
-  async #described(output, wakeId, signal, model, failed, scope = this.scope, fresh = false, stepReads = new Map()) {
+  async #described(output, wakeId, signal, model, failed, scope = this.scope, fresh = false, stepReads = newReads()) {
     const sees = Boolean(model?.input?.includes('image'));
     const reads = Boolean(model?.input?.includes('pdf'));
     /** @type {string[]} */
@@ -3767,7 +3769,7 @@ export class Agent {
           const r = await readFile({ kind, mediaType: m.mediaType, data, ...(m.name ? { name: m.name } : {}), ...(m.path ? { path: m.path } : {}) }, model ?? {}, {
             llm: this.llm, half: this.#half.name, pages: kind === 'pdf' ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope,
             secondMs: this.secondMs, explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends, link: stepReads.link,
           });
           return (key ? await this.#keep(scope, key, kind, r, wakeId) : null) ?? r;
         })();
@@ -3789,10 +3791,10 @@ export class Agent {
    * What a model a photo or PDF in the newest message kept out gets in its place, at callRole's second pass (the bookings design, goal 11):
    * the file read by whoever can, after photosAsWords's stub, and a PDF's pages for a model that sees photos. It never throws.
    * @param {Extract<import('../llm/contract.js').Part, { type: 'image' | 'document' }>} part @param {{ input: string[] }} model
-   * @param {AbortSignal} signal @param {string} wakeId @param {Map<string, Promise<import('./reading.js').Reading>>} [memo] this call's readings, done
+   * @param {AbortSignal} signal @param {string} wakeId @param {ReturnType<typeof newReads>} [memo] this call's readings, done
    *   or under way, by hash and whether the model sees photos @returns {Promise<import('../llm/contract.js').Part[]>}
    */
-  async #readFor(part, model, signal, wakeId, memo = new Map()) {
+  async #readFor(part, model, signal, wakeId, memo = newReads()) {
     const pdf = part.type === 'document';
     try {
       const bytes = part.data ? fromBase64(part.data) : part.type === 'image' && part.hash ? await blobBytes(this.store, this.scope, part.hash) : null;
@@ -3809,7 +3811,7 @@ export class Agent {
           const fresh = await readFile({ kind: pdf ? 'pdf' : 'image', mediaType: part.mediaType, data: bytes ? toBase64(bytes) : '', ...(pdf && part.name ? { name: part.name } : {}), ...(!pdf && part.path ? { path: part.path } : {}) }, model, {
             llm: this.llm, half: this.#half.name, pages: pdf ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope, secondMs: this.secondMs,
             explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends, link: memo.link,
           });
           return (key ? await this.#keep(this.scope, key, pdf ? 'pdf' : 'image', fresh, wakeId) : null) ?? fresh;
         })();

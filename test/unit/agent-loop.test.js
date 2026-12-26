@@ -1129,6 +1129,28 @@ test("a tool's photo, read for a model that sees none by a reader that takes at 
   assert.match(r.data.content, /\nWhat it shows \(described by model-u, as you can't see photos\): A menu; the fish is \$32\.$/);
 });
 
+// A dead spot is waited out once for the photos of one call, not once a photo: there is one link, and the readers' calls share its tries (§9.6).
+const NO_LINK = [{ error: 'unreachable', message: 'Failed to fetch' }];
+
+test("a message's photos, read one after another while their reader can't be reached, are waited for once: three tries at the first photo, one at each after it", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Lovely.')]], { models: [{ input: ['text'] }], utility: NO_LINK });
+  for (const [i, path] of ['/files/a.webp', '/files/b.webp', '/files/c.webp'].entries()) await storedPhoto(k, path, 'image/webp', 10 + i);
+  k.agent.send("What's these?", { photos: ['a', 'b', 'c'].map((n) => ({ path: `/trip/files/${n}.webp` })) });
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-u'].length, 5);
+});
+
+test("a tool's photos too: two reads in one reply share the link's tries", async (t) => {
+  useClock(t);
+  const reads = { toolCalls: ['a', 'b'].map((n) => ({ name: 'read', input: { path: `/trip/files/${n}.webp` } })) };
+  const k = await agentKit([[reads, say('Two menus.')]], { models: [{ input: ['text'] }], utility: NO_LINK });
+  for (const [i, path] of ['/files/a.webp', '/files/b.webp'].entries()) await storedPhoto(k, path, 'image/webp', 10 + i);
+  k.agent.send('What do they show?');
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-u'].length, 4);
+});
+
 test("a PDF's pages, read for a model that sees no photos by a reader that takes only JPEG of at most 100 KiB, go to it as JPEG copies under that (reader-limits-next)", async (t) => {
   useClock(t);
   const k = await bookingKit([[readPdf, say('Done.')]], { models: [{ input: ['text'] }], utility: [{ text: 'Flight AN 123.' }], utilityModel: { images: { formats: ['image/jpeg'], maxBytes: 100 * 1024 } } }, ['text', 'image']);
