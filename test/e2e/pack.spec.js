@@ -123,7 +123,7 @@ test('a page closed in the middle of a download: what came is the pack, the Itin
   expect([read.bixby, read.nepenthe]).toEqual([true, false]);
   expect(read.guide).toContain('Big Sur is a region.');
   await goToHash(next, `${details}/plan`);
-  await expect(next.locator('main .pack-line')).toContainText("The offline pack isn't complete.");
+  await expect(next.locator('main .pack-line')).toContainText('The offline pack still has something to download.');
   expect(since).toEqual([]);
   await next.close();
 
