@@ -2774,21 +2774,22 @@ export class Agent {
     this.#addOn = wakes.every((w) => w.fleeting);
     this.#running = null;
     this.#work = null; // each turn its own work: a stopped turn's "Working on …" does not show under the next turn's setup
+    this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
+    this.#turning = true;
     try {
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
       // what comes after them (spec §6.7). Refused, the turn stops as at its first write.
       await this.#serially(() => repair(this.store, this.scope, this.transcript, this.#mark('tool.result')));
     } catch (e) {
+      this.#turning = this.#addOn = false;
       await this.#showOwed(wakes, abort); // a read the phone fails before the steps: what the turn owes is shown all the same
       throw e;
     }
     let ok = false;
-    this.#turning = true;
     try {
       ok = await this.#steps(wakes, wakeId, abort).catch(async (e) => {
         await this.#showOwed(wakes, abort);

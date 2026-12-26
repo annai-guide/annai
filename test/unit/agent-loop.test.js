@@ -1962,6 +1962,34 @@ test('a turn cut by opening another conversation leaves a line in the one left, 
   assert.equal((await eventsIn(k, A, ['paused'])).length, 1);
 });
 
+test("another conversation opened while her turn still sets up its voice cuts that turn as any: a reminder it owes shows at once, and a line of theirs leaves the paused line", async (t) => {
+  useClock(t);
+  for (const what of ['a reminder', 'a line']) {
+    const k = await agentKit([[say('Your train leaves soon.')]], { voice: {} });
+    const A = k.trip;
+    const B = await createTrip(k.ws, { title: 'Kyoto' });
+    const refresh = k.voice.refresh.bind(k.voice);
+    /** @type {() => void} */
+    let release = () => {};
+    let setting = false;
+    k.voice.refresh = async () => {
+      setting = true;
+      await new Promise((r) => { release = () => r(undefined); });
+      return refresh();
+    };
+    if (what === 'a line') k.agent.send('When does it leave?');
+    else await k.agent.wake({ kind: 'trigger', text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
+    await until(() => setting);
+    const opened = k.agent.open(B);
+    k.voice.refresh = refresh;
+    release();
+    await opened;
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, 0, what);
+    assert.deepEqual([(await eventsIn(k, A, ['reminder'])).length, (await eventsIn(k, A, ['paused'])).length], what === 'a line' ? [0, 1] : [1, 0], what);
+  }
+});
+
 test("a turn cut by opening another conversation while a tool of hers runs is taken up too, with the paused line; her own Stop there is still a stop (the re-review: R3)", async (t) => {
   useClock(t);
   for (const how of ['open', 'stop']) {

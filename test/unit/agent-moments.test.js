@@ -660,6 +660,23 @@ for (const [way, kit] of WAYS) {
   });
 }
 
+test("her add-on's turn fails as it sets up: it is no turn under way any more, so the page going out of view later cuts no reminder being said", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speaks, asleep]], { voice: { playMs: 3000 } });
+  const refresh = k.voice.refresh.bind(k.voice);
+  let failed = 0;
+  k.voice.refresh = async () => { failed++; throw new Error('The phone refused the read.'); };
+  k.agent.wake(addOn());
+  await until(() => failed > 0);
+  await idleAtOnce(k);
+  k.voice.refresh = refresh;
+  void k.agent.remind([{ watch: 'train', text: 'Train at 10:40.' }], k.trip, { aloud: true });
+  await until(() => k.voice.speaker.speaking);
+  k.agent.away();
+  await new Promise((r) => setTimeout(r, 500)); // a stop has faded out by now
+  assert.equal(k.voice.speaker.speaking, true, 'she finishes what she is saying');
+});
+
 // One Shiori (Halves with Koe off, as the app runs her): the page going out of view (Halves.hush('away')) cuts a turn of her add-on alone that the user
 // hasn't joined, and lets it go (`left`), as an open lets go of a turn annai started; one the user joined, or a wake joined, goes on.
 test("one Shiori: the page goes out of view while her call on her add-on runs: the turn is cut and let go (`left`), nothing is said then or once it is back, and the next open takes nothing up (plan ahead, part 2, §3.2)", async () => {
