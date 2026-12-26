@@ -518,7 +518,7 @@ test("a quick decision goes by the same tries, and once they are had, what the l
   assert.deepEqual([s.bench.until('decide'), s.bench.until('m-0')], [1_004_000 + COOLDOWN_MS, 0]);
   // Within the rest the next quick decision asks nobody, so a slow dead server holds up no line behind another.
   s.waits.length = 0;
-  await assert.rejects(inTime(s, { role: 'decide' }), (e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'benched');
+  await assert.rejects(inTime(s, { role: 'decide' }), (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'benched');
   assert.deepEqual(s.waits, []);
   // Only for what the link failed: a model that refuses the request, or no connection on the device, rests nothing; nor does it rest another role's list.
   const refused = setup([[{ error: 'bad-request' }]]);
