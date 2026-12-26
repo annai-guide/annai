@@ -771,3 +771,28 @@ test('the page goes out of view during her live tool call and a tap opens a sess
     await k.done();
   }
 });
+
+test('"Hear Shiori tell it" after a Stop of Kokoro\'s work: what a live Koe passes on for it is taken up, as after a line of theirs', async () => {
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const { STOP_HELD } = await import('../../src/core/agent/halves.js');
+  const tells = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'tell_koe', input: { text, for_user: text } }, { name: 'sleep', input: {} }] });
+  const k = await liveKit([
+    { said: 'One moment.', audio: tone(0.2) },
+    { said: 'One moment.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: 'Tell the recap.' } } }, { said: 'We drove the coast.', audio: tone(0.2) },
+  ], { kokoro: [[{ delayMs: 4000, ...tells('Nepenthe is open till 10.') }, tells('We drove the coast.')]] });
+  const passed = async () => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'tell_kokoro').map((/** @type {any} */ e) => e.data.content);
+  try {
+    await k.voice.unlock();
+    k.agent.send('Is Nepenthe open?');
+    await soon(async () => (k.sent['model-0'] ?? []).length === 1, 5000);
+    k.agent.stopKokoro();
+    await idleAtOnce(k);
+    await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+    await soon(async () => (await passed()).length === 1, 5000);
+    assert.notEqual((await passed())[0], STOP_HELD);
+    await soon(async () => k.sent['model-0'].length === 2, 5000);
+    await idleAtOnce(k);
+  } finally {
+    await k.done();
+  }
+});

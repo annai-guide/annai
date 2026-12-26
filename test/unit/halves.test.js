@@ -3113,3 +3113,24 @@ test("Kokoro tells Koe she is looking it up and her next call fails: Koe is told
   const notes = await p.k.events(['note']);
   assert.deepEqual([(await p.told())[0], notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], ['Tell them you are looking it up.', 1, []]);
 });
+
+// "Hear Shiori tell it" is written for Kokoro wherever there are two halves (`recap.asked`): with Koe down too, what they say while he tells it is a line he has still to tell.
+test('with Koe down, "Hear Shiori tell it" after he has told something: a line typed while he works on the recap is named by annai\'s last line', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let n = 0;
+  const end = { name: 'sleep', input: {} };
+  const speak = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, end] });
+  k = await agentKit([[speak('Open till 10.'), { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, speak('We drove the coast, and the pool opens at 8.')]], {
+    voice: {}, koe: { type: [{ error: 'auth', message: 'bad key' }] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++n === 2) k.agent.send('And when does the pool open?'); },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.agent.koeState, 'down');
+  await k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
+  await idleAtOnce(k, 1e6);
+  const tails = k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail));
+  assert.deepEqual(tails.map((/** @type {string} */ x) => x.endsWith(`</now>\n${MORE}`)), [false, false, true]);
+});

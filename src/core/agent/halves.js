@@ -323,8 +323,8 @@ export class Halves {
         mark: (type) => (type === 'grounded' && this.#direct() ? { direct: true } : this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
         logged: async (e, r) => {
           if (e.type === 'note' && e.data?.why === 'stopped') this.#stopped.seq = e.seq;
-          // A line of the user's, whichever half wrote it (annai's card writes its answers through this one): a Stop no longer holds.
-          if (e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)) this.#stopped.on = this.#stopHeld = false;
+          // A line of the user's, whichever half wrote it (annai's card writes its answers through this one), or the recap they tap to hear: a Stop no longer holds.
+          if (e.type === 'msg.user' || e.type === 'recap.asked' || (e.type === 'heard' && !e.data?.dismissed)) this.#stopped.on = this.#stopHeld = false;
           // From the turn's first wake line only: one it joins later (meanwhile) carries only what joined.
           const reasons = e.type === 'wake' && !e.data?.meanwhile ? e.data?.reasons ?? [] : [];
           if (reasons.length && reasons.every((/** @type {any} */ x) => x.kind === 'cue' && String(x.text).startsWith(NONSTOP_AT))) this.#nonstop.add(e.data.id);
@@ -1132,10 +1132,10 @@ export class Halves {
       await this.#refresh();
       // Her add-on: now or never, in view.
       if (w.fleeting && !this.#visible()) return;
+      // The recap asked aloud: the ask is written for Kokoro, whoever takes it, so that what comes of it is no old news (Transcript.told), and what a Stop held goes on (logged).
+      if (w.aloud && this.#split) await this.kokoro.log({ type: 'recap.asked', actor: 'user', data: {} }, { scope }).catch(() => {}); // refused by a full phone, the recap is asked for all the same
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!PAST_BUDGETS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
-      // The recap asked aloud goes to Koe alone, so the ask is written for Kokoro, for a live Koe and a chat one: what Koe passes on for it is no old news (Transcript.told).
-      if (w.aloud) await this.kokoro.log({ type: 'recap.asked', actor: 'user', data: {} }, { scope }).catch(() => {}); // refused by a full phone, the recap is asked for all the same
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
       this.#koeOpen();
