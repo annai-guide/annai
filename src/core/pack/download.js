@@ -343,13 +343,17 @@ async function fetchPack(o) {
   // What this run takes as it is: the files kept above, and the guides still fresh (kept when they are reached). Read once, before anything is asked, so that a
   // file this run downloads again is never named with when it came before.
   const named = old.files.filter((f) => files.has(f.path) || (f.kind === 'wikivoyage' && fresh(f.path)));
+  // The month's refresh of a pack that lacks no file it wants: cut off, that pack is still the one it was, old and not stopped, so pack.json keeps how its last
+  // run ended (keeper.js goes on with it as with any old pack, no sooner than an hour after that end). Where no file is a month old, keeping that end would
+  // read as a whole pack with nothing left to do (a Try again, a rename).
+  const refresh = want.every((w) => have.has(w.path)) && old.files.some((f) => !fresh(f.path));
   /**
    * Writes pack.json for a run that goes: with no `at`, as it hasn't ended, so one the page's end cuts off is known for that and goes on at the next look
-   * (keeper.js); and with its guides, as a guide's file doesn't say the names that led to it. It names only those files: each
-   * other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written, with nothing to keep in step.
+   * (keeper.js), but for the month's refresh (above); and with its guides, as a guide's file doesn't say the names that led to it. It names only those files:
+   * each other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written, with nothing to keep in step.
    * @param {Guide[]} guides
    */
-  const going = (guides) => ws.write(scope, MANIFEST, stored({ ...old, key: plan.key, at: '', files: named, guides, failed: [], stopped: true }), { author: 'system' });
+  const going = (guides) => ws.write(scope, MANIFEST, stored({ ...old, files: named, guides, ...(refresh ? {} : { key: plan.key, at: '', failed: [], stopped: true }) }), { author: 'system' });
   // Before anything is asked: a tap on Download is kept however soon the page goes.
   await going(old.guides);
   const todo = want.filter((w) => !files.has(w.path));

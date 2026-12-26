@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { standInPage, PageElement } from './page-kit.js';
 import { packTrip, services, fakeAgent, overpass } from './pack-kit.js';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
+import { downloadPack, STALE_MS } from '../../src/core/pack/download.js';
 
 // The Offline pack panel as a screen draws it, and the Itinerary's line about the pack.
 
@@ -83,13 +84,13 @@ test('a panel whose first read fails, or whose screen is never shown, stops list
   assert.equal(dropped.listening(), 0);
 });
 
-test('the Itinerary says a pack is downloaded only when it is whole: a part that failed, a Stop or a page that went away reads as not complete (19.5)', async () => {
+test('the Itinerary says a pack is downloaded only when it is whole: with a part that failed, a Stop or a page that went away it has something still to download (19.5)', async () => {
   const t = await packTrip();
   let down = '';
   const net = services({ overpass: (url, init) => (down && decodeURIComponent(String(init?.body)).includes(down) ? { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' } : overpass(url, init)) });
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
   const line = async () => /** @type {any} */ (await packLine({ pack: keeper }, t.trip)).textContent;
-  const NOT_WHOLE = /^The offline pack isn't complete\. Offline pack$/;
+  const NOT_WHOLE = /^The offline pack still has something to download\. Offline pack$/;
   try {
     assert.match(await line(), /^No offline pack yet\./);
     down = 'around:5000,36.2213';
@@ -105,6 +106,34 @@ test('the Itinerary says a pack is downloaded only when it is whole: a part that
     // The panel counts what such a run never counted.
     assert.match(/** @type {any} */ (await packPanel({ pack: keeper }, t.trip)).textContent, /Downloaded · [\d.]+ kB · 5 places, 4 Wikipedia summaries, 2 Wikivoyage guides\..*The download was stopped before the end\./);
   } finally {
+    keeper.dispose();
+  }
+});
+
+test("a month-old whole pack under refresh stays downloaded last month on the Itinerary: nothing is lacking from it, and the run is not a stopped one", async () => {
+  const t = await packTrip();
+  const then = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => then;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => then });
+  t.ws.now = () => Date.now();
+  /** @type {(v?: unknown) => void} */
+  let open = () => {};
+  const gate = new Promise((r) => { open = r; });
+  let asked = false;
+  const net = services({ overpass: async (url, init) => {
+    asked = true;
+    await gate;
+    return overpass(url, init);
+  } });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
+  try {
+    const run = keeper.download(t.trip);
+    while (!asked) await tick();
+    assert.match(/** @type {any} */ (await packLine({ pack: keeper }, t.trip)).textContent, /^Offline pack: downloaded last month\. Offline pack$/);
+    open();
+    await run;
+  } finally {
+    open();
     keeper.dispose();
   }
 });

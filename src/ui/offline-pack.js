@@ -149,7 +149,7 @@ export async function packLine(ctx, id) {
   const when = s.manifest ? downloadedWhen(s.manifest.at) : '';
   const text = !s.manifest ? t`No offline pack yet.`
     : s.why === 'plan' ? t`The offline pack is from before the itinerary changed.`
-      : s.why === 'missing' ? t`The offline pack isn't complete.` // a part failed or never came, or its run was stopped or cut off: its panel says which
+      : s.why === 'missing' ? t`The offline pack still has something to download.` // a part failed or never came (an old copy may stand), its run was stopped or cut off, or a language changed: its panel says which
         : when ? t`Offline pack: downloaded ${when}.` : t`Offline pack: downloaded.`;
   return h('p', { class: 'sub pack-line' }, text, sentenceGap(), h('a', { href: `#/trip/${encodeURIComponent(id)}` }, t`Offline pack`));
 }

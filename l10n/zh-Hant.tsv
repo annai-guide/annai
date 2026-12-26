@@ -1492,7 +1492,7 @@ v6p0ku	ok	The offline pack didn't download	離線資料包下載失敗	src/ui/of
 qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	地點 © {0}；摘要來自 Wikipedia，指南來自 Wikivoyage，{1}。	src/ui/offline-pack.js:139	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
 uwd3a2	ok	No offline pack yet.	還沒有離線資料包。	src/ui/offline-pack.js:150	
 1k132lx	ok	The offline pack is from before the itinerary changed.	離線資料包是行程變動前下載的。	src/ui/offline-pack.js:151	
-1b2taim	draft	The offline pack isn't complete.	離線資料包還不完整。	src/ui/offline-pack.js:152	
+1d7eih9	draft	The offline pack still has something to download.	離線資料包還有內容要下載。	src/ui/offline-pack.js:152	
 ksuwxs	ok	Offline pack: downloaded.	離線資料包：已下載。	src/ui/offline-pack.js:153	
 r91312	ok	Offline pack: downloaded {0}.	離線資料包：{0}下載。	src/ui/offline-pack.js:153	{0} = when; Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	開啟 annai 檔案	src/ui/open-file.js:6	

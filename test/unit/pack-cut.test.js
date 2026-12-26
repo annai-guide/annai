@@ -204,6 +204,48 @@ test("a second stage that a cut run fetched again, its lists a month old, is not
   assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length], [0, 0]);
 });
 
+test("a month-old whole pack whose refresh is cut off stays the pack it was: downloaded last month and old, never stopped or lacking anything, and annai goes on with it by itself", async () => {
+  const t = await packTrip();
+  let now = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => now;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  now = Date.now();
+  await cutAt(t, isOsm, 2);
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await next.keeper.status(t.trip);
+    assert.deepEqual([s.why, s.byItself], ['old', true]);
+    const { lines, button } = packWords(s, 'cellular');
+    assert.match(lines[0], /^Downloaded last month · /);
+    assert.ok(lines.includes('It is more than a month old.') && !lines.includes('The download was stopped before the end.'), lines.join('\n'));
+    assert.match(String(button), /^Update \(about /);
+    next.onWifi();
+    await until(() => whole(next.keeper, t.trip));
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
+test('a run cut off over a pack whose files are all new has no end: a Try again or the update after a rename says it was stopped, never that the pack is a month old', async () => {
+  for (const start of /** @type {((t: Awaited<ReturnType<typeof packTrip>>) => Promise<unknown>)[]} */ ([
+    (t) => t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' }),
+    (t) => t.ws.patch(t.trip, '/plan/nepenthe.json', { place: { name: 'Nepenthe Restaurant' } }, { author: 'user' }),
+  ])) {
+    const t = await packTrip();
+    await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+    await start(t);
+    await cutAt(t, () => true, 1);
+    const next = page(t, {}, { connection: 'cellular' });
+    try {
+      const { lines, button } = packWords(await next.keeper.status(t.trip), 'cellular');
+      assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('It is more than a month old.'), lines.join('\n'));
+      assert.match(String(button), /^Download the rest \(about /);
+    } finally {
+      next.keeper.dispose();
+    }
+  }
+});
+
 test('a download the last release left cut off (its parts, and no pack.json): read as the pack it is, and it goes on by itself', async () => {
   const t = await packTrip();
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
