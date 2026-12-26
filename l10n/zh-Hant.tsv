@@ -522,15 +522,15 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:134	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花費已達上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	這次喚醒最多可以做 {0} 步（設定 → Shiori → 她主動行動的頻率），她已經做完了。想讓她繼續，告訴她就好。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告訴她), not the glossary's Ask, Safari's 詢問 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步數已達上限	src/core/agent/budgets.js:142	
-8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:509	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:752	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:853	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:859	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1101	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1101	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1273	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1507	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
-1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1707	
+8ex9ib	ok	Thinking…	思考中…	src/core/agent/halves.js:507	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:750	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:851	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:857	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:1099	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:1099	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1271	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1505	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+1mjdfzn	ok	Shiori can't reach her model	Shiori 無法連線到模型	src/core/agent/halves.js:1705	
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:173	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:173	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:173	
@@ -573,21 +573,21 @@ z09dhs	ok	The models refused a request that held {0}.	模型拒絕了包含 {0} 
 ib7y1w	ok	To show her a page, send it as a photo.	如果想讓她看其中某一頁，請把那一頁以照片形式傳送。	src/core/agent/loop.js:3514	
 qz6v7v#other	ok	Shiori's models refused a request with PDFs in it	Shiori 的模型拒絕了含 PDF 的請求	src/core/agent/loop.js:3515	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
 1uhz9dg	ok	Shiori couldn't send the photo	Shiori 無法傳送照片	src/core/agent/loop.js:3522	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4463	
-8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4729	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4996	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4997	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4998	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4999	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5000	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5001	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5011	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5019	
-1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5019	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5029	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5030	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5031	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5032	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 還聽不到你	src/core/agent/loop.js:4462	
+8wd0xv	ok	Listening stopped	聆聽已停止	src/core/agent/loop.js:4728	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4995	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每邊最多 # 畫素	src/core/agent/loop.js:4996	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 張照片	src/core/agent/loop.js:4997	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	僅限 {0}	src/core/agent/loop.js:4998	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片（它的要求：{0}），也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:4999	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受這張照片，也無法轉換成它能接受的照片。可以在設定 → 照片 → 傳給 Shiori 的照片中把照片調小，或在設定 → 模型中換一個模型。	src/core/agent/loop.js:5000	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	對話太長，整理之前她的模型處理不了。請在設定 → 模型中檢查模型，或稍後再試。	src/core/agent/loop.js:5010	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:5018	
+1sxm1ou	ok	Something went wrong: {0}	出了點問題：{0}	src/core/agent/loop.js:5018	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	外掛程式 {0} 喚醒她的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5028	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5029	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你新增的檔案喚醒她的次數超過了你設定的上限（每小時 # 次）：{0}。	src/core/agent/loop.js:5030	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被喚醒的次數超過了你設定的上限（每小時 # 次）。	src/core/agent/loop.js:5031	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	這則訊息含有金鑰，所以不顯示。	src/core/agent/net.js:175	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	無法檢查這則訊息是否含有金鑰，所以不顯示。	src/core/agent/net.js:176	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想調整自己的性格	src/core/agent/personalities.js:137	
@@ -743,57 +743,58 @@ mlh3jc	ok	Main	主要	src/core/llm/check.js:187
 1bbu08l	ok	At {0}'s level ({1}), this model refused: {2}	在「{0}」的推理等級（{1}）下，此模型拒絕了請求：{2}	src/core/llm/check.js:191	{0} = roleName(role); {1} = role.level; {2} = said; Note: {0} is a role's name as the screens give it.
 1f0dxr7	ok	Lower {0}'s level in Settings → Models, or change this model's Reasoning levels on its page.	請在設定 → 模型中調低「{0}」的推理等級，或在此模型的頁面上修改其「推理等級」。	src/core/llm/check.js:193	{0} = roleName(role); Note: {0} is a role's name as the screens give it.
 1f43jmt	ok	{0} / {1}	{0} / {1}	src/core/llm/config.js:114	context: a model, after its provider; {0} = provider; {1} = model; Note: a provider's name, then its model's, both Latin names: a spaced slash, not the middle dot that tells a label's parts apart, as in「Koe · 即時 · Anthropic / Claude Opus 5.5」, so the pair reads as one name.
-1nuav0n	ok	That provider no longer exists.	這個供應商已不存在。	src/core/llm/config.js:504	
-1qjc2dh	ok	That provider has no ability called {0}.	這個供應商沒有名為 {0} 的功能。	src/core/llm/config.js:506	{0} = rec.ability
-4iiule	ok	Give the provider's model id.	請填寫供應商的模型 ID。	src/core/llm/config.js:509	
-3i9i3z	ok	"{0}" is already used by another model	「{0}」已被另一個模型使用	src/core/llm/config.js:513	{0} = name
-1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	金鑰被拒絕了。請在設定 → 模型中檢查。	src/core/llm/contract.js:122	
-1do8abu	ok	This account is out of credit.	這個帳號的餘額已用完。	src/core/llm/contract.js:123	Note: Credit is a prepaid balance (餘額), not a quota (額度).
-99g6ol	ok	The provider says too many requests for now.	供應商表示目前請求過於頻繁。	src/core/llm/contract.js:124	
-1f1gofm	ok	The provider is overloaded right now.	供應商目前負載過高。	src/core/llm/contract.js:125	
-1m90sjx	ok	The conversation is too long for this model.	對話太長，超出了這個模型的上限。	src/core/llm/contract.js:126	
-ofpdqd	ok	This model didn't accept the photo.	這個模型不接受這張照片。	src/core/llm/contract.js:127	
-1acsflt	ok	A photo uploaded earlier has expired.	之前上傳的照片已過期。	src/core/llm/contract.js:128	
-1htll8g	ok	This address doesn't allow web apps like annai to call it.	這個網址不允許 annai 這類網頁應用程式呼叫。	src/core/llm/contract.js:129	
-reueb3	ok	annai couldn't reach this address. It may be down, or it may not allow web apps.	無法連線到這個網址。服務可能已停止，或不允許網頁應用程式存取。	src/core/llm/contract.js:130	
-3bfivn	ok	The provider didn't accept the request. Check the tunables on its provider's page.	供應商不接受這個請求。請到供應商頁面檢查可調參數。	src/core/llm/contract.js:131	
-z0xde1	ok	The provider doesn't know this model or address. Check the model id and the base URL.	供應商找不到這個模型或網址。請檢查模型 ID 和 API 網址。	src/core/llm/contract.js:132	
-11ib30k	ok	The provider had a problem on its side.	供應商那邊出了問題。	src/core/llm/contract.js:133	
-1sdnnoc	ok	The connection dropped.	連線中斷了。	src/core/llm/contract.js:134	
-vfwfwf	ok	The model took too long to start answering.	模型遲遲沒有開始回答。	src/core/llm/contract.js:135	
-5x3mf4	ok	Stopped.	已停止。	src/core/llm/contract.js:136	
-1jk8mhk	ok	The plugin for this model's protocol failed.	這個模型的協定外掛程式出錯了。	src/core/llm/contract.js:137	
-nmw1rr	ok	This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.	這個模型的協定外掛程式沒有在執行。請在設定 → 外掛程式中開啟它，或在設定 → 模型中開啟它的供應商來安裝。	src/core/llm/contract.js:138	
-19gg4yk	ok	The provider no longer has the earlier turns; annai sends the conversation whole.	供應商那邊已經沒有之前幾輪的內容，所以會改為傳送完整對話。	src/core/llm/contract.js:139	
-1kl65kc	ok	The provider refused the reasoning annai sent back.	供應商拒絕了 annai 傳回的推理內容。	src/core/llm/contract.js:140	Note: reasoning is the model's thinking (推理, as the Reasoning levels setting names it); 傳回: annai sent it back to the model that wrote it.
-1bhiyow	ok	{0} answered with a redirect, which annai doesn't follow with your key. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:141	{0} = provider
-sek2pk	ok	The provider answered with a redirect, which annai doesn't follow with your key. Check its address.	供應商傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:142	
-17ifucf	ok	Transcription	語音轉文字	src/core/llm/contract.js:166	
-9kdcjv	ok	Chat	對話	src/core/llm/contract.js:166	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note names them.
-b1qn4p	ok	Voice	聲音	src/core/llm/contract.js:166	Note: an ability, a voice to speak with: the glossary's thing "voice", not the Voice screen.
-su5wo1	ok	Live voice	即時語音	src/core/llm/contract.js:166	
-izfolc	ok	No output started in time.	沒有在限定時間內開始輸出。	src/core/llm/contract.js:176	
-1l28lx6#other	ok	Its output stopped for # seconds.	輸出中斷了 # 秒。	src/core/llm/contract.js:177	plural; # = Number(s.seconds) || 0; English: "Its output stopped for # second." (one), "Its output stopped for # seconds." (other); Note: the model's output had started, then stopped arriving for this long; a card line under the model's name.
-1jcxa5s#other	ok	No answer in # seconds. The connection may be too slow to send photos or files.	等了 # 秒仍沒有回應。可能是網路太慢，照片或檔案沒能傳送完成。	src/core/llm/contract.js:178	plural; # = Number(s.seconds) || 0; English: "No answer in # second. The connection may be too slow to send photos or files." (one), "No answer in # seconds. The connection may be too slow to send photos or files." (other); Note: the provider never answered a request that held photos or a PDF (files), in the role's wait plus the time the request takes to go up on a slow link: the send most likely ran out; a card line under the model's name.
-1ox7mn5	ok	The voice stopped arriving for longer than annai waits.	聲音中斷太久，超出了 annai 的等待時間。	src/core/llm/contract.js:179	
-1rls2oy	ok	annai needs a reload: it opened without its offline service, so its plugins can't start.	需要重新載入 annai。這次開啟時沒有離線服務，所以外掛程式無法啟動。	src/core/llm/contract.js:180	
-b4ie5	ok	The server no longer had a conversation annai stored minutes ago, so it is probably not storing for this account (Zero Data Retention): annai keeps nothing there until it starts again, and sends the whole conversation.	伺服器上已經找不到 annai 幾分鐘前儲存的對話，這個帳號很可能不儲存資料（Zero Data Retention）。在 annai 重新啟動之前，不會再往那裡儲存任何內容，並會改為傳送完整對話。	src/core/llm/contract.js:181	
-1e0qpon	ok	That model no longer exists.	這個模型已不存在。	src/core/llm/contract.js:182	
-6e3b54	ok	{0}'s {1} needs its plugin, which isn't running. Open {2} in Settings → Models to install it.	{0} 的 {1} 需要對應的外掛程式，但該外掛程式沒有在執行。請在設定 → 模型中開啟 {2} 來安裝。	src/core/llm/contract.js:183	{0} = name; {1} = ability; {2} = name
-11neb14	ok	{0} isn't a transcription model.	{0} 不是語音轉文字模型。	src/core/llm/contract.js:184	{0} = name
-akhc81	ok	{0} isn't a voice.	{0} 不是聲音模型。	src/core/llm/contract.js:185	{0} = name; Note: the glossary's thing "voice", a voice to speak with.
-67wwku	ok	{0} isn't a live voice model.	{0} 不是即時語音模型。	src/core/llm/contract.js:186	{0} = name; Note: Live voice is 即時語音 (the glossary's mode), not the thing "voice" (聲音).
-x31pwm	ok	That provider or ability no longer exists.	這個供應商或功能已不存在。	src/core/llm/contract.js:187	
-il3b75	ok	That provider no longer exists, or its plugin isn't running.	這個供應商已不存在，或它的外掛程式沒有在執行。	src/core/llm/contract.js:188	
-1urfnpy	ok	{0} doesn't allow web apps like annai to call it (no CORS headers), so annai can't list or use its models from a browser. If the provider has another address, try it, or ask the provider to allow browser access.	{0} 不允許 annai 這類網頁應用程式呼叫（沒有 CORS 標頭），所以無法在瀏覽器中列出或使用它的模型。如果供應商還有其他網址，可以試試看；也可以請供應商開放瀏覽器存取。	src/core/llm/contract.js:190	{0} = host
-10qbfg	ok	annai couldn't reach {0}. Check the address and your connection.	無法連線到 {0}。請檢查網址和網路連線。	src/core/llm/contract.js:191	{0} = host
-16osh89	ok	{0} can't list its models here. Add them by id.	{0} 無法在這裡列出它的模型。請依 ID 新增。	src/core/llm/contract.js:192	{0} = ability
-1cdx16o	ok	{0} takes no audio format this phone makes ({1}).	{0} 不支援這支手機能錄製的任何音訊格式（{1}）。	src/core/llm/contract.js:193	{0} = name; {1} = list(formats ?? [], 'plain')
-1veszp7	ok	{0}'s {1} built a request to {2}, not its address {3}. Check its tunables.	{0} 的 {1} 產生的請求指向了 {2}，而不是它的網址 {3}。請檢查它的可調參數。	src/core/llm/contract.js:194	{0} = name; {1} = ability; {2} = s.to; {3} = s.want
-o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 產生的請求指向了無效網址，而不是它的網址 {2}。請檢查它的可調參數。	src/core/llm/contract.js:195	{0} = name; {1} = ability; {2} = s.want
-xs9g3f	ok	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 沒有可用的網址。請在設定 → 模型中填寫它的網址。	src/core/llm/contract.js:196	{0} = name; {1} = ability
-16rym9p	ok	Nothing in the speech-in list worked for {0}.	語音辨識清單中沒有一項能用於 {0}。	src/core/llm/contract.js:197	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
-1r603lz	ok	It declined to answer.	模型拒絕回答。	src/core/llm/contract.js:198	
+1nuav0n	ok	That provider no longer exists.	這個供應商已不存在。	src/core/llm/config.js:505	
+1qjc2dh	ok	That provider has no ability called {0}.	這個供應商沒有名為 {0} 的功能。	src/core/llm/config.js:507	{0} = rec.ability
+4iiule	ok	Give the provider's model id.	請填寫供應商的模型 ID。	src/core/llm/config.js:510	
+3i9i3z	ok	"{0}" is already used by another model	「{0}」已被另一個模型使用	src/core/llm/config.js:514	{0} = name
+1lqr9y5	ok	The key was rejected. Check it in Settings → Models.	金鑰被拒絕了。請在設定 → 模型中檢查。	src/core/llm/contract.js:125	
+1do8abu	ok	This account is out of credit.	這個帳號的餘額已用完。	src/core/llm/contract.js:126	Note: Credit is a prepaid balance (餘額), not a quota (額度).
+99g6ol	ok	The provider says too many requests for now.	供應商表示目前請求過於頻繁。	src/core/llm/contract.js:127	
+1f1gofm	ok	The provider is overloaded right now.	供應商目前負載過高。	src/core/llm/contract.js:128	
+1m90sjx	ok	The conversation is too long for this model.	對話太長，超出了這個模型的上限。	src/core/llm/contract.js:129	
+ofpdqd	ok	This model didn't accept the photo.	這個模型不接受這張照片。	src/core/llm/contract.js:130	
+1acsflt	ok	A photo uploaded earlier has expired.	之前上傳的照片已過期。	src/core/llm/contract.js:131	
+1htll8g	ok	This address doesn't allow web apps like annai to call it.	這個網址不允許 annai 這類網頁應用程式呼叫。	src/core/llm/contract.js:132	
+1iw3ebn	ok	The provider doesn't seem to serve the country your connection comes out in. With a travel eSIM, that can be another country than the one you are in. Use another provider's model, or another network.	這家供應商似乎不在目前網路所屬的國家或地區提供服務。使用旅遊 eSIM 時，網路所屬地可能和你所在的國家不同。請改用其他供應商的模型，或換一個網路。	src/core/llm/contract.js:133	
+bx77o3	ok	annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps.	無法連線到這個網址。可能是目前網路太弱、服務已停止，或不允許網頁應用程式存取。	src/core/llm/contract.js:134	
+3bfivn	ok	The provider didn't accept the request. Check the tunables on its provider's page.	供應商不接受這個請求。請到供應商頁面檢查可調參數。	src/core/llm/contract.js:135	
+z0xde1	ok	The provider doesn't know this model or address. Check the model id and the base URL.	供應商找不到這個模型或網址。請檢查模型 ID 和 API 網址。	src/core/llm/contract.js:136	
+11ib30k	ok	The provider had a problem on its side.	供應商那邊出了問題。	src/core/llm/contract.js:137	
+1sdnnoc	ok	The connection dropped.	連線中斷了。	src/core/llm/contract.js:138	
+vfwfwf	ok	The model took too long to start answering.	模型遲遲沒有開始回答。	src/core/llm/contract.js:139	
+5x3mf4	ok	Stopped.	已停止。	src/core/llm/contract.js:140	
+1jk8mhk	ok	The plugin for this model's protocol failed.	這個模型的協定外掛程式出錯了。	src/core/llm/contract.js:141	
+nmw1rr	ok	This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.	這個模型的協定外掛程式沒有在執行。請在設定 → 外掛程式中開啟它，或在設定 → 模型中開啟它的供應商來安裝。	src/core/llm/contract.js:142	
+19gg4yk	ok	The provider no longer has the earlier turns; annai sends the conversation whole.	供應商那邊已經沒有之前幾輪的內容，所以會改為傳送完整對話。	src/core/llm/contract.js:143	
+1kl65kc	ok	The provider refused the reasoning annai sent back.	供應商拒絕了 annai 傳回的推理內容。	src/core/llm/contract.js:144	Note: reasoning is the model's thinking (推理, as the Reasoning levels setting names it); 傳回: annai sent it back to the model that wrote it.
+1bhiyow	ok	{0} answered with a redirect, which annai doesn't follow with your key. Check its address.	{0} 傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:145	{0} = provider
+sek2pk	ok	The provider answered with a redirect, which annai doesn't follow with your key. Check its address.	供應商傳回了重新導向，annai 不會帶著你的金鑰跳轉。請檢查它的網址。	src/core/llm/contract.js:146	
+17ifucf	ok	Transcription	語音轉文字	src/core/llm/contract.js:170	
+9kdcjv	ok	Chat	對話	src/core/llm/contract.js:170	Note: a provider's ability (chat models): 對話模型, as the glossary's Koe · Chat note names them.
+b1qn4p	ok	Voice	聲音	src/core/llm/contract.js:170	Note: an ability, a voice to speak with: the glossary's thing "voice", not the Voice screen.
+su5wo1	ok	Live voice	即時語音	src/core/llm/contract.js:170	
+izfolc	ok	No output started in time.	沒有在限定時間內開始輸出。	src/core/llm/contract.js:180	
+1l28lx6#other	ok	Its output stopped for # seconds.	輸出中斷了 # 秒。	src/core/llm/contract.js:181	plural; # = Number(s.seconds) || 0; English: "Its output stopped for # second." (one), "Its output stopped for # seconds." (other); Note: the model's output had started, then stopped arriving for this long; a card line under the model's name.
+1jcxa5s#other	ok	No answer in # seconds. The connection may be too slow to send photos or files.	等了 # 秒仍沒有回應。可能是網路太慢，照片或檔案沒能傳送完成。	src/core/llm/contract.js:182	plural; # = Number(s.seconds) || 0; English: "No answer in # second. The connection may be too slow to send photos or files." (one), "No answer in # seconds. The connection may be too slow to send photos or files." (other); Note: the provider never answered a request that held photos or a PDF (files), in the role's wait plus the time the request takes to go up on a slow link: the send most likely ran out; a card line under the model's name.
+1ox7mn5	ok	The voice stopped arriving for longer than annai waits.	聲音中斷太久，超出了 annai 的等待時間。	src/core/llm/contract.js:183	
+1rls2oy	ok	annai needs a reload: it opened without its offline service, so its plugins can't start.	需要重新載入 annai。這次開啟時沒有離線服務，所以外掛程式無法啟動。	src/core/llm/contract.js:184	
+b4ie5	ok	The server no longer had a conversation annai stored minutes ago, so it is probably not storing for this account (Zero Data Retention): annai keeps nothing there until it starts again, and sends the whole conversation.	伺服器上已經找不到 annai 幾分鐘前儲存的對話，這個帳號很可能不儲存資料（Zero Data Retention）。在 annai 重新啟動之前，不會再往那裡儲存任何內容，並會改為傳送完整對話。	src/core/llm/contract.js:185	
+1e0qpon	ok	That model no longer exists.	這個模型已不存在。	src/core/llm/contract.js:186	
+6e3b54	ok	{0}'s {1} needs its plugin, which isn't running. Open {2} in Settings → Models to install it.	{0} 的 {1} 需要對應的外掛程式，但該外掛程式沒有在執行。請在設定 → 模型中開啟 {2} 來安裝。	src/core/llm/contract.js:187	{0} = name; {1} = ability; {2} = name
+11neb14	ok	{0} isn't a transcription model.	{0} 不是語音轉文字模型。	src/core/llm/contract.js:188	{0} = name
+akhc81	ok	{0} isn't a voice.	{0} 不是聲音模型。	src/core/llm/contract.js:189	{0} = name; Note: the glossary's thing "voice", a voice to speak with.
+67wwku	ok	{0} isn't a live voice model.	{0} 不是即時語音模型。	src/core/llm/contract.js:190	{0} = name; Note: Live voice is 即時語音 (the glossary's mode), not the thing "voice" (聲音).
+x31pwm	ok	That provider or ability no longer exists.	這個供應商或功能已不存在。	src/core/llm/contract.js:191	
+il3b75	ok	That provider no longer exists, or its plugin isn't running.	這個供應商已不存在，或它的外掛程式沒有在執行。	src/core/llm/contract.js:192	
+1urfnpy	ok	{0} doesn't allow web apps like annai to call it (no CORS headers), so annai can't list or use its models from a browser. If the provider has another address, try it, or ask the provider to allow browser access.	{0} 不允許 annai 這類網頁應用程式呼叫（沒有 CORS 標頭），所以無法在瀏覽器中列出或使用它的模型。如果供應商還有其他網址，可以試試看；也可以請供應商開放瀏覽器存取。	src/core/llm/contract.js:194	{0} = host
+10qbfg	ok	annai couldn't reach {0}. Check the address and your connection.	無法連線到 {0}。請檢查網址和網路連線。	src/core/llm/contract.js:195	{0} = host
+16osh89	ok	{0} can't list its models here. Add them by id.	{0} 無法在這裡列出它的模型。請依 ID 新增。	src/core/llm/contract.js:196	{0} = ability
+1cdx16o	ok	{0} takes no audio format this phone makes ({1}).	{0} 不支援這支手機能錄製的任何音訊格式（{1}）。	src/core/llm/contract.js:197	{0} = name; {1} = list(formats ?? [], 'plain')
+1veszp7	ok	{0}'s {1} built a request to {2}, not its address {3}. Check its tunables.	{0} 的 {1} 產生的請求指向了 {2}，而不是它的網址 {3}。請檢查它的可調參數。	src/core/llm/contract.js:198	{0} = name; {1} = ability; {2} = s.to; {3} = s.want
+o2nib5	ok	{0}'s {1} built a request to an address that isn't one, not its address {2}. Check its tunables.	{0} 的 {1} 產生的請求指向了無效網址，而不是它的網址 {2}。請檢查它的可調參數。	src/core/llm/contract.js:199	{0} = name; {1} = ability; {2} = s.want
+xs9g3f	ok	{0}'s {1} has no working address. Give its address in Settings → Models.	{0} 的 {1} 沒有可用的網址。請在設定 → 模型中填寫它的網址。	src/core/llm/contract.js:200	{0} = name; {1} = ability
+16rym9p	ok	Nothing in the speech-in list worked for {0}.	語音辨識清單中沒有一項能用於 {0}。	src/core/llm/contract.js:201	{0} = name; Note: the speech-in list holds transcription models and "send the audio"; none of them could pass the recording to the model {0}.
+1r603lz	ok	It declined to answer.	模型拒絕回答。	src/core/llm/contract.js:202	
 g63xkc	ok	Prices are an object, like {"input": 1, "output": 4}.	價格應為物件，例如 {"input": 1, "output": 4}。	src/core/llm/cost.js:96	
 m0hi3r	ok	In a tier, {0} is not a price: it is a number, not below 0.	在 "tiers" 中，{0} 的值不是有效價格，必須是不小於 0 的數字。	src/core/llm/cost.js:97	{0} = f.key; Note: a tier is a price step for long prompts; "tiers" is the JSON key the user types.
 z6957a	ok	In the schedule, {0} is not a price: it is a number, not below 0.	在 "schedule" 中，{0} 的值不是有效價格，必須是不小於 0 的數字。	src/core/llm/cost.js:97	{0} = f.key; Note: the schedule is the JSON key "schedule" (prices that start on a date), named as typed: 計劃 read as a plan.
@@ -806,22 +807,22 @@ w1fuif	ok	The schedule is a list: [{"from": "2027-01-01", "input": 2}].	"schedul
 zo2if3	ok	A schedule's "from" is missing: each entry starts on a date like 2027-01-01.	"schedule" 中有一項缺少 "from"：每一項都需要開始日期，例如 2027-01-01。	src/core/llm/cost.js:104	Note: "schedule" is the JSON key, named as typed.
 1k2ht3r	ok	The schedule has {0} twice: put what changes that day in one entry.	"schedule" 中 {0} 出現了兩次，請把當天的變動合併到同一項。	src/core/llm/cost.js:105	{0} = f.from; Note: "schedule" is the JSON key, named as typed.
 1dfcj24	ok	The schedule names "{0}", which isn't a price annai knows.	"schedule" 中的「{0}」不是 annai 支援的價格項目。	src/core/llm/cost.js:106	{0} = f.key; Note: "schedule" is the JSON key, named as typed.
-4zknwy	ok	It is resting for a few minutes after an error.	出錯後暫停使用幾分鐘。	src/core/llm/fallback.js:148	
-9bk0c8	ok	It doesn't take photos.	不支援照片。	src/core/llm/fallback.js:149	
-12h1lml	ok	It doesn't read PDFs.	無法讀取 PDF。	src/core/llm/fallback.js:150	
-uxj42v	ok	It doesn't take audio.	不支援音訊。	src/core/llm/fallback.js:151	
-19lcshx	ok	It can't use tools.	無法使用工具。	src/core/llm/fallback.js:152	
-1coimht	ok	The conversation is too long for it.	對話太長，超出了它的上限。	src/core/llm/fallback.js:153	
-6o9g3j	ok	It doesn't have the provider tool this needs.	缺少所需的供應商工具。	src/core/llm/fallback.js:154	
-8xm1wt	ok	It isn't a chat model.	不是對話模型。	src/core/llm/fallback.js:155	Note: chat model → 對話模型, as the glossary's Koe · Chat note names Koe's list of chat models.
-1i0eq06	ok	It is switched off.	已關閉。	src/core/llm/fallback.js:156	
-10vxomx	ok	It was removed.	已移除。	src/core/llm/fallback.js:157	Note: 移除, as Remove model.
-s8uown	ok	The speech couldn't be sent to it.	無法把語音傳給它。	src/core/llm/fallback.js:158	
-13y0hea	ok	Its daily limit is used up; it rests until {0}.	已用完每日限額，將暫停到 {0}。	src/core/llm/fallback.js:177	{0} = at; Note: {0} is a time, or a weekday and a time.
-22cbmy	ok	This device is offline.	這台裝置已離線。	src/core/llm/fallback.js:206	
-1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	還沒有為「輔助」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:256	Note: the role by its screen name (補助 / 輔助).
-35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	還沒有為 Koe · 聊天設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:257	
-1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	還沒有為「主要」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:258	Note: the role by its screen name (メイン / 主要).
+4zknwy	ok	It is resting for a few minutes after an error.	出錯後暫停使用幾分鐘。	src/core/llm/fallback.js:150	
+9bk0c8	ok	It doesn't take photos.	不支援照片。	src/core/llm/fallback.js:151	
+12h1lml	ok	It doesn't read PDFs.	無法讀取 PDF。	src/core/llm/fallback.js:152	
+uxj42v	ok	It doesn't take audio.	不支援音訊。	src/core/llm/fallback.js:153	
+19lcshx	ok	It can't use tools.	無法使用工具。	src/core/llm/fallback.js:154	
+1coimht	ok	The conversation is too long for it.	對話太長，超出了它的上限。	src/core/llm/fallback.js:155	
+6o9g3j	ok	It doesn't have the provider tool this needs.	缺少所需的供應商工具。	src/core/llm/fallback.js:156	
+8xm1wt	ok	It isn't a chat model.	不是對話模型。	src/core/llm/fallback.js:157	Note: chat model → 對話模型, as the glossary's Koe · Chat note names Koe's list of chat models.
+1i0eq06	ok	It is switched off.	已關閉。	src/core/llm/fallback.js:158	
+10vxomx	ok	It was removed.	已移除。	src/core/llm/fallback.js:159	Note: 移除, as Remove model.
+s8uown	ok	The speech couldn't be sent to it.	無法把語音傳給它。	src/core/llm/fallback.js:160	
+13y0hea	ok	Its daily limit is used up; it rests until {0}.	已用完每日限額，將暫停到 {0}。	src/core/llm/fallback.js:180	{0} = at; Note: {0} is a time, or a weekday and a time.
+22cbmy	ok	This device is offline.	這台裝置已離線。	src/core/llm/fallback.js:209	
+1av83fe	ok	No model is set for the utility role. Add one in Settings → Models.	還沒有為「輔助」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:259	Note: the role by its screen name (補助 / 輔助).
+35l8v	ok	No model is set for Koe · Chat. Add one in Settings → Models.	還沒有為 Koe · 聊天設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:260	
+1a34oxt	ok	No model is set for the main role. Add one in Settings → Models.	還沒有為「主要」角色設定模型。請在設定 → 模型中新增。	src/core/llm/fallback.js:261	Note: the role by its screen name (メイン / 主要).
 g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and try again.	無法載入 annai 的外掛程式清單。請檢查網路連線，然後重試。	src/core/llm/official.js:51	
 2vsb85	ok	annai's list of plugins couldn't be loaded (HTTP {0}). Try again later.	無法載入 annai 的外掛程式清單（HTTP {0}）。請稍後再試。	src/core/llm/official.js:53	{0} = res.status
 1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	無法下載外掛程式。請檢查網路連線，然後重試。	src/core/llm/official.js:173	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
@@ -931,12 +932,12 @@ ido0tg	ok	The phone's push service says this subscription no longer exists.	手�
 1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:41	{0} = host
 12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:42	{0} = host
 n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
-3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:460	
-r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:460	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
-4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:491	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
-ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒內沒有語音回答。	src/core/realtime/open.js:491	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
-1x3q9c3	ok	The session closed before it answered.	還沒回答，連線就關閉了。	src/core/realtime/open.js:492	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
-9sqs1k	ok	It answered, but not aloud in words.	它回答了，但沒有用語音說出來。	src/core/realtime/open.js:492	
+3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:461	
+r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:461	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
+4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:492	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
+ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒內沒有語音回答。	src/core/realtime/open.js:492	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
+1x3q9c3	ok	The session closed before it answered.	還沒回答，連線就關閉了。	src/core/realtime/open.js:493	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
+9sqs1k	ok	It answered, but not aloud in words.	它回答了，但沒有用語音說出來。	src/core/realtime/open.js:493	
 ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	這個名稱已被 annai 官方外掛程式使用，其他來源的外掛程式不能再用。請聯絡作者改名。	src/core/registry.js:18	Note: "Ask its author" is asking a person (請讓作者…), not the phones' permission choice Ask (詢問).
 1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	這個名稱屬於 annai 官方外掛程式，但已安裝的同名外掛程式來自其他來源，因此不會使用它。請在設定 → 外掛程式中移除它，然後重試。	src/core/registry.js:19	Note: Remove → 移除, as annai's Remove buttons say.
 oabrye	ok	Turn it on in Settings → Plugins, then try again.	請在設定 → 外掛程式中開啟它，然後重試。	src/core/registry.js:20	
@@ -1214,6 +1215,7 @@ k1s3xh	ok	out of credit	餘額不足	src/ui/format.js:56	Note: Credit is a prepa
 1lj1ww1	ok	photo upload expired	照片上傳已過期	src/ui/format.js:57	
 1x40ny1	ok	didn't take the photo	未接受照片	src/ui/format.js:57	
 f82spn	ok	too long for it	內容過長	src/ui/format.js:57	
+ud0s54	ok	doesn't serve this country	不支援這個國家	src/ui/format.js:57	
 11n2a71	ok	couldn't connect	無法連線	src/ui/format.js:58	
 a3596h	ok	refused the request	拒絕了請求	src/ui/format.js:58	
 n3huvh	ok	unknown model or address	找不到模型或網址	src/ui/format.js:58	

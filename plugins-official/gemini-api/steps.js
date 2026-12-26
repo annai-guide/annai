@@ -28,13 +28,11 @@ const AUDIO = { 'audio/mp4': 'audio/m4a', 'audio/x-m4a': 'audio/m4a', 'audio/x-w
 const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /**
- * One part of a user message as Interactions content, or null for one that isn't sent (a photo
- * whose bytes are gone, or a part only the model writes).
+ * One part of a user message as Interactions content, or null for one that isn't sent (a part only the model writes).
  * @param {any} part @returns {Content | null}
  */
 export function toContent(part) {
   if (part.type === 'text') return { type: 'text', text: part.text };
-  if (part.missing) return null;
   if (part.type === 'image') return part.fileId ? { type: 'image', uri: part.fileId, mime_type: part.mediaType } : { type: 'image', data: part.data, mime_type: part.mediaType };
   if (part.type === 'audio') {
     const t = String(part.mediaType).split(';')[0].trim().toLowerCase(); // a recorder's "audio/webm;codecs=opus" is audio/webm

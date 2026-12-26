@@ -403,6 +403,8 @@ test('classify: Anthropic error types', () => {
   const body = (/** @type {string} */ t, msg = 'x') => JSON.stringify({ type: 'error', error: { type: t, message: msg } });
   assert.equal(type.classify(401, body('authentication_error')), 'auth');
   assert.equal(type.classify(403, body('permission_error')), 'auth');
+  // No type of Anthropic's error list: what it answers where it refuses the connection, not the key (9.2).
+  assert.equal(type.classify(403, body('forbidden', 'Request not allowed')), 'region');
   assert.equal(type.classify(402, body('billing_error')), 'credit');
   assert.equal(type.classify(429, body('rate_limit_error')), 'rate');
   assert.equal(type.classify(529, body('overloaded_error')), 'overloaded');
@@ -454,19 +456,4 @@ test('build: a tool call whose arguments were cut short is sent with an empty in
   ] } });
   const use = type.build(s).body.messages.flatMap((/** @type {any} */ m) => m.content).find((/** @type {any} */ b) => b.type === 'tool_use');
   assert.deepEqual(use.input, {});
-});
-
-test('uploads: a multipart request to the files API that expires in 48 hours; files go in messages by id', async () => {
-  const s = spec();
-  const r = type.uploadRequest({ ...s, bytes: new Uint8Array([1, 2, 3]), mediaType: 'image/webp', name: 'annai-abc.webp', expiresInSeconds: 172800 });
-  assert.equal(r.url, 'https://api.anthropic.com/v1/files');
-  assert.equal(r.headers['x-api-key'], s.key);
-  assert.equal(r.headers['anthropic-dangerous-direct-browser-access'], 'true');
-  assert.equal(r.headers['content-type'], undefined);
-  assert.equal(r.body.get('expires_in_seconds'), '172800');
-  assert.equal(/** @type {File} */ (r.body.get('file')).name, 'annai-abc.webp');
-  assert.deepEqual(type.readUpload({ id: 'file_1', expires_at: '2026-11-28T10:00:00Z' }), { id: 'file_1', expiresAt: Date.parse('2026-11-28T10:00:00Z') });
-  const body = type.build(spec({ request: { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data: 'AAAA', fileId: 'file_1' }] }] } })).body;
-  assert.deepEqual(body.messages[0].content[0], { type: 'image', source: { type: 'file', file_id: 'file_1' } });
-  assert.equal(type.classify(404, JSON.stringify({ type: 'error', error: { type: 'not_found_error', message: 'File `file_1` not found.' } })), 'upload');
 });

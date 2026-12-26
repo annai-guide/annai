@@ -11,7 +11,6 @@ test('a user message becomes one user_input step, text, image, audio and documen
     say('Look at these.'),
     { type: 'image', mediaType: 'image/png', data: 'AAAA' },
     { type: 'image', mediaType: 'image/webp', data: 'BBBB', fileId: 'https://generativelanguage.googleapis.com/v1beta/files/abc' },
-    { type: 'image', mediaType: 'image/jpeg', data: '', missing: true },
     { type: 'audio', mediaType: 'audio/ogg', data: 'T2dn' },
     { type: 'document', mediaType: 'application/pdf', data: 'JVBE', name: 'menu.pdf' },
   ] }], { model: MODEL });

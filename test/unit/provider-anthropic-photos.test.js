@@ -1,21 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { readConfig, saveProvider, diffLayer } from '../../src/core/llm/config.js';
+import { readConfig, saveProvider } from '../../src/core/llm/config.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { hostKit } from './package-kit.js';
 import { bodyText } from '../fakes/body.js';
 
 // Anthropic's files API refuses a browser: its CORS preflight answers 400, "Disallowed CORS origin", with no
 // Access-Control-Allow-Origin (checked 2026-11-13; /v1/messages answers 200 with *). So a photo sent with an Anthropic
-// model goes in the request, with no upload tried first; a server that does take uploads gets them once its switch is on.
+// model goes in the request, and the type has no upload of its own.
 
 const root = new URL('../../', import.meta.url);
 const KEY = 'sk-ant-stand-in-0123456789';
 /** A tiny PNG, as a photo part carries it. */
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-/** The Anthropic Messages type's tunables as anthropic-messages 0.5.1 had them: what a provider page saved against. */
-const OLD = { path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192, uploads: true };
 /** A short streamed reply, as the Messages API sends one. */
 const REPLY = [
   { type: 'message_start', message: { usage: { input_tokens: 10, output_tokens: 1 } } },
@@ -56,25 +54,14 @@ async function kit() {
 test('with Anthropic, a photo goes in the request, and no upload to its files API is tried: the browser is refused there', async () => {
   const k = await kit();
   await k.send();
-  assert.equal(k.files(), 0, 'uploads are off by default: no request to /v1/files');
+  assert.equal(k.files(), 0, 'no request to /v1/files');
   assert.deepEqual(k.photo()?.source, { type: 'base64', media_type: 'image/png', data: PNG });
 });
 
-test('with Anthropic saved as the page saved it before (the upload switch on, the Tunables saved with it): still no upload', async () => {
+test('with Anthropic saved with its upload switch on, before the switch went: no upload', async () => {
   const k = await kit();
-  // The page saves what differs from the type's tunables as they were: the switch turned off and on again, and the
-  // Tunables (JSON) saved with a beta added, "uploads": true showing in it.
-  await k.layer(diffLayer({ tunables: { ...OLD, uploads: true, beta: 'files-api-2025-04-14' } }, { tunables: OLD }));
+  await k.layer({ tunables: { uploads: true, beta: 'files-api-2025-04-14' } });
   await k.send();
   assert.equal(k.files(), 0, 'no request to /v1/files');
   assert.equal(k.photo()?.source?.type, 'base64');
-});
-
-test('a server that takes uploads gets them once its switch is on: one upload, then the photo by its id', async () => {
-  const k = await kit();
-  await k.layer({ tunables: { uploads: true } });
-  await k.send();
-  await k.send();
-  assert.equal(k.files(), 1, 'uploaded once');
-  assert.deepEqual(k.photo()?.source, { type: 'file', file_id: 'file_stand_in' });
 });

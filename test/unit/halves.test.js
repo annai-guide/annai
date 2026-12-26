@@ -483,7 +483,7 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.equal((await k.events(['msg.user'])).at(-1).data.split, undefined);
   // Later, Koe answers again.
   clock += 10 * 60_000;
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Hello?');
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'text');
@@ -651,7 +651,7 @@ test("Koe failing twice while Kokoro works asks Kokoro to talk directly once, no
   k.agent.send('Is Nepenthe open?');
   await until(() => k.agent.koeState === 'down', 3000);
   clock += 10 * 60_000; // Koe's rest is over
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Hello?'); // to Koe again, which fails again while Kokoro's first turn still runs
   await idleAtOnce(k);
   // What woke Kokoro, as its requests' now block says: taken mid-turn or not, "Koe can't speak" once.
@@ -770,7 +770,7 @@ test("Kokoro's system text and tool definitions are byte-identical across voice 
   await updateAppSettings(k.ws, { voice: { mode: 'on' } });
   await k.voice.refresh();
   clock += 10 * 60_000;
-  k.llm.bench.clear('m-koe');
+  for (const x of ['m-koe', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   k.agent.send('Two');
   await idleAtOnce(k); // Koe up again, and talks aloud (K2)
   await updateAppSettings(k.ws, { voice: { mode: 'off' } });
@@ -2450,9 +2450,9 @@ test("a stop while Kokoro's call sends the photo behind a Koe asleep, and a call
       assertDockNotListening(k);
     }
     await idleAtOnce(k);
-    const from = told.indexOf('thinking Tap to talk [Sending…]');
-    assert.ok(from >= 0, `${how}: the dock said Sending…`);
-    assert.ok(!told.slice(from + 1).some((x) => /Sending/.test(x)), `${how}: nothing says Sending… after it ended: ${told.slice(from)}`);
+    // With no connection it is sent twice more (nextStep), each send saying Sending… and its end: the last one's end is what counts.
+    const from = told.lastIndexOf('thinking Tap to talk [Sending…]');
+    assert.equal(told.filter((x) => /Sending/.test(x)).length, how === 'stopped' ? 1 : 3, `${how}: the dock said Sending… for each send`);
     assert.match(told[from + 1] ?? '', /^thinking Tap to talk \[Thinking/, `${how}: the send's end says Thinking: ${told.slice(from)}`); // before the sleeping Koe's state hides it
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk'], how);
     assert.equal(told.at(-1), 'sleeping Tap to talk', how);
@@ -2613,7 +2613,7 @@ test("Koe passes a second question while Kokoro's turn on the first runs, which 
   await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
   const notes = await p.k.events(['note']);
-  assert.deepEqual([out, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], [2, 1, []]);
+  assert.deepEqual([out, notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], [4, 1, []], 'her second turn has its two more tries');
 });
 
 // What she says on her way to an answer ("I am looking it up.") settles nothing: the question stays hers until the turn is over.

@@ -203,6 +203,7 @@ test('close codes become kinds: 1007 "API key not valid" auth, 1008 not-found, q
   assert.deepEqual(kinds, ['auth', 'not-found', 'rate', 'rate', 'server', 'network', 'network', 'network']);
   assert.equal(closeKind({ ...ECHO, classifyClose: undefined }, 1007, 'API key not valid.'), 'auth', 'a key the provider refuses, in its words, is auth by default too');
   assert.equal(closeKind({ ...ECHO, classifyClose: () => 'bogus' }, 1011, 'Internal error occurred.'), 'server', 'a kind annai doesn\'t know is ignored');
+  assert.equal(closeKind({ ...ECHO, classifyClose: () => 'bad-request' }, 1007, 'User location is not supported for the API use.'), 'region', 'a place the provider does not serve, whatever the protocol makes of the code (9.2)');
   // Through a session: refused before it was ready, ready rejects with the kind; a socket that never opened is unreachable.
   FakeSocket.made = [];
   const a = open();

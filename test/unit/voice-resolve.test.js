@@ -238,7 +238,7 @@ test('a failed transcription retries with the identical bytes', async () => {
   const down = await phone({}, { flaky: { groq: 5 } });
   await assert.rejects(down.to(await down.hear(), 'txt'), /nothing in the speech-in list worked for/);
   assert.equal(down.llm.uploads.length, 3, 'two more tries, then the next entry');
-  assert.ok(down.llm.bench.until('groq') > Date.now());
+  assert.equal(down.llm.bench.until('groq'), 0, 'a dropped reply is the link as likely as the model: nothing else heard, so nothing rests');
 });
 
 test('a transcription model that refuses a file (any bad request, as whisper.cpp says only "Invalid request") gets WAV once, and WAV from then on; a format that fails to encode gives way to the next', async () => {
@@ -392,7 +392,7 @@ test("a Stop that lands as any try of a transcription fails, the last one too (i
   }
 });
 
-test("offline, a transcription that can't connect (unreachable) or whose connection dropped while its reply was read (network) rests no model; online, a dropped reply rests it, as a chat model's does (cut-send-next, 6)", async () => {
+test("a transcription that can't connect (unreachable) or whose connection dropped while its reply was read (network) rests no model when nothing else heard, offline or online, as a chat model's doesn't (cut-send-next, 6; C1317)", async () => {
   // `network` is what speechCall makes of a reply whose body failed after its headers (llm-speech.test.js, cut-send-next fix 1, 2); `unreachable`
   // of a request that never connected (a cut send online, test Call 4's).
   for (const kind of /** @type {const} */ (['unreachable', 'network'])) {
@@ -406,10 +406,8 @@ test("offline, a transcription that can't connect (unreachable) or whose connect
       delete (/** @type {any} */ (globalThis.navigator)).onLine;
     }
     assert.equal(restLeft(k, 'groq'), 0, `${kind}, offline: nothing rests`);
-    if (kind === 'network') {
-      await assert.rejects(k.voice.resolver('trip-1', 'w-2')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
-      assert.ok(restLeft(k, 'groq') > 180_000 - 1000, 'network, online: it rests');
-    }
+    await assert.rejects(k.voice.resolver('trip-1', 'w-2')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
+    assert.equal(restLeft(k, 'groq'), 0, `${kind}, online: nothing rests`);
   }
 });
 
@@ -433,10 +431,12 @@ test("a transcription's retries are chat's one rule (fallback.js nextStep), not 
   };
   const err = (/** @type {any} */ kind, /** @type {any} */ more = {}) => new ProviderError(kind, kind, more);
   const THREE_MIN = 180_000;
-  for (const kind of ['server', 'network']) {
+  for (const kind of ['server', 'network', 'unreachable']) {
     const r = await fails(err(kind));
     assert.deepEqual([r.tries, r.waits], [3, [1000, 3000]], `${kind}: sent again twice, after 1 s and 3 s`);
-    assert.ok(r.rest > THREE_MIN - 1000, `${kind}: then it rests`);
+    // The link's failure rests nothing alone; a server's own does.
+    if (kind === 'server') assert.ok(r.rest > THREE_MIN - 1000, `${kind}: then it rests`);
+    else assert.equal(r.rest, 0, `${kind}: nothing else heard, so nothing rests`);
   }
   const busy = await fails(err('overloaded'));
   assert.deepEqual([busy.tries, busy.waits], [3, [500, 1500]], "overloaded: chat's own, shorter waits");
@@ -453,8 +453,8 @@ test("a transcription's retries are chat's one rule (fallback.js nextStep), not 
   const minute = await fails(err('rate', { retryAfter: 54_000 }));
   assert.deepEqual([minute.tries, minute.waits], [1, []]);
   assert.ok(minute.rest > 53_000 && minute.rest <= 54_000, `rests what it asked for, ${minute.rest} ms`);
-  // Nothing else is sent again: a failure to connect (a cut: rests nothing alone), a bug in the plugin, a refused key.
-  for (const kind of ['unreachable', 'plugin', 'auth']) {
+  // Nothing else is sent again: a bug in the plugin, a refused key.
+  for (const kind of ['plugin', 'auth']) {
     const r = await fails(err(kind));
     assert.deepEqual([r.tries, r.waits], [1, []], `${kind}: not sent again`);
   }
@@ -479,11 +479,11 @@ test("a transcription whose reply dropped (network) while the device is offline 
       delete (/** @type {any} */ (globalThis.navigator)).onLine;
     }
     assert.equal(tries, online ? 3 : 1, online ? 'online: tried again twice' : 'offline: once');
-    assert.equal(restLeft(k, 'groq') > 0, online);
+    assert.equal(restLeft(k, 'groq'), 0);
   }
 });
 
-test("a transcription that can't connect while the phone says it is online is a cut send: not asked again in the call, rested only once another model heard the recording; alone, it rests nothing and the next call asks it (cut-send-next, Call 4)", async () => {
+test("a transcription that can't connect while the phone says it is online is sent twice more, then not asked again in the call, and rested only once another model heard the recording; alone, it rests nothing and the next call asks it (cut-send-next, Call 4; C1317)", async () => {
   /** @param {any} k */
   const unreachable = (k) => {
     const hears = k.llm.transcribe;
@@ -497,7 +497,7 @@ test("a transcription that can't connect while the phone says it is online is a 
   unreachable(two);
   const heard = asked([{ type: 'speech', id: (await two.hear()).id }]);
   assert.equal(partsOf(await two.voice.resolver('trip-1', 'w-1')(textModel('txt'), heard))[0].text, 'what was said');
-  assert.deepEqual(two.llm.uploads.map((/** @type {any} */ u) => u.modelId), ['groq', 'g2']);
+  assert.deepEqual(two.llm.uploads.map((/** @type {any} */ u) => u.modelId), ['groq', 'groq', 'groq', 'g2']);
   assert.ok(restLeft(two, 'groq') > 180_000 - 1000, 'another heard in its place: it rests');
   const one = await phone({});
   unreachable(one);
@@ -505,10 +505,10 @@ test("a transcription that can't connect while the phone says it is online is a 
   const call = one.voice.resolver('trip-1', 'w-1');
   await assert.rejects(call(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
   await assert.rejects(call(textModel('txt2'), request), /nothing in the speech-in list worked for txt2/);
-  assert.equal(one.llm.uploads.length, 1, 'asked once in the call');
+  assert.equal(one.llm.uploads.length, 3, 'its three tries, once in the call');
   assert.equal(restLeft(one, 'groq'), 0, 'nothing else heard: it rests nothing');
   await assert.rejects(one.voice.resolver('trip-1', 'w-2')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
-  assert.equal(one.llm.uploads.length, 2, 'the next call asks it again');
+  assert.equal(one.llm.uploads.length, 6, 'the next call asks it again');
 });
 
 test("words a transcription model made for a segment are used while every transcription entry rests, and by an earlier entry once it rests no more: made once (cut-send-next, 7)", async () => {

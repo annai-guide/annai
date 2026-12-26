@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ProviderError, errorFromResponse, explain, portable, safeId } from '../../src/core/llm/contract.js';
+import { ProviderError, errorFromResponse, typeError, explain, explainPlain, portable, safeId } from '../../src/core/llm/contract.js';
+import { classify as gemini } from '../../plugins-official/gemini-api/chat.js';
 
 const json = (/** @type {any} */ o) => JSON.stringify(o);
 
@@ -98,6 +99,25 @@ test("a Google API error (a list of one, as Gemini's compatible endpoint sends i
   assert.equal(e.retryAfter, 23_500);
   assert.equal(errorFromResponse(429, body, new Headers({ 'retry-after': '2' })).retryAfter, 2000, 'a header says first');
   assert.equal(errorFromResponse(429, JSON.stringify({ error: { message: 'x' } })).retryAfter, undefined);
+});
+
+// As developers report the makers' answers (their forums, read 2026-12-25): OpenAI a 403 with a code, Google a 400.
+const NOT_SERVED = /** @type {[string, number, string][]} */ ([
+  ["OpenAI's", 403, json({ error: { code: 'unsupported_country_region_territory', message: 'Country, region, or territory not supported', param: null, type: 'request_forbidden' } })],
+  ["Google's", 400, json({ error: { code: 400, message: 'User location is not supported for the API use.', status: 'FAILED_PRECONDITION' } })],
+  ["Google's, as a list of one", 400, json([{ error: { code: 400, message: 'User location is not supported for the API use.', status: 'FAILED_PRECONDITION' } }])],
+]);
+
+test('a provider that does not serve the country a connection comes out in (a travel eSIM\'s, say) is told as that, with what to do: never as a rejected key, nor as a request to mend in the tunables (9.2)', () => {
+  const words = "The provider doesn't seem to serve the country your connection comes out in. With a travel eSIM, that can be another country than the one you are in. Use another provider's model, or another network.";
+  for (const [whose, status, body] of NOT_SERVED) {
+    const e = errorFromResponse(status, body);
+    assert.deepEqual([e.kind, explain(e), explainPlain(e)], ['region', words, words], whose);
+  }
+  assert.equal(typeError(/** @type {any} */ ({ classify: gemini }), NOT_SERVED[1][1], NOT_SERVED[1][2]).kind, 'region', "Gemini's own protocol leaves core's reading");
+  // Any other 403 is the key's, as before; words about a place in another error are not this.
+  assert.equal(errorFromResponse(403, json({ error: { message: 'Your key may not use this model.' } })).kind, 'auth');
+  assert.equal(errorFromResponse(400, json({ error: { message: "Unsupported value: 'region' is not supported with this model." } })).kind, 'bad-request');
 });
 
 // The emulator pass (m2a #7): Google answers a wrong key with HTTP 400, which read as the request's fault, so Test

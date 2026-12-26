@@ -206,9 +206,9 @@ test('the Test button checks photo uploads where the endpoint stores files (spec
   const down = await testModel({ ...withUploads(scriptedCase(script)), fetch: async () => { throw new TypeError('Failed to fetch'); } });
   const none = /** @type {any} */ (down.steps.at(-1));
   assert.deepEqual([none.step, none.ok], ['upload', false]);
-  assert.equal(none.detail, "annai couldn't reach this address. It may be down, or it may not allow web apps. annai will send photos in each request instead.");
+  assert.equal(none.detail, "annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps. annai will send photos in each request instead.");
   assert.equal(down.ok, true, 'photos still work, sent in each request');
-  const noAnswer = "annai couldn't reach this address. It may be down, or it may not allow web apps. annai will send photos in each request instead.";
+  const noAnswer = "annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps. annai will send photos in each request instead.";
   // A body that breaks off after a 200, or stalls past the time limit, is no answer either (the sweep's list reads it so too); only a body that arrived and isn't an upload is the key's.
   const after = (/** @type {string} */ sent, /** @type {unknown} */ why) => /** @type {any} */ (async () => new Response(new ReadableStream({ start(c) { if (sent) c.enqueue(new TextEncoder().encode(sent)); c.error(why); } }), { status: 200 }));
   for (const fetch of [after('{"id"', new TypeError('network error')), after('', new DOMException('The operation timed out.', 'TimeoutError'))]) {
@@ -245,7 +245,7 @@ test("the Test button's photo upload has the sweeps' time limit (uploads.js REQU
     assert.equal(got.length, 1);
     assert.equal(got[0], made[0], 'the fetch got the limit it was made with');
     assert.deepEqual([last.step, last.ok], ['upload', false]);
-    assert.equal(last.detail, `annai couldn't reach this address. It may be down, or it may not allow web apps. ${PHOTOS_INSTEAD}`);
+    assert.equal(last.detail, `annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps. ${PHOTOS_INSTEAD}`);
     assert.equal(r.ok, true, 'photos still work, sent in each request');
   } finally {
     AbortSignal.timeout = real;
@@ -255,7 +255,7 @@ test("the Test button's photo upload has the sweeps' time limit (uploads.js REQU
 test("a Test whose photo upload is answered 408, 402, 429 or with a server error is not told as the key's: a 408 is no answer, the others are read as the first step reads them (typeError: the protocol's and the provider's own reading first) (review of openrouter-f1, F1, G1)", async () => {
   const script = [{ text: 'OK' }, { toolCalls: [{ name: 'report_color', input: { color: 'red' } }] }];
   const rows = /** @type {[number, string, string?][]} */ ([
-    [408, "annai couldn't reach this address. It may be down, or it may not allow web apps."],
+    [408, "annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps."],
     [429, 'The provider says too many requests for now.'],
     // A 429 whose body speaks of quota, billing or credit is the account's, as the first step reads it (the second opinion's lead 5).
     [429, 'This account is out of credit.', '{"error":{"message":"Insufficient credits: add more to continue."}}'],

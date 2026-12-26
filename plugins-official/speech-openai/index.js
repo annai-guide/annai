@@ -68,7 +68,7 @@ function samples(odd, bytes) {
 const asksPcm = (model, t) => t.format === 'pcm' || t.stream !== false
   || [].concat(t.pcmOnly ?? []).some((/** @type {unknown} */ p) => typeof p === 'string' && p !== '' && String(model.providerId).startsWith(p));
 const EXT = /** @type {Record<string, string>} */ ({ 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/aac': 'aac', 'audio/flac': 'flac' });
-const CODES = /** @type {Record<string, string>} */ ({ invalid_api_key: 'auth', insufficient_quota: 'credit', model_not_found: 'not-found' });
+const CODES = /** @type {Record<string, string>} */ ({ invalid_api_key: 'auth', insufficient_quota: 'credit', rate_limit_exceeded: 'rate', model_not_found: 'not-found' });
 
 /** @param {string} base @param {string} path */
 const join = (base, path) => String(base).replace(/\/+$/, '') + path;

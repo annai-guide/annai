@@ -1,4 +1,4 @@
-import { ProviderError, KINDS, explain, sameOrigin } from '../llm/contract.js';
+import { ProviderError, KINDS, explain, sameOrigin, notServed } from '../llm/contract.js';
 import { NO_USAGE, costOf, addCost } from '../llm/cost.js';
 import { addressProblem } from '../llm/provider-desc.js';
 import { SLOW_UPLINK } from '../llm/uploads.js';
@@ -79,7 +79,7 @@ export function liveOrigin(endpoint, url, ability) {
 
 /**
  * What a close means (spec §9.9): the protocol's reading, else annai's, the words first (Gemini's 1007 is a bad field
- * and a bad key both): a refused key auth; quota rate; 1008 or "not found" not-found; 1011 server; else network. A reading that throws is none,
+ * and a bad key both): a place not served region, before the protocol's reading, which goes by the code; a refused key auth; quota rate; 1008 or "not found" not-found; 1011 server; else network. A reading that throws is none,
  * told to onBug (the protocol's crash, counted against its plugin).
  * @param {EndpointType} type @param {number} code @param {string} reason @param {(e: unknown) => void} [onBug] @returns {ErrorKind}
  */
@@ -91,6 +91,7 @@ export function closeKind(type, code, reason, onBug = () => {}) {
   } catch (e) {
     onBug(e); // a broken reading is none
   }
+  if (notServed(reason)) return 'region';
   if (KINDS.has(k)) return k;
   if (/api key|unauthenticated|permission denied/i.test(reason)) return 'auth';
   if (/quota|resource_exhausted|rate limit/i.test(reason)) return 'rate';

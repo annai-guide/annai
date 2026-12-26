@@ -140,12 +140,11 @@ export async function speechCall(c) {
 
   /**
    * The stream's pieces, the first already in: each next one within the time limit. Traced at its end, with
-   * its size as 16-bit PCM; a caller that stops reading early stops the reply, traced as cancelled.
+   * its size as 16-bit PCM. Its reader (speaker.js Arrivals) reads it to its end or its failure, a Stop's too.
    * @param {{ pcm: Int16Array, rate: number }} head @param {AsyncIterator<{ pcm: Int16Array, rate: number }>} pieces @returns {AsyncGenerator<Int16Array>}
    */
   async function* rest(head, pieces) {
     sound = { format: /* en */ `streamed PCM at ${head.rate / 1000} kHz`, bytes: head.pcm.byteLength };
-    let settled = false;
     try {
       yield head.pcm;
       for (;;) {
@@ -157,18 +156,12 @@ export async function speechCall(c) {
         sound.bytes += next.value.pcm.byteLength;
         yield next.value.pcm;
       }
-      settled = true;
       typeWorked(type, c.registry);
       await trace('ok');
     } catch (e) {
-      settled = true;
       throw await failed(e);
     } finally {
       clearTimeout(t);
-      if (!settled) {
-        await trace('cancelled');
-        await pieces.return?.();
-      }
     }
   }
 }

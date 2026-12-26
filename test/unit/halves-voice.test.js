@@ -756,7 +756,7 @@ test("Koe coming back while Kokoro's turn has the voice waits for that turn's en
   k.agent.send('Is Nepenthe open?');
   await until(() => k.agent.koeState === 'down' && k.agent.kokoro.state.name === 'listening', 4000);
   clock += 61_000;
-  k.llm.bench.clear('m-koet');
+  for (const x of ['m-koet', 'koe-classic']) k.llm.bench.clear(x); // her model's rest and Koe's own, on the real clock, are over
   await k.agent.wake({ kind: 'trigger', text: 'Sunset in 30 minutes', fallbacks: [] });
   await idleAtOnce(k);
   await new Promise((r) => setTimeout(r, 30));

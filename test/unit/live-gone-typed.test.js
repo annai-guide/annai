@@ -1149,7 +1149,7 @@ test('a typed line the model never answers, then the provider closes the session
 // both, his "couldn't check" is words for Koe, who has no session left to say it: annai's card says her model can't be reached (halves.js #backstop; plan decision 21).
 const PASSED = { said: 'Let me check.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: LINE } } };
 const UNREACHED = [{ rules: [{ match: '.', reply: { error: 'unreachable', message: 'No link.' } }] }];
-const CANT = [["Shiori can't reach her model", "model-0: annai couldn't reach this address. It may be down, or it may not allow web apps."]];
+const CANT = [["Shiori can't reach her model", "model-0: annai couldn't reach this address. Your connection may be too weak here, or the address may be down or not allow web apps."]];
 /** A typed line passed on, her "Let me check." said and no microphone; every call of Kokoro's waits until free(). @param {any[]} [turns] @param {any[]} [kokoro] */
 async function passed(turns = [PASSED], kokoro = UNREACHED) {
   let free = () => {};

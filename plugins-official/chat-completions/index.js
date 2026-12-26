@@ -33,7 +33,7 @@ const CLAUDE = 'anthropic-claude-v1';
 /** Marks the blocks of cacheAt's message, for its cache marker to find. */
 const AT = Symbol('cacheAt');
 const STOP = /** @type {Record<string, string>} */ ({ stop: 'end', tool_calls: 'tool', function_call: 'tool', length: 'length', content_filter: 'refusal' });
-const CODES = /** @type {Record<string, string>} */ ({ context_length_exceeded: 'context', insufficient_quota: 'credit', invalid_api_key: 'auth', model_not_found: 'not-found' });
+const CODES = /** @type {Record<string, string>} */ ({ context_length_exceeded: 'context', insufficient_quota: 'credit', rate_limit_exceeded: 'rate', invalid_api_key: 'auth', model_not_found: 'not-found' });
 const AUDIO = /** @type {Record<string, string>} */ ({ 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/flac': 'flac', 'audio/ogg': 'ogg', 'audio/aac': 'aac', 'audio/webm': 'webm', 'audio/mp4': 'm4a' });
 
 /** @param {any} annai */

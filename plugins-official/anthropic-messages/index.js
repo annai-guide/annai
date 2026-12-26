@@ -11,9 +11,9 @@
  * another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search or fetch) called beside
  * one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
  */
-// uploads is off: Anthropic's files API refuses a browser (its CORS preflight answers 400 with no Access-Control-Allow-Origin, checked
-// 2026-11-13, where /v1/messages answers 200), so photos go in the request; a server that speaks this and takes uploads turns it on (spec §4.8).
-const TUNABLES = Object.freeze({ path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192, uploads: false });
+// Photos go in the request: Anthropic's files API refuses a browser (its CORS preflight answers 400 with no Access-Control-Allow-Origin, checked
+// 2026-11-13, where /v1/messages answers 200; spec §4.8).
+const TUNABLES = Object.freeze({ path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192 });
 // Anthropic's own address alone is sent eager_input_streaming: another server may refuse the field. Its API otherwise sends each value of a tool call
 // only once it is whole, so a long one (a saved note) was silent while it was written, up to annai's wait for output. The API then doesn't check the
 // call's JSON: a call cut short gives no tool_call, or its text, which annai never runs (parseArgs).
@@ -28,6 +28,9 @@ const AT = Symbol('cacheAt');
 const TYPES = /** @type {Record<string, string>} */ ({
   authentication_error: 'auth', permission_error: 'auth', billing_error: 'credit', rate_limit_error: 'rate', overloaded_error: 'overloaded',
   request_too_large: 'context', not_found_error: 'not-found', api_error: 'server', timeout_error: 'server',
+  // Not in Anthropic's list of errors: a 403 "Request not allowed", which developers get where it refuses the connection (a country it doesn't
+  // serve, a proxy), with a key that works elsewhere (read 2026-12-25). A key without the right is a permission_error.
+  forbidden: 'region',
 });
 
 /** @param {any} annai */
@@ -43,17 +46,6 @@ export function activate(annai) {
     /** @param {Response} res @param {any} [spec] */
     read: (res, spec) => read(res, sse, ProviderError, spec),
     classify,
-    /** A photo to the files API, expiring as asked, where the ability's uploads are switched on (spec §4.8). @param {any} c */
-    uploadRequest: ({ endpoint, key, tunables, bytes, mediaType, name, expiresInSeconds }) => {
-      const headers = headersFor(endpoint, key, { ...TUNABLES, ...tunables });
-      delete headers['content-type']; // FormData sets its own, with the boundary
-      const body = new FormData();
-      body.set('file', new Blob([bytes], { type: mediaType }), name);
-      body.set('expires_in_seconds', String(expiresInSeconds));
-      return { url: join(endpoint.baseUrl, '/v1/files'), headers, body };
-    },
-    /** @param {any} j */
-    readUpload: (j) => ({ id: String(j.id), ...(j.expires_at ? { expiresAt: Date.parse(j.expires_at) } : {}) }),
     /** @param {{ endpoint: any, key: string | null }} c */
     listRequest: ({ endpoint, key }) => ({ url: join(endpoint.baseUrl, '/v1/models'), headers: headersFor(endpoint, key, { ...TUNABLES, ...endpoint.tunables }) }),
     readList,
@@ -133,7 +125,7 @@ function wire(messages, providerId, cacheAt) {
         return [];
       }
       if (p.type === 'text') return [{ type: 'text', text: p.text }]; // a kept now block (now) is written as the tail was
-      if (p.type === 'image') return [p.fileId ? { type: 'image', source: { type: 'file', file_id: p.fileId } } : { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } }];
+      if (p.type === 'image') return [{ type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } }];
       if (p.type === 'document') return [{ type: 'document', source: { type: 'base64', media_type: p.mediaType, data: p.data }, ...(p.name ? { title: p.name } : {}) }];
       if (p.type === 'provider') return p.model === providerId ? [p.block] : [];
       // A call whose arguments were cut short kept them as text; the API takes only an object, so it gets an empty one.
@@ -360,8 +352,6 @@ function classify(_status, body) {
     return null;
   }
   if (!e?.type) return null;
-  // An uploaded photo that expired or is unknown: upload it again (spec §9.9).
-  if (/\bfile\b[^.]*\b(not found|expired)/i.test(String(e.message ?? ''))) return 'upload';
   if (TYPES[e.type]) return TYPES[e.type];
   if (e.type !== 'invalid_request_error') return null;
   const m = String(e.message ?? '');

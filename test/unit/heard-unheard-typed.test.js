@@ -47,11 +47,11 @@ const written = async (k) => (await k.events(['heard.text'])).map((/** @type {an
 const STAND_IN = { type: 'text', text: NOT_TRANSCRIBED };
 
 /** The transcription model's failures, how long each rests it, and (for those that rest it not at all) how many times it is asked before her model's first
- * request: a cut send or a model that can't be reached is not asked again in the call (voice.js's cut), and a refused recording is asked once a call
- * (resolve.js's failed asks), though nothing rests either; for one recording either keeps it to one ask. A timeout arrives at once here: no send time
+ * request: a cut send is not asked again in the call (voice.js's cut), nor a model that can't be reached once its two more tries are over (nextStep), and a refused
+ * recording is asked once a call (resolve.js's failed asks), though nothing rests either. A timeout arrives at once here: no send time
  * passes in these tests. The row with no failure to throw is the real local refusal (voice.js's #hear): the model takes a format this phone can't make, so nothing is ever sent to it. */
 const FAILURES = /** @type {const} */ ([
-  ['unreachable, as on a dead link', () => new ProviderError('unreachable', 'no route to the server'), 0, 1],
+  ['unreachable, as on a dead link', () => new ProviderError('unreachable', 'no route to the server'), 0, 3],
   ['cut after its send time (the timeout arrives at once here)', () => new ProviderError('timeout', 'No answer in 12 seconds.', { said: { code: 'send', seconds: 12 } }), 0, 1],
   ['refusing the recording', () => new ProviderError('bad-request', 'audio too short', { status: 400 }), 0, 1],
   ['taking no audio format this phone makes (refused here, before any upload)', null, 0, 0],
@@ -96,7 +96,7 @@ for (const [how, fail, rests, askedBefore] of FAILURES) {
     const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Hello there.'), say('Lunch is near.')], fail);
     await tapAndSay(k, 'where-eat');
     assert.equal(k.requests.length, 1, 'its own turn reached her model');
-    if (askedBefore !== null) assert.equal(ledger.beforeFirst, askedBefore, 'the transcription model was asked once before her model was: the last pass makes no second ask');
+    if (askedBefore !== null) assert.equal(ledger.beforeFirst, askedBefore, 'the transcription model had its tries before her model was asked: the last pass makes no more');
     assert.deepEqual(heardAs(k.requests[0]), [STAND_IN]);
     assert.deepEqual(await errors(k), [], 'no card');
     assert.equal(k.voice.memory.size, 1, 'the sound is kept, to be written down');

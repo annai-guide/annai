@@ -234,7 +234,8 @@ function over(base, layer) {
 
 /**
  * A provider as settings and calls see it: the description's layer, then the user's (none for its
- * base). Each ability's tunables start from its type's defaults; its address is its own, else the provider's.
+ * base). Each ability's tunables start from its type's defaults; its address is its own, else the provider's (in the base its own alone: typed the same as
+ * the description's provider address, it is a change, kept when the provider's own address moves).
  * @param {ProviderRecord} rec @param {(type: string) => Record<string, any>} tunablesFor @param {boolean} withUser @returns {Provider}
  */
 function build(rec, tunablesFor, withUser) {
@@ -254,7 +255,7 @@ function build(rec, tunablesFor, withUser) {
     const kind = String(eff.kind ?? '');
     if (!type || !KIND_NAMES[kind]) continue; // what is left of an ability a description no longer has
     abilities[id] = {
-      id, kind, type, name: eff.name || KIND_NAMES[kind], named: Boolean(eff.name), on: eff.on !== false, baseUrl: eff.baseUrl || v.baseUrl || '',
+      id, kind, type, name: eff.name || KIND_NAMES[kind], named: Boolean(eff.name), on: eff.on !== false, baseUrl: eff.baseUrl || (withUser && v.baseUrl) || '',
       tunables: eff.tunables ?? {}, extraBody: eff.extraBody ?? {}, modelDefaults: eff.modelDefaults ?? {},
     };
   }

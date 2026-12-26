@@ -97,6 +97,8 @@ test('errors by their codes; model lists from /models', () => {
   assert.equal(hear.classify(401, JSON.stringify({ error: { code: 'invalid_api_key' } })), 'auth');
   assert.equal(say.classify(429, JSON.stringify({ error: { code: 'insufficient_quota' } })), 'credit');
   assert.equal(say.classify(500, 'oops'), null);
+  // Groq's per-minute limit names its billing page: its code says what it is, as Chat Completions' does (9.3).
+  assert.equal(hear.classify(429, JSON.stringify({ error: { message: 'Rate limit reached. Need more tokens? Upgrade at https://console.groq.com/settings/billing', type: 'tokens', code: 'rate_limit_exceeded' } })), 'rate');
   const s = spec(hear);
   assert.deepEqual(hear.listRequest({ endpoint: s.endpoint, key: 'sk-test' }), { url: 'https://api.openai.com/v1/models', headers: { authorization: 'Bearer sk-test', 'OpenAI-Organization': 'org-1' } });
   assert.deepEqual(hear.readList({ data: [{ id: 'whisper-1' }, { id: 7 }, { id: 'gpt-transcribe' }] }), [{ providerId: 'whisper-1' }, { providerId: 'gpt-transcribe' }]);

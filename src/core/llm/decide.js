@@ -2,7 +2,7 @@
  * Quick decisions (spec §9.7): decide({prompt, options}) → {optionId: probability}. A chat model
  * is shown the options as A, B, C…. Where it reports token probabilities, those over the letters
  * are the answer; otherwise its choice counts with confidence 1.0. Below the threshold, the main
- * model decides.
+ * model decides; an answer of its that names no option is no decision, and throws.
  * @typedef {import('./contract.js').Request} Request
  * @typedef {{ id: string, label: string }} Option
  * @typedef {(role: string, request: Request) => Promise<{ reply: { parts: import('./contract.js').Part[], text: string, logprobs?: { token: string, logprob: number }[] } }>} Call
@@ -38,7 +38,8 @@ export async function decide({ prompt, options, threshold = DECIDE_THRESHOLD, ca
   if (!fallback) return { probabilities: spread ? byId(options, spread) : {}, by: 'unsure' };
   // Not sure enough, or no readable answer: the main model decides, by letter (it may be thinking, which forced tools don't allow).
   const second = await call('main', { system: SYSTEM, messages, maxOutput: 64 });
-  const chosen = read({ ...second.reply, logprobs: undefined }, letters) ?? letters.map((_, i) => (i === 0 ? 1 : 0));
+  const chosen = read({ ...second.reply, logprobs: undefined }, letters);
+  /* en */ if (!chosen) throw new Error("No model decided: the main model's answer named no option.");
   return { probabilities: byId(options, chosen), by: 'main' };
 }
 

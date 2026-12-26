@@ -7,6 +7,7 @@ import { createTrip } from '../../src/core/scopes.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { WRITE_DOWN } from '../../src/core/voice/voice.js';
+import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
@@ -82,6 +83,24 @@ test('voice off: speak shows a bubble and listens to nothing; the now block says
   assert.match(on.requests[0].tail, /voice: on/);
   assert.equal(calls[0].firstOutputMs, 15_000);
   assert.equal(typeof calls[0].speech, 'function');
+});
+
+test("with voice on, each half waits for its model's first words the shorter of the voice's wait and its role's own: Koe · Chat the 8 s its field shows, or what is typed there, never the voice's 15 (20.3)", async (t) => {
+  useClock(t);
+  for (const [typed, koes] of /** @type {[number | undefined, number][]} */ ([[undefined, 8_000], [12, 12_000], [40, 15_000]])) {
+    const k = await agentKit([{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }] } }] }], { koe: { talk: { rules: [{ match: '.', reply: say('Here.') }] } }, voice: {} });
+    if (typed) {
+      const { roles } = await readConfig(k.ws);
+      await saveRoles(k.ws, { ...roles, 'koe-classic': { ...roles['koe-classic'], firstOutputSeconds: typed } });
+    }
+    /** @type {any[]} */
+    const calls = [];
+    const call = k.llm.call;
+    k.llm.call = (/** @type {any} */ c) => { calls.push(c); return call(c); };
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    assert.equal(calls.find((c) => c.role === 'koe-classic').firstOutputMs, koes, `Koe · Chat, ${typed ?? 'nothing'} typed`);
+  }
 });
 
 test('tapping her while she speaks cuts her voice, keeps where, and opens the microphone; what is said next answers (spec §10.4)', async (t) => {

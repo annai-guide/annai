@@ -70,7 +70,7 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
 /* en */ const CARD_ASK = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one. If they have answered it, ask them nothing; if you have nothing to add then, call already_told.";
 /** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
-/** How long Koe rests after its whole list failed, at least. */
+/** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
 /** The user's own wakes, past the budgets. */
@@ -178,8 +178,6 @@ export class Halves {
   /** @type {KoeState} */
   koeState = 'off';
   #split = false;
-  /** Until when Koe rests, after its list failed whole. */
-  #downUntil = 0;
   /** The note that Live rests has been said for this rest: until its list answers again. */
   #restSaid = false;
   /** Koe is back, but waits for Kokoro to be done with the voice: asked again then (#voiceFreed). */
@@ -723,18 +721,18 @@ export class Halves {
     // One voice at a time: a Classic turn going (speaking, listening, waiting) ends whole before Realtime takes over.
     this.#koeLater = way.path?.kind === 'live' && this.koeState === 'text' && (this.koe.turning || this.koe.voicing || this.koe.listensOn);
     const path = this.#koeLater ? { kind: /** @type {const} */ ('text') } : way.path;
-    // The chosen Realtime resting: it is used again once a model of its list can answer. So is Koe once her own rest after a failed list (#downUntil) or a
+    // The chosen Realtime resting: it is used again once a model of its list can answer. So is Koe once her list's own rest (#koeFailed) or a
     // Koe · Chat model's ends: nothing else may ask again meanwhile (a spoken line doesn't refresh).
     this.#stopBack();
-    const ends = [...(way.why === 'resting' ? cfg.roles[KOE_REALTIME]?.models ?? [] : []), ...(cfg.roles[KOE_CLASSIC]?.models ?? [])].map(until);
-    const back = Math.min(...[...ends, Date.now() + this.#downUntil - this.clock()].filter((t) => t > Date.now()));
+    const ends = [...(way.why === 'resting' ? cfg.roles[KOE_REALTIME]?.models ?? [] : []), ...(cfg.roles[KOE_CLASSIC]?.models ?? []), KOE_CLASSIC].map(until);
+    const back = Math.min(...ends.filter((t) => t > Date.now()));
     if (Number.isFinite(back)) {
       // At most setTimeout's 32-bit delay (a provider's Retry-After can say more): a longer rest arms again at each refresh.
       this.#back = setTimeout(() => { this.#back = undefined; this.#reask(); }, Math.min(back - Date.now() + 50, 2 ** 31 - 1));
       /** @type {any} */ (this.#back).unref?.();
     }
     // A text Koe whose list failed whole rests a while.
-    const resting = path?.kind === 'text' && this.clock() < this.#downUntil;
+    const resting = path?.kind === 'text' && until(KOE_CLASSIC) > Date.now();
     /** @type {Told} */
     let told = resting || !path ? 'koe-down' : 'koe-up';
     // One voice at a time: Kokoro keeps it while a turn of hers or her microphone has it, then Koe takes over (#voiceFreed asks again).
@@ -1791,7 +1789,7 @@ export class Halves {
   /** Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. */
   #koeFailed() {
     if (!this.#split) return false;
-    this.#downUntil = this.clock() + KOE_REST_MS;
+    this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
     this.#route(async () => {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
