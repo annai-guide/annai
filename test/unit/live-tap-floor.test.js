@@ -69,26 +69,28 @@ for (const how of ['kept at a Stop, and a tap that opens a session', 'on its way
   });
 }
 
-test('a tap on a session she speaks in with no microphone, a note waiting: their 2 s run from when the microphone hears them', async () => {
-  const k = await liveKit([{ said: 'Breakfast is at seven thirty, then the falls at nine forty five.', audio: tone(6) }, FUEL], { agent: { secondMs: 1000 }, pace: 1 });
-  try {
-    await k.voice.unlock();
-    k.platform.streamSpeed = 1;
-    const open = k.platform.mic.open.bind(k.platform.mic);
-    k.platform.mic.open = async (/** @type {any} */ o) => { await wait(1500); return open(o); }; // a slow microphone
-    k.agent.send('Read me my plan.');
-    await until(() => k.platform.streams.length === 1, 6000);
-    await wait(500);
-    assert.equal(k.agent.tap(), 'cut');
-    await tell(k);
-    await until(() => k.agent.live.listening, 6000);
-    const hears = Date.now();
-    await soon(async () => notes(k) === 1, 6000);
-    assert.ok(Date.now() - hears >= 1900 && Date.now() - hears < 3000, `it went in ${Date.now() - hears} ms after the microphone opened`);
-  } finally {
-    await k.done();
-  }
-});
+for (const takes of [1500, 2600]) { // one quicker than the 2 s from the tap, and one slower
+  test(`a tap on a session she speaks in with no microphone, a note comes while one that takes ${takes} ms opens: their 2 s run from when it hears them`, async () => {
+    const k = await liveKit([{ said: 'Breakfast is at seven thirty, then the falls at nine forty five.', audio: tone(6) }, FUEL], { agent: { secondMs: 1000 }, pace: 1 });
+    try {
+      await k.voice.unlock();
+      k.platform.streamSpeed = 1;
+      const open = k.platform.mic.open.bind(k.platform.mic);
+      k.platform.mic.open = async (/** @type {any} */ o) => { await wait(takes); return open(o); }; // a slow microphone
+      k.agent.send('Read me my plan.');
+      await until(() => k.platform.streams.length === 1, 6000);
+      await wait(500);
+      assert.equal(k.agent.tap(), 'cut');
+      await tell(k);
+      await until(() => k.agent.live.listening, 6000);
+      const hears = Date.now();
+      await soon(async () => notes(k) === 1, 6000);
+      assert.ok(Date.now() - hears >= 1900 && Date.now() - hears < 3000, `it went in ${Date.now() - hears} ms after the microphone opened`);
+    } finally {
+      await k.done();
+    }
+  });
+}
 
 test('a tap while a session connects that never comes up starts no quiet spell: what a Stop kept for the next session stays kept', async () => {
   const k = await liveKit([{ said: 'Breakfast is at seven thirty, then the falls at nine forty five.', audio: tone(6) }], { agent: { secondMs: 100 }, pace: 1 });

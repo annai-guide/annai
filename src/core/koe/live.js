@@ -741,7 +741,7 @@ export class LiveKoe {
       if (this.#input !== input) return undefined;
       this.listening = true;
       if (this.#liftBy === Infinity) this.#lift();
-      if (this.#hearFirst) this.#holdForUser(); // a tap's 2 s, from when it hears them
+      if (this.#hearFirst || (tap && this.#owed.waiting.length)) this.#holdForUser(); // a tap's 2 s, from when it hears them; a slower microphone's too, where a note came while it opened
       this.#changed();
       return this.#route();
     }, (e) => { if (this.#input === input) this.#deaf(e); });
@@ -990,7 +990,7 @@ export class LiveKoe {
   /**
    * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass
    * with no speech (#heardFirst), room for a first word without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). They run from the tap, from when the session a tap waits for is
-   * up, and once more from when its microphone hears them: a microphone that never opens holds nothing longer.
+   * up, and once more from when its microphone hears them: a microphone that never opens holds nothing longer, and one slower than 2 s finds a note that waited at the tap already gone in.
    */
   #holdForUser() {
     clearTimeout(this.#hearFirst);
