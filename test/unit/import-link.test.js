@@ -506,13 +506,16 @@ test('a link opened again takes the place of the trip it gave, when nothing was 
 test("Replace mine says that the new copy has no offline pack, where the copy it replaces had one and the new one brings none; and says nothing of it otherwise", async () => {
   const NONE = /The new copy has no offline pack until you open it and tap Download under Offline pack\./;
   const packed = (/** @type {any} */ ws, /** @type {string} */ id) => ws.write(id, '/offline/pack.json', JSON.stringify({ format: 1, key: 'k', at: '2026-12-25T09:00:00.000Z', files: [], guides: [], failed: [], stopped: false }), { author: 'system' });
-  // Whether the copy here has a pack, whether the file brings one (a Share does, a link never), what is chosen, and whether annai says it.
-  for (const [mine, theirs, choice, said] of /** @type {[boolean, boolean, string, boolean][]} */ ([[true, false, 'replace', true], [false, false, 'replace', false], [true, true, 'replace', false], [true, false, 'new', false]])) {
+  // A download the last release left cut off: parts and no pack.json, which is a pack all the same. Her voice's clips alone are none.
+  const parts = (/** @type {any} */ ws, /** @type {string} */ id) => ws.write(id, '/offline/osm/o1.json', JSON.stringify({ area: { points: [[36.3, -121.9]], radius: 5000 }, rows: [] }), { author: 'system' });
+  const clips = (/** @type {any} */ ws, /** @type {string} */ id) => ws.write(id, `/offline/voice/${'ab'.repeat(32)}`, new Uint8Array([1, 2, 3]), { author: 'system', type: 'audio/mpeg' });
+  // What the copy here has in its pack's folder, whether the file brings a pack (a Share does, a link never), what is chosen, and whether annai says it.
+  for (const [mine, theirs, choice, said] of /** @type {[typeof packed | null, boolean, string, boolean][]} */ ([[packed, false, 'replace', true], [parts, false, 'replace', true], [clips, false, 'replace', false], [null, false, 'replace', false], [packed, true, 'replace', false], [packed, false, 'new', false]])) {
     const them = await sender();
     const me = await device();
     await importArchive(me.store, await peekArchive(await them.share()), { link: true });
     const [had] = await me.active();
-    if (mine) await packed(me.ws, had.id);
+    if (mine) await mine(me.ws, had.id);
     // Something done with it here starts the choice on Add as a new one.
     if (choice === 'new') await me.ws.write(had.id, '/notes/mine.md', 'mine', { author: 'user' });
     if (theirs) await packed(them.ws, them.id);
@@ -522,7 +525,7 @@ test("Replace mine says that the new copy has no offline pack, where the copy it
     assert.equal(s.chosen(), choice);
     s.tap('Import');
     await s.wait(/Imported\./);
-    assert.equal(NONE.test(s.words()), said, `mine ${mine}, theirs ${theirs}, ${choice}: ${s.words()}`);
+    assert.equal(NONE.test(s.words()), said, `mine ${mine?.name}, theirs ${theirs}, ${choice}: ${s.words()}`);
     leave();
   }
 });

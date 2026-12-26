@@ -16,7 +16,7 @@ import { WATCH_DIR } from './live/watches.js';
 import { BREAKS } from './tsv.js';
 import { MAIL, readMail } from './mail.js';
 import { AHEAD_DIR } from './voice/ahead.js';
-import { MANIFEST as PACK } from './pack/download.js';
+import { DIR as PACK_DIR } from './pack/download.js';
 import { keyAddresses, keyOwner, originsIn } from './key-addresses.js';
 import { OFFICIAL_IDS } from './official-names.js';
 import { forgetWith } from './forget.js';
@@ -1030,7 +1030,9 @@ async function commitImport(store, { manifest, mine, link, looking = [], plan, o
           await t.putScope({ ...old, status: 'archived', updated: now });
           await t.appendEvent(old.id, { ts: now, type: 'scope.archive', actor: 'user', data: { reason: /* en */ 'replaced by an import' } });
           result.archived.push(old.id);
-          if ((await t.getFile(id, PACK)) && !p.files.some((f) => f.path === PACK) && !result.unpacked.includes(p.target)) result.unpacked.push(p.target);
+          // A pack is what its folder holds, pack.json or not (download.js): any part of it counts, and her voice's clips are none of it.
+          const ofPack = (/** @type {{ path: string }} */ f) => f.path.startsWith(PACK_DIR) && !f.path.startsWith(AHEAD_DIR);
+          if ((await t.listFiles(id, PACK_DIR)).some(ofPack) && !p.files.some(ofPack) && !result.unpacked.includes(p.target)) result.unpacked.push(p.target);
           // The link goes with the trip to the copy that takes its place, to update or take back from there (spec §12.2). With two linked
           // copies replaced, one moves and the other stays with its copy: none is forgotten.
           const made = await t.getSecret(linkSecret(id));
