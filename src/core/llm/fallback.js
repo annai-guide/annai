@@ -105,12 +105,14 @@ export class Bench {
    * for what: after 1 s, then 3 s, until 4 s after the link's first failure, whoever sends. There is one link, so a dead spot is waited out once, however many
    * models, recordings or photos fail by it; by the clock, not a count, so two sends at once don't take each other's tries. A send begun more than those 4 s
    * after the last failure starts anew: a new line of theirs, or Try again (the sends of one line follow each other sooner: 3 s here at most, 3.5 s
-   * in halves.js KOE_FIRST_S). A model whose trouble is its own is asked once, until it answers.
+   * in halves.js KOE_FIRST_S). So does a reply that broke off (`dropped`): its headers had come, so the link had worked, however long it then ran.
+   * A model whose trouble is its own is asked once, until it answers.
    * @param {string} id @param {number} retry how many waits this send has had @param {number} started when it was sent @param {number} now
+   * @param {boolean} [dropped] the failure is `network`: a reply that had begun broke off
    */
-  linkWait(id, retry, started, now) {
+  linkWait(id, retry, started, now, dropped = false) {
     if (this.#unreached.get(id) === Infinity) return undefined;
-    if (started - this.#linkLast > LINK_MS) this.#linkFirst = now;
+    if (dropped || started - this.#linkLast > LINK_MS) this.#linkFirst = now;
     this.#linkLast = now;
     const wait = now - this.#linkFirst < LINK_MS ? NETWORK_RETRIES[retry] : undefined;
     if (wait === undefined) this.#unreached.set(id, now);
@@ -866,7 +868,7 @@ export async function callRole(c) {
           }
         }
         // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
-        const step = nextStep(err, retry, online(), () => bench.linkWait(id, retry, started, now()));
+        const step = nextStep(err, retry, online(), () => bench.linkWait(id, retry, started, now(), err.kind === 'network'));
         if (step.wait !== undefined) {
           retry++;
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop

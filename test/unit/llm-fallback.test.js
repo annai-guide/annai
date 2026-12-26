@@ -427,8 +427,8 @@ test("a dead spot is no model's fault: one that can't be reached, or whose reply
   const s = setup([DEAD, DROPS]);
   for (const go of [1, 2]) {
     s.waits.length = 0;
-    await assert.rejects(inTime(s), (e) => e instanceof AllFailedError && askedOf(e) === 'm-0,m-0,m-0,m-1', `line ${go}`);
-    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000], 0, 0], `line ${go}`);
+    await assert.rejects(inTime(s), (e) => e instanceof AllFailedError && askedOf(e) === 'm-0,m-0,m-0,m-1,m-1,m-1', `line ${go}`);
+    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000, 1000, 3000], 0, 0], `line ${go}`);
     s.tick(4001); // they read the card
   }
 });
@@ -459,6 +459,18 @@ test("whatever gets through ends the dead spot: a link that drops the first send
   const s = setup([[DROPS[0], { text: 'One.' }, DEAD[0], { text: 'Two.' }, DROPS[0], { text: 'Three.' }, DEAD[0], { text: 'Four.' }]]);
   for (const words of ['One.', 'Two.', 'Three.', 'Four.']) assert.equal((await inTime(s)).reply.text, words);
   assert.deepEqual(s.waits, [1000, 1000, 1000, 1000]);
+});
+
+test("a reply that had begun and broke off had got through, so the link is waited for anew: it is sent again however long it ran after an earlier failure, and each send still has at most two waits", async () => {
+  for (const first of [DEAD[0], DROPS[0]]) {
+    const s = setup([[first, DROPS[0], { text: 'Hi.' }]]);
+    let sends = 0;
+    // The second send's reply runs 20 s, then breaks off.
+    const r = await inTime(s, { online: () => { if (++sends === 2) s.tick(20_000); return true; } });
+    assert.deepEqual([r.reply.text, s.waits], ['Hi.', [1000, 3000]], first.error);
+  }
+  const s = setup([DROPS]);
+  await assert.rejects(inTime(s, { online: () => { s.tick(20_000); return true; } }), (e) => askedOf(e) === 'm-0,m-0,m-0');
 });
 
 test("a model the link failed to the end while another answered right after is out of reach for a reason of its own: asked once, with no wait, until it answers; the link's waits are there for the others meanwhile", async () => {

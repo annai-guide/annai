@@ -670,7 +670,7 @@ for (const [name, o, told, cards, said] of /** @type {[string, Parameters<typeof
   ['for good, each call failing at once: the answer is on a card and said aloud', {}, ['reminder aloud A1', 'out.speak A2'], [NOBODY, ANSWER], ['A1', 'A2']],
   ['for good, each reply dropping: the answer is on a card and said aloud once neither half gets through', { kind: 'network' }, ['reminder aloud A1', 'out.speak A2'], [NOBODY, ANSWER], ['A1', 'A2']],
   ['and is back after 3 s: Koe, asked again, says it, with no card', { kind: 'network', back: 3000 }, ['out.speak A1', 'out.speak A2'], [], ['A1', 'A2']],
-  ['and is back after 6 s, neither half through: the answer is on a card and said aloud, as with no signal at all', { kind: 'network', back: 6000 }, ['reminder aloud A1', 'out.speak A2'], [NOBODY, ANSWER], ['A1', 'A2']],
+  ['and is back after 6 s, Koe given up: Kokoro tells them, with no card', { kind: 'network', back: 6000 }, ['out.speak A1', 'out.speak A2'], [], ['A1', 'A2']],
   ["for Kokoro's next step alone: Koe says it, with no card", { goesOn: true, only: 'kokoro' }, ['out.speak A1', 'out.speak A2'], [], ['A1', 'A2']],
   ['for good, and they stop her: no card at the Stop, and Koe says it with their next line', { asked: (k) => k.agent.stop() }, ['out.speak A1', 'out.speak A2'], [], ['A1', 'A2']],
   ['for good, and the page goes before Kokoro has given up: the next opening shows it, silently', { leaves: true }, ['reminder A1'], [ANSWER], []],

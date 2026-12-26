@@ -614,7 +614,7 @@ export class Voice {
         // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit; for no connection or a
         // dropped reply only while online and while the link is still waited for (Bench.linkWait), as chat's are; for a 5xx or an overloaded server.
         // What it leaves is the call's cut list's, or rested by restOf.
-        const wait = e instanceof ProviderError ? nextStep(e, retry, deviceOnline(), () => this.llm.bench.linkWait(id, retry, started, this.now())).wait : undefined;
+        const wait = e instanceof ProviderError ? nextStep(e, retry, deviceOnline(), () => this.llm.bench.linkWait(id, retry, started, this.now(), kind === 'network')).wait : undefined;
         if (wait === undefined) throw e;
         await this.sleep(wait, signal);
       }

@@ -540,6 +540,22 @@ test("a transcription goes by chat's one rule for the link (Bench.linkWait): a d
   assert.equal(k.link.sent(), 'groq,groq,groq,g2');
 });
 
+test("a transcription whose reply had begun and broke off is sent again, however long after an earlier failure of the link: that reply had got through", async () => {
+  const k = await deadSpot({ asr: ['groq'], speechIn: ['send-audio', 'groq'] });
+  const failing = k.llm.transcribe;
+  let sends = 0;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    sends++;
+    if (sends === 3) k.link.back = () => true;
+    if (sends !== 2) return failing(c);
+    k.link.tick(20_000); // the reply's headers had come, and it broke off 20 s later
+    k.llm.uploads.push(/** @type {any} */ ({ modelId: c.modelId }));
+    throw new ProviderError('network', 'The connection dropped.');
+  };
+  assert.equal(await k.words(await k.hear()), 'what was said');
+  assert.equal(k.link.sent(), 'groq,groq,groq');
+});
+
 test("a transcription model that is down while the chat model answers is waited for once, not at every line; the write-down after the line asks it once too, and once it hears again its uploads are sent again over a blip", async () => {
   const k = await deadSpot({ asr: ['groq'], speechIn: ['send-audio', 'groq'] });
   const line = await k.hear();
