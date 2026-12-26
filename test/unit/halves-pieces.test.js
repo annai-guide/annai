@@ -677,7 +677,7 @@ test("a live session that opens after annai said a piece, showed a reminder and 
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await until(() => voiced(k).includes(PIECE));
     // Kokoro's answer, shown long after he wrote it: its time is when he wrote it, as its card says, and no line of theirs sent late.
-    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-11-27T08:00:00-08:00' } });
+    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-11-27T08:00:00-08:00', at: '2026-11-27T19:00:00-08:00' } });
     await idleAtOnce(k);
     clock += 25 * 60_000;
     k.agent.send('What was that bridge?');

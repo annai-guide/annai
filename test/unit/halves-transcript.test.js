@@ -494,7 +494,7 @@ async function readsAs(log) {
   let n = 0;
   const write = (/** @type {any} */ ev) => record(store, SCOPE, ev);
   const reply = (/** @type {any[]} */ parts) => modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', parts);
-  const call = (/** @type {string} */ name) => ({ type: 'tool_call', id: `c-${n}`, name, input: {} });
+  const call = (/** @type {string} */ name) => /** @type {any} */ ({ type: 'tool_call', id: `c-${n}`, name, input: {} });
   const done = (/** @type {string} */ name) => write({ type: 'tool.result', actor: 'system', data: { id: `c-${n}`, name, ok: true, half: 'kokoro', content: 'Done.' } });
   const kokoros = (/** @type {string} */ why) => write({ type: 'note', actor: 'shiori', data: { id: `n-${n}`, from: 'kokoro', mode: 'append', why, half: 'kokoro' }, texts: [['text', 'Noted.']] });
   const error = (/** @type {string} */ kind) => write({ type: 'error', actor: 'system', data: { kind, wake: 'w1', half: 'kokoro', message: 'x', to } });
@@ -504,8 +504,18 @@ async function readsAs(log) {
     typed: () => write({ type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }),
     heard: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'koe', text: 'And the museum?' } }),
     aside: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'koe', text: 'La la la.', dismissed: true } }),
+    // An answer: to Kokoro's own question, and to annai's card, which is his; to Koe's wait, typed or said.
+    answered: async () => {
+      await reply([call('ask')]);
+      await write({ type: 'msg.user', actor: 'user', data: { wake: 'w1', answer: `c-${n}` }, texts: [['text', 'Lunch']] });
+      await done('ask');
+    },
+    allowed: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'kokoro', answer: 'card-1', text: 'No.' } }),
+    waited: () => write({ type: 'msg.user', actor: 'user', data: { wake: 'k1', answer: 'w-1', split: true }, texts: [['text', 'And the museum?']] }),
+    waitedAloud: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'koe', answer: 'w-1', text: 'And the museum?' } }),
     note: () => write({ type: 'note', actor: 'shiori', data: { id: `n-${n}`, from: 'koe', mode: 'append', why: 'tool', half: 'koe' }, texts: [['text', 'they ask']] }),
     told: async () => { await reply([call('tell_koe')]); await kokoros('tool'); await done('tell_koe'); },
+    old: async () => { await modelTrace(store, SCOPE).turn(turnInfo(TALK_TAG, 'w1'), '', '', [call('tell_koe')]); await kokoros('tool'); await done('tell_koe'); }, // a reply from before annai kept how far one had read
     words: () => reply([{ type: 'text', text: 'Noted.' }]),
     slept: async () => { await reply([call('sleep')]); await done('sleep'); },
     looked: async () => { await reply([call('read')]); await done('read'); },
@@ -560,8 +570,14 @@ test("Koe's note once Kokoro has told something since their last words is old ne
     ['told, then a note of annai\'s, a cue', [...ONCE, ...ANNAI_NOTES, 'cue'], false],
     ['told, and they said something more', [...ONCE, 'heard'], true],
     ['told, and they typed something more', [...ONCE, 'typed'], true],
+    ['told, and they answered his own question, which its result says', [...ONCE, 'answered', 'end'], false],
+    ["told, and they said no to annai's card, his too", [...ONCE, 'allowed'], false],
+    ["told, and they typed into Koe's wait", [...ONCE, 'waited'], true],
+    ["told, and they spoke into Koe's wait", [...ONCE, 'waitedAloud'], true],
     ['told, and a line said while her request was out', ['typed', '|', 'heard', 'told', 'end'], true],
     ['told, and Try again', [...ONCE, 'again'], true],
+    ['told, in an old log', ['heard', 'old'], false],
+    ['told, in an old log, and they said something more', ['heard', 'old', 'heard'], true],
     ['only slept', NEXT, true],
     ['only slept, and annai wrote Koe notes', [...NEXT, ...ANNAI_NOTES], true],
     ['only changed how she sounds', ['typed', '|', 'tuned', 'end'], true],

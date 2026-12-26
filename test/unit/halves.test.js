@@ -2858,6 +2858,23 @@ for (const told of [false, true]) test(`a line said here, ${told ? 'answered wit
   assert.deepEqual([hers() - before, (await p.told()).at(-1)], [told ? 0 : 1, told ? 'Check-in is at 3, and parking is free.' : 'Parking is free.']);
 });
 
+// He has told something, and his turn goes on: what comes while his next request is out is in no transcript of his yet, but it is new all the same.
+test("a line said and passed on while Kokoro's next request is out, in a turn that has told Koe already: it takes a turn of his", async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  p = await byHand(t, [{ toolCalls: [{ name: 'tell_koe', input: { text: 'Rain from three.', for_user: 'Rain from three.' } }, { name: 'list', input: { path: '/trip/' } }] }, sleep, tells('Parking is free.')], {
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0' || ++out !== 2) return;
+      await p.heard('h-1', 'and is there parking');
+      await p.note('Is there parking?');
+    },
+  });
+  await p.typed('Will it rain?');
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), out], [['Rain from three.', 'Parking is free.'], 3]);
+});
+
 // What waits in one conversation is none of the next one's: a question of Koe's nobody answered, a line heard that Koe has said nothing to, and how long Kokoro has read nothing.
 test("another conversation opened: Kokoro's model failing there is no \"couldn't check\" for the question left behind, and neither a word of Koe's nor the time gone by wakes her there for a line heard before", async (t) => {
   let clock = Date.parse('2026-11-26T12:00:00Z');
