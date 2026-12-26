@@ -65,6 +65,7 @@ test("a calendar from Outlook: a zone annai doesn't know by name is read from th
   const one = (/** @type {string} */ t, /** @type {string} */ defaultTz) => parseIcs(zoned([mountain], [at(t)]), { defaultTz }).map((e) => [e.start, e.notes])[0];
   assert.deepEqual(one('20261126T100000', 'Asia/Tokyo'), [{ at: '2026-11-26T10:00:00-07:00', tz: '-07:00' }, []]);
   assert.deepEqual(one('20261126T100000', 'America/Denver'), [{ at: '2026-11-26T10:00:00-07:00', tz: 'America/Denver' }, []]);
+  assert.deepEqual(one('20260715T100000', 'America/Denver'), [{ at: '2026-07-15T10:00:00-06:00', tz: 'America/Denver' }, []], 'the trip zone\'s offset at that moment: in summer too');
   assert.deepEqual(one('20260715T100000', 'America/Los_Angeles'), [{ at: '2026-07-15T10:00:00-06:00', tz: '-06:00' }, []], 'no zone of the trip\'s by name: by its offset at that moment');
   // A half hour, and an all-day event as Exchange exports one, midnight to midnight: its own day.
   const india = block('India Standard Time', ...part('STANDARD', '16010101T000000', '+0530'));
@@ -84,8 +85,8 @@ test("a browser that takes no offset as a zone shows such a time on the trip's c
   const [e] = parseIcs(['BEGIN:VCALENDAR', ...odd, 'BEGIN:VEVENT', 'UID:o', 'SUMMARY:Ferry', 'DTSTART;TZID="Odd Standard Time":20261126T100000', 'DTEND;TZID="Odd Standard Time":20261126T114500', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), { defaultTz: 'Asia/Tokyo' });
   assert.deepEqual([e.start, e.end], [{ at: '2026-11-26T21:45:00+09:00', tz: 'Asia/Tokyo' }, { at: '2026-11-26T23:30:00+09:00', tz: 'Asia/Tokyo' }]);
   assert.deepEqual(e.notes, [
-    `The calendar's time zone "Odd Standard Time" isn't one annai knows, so Asia/Tokyo was used: in the calendar's own clock it starts at 10:00 (GMT-02:45).`,
-    `The calendar's time zone "Odd Standard Time" isn't one annai knows, so Asia/Tokyo was used: in the calendar's own clock it ends at 11:45 (GMT-02:45).`,
+    `The calendar's time zone "Odd Standard Time" isn't one annai knows, so Asia/Tokyo was used: in the calendar's own clock it starts on 2026-11-26 at 10:00 (GMT-02:45).`,
+    `The calendar's time zone "Odd Standard Time" isn't one annai knows, so Asia/Tokyo was used: in the calendar's own clock it ends on 2026-11-26 at 11:45 (GMT-02:45).`,
   ]);
 });
 
@@ -124,6 +125,8 @@ test("a zone's name with commas is found however the block writes it, quoted (Ou
   const exchange = ['BEGIN:VTIMEZONE', 'TZID:(UTC+10:00) Canberra\\, Melbourne\\, Sydney', ...rules, 'END:VTIMEZONE'];
   assert.deepEqual(instants(zoned([mac], [['Canberra, Melbourne, Sydney', '20261225T120000']])), [['2026-12-25T01:00']]);
   assert.deepEqual(instants(zoned([exchange], [['(UTC+10:00) Canberra, Melbourne, Sydney', '20260601T120000']])), [['2026-06-01T02:00']]);
+  // A file that escapes the time's own name too.
+  assert.deepEqual(instants(zoned([exchange], [['(UTC+10:00) Canberra\\, Melbourne\\, Sydney', '20260601T120000']])), [['2026-06-01T02:00']]);
 });
 
 test('a time of a repeating event that was moved is a plan item of its own, whether its file holds the whole series or that time alone, and the series keeps its own', async () => {
@@ -153,6 +156,9 @@ test("a moved or edited first time takes the series' place, one item at its path
       assert.match(got[0].item.notes, /^This repeats in the calendar/);
     }
   }
+  // Edited and not moved: its own time is the series' first, and it takes the series' place all the same.
+  const edited = ['BEGIN:VEVENT', 'UID:tour@example.com', 'RECURRENCE-ID;TZID=America/New_York:20261124T100000', 'SUMMARY:Harbour tour, pier 2', 'DTSTART;TZID=America/New_York:20261124T100000', 'END:VEVENT'];
+  assert.deepEqual(items(series, edited).map((x) => [x.path, x.item.title]), [[path, 'Harbour tour, pier 2']]);
   const off = at('RECURRENCE-ID;TZID=America/New_York:20261124T100000', ['STATUS:CANCELLED']);
   assert.deepEqual(items(series, off).map((x) => [x.item.title, x.item.start.at]), [['Harbour tour', '2026-11-24T10:00:00-05:00']]);
 });

@@ -99,7 +99,7 @@ function timeOf(line, defaultTz, zones) {
   let tz = defaultTz;
   let note = '';
   let offset = z ? 0 : NaN;
-  const named = line.params.TZID;
+  const named = line.params.TZID && unescapeText(line.params.TZID); // as the block's own name is read
   if (named && !z) {
     const own = zones.get(named);
     const known = [named, own?.iana].find(validZone);
@@ -114,7 +114,7 @@ function timeOf(line, defaultTz, zones) {
   if (named && !z && !Number.isNaN(offset) && offsetMinutes(at, defaultTz) * 60_000 !== offset) {
     const own = offsetText(offset / 60_000);
     if (validZone(own)) tz = own;
-    /* en */ else note = `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used: in the calendar's own clock it ${line.name === 'DTSTART' ? 'starts' : 'ends'} at ${line.value.slice(9, 11) || '00'}:${line.value.slice(11, 13) || '00'} (GMT${own}).`;
+    /* en */ else note = `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used: in the calendar's own clock it ${line.name === 'DTSTART' ? 'starts' : 'ends'} on ${y}-${mo}-${d} at ${line.value.slice(9, 11) || '00'}:${line.value.slice(11, 13) || '00'} (GMT${own}).`;
   }
   return { time: { at: isoInZone(at, tz), tz, ...(allDay ? { allDay: true } : {}) }, note };
 }
