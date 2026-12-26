@@ -126,6 +126,18 @@ test("read_trip with no path or query: that trip's plan as TSV (start, end, titl
   assert.ok(out.indexOf('Its plan:') > out.indexOf('Its last 12 lines:'), 'last: a cut takes the latest items, never the lines');
 });
 
+test("read_trip says a booked time annai isn't sure of, as the screens mark it (a flight read with its start unsure and no plan item was told as plain fact)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const la = (/** @type {string} */ at) => ({ at, tz: 'Asia/Tokyo' });
+  const flight = (/** @type {string} */ id, /** @type {string[]} */ unsure, /** @type {string} */ day) => ({ id, kind: 'flight', status: 'unverified', source: '/files/f.pdf', title: id, unsure, start: la(`${day}T08:00:00+09:00`), end: la(`${day}T10:00:00+09:00`) });
+  await k.ws.write(TV, '/bookings/nh12.json', flight('NH 12', ['start'], '2027-04-02'), { author: 'shiori' });
+  await k.ws.write(TV, '/bookings/nh14.json', flight('NH 14', [], '2027-04-05'), { author: 'shiori' });
+  const out = words(await run(k, 'read_trip', { trip: TV }));
+  assert.match(out, /\tNH 12 \(not sure the time was read right\)\t/);
+  assert.match(out, /\tNH 14\t/);
+});
+
 test('read_trip with no path or query: its last lines, however many set-aside heard lines (a drive with music) came after them', async (t) => {
   useClock(t);
   const k = await kit();
