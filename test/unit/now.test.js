@@ -477,40 +477,24 @@ test("a prepared day's strip: a flight, train or ride is behind from its departu
   for (const when of [at('23:30'), at('06:01', '2026-11-28')]) assert.deepEqual(strip(when), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
 });
 
-test("an item with no end that starts with its booking is on till the booking ends, on the screens as in Shiori's list: a concert at 20:00, booked till 22:30, was over at 20:30 on the Next line and behind You on Driving, while she said they were at it", async () => {
-  const hall = { name: 'Harbor Hall', ...BIXBY };
-  const concert = { path: '/plan/concert.json', item: { id: 'concert', title: 'Concert', kind: 'event', fixed: true, booking: '/trip/bookings/hall.json', start: { at: iso('20:00'), tz: LA }, place: hall } };
-  const hallBooked = booking('hall', { kind: 'event', title: 'Concert', start: { at: iso('20:00'), tz: LA }, end: { at: iso('22:30'), tz: LA }, place: hall });
-  const late = { path: '/plan/late.json', item: { id: 'late', title: 'Late supper', fixed: false, start: { at: iso('22:45'), tz: LA }, place: { name: 'Pier Table', ...BIXBY } } };
-  const rows = planRows([concert, late], [hallBooked], { fallbackTz: LA });
-  // The one row the Itinerary draws of it says until when, and every reader of that row goes by it.
-  assert.deepEqual(rows.map((r) => [r.item.title, r.time, r.end]), [['Concert', '20:00', '22:30'], ['Late supper', '22:45', '']]);
-  assert.deepEqual(upcoming(rows, at('20:45'), 1).map((r) => r.item.id), ['concert']);
-  assert.deepEqual(upcoming(rows, at('22:31'), 1).map((r) => r.item.id), ['late']);
-  assert.equal(isOver(rows[0], at('20:45')), false);
-  assert.deepEqual(ids(dayStrip(rows, rows, BIXBY, at('20:45'), 'still').behind), []);
-  // Her list, at the same moment, of the same files.
+test("a booking's end is not lent to the row of an item written with its start alone: the screens move on half an hour in, as from any such item, while Shiori's list has it on till the booking ends (a pass booked 09:00-18:00 held the Next line and Directions on its 09:00 stop all day)", async () => {
+  const gate = { name: 'Park gate', ...BIXBY };
+  const enter = { path: '/plan/enter.json', item: { id: 'enter', title: 'Arrive at the park', kind: 'event', fixed: true, booking: '/trip/bookings/park.json', start: { at: iso('09:00'), tz: LA }, place: gate } };
+  const pass = booking('park', { kind: 'event', title: 'Sea park', start: { at: iso('09:00'), tz: LA }, end: { at: iso('18:00'), tz: LA }, place: gate });
+  const lunch = { path: '/plan/lunch.json', item: { id: 'lunch', title: 'Lunch', fixed: false, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Park cafe', ...NEPENTHE } } };
+  const rows = planRows([enter, lunch], [pass], { fallbackTz: LA });
+  assert.deepEqual(rows.map((r) => [r.item.title, r.time, r.end]), [['Arrive at the park', '09:00', ''], ['Lunch', '12:00', '13:00']]);
+  assert.deepEqual(upcoming(rows, at('09:31'), 1).map((r) => r.item.id), ['lunch']);
+  assert.equal(nextStop(rows, BIXBY, at('11:00'), 'still')?.name, 'Park cafe');
+  assert.equal(isOver(rows[0], at('09:31')), true);
+  // Her list, at the same moment, of the same files: on till the booking ends (`until`).
   const ws = new Workspace(createMemoryStore());
   await ensureBaseScopes(ws);
   const trip = await createTrip(ws, { title: 'A' });
-  for (const { path, item } of [concert, late]) await ws.write(trip, path, item, { author: 'user' });
-  await ws.write(trip, hallBooked.path, hallBooked.booking, { author: 'user' });
-  for (const hhmm of ['20:45', '22:31']) {
-    const hers = (await nextPlanItems(ws, trip, at(hhmm), { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => r[1]);
-    const screens = upcoming((await tripPlan(ws, trip, LA)).rows, at(hhmm)).map((r) => `${r.item.title} (${r.item.place.name})`);
-    assert.deepEqual(hers, screens, hhmm);
-  }
-  // A booking whose end is a row of its own gives its item's row none: a pass of days, a ferry (its Arrive), a stay's check-out, a car's return.
-  for (const [kind, end, more] of /** @type {[string, string, string][]} */ ([['event', iso('22:00', '2026-11-29'), 'end'], ['ferry', iso('21:30'), 'end'], ['lodging', iso('11:00', '2026-11-28'), 'end'], ['car', iso('10:00', '2026-11-29'), 'end']])) {
-    const split = planRows([{ ...concert, item: { ...concert.item, kind } }], [{ ...hallBooked, booking: { ...hallBooked.booking, kind, end: { at: end, tz: LA } } }], { fallbackTz: LA });
-    assert.deepEqual(split.filter((r) => r.from !== 'line').map((r) => [r.from, r.end]), [['item', ''], [more, '']], kind);
-    assert.equal(isOver(split[0], at('20:31')), true, `${kind}: its start row gives way to its end's, half an hour in`);
-  }
-  // Nor does one with an end of its own, or one that starts at another time than its booking (a dinner on the inn's), take the booking's.
-  const own = planRows([{ ...concert, item: { ...concert.item, end: { at: iso('21:00'), tz: LA } } }], [hallBooked], { fallbackTz: LA });
-  assert.deepEqual(own.map((r) => r.end), ['21:00']);
-  const other = planRows([{ ...concert, item: { ...concert.item, start: { at: iso('19:00'), tz: LA } } }], [hallBooked], { fallbackTz: LA });
-  assert.deepEqual(other.map((r) => r.end), ['']);
+  for (const { path, item } of [enter, lunch]) await ws.write(trip, path, item, { author: 'user' });
+  await ws.write(trip, pass.path, pass.booking, { author: 'user' });
+  const hers = (await nextPlanItems(ws, trip, at('11:00'), { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => [r[0], r[1]]);
+  assert.deepEqual(hers, [['09:00-18:00', 'Arrive at the park (Park gate)'], ['12:00-13:00', 'Lunch (Park cafe)']]);
 });
 
 test("a time with no zone annai knows and no offset is over when the Plan draws it so, on the trip's clock (an imported item's bare end was read as UTC's: a walk drawn 09:45-10:30 was over at once)", () => {
