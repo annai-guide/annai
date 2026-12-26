@@ -11,7 +11,7 @@ import { thrownWords } from '../errors.js';
  * plugins'; switches come from the app settings, so they cover any plugin's tool.
  * @typedef {{ mediaType: string, hash?: string, data?: string, path?: string, region?: number[], name?: string }} Media
  * @typedef {{ content: string, images?: Media[], document?: Media, isError?: boolean, heard?: string[], endTurn?: boolean, told?: boolean }} ToolOutput
- *   heard: segments the user said in answer, which follow the result (spec §10.3); endTurn: the turn ends after this step (her window passed in silence, or nothing could listen: #say);
+ *   heard: segments the user said in answer, which follow the result (spec §10.3); endTurn: the turn ends after this step (her window passed in silence, or nothing could listen: #say; or Koe's wait where Kokoro tells the user itself: halves.js);
  *   told: a gated call that became a note to the other half (the Koe and Kokoro design)
  * @typedef {{ id: string, scope: string, trip: string | null, signal: AbortSignal, model: import('../llm/config.js').Model | null, wake: string,
  *   fetch: (url: string, init?: RequestInit) => Promise<Response>, llm: any, author: 'shiori', providerOff?: string[], voice?: boolean, sleeping?: boolean, offline?: boolean, handover?: string, handovers?: string[],

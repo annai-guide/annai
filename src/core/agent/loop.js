@@ -551,7 +551,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** This step's last call ended her turn (endTurn): no window opens after it. */
+  /** A call of this step ended her turn (endTurn: her window passed in silence or nothing could listen, or it was Koe's wait where Kokoro tells the user itself): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
