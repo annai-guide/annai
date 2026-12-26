@@ -33,7 +33,7 @@ export const overpassChains = (app) => (app?.places?.vkOverpass === true ? [OVER
 export const overpassServers = (app) => overpassChains(app).flat();
 
 /** Each kind's tags: a key, and the values it takes (matched whole), or null for any value. */
-const KINDS =/** @type {Readonly<Record<string, [string, string | null][]>>} */ (Object.freeze({
+const KINDS = /** @type {Readonly<Record<string, [string, string | null][]>>} */ (Object.freeze({
   sights: [['tourism', 'attraction|viewpoint|museum|gallery|artwork|zoo|aquarium'], ['historic', null], ['natural', 'waterfall|peak|beach|cave_entrance|arch']],
   food: [['amenity', 'restaurant|cafe|fast_food|bar|pub|ice_cream']],
   fuel: [['amenity', 'fuel|charging_station']],
