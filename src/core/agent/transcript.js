@@ -65,7 +65,7 @@ export const KOE_JUMP = 6;
 /** Wake reasons that are lines of their own elsewhere: not read from the wake (here, and in housekeeping's sizing, loop.js compact). */
 export const OWN_LINES = Object.freeze(['user', 'heard', 'note', 'halves']);
 /** Wake reasons of the user's, which take up a hand-over still owed (loop.js owesAnswer); Try again is a cue. */
-const TAKES_OWED = ['user', 'choice', 'heard', 'cue'];
+const TAKES_OWED = ['user', 'heard', 'cue'];
 
 /** A line of the user's that a page holds in memory before any turn has it (loop.js holdLine). No part of the conversation, so not in SAID: an open reads it, and what holds it again before a compaction. */
 const HELD = 'msg.held';
