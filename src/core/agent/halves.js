@@ -939,7 +939,7 @@ export class Halves {
    * Of what annai said or showed itself (a piece, an item's end, a reminder, an answer of Kokoro's on a card) the last 5, beside the 40 too: a day's drive with thirty pieces would take thirty of them, and five are its last hour or more. One said before the forty began stays out, as what she let pass does: it would stand above them with the gap unmarked. Asked "What was that place?" right after a piece, she named it at once 6 of 6 times; without these lines she named the evening's restaurant 5 of 6 times; she said no piece again unasked (0 of 18; real Gemini 3.8 Live, 2026-12-25).
    * A line of annai's own says when it was said or shown, and that it is not now, as a line of theirs sent late does (sentWords); an answer of Kokoro's shown late says when she wrote it, as its card does. Read as said now,
    * "Leave in about 10 min" was told again 25 minutes later, the ferry gone: "in about ten minutes" or "now" in 4 of 6. With the time, "in ten minutes" in none of 32; 5 of the 32 still sounded as if the ferry could be caught, 3 of them
-   * in Kokoro's words, whose log has the line with no time (real Gemini 3.8 Live, 2026-12-26).
+   * in Kokoro's words, whose log had the line with no time (real Gemini 3.8 Live, 2026-12-26; it has the entry's `at` since: transcript.js).
    * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
    * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). goes gives those ids, asked once the lines are read, so a line sent meanwhile is one of them. @param {() => Set<string | number>} [goes]
    */
@@ -960,7 +960,7 @@ export class Halves {
     const said = all.filter(({ e, d }) => e.type !== 'reminder' && !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
     const own = all.filter(({ e }) => e.type === 'reminder' && (said.length < 40 || e.seq > said[0].e.seq)).slice(-5);
-    const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : '');
+    const when = (/** @type {any} */ e, /** @type {any} */ d) => (e.type === 'reminder' ? /* en */ ` at ${dueWords(d.sent ?? d.at ?? isoInZone(e.ts, this.koe.timeZone()))}, not now` : ''); // an entry from before `at`: when it was written
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => [...said, ...passed, ...own].includes(l)).map(({ e, d, text }) => (e.type === 'reminder' ? '' : sentWords(d)) + (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
       : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : e.type === 'out.show' || (e.type === 'reminder' && !d.aloud) ? /* en */ `[shown to the user${when(e, d)}]` : /* en */ `[said to the user${when(e, d)}]`} ${escapeTags(quote(text))}`));

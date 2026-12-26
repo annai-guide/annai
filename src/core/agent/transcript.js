@@ -3,6 +3,7 @@ import { blobBytes } from '../reach.js';
 import { toBase64 } from '../bytes.js';
 import { blockFor, saidWithout, wrapNote, escapeTags, quote, theirs, koeLine, claimLine, asideLabel, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
 import { oneLine } from '../tsv.js';
+import { dueWords } from '../time.js';
 import { strayNote } from '../languages.js';
 import { handOverText, comingText } from '../handover.js';
 import { FILE_BOOKING } from '../bookings.js';
@@ -525,7 +526,7 @@ export class Transcript {
               : d.budget === 'wakesPerHour' ? 'annai had already woken you as often this hour as the user allows' : "you couldn't be reached";
       const user = ended || d.answer ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
-      this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
+      this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself${d.at ? ` at ${dueWords(d.at)}` : ''}, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {
       // What Koe changed: Kokoro knows, and owes nothing for it.
       const line = blockFor(e, texts);

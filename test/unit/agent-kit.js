@@ -346,6 +346,9 @@ export function slowLink(fetch) {
   return link;
 }
 
+/** annai's line for a reminder it showed, or several, as a model reads them, without when that was (their entries' `at`: pinned in halves-transcript and agent-moments). @param {string} line */
+export const untimed = (line) => line.replace(/ at \w{3} \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(GMT[^)]*\)(?=, since )/g, '');
+
 /** Waits until fn() is true (every 2 ms, at most ms). @param {() => boolean} fn @param {number} [ms] */
 export async function until(fn, ms = 2000) {
   const end = Date.now() + ms;

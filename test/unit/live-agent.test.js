@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, untimed } from './agent-kit.js';
 import { fakeSensors, at, iso, off, LA, NEPENTHE } from './live-kit.js';
 import { Live } from '../../src/core/live/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
@@ -60,7 +60,7 @@ test('a watch fires and Shiori only sleeps: the reminder is still owed, so annai
   assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), ['Look at the view!']);
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [['Reminder', 'Look at the view!']]);
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown by annai itself, since your turn ended without telling the user: \\"Look at the view!\\"`), JSON.stringify(t.messages));
+  assert.ok(untimed(JSON.stringify(t.messages)).includes(`[annai] Shown by annai itself, since your turn ended without telling the user: \\"Look at the view!\\"`), JSON.stringify(t.messages));
 });
 
 test("a cue for her (a place, the road), not a reminder: when she lets it pass in silence, annai shows nothing; when no model answers, its fallback", async () => {
@@ -93,7 +93,7 @@ test("no model can be reached: annai shows the watch's reminder, says it with vo
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model", 'Reminder']);
   assert.equal(k.notices[1].body, 'Tea time.');
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since you couldn't be reached: \\"Tea time.\\"`));
+  assert.ok(untimed(JSON.stringify(t.messages)).includes(`[annai] Shown and said aloud by annai itself, since you couldn't be reached: \\"Tea time.\\"`));
   assert.equal(t.unanswered, false); // a reminder isn't something for her to answer at the next start
 });
 
@@ -411,7 +411,7 @@ test("a prepared item's end is annai's own line: its card in the screens' words,
   const entries = (await k.events(['reminder'])).map((e) => [e.data.watch, e.data.plan?.event ?? null, e.data.aloud ?? false]);
   assert.deepEqual(entries, [['plan:lunch:arrived', null, true], ['plan:lunch:ended', 'ended', true]]);
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again unless they ask.`), JSON.stringify(t.messages));
+  assert.ok(untimed(JSON.stringify(t.messages)).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again unless they ask.`), JSON.stringify(t.messages));
 });
 
 test("quiet hours, an item's end beside her own watch in one look: annai's line and the watch's reminder at once, with no request; as quiet hours end she is woken for the watch alone, with no end's words, and told annai already showed its reminder, so she doesn't say the tea again (plan ahead, part 2, §3.4; it woke her with the end's words: fix round 2's re-review)", async () => {

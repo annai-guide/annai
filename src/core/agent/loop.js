@@ -2438,7 +2438,8 @@ export class Agent {
       const sent = this.#sentLate(r.sent, scope);
       const loud = aloud && !sent && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
+      // When it is shown, on the clock they live by now: each half reads it with its line, or "Leave in about 10 min" is told as if said now, hours later (chief's decision C1479, 2026-12-26).
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, at: isoInZone(this.#stamp(scope), this.timeZone()), ...(sent ? { sent } : {}), ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);

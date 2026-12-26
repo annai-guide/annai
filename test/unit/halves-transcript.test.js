@@ -280,6 +280,18 @@ test("a reminder annai showed while a question to the user waited says why and t
   for (const t of [one, koe, kokoro]) assert.deepEqual(texts(t).flat().filter((x) => x.startsWith('[annai]')), [waiting('"Sunset"'), waiting('"Leave"', true), packed('"Pack"'), answer]);
 });
 
+// "Leave in about 10 min", read hours later with no time, was told as if it were said now (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26; chief's decision C1479).
+test("annai's own line says when it was shown or said, on the clock of the place it was said in, for each half and one Shiori; an entry from before the field says none", async () => {
+  const store = createMemoryStore();
+  const leave = { watch: 'plan:ferry:leave', text: 'Leave in about 10 min: Harbour Ferry at 14:00.', aloud: true };
+  await record(store, SCOPE, { type: 'reminder', actor: 'system', data: { ...leave, at: '2026-12-26T13:49:07+05:30' } });
+  await record(store, SCOPE, { type: 'reminder', actor: 'system', data: leave });
+  for (const half of /** @type {const} */ (['one', 'kokoro', 'koe'])) assert.deepEqual(texts(await Transcript.load(store, SCOPE, { half, nonce: NONCE })).flat().slice(1), [
+    `[annai] Shown and said aloud by annai itself at Sat 2026-12-26 13:49 (GMT+5:30), since you couldn't be reached: "${leave.text}"`,
+    `[annai] Shown and said aloud by annai itself, since you couldn't be reached: "${leave.text}"`,
+  ], half);
+});
+
 test("a conversation from before the split reads exactly as it did; Kokoro's rules differ only in quoting annai's lines; Koe knows what was said", async () => {
   const store = createMemoryStore();
   const one = new Transcript();
