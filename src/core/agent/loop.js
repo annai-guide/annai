@@ -2602,11 +2602,11 @@ export class Agent {
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
    * record settles everything before it, whatever it says.
-   * @param {Parameters<typeof record>[2]} ev
+   * @param {Parameters<typeof record>[2]} ev @param {boolean} [here] it goes into the log that turn read; another conversation numbers its own, and a place of this one's would settle lines there
    */
-  #marked(ev) {
+  #marked(ev, here = true) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = this.#taken && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
+    const to = here && this.#taken && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2618,7 +2618,7 @@ export class Agent {
     return this.#serially(async () => {
       const open = scope === (this.#target ?? ME);
       if (open && scope === this.scope) return this.#write(ev);
-      const e = await record(this.store, scope, { now: this.#stamp(scope), ...this.#marked(ev) });
+      const e = await record(this.store, scope, { now: this.#stamp(scope), ...this.#marked(ev, scope === this.scope) });
       if (!open) this.#emit('event', e); // heard as a held wake's writer's are (#keptIn): a draft is named by a spoken line, live mode follows its rows
       else {
         if (scope === this.scope) this.#joinLate(e);

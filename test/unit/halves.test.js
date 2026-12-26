@@ -1163,6 +1163,31 @@ test("Koe's notes Kokoro doesn't take up on purpose owe nothing: she had told Ko
   }
 });
 
+test("a Stop's record written into the conversation being opened carries no place of this one's log: what Koe passes on there is still taken up", async (t) => {
+  useClock(t);
+  const { Transcript } = await import('../../src/core/agent/transcript.js');
+  const k = await agentKit([{ rules: [{ match: '.', reply: calls(['speak', { text: 'Noted.' }]) }] }], {
+    koe: { type: { rules: [{ match: '.', reply: calls(['speak', { text: 'Mm.' }]) }] } }, agent: { secondMs: 50 },
+  });
+  for (let i = 0; i < 6; i++) { // this log's numbers run past the other's
+    k.agent.send(`line ${i} of the long conversation`);
+    await idleAtOnce(k);
+  }
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  // As a Stop does while a conversation opens with a line already queued for it (scope: the one being opened).
+  await k.agent.kokoro.stopDropped([{ kind: 'user', from: 'koe', text: 'a line typed as Kyoto opened', logged: true, scope: kyoto }], kyoto);
+  await idleAtOnce(k);
+  const [stopped] = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(kyoto, { types: ['error'] }));
+  assert.deepEqual([stopped.data.kind, 'to' in stopped.data], ['stopped', false]);
+  await k.agent.open(kyoto);
+  await idleAtOnce(k);
+  const had = k.sent['model-0'].length;
+  await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h1' }, texts: [['text', 'When is check-in in Kyoto?']] });
+  await k.agent.channel.send('koe', 'When is check-in in Kyoto?', 'append', 'tool');
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-0'].length - had, (await Transcript.load(k.store, kyoto, { half: 'kokoro' })).told], [1, true]);
+});
+
 // word: Koe's word about the second line came in a reply of its own first, which woke Kokoro ("Koe answered the user").
 for (const word of [false, true]) test(`a spoken second line her request had read, asked about after she has answered both${word ? ', and after a word of Koe\'s own that woke her' : ''}: the question is set aside, and coming back or a reload says no old answer again (typed-now review, Z4)`, async (t) => {
   useClock(t);
