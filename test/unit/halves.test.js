@@ -1052,7 +1052,7 @@ test("a note from Kokoro ends Koe's own question's wait, as it ends a wait: Koe 
   await until(() => (k.agent.koe.state.name === 'sleeping' || !k.agent.koe.busy) && !k.agent.kokoro.busy, 3000).catch(() => {});
   await idleAtOnce(k);
   const ask = (await results(k, 'ask'))[0];
-  assert.equal(ask.data.content, 'Kokoro: see the note below.');
+  assert.equal(ask.data.content, 'Kokoro: see the note below. Your question is closed, its buttons too: ask it again if it still matters.', 'said aloud as when only shown');
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['Correction: tomorrow, the museum at 10.']);
   const [asked] = await k.events(['out.ask']);
   k.agent.answer(asked.data.id, 'No');

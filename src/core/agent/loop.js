@@ -1295,8 +1295,8 @@ export class Agent {
 
   /**
    * A line of the user's already queued (written or, through a tap's microphone, heard while she worked) is never taken apart: the wait or question ends,
-   * and the turn takes the line whole, as it takes any wake. A queued tap is her question's answer (it came before the question's wait existed, and has no
-   * photos or files), never annai's card's (confirm has its own look).
+   * and the turn takes the line whole, as it takes any wake. A queued tap is the answer of her question that is up (it came before the question's wait existed, and has no
+   * photos or files), never of one still to be put (ask looks as a wait does), nor annai's card's (confirm has its own look).
    * @param {'ask' | 'wait'} kind @returns {Got | null}
    */
   #earlier(kind) {
@@ -4044,12 +4044,12 @@ export class Agent {
           // Checked here, since a model may send anything: the screen shows these as buttons.
           const ok = checkAsk(i);
           if ('error' in ok) return { content: ok.error, isError: true };
-          // A line of theirs already queued (typed, or heard through a tap's microphone while she worked) ends the question before it is put: it is neither shown nor said, and
-          // she is told so (`unput`, `unputSaid`: not put, where the others are for a question that was up when theirs came; #earlier).
-          const early = call.live ? null : this.#earlier('ask');
+          // A line of theirs already queued (typed, tapped on an older card, or heard through a tap's microphone while she worked) ends the question before it is put: it is neither shown nor
+          // said, and she is told so (`unput`, `unputSaid`: not put, where the others are for a question that was up when theirs came; #earlier). Looked for as a wait's: a tap answers only a question they saw.
+          const early = call.live ? null : this.#earlier('wait');
           if (early) {
             this.#asked = true; // what comes back is hers to read, as below
-            return this.#answerAsk(early.earlier ? { earlier: early.earlier === 'asked' ? 'unput' : 'unputSaid' } : early, call); // a tap that came first is its answer
+            return this.#answerAsk({ earlier: early.earlier === 'wrote' ? 'unput' : 'unputSaid' }, call);
           }
           const aloud = !call.live && call.voice && this.voice && !this.#aloudOnly && this.#half.voice();
           if (aloud) this.#saying = call.id; // as speak's
@@ -4061,11 +4061,7 @@ export class Agent {
             if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
             this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has
             if (aloud) return await this.#askAloud(i.question, call);
-            const got = await this.#waitFor(call, 'ask', 0);
-            if (got.stopped) return { content: STOPPED, isError: true };
-            /* en */
-            if (got.note) return `${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below. Your question is closed, its buttons too: ask it again if it still matters.`;
-            return this.#answerAsk(got, call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
+            return this.#answerAsk(await this.#waitFor(call, 'ask', 0), call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
           } finally {
             if (this.#askRun === call.id) this.#askRun = null;
           }
@@ -4321,10 +4317,7 @@ export class Agent {
     if (call.signal.aborted) return spokenText(spoken);
     // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
-    if (spoken.failed) {
-      await this.#notice(notAloud(spoken.failed, voice.stuck));
-      return unspoken(spoken.failed);
-    }
+    if (spoken.failed) return this.#notSaid(spoken.failed);
     if (spoken.cut && this.#noteCut) {
       // Cut in for a note, which follows: the turn goes on without listening.
       this.#noteCut = false;
@@ -4363,24 +4356,33 @@ export class Agent {
     if (call.signal.aborted) return { content: STOPPED, isError: true };
     if (spoken.cut) this.#noteCut = false; // the question stands, written whole and counted: a cut-in's flag is spent, so a later tap isn't read as a note's
     /** @type {Got} */
-    let got = spoken.failed ? {} : await this.#listenFor(call, 'ask', LISTEN_S);
+    let got = {};
+    const before = spoken.failed ? await this.#notSaid(spoken.failed) : '';
+    if (!before) got = await this.#listenFor(call, 'ask', LISTEN_S);
     if (!(got.heard || got.text !== undefined || got.chosen !== undefined || got.stopped || got.earlier)) {
       if (this.#ear) this.#closeEar(); // her voice failed, or no microphone: a tap's closes, and it waits by hand
       got = await this.#waitFor(call, 'ask', 0);
     }
-    return this.#answerAsk(got, call);
+    return this.#answerAsk(got, call, before);
+  }
+
+  /** Her line or her question couldn't sound: a card tells the user why, and these words tell her. @param {'no-voice' | 'blocked'} failed */
+  async #notSaid(failed) {
+    await this.#notice(notAloud(failed, Boolean(this.voice?.stuck)));
+    return unspoken(failed);
   }
 
   /**
    * What her question got, as its result. Their answer (a tap, typing, speech) is a line of theirs she owes a reply to, as one that joins her turn is: owed
    * until she reaches them again (spec §7.1). Her question put something up, so what says so is this count, not that nothing has reached them since her
    * turn began. A word said into a wait or after her line may be no one's (owesAnswer), so those are not; a typed one is theirs wherever it came (#answer).
-   * @param {Got} got @param {any} call
+   * @param {Got} got @param {any} call @param {string} [before] why it couldn't be said
    */
-  async #answerAsk(got, call) {
-    const result = await this.#answer('', got, call, '');
+  async #answerAsk(got, call, before = '') {
+    const result = await this.#answer(before, got, call, '');
     if (got.chosen !== undefined || got.heard) this.#facts.answeredAt = this.#reached;
-    return result;
+    /* en */
+    return got.note ? `${result} Your question is closed, its buttons too: ask it again if it still matters.` : result;
   }
 
   /**

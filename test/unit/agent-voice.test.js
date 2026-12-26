@@ -1206,6 +1206,18 @@ test('the microphone stops (sound stuck) while a tap listens over her work: the 
   await idleAtOnce(k, 60_000);
 });
 
+test('a question of hers that no voice could say: a card says why it was silent, as for a line of hers, and she is told with the answer', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Shall I move the dinner?', options: ['Yes', 'No'] } }] }, say('Moved.')]], { voice: {} });
+  k.llm.synthesize = async () => { throw new Error('no connection'); };
+  k.agent.send('We are running late');
+  await until(() => k.agent.pendingId !== null, 60_000);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori couldn't speak aloud"]);
+  k.agent.answer(k.agent.pendingId, 'Yes');
+  await idleAtOnce(k, 60_000);
+  assert.equal((await results(k, 'ask'))[0].data.content, 'Not said aloud: no voice in the speech-out list could speak. It was shown on screen instead; the user may type. The user chose: Yes');
+});
+
 /** A tap's microphone opens for what waits by hand, then fails. @param {any} k */
 async function tapFails(k) {
   k.voice.hold(); // the app's tap: with voice off too, voice holds on for the exchange (halves.js tap)
