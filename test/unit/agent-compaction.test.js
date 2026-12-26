@@ -344,6 +344,24 @@ test('cold: a text the utility model finds too long goes again at half its lengt
   }
 });
 
+test('cold: a summary whose text is cut in the middle of an emoji is written all the same, at a server that reads only whole characters', async () => {
+  /** @type {string[]} */
+  const bodies = [];
+  const fetch = async (/** @type {any} */ _url, /** @type {any} */ init) => {
+    bodies.push(String(init.body));
+    if (/\\ud[89a-f]/i.test(bodies.at(-1) ?? '')) return new Response('{"error":{"message":"The request body is not valid JSON: no low surrogate in string"}}', { status: 400 });
+    return new Response('data: {"choices":[{"delta":{"content":"They planned a ferry."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: `/trip/${'🛳'.repeat(1000)}` } }] }, say('ok')]], { fetch, utility: /** @type {any} */ ({ ability: { type: 'chat-completions', baseUrl: 'https://llm.example/v1' } }) });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`Message ${i}`);
+    await idleAtOnce(k);
+  }
+  assert.equal(await k.agent.compact('cold'), true);
+  assert.match(bodies.at(-1) ?? '', /🛳\ufffd…/, 'the cut fell inside one');
+  assert.match(/** @type {any} */ (k.agent.transcript.messages[0].parts[0]).text, /They planned a ferry\.$/);
+});
+
 test('cold: a text that never fits, and a refusal for any other reason, end: at most four halvings, and none for a key refused', async () => {
   for (const [kind, asks] of /** @type {[any, number][]} */ ([['context', 5], ['auth', 1]])) {
     let asked = 0;
