@@ -44,9 +44,12 @@ function link() {
     asked: [],
     /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls'} */
     rule: () => 'arrives',
+    /** What each request waits for before it goes on. @type {() => Promise<void> | void} */
+    pace: () => {},
     fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
       const what = `${init?.method ?? 'GET'} ${new URL(url).pathname}`;
       const how = l.rule(l.asked.push(what), what);
+      await l.pace();
       if (how === 'arrives') return fetch(url, init);
       if (how === 'unheard') await (await fetch(url, init)).arrayBuffer();
       if (how === 'lost' || how === 'unheard') throw new TypeError('Failed to fetch');
@@ -243,6 +246,45 @@ test("an answer that stops coming ends too, and a download that keeps coming doe
   } finally {
     await p.server.stop();
   }
+});
+
+test("a restore on a slow link goes on while its server sends: the file at the end of the line waits longer than any one of them may", async (t) => {
+  const p = await phoneOn('github');
+  try {
+    for (let i = 0; i < 6; i++) await p.change();
+    const { id } = await p.backups.backUp(p.id);
+    fakeTimeouts(t);
+    // Six are asked for at a time, and come one after another, 8 s each: the sixth's answer is 48 s in coming.
+    let line = Promise.resolve();
+    p.link.pace = () => (line = line.then(() => new Promise((r) => { setTimeout(r, 8000); })));
+    p.link.asked.length = 0;
+    const w = watch(p.backups.download(p.id, id));
+    const took = await wait(t, w, 100 * 8000, 8000);
+    assert.equal(w.state, 'done', String(w.error));
+    assert.equal(took, p.link.asked.length * 8000, 'and nothing was asked for twice');
+  } finally {
+    await p.server.stop();
+  }
+});
+
+test("a plugin that keeps no backups has its requests as before: they wait for as long as it does", async (t) => {
+  const registry = new Registry({ log: () => {} });
+  const ws = new Workspace(createMemoryStore(), { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  /** @type {any} */
+  let api = null;
+  const host = new PluginHost({ registry, workspace: ws, importModule: async () => ({ manifest: { id: 'probe', name: 'Probe', version: '1.0.0', api: 1 }, activate: (/** @type {any} */ a) => { api = a; } }) });
+  host.connect({ fetch: async (/** @type {string} */ _, /** @type {RequestInit} */ init) => dead(init, 'never') });
+  await host.addBuiltin('/probe.js');
+  fakeTimeouts(t);
+  const w = watch(api.net.fetch('https://slow.example/'));
+  await wait(t, w, 10 * QUIET);
+  assert.equal(w.state, 'pending');
+  // Once it registers a kind of backup place, they end.
+  api.storage.register({ type: 'probe', name: 'Probe', stores: 'file', where: () => '', check: () => {}, list: () => {}, put: () => {}, get: () => {} });
+  const now = watch(api.net.fetch('https://slow.example/'));
+  await wait(t, now, 2 * QUIET);
+  assert.deepEqual([now.state, now.error?.said], ['failed', { code: 'quiet', where: 'slow.example' }]);
 });
 
 test('Stop ends a backup at once, whatever its place still waits on; what was in its way goes ahead, and nothing it says later shows', async () => {
