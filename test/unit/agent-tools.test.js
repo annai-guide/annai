@@ -89,6 +89,8 @@ test("a call that fits its tool's schema goes as it is, and a near miss that rea
     // A small model fills a key it doesn't want with "": left out, unless the key is text.
     [{ from: '', urgent: '', when: '', note: '', content: '' }, { from: undefined, urgent: undefined, when: undefined, note: '', content: '' }],
     [{ urgent: 'True' }, { urgent: true }], [{ urgent: ' FALSE ' }, { urgent: false }],
+    // A yes/no key as a small model writes one: the last release ignored such a flag and set the reminder.
+    [{ urgent: 1 }, { urgent: true }], [{ urgent: 0 }, { urgent: false }], [{ urgent: 'Yes' }, { urgent: true }], [{ urgent: ' no ' }, { urgent: false }], [{ urgent: '1' }, { urgent: true }], [{ urgent: '0' }, { urgent: false }],
     // An id of 18 digits would lose its last ones as a number: it stays text.
     [{ from: '900719925474099312' }, { from: '900719925474099312' }], [{ lat: '-900719925474099312' }, { lat: '-900719925474099312' }], [{ from: '9007199254740991' }, { from: 9007199254740991 }],
   ])) {
@@ -102,6 +104,12 @@ test('a call that lacks a key its tool needs, or gives a key something else, is 
     [{}, 'it needs "lat" (a number) and "kinds" (a list)'],
     [{ lat: 1, kinds: null }, 'it needs "kinds" (a list)'],
     [{ lat: 'north', kinds: [] }, '"lat" must be a number, not a string'],
+    [{ lat: 1, kinds: [], urgent: 2 }, '"urgent" must be true or false, not a number'],
+    [{ lat: 1, kinds: [], urgent: 'constructor' }, '"urgent" must be true or false, not a string'],
+    // Neither is one thing for a list: wrapped, it left a helper with no tools.
+    [{ lat: 1, kinds: true }, '"kinds" must be a list, not true or false'],
+    [{ lat: 1, kinds: false }, '"kinds" must be a list, not true or false'],
+    [{ lat: 1, kinds: {} }, '"kinds" must be a list, not an object'],
     [{ lat: 1, kinds: 'food, sights' }, '"kinds" must be a list, not a string'],
     ...['food; fuel', 'はい、いいえ', 'はい，いいえ', 'はい；いいえ', 'yes\nno'].map((kinds) => /** @type {[any, string]} */ ([{ lat: 1, kinds }, '"kinds" must be a list, not a string'])),
     [{ lat: '', kinds: [], urgent: 'maybe', when: ['x'], from: true }, 'it needs "lat" (a number); "urgent" must be true or false, not a string; "when" must be an object, not a list; "from" must be a number, not true or false'],
@@ -114,6 +122,7 @@ test('a key that takes null keeps it (OpenAPI\'s "nullable"), and a required key
   const schema = { type: 'object', required: ['due', 'unit', 'who'], properties: { due: { type: 'string', nullable: true }, at: { type: 'integer', nullable: true }, unit: { type: 'string', default: 'km' }, who: { type: 'string', default: null } } };
   assert.deepEqual(looks({ due: null, at: null }, schema), { input: { due: null, at: null } }, 'a date cleared is cleared');
   assert.deepEqual(looks({ due: 'x' }, schema), { input: { due: 'x' } });
+  assert.deepEqual(looks({ due: 'x', at: '' }, schema), { input: { due: 'x' } }, 'an empty text is no null: the key is left out');
   assert.deepEqual(looks({ at: 1 }, schema), { error: `Error: look wasn't run: it needs "due" (a string).` });
 });
 
