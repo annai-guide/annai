@@ -202,8 +202,8 @@ export class Halves {
   #kokoroCut = false;
   /** The conversations where Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke there: Koe asking about it again wakes nobody. @type {Set<string>} */
   #answered = new Set();
-  /** The newest of their lines that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
-  #newWords = 0;
+  /** By conversation, the newest of their lines there that no model call of Kokoro's has read yet, by its place in the log. Her turn's end then doesn't make Koe's questions about it answered, whether it ended or another conversation cut it. @type {Map<string, number>} */
+  #newWords = new Map();
   /** Koe's notes set aside (#setAside), not yet written as settled; to: the newest one's place in the log. @type {{ scope: string, stopped: boolean, to: number | undefined } | null} */
   #aside = null;
   /** Heard words Kokoro hasn't woken for: Koe answering them wakes it. */
@@ -355,7 +355,7 @@ export class Halves {
         failed: (why, e) => this.#down('kokoro', why, e) ?? this.#kokoroFailed(why, e),
         calling: (context) => {
           this.#nothingTold = false;
-          if (context && context.to >= this.#newWords) this.#newWords = 0; // not by one read from the log before it came
+          if (context && context.to >= (this.#newWords.get(this.kokoro.scope) ?? Infinity)) this.#newWords.delete(this.kokoro.scope); // not by one read from the log before it came
           this.#unseen = 0; // it reads every line so far
         },
         ended: (t) => this.#kokoroEnded(t),
@@ -1038,7 +1038,6 @@ export class Halves {
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
       this.#stopMark++; // a tap made before it ends with what it was made in
-      this.#newWords = 0; // seqs are each conversation's own
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];
@@ -1652,7 +1651,7 @@ export class Halves {
     if (typed || (e.type === 'heard' && !e.data?.dismissed && this.koeState !== 'live')) this.#retold();
     if (typed || (e.type === 'heard' && !e.data?.dismissed)) {
       this.#answered.delete(e.scope);
-      this.#newWords = e.seq;
+      this.#newWords.set(e.scope, e.seq);
       this.#failTold = false;
       this.#bothTold = false;
       this.#ownCued = false;
@@ -1845,7 +1844,7 @@ export class Halves {
 
   /** Kokoro has told Koe, or the user, what their last words asked: Koe's question about them takes no turn, and ends no question of hers. */
   #lineTold() {
-    if (this.#newWords) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
+    if (this.#newWords.has(this.kokoro.scope)) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
     this.#answered.add(this.kokoro.scope);
     this.#asked = false;
     const came = this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').at(-1); // while she answered
