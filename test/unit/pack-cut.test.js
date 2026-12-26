@@ -187,7 +187,10 @@ test('a month-old pack whose refresh is cut off each time the page goes away sti
 test("a second stage that a cut run fetched again, its lists a month old, is not fetched once more by the next run: pack.json names only what the run takes as it is", async () => {
   const t = await packTrip();
   const editions = ['ja', 'en'];
+  // Each file's own time older than what pack.json says of it, as where the last release downloaded the same bytes again.
+  t.ws.now = () => Date.now() - STALE_MS - 86_400_000;
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions, gapMs: 0 });
+  t.ws.now = () => Date.now();
   // The lists and the maps are a month old, the second stages not: the next run brings the lists again, the stages with them, and the maps last.
   const m = /** @type {any} */ (await t.ws.readJSON(t.trip, MANIFEST));
   await t.ws.patch(t.trip, MANIFEST, { files: m.files.map((/** @type {any} */ f) => (f.kind === 'wikipedia-editions' || f.kind === 'wikivoyage' ? f : { ...f, at: f.at - STALE_MS - 86_400_000 })) }, { author: 'system' });
@@ -205,7 +208,7 @@ test("a second stage that a cut run fetched again, its lists a month old, is not
   assert.ok(net.asked.some((a) => a.url.includes('wikidata')), 'the stages were fetched again');
   const again = services();
   await downloadPack({ ws: t.ws, scope: t.trip, ...again, version: '1', editions, gapMs: 0 });
-  assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length], [0, 0]);
+  assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length, again.asked.filter(isText).length], [0, 0, 0]);
 });
 
 test("a month-old whole pack whose refresh is cut off stays the pack it was: downloaded last month and old, never stopped or lacking anything, and annai goes on with it by itself", async () => {
@@ -263,6 +266,14 @@ test("a run cut off over a month-old pack dates it by its oldest file, not its n
   const pack = await loadPack(t.ws, t.trip);
   assert.ok(pack?.manifest.files.some((f) => f.at >= now), 'some came today');
   assert.equal(pack?.day, day);
+  // It lacks parts: a run that was stopped, not a month's refresh, and its plan the new one.
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const { lines } = packWords(await next.keeper.status(t.trip), 'cellular');
+    assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('The itinerary changed since.'), lines.join('\n'));
+  } finally {
+    next.keeper.dispose();
+  }
 });
 
 test('a download the last release left cut off (its parts, and no pack.json): read as the pack it is, and it goes on by itself', async () => {
