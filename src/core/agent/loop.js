@@ -21,6 +21,7 @@ import { inQuiet, quietEnds, spentToday, budgetStop, budgetWords } from './budge
 import { PhotoCopies, requestLimits, healRegion, photoLine, fits, sourceOf } from '../request-photos.js';
 import { readRefusal, takenFormats, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
 import { photoSettings, MAX_CANVAS_PIXELS } from '../photos.js';
+import { readPhotoMeta } from '../photo-meta.js';
 import { parsePartialJSON } from '../llm/partial-json.js';
 import { spokenText, unspoken } from './listen.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
@@ -238,6 +239,8 @@ export const KEPT_SENT_MAX = 360 * 1024;
 const REFUSED_PDF = 'pdf.refused';
 /** A provider refused what a request holds: over its window or size (context), or not accepted (a PDF's page limit, a locked file). Neither rests the model. */
 const REFUSALS = ['context', 'bad-request'];
+/** A tool's result whose pictures or document annai can't read: the tool's error, not the turn's. @param {string} name */
+const unreadMedia = (name) => ({ content: /* en */ `Error: ${name} gave back an image annai can't read, so its answer was left out.`, isError: true });
 /** Whether a call failed with its request too long for a model: refused so, or passed over by annai's own estimate. @param {unknown} e */
 const tooLong = (e) => e instanceof AllFailedError && e.attempts.some((a) => a.outcome === 'context' || a.outcome === 'too-long');
 
@@ -775,16 +778,50 @@ export class Agent {
   }
 
   /**
-   * A PDF's page picture as a request sends it (spec §7.2): as drawn within the limits a photo's copy has (#limits), else a copy under
-   * them by the same encoder, so its 1600 px stay unless its bytes need fewer. A copy this browser can't make (a phone out of canvas
+   * A picture that is no photo of theirs as a request sends it: as it is within the limits a photo's copy has (#limits), else a copy under them by the same
+   * encoder; null for one this browser can't make. @param {{ type: string, width?: number, height?: number, bytes: Uint8Array }} p
+   */
+  async #sized(p) {
+    const limits = await this.#limits();
+    if (!this.codec || fits({ type: p.type, width: p.width, height: p.height, size: p.bytes.length }, limits)) return p;
+    const { formats, quality, maxEdge, maxBytes } = limits;
+    return this.codec.encode(new Blob([/** @type {BlobPart} */ (p.bytes)], { type: p.type }), { formats, quality, maxEdge, maxBytes, maxPixels: MAX_CANVAS_PIXELS }).catch(() => null);
+  }
+
+  /**
+   * A PDF's page picture as a request sends it (spec §7.2, #sized), so its 1600 px stay unless its bytes need fewer. A copy this browser can't make (a phone out of canvas
    * memory) leaves the page as drawn: larger, and the plugin's JPEG, so read by a model that takes that and refused by one that doesn't
    * (the next reader is asked). @param {import('../pdf-pages.js').PageImage} page
    */
   async #pageCopy(page) {
-    const limits = await this.#limits();
-    if (!this.codec || fits({ type: page.type, width: page.width, height: page.height, size: page.bytes.length }, limits)) return page;
-    const { formats, quality, maxEdge, maxBytes } = limits;
-    return this.codec.encode(new Blob([/** @type {BlobPart} */ (page.bytes)], { type: page.type }), { formats, quality, maxEdge, maxBytes, maxPixels: MAX_CANVAS_PIXELS }).catch(() => page);
+    return (await this.#sized(page)) ?? page;
+  }
+
+  /**
+   * A tool's result with its pictures at a photo's size (spec §4.8, #sized), whichever tool brought them: a web page's or a server's comes as it was made, of any size and format. One of
+   * read's is such a copy already. A file a tool kept stays whole; one no copy can be made of (a drawing in SVG) is left out, in words, since every model would refuse it, in this turn and the next.
+   * @param {import('./tools.js').ToolOutput} output @param {string} scope
+   */
+  async #pictures(output, scope) {
+    if (!output.images) return output;
+    const images = [];
+    for (const m of output.images) {
+      const bytes = m.data ? fromBase64(m.data) : await blobBytes(this.store, scope, m.hash ?? '');
+      if (!bytes) {
+        images.push(m); // gone since: #described and the log say so
+        continue;
+      }
+      const { type, width, height } = readPhotoMeta(bytes);
+      const p = { type: type ?? m.mediaType, width, height, bytes };
+      const copy = await this.#sized(p);
+      const { hash, data, ...rest } = m;
+      if (copy === p) images.push({ ...m, mediaType: p.type });
+      else if (copy) images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
+    }
+    const lost = output.images.length - images.length;
+    /* en */
+    const said = !lost ? '' : `\n(${lost === 1 ? 'A picture that came with it is one' : `${lost} pictures that came with it are ones`} annai can't read, so ${lost === 1 ? 'it was' : 'they were'} left out.)`;
+    return { ...output, content: `${output.content}${said}`, images };
   }
 
   /** open: another conversation was opened ({ trip, scope }), for live mode to follow (spec §11); clear: a card's key, to take down; unsaved: typed words no write kept ({ words, error }: #unsaved). @param {'state' | 'event' | 'notice' | 'open' | 'clear' | 'unsaved'} kind @param {(x: any) => void} fn */
@@ -3670,7 +3707,8 @@ export class Agent {
       if (this.#saying === c.id) this.#saying = null; // its line refused or cut: #say never reset it
       // A photo or PDF by its hash alone must be this conversation's (reach.js): another trip's is the tool's error.
       /* en */
-      if (!(await this.#readable(output, scope, c.name))) output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
+      if (!(await this.#readable(output, scope, c.name))) output = unreadMedia(c.name);
+      output = await this.#pictures(output, scope).catch(() => unreadMedia(c.name));
       // Koe answers at once: a PDF its model can't read (a live one reads none) is Kokoro's to read, not told for it.
       if (output.document && this.#half.name === 'koe' && !o.model?.input?.includes('pdf')) {
         const { document, ...rest } = output;
@@ -3717,8 +3755,7 @@ export class Agent {
       blobs.length = 0;
       images = [];
       document = null;
-      /* en */
-      output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
+      output = unreadMedia(c.name);
     }
     await this.#log({
       type: 'tool.result', actor: 'system',
@@ -3922,9 +3959,10 @@ export class Agent {
    * @param {AbortSignal} signal @param {{ input?: string[] }} model @param {Map<string, string>} [failed] the task's failed tellings
    * @param {string} [scope] the conversation the tool ran for
    */
-  describe(output, wakeId, signal, model, failed, scope) {
+  async describe(output, wakeId, signal, model, failed, scope = this.scope) {
+    output = await this.#pictures(output, scope).catch(() => output);
     const blind = (output.images?.length && !model.input?.includes('image')) || (output.document && !model.input?.includes('pdf'));
-    return blind ? this.#described(output, wakeId, signal, model, failed, scope) : Promise.resolve(output);
+    return blind ? this.#described(output, wakeId, signal, model, failed, scope) : output;
   }
 
   /** The output tools (spec §7.1). @returns {LoopTool[]} */

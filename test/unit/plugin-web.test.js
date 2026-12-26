@@ -53,6 +53,12 @@ async function setup({ traced = false } = {}) {
 const html = (/** @type {string} */ body) => new Response(`<html><head><title>T</title></head><body><main>${body}</main></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 const blocked = () => { throw new TypeError('Failed to fetch'); };
 
+test("fetch gives a picture to a model that sees none too: annai has it read to it, as a photo of theirs", async () => {
+  const { run } = await setup();
+  const out = await run('fetch', { url: 'https://open.test/menu.jpg' }, () => new Response('jpeg', { headers: { 'content-type': 'image/jpeg' } }));
+  assert.deepEqual(out, { content: 'Source: https://open.test/menu.jpg (read directly): an image.', images: [{ mediaType: 'image/jpeg', data: btoa('jpeg') }] });
+});
+
 test('fetch: a site that allows browsers is read directly', async () => {
   const { run } = await setup();
   const out = await run('fetch', { url: 'https://open.test/page' }, () => html('<p>Hello</p>'));
