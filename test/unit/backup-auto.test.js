@@ -53,10 +53,12 @@ test('dueNow: daily or after changes, on Wi-Fi, with annai open, and only when s
   const error = { kind: 'error', message: 'x', at: 0, count: 1, retryAt: 11 * H, needsYou: false };
   assert.equal(why(dueNow(place({ hold: error }), 'tree', env())), 'waiting to try again');
   assert.equal(why(dueNow(place({ hold: { ...error, retryAt: 9 * H } }), 'tree', env())), 'run Infinity');
-  const large = { kind: 'large', bytes: 9e7, at: 10 * H - 2 * 60_000 };
-  assert.equal(why(dueNow(place({ hold: large }), 'tree', env({ connection: 'unknown' }))), 'waiting for your OK');
+  const large = { kind: 'large', bytes: 9e7, at: 10 * H - 10 * 60_000 };
+  assert.equal(why(dueNow(place({ hold: large }), 'tree', env({ connection: 'unknown' }))), 'waiting for your OK', 'also after a change since annai asked');
   assert.equal(why(dueNow(place({ hold: large }), 'tree', env())), 'run Infinity');
-  assert.equal(why(dueNow(place({ hold: { ...large, at: 10 * H - 10 * 60_000 } }), 'tree', env({ connection: 'unknown' }))), `run ${TIMINGS.askAbove}`, 'it changed since annai asked');
+  assert.equal(why(dueNow(place({ hold: large, mobileData: true }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
+  assert.equal(why(dueNow(place({ hold: large, askAbove: 9e7 }), 'tree', env({ connection: 'unknown' }))), 'run 90000000', 'a limit raised far enough is an OK');
+  assert.equal(why(dueNow(place({ hold: large, askAbove: null }), 'tree', env({ connection: 'unknown' }))), 'run Infinity');
   assert.equal(holdKey(place()), null);
   assert.equal(holdKey(place({ hold: { kind: 'newer', remote: { id: 'b9', at: 0 } } })), 'bt-1 newer b9');
   assert.equal(holdKey(place({ hold: { kind: 'newer', remote: { id: 'b9', at: 0 }, seen: true } })), null, 'the user found it testing the place, on its screen');
@@ -122,6 +124,51 @@ test('startAutoBackup backs up what is due, and tells of each new hold once', as
     await auto.tick();
     assert.deepEqual(told, ['newer']);
     assert.equal(shared.kept.length, 3);
+  } finally {
+    auto.stop();
+  }
+});
+
+test("a backup too large to send without asking is asked about once: one card, and nothing is built again after each change while it stands", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  let tried = 0;
+  const { put } = shared.type;
+  shared.type.put = async (/** @type {any} */ ...a) => {
+    tried++;
+    return /** @type {any} */ (put)(...a);
+  };
+  /** @type {string[]} */
+  const cards = [];
+  let ahead = 0;
+  let connection = /** @type {any} */ ('unknown');
+  const auto = startAutoBackup({
+    backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H, askAbove: 10 }, now: () => Date.now() + ahead,
+    env: () => ({ visible: true, connection }), onHold: (t) => cards.push(`${t.id} ${t.hold?.kind}`),
+  });
+  /** A change, and annai's look at it two quiet minutes later. @param {number} n */
+  const change = async (n) => {
+    await d.ws.write(d.trip, '/notes/x.md', `x ${n}`, { author: 'user' });
+    ahead += TIMINGS.quietMs + 1000;
+    await auto.tick();
+  };
+  try {
+    for (let i = 0; i < 4; i++) {
+      d.later(TIMINGS.quietMs + 1000);
+      await change(i);
+    }
+    assert.deepEqual([cards, tried, shared.kept.length], [[`${id} large`], 1, 0]);
+    // Their OK sends it, and the next one too large is asked about again.
+    await d.backups.backUp(id);
+    ahead += 2 * H;
+    await change(5);
+    assert.deepEqual([cards.length, tried, shared.kept.length], [2, 3, 1]);
+    // On Wi-Fi it goes by itself.
+    connection = 'wifi';
+    await auto.tick();
+    assert.deepEqual([cards.length, tried, shared.kept.length], [2, 4, 2]);
   } finally {
     auto.stop();
   }

@@ -72,15 +72,15 @@ export function dueNow(t, stores, env, timings = TIMINGS) {
   if (h?.kind === 'newer') /* en */ return no('a newer backup is there');
   if (h?.kind === 'error' && env.now < h.retryAt) /* en */ return no('waiting to try again');
   const free = env.connection === 'wifi' || t.mobileData;
-  const changedSinceAsked = h?.kind === 'large' && env.lastChangeAt !== null && env.lastChangeAt > h.at;
-  if (h?.kind === 'large' && !free && !changedSinceAsked) /* en */ return no('waiting for your OK');
+  // Where the browser can't say whether it is on Wi-Fi, the place's own limit (the user's), or annai's.
+  const limit = free || t.askAbove === null ? Infinity : t.askAbove ?? timings.askAbove;
+  // Asked once, and nothing is built meanwhile, whatever changes: only their OK, Wi-Fi or a higher limit lets it go.
+  if (h?.kind === 'large' && h.bytes > limit) /* en */ return no('waiting for your OK');
   if (env.connection === 'cellular' && !t.mobileData) /* en */ return no('waiting for Wi-Fi');
   if (!env.changed) /* en */ return no('nothing changed');
   if (env.lastChangeAt !== null && env.now - env.lastChangeAt < timings.quietMs) /* en */ return no('changes still coming');
   if (t.last && env.now - t.last.at < timings.gapMs[stores][t.auto === 'daily' ? 'daily' : 'changes']) /* en */ return no('backed up recently');
-  // Where the browser can't say whether it is on Wi-Fi, the place's own limit (the user's), or annai's.
-  const limit = t.askAbove === null ? Infinity : t.askAbove ?? timings.askAbove;
-  return { run: true, maxUpload: free ? Infinity : limit };
+  return { run: true, maxUpload: limit };
 }
 
 /** What a place waits on that the user should hear of, as a key to tell it once by; null for nothing. @param {Target} t */
