@@ -122,7 +122,7 @@ async function call(s, method, key, { query = [], body, signal } = {}) {
     ...(body === undefined ? {} : { body }),
   });
   return ask().catch((e) => {
-    if (body || signal?.aborted || e?.kind === 'redirect') throw e;
+    if (body || signal?.aborted) throw e;
     return ask();
   });
 }

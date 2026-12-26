@@ -13,6 +13,7 @@ import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { createBackups } from '../../src/core/backup.js';
 import { peekArchive } from '../../src/core/archive.js';
+import { readZip } from '../../src/core/zip.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
 import { startGitHub } from '../fakes/github.js';
@@ -36,13 +37,13 @@ const KINDS = {
 
 /**
  * The link: asked, what was asked for since the last clear; rule, what becomes of the n-th of them (from 1): it arrives, it is lost at
- * once, it arrives and its answer is lost (unheard), nothing ever answers it, or its answer stops after its first part.
+ * once, it arrives and its answer is lost (unheard), nothing ever answers it, its answer stops after its first part, or names another address.
  */
 function link() {
   const l = {
     /** @type {string[]} */
     asked: [],
-    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls'} */
+    /** @type {(n: number, what: string) => 'arrives' | 'lost' | 'unheard' | 'never' | 'stalls' | 'moved'} */
     rule: () => 'arrives',
     /** What each request waits for before it goes on. @type {() => Promise<void> | void} */
     pace: () => {},
@@ -51,6 +52,7 @@ function link() {
       const how = l.rule(l.asked.push(what), what);
       await l.pace();
       if (how === 'arrives') return fetch(url, init);
+      if (how === 'moved') return new Response(null, { status: 308 });
       if (how === 'unheard') await (await fetch(url, init)).arrayBuffer();
       if (how === 'lost' || how === 'unheard') throw new TypeError('Failed to fetch');
       return dead(init, how === 'never' ? 'never' : 'headers');
@@ -395,8 +397,9 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       if (kind === 'forgejo') {
         await p.change();
         const newer = await p.backups.backUp(p.id);
-        const got = await peekArchive(await p.backups.download(p.id, newer.id));
-        assert.deepEqual(got.zip.names().length, (await peekArchive(whole)).zip.names().length + 1);
+        const got = await readZip(await p.backups.download(p.id, newer.id));
+        assert.deepEqual(got, await readZip(await p.backups.download(p.id, newer.id)));
+        assert.equal(got.size, (await readZip(whole)).size + 1);
         p.link.asked.length = 0;
         p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
         await assert.rejects(p.backups.download(p.id, id));
@@ -429,6 +432,21 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       p.link.asked.length = 0;
       await p.backups.download(p.id, id);
       assert.equal(files(), all, kind);
+    } finally {
+      await p.server.stop();
+    }
+  }
+});
+
+test('a place that answers with a redirect answered: what it was asked is not asked again', async () => {
+  for (const [kind, what] of [['github', 'POST'], ['webdav', 'PROPFIND']]) {
+    const p = await phoneOn(kind);
+    try {
+      await p.change();
+      p.link.asked.length = 0;
+      p.link.rule = (_, x) => (x.startsWith(what) ? 'moved' : 'arrives');
+      await assert.rejects(p.backups.backUp(p.id), (/** @type {any} */ e) => e.kind === 'setup' && /answered with a redirect/.test(e.message), kind);
+      assert.equal(p.link.asked.filter((x) => x.startsWith(what)).length, 1, kind);
     } finally {
       await p.server.stop();
     }

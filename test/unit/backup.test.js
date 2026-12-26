@@ -582,11 +582,12 @@ test("a read of this device's places that the phone refuses is no empty list: it
   const before = await d.ws.readJSON(SYS_DEVICE, '/backups.json');
   const tx = /** @type {(...a: any[]) => Promise<any>} */ (d.store.tx.bind(d.store));
   const refused = Object.assign(new Error('The database is closing.'), { name: 'InvalidStateError' });
-  d.store.tx = /** @type {any} */ (async (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => {
-    if (mode === 'readonly' && stores.includes('files')) throw refused;
-    return tx(stores, mode, fn);
-  });
-  for (const ask of [() => d.backups.list(), () => d.backups.get(id), () => d.backups.backUp(id), () => d.backups.update(id, { auto: 'daily' })]) await assert.rejects(ask(), /The database is closing/);
+  const no = async () => { throw refused; };
+  // The transaction, or the read in it.
+  for (const how of [no, (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (/** @type {any} */ t) => fn({ ...t, getFile: no }))]) {
+    d.store.tx = /** @type {any} */ (async (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (mode === 'readonly' && stores.includes('files') ? how(stores, mode, fn) : tx(stores, mode, fn)));
+    for (const ask of [() => d.backups.list(), () => d.backups.get(id), () => d.backups.backUp(id), () => d.backups.update(id, { auto: 'daily' })]) await assert.rejects(ask(), /The database is closing/);
+  }
   d.store.tx = /** @type {any} */ (tx);
   assert.deepEqual(await d.ws.readJSON(SYS_DEVICE, '/backups.json'), before);
   assert.deepEqual((await d.backups.list()).map((t) => t.id), [id]);
