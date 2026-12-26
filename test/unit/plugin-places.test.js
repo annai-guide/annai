@@ -1478,13 +1478,13 @@ test("a JSON null, or an answer of the wrong shape, is the plain \"couldn't read
   assert.equal(typeof odd, 'string');
 });
 
-test('a pack whose manifest has no download time says the day of its newest part, or no day at all, never "(downloaded )"', async () => {
+test('a pack whose manifest has no download time says the day of its oldest part, or no day at all, never "(downloaded )"', async () => {
   const { run, ws, trip } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   await mcwayPack(ws, id);
   const m = JSON.parse(String(await ws.readText(id, '/offline/pack.json')));
   await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, at: '', files: m.files.map((/** @type {any} */ f, /** @type {number} */ i) => ({ ...f, at: Date.parse('2026-10-15T12:00:00Z') + i * 86_400_000 })) }), { author: 'system' });
-  assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack \(downloaded 2026-10-18\)\.\nThe offline pack holds /);
+  assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack \(downloaded 2026-10-15\)\.\nThe offline pack holds /);
   await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, at: '' }), { author: 'system' });
   assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack\.\nThe offline pack holds /);
   assert.match(await run('guide', { place: 'Cambria (California)' }, nothing), /^Cambria \(California\) \(English Wikivoyage, offline pack\) https:\/\/en\.wikivoyage\.org\/wiki\/Cambria_%28California%29\n/);
