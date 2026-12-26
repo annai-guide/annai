@@ -537,6 +537,15 @@ test("Koe's models rest only while her own list still rests from that failure: a
   assert.equal(koeRests(k), 0);
 });
 
+test("Koe's model that the link failed and whose server then refused it for a rate limit is rested as that limit says, not the 3 minutes: its last failure decides", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ ...ANSWERS, delayMs: 20_000 }]], { koe: { type: [DOWN, { error: "rate", retryAfter: 5000, message: "Slow down." }] } });
+  k.agent.send("Is Nepenthe open?");
+  await idleAtOnce(k, 120_000);
+  assert.ok((await k.events(["halves"])).length, "Koe did fail");
+  assert.equal(koeRests(k), 0, "the 5 seconds it asked for are over");
+});
+
 test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {
   useClock(t);
   for (const [order, koe] of /** @type {const} */ ([["Kokoro fails after Koe", DOWN], ["Kokoro fails before Koe", { ...DOWN, delayMs: 100 }]])) {
