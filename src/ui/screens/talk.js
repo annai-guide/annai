@@ -773,8 +773,9 @@ export async function nextLine(ctx, id) {
     clearTimeout(timer);
     if (!r) return;
     const name = rowName(r);
-    line.replaceChildren(h('a', { href: `#/trip/${encodeURIComponent(id)}/plan`, dir: 'auto' },
-      r.day && r.day !== todayOf(ctx.live) ? t`Next: ${day(r.day, true)} ${r.time} ${name}` : t`Next: ${r.time} ${name}`));
+    const words = r.day && r.day !== todayOf(ctx.live) ? t`Next: ${day(r.day, true)} ${r.time} ${name}` : t`Next: ${r.time} ${name}`;
+    // The same words leave the link as it is, or a tap on it could be lost to a redraw after each line said.
+    if (line.textContent !== words) line.replaceChildren(h('a', { href: `#/trip/${encodeURIComponent(id)}/plan`, dir: 'auto' }, words));
     // A timer holds at most about 24 days; a longer wait draws the same row again then, and waits on.
     // Gone from the page, it stops.
     timer = setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));

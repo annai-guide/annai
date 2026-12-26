@@ -85,6 +85,12 @@ test('the Next line follows a plan made or changed in the conversation it sits o
   await until(() => line.textContent === 'Next: 12:00 Lunch' && !line.hidden, `the first item planned: ${line.textContent}`);
   await k.ws.patch(k.trip, '/plan/lunch.json', { start: { at: iso('14:00') }, end: { at: iso('15:00') } }, { author: 'shiori' });
   await until(() => line.textContent === 'Next: 14:00 Lunch', `its new time: ${line.textContent}`);
+  // Read again and the words the same: the link stays, or a tap on it could be lost.
+  const link = line.childNodes[0];
+  await k.ws.patch(k.trip, '/plan/lunch.json', { notes: 'x' }, { author: 'shiori' });
+  await k.settle();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(line.childNodes[0], link);
   await k.ws.delete(k.trip, '/plan/lunch.json', { author: 'shiori' });
   await until(() => line.style.visibility === 'hidden', 'nothing planned any more: the line says nothing, its place kept');
   assert.equal(line.hidden, false);
