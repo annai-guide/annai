@@ -1632,6 +1632,15 @@ test("two resting photo models, the first dead on a short rest: turn 2 asks the 
   assert.deepEqual(seen.map((x) => x.model), ['model-2']);
 });
 
+test("a resting model that can't be reached gives up its place as the one asked: the next turn asks a working model that rests, though its rest ends later", async () => {
+  const s = setup([[{ error: 'unreachable' }], [{ text: 'From model-1.' }]]);
+  s.bench.bench('m-0', 100_000, 1_000_000); // its rest ends first
+  s.bench.bench('m-1', 180_000, 1_000_000);
+  await assert.rejects(call(s, { askResting: true }), AllFailedError);
+  assert.equal(s.bench.triedResting('m-0'), true);
+  assert.equal((await call(s, { askResting: true })).answeredBy, 'model-1');
+});
+
 // Round 13.
 test("models go in three groups, each through both passes: awake, resting, then resting ones that failed when asked; a resting text model is read for before a marked photo model takes the one resting ask (round 13, P1)", async () => {
   const { s, seen } = spyWorld([{ input: ['text'] }, { input: ['text', 'image'], script: [{ error: 'overloaded' }] }]);

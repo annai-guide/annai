@@ -846,6 +846,9 @@ export async function callRole(c) {
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
         }
+        // A resting model the link failed gives up its place as the one asked (not with no connection on the device): asked again first each
+        // time, a dead one would keep a working model that rests from ever being asked.
+        if (restingAsked === id && online() && linkFailed(err.kind, err.said)) bench.askedResting(id);
         if (step.bench !== undefined) {
           const long = err.kind === 'rate' && step.bench > LONG_REST_MS ? restText(now() + step.bench, now()) : undefined;
           if (long) Object.assign(attempts[attempts.length - 1], { error: long, restsUntil: now() + step.bench });
