@@ -311,10 +311,10 @@ test("a spoken reply that breaks off on every try of two models: the last model'
   const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {} });
   k.agent.send('Hi');
   await idleAtOnce(k, 120_000);
-  assert.equal(k.requests.length, 6, 'each model, three tries, all broken off');
-  assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), ...Array(3).fill('Model two says that. [cut]')]);
+  assert.equal(k.requests.length, 4, "the link's two tries are the call's: three of the first model, one of the next, all broken off");
+  assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), 'Model two says that. [cut]']);
   const by = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.by?.name);
-  assert.deepEqual(by, [...Array(3).fill('model-0'), ...Array(3).fill('model-1')], 'each line names the model whose speech it was');
+  assert.deepEqual(by, [...Array(3).fill('model-0'), 'model-1'], 'each line names the model whose speech it was');
 });
 
 const LONG = 'First sentence here. Second sentence follows. Third one comes last.';
