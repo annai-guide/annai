@@ -55,7 +55,7 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * @typedef {{ format: 1, key: string, at: string, files: PackFile[], guides: Guide[], voyage: string[],
  *   failed: Failure[], stopped: boolean, bytes: number, places: number, summaries: number }} Manifest
  *   key: the plan's when its last run began; at: when that run ended, '' while it goes and for good where the page's end cut it off (the keeper goes on with
- *   that one at its next look); guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
+ *   that one at its next look; the month's refresh of a whole pack keeps what the run before wrote); guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
  *   (an older annai reads `guides` alone, as English's: it would show an edition's text as English Wikivoyage's), each with its `edition`;
  *   voyage: the Wikivoyage editions the last guides pass that ran to its end asked, by name and by the links of every guide it found, in the reading
  *   order (the keeper decides the guides again when the traveller's non-English guide editions differ from it: one added, moved or taken off); a pass

@@ -19,7 +19,8 @@ import { readingEditions, guideEditions } from '../wiki.js';
  * the languages that no run has begun since waits only for the plan to be quiet; everything else waits an hour from the end of the last run,
  * whoever began it, and so does a change after a run that was stopped (the traveller's Stop is one: a phone on a friend's hotspot says Wi-Fi). The
  * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. A run the page's end cut off
- * never ended, a first one too: it goes on at the first look, with no hour to wait. It names places from the
+ * never ended, a first one too: it goes on at the first look, with no hour to wait. The month's refresh of a whole pack is the exception (download.js): cut
+ * off, the pack reads as it did, old, and goes on as any old one. It names places from the
  * open trip's pack for live mode, in the editions the traveller's languages read.
  * @typedef {import('./download.js').Manifest} Manifest
  * @typedef {import('./download.js').Progress} Progress
