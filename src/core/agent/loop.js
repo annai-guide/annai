@@ -822,7 +822,7 @@ export class Agent {
         images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
         const sent = { ...copy, made: true };
         // A copy made for its format alone lost no dots (or its size isn't known): nothing to say, and a region would show no more.
-        /* en */ if (copy.width < (p.width ?? 0)) sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
+        /* en */ if (copy.width && copy.width < (p.width ?? 0)) sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
       }
     }
     const lost = output.images.length - images.length;
