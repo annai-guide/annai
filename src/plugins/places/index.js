@@ -178,7 +178,10 @@ const nearestOf = (rows, n) => {
   const sorted = [...rows].sort((a, b) => a[2] - b[2]);
   return { rows: sorted.slice(0, n), cut: sorted.length > n };
 };
-/** @typedef {{ rows: any[][], cut: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther */
+/**
+ * @typedef {{ rows: any[][], cut: boolean, held?: boolean }} Listed  a list's rows as nearby keeps them; cut: it held more, farther; held: the offline pack's
+ *   places for a circle no whole part of it holds, whose nearest are the nearest the pack holds, not the nearest there are
+ */
 /** @type {Listed} */
 const NONE_LISTED = { rows: [], cut: false };
 /**
@@ -207,7 +210,7 @@ const nearestArticles = (rows) => {
 function reach(places, { theirs, own, beside = Infinity }, radius) {
   const two = own.cut || own.rows.length > 0;
   /* en */
-  const lists = /** @type {[Listed, string][]} */ ([[places, 'places'], [theirs, `Wikipedia articles${two ? " in the user's languages" : ''}`], [own, 'articles only a language spoken around there has']]);
+  const lists = /** @type {[Listed, string][]} */ ([[places, places.held ? 'places the offline pack holds' : 'places'], [theirs, `Wikipedia articles${two ? " in the user's languages" : ''}`], [own, 'articles only a language spoken around there has']]);
   /* en */
   const cut = lists.filter(([l]) => l.cut && l.rows.length).map(([l, what]) => `the nearest ${l.rows.length} ${what} (out to ${l.rows[l.rows.length - 1][2]} m)`);
   /* en */
@@ -277,10 +280,10 @@ export function activate(annai) {
         const editions = editionsAt(theirs, [i.lat, i.lng]);
         // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
-        // Its places and articles here, each list cut to its own count. Where no whole part holds the circle, its places aren't known to be the nearest (a part
-        // may not have come, or Overpass cut one off): they are left out of the reach line, as online.
+        // Its places and articles here, each list cut to its own count. Where no whole part holds the circle, its places aren't known to be the nearest there are
+        // (a part may not have come, Overpass may have cut one off, or the circle is wider than the part): the reach line names them as the pack's.
         const packPlaces = pack ? nearestOf(pack.places(i, radius, kinds), ROWS) : NONE_LISTED;
-        if (pack && !pack.covers(i, radius)) packPlaces.cut = false;
+        if (pack && !pack.covers(i, radius)) packPlaces.held = true;
         const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;

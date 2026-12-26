@@ -898,6 +898,8 @@ const ONE_SIDED = "The offline pack doesn't hold every edition's summary of its 
 const FROM_PACK = 'From the offline pack (downloaded 2026-11-19).';
 /** What nearby adds of the pack's places where no whole part of it holds the circle. */
 const PARTIAL = 'The offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.';
+/** The line that says those places were cut at 40: the nearest the pack holds, out to the last listed. @param {string} out @param {number} radius */
+const heldLine = (out, radius) => `These are the nearest 40 places the offline pack holds (out to ${rowsOf(out).filter((r) => r[5] === 'osm').at(-1)?.[2]} m); farther ones within ${radius} m aren't listed.`;
 /** nearby's endings: the lines of its answer after the table, none of which holds a tab. @param {string} out */
 const endings = (out) => out.split('\n').filter((l) => !l.includes('\t'));
 
@@ -2304,7 +2306,9 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
   for (const out of [koe, kokoro]) {
     assert.equal(rowsOf(out).filter((r) => r[5] === 'osm').length, 40);
     assert.ok(endings(out).includes(PARTIAL), out);
-    assert.doesNotMatch(out, /the nearest 40 places/);
+    // The 40 of more than 40 are said cut, as the nearest the pack holds, never as the nearest there are.
+    assert.ok(endings(out).includes(heldLine(out, 1000)), out);
+    assert.doesNotMatch(out, /the nearest 40 places \(/);
   }
   // Near the edge of what was asked around Bixby, with no cafe that came: some of those that didn't may be here.
   assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.852, radius: 1000, kinds: ['food'] }, nothing, { offline: true })).includes(PARTIAL));
@@ -2316,8 +2320,9 @@ test("a part Overpass cut at its 3000 places is never called the nearest: Koe's 
     assert.ok(!whole.includes(PARTIAL) && whole.some((l) => l.startsWith('These are the nearest 40 places (out to ')), whole.join('\n'));
   }
   // A circle wider than what was asked around that stop: the same holds of it.
-  const wider = endings(await run('nearby', { ...QUIET, radius: 6000, kinds: ['food'] }, nothing, { offline: true }));
-  assert.ok(wider.includes(PARTIAL) && !wider.some((l) => l.startsWith('These are the nearest')), wider.join('\n'));
+  const widerOut = await run('nearby', { ...QUIET, radius: 6000, kinds: ['food'] }, nothing, { offline: true });
+  const wider = endings(widerOut);
+  assert.ok(wider.includes(PARTIAL) && wider.includes(heldLine(widerOut, 6000)), wider.join('\n'));
   // Online, with places of OpenStreetMap's own and the pack giving Wikipedia's articles alone, what the pack holds of places is not spoken of.
   const online = await run('nearby', { ...BIXBY, kinds: ['food'] }, (url) => (url.includes('overpass') ? { elements: cafes(3, BIXBY) } : noNetwork()));
   assert.ok(!endings(online).includes(PARTIAL), online);
@@ -2338,7 +2343,8 @@ test("a stop whose OpenStreetMap part didn't come, beside one whose did: nearby 
     const out = await run('nearby', { ...NORTH, radius: 1500, kinds: ['food'] }, answer, more);
     assert.equal(rowsOf(out).filter((r) => r[5] === 'osm').length, 40);
     assert.ok(endings(out).includes(PARTIAL), out);
-    assert.doesNotMatch(out, /the nearest 40 places/);
+    assert.ok(endings(out).includes(heldLine(out, 1500)), out);
+    assert.doesNotMatch(out, /the nearest 40 places \(/);
     // Of another kind it has no row there, and the point is inside South's area: nothing of it says there is none.
     const empty = await run('nearby', { ...NORTH, radius: 700, kinds: ['fuel'] }, answer, more);
     assert.equal(rowsOf(empty).filter((r) => r[5] === 'osm').length, 0);
