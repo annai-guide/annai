@@ -1980,3 +1980,38 @@ entries go last, in the same commit as the change:
 - Still so: asked to go on, she may skip what was never heard, since Gemini takes the whole reply as said. annai's line after a tap says that the reply is over; without it she went back to the stopped reply in 2 of 4.
 - Lesson: where the other side can't be told to stop, don't wait for its end either: end the wait on what we can see ourselves.
 - API changes: none.
+
+## 2026-12-25 A plan item that ends before it starts is refused
+- Changed: the order check that bookings had (`checkTimes`, src/core/bookings.js) is made for a plan item too, in her `write`, `edit` and `patch` and in Change it, which now refuses it for bookings as well. Only a write that changes the start or the end is judged. The words ask for both times where one alone is moved past the other.
+- Why we had to change: a start moved past the old end was stored, and the Itinerary drew a row that ran backwards.
+- Original design was wrong because: the check was made for bookings alone, as if a plan item's two times couldn't cross.
+- Lesson: a rule about a value's shape holds for every record that has the value, at the one writer that checks it. Judge it only on a write that changes the value, so that what is already stored stays editable.
+- API changes: her tools and Change it refuse, and write nothing, where a write leaves a plan item (or, in Change it, a booking) ending before it starts. A patch of the start alone past the old end is refused.
+
+## 2026-12-25 read_trip's plan is the Itinerary's rows
+- Changed: the plan `read_trip` gives for another trip is read from the Itinerary's rows (`planRows`), so it lists a booked flight or dinner with no plan item and a stay's check-out, and has an `end` column: the columns are start, end, title, place. A time the screens mark unsure says "(not sure the time was read right)" after the title, and an all-day item has no end (its stored one is the day after its last).
+- Why we had to change: she was told of a trip's plan items alone, so what only a booking has was missing for her.
+- Original design was wrong because: it answered "what is planned there" from the items, while every screen answered from the rows.
+- Lesson: a tool that tells a model what is planned reads the rows the screens draw. It carries their doubt, and no end a reader would take for the last day.
+- API changes: `read_trip`'s plan table: a new `end` column, more rows, the mark in the title cell.
+
+## 2026-12-25 A reminder says which part of a set is next
+- Changed: the data of an item's end reminder and of the "stopped off the plan" reminder (`next`) has `set` where what is next is a part of something over several days or a ride: its kind, and whether it starts or ends.
+- Why we had to change: what is next is now read from the rows, so a check-out or an arrival is named, and its title alone would read as the stay or the departure.
+- Original design was wrong because: it had only plan items to name, whose title was all there was.
+- Lesson: keep in a stored message's data the fact its words were made from, not the words: each reader words it in its own language.
+- API changes: `next.set` (optional). An older annai ignores it and shows the title alone.
+
+## 2026-12-25 A write can name the version it replaces
+- Changed: `ws.write` takes `over`, the hash the text on screen was drawn from (null: none). Another version there, or none where one was, stops the write (`ChangedError`, with the hash and the author there now). Change it says who changed the file and writes at the second Save; the other version stays in History.
+- Why we had to change: Change it's Save wrote over what Shiori had written since the editor opened, and said nothing.
+- Original design was wrong because: a write said what to put there and never what it took the place of.
+- Lesson: a screen that shows a text and saves it gives the writer the version it showed, checked in the write's own transaction: nothing written meanwhile is lost without a word, and no merging is needed.
+- API changes: `WriteOptions.over`, optional, for every file Change it edits. A writer that gives none writes as before.
+
+## 2026-12-25 A reader says what it couldn't read
+- Changed: `tripPlan` (src/core/trip-files.js) returns `unread`: true when a plan file, a booking or trip.json couldn't be read (one that isn't JSON is left out, as before). Driving and the conversation's Next line keep what they show then.
+- Why we had to change: they read the plan again as it changes, and one failed read of the lunch file led Driving's Directions to the stop after it.
+- Original design was wrong because: it left out what it couldn't read and said nothing, so a failure looked like a removal.
+- Lesson: a screen that keeps what it last read must tell a file that is gone from one that couldn't be read.
+- API changes: `tripPlan`'s result has `unread`.
