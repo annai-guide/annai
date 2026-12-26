@@ -553,9 +553,11 @@ test("Koe's note once Kokoro has told something since their last words is old ne
     ['only slept', NEXT, true],
     ['only slept, and annai wrote Koe notes', [...NEXT, ...ANNAI_NOTES], true],
     ['only changed how she sounds', ['typed', '|', 'tuned', 'end'], true],
-    // Nobody goes back to what they stopped unless they ask again.
-    ['stopped', ['heard', 'stop'], false],
-    ['stopped, and they said something more', ['heard', 'stop', 'heard'], true],
+    // Nobody goes back to what they stopped unless they ask again; what they said as they stopped her, before the Stop is written, is new.
+    ['stopped', ['heard', 'typed', '|', 'stop'], false],
+    ['stopped, and they said something more', ['heard', 'typed', '|', 'stop', 'heard'], true],
+    ['stopped, and something more said in that moment', ['heard', 'typed', '|', 'heard', 'stop'], true],
+    ['told, then stopped in her next step', ['typed', '|', 'told', '|', 'stop'], false],
   ])) {
     const [before, after] = [await readsAs(log), await readsAs([...log, 'note'])];
     assert.deepEqual([after.owed, after.one], [owed, owed], `${what}: owed, read as Kokoro and as one Shiori`);
