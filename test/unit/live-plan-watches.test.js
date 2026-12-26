@@ -4,6 +4,9 @@ import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M,
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 import { pieceGone } from '../../src/ui/screens/item.js';
 import { LATE_MS } from '../../src/core/live/live.js';
+import { planRows } from '../../src/core/plan.js';
+import { upcoming } from '../../src/core/now.js';
+import { rowName } from '../../src/ui/format.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
 const moment = (o = {}) => ({ now: at('08:00'), fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false, ...o });
@@ -1101,23 +1104,26 @@ test("a booking with no item takes nothing from a flight item, and from the rest
   assert.deepEqual(delayed.map((w) => [w.id, /** @type {any} */ (w.when).after ?? null]), [['plan:fly:leave', null], ['plan:fly:late', null], ['plan:fly:arrived', null]]);
   assert.equal(delayed[0].fallback, 'Leave soon: Flight UA departs 10:30, SFO.');
   assert.ok(ids([fly('10:30', 'ua')], [ticket('ua', '09:05', '11:50')]).includes('plan:/bookings/ua:leave'));
-  // What comes before a delayed item says what it said, its end line too: it names the item's time, not the booked one.
+  // What comes before a delayed item says what it said, but for what is next at its end: that is the Itinerary's next row, the booked time's, as the Next line has it.
   const lunch = onPlan('lunch', { start: { at: iso('08:00'), tz: LA }, end: { at: iso('09:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
   const ofLunch = (/** @type {[string, any][]} */ bookings) => items([lunch, fly('10:30', 'ua')], bookings).filter((w) => w.id.startsWith('plan:lunch:'));
-  assert.deepEqual(ofLunch([ticket('ua', '09:05', '11:50')]), ofLunch([]));
+  const nextless = (/** @type {any[]} */ ws) => ws.map((w) => ({ ...w, when: { ...w.when, next: null } }));
+  assert.deepEqual(nextless(ofLunch([ticket('ua', '09:05', '11:50')])), nextless(ofLunch([])));
+  const nextOf = (/** @type {[string, any][]} */ bookings) => { const n = /** @type {any} */ (ofLunch(bookings).find((w) => w.id === 'plan:lunch:ended')).when.next; return [n.title, n.at]; };
+  assert.deepEqual([nextOf([ticket('ua', '09:05', '11:50')]), nextOf([])], [['UA', at('09:05')], ['fly', at('10:30')]]);
   // Beside a booked flight with no item: what starts before it lands is timed as without it; what starts after waits for the landing and counts from
   // the stop before the two. An end line names the flight, which no item links.
   const coffee = onPlan('coffee', { start: { at: iso('07:00'), tz: LA }, end: { at: iso('07:30'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
   const dinner = onPlan('dinner', { start: { at: iso('17:00'), tz: LA }, place: { name: 'Pier', ...MCWAY } });
   const taxi = onPlan('taxi', { kind: 'car', start: { at: iso('17:30'), tz: LA }, place: { name: 'Inn', ...MCWAY } });
-  const rest = (/** @type {any[]} */ ws) => ws.map((w) => ({ ...w, when: { ...w.when, after: null, upcoming: null } }));
+  const rest = (/** @type {any[]} */ ws) => ws.map((w) => ({ ...w, when: { ...w.when, after: null, next: null } }));
   for (const o of [{}, { place: SFO_ }]) {
     const [alone, beside] = [items([coffee, dinner, taxi], []), items([coffee, dinner, taxi], [ticket('ua', '09:05', '11:50', o)])];
     assert.deepEqual(rest(beside), rest(alone));
     for (const [w, was] of beside.map((w, i) => [/** @type {any} */ (w), /** @type {any} */ (alone[i])])) {
       assert.equal(w.when.after ?? null, /plan:(dinner|taxi):(leave|late|coming-up)/.test(w.id) ? at('11:50') : was.when.after ?? null, w.id);
     }
-    assert.deepEqual(/** @type {any} */ (beside.find((w) => w.id === 'plan:coffee:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['coffee', 'UA', 'dinner', 'taxi']);
+    assert.equal(/** @type {any} */ (beside.find((w) => w.id === 'plan:coffee:ended')).when.next.title, 'UA');
   }
 });
 
@@ -1138,24 +1144,25 @@ test("lunch at the end of a booked train with no item waits for the arrival, so 
   assert.equal(when(beside, 'plan:lunch:leave').after, null);
 });
 
-test("what is next names a booked ride only where no item of its own kind links its booking: a flight whose item moved is named at the item's time, never at the booking's old one", () => {
+test("what is next names a booked ride wherever the Itinerary draws it: beside a shuttle on its booking, beside an item of its own kind at another time (a flight moved on the plan alone, or its second leg), and only once where the item is the ride", () => {
   const lunch = onPlan('lunch', { start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
   const moved = onPlan('fly', { kind: 'flight', start: { at: iso('16:00'), tz: LA }, booking: '/trip/bookings/ua.json' });
   const ws = planWatches(/** @type {any} */ ([lunch, moved]), new Map([ticket('ua', '14:05', '16:30')]), { fallbackTz: LA });
-  const next = (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id)).when.upcoming.map((/** @type {any} */ u) => [u.title, u.at]);
-  for (const id of ['plan:lunch:ended', 'plan:linger']) assert.deepEqual(next(id), [['lunch', at('12:00')], ['fly', at('16:00')]], id);
+  /** Every row linger names, by title, and what lunch's end names. @param {any[]} list */
+  const next = (list) => [/** @type {any} */ (list.find((w) => w.id === 'plan:linger')).when.upcoming.map((/** @type {any} */ u) => `${u.set?.part === 'end' ? 'end of ' : ''}${u.title}`),
+    /** @type {any} */ (list.find((w) => w.id === 'plan:lunch:ended')).when.next.title];
+  assert.deepEqual(next(ws), [['lunch', 'UA', 'fly', 'end of UA'], 'UA']);
   assert.ok(ws.some((w) => w.id === 'plan:/bookings/ua:leave'), 'the booked time has its own reminders still');
   // Only an item of its own kind: a shuttle, a bag drop on the flight's booking is not the flight ("Nothing more is on the itinerary." before it).
   for (const kind of ['bus', 'car', 'other', undefined, 'transfer']) {
     const beside = planWatches(/** @type {any} */ ([lunch, onPlan('by', { kind, start: { at: iso('10:00'), tz: LA }, booking: '/trip/bookings/ua.json' })]), new Map([ticket('ua', '14:05', '16:30')]), { fallbackTz: LA });
-    assert.deepEqual(/** @type {any} */ (beside.find((w) => w.id === 'plan:lunch:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['by', 'lunch', 'UA'], kind);
+    assert.deepEqual(next(beside), [['by', 'lunch', 'UA', 'end of UA'], 'UA'], kind);
   }
-  // Nor the flight item of another booking.
-  const two = planWatches(/** @type {any} */ ([lunch, moved]), new Map([ticket('ua', '14:05', '16:30'), ticket('back', '18:00', '20:00')]), { fallbackTz: LA });
-  assert.deepEqual(/** @type {any} */ (two.find((w) => w.id === 'plan:lunch:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['lunch', 'fly', 'BACK']);
-  // A boat written as a bus is the booked ferry still.
-  const boat = planWatches(/** @type {any} */ ([lunch, onPlan('boat', { kind: 'bus', start: { at: iso('16:00'), tz: LA }, booking: '/trip/bookings/fe.json' })]), new Map([ticket('fe', '14:05', '16:30', { kind: 'ferry' })]), { fallbackTz: LA });
-  assert.deepEqual(/** @type {any} */ (boat.find((w) => w.id === 'plan:lunch:ended')).when.upcoming.map((/** @type {any} */ u) => u.title), ['lunch', 'boat']);
+  // The item at the booked moment is the ride: one row, the item's. A boat written as a bus is the booked ferry still.
+  for (const [kind, word] of [['flight', 'flight'], ['ferry', 'bus']]) {
+    const same = planWatches(/** @type {any} */ ([lunch, onPlan('ride', { kind: word, start: { at: iso('14:05'), tz: LA }, booking: '/trip/bookings/ua.json' })]), new Map([ticket('ua', '14:05', '16:30', { kind })]), { fallbackTz: LA });
+    assert.deepEqual(next(same), [['lunch', 'ride', 'end of UA'], 'ride'], kind);
+  }
 });
 
 test("an item that says no kind annai knows is no flight, train or ride when it starts before its booking leaves: it reads as one written `other` (a bag drop at 13:05 took the 14:05 flight's \"Leave soon\", an hour early); at that very moment or later it is one, with the flight's 2 hours", () => {
@@ -1220,7 +1227,8 @@ test("a booked ride with no item is a stop as an item is: what is next names it,
   const coffee = onPlan('coffee', { start: { at: iso('07:00'), tz: LA }, end: { at: iso('07:30'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
   const ws = planWatches(/** @type {any} */ ([coffee]), new Map([ticket('ua', '14:05', '16:30', { place: SFO_ }), ticket('cab', '18:00', undefined, { kind: 'car', place: HARBOR_INN })]), { fallbackTz: LA });
   const when = (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id)).when;
-  for (const id of ['plan:coffee:ended', 'plan:linger']) assert.deepEqual(when(id).upcoming.map((/** @type {any} */ u) => u.title), ['coffee', 'UA', 'CAB'], id);
+  assert.deepEqual(when('plan:linger').upcoming.map((/** @type {any} */ u) => [u.title, u.at]), [['coffee', at('07:00')], ['UA', at('14:05')], ['UA', at('16:30')], ['CAB', at('18:00')]]);
+  assert.equal(when('plan:coffee:ended').next.title, 'UA');
   assert.deepEqual(when('plan:linger').places.map((/** @type {any} */ p) => p.name), ['Cafe', 'SFO', 'Harbor Inn']);
   assert.deepEqual([when('plan:/bookings/ua:leave').from?.name, when('plan:/bookings/cab:coming-up').from?.name], ['Cafe', 'Cafe']);
 });
@@ -1654,7 +1662,7 @@ const came = (id = 'lunch') => (/** @type {string} */ x) => x === `plan:${id}:ar
 /** The end's firing with the traveller at p at hhmm, no arrival made (the end reads none: U245). @param {any[]} items @param {{ lat: number, lng: number }} p @param {string} hhmm @param {Record<string, any>} [o] */
 const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id, o.bookings).when, here(p, at(hhmm, o.day), o), {});
 
-test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place or a place with no lat and lng, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
+test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place or a place with no lat and lng, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is of linger's one list, the Itinerary's rows (plan ahead, part 2, §2.1, §2.2)", () => {
   const items = [
     LUNCH, GULLI,
     file('walk', { title: 'Harbor walk', start: { at: iso('16:00'), tz: LA }, place: { name: 'Harbor', ...MCWAY } }),
@@ -1684,9 +1692,9 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   assert.deepEqual(lunch.say, { event: 'ended', title: 'Lunch at Cliffside Diner' });
   assert.equal(PLAN.describe(lunch.when), 'at the end of "Lunch at Cliffside Diner" at 13:00, while there');
   assert.equal(PLAN.next?.(lunch.when, moment({ now: at('12:10') }), {}), at('13:00'));
-  // One list of stops, linger's: every timed item but a spot, in start order, with what an end's next needs.
+  // One list, the Itinerary's rows: every timed one but a spot's, in start order, with what an end's next needs.
   const linger = /** @type {any} */ (ws.find((w) => w.id === 'plan:linger')).when;
-  assert.equal(lunch.when.upcoming, linger.upcoming);
+  assert.deepEqual(lunch.when.next, linger.upcoming[1]);
   const stops = linger.upcoming.map((/** @type {any} */ u) => u.title);
   assert.deepEqual(stops, ['Lunch at Cliffside Diner', 'Gull Point', 'Harbor walk', 'Tea at Hollow Creek', 'Call home', 'Coast train', 'Flight home', 'Harbor ferry', 'Night bus', 'Late coach']);
   // A stop's fields are the ones an end's next is worked from: no more (an item's id and its words are nobody's here).
@@ -2008,4 +2016,84 @@ test("onScreen: a piece's watch and an item's end are made only with annai in fr
   assert.equal(onScreen(by('plan:lunch:leave')), false);
   assert.equal(onScreen(by('plan:linger')), false);
   assert.equal(onScreen(/** @type {any} */ ({ id: 'w1', owner: 'shiori', when: { type: 'moved', km: 15 } })), false);
+});
+
+// ---- One list of what is next: the Itinerary's rows (W2, 2026-12-25). Before, annai's lines had a list of their own, of the plan's items and the booked
+// rides, and a ride of any length held back what came after it.
+
+test("a round trip written as one fixed flight holds back nothing of the days between: \"Leave soon\", \"Running late\" and the copy for a closed phone come for a dinner there, and a flight inside it is no connection (all of them were silent from the 20th to the 27th); one that lands within a day still holds what follows", () => {
+  const trip = (/** @type {string} */ lands, /** @type {string} */ day) => onPlan('trip', { kind: 'flight', start: { at: iso('10:00', '2026-11-20'), tz: LA }, end: { at: iso(lands, day), tz: LA }, place: SFO_ });
+  const dinner = onPlan('dinner', { kind: 'meal', start: { at: iso('19:00', '2026-11-24'), tz: LA }, place: { name: 'Pier Table', ...BIXBY } });
+  const hop = onPlan('hop', { kind: 'flight', start: { at: iso('15:00', '2026-11-25'), tz: LA }, end: { at: iso('16:00', '2026-11-25'), tz: LA }, place: { name: 'Small Field', ...MONTEREY } });
+  const ws = planWatches(/** @type {any} */ ([trip('20:00', '2026-11-27'), dinner, hop]), new Map(), { fallbackTz: LA });
+  const when = (/** @type {string} */ id) => /** @type {any} */ (ws.find((w) => w.id === id))?.when;
+  // 27 km from the table, about 45 min by car: "Leave soon" an hour before, "Running late" when they can't make it.
+  const there = (/** @type {string} */ hhmm) => here(MONTEREY, at(hhmm, '2026-11-24'));
+  assert.match(String(PLAN.check(when('plan:dinner:leave'), there('18:20'), {})?.fallback), /^Leave (in about \d+ min|soon): dinner at 19:00/);
+  assert.match(String(PLAN.check(when('plan:dinner:late'), there('19:10'), {})?.fallback), /^Running late: dinner at 19:00/);
+  // The closed phone's copy is made from NEXT.
+  assert.ok(Number(PLAN.next?.(when('plan:dinner:leave'), moment({ now: at('09:00', '2026-11-24') }), {})) < at('19:00', '2026-11-24'));
+  assert.ok(when('plan:hop:leave') && when('plan:hop:late'), 'a flight within the stay has its own');
+  // The way out alone, landing that evening: what is planned before it lands waits for it.
+  const out = planWatches(/** @type {any} */ ([trip('20:00', '2026-11-20'), onPlan('car', { start: { at: iso('21:00', '2026-11-20'), tz: LA }, place: { name: 'Desk', ...BIXBY } })]), new Map(), { fallbackTz: LA });
+  assert.equal(/** @type {any} */ (out.find((w) => w.id === 'plan:car:leave')).when.after, at('20:00', '2026-11-20'));
+});
+
+/** What annai says is next at an item's end, in the traveller's words, beside what the Next line and home's card show then. @param {any[]} items @param {[string, any][]} bookings @param {string} id @param {string} hhmm @param {string} [day] */
+const bothSay = (items, bookings, id, hhmm, day) => {
+  const map = new Map(bookings);
+  const f = PLAN.check(endOf(items, id, map).when, here(CLIFF, at(hhmm, day)), {});
+  const [r] = upcoming(planRows(/** @type {any} */ (items), bookings.map(([path, booking]) => ({ path, booking })), { fallbackTz: LA }), at(hhmm, day) + 1000, 1); // the line draws the next a second after a row is over
+  return { said: planWords(/** @type {any} */ (f?.say)), fallback: f?.fallback, text: String(f?.text), row: r ? `${rowName(r)} at ${r.time}` : null };
+};
+const TABLE = { name: 'Cliffside Diner', ...CLIFF };
+const BREAKFAST = file('breakfast', { title: 'Breakfast', kind: 'meal', start: { at: iso('08:00', '2026-11-28'), tz: LA }, end: { at: iso('09:00', '2026-11-28'), tz: LA }, place: TABLE });
+const GULL_INN = ticket('inn', '15:00', undefined, { kind: 'lodging', title: 'Gull Inn', end: { at: iso('11:00', '2026-11-28'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
+
+test("annai's line at an item's end names what the Next line does, from the Itinerary's rows: a stay's check-out, a booked dinner, a car's return, a ferry's own Arrive, none of which has a plan item (\"Nothing more is on the itinerary\", with the check-out at 11:00 on the screen)", () => {
+  const checkIn = file('in', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, booking: '/trip/bookings/inn.json', start: { at: iso('15:00'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
+  const inn = bothSay([checkIn, BREAKFAST], [GULL_INN], 'breakfast', '09:00', '2026-11-28');
+  assert.equal(inn.row, 'Check out · Gull Inn at 11:00');
+  assert.equal(inn.said, 'Breakfast: its planned time is over. Next on the itinerary: Check out · Gull Inn at 11:00. About 24 min by car.');
+  assert.equal(inn.fallback, 'Breakfast: its planned time is over. Next on the plan: Check out · Gull Inn at 11:00. About 24 min by car.');
+  assert.match(inn.text, /next on the plan: "Check out · Gull Inn" \(a stay's check-in or check-out, 11:00: annai counts no time to leave for it\)/);
+  // Each booked thing with no item.
+  for (const [what, b, row, said] of /** @type {[string, [string, any], string, RegExp][]} */ ([
+    ['a dinner', ticket('table', '19:00', '21:00', { kind: 'restaurant', title: 'Pier Table', place: { name: 'Pier Table', ...GULLP } }), 'Pier Table at 19:00', /Next on the itinerary: Pier Table at 19:00\. About 24 min by car\. Leave by 18:36\.$/],
+    ['a tour', ticket('tour', '14:30', undefined, { kind: 'event', title: 'Seal tour' }), 'Seal tour at 14:30', /Next on the itinerary: Seal tour at 14:30\.$/],
+    ["a car's return", ['/bookings/car.json', { ...ticket('car', '09:00')[1], kind: 'car', title: 'Rental', start: { at: iso('09:00', '2026-11-25'), tz: LA }, end: { at: iso('17:00'), tz: LA }, place: { name: 'Desk', ...GULLP } }], 'Return · Rental at 17:00', /Next on the itinerary: Return · Rental at 17:00\. About 24 min by car\. Leave by 16:36\.$/],
+    ['a ferry under way', ticket('boat', '12:30', '14:10', { kind: 'ferry', title: 'Bay ferry', place: { name: 'Pier', ...GULLP } }), 'Arrive · Bay ferry at 14:10', /Next on the itinerary: Arrive · Bay ferry at 14:10\.$/],
+  ])) {
+    const x = bothSay([LUNCH], [b], 'lunch', '13:00');
+    assert.match(x.said, said, what);
+    assert.equal(x.row, row, what);
+  }
+  // With nothing booked and nothing planned, both say nothing.
+  assert.deepEqual([bothSay([LUNCH], [], 'lunch', '13:01').row, bothSay([LUNCH], [], 'lunch', '13:01').said], [null, 'Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.']);
+});
+
+test("a thing's own end is not what is next at its end: a stay's check-out at its check-out, a show past midnight, by its item or by the booking it stands for; another thing's at that moment is", () => {
+  const over = (/** @type {any[]} */ items, /** @type {[string, any][]} */ bookings, /** @type {string} */ id, /** @type {string} */ hhmm) => bothSay(items, bookings, id, hhmm, '2026-11-28').said;
+  const walk = file('walk', { title: 'Cliff walk', start: { at: iso('11:30', '2026-11-28'), tz: LA } });
+  const stay = file('stay', { title: 'Gull Inn', kind: 'lodging', start: { at: iso('15:00'), tz: LA }, end: { at: iso('11:00', '2026-11-28'), tz: LA }, place: TABLE });
+  assert.match(over([stay, walk], [], 'stay', '11:00'), /Next on the itinerary: Cliff walk at 11:30\.$/);
+  assert.match(over([{ ...stay, item: { ...stay.item, booking: '/trip/bookings/inn.json' } }, walk], [GULL_INN], 'stay', '11:00'), /Next on the itinerary: Cliff walk at 11:30\.$/);
+  const show = file('show', { title: 'Night show', start: { at: iso('22:00'), tz: LA }, end: { at: iso('00:45', '2026-11-28'), tz: LA }, place: TABLE });
+  assert.match(over([show, walk], [], 'show', '00:45'), /Next on the itinerary: Cliff walk at 11:30\.$/);
+  // Breakfast till 11:00 and the check-out at 11:00: the check-out is next.
+  const long = { ...BREAKFAST, item: { ...BREAKFAST.item, end: { at: iso('11:00', '2026-11-28'), tz: LA } } };
+  assert.match(over([long, walk], [GULL_INN], 'breakfast', '11:00'), /Next on the itinerary: Check out · Gull Inn at 11:00\./);
+});
+
+test("a place only a booking has is a place of the plan: stopped at the booked dinner, or at the hotel, annai doesn't say that it isn't on the itinerary; its next is the Itinerary's", () => {
+  const coffee = file('coffee', { title: 'Coffee', start: { at: iso('12:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } });
+  const dinner = ticket('table', '19:00', '21:00', { kind: 'restaurant', title: 'Pier Table', place: { name: 'Pier Table', ...GULLP } });
+  const linger = /** @type {any} */ (planWatches(/** @type {any} */ ([coffee]), new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger')).when;
+  const stopped = (/** @type {any} */ p, /** @type {string} */ hhmm) => PLAN.check(linger, here(p, at(hhmm), { stop: { ...p, since: at(hhmm) - 20 * 60_000 } }), { home: MONTEREY });
+  assert.equal(stopped(GULLP, '19:30'), null);
+  const f = stopped(HEARST, '17:00');
+  assert.equal(planWords(/** @type {any} */ (f?.say)), 'Next on the itinerary: Pier Table at 19:00.');
+  assert.equal(planWords(/** @type {any} */ (stopped(HEARST, '22:00')?.say)), 'Next on the itinerary: Check out · Gull Inn at Sat, Nov 28, 11:00.');
+  // Bookings alone, with nothing planned, set no watch for it: every stop of such a trip is off a plan it doesn't have.
+  assert.equal(planWatches([], new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger'), undefined);
 });

@@ -4,6 +4,7 @@ import { planRows, planDays, stopNumbers } from '../../src/core/plan.js';
 import { upcoming, routeStrip, sunPlace, over, isOver, nextStop, dayStrip } from '../../src/core/now.js';
 import { timedOf, planWatches } from '../../src/core/live/plan-watches.js';
 import { tripPlan } from '../../src/core/trip-files.js';
+import { nextPlanItems } from '../../src/core/agent/context.js';
 import { todayOf, nowOf, takeover, driveBack, drivingTrip, askIn } from '../../src/ui/today.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -168,7 +169,7 @@ test("the strip waits for the rides the reminders wait for, and for as long: a r
   assert.deepEqual(road([planned('market', '09:45', '10:30', { place: { name: 'Market', ...RIVER_INN } }), FLY]).strip('10:05', BIXBY), ['Market']);
 });
 
-test("a ride of more than a day from its start to its end isn't under way on the strip: a round trip written as one item took the distances away for the whole stay; a 19 hour flight still holds them, and the reminders wait as ever", () => {
+test("a ride of more than a day from its start to its end isn't under way on the strip: a round trip written as one item took the distances away for the whole stay; a 19 hour flight still holds them, and the reminders hold by the same rule (timedOf)", () => {
   /** A flight item with a start and an end of its own, and a stop where it goes. */
   const trip = (/** @type {string} */ leaves, /** @type {string} */ lands, /** @type {string} */ stop) => {
     const items = [{ ...FLY, item: { ...FLY.item, start: { at: leaves, tz: LA }, end: { at: lands, tz: LA } } },
@@ -176,11 +177,11 @@ test("a ride of more than a day from its start to its end isn't under way on the
     return { ...road(items), items };
   };
   const near = off(DOCK, 0, -30_000);
-  // Out on the 20th, back on the 27th: on the 24th, there, the stop is a drive. Its reminders still wait for the ride's end, as before.
+  // Out on the 20th, back on the 27th: on the 24th, there, the stop is a drive, and its reminders wait for nothing.
   const week = trip(iso('10:00', '2026-11-20'), iso('20:00', '2026-11-27'), iso('15:00', '2026-11-24'));
   assert.deepEqual(week.strip('09:00', near, '2026-11-24'), ['Old Lighthouse']);
   const late = /** @type {any} */ (planWatches(week.items, new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:tour:late')?.when);
-  assert.equal(late.after, at('20:00', '2026-11-27'));
+  assert.equal(late.after, null);
   // 19 hours, the longest scheduled flights: held until it lands.
   const long = trip(iso('10:00'), iso('05:00', '2026-11-28'), iso('08:00', '2026-11-28'));
   assert.deepEqual([long.listed('04:59', near, '2026-11-28'), long.strip('04:59', near, '2026-11-28'), long.strip('05:00', near, '2026-11-28')], [['Old Lighthouse'], [], ['Old Lighthouse']]);
@@ -474,4 +475,46 @@ test("a prepared day's strip: a flight, train or ride is behind from its departu
   for (const when of ['06:00', '06:45', '09:31']) assert.deepEqual(strip(at(when)), { behind: ['Coffee at the airport', 'Morning flight'], ahead: ['Night train'], other: [] }, when);
   // A red-eye (a plan item over two days): behind from its departure, that evening and the next morning.
   for (const when of [at('23:30'), at('06:01', '2026-11-28')]) assert.deepEqual(strip(when), { behind: ['Coffee at the airport', 'Morning flight', 'Night train'], ahead: [], other: [] });
+});
+
+test("an item with no end that starts with its booking is on till the booking ends, on the screens as in Shiori's list: a concert at 20:00, booked till 22:30, was over at 20:30 on the Next line and behind You on Driving, while she said they were at it", async () => {
+  const hall = { name: 'Harbor Hall', ...BIXBY };
+  const concert = { path: '/plan/concert.json', item: { id: 'concert', title: 'Concert', kind: 'event', fixed: true, booking: '/trip/bookings/hall.json', start: { at: iso('20:00'), tz: LA }, place: hall } };
+  const hallBooked = booking('hall', { kind: 'event', title: 'Concert', start: { at: iso('20:00'), tz: LA }, end: { at: iso('22:30'), tz: LA }, place: hall });
+  const late = { path: '/plan/late.json', item: { id: 'late', title: 'Late supper', fixed: false, start: { at: iso('22:45'), tz: LA }, place: { name: 'Pier Table', ...BIXBY } } };
+  const rows = planRows([concert, late], [hallBooked], { fallbackTz: LA });
+  // The one row the Itinerary draws of it says until when, and every reader of that row goes by it.
+  assert.deepEqual(rows.map((r) => [r.item.title, r.time, r.end]), [['Concert', '20:00', '22:30'], ['Late supper', '22:45', '']]);
+  assert.deepEqual(upcoming(rows, at('20:45'), 1).map((r) => r.item.id), ['concert']);
+  assert.deepEqual(upcoming(rows, at('22:31'), 1).map((r) => r.item.id), ['late']);
+  assert.equal(isOver(rows[0], at('20:45')), false);
+  assert.deepEqual(ids(dayStrip(rows, rows, BIXBY, at('20:45'), 'still').behind), []);
+  // Her list, at the same moment, of the same files.
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  const trip = await createTrip(ws, { title: 'A' });
+  for (const { path, item } of [concert, late]) await ws.write(trip, path, item, { author: 'user' });
+  await ws.write(trip, hallBooked.path, hallBooked.booking, { author: 'user' });
+  for (const hhmm of ['20:45', '22:31']) {
+    const hers = (await nextPlanItems(ws, trip, at(hhmm), { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => r[1]);
+    const screens = upcoming((await tripPlan(ws, trip, LA)).rows, at(hhmm)).map((r) => `${r.item.title} (${r.item.place.name})`);
+    assert.deepEqual(hers, screens, hhmm);
+  }
+  // A booking whose end is a row of its own gives its item's row none: a pass of days, a ferry (its Arrive), a stay's check-out, a car's return.
+  for (const [kind, end, more] of /** @type {[string, string, string][]} */ ([['event', iso('22:00', '2026-11-29'), 'end'], ['ferry', iso('21:30'), 'end'], ['lodging', iso('11:00', '2026-11-28'), 'end'], ['car', iso('10:00', '2026-11-29'), 'end']])) {
+    const split = planRows([{ ...concert, item: { ...concert.item, kind } }], [{ ...hallBooked, booking: { ...hallBooked.booking, kind, end: { at: end, tz: LA } } }], { fallbackTz: LA });
+    assert.deepEqual(split.filter((r) => r.from !== 'line').map((r) => [r.from, r.end]), [['item', ''], [more, '']], kind);
+    assert.equal(isOver(split[0], at('20:31')), true, `${kind}: its start row gives way to its end's, half an hour in`);
+  }
+  // Nor does one with an end of its own, or one that starts at another time than its booking (a dinner on the inn's), take the booking's.
+  const own = planRows([{ ...concert, item: { ...concert.item, end: { at: iso('21:00'), tz: LA } } }], [hallBooked], { fallbackTz: LA });
+  assert.deepEqual(own.map((r) => r.end), ['21:00']);
+  const other = planRows([{ ...concert, item: { ...concert.item, start: { at: iso('19:00'), tz: LA } } }], [hallBooked], { fallbackTz: LA });
+  assert.deepEqual(other.map((r) => r.end), ['']);
+});
+
+test("a time with no zone annai knows and no offset is over when the Plan draws it so, on the trip's clock (an imported item's bare end was read as UTC's: a walk drawn 09:45-10:30 was over at once)", () => {
+  const rows = planRows([{ path: '/plan/x.json', item: { id: 'x', title: 'Walk', fixed: false, start: { at: iso('09:45'), tz: 'Pacific' }, end: { at: '2026-11-27T10:30' } } }], [], { fallbackTz: LA });
+  assert.deepEqual(rows.map((r) => [r.time, r.end]), [['09:45', '10:30']]);
+  assert.equal(over(rows[0]), at('10:30'));
 });
