@@ -97,6 +97,13 @@ const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng 
 const placeOf = (p, title) => (hasPoint(p) ? { name: String(/** @type {any} */ (p).name ?? title), lat: p.lat, lng: p.lng } : null);
 /** "/plan/nepenthe.json" → "nepenthe". @param {string} path */
 const slug = (path) => path.replace(/^\/plan\//, '').replace(/\.json$/, '');
+/** The Itinerary's rows (planRows) of the plan files and bookings. @param {{ path: string, item: any }[]} items @param {Map<string, any>} bookings @param {{ fallbackTz: string }} o */
+const rowsOf = (items, bookings, o) => planRows(items, [...bookings].map(([path, booking]) => ({ path, booking })), o);
+/**
+ * Every place of the plan, in one list for the stopped line, the now block's "near" and an arrival's stamp: the rows', items' and bookings', timed or not, all day
+ * too (a stop at the day's fair was "not on the plan", and a booked dinner no place near). @param {import('../plan.js').PlanRow[]} rows
+ */
+const placesOf = (rows) => rows.flatMap((r) => placeOf(r.item.place, r.item.title ?? /* en */ 'a plan place') ?? []);
 
 /**
  * What the reminders are made for, and the rides Driving's strip waits for, in start order: the timed items, and each booked ride or taxi no item stands
@@ -163,8 +170,8 @@ function stopOf(r, o) {
 export function planWatches(items, bookings, { fallbackTz }) {
   const timed = timedOf(items, bookings, { fallbackTz });
   // What comes next is read from the Itinerary's rows, as the Next line reads it: a check-out, a booked dinner or a car's return has no item of its own.
-  const rows = timedRows(planRows(items, [...bookings].map(([path, booking]) => ({ path, booking })), { fallbackTz }));
-  const ahead = rows.filter((r) => !isSpot(r.item));
+  const all = rowsOf(items, bookings, { fallbackTz });
+  const ahead = timedRows(all).filter((r) => !isSpot(r.item));
   const written = timed.filter((x) => !x.booked);
   /** @type {Watch[]} */
   const out = [];
@@ -292,8 +299,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     out.push({
       id: 'plan:linger', owner: 'system', repeat: true, fallback: "You've stopped somewhere that isn't on the plan.", say: { event: 'linger' },
       when: {
-        // places: every row's, a spot's and a booking's too: stopping at a viewpoint, at the booked table or at the hotel isn't "somewhere that isn't on the plan".
-        type: 'plan', event: 'linger', places: rows.flatMap((r) => placeOf(r.item.place, r.item.title) ?? []),
+        // places: the plan's, all of them (placesOf): stopping at a viewpoint, at the booked table, at the hotel or at today's fair isn't "somewhere that isn't on the plan".
+        type: 'plan', event: 'linger', places: placesOf(all),
         from: timed[0].at - 12 * 60 * MIN, to: /** @type {any} */ (timed.at(-1)).at + 12 * 60 * MIN,
         // "Next on the plan" names a stop: a spot passed on the road isn't one (plan ahead, §3).
         upcoming: ahead.map((r) => stopOf(r, { fallbackTz })),
@@ -304,7 +311,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
 }
 
 /**
- * A trip's plan as it stands: the watches its items make (planWatches), with its bookings and its zone, and the items' places. A read that fails rejects;
+ * A trip's plan as it stands: the watches its items make (planWatches), with its bookings and its zone, and the plan's places (placesOf). A read that fails rejects;
  * files that can't be read as a plan (a trip that came in can hold anything) make none, and `odd` says why, so no other trip's reminders wait for them. One
  * reading for live mode and her voice kept ahead (voice/ahead.js), so, outside a simulation (which gives live mode its own zone), both take each
  * piece, its time and its window from the same watches.
@@ -330,8 +337,7 @@ export async function planOf(ws, trip, tz) {
   const info = await read('/trip.json');
   const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
   try {
-    const places = items.flatMap(({ item: { place: p, title } }) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? [{ name: String(p.name ?? title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng }] : []));
-    return { watches: planWatches(items, bookings, { fallbackTz }), places };
+    return { watches: planWatches(items, bookings, { fallbackTz }), places: placesOf(rowsOf(items, bookings, { fallbackTz })) };
   } catch (odd) {
     return { watches: [], places: [], odd };
   }

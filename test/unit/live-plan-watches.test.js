@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
+import { planWatches, planOf, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 import { pieceGone } from '../../src/ui/screens/item.js';
 import { LATE_MS } from '../../src/core/live/live.js';
@@ -45,7 +45,7 @@ test("each timed item gets the plan's own watches; all-day and untimed items get
   assert.equal(find('plan:flight:arrived').when.radius, 2000); // an airport is big
   assert.equal(find('plan:nepenthe:arrived').when.radius, 300);
   assert.deepEqual(find('plan:nepenthe:leave').when.from, { name: 'Bixby Creek Bridge', ...BIXBY }); // the stop before it
-  assert.deepEqual(find('plan:linger').when.places.map((/** @type {any} */ p) => p.name), ['Bixby Creek Bridge', 'Nepenthe', 'SFO']);
+  assert.deepEqual(find('plan:linger').when.places.map((/** @type {any} */ p) => p.name).sort(), ['Bixby Creek Bridge', 'Nepenthe', 'Park', 'SFO']); // the all-day park's too
   assert.equal(PLAN.describe(find('plan:nepenthe:leave').when), '15 min before leaving for "Lunch at Nepenthe" at 12:00');
   assert.deepEqual(planWatches([], new Map(), { fallbackTz: LA }), []);
 });
@@ -130,6 +130,25 @@ test('off plan: far from a flexible item 10 min into its time; or stopped 20 min
   assert.equal(PLAN.check(linger, here(RIVER_INN, at('11:00'), { stop: s }), mem), null);
   assert.equal(PLAN.check(linger, here(NEPENTHE, at('12:30'), { stop: { ...NEPENTHE, since: at('11:50') } }), { home: MONTEREY }), null); // a plan place
   assert.equal(PLAN.check(linger, moment({ now: at('11:00'), past: true, fix: here(RIVER_INN, at('10:00')).fix, stop: s }), { home: MONTEREY }), null); // a catch-up's first look
+});
+
+test("every place the Itinerary has is a plan place, in one list for the stopped line, the now block's near and an arrival's stamp: an all-day item's, one with no time and a booked dinner's, as a timed item's (a stop at the day's fair was \"not on the plan\", and the now block named no place at the booked table)", async () => {
+  const k = await liveKit({
+    plan: {
+      lunch: { title: 'Lunch', fixed: false, start: { at: iso('12:00'), tz: LA }, place: { name: 'Nepenthe', ...NEPENTHE } },
+      fair: { title: 'Harbor fair', kind: 'all-day', fixed: false, start: { at: iso('00:00'), tz: LA }, place: { name: 'Fairground', ...MCWAY } },
+      aquarium: { title: 'Aquarium', fixed: false, place: { name: 'Aquarium', ...HEARST } },
+    },
+    bookings: { dinner: { id: 'dinner', kind: 'restaurant', status: 'confirmed', source: '/files/d.pdf', title: 'Dinner booked', start: { at: iso('19:00'), tz: LA }, place: { name: 'Booked table', ...CAMBRIA } } },
+  });
+  // The now block's near and an arrival's stamp read live mode's places.
+  for (const [p, name] of /** @type {[{ lat: number, lng: number }, string][]} */ ([[NEPENTHE, 'Nepenthe'], [MCWAY, 'Fairground'], [HEARST, 'Aquarium'], [CAMBRIA, 'Booked table']])) assert.equal(k.live.near(p)?.name, name);
+  // The stopped line reads the linger watch's.
+  const linger = /** @type {any} */ ((await planOf(k.ws, k.trip, LA)).watches.find((w) => w.id === 'plan:linger')).when;
+  const stopped = (/** @type {{ lat: number, lng: number }} */ p) => PLAN.check(linger, here(p, at('15:30'), { stop: { ...p, since: at('15:00') } }), { home: MONTEREY });
+  for (const p of [MCWAY, HEARST, CAMBRIA]) assert.equal(stopped(p), null);
+  assert.ok(stopped(RIVER_INN), "a place the plan doesn't have is off it");
+  k.live.dispose();
 });
 
 test("a wake says when an item's time is its booking's time Shiori isn't sure of, beside \"can't be moved\" (the 固定 re-review's L2)", () => {
@@ -1537,7 +1556,7 @@ test("a spot is no stop: the next item's leave counts from the stop before it, a
   // The diner's leave counts from the inn, the last place they stop at, not from Gull Point or Kestrel Bridge passed on the way.
   assert.deepEqual(pw('plan:diner:leave').when.from, { name: 'Harbor Test Inn', ...BIXBY });
   const linger = pw('plan:linger').when;
-  assert.deepEqual(linger.places.map((/** @type {any} */ p) => p.name), ['Harbor Test Inn', 'Kestrel Bridge', 'Gull Point', 'Cliffside Diner']);
+  assert.deepEqual(linger.places.map((/** @type {any} */ p) => p.name), ['Harbor Test Inn', 'Kestrel Bridge', 'Gull Point', 'Cliffside Diner', 'Beach']); // the all-day beach's too
   assert.deepEqual(linger.upcoming.map((/** @type {any} */ u) => u.title), ['Harbor Test Inn', 'Lunch at Cliffside Diner', 'A story for the road', 'Sunset']);
   // Stopped 25 min at a viewpoint the plan names: nothing is "off the plan".
   const at25 = at('09:50');
