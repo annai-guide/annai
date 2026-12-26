@@ -287,7 +287,17 @@ export default function (test, assert) {
     // Shiori, still at work on the plan while they are home.
     await k.ctx.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: true, start: at('12:02') }, { author: 'shiori' });
     await until(() => next() === 'Next: 12:02 Lunch', `home's card follows; it says "${next()}"`);
+    // Their details follow a change too: an item's, and a booking's (their Open in Maps would lead to the old place).
+    const title = () => root.querySelector('.details h1.title')?.textContent;
+    await k.ctx.ws.write(k.trip, '/bookings/tour.json', { id: 'tour', kind: 'event', status: 'confirmed', source: '/files/t.pdf', title: 'Lighthouse tour', start: at('15:00') }, { author: 'shiori' });
+    for (const [screen, path, was, now] of /** @type {[string, string, string, string][]} */ ([['item', '/plan/lunch.json', 'Lunch', 'Lunch by the sea'], ['booking', '/bookings/tour.json', 'Lighthouse tour', 'Lantern tour']])) {
+      await go(`#/trip/${encodeURIComponent(k.trip)}/${screen}?path=${encodeURIComponent(path)}`);
+      await until(() => title() === was, `the ${screen}'s details; they say "${title()}"`);
+      await k.ctx.ws.patch(k.trip, path, { title: now }, { author: 'shiori' });
+      await until(() => title() === now, `the ${screen}'s details follow; they say "${title()}"`);
+    }
     // Her turn ends in the very moment of a tap on another trip's conversation, its move not yet heard: the redraw of home stands back (it took the tap back to the open one's).
+    await go('#/trips');
     const other = await createTrip(k.ctx.ws, { title: 'Another coast' });
     await until(() => (root.textContent ?? '').includes('Another coast'), 'home, drawn again');
     let done = () => {};

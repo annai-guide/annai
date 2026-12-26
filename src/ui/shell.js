@@ -51,7 +51,7 @@ import { uiSignature, syncThemes, cleanUp, slotEntries, component, dockKey, plug
 const SCREENS = { sees: renderSees, trips: renderTrips, trip: renderTrip, file: renderFile, settings: renderSettings, import: renderImport, trace: renderTrace, plugins: renderPlugins, add: renderAdd, 'plugin-install': renderPluginInstall, models: renderModels, shiori: renderShiori, talk: renderTalk, tools: renderTools, plan: renderPlan, booking: renderBooking, item: renderItem, voice: renderVoice, drive: renderDrive, backups: renderBackups, recap: renderRecap, replay: renderReplay, simulate: renderSimulate, notifications: renderNotifications, ext: renderExt, 'plugin-page': renderPluginPage, 'trip-ext': renderTripTab, mcp: renderMcp, welcome: renderWelcome, about: renderAbout, experimental: renderExperimental, updates: renderUpdates, languages: renderLanguages };
 
 /** The screens drawn again as a whole when a plan changes; Driving and a conversation's Next line read it again in place. */
-const SHOWS_PLAN = new Set(['plan', 'trips']);
+const SHOWS_PLAN = new Set(['plan', 'trips', 'item', 'booking']);
 
 /** How often a draw waiting for the traveller looks again (whenFree's own figure): drawn within half a second of them letting go, a few reads a look. */
 const LET_GO_MS = 500;
@@ -502,8 +502,8 @@ export function startShell(root, core) {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
   });
-  // An Itinerary on screen, or home with its cards' Next, is drawn again once the app is idle
-  // after a change to a plan, a booking or a trip's record, whoever made it (her turn, however it began: its button, the dock, Koe, live mode, a plugin's send; or the
+  // An Itinerary on screen, home with its cards' Next, or an item's or a booking's details (their Open in Maps would lead to the old place) is drawn again once the
+  // app is idle after a change to a plan, a booking or a trip's record, whoever made it (her turn, however it began: its button, the dock, Koe, live mode, a plugin's send; or the
   // traveller); never at each write, which would move the rows under the traveller's finger. One bit for the app, no listener per draw. The listener returns nothing:
   // the workspace awaits what one returns, and her write would wait for her own turn's end. A move under way at her turn's end draws its own screen: a redraw then,
   // of an address the screen on show isn't at, would take a tap on another conversation back to the open one.
