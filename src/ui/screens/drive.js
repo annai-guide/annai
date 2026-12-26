@@ -222,10 +222,14 @@ export async function renderDrive(ctx) {
     return true;
   };
   // A plan changed (prompt: live mode has read it) or a reminder was made (urgent): what Shiori changed is on the road at once, not once she is done, and a piece
-  // said or shown passes its spot with no fix to say so. A read that fails leaves the plan as it was.
+  // said or shown passes its spot with no fix to say so. A read that fails, of the folders or of one file (unread), leaves the plan as it was. A calm look reads
+  // nothing and draws all the same: with no position, nothing else does as the clock passes a stop.
   offs.push(live?.onChange(() => { if (!gone()) draw(); }), live?.onReminders?.(async (/** @type {string} */ level) => {
-    if (gone() || level === 'calm') return;
-    plan = await tripPlan(ctx.ws, id).catch(() => plan);
+    if (gone()) return;
+    if (level !== 'calm') {
+      const read = await tripPlan(ctx.ws, id).catch(() => plan);
+      if (!read.unread) plan = read;
+    }
     draw();
   }));
   // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the entries are taken in their order in the log,

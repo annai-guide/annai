@@ -759,8 +759,12 @@ export async function nextLine(ctx, id) {
   line.hidden = true;
   /** The timer of the row drawn: a draw for a reminder replaces it. @type {any} */
   let timer = null;
+  /** The plan last read whole: one with a file that can't be read (unread) keeps what is shown, its row moving on by the timer. @type {Awaited<ReturnType<typeof tripPlan>> | null} */
+  let plan = null;
   const fill = async () => {
-    const { rows } = await tripPlan(ctx.ws, id);
+    const read = await tripPlan(ctx.ws, id);
+    if (!plan || !read.unread) plan = read;
+    const { rows } = plan;
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const now = nowOf(ctx.live);
     const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });

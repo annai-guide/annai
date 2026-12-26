@@ -91,6 +91,46 @@ test('the Next line follows a plan made or changed in the conversation it sits o
   k.live.dispose();
 });
 
+test("a file of the plan that can't be read as it is read again takes nothing off Driving or the Next line: they keep what they show (Driving dropped the stop and led to the one after it), and follow again once it reads", async () => {
+  const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
+  const screen = await renderDrive(k.ctx);
+  const line = /** @type {any} */ (await nextLine(k.ctx, k.trip));
+  assert.deepEqual([road(screen).stops, line.textContent], [['Cliffside Diner', 'Harbor Grill'], 'Next: 12:00 Lunch']);
+  const read = k.ws.readJSON.bind(k.ws);
+  let failing = true;
+  k.ws.readJSON = (/** @type {string} */ scope, /** @type {string} */ path) => (failing && path === '/plan/lunch.json' ? Promise.reject(new DOMException('Connection to Indexed Database server lost', 'UnknownError')) : read(scope, path));
+  await k.ws.patch(k.trip, '/plan/tea.json', { notes: 'x' }, { author: 'shiori' });
+  await k.settle();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.deepEqual([road(screen).stops, road(screen).to, line.textContent], [['Cliffside Diner', 'Harbor Grill'], 'Directions to Cliffside Diner', 'Next: 12:00 Lunch']);
+  failing = false;
+  await k.ws.patch(k.trip, '/plan/lunch.json', { title: 'Late lunch' }, { author: 'shiori' });
+  await until(() => line.textContent === 'Next: 12:00 Late lunch', `it follows again: ${line.textContent}`);
+  // Nothing planned: the line's timer goes, and the run can end.
+  for (const path of ['/plan/lunch.json', '/plan/tea.json']) await k.ws.delete(k.trip, path, { author: 'shiori' });
+  await until(() => line.style.visibility === 'hidden', 'no line left');
+  k.live.dispose();
+});
+
+test('with no position, Driving passes a stop as the clock passes it, a place said or none (it kept Directions to the lunch at 14:00, while the Next line named the tea)', async () => {
+  for (const said of [false, true]) {
+    const k = await kit({ plan: { lunch: LUNCH, tea: item('15:00', '16:00', { title: 'Tea', place: GRILL }) } });
+    k.sensors.error('denied');
+    await k.settle();
+    if (said) {
+      await k.live.place({ name: 'Bixby', ...BIXBY });
+      await k.settle();
+    }
+    const screen = await renderDrive(k.ctx);
+    assert.deepEqual(road(screen).stops, ['Cliffside Diner', 'Harbor Grill'], `a place said: ${said}`);
+    await k.to(at('14:00'));
+    await k.settle();
+    await until(() => road(screen).stops.length === 1, `a place said: ${said}, ${JSON.stringify(road(screen))}`);
+    assert.deepEqual([road(screen).stops, road(screen).to], [['Harbor Grill'], 'Directions to Harbor Grill']);
+    k.live.dispose();
+  }
+});
+
 test("a choice tapped on Driving's card goes to the conversation the card is in: opened first when another is open, a live session there or not (it went into the chat that was open, a stray \"Tempura\")", async () => {
   for (const sessionOpen of [false, true]) {
     const k = await kit({ plan: { lunch: LUNCH } });
