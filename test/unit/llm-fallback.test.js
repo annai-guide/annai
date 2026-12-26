@@ -411,7 +411,7 @@ test("a connection failure while the device is offline benches nobody and isn't 
   assert.equal(s.bench.until('m-1'), 0);
 });
 
-test("a dead spot is no model's fault: one that can't be reached, or whose reply drops, is asked twice more after 1 and 3 s, and rests nothing while no other model answered; the next call asks each again (C1317)", async () => {
+test("a dead spot is no model's fault: one that can't be reached, or whose reply drops, is asked twice more after 1 and 3 s, once a call whatever the list, and rests nothing while no other model answered; the next call asks each again (C1317)", async () => {
   // The link back a second later: the same model answers, and rests nothing for the failure before.
   for (const kind of ['unreachable', 'network']) {
     const blip = setup([[{ error: kind }, { text: 'Hi.' }], [{ text: 'B.' }]]);
@@ -421,9 +421,23 @@ test("a dead spot is no model's fault: one that can't be reached, or whose reply
   const s = setup([[{ error: 'unreachable', message: 'Failed to fetch' }], [{ error: 'network', message: 'The connection dropped.' }]]);
   for (const go of [1, 2]) {
     s.waits.length = 0;
-    await assert.rejects(call(s), (e) => e instanceof AllFailedError && e.attempts.map((a) => `${a.model}:${a.outcome}`).join() === 'm-0:unreachable,m-0:unreachable,m-0:unreachable,m-1:network,m-1:network,m-1:network', `call ${go}`);
-    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000, 1000, 3000], 0, 0], `call ${go}`);
+    await assert.rejects(call(s), (e) => e instanceof AllFailedError && e.attempts.map((a) => `${a.model}:${a.outcome}`).join() === 'm-0:unreachable,m-0:unreachable,m-0:unreachable,m-1:network', `call ${go}`);
+    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000], 0, 0], `call ${go}`);
   }
+});
+
+test("the link's two tries are the call's, not each model's: there is one link (a dead spot costs a list 4 s, not 4 s a model); an overloaded server's and a server error's stay each model's own", async () => {
+  const dead = [{ error: 'unreachable' }];
+  const s = setup([dead, [{ error: 'server' }], dead]);
+  await assert.rejects(call(s), AllFailedError);
+  assert.deepEqual(s.waits, [1000, 3000, 1000, 3000], "the link's once, then the server's own two");
+  const three = setup([dead, dead, dead]);
+  await assert.rejects(call(three), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.model).join() === 'm-0,m-0,m-0,m-1,m-2');
+  assert.deepEqual(three.waits, [1000, 3000]);
+  // A blip at a later model finds the tries spent by the first, as on main: one ask (and the dead first one rests once it answers).
+  const late = setup([dead, [{ error: 'network' }, { text: 'Never asked again.' }], [{ text: 'From model-2.' }]]);
+  assert.equal((await call(late)).answeredBy, 'model-2');
+  assert.deepEqual(late.waits, [1000, 3000]);
 });
 
 test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {

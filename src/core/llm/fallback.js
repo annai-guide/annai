@@ -468,7 +468,8 @@ export const linkFailed = (kind, said) => kind === 'unreachable' || kind === 'ne
  * wait it stated (none stated: COOLDOWN_MS) and the next is asked at once; Shiori's own call has its one wait at its list's end (callRole, §9.6).
  * What the link failed rests nothing (linkFailed). With no connection on the device (airplane mode, say) waiting won't help either: the model
  * is asked again as soon as the connection is back.
- * @param {ProviderError} err @param {number} retry how many waits this model has had in this call (0 after the first try), and no other go-again @param {boolean} [online] what the device says (default: the browser's)
+ * @param {ProviderError} err @param {number} retry how many waits have been had, and no other go-again (0 after the first try): the call's for the link's failures (linkFailed), the
+ *   model's for its server's own @param {boolean} [online] what the device says (default: the browser's)
  * @returns {{ wait?: number, bench?: number }}
  */
 export function nextStep(err, retry, online = deviceOnline()) {
@@ -587,6 +588,8 @@ export async function callRole(c) {
   let usage = { ...NO_USAGE };
   /** @type {number | undefined} */
   let cost;
+  /** The waits the link's failures have had in this call: there is one link, so a call tries it twice more, however many of its models fail by it. */
+  let linkTries = 0;
   const { keepParts, ...meta } = c.record ?? {};
   const keeps = c.kept && (keepParts || c.borrow) && (role === 'main' || role === KOE_CLASSIC) ? c.kept : null;
   // A plugin's call is its own in the trace too, so its hooks don't get the requests it caused.
@@ -708,7 +711,7 @@ export async function callRole(c) {
     let unreasoned = false;
     /** This model's own request once a refused photo was repaired for it: never the next model's. @type {Request | null} */
     let repaired = null;
-    /** The waits this model has had (nextStep), counted apart from every other go-again: a photo repaired for it takes none of the link's tries. */
+    /** The waits this model's own server has had it (nextStep: overloaded, a server error), counted apart from every other go-again. */
     let retry = 0;
     for (;;) {
       // Heard speech is resolved against the model actually receiving it, at every attempt (spec §10.3).
@@ -829,9 +832,12 @@ export async function callRole(c) {
           }
         }
         // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
-        const step = nextStep(err, retry, online());
+        // The link's tries are the call's (linkTries); an overloaded server's and a server error's are each model's.
+        const link = linkFailed(err.kind);
+        const step = nextStep(err, link ? linkTries : retry, online());
         if (step.wait !== undefined) {
-          retry++;
+          if (link) linkTries++;
+          else retry++;
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
         }
