@@ -48,27 +48,68 @@ const unescapeText = (v) => v.replace(/\\([\\;,nN])/g, (_, c) => (c === 'n' || c
  */
 const escapeText = (v) => v.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
 
+const STAMP = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/;
+const DAY = 86_400_000;
+/** A DATE or DATE-TIME's figures as if they were UTC, in ms; NaN for anything else. @param {string} v */
+const figures = (v) => {
+  const m = STAMP.exec(v.trim());
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)) : NaN;
+};
+
 /**
- * DTSTART or DTEND as a time in its zone: the TZID when annai knows it (directly, or through the
- * calendar's own VTIMEZONE), else the default zone, with a note. UTC times are shown in the default zone.
- * @param {{ params: Record<string, string>, value: string }} line @param {string} defaultTz @param {Map<string, string>} zones
+ * A zone as the file's own VTIMEZONE has it: the IANA name some calendars give beside theirs, and its standard and summer times, each with when it first began (on its own clock) and its
+ * offset, in ms, and the rule it comes back by.
+ * @typedef {{ start: number, offset: number, rule: Record<string, string> | null }} Part
+ * @typedef {{ iana: string, parts: Part[] }} Zone
+ */
+/** Whether annai reads when a part comes back: once, or yearly by a weekday of a month or a day of it, which is how Outlook and RFC 5545's examples write one. @param {Part} p */
+const readable = ({ start, offset, rule }) => Number.isFinite(start + offset) && (!rule || (rule.FREQ === 'YEARLY' && /^(-?[1-5](SU|MO|TU|WE|TH|FR|SA))?$/.test(rule.BYDAY ?? '') && [rule.BYMONTH, rule.BYMONTHDAY].every((x) => /^\d*$/.test(x ?? ''))));
+
+/** When a part of a zone last began by a time on its clock; -Infinity: not yet. @param {Part} p @param {number} at */
+function began({ start, rule }, at) {
+  if (start > at || !rule) return start > at ? -Infinity : start;
+  const by = Math.min(at, rule.UNTIL ? figures(rule.UNTIL) + DAY : Infinity); // UNTIL is in UTC: within a day of the part's clock
+  const month = rule.BYMONTH ? Number(rule.BYMONTH) - 1 : new Date(start).getUTCMonth();
+  const nth = parseInt(rule.BYDAY ?? '', 10);
+  /** @param {number} year */
+  const onset = (year) => {
+    // The month's first or last day, and from there the weekday asked for.
+    const edge = new Date(Date.UTC(year, nth < 0 ? month + 1 : month, nth < 0 ? 0 : 1));
+    const off = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].indexOf(String(rule.BYDAY).slice(-2)) - edge.getUTCDay();
+    const day = !nth ? Number(rule.BYMONTHDAY ?? new Date(start).getUTCDate()) : nth < 0 ? edge.getUTCDate() - ((7 - off) % 7) + 7 * (nth + 1) : 1 + ((off + 7) % 7) + 7 * (nth - 1);
+    return Date.UTC(year, month, day) + (((start % DAY) + DAY) % DAY);
+  };
+  const year = new Date(by).getUTCFullYear();
+  return Math.max(start, onset(year) <= by ? onset(year) : onset(year - 1));
+}
+
+/**
+ * DTSTART or DTEND as a time in its zone: the TZID when annai knows it (directly, or by the IANA name the calendar's own VTIMEZONE gives), else by that block's rules (Outlook's names are
+ * Windows', in Windows' language, or "Customized Time Zone"), else the default zone, with a note. A time read by a block's rules is shown in the default zone, as a UTC time is.
+ * @param {{ params: Record<string, string>, value: string }} line @param {string} defaultTz @param {Map<string, Zone>} zones
  * @returns {{ time: Time, note: string } | null}
  */
 function timeOf(line, defaultTz, zones) {
-  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(line.value.trim());
+  const m = STAMP.exec(line.value.trim());
   if (!m) return null;
   const [, y, mo, d, hh, mi, ss, z] = m;
   const w = { year: Number(y), month: Number(mo), day: Number(d), hour: Number(hh ?? 0), minute: Number(mi ?? 0), second: Number(ss ?? 0) };
   const allDay = hh === undefined || line.params.VALUE === 'DATE';
   let tz = defaultTz;
   let note = '';
+  let offset = z ? 0 : NaN;
   const named = line.params.TZID;
   if (named && !z) {
-    const mapped = validZone(named) ? named : zones.get(named);
-    if (mapped && validZone(mapped)) tz = mapped;
-    else note = /* en */ `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used.`;
+    const own = zones.get(named);
+    const known = [named, own?.iana].find(validZone);
+    if (known) tz = known;
+    else if (own?.parts.length && own.parts.every(readable)) {
+      // The part that began last is the one in force (RFC 5545 §3.6.5).
+      const clock = figures(line.value);
+      offset = own.parts.map((p) => ({ offset: p.offset, at: began(p, clock) })).reduce((a, b) => (b.at > a.at ? b : a)).offset;
+    } else note = /* en */ `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used.`;
   }
-  const at = z ? Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second) : instantOf(w, tz);
+  const at = Number.isNaN(offset) ? instantOf(w, tz) : figures(line.value) - offset;
   return { time: { at: isoInZone(at, tz), tz, ...(allDay ? { allDay: true } : {}) }, note };
 }
 
@@ -87,15 +128,26 @@ function durationMs(v) {
  */
 export function parseIcs(text, { defaultTz }) {
   const lines = unfold(text).map(contentLine).filter((l) => l !== null);
-  /** @type {Map<string, string>} VTIMEZONE TZID → its IANA name */
+  /** The file's own zones, by the names its times give. @type {Map<string, Zone>} */
   const zones = new Map();
-  /** @type {string | null} */
+  /** @type {Zone | null} */
   let zone = null;
   for (const l of lines) {
-    if (l.name === 'BEGIN' && l.value.toUpperCase() === 'VTIMEZONE') zone = '';
+    if (l.name === 'BEGIN' && l.value.toUpperCase() === 'VTIMEZONE') zone = { iana: '', parts: [] };
+    else if (!zone) continue;
     else if (l.name === 'END' && l.value.toUpperCase() === 'VTIMEZONE') zone = null;
-    else if (zone !== null && l.name === 'TZID') zone = l.value;
-    else if (zone && l.name === 'X-LIC-LOCATION') zones.set(zone, l.value);
+    else if (l.name === 'TZID') zones.set(l.value, zone);
+    else if (l.name === 'X-LIC-LOCATION') zone.iana = l.value;
+    else if (l.name === 'BEGIN') zone.parts.push({ start: NaN, offset: NaN, rule: null });
+    const part = zone?.parts.at(-1);
+    if (!part) continue;
+    if (l.name === 'DTSTART') part.start = figures(l.value);
+    else if (l.name === 'RRULE') part.rule = Object.fromEntries(l.value.toUpperCase().split(';').map((x) => x.split('=')));
+    else if (l.name === 'RDATE') part.start = NaN; // begins at times of its own, one by one: not read
+    else if (l.name === 'TZOFFSETTO') {
+      const o = /^([+-])(\d{2})(\d{2})(\d{2})?$/.exec(l.value.trim());
+      if (o) part.offset = (o[1] === '-' ? -1 : 1) * ((+o[2] * 60 + +o[3]) * 60 + +(o[4] ?? 0)) * 1000;
+    }
   }
   /** @type {CalendarEvent[]} */
   const out = [];
