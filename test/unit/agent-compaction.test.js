@@ -206,7 +206,7 @@ test('warm: the model holding the cache summarizes from the cached conversation,
   assert.deepEqual(k.notices, []);
 });
 
-test('warm: the part kept is named by the words it begins with, spoken ones and what woke her too, never by a number she cannot see', async (t) => {
+test('warm: the part kept is named by the words it begins with, spoken ones and what woke her too', async (t) => {
   useClock(t);
   const upTo = (/** @type {any} */ k) => /up to \(not including\) (.*), to replace that part/.exec(k.requests.at(-1).tail)?.[1];
   const spoken = await agentKit([[say('a'), say('b'), say('c'), { text: 'Sum.' }]], { voice: { playMs: 5, speechIn: ['m-hear'], hears: ['where should we eat', 'the first one', 'is it far'] }, agent: { timers: NO_TIMERS } });
