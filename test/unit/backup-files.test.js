@@ -129,6 +129,22 @@ test("keeps the last few of this device's backups; another device's are never de
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
 
+test("a whole-file place that can't be reached is found out before anything is built: the phone reads none of its files for a backup that can't go", async () => {
+  const place = memoryFilePlace();
+  let read = 0;
+  const phone = await device(place, 'iPhone', undefined, () => true, (store) => ({ ...store, tx: /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => store.tx(stores, mode, (t) => fn({ ...t, getBlob: (/** @type {string} */ hash) => {
+    read++;
+    return t.getBlob(hash);
+  } }))) }));
+  const id = await filePlaceOn(phone);
+  await phone.backups.backUp(id);
+  assert.ok(read > 0, 'a backup reads what it holds');
+  read = 0;
+  place.type.list = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(phone.backups.backUp(id), (e) => e instanceof TargetError && e.kind === 'other');
+  assert.equal(read, 0);
+});
+
 test('a whole-file backup asks its place for the list once, and the older ones go by it, whatever order it came in', async () => {
   const place = memoryFilePlace();
   const phone = await device(place);

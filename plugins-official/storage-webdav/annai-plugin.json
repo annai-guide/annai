@@ -1,7 +1,7 @@
 {
   "id": "storage-webdav",
   "name": "WebDAV",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "api": 2,
   "entry": "index.js",
   "description": "Backs up everything to a folder on a WebDAV server that allows browser access, one archive file per backup.",

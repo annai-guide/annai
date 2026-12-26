@@ -25,7 +25,7 @@ test("Settings' Backups line names each kind of place backed up to automatically
   assert.equal(backupLine([place('WebDAV'), place('WebDAV'), place('GitHub', { hold: failed }), place('S3-compatible storage', { auto: 'off' })]), 'Backing up automatically to WebDAV, GitHub.');
   const idle = [place('WebDAV', { auto: 'off' }), place('GitHub', { checked: null }), place('GitLab', { hold: { kind: 'newer', remote: { id: 'b', at: 0 }, seen: true } }),
     place('S3-compatible storage', { hold: { kind: 'large', bytes: 9e7, at: 0 } }), place('Forgejo / Gitea', { hold: { ...failed, needsYou: true } })];
-  for (const p of idle) assert.equal(backupLine([p]), 'No automatic backups are running now. Open Automatic backups to see why.', p.name);
+  for (const p of idle) assert.equal(backupLine([p]), 'Nothing is backed up automatically now. Open Automatic backups to see why.', p.name);
   assert.equal(backupLine([...idle, place('GitHub')]), 'Backing up automatically to GitHub.');
   assert.match(backupLine([]), /^No automatic backups yet\. Add a place/);
 });

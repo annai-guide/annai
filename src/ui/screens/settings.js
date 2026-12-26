@@ -43,7 +43,7 @@ export function waitingWords(app, plugins) {
 export function backupLine(places) {
   const runs = places.filter((p) => p.auto !== 'off' && p.checked && (!p.hold || (p.hold.kind === 'error' && !p.hold.needsYou)));
   if (runs.length) return t`Backing up automatically to ${list([...new Set(runs.map((p) => String(p.name)))], 'plain')}.`;
-  return places.length ? t`No automatic backups are running now. Open Automatic backups to see why.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
+  return places.length ? t`Nothing is backed up automatically now. Open Automatic backups to see why.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
 }
 
 /** @param {string} line @param {string} href @param {string} label */

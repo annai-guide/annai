@@ -297,12 +297,11 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   }
 
   /**
-   * Before a whole file is sent: its size against what may go without asking, and every backup the place lists (single writer). A newer
-   * one is held with what was listed with it. A git place checks both in its own put.
-   * @param {Place} rec @param {number} bytes @param {Extract<Hold, { kind: 'newer' }> | null} over @param {number} maxUpload @param {string} me @param {AbortSignal} signal
+   * Before a whole file is built: every backup the place lists (single writer). A newer one is held with what was listed with it. A git place checks
+   * this in its own put. A link that is down ends the try here, before this phone has put everything on it into an archive for nothing.
+   * @param {Place} rec @param {Extract<Hold, { kind: 'newer' }> | null} over @param {string} me @param {AbortSignal} signal
    */
-  async function beforeFile(rec, bytes, over, maxUpload, me, signal) {
-    if (bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
+  async function beforeFile(rec, over, me, signal) {
     const there = await listed(rec, signal);
     const newer = newerOf(there, rec.last, me, over);
     if (newer) throw Object.assign(await about(rec, 'newer', (name) => /* en */ `There is a newer backup at ${name}.`, { code: 'newer' }, { remote: newer }), { known: knownOf(there) });
@@ -342,11 +341,13 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       // A whole-file place may keep its backups encrypted, with the API keys when the user chose (spec §12.2).
       const passphrase = file && rec.encrypt ? rec.secret.passphrase : undefined;
       if (file && rec.encrypt && !passphrase) throw await about(rec, 'setup', (name) => /* en */ `The passphrase for the encrypted backups at ${name} isn't saved.`, { code: 'passphrase' });
+      const there = file ? await beforeFile(rec, overHold, me, stop.signal) : null;
       const built = await exportArchive(store, {
         kind: 'everything', include: { ...PRESETS.backup }, app, now: Date.now(), ...(passphrase ? { passphrase, secrets: Boolean(rec.keys) } : {}),
       });
       const name = file ? backupFileName({ at: built.manifest.created, label, device: me, encrypted: Boolean(passphrase) }) : built.filename;
-      const there = file ? await beforeFile(rec, built.blob.size, overHold, maxUpload, me, stop.signal) : null;
+      const bytes = built.blob.size;
+      if (file && bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
       const result = await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
         base, maxUpload, signal: stop.signal,
         onProgress: (p) => {
