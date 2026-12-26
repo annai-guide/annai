@@ -563,6 +563,21 @@ test("nobody waits for a write-down, so it sends no recording again: the line is
   assert.deepEqual(calls, [true]);
 });
 
+test("a transcription model the link failed rests nobody in a write-down nobody waits for, though another hears the line; a quick decision's recording, and words somebody waits for, rest it", async () => {
+  const k = await phone({}, { asr: ['groq', 'g2'], speechIn: ['send-audio', 'groq', 'g2'] });
+  const hears = k.llm.transcribe;
+  k.llm.transcribe = async (/** @type {any} */ c) => { if (c.modelId === 'groq') throw new ProviderError('unreachable', 'Load failed'); return hears(c); };
+  assert.equal((await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1' }))?.text, 'what was said');
+  assert.equal(restLeft(k, 'groq'), 0, 'nobody waits');
+  await k.voice.resolver('trip-1', 'w-1')(textModel('txt'), asked([{ type: 'speech', id: (await k.hear()).id }]), { linkRetries: false, unwaited: true });
+  assert.equal(restLeft(k, 'groq'), 0, "a call nobody waits for, as callRole says it");
+  await k.voice.resolver('trip-1', 'w-2')(textModel('txt'), asked([{ type: 'speech', id: (await k.hear()).id }]), { linkRetries: false });
+  assert.ok(restLeft(k, 'groq') > 180_000 - 1000, "a quick decision's recording");
+  k.llm.bench.clear('groq');
+  await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', linkRetries: true });
+  assert.ok(restLeft(k, 'groq') > 180_000 - 1000, 'somebody waits for these words');
+});
+
 test("words a transcription model made for a segment are used while every transcription entry rests, and by an earlier entry once it rests no more: made once (cut-send-next, 7)", async () => {
   const k = await phone({});
   const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
