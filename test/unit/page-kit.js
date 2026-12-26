@@ -31,6 +31,14 @@ class PageNode {
     this.childNodes = [];
     if (v !== '') this.append(String(v));
   }
+  /** @param {any} n @param {any} before the child it goes in front of; null: the end */
+  insertBefore(n, before) {
+    if (n.parentNode) n.parentNode.childNodes = n.parentNode.childNodes.filter((/** @type {any} */ x) => x !== n);
+    n.parentNode = this;
+    const at = this.childNodes.indexOf(before);
+    this.childNodes.splice(at < 0 ? this.childNodes.length : at, 0, n);
+    return n;
+  }
   /** @param {any} n */
   contains(n) {
     for (let x = n; x; x = x.parentNode) if (x === this) return true;
@@ -90,6 +98,12 @@ export class PageElement extends PageNode {
   remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter((/** @type {any} */ x) => x !== this); }
   getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0, height: 0, width: 0 }; }
   focus() {}
+  showModal() {}
+  /** A dialog's. @param {string} [value] */
+  close(value) {
+    this.returnValue = value;
+    for (const fn of this.listeners.close ?? []) fn({});
+  }
   /** @param {string} selector as querySelectorAll's @returns {PageElement | null} this element or the nearest around it that matches */
   closest(selector) {
     for (let x = /** @type {any} */ (this); x instanceof PageElement; x = x.parentNode) if (x.matches(selector)) return x;

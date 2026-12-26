@@ -749,13 +749,14 @@ export async function renderTalk(ctx, route) {
 }
 
 /**
- * The conversation's Next line, "Next: 13:00 Lunch" (a day first when it isn't today), opening the trip's Itinerary; null when nothing more
- * is planned. When its row is over it draws the next one, by its own timer: live mode may never change with GPS off. A spot whose piece was
- * made (said, or shown on its card) is passed (plan ahead): live mode tells of its reminders, and the line draws again then.
- * @param {any} ctx @param {string} id the trip @returns {Promise<HTMLElement | null>}
+ * The conversation's Next line, "Next: 13:00 Lunch" (a day first when it isn't today), opening the trip's Itinerary; hidden while nothing is planned yet. When its
+ * row is over it draws the next one, by its own timer: live mode may never change with GPS off. It draws again as live mode tells of a changed plan (Shiori plans
+ * the day in this very conversation) and of a reminder made: a spot whose piece was made (said, or shown on its card) is passed (plan ahead).
+ * @param {any} ctx @param {string} id the trip @returns {Promise<HTMLElement>}
  */
 export async function nextLine(ctx, id) {
   const line = h('p', { class: 'next-line' });
+  line.hidden = true;
   /** The timer of the row drawn: a draw for a reminder replaces it. @type {any} */
   let timer = null;
   const fill = async () => {
@@ -765,21 +766,25 @@ export async function nextLine(ctx, id) {
     const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });
     // Once drawn, the line keeps its place when nothing more is planned, so the conversation under it doesn't move.
     line.style.visibility = r ? '' : 'hidden';
-    if (!r) return false;
+    clearTimeout(timer);
+    if (!r) return;
     const name = rowName(r);
     line.replaceChildren(h('a', { href: `#/trip/${encodeURIComponent(id)}/plan`, dir: 'auto' },
       r.day && r.day !== todayOf(ctx.live) ? t`Next: ${day(r.day, true)} ${r.time} ${name}` : t`Next: ${r.time} ${name}`));
     // A timer holds at most about 24 days; a longer wait draws the same row again then, and waits on.
     // Gone from the page, it stops.
-    clearTimeout(timer);
     timer = setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));
-    return true;
+    if (!line.hidden) return;
+    // It comes above what they read, as the first item is planned: the words stay where they are, as a new line of hers would leave them.
+    const tall = document.documentElement.scrollHeight;
+    line.hidden = false;
+    if (line.isConnected && scrollY > 0) scrollBy(0, document.documentElement.scrollHeight - tall);
   };
-  if (!(await fill())) return null;
-  // A reminder made (urgent), not every fix's look (calm): a spot is passed only when its piece is made (said, or shown on its card).
+  await fill();
+  // A plan changed (prompt) or a reminder made (urgent), not every fix's look (calm).
   const off = ctx.live?.onReminders?.((/** @type {string} */ level) => {
     if (!line.isConnected) off?.();
-    else if (level === 'urgent') fill().catch(() => {});
+    else if (level !== 'calm') fill().catch(() => {});
   });
   return line;
 }

@@ -183,7 +183,7 @@ test('a date no trip has: the Itinerary, the Next line and home open, the item w
     const itinerary = await o.itinerary();
     assert.match(itinerary, /Not on a day.*Concert/, when);
     assert.match(itinerary, /No time yet \(1\)/, when);
-    assert.equal(await o.next(), null, when);
+    assert.equal((await o.next()).hidden, true, when);
     assert.ok((await o.home()).some((/** @type {string} */ x) => x.includes('Kyoto with Mia')), when);
     o.k.live.dispose();
   }
