@@ -199,7 +199,7 @@ export class Halves {
   #kokoroCut = false;
   /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
-  /** Koe's models the link failed in a call of hers that found no other: they rest once Kokoro's turn works, another model answering in their place (§9.6). @type {string[]} */
+  /** Koe's models the link failed in a call of hers that found no other, until Kokoro's next turn ends: they rest if it worked, another model answering in their place (§9.6). @type {string[]} */
   #koeCut = [];
   /** The newest of their lines, or of Koe's notes passing one on, that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
   #newWords = 0;
@@ -1749,7 +1749,6 @@ export class Halves {
    */
   #down(side, why, e) {
     if (!this.#split) return null;
-    if (side === 'kokoro') this.#koeCut = []; // nobody answered in their place
     const resting = e instanceof AllFailedError && e.attempts.every((a) => a.outcome === 'benched');
     if (!resting || !this.#lost[side]) this.#lost[side] = why;
     const { koe, kokoro } = this.#lost;
@@ -1825,8 +1824,9 @@ export class Halves {
       // She answered in place of Koe's models the link failed, so the link works, and they rest (not with no connection on the device, where a
       // model on it answered; nor the one that answered her).
       if (t.modelId && this.kokoro.online()) for (const id of this.#koeCut) if (id !== t.modelId) this.llm.bench?.bench(id, COOLDOWN_MS);
-      this.#koeCut = [];
     }
+    // Her turn failed, or was stopped: nothing answered in their place, and a later one says nothing of that dead spot.
+    this.#koeCut = [];
     // It talked to the user itself (Koe down): a "Koe can't speak" wake that came meanwhile is answered already.
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
     const card = !t.cut && this.#works() && this.#cards.length > 0; // one no note of hers came with, her turn failed or not; cut, nothing is asked
