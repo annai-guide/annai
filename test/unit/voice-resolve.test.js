@@ -521,7 +521,7 @@ test("a quick decision's resolver doesn't send again a recording the link failed
   }
 });
 
-test("the link's tries are a recording's, for each model, whoever asks: the next call asks it once, and another recording, or another model, has its own", async () => {
+test("the link's tries are a recording's, whoever asks it of whatever model: a later transcription model and the next call ask once, and another recording has its own", async () => {
   const k = await phone({}, { asr: ['groq', 'g2'], speechIn: ['send-audio', 'groq', 'g2'] });
   k.llm.transcribe = async (/** @type {any} */ c) => { k.llm.uploads.push(/** @type {any} */ ({ modelId: c.modelId })); throw new ProviderError('unreachable', 'Load failed'); };
   const ask = async (/** @type {any} */ h) => {
@@ -530,9 +530,9 @@ test("the link's tries are a recording's, for each model, whoever asks: the next
     return k.llm.uploads.map((/** @type {any} */ u) => u.modelId).join();
   };
   const first = await k.hear();
-  assert.equal(await ask(first), 'groq,groq,groq,g2,g2,g2');
+  assert.equal(await ask(first), 'groq,groq,groq,g2');
   assert.equal(await ask(first), 'groq,g2');
-  assert.equal(await ask(await k.hear()), 'groq,groq,groq,g2,g2,g2');
+  assert.equal(await ask(await k.hear()), 'groq,groq,groq,g2');
 });
 
 test("two asks of one recording at the same moment (the two halves) each keep their own two tries, side by side: neither gives up early for the other's", async () => {
@@ -555,6 +555,12 @@ test("nobody waits for a write-down, so it sends no recording again: the line is
   k.llm.call = async (/** @type {any} */ c) => { calls.push(c.linkRetries); return call(c); };
   assert.equal((await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', hearer: 'gem' }))?.by, 'gem');
   assert.deepEqual(calls, [false]);
+  // Somebody waits (annai's card, the last chance to write it): the recording has its tries, and the model that heard it is asked with its own.
+  k.llm.uploads.length = calls.length = 0;
+  assert.equal(await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', linkRetries: true }), null);
+  assert.equal(k.llm.uploads.length, 3);
+  await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', hearer: 'gem', linkRetries: true });
+  assert.deepEqual(calls, [true]);
 });
 
 test("words a transcription model made for a segment are used while every transcription entry rests, and by an earlier entry once it rests no more: made once (cut-send-next, 7)", async () => {

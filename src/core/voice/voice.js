@@ -612,12 +612,12 @@ export class Voice {
         if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true, linkRetries);
         // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit; for no connection or a
         // dropped reply only while online, as chat's are; for a 5xx or an overloaded server. What it leaves is the call's cut list's, or rested by restOf.
-        // The link's tries are the recording's, for each model: once one ask has used them up, no later one (the other half's call, her next turn's) waits
-        // for them again, so a dead spot costs a line once, not once an asker. Asks made at the same moment (the two halves) each keep their own, side by side.
+        // The link's tries are the recording's: once one ask has used them up, no later one (another transcription model's, the other half's, her next
+        // turn's) waits for them again, so a dead spot costs a line once. Asks made at the same moment (the two halves) each keep their own, side by side.
         const link = e instanceof ProviderError && linkFailed(e.kind, e.said);
-        const wait = e instanceof ProviderError && !(link && (!linkRetries || kept.linkSpent?.has(id))) ? nextStep(e, retry).wait : undefined;
+        const wait = e instanceof ProviderError && !(link && (!linkRetries || kept.linkSpent)) ? nextStep(e, retry).wait : undefined;
         if (wait === undefined) {
-          if (link && retry >= NETWORK_RETRIES.length) (kept.linkSpent ??= new Set()).add(id);
+          if (link && retry >= NETWORK_RETRIES.length) kept.linkSpent = true;
           throw e;
         }
         await this.sleep(wait, signal);
@@ -1003,21 +1003,22 @@ export class Voice {
    * A segment's words, for the log (spec §10.3): a transcript made already, dictation's, or the
    * first entry that can write it down; for "Send audio to the model", the model that heard it
    * (hearer), of its role, is asked. null when nothing could, or the segment isn't in memory.
-   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string }} o
+   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string, linkRetries?: boolean }} o linkRetries: somebody waits for
+   *   these words (annai's card, the last chance to write them): what the link failed is tried again, as in any call a person waits on
    * @returns {Promise<{ text: string, by: string } | null>} by: who wrote it down, by name
    */
-  async writeDown(id, { scope, wake, hearer, role = 'main' }) {
+  async writeDown(id, { scope, wake, hearer, role = 'main', linkRetries = false }) {
     const kept = this.memory.get(id);
     if (!kept) return null;
     let who = hearer ?? '';
     const r = await textVersion(kept, {
-      // Nobody waits for a write-down's reply, so what the link failed isn't sent again in it: the line is written down at a later turn.
-      ...(await this.#resolve(scope, wake, { linkRetries: false })),
+      // Where nobody waits for the words, what the link failed isn't sent again for them: the line is written down at a later turn.
+      ...(await this.#resolve(scope, wake, { linkRetries })),
       ...(hearer ? {
         hearer: async (/** @type {import('./resolve.js').Kept} */ k) => {
           // The sound goes as each model it reaches takes it, and only as sound.
           const out = await this.llm.call({
-            role, prefer: hearer, level: 'off', scope, record: { tag: 'transcribe', ...(wake ? { wake } : {}) }, speech: this.resolver(scope, wake, ['send-audio']), linkRetries: false,
+            role, prefer: hearer, level: 'off', scope, record: { tag: 'transcribe', ...(wake ? { wake } : {}) }, speech: this.resolver(scope, wake, ['send-audio']), linkRetries,
             request: { system: [WRITE_DOWN, speakerLine(await this.languages())].filter(Boolean).join(' '), messages: [{ role: 'user', parts: [{ type: 'speech', id: k.id }] }], maxOutput: 400 },
           });
           who = out.modelId ?? hearer;

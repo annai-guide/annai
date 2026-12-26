@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening, holdNextStep, holdAtDoor } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening, holdNextStep, holdAtDoor, rescript } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { WRITE_DOWN } from '../../src/core/voice/voice.js';
+import { NOT_TRANSCRIBED } from '../../src/core/voice/resolve.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
@@ -3655,4 +3656,64 @@ test('one Shiori, voice on, speak then wait in one reply: speak doesn\'t listen;
   assert.equal((await results(k, 'speak'))[0].data.content, 'Said aloud.');
   assert.equal((await results(k, 'wait'))[0].data.content, 'The user said:');
   assert.deepEqual(mics(k).slice(0, 1), ['mic open']);
+});
+
+/** Transcriptions that fail as `fails` says, the next call of each, then hear as the kit does. @param {any} k @param {(n: number) => string | null} fails */
+function deafFor(k, fails) {
+  const hears = k.llm.transcribe;
+  let n = 0;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    const kind = fails(n++);
+    if (kind) throw new ProviderError(/** @type {any} */ (kind), 'Failed to fetch');
+    return hears(c);
+  };
+}
+
+test("a spoken no to annai's card is written down over a blip, as somebody waits with the card up: one dropped upload, and the card is declined", async (t) => {
+  useClock(t);
+  const k = await agentKit([[]], { voice: { mode: 'on', speechIn: ['m-hear'], hears: ['no, not now'], playMs: 300 } });
+  await k.voice.unlock();
+  const got = k.agent.confirm({ id: 'c1', wake: 'w1' }, { question: 'Carry on in Kyoto?', options: ['Open', 'Not now'], no: (h) => (/^no/i.test(h) ? 'Not now' : null) });
+  await until(() => k.agent.state.name === 'waiting' && !k.voice.speaker.speaking, 40_000);
+  deafFor(k, (n) => (n === 0 ? 'network' : null));
+  k.voice.hold();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  await hear(k, 'where-lunch');
+  assert.equal((await got).chosen, 'Not now');
+});
+
+test("Start fresh is a line's last chance to be written down, and the traveller waits for it: a dropped write-down is sent again, and the words are kept", async (t) => {
+  useClock(t);
+  const drop = { error: 'network', message: 'The connection dropped.' };
+  // The turn's own write-down drops (nobody waits: once), then Start fresh's drops once.
+  const k = await agentKit([[say('Tacos.'), drop, drop, { text: 'where is lunch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio'] } });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 60_000);
+  await hear(k, 'where-lunch');
+  await idleAtOnce(k, 600_000);
+  assert.equal((await k.events(['heard.text'])).length, 0);
+  assert.equal(await k.agent.startFresh(), 'done');
+  assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['where is lunch']);
+});
+
+test("Try again gives the recording the link's tries back: an upload that drops as they tap it is sent again, and she gets the words", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text'] }], voice: { speechIn: ['m-hear'] } });
+  let back = false;
+  deafFor(k, () => (back ? null : 'unreachable'));
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 60_000);
+  await hear(k, 'where-lunch');
+  await until(() => k.notices.some((/** @type {any} */ n) => /can't reach/.test(n.title)), 600_000);
+  await idleAtOnce(k, 600_000);
+  back = true;
+  deafFor(k, (n) => (n === 0 ? 'network' : null));
+  await rescript(k, [say('Tacos it is.')]);
+  const before = k.requests.length;
+  k.agent.tryAgain();
+  await idleAtOnce(k, 600_000);
+  const sent = k.requests[before].messages.flatMap((/** @type {any} */ m) => m.parts).map((/** @type {any} */ p) => p.text ?? '').join('\n');
+  assert.match(sent, /what was said/);
+  assert.ok(!sent.includes(NOT_TRANSCRIBED), sent);
 });

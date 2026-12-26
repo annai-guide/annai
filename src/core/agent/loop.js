@@ -804,6 +804,7 @@ export class Agent {
    * long ago. @param {string} [scope] the card's conversation
    */
   tryAgain(scope = this.scope) {
+    this.voice?.memory.freshTries();
     const when = scope === this.scope ? this.#whenSent(this.transcript.sentAt, scope) : '';
     this.wake({ kind: 'cue', text: when ? `${AGAIN}.${when}` : AGAIN, again: true, scope });
   }
@@ -1421,7 +1422,7 @@ export class Agent {
   /** A heard line's words for annai's card, written down now if it came as sound, judged by its no list. @param {Pending} p @param {AskLine} line @param {Heard} h */
   async #askHears(p, line, h) {
     const ask = /** @type {NonNullable<Pending['ask']>} */ (p.ask);
-    const r = typeof h.text === 'string' || !this.voice ? null : await this.voice.writeDown(h.id, { scope: ask.scope, wake: ask.wake, hearer: await this.#hearer(this.#half.role) }).catch(() => null);
+    const r = typeof h.text === 'string' || !this.voice ? null : await this.voice.writeDown(h.id, { scope: ask.scope, wake: ask.wake, hearer: await this.#hearer(this.#half.role), linkRetries: true }).catch(() => null);
     const worded = r ? { ...h, text: r.text } : h;
     if (this.#pending === p && typeof worded.text === 'string') this.#askWords(p, line, worded.text);
     return worded;
@@ -4915,7 +4916,7 @@ export class Agent {
         if (!clip) await this.#log({ type: 'heard.text', actor: 'system', data: { of: id, wake: wakeId, text: NOT_TRANSCRIBED, by: null } });
         continue;
       }
-      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
+      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }), linkRetries: final }).catch(() => null);
       if (!r && !final) {
         // Nothing wrote it down this time (a rate limit, say): the sound stays, and the next turn that works tries again. Only a turn's own try counts:
         // housekeeping's (the cold start's tidy-up, the warm timer) comes between turns and may come after a single one.
