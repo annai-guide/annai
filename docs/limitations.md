@@ -1134,7 +1134,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they type a request, tap in the middle of her answer and say nothing. After 8 seconds she tells the rest once. Where they had asked aloud, she doesn't go on with that answer. A tap over "One moment." has the same wait: where they say nothing, the answer comes about 6 seconds later than it would without it.
 - **Why:** a typed request may not have reached the thinking half yet, and annai can't tell that from an answer they had enough of.
 - **Revisit when:** it bothers a traveller.
-- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words), in narrower words; these are asked again (docs/progress.md, Q-JD); undo: "after a tap she stays quiet".
+- **Approved:** 2026-12-26, chief's decision C1511 (not the user's words; C1505 for narrower words); undo: "after a tap she stays quiet".
 
 ### After a tap that stopped her, "go on" may skip what was never heard
 - **Kind:** known limitation.
@@ -2600,20 +2600,21 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** they say or type a second thing while she works, or just as a reminder goes off, or say one thing and type or tap another right after, and now and then only one is answered. When they next write or speak she has both in front of her; else they ask again.
 - **Why:** she is told to answer both in one go. The log can't say which line an answer was for: asked to name them, a small model named them wrong. A turn for each late note moved dinner against their last word.
 - **Revisit when:** a traveller meets it.
-- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words), in narrower words; these are asked again (docs/progress.md, Q-JD); undo: "a turn for each thing said".
+- **Approved:** 2026-12-26, chief's decision C1511 (not the user's words; C1505 for narrower words); undo: "a turn for each thing said".
 
 ### An older request Koe passes on late can still win when Shiori said nothing to the newer one
 - **Kind:** known limitation.
 - **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven", and Koe passes the first line on only then. She may move dinner to eight where she saw nothing to change and told nobody, or where they had said something more meanwhile that she had not read. Saying it once more mends it.
 - **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change". A line she has not read may be what a late note is about, so that note wakes her too.
 - **Revisit when:** a traveller's plan ends wrong this way, or test talks show her silent on a correction (a real Gemini 3.5 Flash-Lite told Koe that dinner stays at seven in 32 of 32, 2026-12-26).
-- **Approved:** the wider words are asked (docs/progress.md, Q-JD). The narrower ones: 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
+- **Approved:** 2026-12-26, chief's decision C1511 (not the user's words; C1478 for narrower words); undo: "a turn that says nothing settles the lines it read".
 
 ### With Koe · Live, she can still say to hurry for something that has already left
-- **Kind:** deferred.
-- **What the traveller sees:** asked when they have to leave, some minutes after a ferry has gone, she now and then says to hurry, or talks as if it had not left (5 of 32 test answers: 4 of 16 in Japanese and Chinese, 1 of 16 in English; 2 of the 5 put right in her next sentence). The release of 2026-12-24 did the same (3 of 21).
-- **Why:** she has the time, the plan and when annai said "Leave in about 10 min". Kokoro's record of annai's line has its time since then, and measured again it was 3 of 32. What is left is the small free model's own words; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
-- **Revisit when:** chief has answered on the figures measured again (C1479: 3 of 32, over the bar of 2).
+- **Kind:** known limitation.
+- **What the traveller sees:** asked when they have to leave, some minutes after a ferry has gone, she now and then says to hurry, or talks as if it had not left (3 of 32 test answers: one says to hurry, one gives the time to leave as if it were still ahead, one says the ferry is due and puts it right in her next sentence).
+- **Why:** she has the time, the plan and when annai said "Leave in about 10 min"; since Kokoro's record of annai's line has its time too, it is 3 of 32, where it was 5. What is left is the small free model's own words; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
+- **Revisit when:** a trace shows it, or her model changes.
+- **Approved:** 2026-12-26, chief's decision C1511 (not the user's words); undo: "another try at the words for the hurry line" (then it is Deferred again).
 
 ### Koe can say that Shiori couldn't check when nothing is waiting
 - **Kind:** known limitation.
