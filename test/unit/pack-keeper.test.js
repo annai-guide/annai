@@ -4,6 +4,7 @@ import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { STALE_MS, guideFile, downloadPack, MANIFEST, pathOf } from '../../src/core/pack/download.js';
 import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, INLAND, inlandAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { createTrip } from '../../src/core/scopes.js';
 import { SIZES, planFor } from '../../src/core/pack/plan.js';
 import { readFile } from 'node:fs/promises';
 import { packWords } from '../../src/ui/offline-pack.js';
@@ -566,7 +567,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
   }
 });
 
-test("a download that stopped before its manifest: the files it left, which the manifest doesn't name, count as missing; the next download names them and the keeper is content", async () => {
+test("a download cut off before its end: the pack is said to lack something, the files it left are not asked again, and then the keeper is content", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
@@ -581,7 +582,8 @@ test("a download that stopped before its manifest: the files it left, which the 
     anyWs.writeMany = async () => { throw new Error('the page closed'); };
     await assert.rejects(japanese.download(t.trip), /the page closed/);
     anyWs.writeMany = writeMany;
-    assert.equal((await japanese.status(t.trip)).why, 'missing', 'the Japanese file is on disk, the manifest does not name it');
+    const cut = await japanese.status(t.trip);
+    assert.deepEqual([cut.why, cut.byItself, cut.manifest?.stopped, cut.manifest?.at], ['missing', true, true, ''], 'its run never ended');
     const asked = net.asked.length;
     await japanese.download(t.trip);
     // Wikipedia was asked twice in all, English's part by the English keeper and Japanese's by the Japanese download that stopped; this one asked it nothing.
@@ -1754,5 +1756,107 @@ test("a pack from before the place's own edition was read: the keeper finds its 
     } finally {
       keeper.dispose();
     }
+  }
+});
+
+test("a write to the plan that changes nothing for the pack doesn't take a failed part's hour away: the part is asked again an hour after the run that failed, not at each of Shiori's writes (12.6)", async () => {
+  let down = true;
+  const nepenthe = (/** @type {any} */ init) => decodeURIComponent(String(init?.body ?? '')).includes('around:5000,36.2213');
+  // One part refused by every server: its source is down, and the run went on to its end.
+  const { keeper, trip, ws, net, move, autoRuns, began, ended } = await hourly({ overpass: (/** @type {string} */ _url, /** @type {any} */ init) => (down && nepenthe(init) ? new Response('', { status: 503 }) : { elements: [] }) }, 700);
+  try {
+    const m = await keeper.download(trip); // by hand
+    assert.deepEqual([m.failed.length, m.stopped], [1, false]);
+    const asked = net.asked.length;
+    for (const notes of ['Ask for the terrace.', 'Ask for the terrace; the sun goes at five.']) {
+      await ws.write(trip, '/plan/nepenthe.json', { ...STOPS.nepenthe, notes }, { author: 'shiori' });
+      await sleep(120); // the plan is quiet (10 ms here)
+    }
+    assert.equal(net.asked.length, asked, 'nothing is asked for a note');
+    down = false;
+    await until(() => began.length === 2, 3000);
+    assert.ok(began[1] - ended[0] >= 670, `an hour (700 ms here) after the run's end: ${began[1] - ended[0]}`);
+    await until(async () => (await keeper.status(trip)).why === null, 3000);
+    // What the pack does want still comes as the plan is quiet.
+    const at = Date.now();
+    await move(36.2);
+    await until(async () => (await autoRuns()).length === 2 && (await keeper.status(trip)).why === null, 3000);
+    assert.ok(began[2] - at < 650, `the moved stop's run began ${began[2] - at} ms after the change`);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a tap on Download in a trip while another trip's download winds down is not lost: its own begins as that one ends (12.7)", async () => {
+  const k = await leaving(3_600_000);
+  const { keeper, trip, ws, agent } = k;
+  const other = await createTrip(ws, { title: 'Kyoto' });
+  await ws.write(other, '/plan/bixby.json', STOPS.bixby, { author: 'user' });
+  const write = ws.writeMany.bind(ws);
+  // The run's end (its count, its manifest) takes a while, as on a big trip.
+  ws.writeMany = async (...a) => {
+    if (a[0] === trip) await sleep(80);
+    return write(...a);
+  };
+  try {
+    k.arm();
+    const first = keeper.download(trip);
+    await until(() => k.waiting());
+    agent.open(other); // its Details: the first trip's run is told to stop
+    await sleep(10);
+    assert.equal(keeper.running?.scope, trip, 'still winding down');
+    const [a, b] = await Promise.all([keeper.download(other), keeper.download(other)]); // the tap, and an impatient second
+    assert.equal(a, b, 'one run');
+    assert.equal((await first).stopped, true);
+    assert.deepEqual([a.stopped, a.files.length > 0], [false, true]);
+    assert.equal((await keeper.status(other)).why, null, "the tapped trip's pack is there");
+    assert.equal((await keeper.status(trip)).manifest?.stopped, true, 'and the first says it was stopped');
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test('the screen is held on while a download runs, a tapped one and one that goes by itself, and let go however it ends (12.2)', async () => {
+  const t = await packTrip();
+  let held = 0;
+  /** @type {number[]} */
+  const during = [];
+  let fail = false;
+  const net = services({ overpass: () => {
+    during.push(held);
+    return { elements: [] };
+  } });
+  /** As the keep-awake's `during`. @template T @param {Promise<T>} job */
+  const hold = async (job) => {
+    held++;
+    try {
+      return await job;
+    } finally {
+      held--;
+    }
+  };
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'wifi', hold, fetch: net.fetch, quietMs: 10, pokeMs: 5, autoMs: 30, gapMs: 0 });
+  const write = t.ws.writeMany.bind(t.ws);
+  t.ws.writeMany = async (...a) => {
+    if (fail) throw new Error('no more');
+    return write(...a);
+  };
+  try {
+    const run = keeper.download(t.trip);
+    assert.equal(keeper.download(t.trip), run, 'the same run is one hold');
+    await run;
+    assert.deepEqual([...new Set(during)], [1]);
+    assert.equal(held, 0);
+    await t.ws.write(t.trip, '/plan/nepenthe.json', { ...STOPS.nepenthe, place: { ...STOPS.nepenthe.place, lat: 36.2 } }, { author: 'user' });
+    const before = during.length;
+    await until(async () => during.length > before && (await keeper.status(t.trip)).why === null);
+    assert.deepEqual([...new Set(during)], [1], 'by itself too');
+    await until(() => held === 0);
+    fail = true;
+    await assert.rejects(keeper.download(t.trip), /no more/);
+    assert.equal(held, 0, 'a run that fails lets go');
+  } finally {
+    fail = false;
+    keeper.dispose();
   }
 });

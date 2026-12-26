@@ -1,5 +1,5 @@
 import { planFor, estimate, likelyGuides } from './plan.js';
-import { downloadPack, readManifest, wanted, lacksIds, saysDown, DIR, MANIFEST, STALE_MS } from './download.js';
+import { downloadPack, readManifest, counted, wanted, lacksIds, saysDown, DIR, MANIFEST, STALE_MS } from './download.js';
 import { loadPack } from './read.js';
 import { tracedFetch } from '../agent/net.js';
 import { logEvent } from '../events.js';
@@ -18,13 +18,14 @@ import { readingEditions, guideEditions } from '../wiki.js';
  * waits for Try again or the next month's run. One rule says when: a change to the plan or
  * the languages that no run has begun since waits only for the plan to be quiet; everything else waits an hour from the end of the last run,
  * whoever began it, and so does a change after a run that was stopped (the traveller's Stop is one: a phone on a friend's hotspot says Wi-Fi). The
- * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. It names places from the
+ * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. A run the page's end cut off
+ * never ended, whatever it was for: it goes on at the first look, with no hour to wait. It names places from the
  * open trip's pack for live mode, in the editions the traveller's languages read.
  * @typedef {import('./download.js').Manifest} Manifest
  * @typedef {import('./download.js').Progress} Progress
  * @typedef {'plan' | 'missing' | 'old' | null} Why
- * @typedef {{ stops: number, manifest: Manifest | null, why: Why, byItself: boolean, estimate: number, running: (Progress & { scope: string }) | null }} PackStatus
- *   why: what an update would bring (null: nothing, or no pack yet); byItself: whether annai brings it by itself (onItsOwn), or waits for the
+ * @typedef {{ stops: number, manifest: Manifest | null, why: Why, news: boolean, byItself: boolean, estimate: number, running: (Progress & { scope: string }) | null }} PackStatus
+ *   why: what an update would bring (null: nothing, or no pack yet); news: whether some of it is what the last run didn't go for; byItself: whether annai brings it by itself (onItsOwn), or waits for the
  *   traveller's Try again; estimate: about how many bytes downloading takes now (spec §11.5: shown before downloading)
  */
 
@@ -71,9 +72,9 @@ export class PackKeeper {
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace,
    *   agent: { target: string | null, on: (kind: 'open', fn: () => void) => () => unknown },
-   *   version: string, locale: string, connection: () => string, visible?: () => boolean, fetch?: import('./download.js').Fetch,
-   *   quietMs?: number, pokeMs?: number, autoMs?: number, gapMs?: number, now?: () => number }} o
-   *   locale: the phone's; connection: 'wifi', 'cellular', 'unknown' or 'offline' (ui/platform.js connectionOf); fetch: for tests, instead of the traced one;
+   *   version: string, locale: string, connection: () => string, visible?: () => boolean, hold?: <T>(job: Promise<T>) => Promise<T>,
+   *   fetch?: import('./download.js').Fetch, quietMs?: number, pokeMs?: number, autoMs?: number, gapMs?: number, now?: () => number }} o
+   *   locale: the phone's; connection: 'wifi', 'cellular', 'unknown' or 'offline' (ui/platform.js connectionOf); hold: the keep-awake's `during`; fetch: for tests, instead of the traced one;
    *   autoMs: the hour between updates by itself, for tests
    */
   constructor(o) {
@@ -97,8 +98,12 @@ export class PackKeeper {
     return readingEditions(this.o.ws, this.o.locale);
   }
 
-  /** What a trip's pack has, and what downloading would take now. @param {string} scope @returns {Promise<PackStatus>} */
-  async status(scope) {
+  /**
+   * What a trip's pack has, and what downloading would take now. @param {string} scope @param {{ count?: boolean }} [o] count: for whoever says how many
+   *   places and summaries it holds: a run counts them at its end, so of one cut off before it every part is read for them
+   * @returns {Promise<PackStatus>}
+   */
+  async status(scope, { count = false } = {}) {
     const { ws } = this.o;
     const now = (this.o.now ?? Date.now)();
     const plan = await planFor(ws, scope);
@@ -107,8 +112,7 @@ export class PackKeeper {
     const editions = await this.#editions();
     const want = wanted(plan, editions);
     const kept = new Map((manifest?.files ?? []).map((f) => [f.path, f]));
-    // A file the manifest doesn't name is missing too: a download that stopped before its manifest left it.
-    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || !kept.has(w.path) || lacksIds(kept.get(w.path), w.part, editions);
+    const lacks = (/** @type {import('./download.js').Want} */ w) => !have.has(w.path) || lacksIds(kept.get(w.path), w.part, editions);
     const missing = want.filter(lacks);
     // Counted for the estimate: those, and the files a month old now (a fresh second stage the download fetches again for a newer list is not).
     const fetched = want.filter((w) => lacks(w) || !(now - (kept.get(w.path)?.at ?? now) <= STALE_MS));
@@ -131,34 +135,36 @@ export class PackKeeper {
     const old = manifest !== null && !(now - oldest <= STALE_MS);
     /** @type {Why} */
     const why = !manifest ? null
-      : manifest.key !== plan.key ? 'plan'
+      : manifest.key && manifest.key !== plan.key ? 'plan' // no key: parts with no pack.json, and nothing says which plan's they are
         : missing.length || changed || manifest.failed.length || manifest.stopped ? 'missing'
           : old ? 'old' : null;
     // The files the failures that stand are about. A failure kept by an earlier annai names none: its missing files bring one run, which writes failures that do.
     const failing = new Set((manifest?.failed ?? []).map((f) => f.path));
-    // Whether annai brings it by itself, whatever look asks (#auto says when): the plan changed, the pack is old ('missing' comes first above), the run
-    // was stopped, a source is down (saysDown), the guide editions changed with no failure standing (an edition's names lookup that answered something
-    // annai can't use is a failure too), or a file is missing that no failure that stands names (a language added). An answer annai can't use
-    // (Overpass stopping early, no text) would only fail again: it holds back the editions' change and its own part, for Try again or the next month's run.
-    const byItself = manifest !== null && why !== null
-      && (why === 'plan' || old || manifest.stopped || (changed && !manifest.failed.length) || manifest.failed.some(saysDown)
-        || missing.some((w) => !failing.has(w.path)));
+    // What the last run didn't go for: the plan changed, the guide editions changed with no failure standing (an edition's names lookup that answered
+    // something annai can't use is a failure too), or a file is missing that no failure that stands names (a language added).
+    const news = manifest !== null && (why === 'plan' || (changed && !manifest.failed.length) || missing.some((w) => !failing.has(w.path)));
+    // Whether annai brings it by itself, whatever look asks (#auto says when): that, or the pack is old ('missing' comes first above), the run was stopped,
+    // or a source is down (saysDown). An answer annai can't use (Overpass stopping early, no text) would only fail again: it holds back the editions'
+    // change and its own part, for Try again or the next month's run.
+    const byItself = manifest !== null && why !== null && (news || old || manifest.stopped || manifest.failed.some(saysDown));
     // What downloading brings now: the files it fetches, and its guides in the editions it lacks (with no guides yet, those it would likely get).
     const needed = manifest?.guides.length ? estimate(fetched, manifest.guides.length, lacking) : estimate(fetched, likelyGuides(plan), voyage);
+    const running = this.running?.scope === scope ? this.running : null;
+    if (count && manifest && !manifest.at && !running) Object.assign(manifest, await counted(ws, scope, manifest.files));
     return {
-      stops: plan.stops.length, manifest, why, byItself,
-      estimate: why === 'old' ? estimate(want, likelyGuides(plan), voyage) : needed,
-      running: this.running?.scope === scope ? this.running : null,
+      stops: plan.stops.length, manifest, why, news, byItself,
+      estimate: why === 'old' ? estimate(fetched, likelyGuides(plan), voyage) : needed, running,
     };
   }
 
   /**
    * Downloads a trip's pack: what it lacks, and what is a month old. One download at a time: a
-   * second call while one runs gets that one.
+   * second call while one runs gets that one, and one for another trip begins as that one, stopped, has ended.
    * @param {string} scope @param {{ auto?: boolean }} [o] auto: annai started it by itself
    * @returns {Promise<Manifest>}
    */
   download(scope, { auto = false } = {}) {
+    if (this.#job && this.running?.scope !== scope) return this.stop().then(() => this.download(scope, { auto }));
     if (this.#job) {
       if (!auto) this.#byItself = false;
       return this.#job;
@@ -170,7 +176,7 @@ export class PackKeeper {
     this.#fresh = false;
     this.running = { scope, done: 0, total: 0, label: '' };
     this.#emit();
-    this.#job = this.#editions().then((editions) => downloadPack({
+    const job = this.#editions().then((editions) => downloadPack({
       ws, scope, version, editions, signal: abort.signal, gapMs: this.o.gapMs, now: this.o.now,
       fetch: this.o.fetch ?? tracedFetch(store, scope, { tool: 'offline-pack' }),
       onProgress: (p) => {
@@ -190,6 +196,8 @@ export class PackKeeper {
       // A look that fell on it was lost, and what annai may still bring by itself is looked at again, by the same rule as any look.
       this.poke();
     });
+    // Whoever began it: a screen that locks by itself stops the page, and the download with it.
+    this.#job = this.o.hold?.(job) ?? job;
     return this.#job;
   }
 
@@ -215,8 +223,7 @@ export class PackKeeper {
   }
 
   dispose() {
-    clearTimeout(this.#timer);
-    this.stop().catch(() => {});
+    this.stop().then(() => clearTimeout(this.#timer)); // after the run it stops, whose end asks for a look
     for (const off of this.#offs) off();
   }
 
@@ -286,12 +293,14 @@ export class PackKeeper {
     const s = await this.status(scope);
     if (!s.manifest || !s.why || !s.byItself) return;
     const every = this.o.autoMs ?? AUTO_EVERY_MS;
-    // When the last run ended: this session's (one that wrote no manifest too), or what the manifest says (a relaunch); a time that is no time, or after now (another clock), says nothing.
+    // When the last run ended: this session's (one that wrote no manifest too), or what the manifest says (a relaunch); a time that is no time (a run the
+    // page's end cut off has none), or after now (another clock), says nothing.
     const at = Date.parse(s.manifest.at);
     const ran = this.#ranAt.get(scope) ?? 0;
     const last = Math.max(ran <= now ? ran : 0, at <= now ? at : 0); // a run's end after now: the clock was put back since
-    // A change no run has begun since waits only for the quiet. A run that was stopped rests an hour whatever changed (the traveller's Stop is one), and so does every retry.
-    const rest = this.#fresh && !s.manifest.stopped ? 0 : every - (now - last);
+    // A change no run has begun since waits only for the quiet, where it is one for the pack (a note written to the plan isn't). A run that was stopped
+    // rests an hour whatever changed (the traveller's Stop is one), and so does every retry.
+    const rest = this.#fresh && s.news && !s.manifest.stopped ? 0 : every - (now - last);
     // Too early (the plan is still changing, or the hour isn't out): looked at then.
     // Each part at most its own span (a change dated after now, the clock put back, waits the quiet), so no wait passes setTimeout's limit and spins.
     const wait = Math.max((this.o.quietMs ?? QUIET_MS) - Math.max(0, Date.now() - this.#changedAt), rest);

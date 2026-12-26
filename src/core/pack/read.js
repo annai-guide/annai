@@ -1,5 +1,5 @@
 import { meters } from '../live/geo.js';
-import { MANIFEST, readManifest, heldIn, morePath } from './download.js';
+import { readManifest, packFiles, heldIn, morePath, packTime } from './download.js';
 import { merged, articleRow, editionsAt, readingEditions } from '../wiki.js';
 import { isCJK } from '../languages.js';
 
@@ -93,10 +93,9 @@ export class Pack {
     for (const { rows } of osm) for (const r of rows) if (r[1] && r[6].split(',').some((k) => NAMED.has(k))) this.#names.push([r[1], r[3], r[4]]);
   }
 
-  /** The day it was downloaded, "2026-10-16": its manifest's, else its newest part's; '' when nothing says. */
+  /** The day it was downloaded (packTime), "2026-10-16"; '' when nothing says. */
   get day() {
-    const at = Date.parse(this.manifest.at);
-    const t = Number.isFinite(at) ? at : Math.max(0, ...this.manifest.files.map((f) => f.at));
+    const t = packTime(this.manifest);
     return t > 0 ? new Date(t).toISOString().slice(0, 10) : '';
   }
 
@@ -231,24 +230,23 @@ export async function packNamer(ws, scope, locale) {
   return (p) => pack?.name(p, editions) ?? null;
 }
 
-/** @type {Map<string, { hash: string, pack: Pack }>} */
+/** @type {Map<string, { state: string, pack: Pack }>} */
 const loaded = new Map();
 
 /**
- * A trip's offline pack, read once for each version of its manifest; null when it has none.
+ * A trip's offline pack, read once for each state of its folder (a part is read as soon as it has come, its run ended or not); null when it has none.
  * @param {import('../workspace.js').Workspace} ws @param {string | null | undefined} scope @returns {Promise<Pack | null>}
  */
 export async function loadPack(ws, scope) {
   if (!scope) return null;
-  const got = await ws.read(scope, MANIFEST).catch(() => undefined);
-  if (!got) {
+  const state = (await packFiles(ws, scope)).map((f) => `${f.path} ${f.hash}`).join('\n');
+  const hit = loaded.get(scope);
+  if (hit?.state === state) return hit.pack;
+  const manifest = await readManifest(ws, scope);
+  if (!manifest) {
     loaded.delete(scope);
     return null;
   }
-  const hit = loaded.get(scope);
-  if (hit && hit.hash === got.entry.hash) return hit.pack;
-  const manifest = await readManifest(ws, scope);
-  if (!manifest) return null;
   /** @type {{ area: Area, rows: OsmRow[], cut?: boolean }[]} */
   const osm = [];
   /** @type {Article[]} */
@@ -269,7 +267,7 @@ export async function loadPack(ws, scope) {
     }
   }
   const pack = new Pack(manifest, osm, wiki, points, (path) => ws.readJSON(scope, path));
-  loaded.set(scope, { hash: got.entry.hash, pack });
+  loaded.set(scope, { state, pack });
   if (loaded.size > 3) loaded.delete(/** @type {string} */ (loaded.keys().next().value));
   return pack;
 }

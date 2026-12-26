@@ -23,6 +23,10 @@ test('a place as a row: id, name, kind, position, note and kinds; nothing withou
     ['w45', 'McWay Falls', 'waterfall', 36.1581, -121.672, 'en:McWay Falls', 'sights']);
   assert.equal(osmRow({ type: 'node', id: 7, lat: 35.685, lon: -121.168, tags: { historic: 'castle', name: 'Hearst Castle' } })?.[2], 'historic castle');
   assert.deepEqual(osmRow({ type: 'node', id: 8, lat: 36.1, lon: -121.6, tags: { amenity: 'fuel', brand: 'Chevron' } })?.slice(1, 3), ['Chevron', 'fuel']);
+  const cafe = (/** @type {Record<string, unknown>} */ tags) => osmRow({ type: 'node', id: 10, lat: 36.1, lon: -121.6, tags: { amenity: 'cafe', name: 'Cafe', ...tags } })?.[5];
+  assert.equal(cafe({ website: 'https://c.test/', wikipedia: 'en:Cafe', opening_hours: 'Mo-Su 08:00-14:30' }), 'https://c.test/ · hours Mo-Su 08:00-14:30');
+  assert.equal(cafe({ opening_hours: 'Tu-Su 09:00-15:00' }), 'hours Tu-Su 09:00-15:00');
+  assert.equal(cafe({ opening_hours: 24 }), '', 'not text: nothing');
   assert.equal(osmRow({ type: 'node', id: 9, tags: { name: 'Nowhere' } }), null);
   assert.equal(osmRow(null), null);
   assert.equal(osmRow({ lat: '36', lon: -121 }), null);
