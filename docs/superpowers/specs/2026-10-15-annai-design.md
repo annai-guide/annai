@@ -1253,7 +1253,7 @@ The archive is written as a stream, so photo-heavy trips don't need to fit in me
   - places, Shiori's cards, photos, and the user's messages
   - the route drawn as an SVG polyline from the location points, using a simple equirectangular projection and no map tiles
   - playback at adjustable speed
-- **Stamps.** Each `arrived` event at a plan place or point of interest earns a stamp, shown on trip cards and in replay. Stamps are computed from the log, not stored. A spot passed (its piece's `near` fired, §11.3) earns none, but the recap counts it as visited, and the recap's plan names it a spot.
+- **Stamps.** Each `arrived` event at a plan place or point of interest earns a stamp, shown on trip cards and in replay. So does a stop of 20 minutes at a place of the plan more than 300 m from any with an arrival reminder (an item with no time or all day, a table or stay that is only booked, a spot they stop at): it goes into the log with nothing said and nobody woken, and only the plan's own place names it (2026-12-26). At an airport, still inside the circle where annai said they had arrived, a stop is as quiet. Stamps are computed from the log, not stored. A spot passed (its piece's `near` fired, §11.3) earns none, but the recap counts it as visited, and the recap's plan names it a spot.
 - **Trip simulation.** Developer → "Simulate a trip" feeds a recorded or fake GPS track and clock through the same machinery. Replay and testing share it.
 
 ## 14. Personalities, memory, profile

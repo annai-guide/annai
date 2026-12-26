@@ -120,7 +120,7 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
     if (e.kind === 'move') return [[day(e.at), time(e.at), time(e.to), `${e.mode === 'walk' ? 'walked' : 'drove'}${e.gap ? ' (partly unseen: the phone was locked or annai closed)' : ''}`, '', e.km, '']];
     return [];
   }));
-  const stamps = /* en */ tsv(['day', 'time', 'place', 'kind'], j.stamps.map((s) => [day(s.at), time(s.at), s.name, s.plan ? 'on the plan' : 'off the plan']));
+  const stamps = /* en */ tsv(['day', 'time', 'place'], j.stamps.map((s) => [day(s.at), time(s.at), s.name]));
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
   /** Where a moment was: the stay it fell in. @param {number} t */
   const where = (t) => /** @type {any} */ (stays.find((s) => t >= s.at && t <= /** @type {any} */ (s).to))?.name ?? '';

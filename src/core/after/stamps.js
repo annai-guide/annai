@@ -6,13 +6,12 @@ import { plural } from '../l10n.js';
  * interest earns one. They are worked out from the log's trigger.fired entries whenever they are
  * shown, and never stored. Live mode writes an arrival's place name into its entry as it fires;
  * one place earns one stamp a day.
- * @typedef {{ name: string, lat: number, lng: number, at: number, plan: boolean }} Stamp
- *   plan: the arrival was the plan's own, at a plan item's place
+ * @typedef {{ name: string, lat: number, lng: number, at: number }} Stamp
  */
 
 /**
- * Whether a trigger.fired entry's data is an arrival: the plan's "arrived", the plan's "stopped
- * somewhere not on the plan", or, in a log from before 2026-12-24, an "arrived somewhere new" watch. @param {any} d
+ * Whether a trigger.fired entry's data is an arrival: the plan's "arrived", its stop of 20 minutes
+ * (off the plan, or at a place of it with no arrival reminder), or, in a log from before 2026-12-24, an "arrived somewhere new" watch. @param {any} d
  */
 export function isArrival(d) {
   return d?.type === 'arrived' || (d?.type === 'plan' && (d.event === 'arrived' || d.event === 'linger'));
@@ -39,7 +38,7 @@ export function stampsOf(fired, tz) {
     const key = `${name.toLowerCase()}\n${dayIn(e.ts, validZone(d.tz) ? d.tz : tz)}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, lat: p.lat, lng: p.lng, at: e.ts, plan: d.type === 'plan' && d.event === 'arrived' });
+    out.push({ name, lat: p.lat, lng: p.lng, at: e.ts });
   }
   return out;
 }
