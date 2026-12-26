@@ -540,6 +540,17 @@ test("a transcription goes by chat's one rule for the link (Bench.linkWait): a d
   assert.equal(k.link.sent(), 'groq,groq,groq,g2');
 });
 
+test("an upload that takes its time to fail is counted by when it was sent: one that takes 6 s is sent once more, and the next transcription model once", async () => {
+  const k = await deadSpot();
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    k.link.tick(6000);
+    k.llm.uploads.push(/** @type {any} */ ({ modelId: c.modelId }));
+    throw new ProviderError('unreachable', 'Load failed');
+  };
+  assert.equal(await k.words(await k.hear()), '');
+  assert.equal(k.link.sent(), 'groq,groq,g2');
+});
+
 test("a transcription whose reply had begun and broke off is sent again, however long after an earlier failure of the link: that reply had got through", async () => {
   const k = await deadSpot({ asr: ['groq'], speechIn: ['send-audio', 'groq'] });
   const failing = k.llm.transcribe;

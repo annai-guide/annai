@@ -444,9 +444,18 @@ test("there is one link, so it is waited for once, till 4 s after its first fail
   three.waits.length = 0;
   await assert.rejects(inTime(three, { role: 'decide', models: ['m-2'] }), (e) => askedOf(e) === 'm-2');
   assert.deepEqual(three.waits, []);
-  // Requests that take their time to fail take it once more, not twice.
-  const slow = setup([DEAD]);
-  await assert.rejects(inTime(slow, { online: () => { slow.tick(3000); return true; } }), (e) => askedOf(e) === 'm-0,m-0');
+  // Requests that take their time to fail are counted by when they were sent: one that takes 6 s is sent once more, and the next model once.
+  const slow = setup([DEAD, DEAD]);
+  await assert.rejects(inTime(slow, { online: () => { slow.tick(6000); return true; } }), (e) => askedOf(e) === 'm-0,m-0,m-1');
+});
+
+test("what a model was sent right after another failed says its trouble was its own, however long it then took to answer", async () => {
+  const s = setup([DEAD, [{ text: 'B.' }]]);
+  await inTime(s, { onEvent: (/** @type {any} */ ev) => { if (ev.type === 'text') s.tick(12_000); } });
+  s.tick(COOLDOWN_MS + 1); // past m-0's rest: another answered in its place
+  s.waits.length = 0;
+  await assert.rejects(inTime(s, { models: ['m-0'] }), (e) => askedOf(e) === 'm-0');
+  assert.deepEqual(s.waits, []);
 });
 
 test("two sends at the same moment (the two halves) each have both tries, side by side: the link's time runs out, not a count they share", async () => {
