@@ -379,7 +379,7 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
     agent: { timeZone: () => 'Europe/Berlin' }, // the phone is at home; the trip, and its reminder, are in California
   });
   // As the app wires it (main.js): Koe's view names the open conversation's next reminder.
-  k.agent.next = async () => (await k.live.reminders())?.find((/** @type {any} */ r) => r.scope === k.agent.scope && r.due >= k.clock.now()) ?? null;
+  k.agent.next = () => k.live.next(k.agent.scope);
   k.agent.send('Remind me at six to pack the chargers.');
   await k.settle();
   const result = (await k.events(['tool.result'])).find((e) => e.data.name === 'watch_set');
@@ -388,6 +388,12 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   await k.settle();
   assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: Fri 2026-11-27 18:00 \(GMT-8\) Pack the chargers\.\n/);
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
+  // While a trip is simulated live mode can't say what waits, and Koe is not told "none".
+  const giveBack = await k.live.simulate({ clock: new ManualClock(at('11:00')), timeZone: () => LA, trip: k.trip });
+  k.agent.send('And now?');
+  await k.settle();
+  assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: not known now; ask Kokoro\n/);
+  await giveBack();
 });
 
 test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\", with \"don't say it again unless they ask\" (plan ahead, part 2, §3.4)", async () => {
