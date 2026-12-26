@@ -261,7 +261,7 @@ test("a typing box left holding text stops holding Kokoro after 5 s without a ke
   await idleAtOnce(k);
 });
 
-test("behind Koe, what doesn't come from the user (a reminder, a trigger, a review) isn't held while they type (review A3)", async (t) => {
+test("behind Koe, what doesn't come from the user (a reminder, a trigger) isn't held while they type (review A3)", async (t) => {
   useClock(t);
   const k = await halves();
   k.agent.typing(true);

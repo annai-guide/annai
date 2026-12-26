@@ -316,6 +316,38 @@ test("two typed lines close together: Kokoro's turn waits for Koe's first words 
   assert.ok(userTexts(k.sent['model-0'][0]).includes('[Koe said] "Vegetarian, noted."'), JSON.stringify(userTexts(k.sent['model-0'][0])));
 });
 
+test("a line after more than three minutes, which Koe answers herself: the review Kokoro is woken for waits for her answer, as his other turns do, and he reads it at once (K 2.1)", async (t) => {
+  useClock(t);
+  let clock = Date.parse('2026-11-26T12:00:00Z');
+  const k = await agentKit([{ rules: [
+    { match: 'Koe asks', times: 1, reply: calls(['tell_koe', { text: 'Dinner is at seven.' }]) },
+    { match: '.', reply: sleep },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is dinner?' }]) },
+      { match: '.', reply: calls(['speak', { text: 'Dinner is at seven.' }]) },
+    ] } },
+    agent: { now: () => clock }, voice: { speechIn: ['dictation'], dictation: true },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet') await new Promise((r) => setTimeout(r, 15)); },
+  });
+  await k.agent.voice?.unlock?.();
+  const say = async (/** @type {string} */ words) => {
+    k.agent.tap();
+    await until(() => k.agent.state.name === 'listening', 5000);
+    k.platform.dictation.say(words);
+    await new Promise((r) => setTimeout(r, 120));
+    await idleAtOnce(k, 1e6);
+  };
+  await say('when is dinner');
+  clock += 200_000;
+  const had = k.sent['model-0'].length;
+  await say('and what time was that dinner');
+  const his = k.sent['model-0'].slice(had);
+  assert.match(String(his[0].tail), /woke for: a review: 3 minutes or more/);
+  const lines = his.map((/** @type {any} */ r) => { const all = JSON.stringify(r.messages); return all.slice(all.indexOf('that dinner')); }); // from their line on
+  assert.deepEqual(lines.map((/** @type {string} */ x) => (x.match(/\[Koe said aloud\]/g) ?? []).length), [1], 'one request, her answer in it');
+});
+
 test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no second one (real models: two reminders for one ask, item 7)", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [

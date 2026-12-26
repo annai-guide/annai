@@ -96,8 +96,8 @@ const NONSTOP_AT = "the live session's microphone has heard non-stop sound";
 const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** Why Koe's answer to what was heard wakes Kokoro. */
 const ANSWERED = /* en */ 'Koe answered the user';
-/** A wake for something Koe answers too, or has answered: Kokoro reads her answer to it first (#hold). @param {Wake} w */
-const hers = (w) => isTheirs(w) || w.text === ANSWERED;
+/** A wake for something Koe answers too, or has answered (a review can begin at a line she answers): Kokoro reads her answer to it first (#hold). @param {Wake} w */
+const hers = (w) => isTheirs(w) || w.text === ANSWERED || w.text === REVIEW;
 /** The conversation's lines, for the review. */
 const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask'];
 
@@ -1396,9 +1396,9 @@ export class Halves {
     const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
-    // they typed, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
+    // they typed or one a review begins at, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
     const live = this.live.owesAnswer;
-    const owes = last && last.kind !== 'note' && (live || (isTheirs(last) && this.koe.turning && !this.#koeSpoke));
+    const owes = last && last.kind !== 'note' && (live || ((isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke));
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
