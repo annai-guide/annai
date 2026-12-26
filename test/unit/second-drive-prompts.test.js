@@ -424,13 +424,14 @@ test("a day's drive with thirty pieces takes none of the talk's 40 lines: of wha
     const typed = (/** @type {number} */ i) => record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
     for (let i = 1; i <= 41; i++) await typed(i);
     // More than a page (120) of annai's own: the read goes on past them to the talk.
-    for (let i = 1; i <= 130; i++) await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: `plan:${i}:near`, text: `piece ${i}`, aloud: true } });
+    const at = Date.parse('2026-11-27T13:12:00Z');
+    for (let i = 1; i <= 130; i++) await record(k.store, k.trip, { now: at, type: 'reminder', actor: 'system', data: { watch: `plan:${i}:near`, text: `piece ${i}`, aloud: true } });
     await typed(42);
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
     const lines = (/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
-    assert.deepEqual(lines, [...Array.from({ length: 39 }, (_, i) => `[typed] "line ${i + 3}"`), ...[126, 127, 128, 129, 130].map((i) => `[said to the user] "piece ${i}"`), '[typed] "line 42"']);
+    assert.deepEqual(lines, [...Array.from({ length: 39 }, (_, i) => `[typed] "line ${i + 3}"`), ...[126, 127, 128, 129, 130].map((i) => `[said to the user at Fri 2026-11-27 13:12 (GMT), not now] "piece ${i}"`), '[typed] "line 42"']);
   } finally {
     await k.done();
   }
@@ -449,7 +450,7 @@ test('what annai said before the forty began stays out, since it would stand abo
       const seen = await k.agent.sees('koe');
       assert.ok(seen.how === 'live');
       if (seen.how !== 'live') return;
-      assert.deepEqual([...seen.context.matchAll(/^\[said to the user\] "(\w+)"$/gm)].map((m) => m[1]), kept, `${count} lines`);
+      assert.deepEqual([...seen.context.matchAll(/^\[said to the user at [^\]]*, not now\] "(\w+)"$/gm)].map((m) => m[1]), kept, `${count} lines`);
     } finally {
       await k.done();
     }
