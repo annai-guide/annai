@@ -1254,6 +1254,11 @@ const flat = (w, h, turned) => ({
     Buffer.from(turned ? `${h}x${w}` : `${w}x${h}`),
   ]).toString('base64'),
 });
+/** A PNG, a format no photo goes in, whose header says w×h, then the words the fake codec reads its size from. @param {number} w @param {number} h */
+const screenshot = (w, h) => ({
+  mediaType: 'image/png',
+  data: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, ...Buffer.from('IHDR'), 0, 0, w >> 8, w & 255, 0, 0, h >> 8, h & 255, 8, 2, 0, 0, 0, 0, 0, 0, 0]), Buffer.from(`${w}x${h}`)]).toString('base64'),
+});
 /** The pictures a request carries: their format and how much of it they are, in bytes. @param {any} r */
 const pictures = (r) => r.messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => [p.mediaType, Buffer.from(p.data, 'base64').length < 256 * 1024]);
 
@@ -1290,11 +1295,13 @@ test('a small file of many dots goes as a copy as a large one does, and she read
   const k = await mapKit([flat(3000, 2000), async (/** @type {any} */ kit) => {
     const f = await kit.ws.write(kit.trip, '/files/map.jpg', new Uint8Array(Buffer.from(flat(3000, 2000).data, 'base64')), { author: 'shiori', type: 'image/jpeg' });
     return { mediaType: 'image/jpeg', hash: f.hash, path: '/trip/files/map.jpg' };
-  }, flat(800, 600), flat(3000, 2000, true)]);
+  }, flat(800, 600), flat(3000, 2000, true),
+  // Copies for their format alone, one of as many dots and one of no known size: nothing to say, and no closer look would show more.
+  screenshot(800, 600), { mediaType: 'image/gif', data: Buffer.from('640x480 gif').toString('base64') }]);
   k.agent.send('Where is it?');
   await idleAtOnce(k);
 
-  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS], 'past 2000 px, though the bytes are few; the one within it is not touched');
+  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS], 'past 2000 px, though the bytes are few, or in a format no photo goes in; the one within it is not touched');
   const [e] = (await k.events(['tool.result'])).filter((x) => x.data.name === 'map');
   assert.equal(e.data.content, 'A map.\n(A picture that came with it: 3000×2000, sent as 2000×1333.)\n(The photo /trip/files/map.jpg, 3000×2000, sent as 2000×1333: read it with a region for a closer look.)\n(A picture that came with it: 2000×3000, sent as 1333×2000.)', 'a photo taken on its side: the size it shows at, as a photo of theirs');
 });

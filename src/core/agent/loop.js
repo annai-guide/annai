@@ -799,7 +799,7 @@ export class Agent {
   /**
    * A tool's result with its pictures at a photo's size (spec §4.8, #sized), whichever tool brought them: a web page's or a server's comes as it was made, of any size and format. One of
    * read's is such a copy already. A file a tool kept stays whole; one no copy can be made of (a drawing in SVG) is left out, in words, since every model would refuse it, in this turn and the next.
-   * Where a copy was made she reads its two sizes, as for a photo of theirs, and for one kept as a file that a region of it shows more.
+   * Where the copy has fewer dots she reads its two sizes, as for a photo of theirs, and for one kept as a file that a region of it shows more.
    * @param {import('./tools.js').ToolOutput} output @param {string} scope
    */
   async #pictures(output, scope) {
@@ -821,7 +821,8 @@ export class Agent {
       else if (copy) {
         images.push({ ...rest, mediaType: copy.type, data: toBase64(copy.bytes) });
         const sent = { ...copy, made: true };
-        /* en */ sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
+        // A copy made for its format alone lost no dots (or its size isn't known): nothing to say, and a region would show no more.
+        /* en */ if (copy.width < (p.width ?? 0)) sized.push(m.path ? `\n(${photoLine(m.path, p, sent)}: read it with a region for a closer look.)` : `\n(A picture that came with it: ${sizeLine(p, sent)}.)`);
       }
     }
     const lost = output.images.length - images.length;
