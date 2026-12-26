@@ -2552,6 +2552,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** Kokoro hears all they say, so once she has answered, a note of Koe's about a line she had heard is old news to annai, on the page as after a reload. The log doesn't say whether the note is about a line she left out, one she has answered or one they have taken back since. A turn for each such note was built and taken out before the release (2026-12-26): it moved dinner to eight against "no, keep it at seven" in 12 of 16 test runs, and had her say an answer again. With the second question in front of her as heard, a real Gemini 3.5 Flash-Lite answered both in 8 of 8.
 - **Revisit when:** the next version: she answers all she has heard when she answers, or her record says which lines an answer is for.
 
+### A line said just before opening another conversation can go unanswered when Shiori had just taken it up
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say something while Shiori is at work and has already told them something, her next request takes the line with it, and they open another conversation before she has answered. Back in the first one, Koe says "Let me check.", and no answer comes; they ask again. The last release did the same when they came straight back or asked Shiori something meanwhile; when only Koe had spoken in the other conversation, it answered.
+- **Why:** annai counts a line as read when a request with it goes out, not when that request is answered, and opening another conversation cuts the request. The mend is tried (count it at her reply); it changes the loop that every turn runs through, so it comes with the next change there.
+- **Revisit when:** the next version, with the next change to how the two halves hand each other a line.
+
 ### Koe can say that Shiori couldn't check when nothing is waiting
 - **Kind:** known limitation.
 - **What the traveller sees:** Koe passes something on, and Shiori rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check. The last release did the same.
