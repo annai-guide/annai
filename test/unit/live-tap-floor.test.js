@@ -70,7 +70,8 @@ for (const how of ['kept at a Stop, and a tap that opens a session', 'on its way
 }
 
 for (const takes of [1500, 2600]) { // one quicker than the 2 s from the tap, and one slower
-  test(`a tap on a session she speaks in with no microphone, a note comes while one that takes ${takes} ms opens: their 2 s run from when it hears them`, async () => {
+  const after = takes === 1500; // a note that comes once it hears them, within those 2 s
+  test(`a tap on a session she speaks in with no microphone, a note comes ${after ? 'just after' : 'while'} one that takes ${takes} ms opens: their 2 s run from when it hears them`, async () => {
     const k = await liveKit([{ said: 'Breakfast is at seven thirty, then the falls at nine forty five.', audio: tone(6) }, FUEL], { agent: { secondMs: 1000 }, pace: 1 });
     try {
       await k.voice.unlock();
@@ -81,9 +82,10 @@ for (const takes of [1500, 2600]) { // one quicker than the 2 s from the tap, an
       await until(() => k.platform.streams.length === 1, 6000);
       await wait(500);
       assert.equal(k.agent.tap(), 'cut');
-      await tell(k);
+      if (!after) await tell(k);
       await until(() => k.agent.live.listening, 6000);
       const hears = Date.now();
+      if (after) await tell(k);
       await soon(async () => notes(k) === 1, 6000);
       assert.ok(Date.now() - hears >= 1900 && Date.now() - hears < 3000, `it went in ${Date.now() - hears} ms after the microphone opened`);
     } finally {

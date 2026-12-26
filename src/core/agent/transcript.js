@@ -126,7 +126,7 @@ export class Transcript {
   get pending() { return this.#owes; }
   /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
   get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
-  /** How far the request of this turn's first reply since he last told something had read. */
+  /** How far the request of this turn's first reply since he last told something had read; 0, with all they said told by then. */
   #workedAt = 0;
   /** They said more while he worked: a line of theirs came after that, and he has told nothing since, so both are still to tell (loop.js, MORE). */
   get more() { return this.#underway && this.#workedAt > this.#toldAt && this.#saidAt > this.#workedAt; }
@@ -341,7 +341,8 @@ export class Transcript {
       const late = this.#since.filter((x) => x.seq > to);
       if (late.length) this.#unadd(late.flatMap((x) => x.parts));
       this.#since = [];
-      if (d.wake !== this.#lastWake || this.#workedAt <= this.#toldAt) this.#workedAt = Math.min(to, e.seq); // his work on what they had said by then begins here
+      // His work on what they had said by then begins here, once a turn: a restart goes on with the one the page cut. All of it told (a reminder's turn), he works on nothing of theirs.
+      if (!this.#underway || this.#workedAt <= this.#toldAt) this.#workedAt = this.told ? 0 : Math.min(to, e.seq);
       if (d.wake !== this.#lastWake) {
         this.#lastWake = d.wake ?? null;
         this.#turns.push({ wake: this.#lastWake, at: this.messages.length - 1 });

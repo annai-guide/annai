@@ -1003,7 +1003,10 @@ test('a line of theirs that joined his work since he last told something is said
     ['voice off, typed while that speak was being made', [typed('ramen?'), wake('w1'), typed('tram?'), reply('w1', 'speak', 1), speak, result('speak')], false],
     ['voice off, saved, then typed', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), typed('and tomorrow?')], true],
     ['nor once his turn is over', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), end('w1'), typed('and tomorrow?')], false],
-    ['told, one more step, then typed (shown, the words say "tell both": seen once in four real runs, 2026-12-26)', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), reply('w1', 'mark_done'), result('mark_done'), typed('tram?')], true],
+    ['told, one more step, then typed: the new line is the only one', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), reply('w1', 'mark_done'), result('mark_done'), typed('tram?')], false],
+    ["a reminder's turn, all told before it: their new line is the only one", [...asked, reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe'), end('w1'), wake('w2'), reply('w2', 'read'), ...both, result('read')], false],
+    ['a restart between: at its first request', [...asked, reply('w1', 'read'), ...both, result('read'), wake('w2')], true],
+    ["and after the restart's own look-up", [...asked, reply('w1', 'read'), ...both, result('read'), wake('w2'), reply('w2', 'list'), result('list')], true],
     ['a summary in the middle of the turn keeps it', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), ...both, result('read'), summary], true],
   ];
   for (const [what, events, want] of rows) {

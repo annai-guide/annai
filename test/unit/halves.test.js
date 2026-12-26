@@ -1188,10 +1188,10 @@ test("a Stop's record written into the conversation being opened carries no plac
   assert.deepEqual([k.sent['model-0'].length - had, (await Transcript.load(k.store, kyoto, { half: 'kokoro' })).told], [1, true]);
 });
 
-// read: a request of Kokoro's had the line before they left. Koe's word is then about nothing he hasn't heard.
-for (const read of [false, true]) test(`a line said just before another conversation is opened${read ? ', and read by Kokoro before they left: coming back, Koe\'s word on it wakes nobody' : ': coming back, Koe\'s "Let me check." wakes Kokoro, passed on or not, and the opening itself does not'}`, async (t) => {
+// read: a request of Kokoro's had the line before they left, answered or slept on. Koe's word is then about nothing he hasn't heard.
+for (const [read, first] of /** @type {[boolean, [string, any]][]} */ ([[false, ['tell_koe', { text: 'Yes, on 2nd Street.' }]], [true, ['tell_koe', { text: 'Yes, on 2nd Street.' }]], [true, ['sleep', {}]]])) test(`a line said just before another conversation is opened${read ? `, and read by Kokoro before they left (${first[0]}): coming back, Koe's word on it wakes nobody` : ': coming back, Koe\'s "Let me check." wakes Kokoro, passed on or not, and the opening itself does not'}`, async (t) => {
   useClock(t);
-  const k = await agentKit([[calls(['tell_koe', { text: 'Yes, on 2nd Street.' }])]], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] }, agent: { secondMs: 1000 } });
+  const k = await agentKit([[calls(first)]], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] }, agent: { secondMs: 1000 } });
   k.agent.koe.enqueue = () => {}; // Koe's own turns are played by hand
   await idleAtOnce(k);
   await until(() => k.agent.koe.scope === k.trip);

@@ -2597,7 +2597,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Shiori can leave out one of two things said while she works
 - **Kind:** known limitation.
-- **What the traveller sees:** with voice on, they say a second thing while she works, or just as a reminder goes off, or say one thing and type or tap another right after, and now and then only one is answered. When they next write or speak she has both in front of her; else they ask again.
+- **What the traveller sees:** they say or type a second thing while she works, or just as a reminder goes off, or say one thing and type or tap another right after, and now and then only one is answered. When they next write or speak she has both in front of her; else they ask again.
 - **Why:** she is told to answer both in one go. The log can't say which line an answer was for: asked to name them, a small model named them wrong. A turn for each late note moved dinner against their last word.
 - **Revisit when:** a traveller meets it.
 - **Approved:** pending.
@@ -2612,8 +2612,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### With Koe · Live, she can still say to hurry for something that has already left
 - **Kind:** deferred.
 - **What the traveller sees:** asked when they have to leave, some minutes after a ferry has gone, she now and then says to hurry, or talks as if it had not left (5 of 32 test answers: 4 of 16 in Japanese and Chinese, 1 of 16 in English; 2 of the 5 put right in her next sentence). The release of 2026-12-24 did the same (3 of 21).
-- **Why:** she has the time, the plan and when annai said "Leave in about 10 min". What is left is mostly Kokoro's words, whose record of annai's line has no time yet; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
-- **Revisit when:** the next version (chief's decision C1479): Kokoro's record of annai's own lines gets its time, and the rate is measured again; if that doesn't remove it, it goes back to chief with the figures.
+- **Why:** she has the time, the plan and when annai said "Leave in about 10 min". Kokoro's record of annai's line has its time since then, and measured again it was 3 of 32. What is left is the small free model's own words; two other labels and an added instruction to Koe did not remove it (real Gemini 3.8 Live and 3.5 Flash-Lite, 2026-12-26).
+- **Revisit when:** chief has answered on the figures measured again (C1479: 3 of 32, over the bar of 2).
 
 ### Koe can say that Shiori couldn't check when nothing is waiting
 - **Kind:** known limitation.

@@ -388,6 +388,7 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   await k.settle();
   assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: Fri 2026-11-27 18:00 \(GMT-8\) Pack the chargers\.\n/);
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
+  assert.equal(await k.live.next('another conversation'), null, "this one's reminder is no other's, and none is said to be none");
   // While a trip is simulated live mode can't say what waits, and Koe is not told "none".
   const giveBack = await k.live.simulate({ clock: new ManualClock(at('11:00')), timeZone: () => LA, trip: k.trip });
   k.agent.send('And now?');
