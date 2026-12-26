@@ -2010,8 +2010,8 @@ entries go last, in the same commit as the change:
 - API changes: `WriteOptions.over`, optional, for every file Change it edits. A writer that gives none writes as before.
 
 ## 2026-12-25 A reader says what it couldn't read
-- Changed: `tripPlan` (src/core/trip-files.js) returns `unread`: true when a plan file, a booking or trip.json couldn't be read (one that isn't JSON is left out, as before). Driving and the conversation's Next line keep what they show then.
-- Why we had to change: they read the plan again as it changes, and one failed read of the lunch file led Driving's Directions to the stop after it.
-- Original design was wrong because: it left out what it couldn't read and said nothing, so a failure looked like a removal.
-- Lesson: a screen that keeps what it last read must tell a file that is gone from one that couldn't be read.
-- API changes: `tripPlan`'s result has `unread`.
+- Changed: `tripPlan` (src/core/trip-files.js) returns `unread`, the paths of the plan files, bookings and trip.json that couldn't be read, and `files`, the paths it read (one that isn't JSON is left out, as before, and counts as read). Driving and the conversation's Next line (`followPlan`, src/ui/today.js) keep what they show while a file they had can't be read, and read again each minute while any can't.
+- Why we had to change: they read the plan again as it changes, and one failed read of the lunch file led Driving's Directions to the stop after it. Kept without asking again, they then stayed behind until the next change, and one booking that could never be read stopped them following any.
+- Original design was wrong because: it left out what it couldn't read and said nothing, so a failure looked like a removal; and the answer to that was one flag, which couldn't say whether the screen had ever had the file.
+- Lesson: a screen that keeps what it last read must tell a file that is gone from one that couldn't be read, and ask again.
+- API changes: `tripPlan`'s result has `unread` (a list of paths) and `files`; `readTripFiles` takes `{ shown }`, the record whose failed read is the caller's error.
