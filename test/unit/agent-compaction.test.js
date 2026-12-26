@@ -263,6 +263,28 @@ test("housekeeping from the timer that fails says so in a notice that names its 
   assert.match(k.notices[0].body, /^E0 \/ model-0: .*bad main key.* She will try again later\.$/is);
 });
 
+test('housekeeping from the timer in a dead spot, whatever the phone says of its connection, raises no card: nobody asked for it, and the next turn after the cache has gone cold tidies up', async (t) => {
+  useClock(t);
+  for (const online of [true, false]) {
+    /** @type {(() => void)[]} */
+    const timers = [];
+    let here = true;
+    const small = (/** @type {string} */ text) => say(text, { usage: { input: 50, output: 5 } });
+    const k = await agentKit([[small('1'), small('2'), small('3'), small('4'), say('5', { usage: { input: 7500, output: 5 } }), { error: 'unreachable', message: 'Failed to fetch' }]], {
+      models: [{ contextWindow: 10000 }], agent: { timers: { set: (/** @type {() => void} */ fn) => timers.push(fn), clear: () => {} }, online: () => here },
+    });
+    for (let i = 1; i <= 5; i++) {
+      k.agent.send(`Turn ${i}`);
+      await idleAtOnce(k);
+    }
+    here = online;
+    timers[0]();
+    await until(() => k.requests.length > 5);
+    await idleAtOnce(k, 60_000);
+    assert.deepEqual([k.notices, k.agent.state.name], [[], online ? 'sleeping' : 'offline']);
+  }
+});
+
 test('forced: a turn about to overflow is compacted before its next call', async () => {
   const k = await agentKit([[say('1'), say('2'), say('3'),
     { toolCalls: [{ name: 'list', input: { path: '/trip/' } }], usage: { input: 9500, output: 5 } },

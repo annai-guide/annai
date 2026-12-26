@@ -1,4 +1,4 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
+import { Agent, GATHER, PAST_BUDGETS, annais, isTheirs, isForUser, lineOf, checkAsk, CAPS, capped, soundStuck, asWritten, inView, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, noteText, wrapNote, theirs, conversationLines, sentWords, answerIn, ANNAI_NOTES } from './blocks.js';
 import { linesOf, reaches } from './transcript.js';
@@ -72,8 +72,6 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
 /** How long Koe rests after its whole list failed, at least: its list's rest on the bench (by its role), so a call of Koe's meanwhile (a note of Kokoro's was queued, say) asks none of its models. */
 export const KOE_REST_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
-/** The user's own wakes, past the budgets. */
-const THEIRS = ['user', 'choice', 'file', 'live'];
 /**
  * The longest Kokoro's turn for a typed line waits for Koe's first words to it, in seconds (real-fix2 item 1a): in 2026-11-10's real-model
  * runs Koe's first line came 2.0 s after a typed line at the median, within 3.0 s for 95% and within 3.5 s for 159 of 162 (Sonnet or Haiku
@@ -1134,7 +1132,7 @@ export class Halves {
       // Her add-on: now or never, in view.
       if (w.fleeting && !this.#visible()) return;
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
-      if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
+      if (!PAST_BUDGETS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
       this.#koeOpen();

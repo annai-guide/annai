@@ -2,7 +2,7 @@ import { claimLine, quote, conversationLines, sentWords, USER_LINES } from './bl
 import { ME, TODO_FILE, newId, fileEnd } from '../scopes.js';
 import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
-import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, firstWordsMs, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
+import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, firstWordsMs, whyOf, whyWords, levelOf, fileWords, askedBy, linkFailed } from '../llm/fallback.js';
 import { ProviderError } from '../llm/contract.js';
 import { modelOf, modelNames, providerOf, updateModel, KOE_REALTIME } from '../llm/config.js';
 import { NotFoundError } from '../workspace.js';
@@ -322,6 +322,8 @@ export const WRITE_TRIES = 3;
 export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
 /** A wake the user is owed an answer to: a word heard in the window after she spoke may be no one's, and claims nothing. @param {Wake} w */
 const owesAnswer = (w) => isTheirs(w) && !w.window;
+/** The wakes no budget holds or drops (admit): the user's own lines and taps, and what goes on between the two halves or takes up a turn. Every other is annai's own, or a plugin's. */
+export const PAST_BUDGETS = ['user', 'choice', 'file', 'live', 'recap', 'personality', 'restart', 'note', 'cue', 'halves', 'move'];
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {{ kind: string }} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
 /** A turn annai started, with no line of the user's in it, by the kinds of its wakes (Agent.kinds). @param {string[]} kinds */
@@ -1565,7 +1567,7 @@ export class Agent {
       this.hold(w.fallbacks, scope);
       w = { ...w, held: true };
     }
-    if (['user', 'choice', 'restart', 'file', 'live', 'recap', 'note', 'cue', 'halves', 'move'].includes(w.kind)) {
+    if (PAST_BUDGETS.includes(w.kind)) {
       this.enqueue(w);
       return Promise.resolve();
     }
@@ -2040,6 +2042,7 @@ export class Agent {
       await this.compact('warm');
     } catch (e) {
       if (e instanceof ProviderError && e.kind === 'cancelled') return; // the user left or stopped her: nothing failed
+      if (e instanceof AllFailedError && e.attempts.some((a) => linkFailed(a.outcome, a.said))) return; // a dead spot: nobody asked for this, and the next cold turn does it
       await this.#notice({ tone: 'info', title: t`Shiori couldn't tidy up the conversation`, body: sentences(await this.#words(e, 'main'), t`She will try again later.`) });
     } finally {
       this.#busy = false;
