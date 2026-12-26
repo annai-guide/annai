@@ -1546,7 +1546,7 @@ export class Agent {
   }
 
   /**
-   * A wake that isn't the user typing: a plugin, a new file, a choice tapped later (spec §6.1).
+   * A wake that isn't the user typing: a plugin, a new file (spec §6.1).
    * Quiet hours hold one that isn't the user's; a per-hour limit can drop it (§6.6).
    * @param {Wake} w
    * @returns {Promise<void>} settles once a wake for a conversation that isn't open at the call is written; at once for any other (one that lands after a
@@ -4872,7 +4872,7 @@ export class Agent {
   #tapListen() {
     this.tapOpening = true;
     const mine = (this.#tapping = {});
-    if (!this.#ear && !this.#pending) this.#setState('opening');
+    if (!this.#ear?.session && !this.#pending) this.#setState('opening');
     this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).then(async (deaf) => {
       this.tapOpening = Boolean(this.#tapping && this.#tapping !== mine);
       // A newer tap took its place while it opened, or her words began (a Stop ends the open itself, as 'Listening stopped.'): a newer tap's open joins this microphone, or opens its own. Nothing closes here.

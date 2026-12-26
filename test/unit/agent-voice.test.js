@@ -2926,16 +2926,17 @@ test('a tap whose microphone is still opening as her words begin: when the open 
 });
 
 // The phone's question about the microphone can go unanswered for good: getUserMedia then never settles, and opens run one after another. The Stop lets it go.
-for (const late of ['is let open', 'is refused']) test(`a microphone nobody answers the phone's question about is let go by the Stop, and the next tap listens; the first one, when it ${late} after that, is heard by no one and leaves the sound as it is`, async (t) => {
+for (const whose of ["a tap's", "her own listening's"]) for (const late of ['is let open', 'is refused']) test(`${whose} microphone nobody answers the phone's question about is let go by the Stop, and the next tap listens; the first one, when it ${late} after that, is heard by no one and leaves the sound as it is`, async (t) => {
   useClock(t);
-  const k = await agentKit([[sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Where to?' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
   const open = k.platform.mic.open;
   let asked = 0;
   let closed = 0;
   /** @type {any} */
   let answer = null;
   k.platform.mic.open = () => { asked++; return new Promise((yes, no) => { answer = { yes, no }; }); };
-  k.agent.tap();
+  if (whose === "a tap's") k.agent.tap();
+  else k.agent.send('Plan the day');
   await until(() => asked === 1, 20_000);
   const given = latch();
   k.platform.mic.open = async (/** @type {any} */ o) => { await given.held; return open(o); };
@@ -2992,6 +2993,27 @@ test("a tap every 0.6 s while a tap's microphone takes 1 s to open: the phone is
   k.agent.tap();
   await atS(k, t0, 1.1);
   assert.deepEqual([asked, k.agent.state.name, mics(k)], [1, 'listening', ['mic open']]);
+});
+
+test('the phone never answers for the window after she spoke, which opens by itself, and they tap: One moment, with the Stop, which lets it go; the next tap listens', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'The pier is open.' } }, { name: 'ask', input: { question: 'Go there now?', options: ['Yes', 'No'] } }] }, { text: 'done' }, sleep]], { voice: { speechIn: ['m-hear'], hears: ['to the pier'] } });
+  k.agent.send('Where is it?');
+  await opened(k);
+  await atS(k, Date.now(), 9); // her question's own 8 s are over
+  const open = k.platform.mic.open;
+  let asked = 0;
+  k.platform.mic.open = () => { asked++; return new Promise(() => {}); };
+  k.agent.answer(k.agent.pendingId, 'Yes');
+  await until(() => asked === 1 && !k.agent.busy, 60_000);
+  assert.equal(k.agent.tap(), 'listening');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([k.agent.state.name, asked], ['opening', 1]);
+  k.platform.mic.open = open;
+  k.agent.stop();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  assert.ok(k.platform.mic.isOpen());
 });
 
 test('the read of how to listen fails as the window after she spoke opens: nothing listens on, and nothing is left waiting for it', async (t) => {
