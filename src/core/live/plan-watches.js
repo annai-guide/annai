@@ -368,8 +368,11 @@ function whatText(w) {
   return `${w.title} at ${time}${w.place ? `, ${w.place}` : ''}`;
 }
 
+/** A stored zone this browser takes, else none, which is the phone's clock: a logged "-07:00" from a newer backup is none before iOS 17.4. @param {string} tz */
+const knownZone = (tz) => (validZone(tz) ? tz : undefined);
+
 /** A plan time on a 24-hour clock, as the screens' language writes it. @param {number} at @param {string} tz */
-const clock = (at, tz) => clockAt(at, tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const clock = (at, tz) => clockAt(at, knownZone(tz), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** The item in a few words, for the user. @param {What} w */
 function whatWords(w) {
@@ -388,7 +391,7 @@ const calledNext = ({ title, set }) => {
   return list([word, name.join(' · ')], 'plain');
 };
 /** What is next on the plan, for the user: linger's line and an end's. @param {NonNullable<PlanSay['next']> | null} next */
-const nextWords = (next) => (next ? t`Next on the itinerary: ${calledNext(next)} at ${next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
+const nextWords = (next) => (next ? t`Next on the itinerary: ${calledNext(next)} at ${next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)}.` : t`Nothing more is on the itinerary.`);
 
 /**
  * What a plan reminder says to the user, made from its data where it is shown (the Conversation, Driving's latest card, its card, a push): in the

@@ -287,6 +287,12 @@ test("the linger wake names the day of the next item when it isn't the moment's 
   assert.equal(planWords(/** @type {any} */ (same?.say)), 'Next on the itinerary: Hearst Castle tour at 16:30.');
   // An entry written before the day was carried reads as it did.
   assert.equal(planWords({ event: 'linger', next: { title: 'Hearst Castle tour', at: at('16:30', '2026-11-28'), tz: LA } }), 'Next on the itinerary: Hearst Castle tour at 16:30.');
+  // A stored zone this browser takes none of ("-07:00" from a newer backup, on an iPhone before iOS 17.4): the time on the phone's clock, where the line was missing.
+  const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const ferry = (/** @type {string} */ tz) => ({ title: 'Ferry', at: at('16:30', '2026-11-28'), tz });
+  for (const say of [(/** @type {string} */ tz) => ({ event: 'coming-up', what: ferry(tz) }), (/** @type {string} */ tz) => ({ event: 'linger', next: ferry(tz) }), (/** @type {string} */ tz) => ({ event: 'linger', next: { ...ferry(tz), later: true } })]) {
+    assert.equal(planWords(/** @type {any} */ (say('Mars/Olympus'))), planWords(/** @type {any} */ (say(own))));
+  }
 });
 
 test('a stop holds through a coarse reading whose width covers it: indoors 30 min off the plan, a reading 600 m wide and 300 m off every 5 min, the linger wake comes once', async () => {
