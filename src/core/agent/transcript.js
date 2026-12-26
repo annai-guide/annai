@@ -584,7 +584,9 @@ export class Transcript {
   /** Kokoro tells Koe, or the user, something: what was handed over about lines her request had read is settled, a note that came meanwhile too. */
   #tells() {
     this.#toldAt = this.#readAt;
-    if (this.#toldAt >= this.#given.line) this.unanswered = false;
+    if (this.#toldAt < this.#given.line) return;
+    this.unanswered = false;
+    if (this.waiting === 'user') this.waiting = 'turn'; // she has answered: a restart in the middle of her turn must not say she hadn't
   }
 
   #heardSettled() {

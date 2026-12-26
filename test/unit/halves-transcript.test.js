@@ -593,6 +593,18 @@ test("Koe's note once Kokoro has told something since their last words is old ne
   }
 });
 
+test("what she told settles Koe's question for a restart too: a turn left in the middle had its tool calls back and had answered, not \"before you answered\"", async () => {
+  const store = createMemoryStore();
+  const write = (/** @type {any} */ ev) => record(store, SCOPE, ev);
+  const heard = await write({ type: 'heard', actor: 'user', data: { id: 's1', half: 'koe', text: 'Is the museum open Monday?' } });
+  await write({ type: 'note', actor: 'shiori', data: { id: 'n1', from: 'koe', mode: 'append', why: 'tool', half: 'koe' }, texts: [['text', 'they ask']] }); // while her request was out
+  await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to: heard.seq } }), '', '', [/** @type {any} */ ({ type: 'tool_call', id: 'c1', name: 'tell_koe', input: {} })]);
+  await write({ type: 'note', actor: 'shiori', data: { id: 'n2', from: 'kokoro', mode: 'append', why: 'tool', half: 'kokoro' }, texts: [['text', 'Closed on Mondays.']] });
+  await write({ type: 'tool.result', actor: 'system', data: { id: 'c1', name: 'tell_koe', ok: true, half: 'kokoro', content: 'sent' } });
+  const t = await Transcript.load(store, SCOPE, { half: 'kokoro' });
+  assert.deepEqual([t.unanswered, t.waiting], [true, 'turn']);
+});
+
 test("the loop's record of a turn's end ends only its own half's turn: Koe's turn.end leaves Kokoro's reply under way, and Kokoro's leaves Koe's", async () => {
   const store = createMemoryStore();
   const log = (/** @type {any} */ ev) => record(store, SCOPE, ev);
