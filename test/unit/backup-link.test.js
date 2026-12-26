@@ -8,7 +8,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, createTrip, SYS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, createTrip, ME, SYS } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { createBackups } from '../../src/core/backup.js';
@@ -93,7 +93,7 @@ async function phoneOn(kind) {
   await backups.check(id);
   let n = 0;
   return {
-    backups, id, link: l, server, logged, store, registry,
+    backups, id, link: l, server, logged, store, registry, ws,
     hold: async () => /** @type {any} */ ((await backups.get(id))?.hold),
     /** Something new to back up, a photo's worth of bytes that isn't text among it. */
     change: async () => {
@@ -396,10 +396,11 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       // Another backup is another backup, whatever broke off before it.
       if (kind === 'forgejo') {
         await p.change();
+        await p.ws.write(ME, '/profile.md', 'Written since', { author: 'user' }); // among the first files of a backup, so of those the broken one had
         const newer = await p.backups.backUp(p.id);
         const got = await readZip(await p.backups.download(p.id, newer.id));
         assert.deepEqual(got, await readZip(await p.backups.download(p.id, newer.id)));
-        assert.equal(got.size, (await readZip(whole)).size + 1);
+        assert.equal(new TextDecoder().decode(got.get('me/profile.md')), 'Written since');
         p.link.asked.length = 0;
         p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
         await assert.rejects(p.backups.download(p.id, id));
