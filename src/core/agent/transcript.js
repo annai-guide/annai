@@ -47,8 +47,6 @@ import { replyPrompt } from './compaction.js';
 /* en */ export const AWAY = "Let go: annai went out of view before the user joined in; don't take it up unless they ask.";
 /** open_trip's result at the user's Open, which ends the call (loop.js #runCall writes it): what it was for, no cut, no error. */
 /* en */ export const MOVED = 'They chose Open: that conversation is open now, and you answer them there; this one stays.';
-/** Entries the conversation never shows Shiori, left out as it is read: a drive logs thousands of points (spec §4.5). */
-export const NOT_SAID = new Set(['location', 'trigger.fired']);
 /**
  * The log entry types the conversation is made of (what apply() reads; compaction aside), so it is
  * read by type: a day of location points is never walked. A type apply() learns goes here too.
@@ -720,7 +718,7 @@ export class Transcript {
     }));
     const t = new Transcript({ half: o.half ?? 'one', nonce: o.nonce ?? '' });
     if (latest) t.apply(latest, await resolveEvent(store, latest));
-    for (const e of events) if (e.type !== 'compaction' && !NOT_SAID.has(e.type)) t.apply(e, await resolveEvent(store, e));
+    for (const e of events) t.apply(e, await resolveEvent(store, e));
     t.through = Math.max(latest?.seq ?? 0, events.at(-1)?.seq ?? 0);
     return t;
   }
