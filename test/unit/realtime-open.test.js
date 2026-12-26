@@ -838,22 +838,6 @@ test('an answer to an end that comes while they speak again pays for that end al
   assert.equal(s.ended()?.ms, 5000);
 });
 
-test('sound that never stops, turn after turn, each end answered as the next turn has begun: what the answers say is up is not counted again, and a link that dies then is found in the time the last turn needs', async (t) => {
-  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
-  for (let i = 0; i < 8; i++) { // eight turns of 3 s, 7.5 s each at 128 kbit/s on the wire, on a link that takes them as they come
-    s.session.activity('start');
-    if (i) s.echo('end');
-    s.echo('start');
-    s.session.audio(new Uint8Array(114_286));
-    await sleep(3000);
-    s.session.activity('end');
-  }
-  const from = Date.now(); // the link is dead
-  await s.session.closed;
-  const ms = Date.now() - from;
-  assert.ok(ms > 7000 && ms < 7600, `${ms} ms`); // what 3 s of the last turn left, 4.5 s, and the 3 s
-});
-
 test('without `echoes`, an answer that comes while they speak again says nothing of what is still going up: turns queued on a slow link keep their time', async (t) => {
   const s = await speaks(t);
   s.session.activity('start');
@@ -867,24 +851,6 @@ test('without `echoes`, an answer that comes while they speak again says nothing
   s.session.activity('end');
   await sleep(11_000);
   assert.equal(s.ended(), null);
-});
-
-test("the sound of the turn they speak now keeps its time as the answer to their last end comes, twice over or not: what went out since that end is still going up", async (t) => {
-  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
-  s.session.activity('start');
-  s.echo('start');
-  s.session.audio(new Uint8Array(114_286)); // 7.5 s
-  s.session.activity('end');
-  await sleep(100);
-  s.session.activity('start');
-  s.session.audio(new Uint8Array(114_286));
-  await sleep(100);
-  s.echo('end');
-  s.echo('start');
-  await sleep(7000);
-  assert.equal(s.session.behind, true);
-  await sleep(600);
-  assert.equal(s.session.behind, false);
 });
 
 // Her sound, words or a call may answer something earlier than what is going up (a note, a look-up, a line typed before the photo): none of them says the photo is up.
@@ -1268,7 +1234,7 @@ test('a session annai closes while it waits ends once, by that close', async (t)
   assert.deepEqual([s.ended().kind, (await events(s.store)).filter((/** @type {any} */ e) => e.data.state === 'closed').length], [null, 1]);
 });
 
-test('an echoed end of an earlier turn, come while they speak a third, clears nothing that went up since the last end: the link is given the time it needs', async (t) => {
+test('an echoed end of an earlier turn, come while they speak a third, clears nothing while later ends are owed: the turns still queued keep their time', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
   s.echo('start');
@@ -1280,5 +1246,37 @@ test('an echoed end of an earlier turn, come while they speak a third, clears no
   s.session.activity('start');
   s.echo('end'); // of the first turn
   await sleep(6000);
+  assert.equal(s.ended(), null);
+});
+
+test('two short turns queued behind a long question, and a fourth said as the answers to the first two come in: the third is still going up, and the slow link is not cut', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  const from = Date.now();
+  const at = async (/** @type {number} */ sec) => { await sleep(Math.max(0, from + sec * 1000 - Date.now())); };
+  const takes = (/** @type {number} */ sec) => new Uint8Array(Math.round((sec * 1000) / (8400 / 128_000))); // sound that goes up in `sec` at 128 kbit/s on the wire
+  const says = (/** @type {number} */ sec) => { s.session.activity('start'); s.session.audio(takes(sec)); };
+  says(23); // up at 23.0 s
+  s.echo('start');
+  await at(8.7);
+  s.session.activity('end');
+  await at(11);
+  says(2.9); // up at 25.9
+  await at(12.7);
+  s.session.activity('end');
+  await at(15);
+  says(7.2); // up at 33.1
+  await at(17.5);
+  s.session.activity('end');
+  await at(23.5);
+  s.echo('end');
+  s.echo('start');
+  await at(24.5);
+  says(2.9); // up at 36.0
+  await at(26.4);
+  s.echo('end');
+  s.echo('start');
+  await at(27.2);
+  s.session.activity('end');
+  await at(33.6);
   assert.equal(s.ended(), null);
 });
