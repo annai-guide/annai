@@ -194,6 +194,10 @@ test("the screens keep their minute only while there is something to move on to,
   assert.equal(none.clock.pending, 0, 'nothing planned: no timer of either');
   const one = await screens({ plan: { lunch: LUNCH } });
   assert.equal(one.clock.pending, 2);
+  await one.k.ws.patch(one.k.trip, '/plan/lunch.json', { title: 'Late lunch' }, { author: 'shiori' });
+  await one.k.settle();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(one.clock.pending, 2, 'one timer a screen, however often the plan changes');
   for (const node of one.nodes) Object.defineProperty(node, 'isConnected', { get: () => false, configurable: true });
   await one.clock.advanceTo(one.clock.now() + 61_000);
   assert.equal(one.clock.pending, 0, 'left: both stop');
@@ -218,6 +222,12 @@ test('a minute or a calm look takes no button from under a finger: "Where are yo
   for (const fn of heard) fn('calm');
   await new Promise((done) => setTimeout(done, 100));
   assert.equal(screen.querySelector('.you'), you);
+  // A place corrected under the same name is another button: the old one would send the old point.
+  await k.ws.patch(k.trip, '/plan/tea.json', { place: { ...GRILL, lat: GRILL.lat + 0.01 } }, { author: 'shiori' });
+  await k.settle();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.notEqual(places()[0], offered);
+  assert.equal(places().length, 1);
   k.live.dispose();
   const l = await kit({ plan: { lunch: LUNCH }, live: false });
   const off = await renderDrive(l.ctx);
