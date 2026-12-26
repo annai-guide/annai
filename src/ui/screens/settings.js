@@ -37,11 +37,13 @@ export function waitingWords(app, plugins) {
 
 /**
  * Backups' line: the kinds of place backed up to automatically, each once (a place is named by its kind, so two WebDAV places are one
- * WebDAV). @param {{ name?: string, auto: string }[]} places Backups' list
+ * WebDAV). A place counts once it is set up, and not while it waits for the user (a newer backup, a large one, a failure only they can mend).
+ * @param {Pick<import('../../core/backup-targets.js').Target, 'name' | 'auto' | 'checked' | 'hold'>[]} places Backups' list
  */
 export function backupLine(places) {
-  const kinds = [...new Set(places.filter((p) => p.auto !== 'off').map((p) => String(p.name)))];
-  return kinds.length ? t`Backing up automatically to ${list(kinds, 'plain')}.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
+  const runs = places.filter((p) => p.auto !== 'off' && p.checked && (!p.hold || (p.hold.kind === 'error' && !p.hold.needsYou)));
+  if (runs.length) return t`Backing up automatically to ${list([...new Set(runs.map((p) => String(p.name)))], 'plain')}.`;
+  return places.length ? t`No automatic backups are running now. Open Automatic backups to see why.` : t`No automatic backups yet. Add a place to back up to, such as a private GitHub repository.`;
 }
 
 /** @param {string} line @param {string} href @param {string} label */
@@ -52,7 +54,7 @@ export async function renderSettings(ctx) {
   const st = await storageStatus();
   const app = await readAppSettings(ctx.ws);
   const exportSlot = h('div', {});
-  const places = ctx.backups ? await ctx.backups.list() : [];
+  const places = ctx.backups ? await ctx.backups.list().catch(() => null) : []; // null: the phone refused the read, so Settings says nothing of them
   const waits = waitingWords(Boolean(ctx.updates.waiting), await ctx.updates.plugins().catch(() => []));
   /** @type {Record<string, () => Promise<any> | any>} */
   const sections = {
@@ -64,7 +66,7 @@ export async function renderSettings(ctx) {
     notifications: () => section(t`Notifications`, ...goTo(t`Reminders while annai is closed, through the push relay, and what it learns.`, '#/notifications', t`Notifications`)),
     backup: () => section(t`Backup`,
       h('p', { class: 'sub', text: app.lastExportAt ? t`Last export ${relTime(app.lastExportAt)}.` : t`No export yet. Export regularly: annai keeps everything on this device.` }),
-      h('p', { class: 'sub', text: backupLine(places) }),
+      places && h('p', { class: 'sub', text: backupLine(places) }),
       h('div', { class: 'acts' }, h('button', {
         class: 'btn', type: 'button',
         onclick: () => exportSlot.replaceChildren(exportPanel(ctx, { kind: 'everything' })),

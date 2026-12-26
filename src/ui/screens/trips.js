@@ -58,7 +58,7 @@ export async function renderTrips(ctx) {
 async function drawTrips(ctx, follow, stop) {
   const { active, archived } = await listTrips(ctx.store);
   const settings = await readAppSettings(ctx.ws);
-  const places = ctx.backups ? await ctx.backups.list() : [];
+  const places = ctx.backups ? await ctx.backups.list().catch(() => []) : []; // a read the phone refused: home opens without its backup line
   const latest = places.filter((/** @type {any} */ p) => p.last).sort((/** @type {any} */ a, /** @type {any} */ b) => b.last.at - a.last.at)[0];
   /** due: when a card's Next stops being next, pushed by the happening cards as they are drawn. */
   const o = { say: wording(settings), hers: wording(settings, true), now: nowOf(ctx.live), zone: ctx.live?.timeZone?.() ?? deviceZone(), due: /** @type {number[]} */ ([]), since: /** @type {Since[]} */ ([]), backups: /** @type {Backups} */ (new Map()) };

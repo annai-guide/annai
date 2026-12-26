@@ -18,8 +18,14 @@ test("Settings' Updates line says what waits", () => {
   assert.equal(waitingWords(false, [{ id: 'tides', name: 'Tides', url: 'https://tides.example/kit.zip' }]), 'Plugin updates are ready: Tides (tides.example/kit.zip).', 'one from an address by its name and that address');
 });
 
-test("Settings' Backups line names each kind of place backed up to automatically once", () => {
-  const place = (/** @type {string} */ name, auto = 'changes') => ({ name, auto });
-  assert.equal(backupLine([place('WebDAV'), place('WebDAV'), place('GitHub'), place('S3-compatible storage', 'off')]), 'Backing up automatically to WebDAV, GitHub.');
-  assert.match(backupLine([place('WebDAV', 'off')]), /^No automatic backups yet/);
+test("Settings' Backups line names each kind of place backed up to automatically once, and only one that is set up and waits for nothing of theirs", () => {
+  /** @param {string} name @param {Record<string, any>} [o] @returns {any} */
+  const place = (name, o = {}) => ({ name, auto: 'changes', checked: 1, hold: null, ...o });
+  const failed = { kind: 'error', message: 'x', at: 0, count: 1, retryAt: 1, needsYou: false };
+  assert.equal(backupLine([place('WebDAV'), place('WebDAV'), place('GitHub', { hold: failed }), place('S3-compatible storage', { auto: 'off' })]), 'Backing up automatically to WebDAV, GitHub.');
+  const idle = [place('WebDAV', { auto: 'off' }), place('GitHub', { checked: null }), place('GitLab', { hold: { kind: 'newer', remote: { id: 'b', at: 0 }, seen: true } }),
+    place('S3-compatible storage', { hold: { kind: 'large', bytes: 9e7, at: 0 } }), place('Forgejo / Gitea', { hold: { ...failed, needsYou: true } })];
+  for (const p of idle) assert.equal(backupLine([p]), 'No automatic backups are running now. Open Automatic backups to see why.', p.name);
+  assert.equal(backupLine([...idle, place('GitHub')]), 'Backing up automatically to GitHub.');
+  assert.match(backupLine([]), /^No automatic backups yet\. Add a place/);
 });
