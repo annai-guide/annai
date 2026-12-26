@@ -4842,9 +4842,7 @@ export class Agent {
       return 'cut';
     }
     if (!canListen) return 'typing';
-    // One tap, one microphone: a second tap while it opens is the same wish. But one the phone was asked for and hasn't given (its question may never be answered) is asked for again.
-    if (this.#tapping && (!this.#ear || this.#ear.session)) return 'listening';
-    if (this.#tapping) this.#closeEar();
+    if (this.#tapping) return 'listening'; // one tap, one microphone: a second tap while it opens is the same wish
     this.#tapListen();
     return 'listening';
   }

@@ -2915,26 +2915,24 @@ test('a tap whose microphone is still opening as her words begin: when the open 
   assert.equal(k.agent.tapOpening, false);
 });
 
-// The phone's question about the microphone can go unanswered for good: getUserMedia then never settles, and opens run one after another.
-for (const how of ['the Stop, then a tap', 'a tap again', "a tap while her own listening's microphone is asked for, then one more"]) for (const late of ['is let open', 'is refused']) test(`a microphone nobody answers the phone's question about is let go by ${how}, and listens; the first one, when it ${late} after that, is heard by no one and leaves the sound as it is`, async (t) => {
+// The phone's question about the microphone can go unanswered for good: getUserMedia then never settles, and opens run one after another. The Stop lets it go.
+for (const late of ['is let open', 'is refused']) test(`a microphone nobody answers the phone's question about is let go by the Stop, and the next tap listens; the first one, when it ${late} after that, is heard by no one and leaves the sound as it is`, async (t) => {
   useClock(t);
-  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Where to?' } }, { name: 'wait', input: { seconds: 60 } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: ['to the pier'] } });
+  const k = await agentKit([[sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
   const open = k.platform.mic.open;
   let asked = 0;
   let closed = 0;
   /** @type {any} */
   let answer = null;
   k.platform.mic.open = () => { asked++; return new Promise((yes, no) => { answer = { yes, no }; }); };
-  if (/her own/.test(how)) k.agent.send('Plan the day');
-  else k.agent.tap();
+  k.agent.tap();
   await until(() => asked === 1, 20_000);
   const given = latch();
   k.platform.mic.open = async (/** @type {any} */ o) => { await given.held; return open(o); };
-  if (/Stop/.test(how)) k.agent.stop();
+  k.agent.stop();
   k.agent.tap();
-  if (/one more/.test(how)) k.agent.tap();
   await new Promise((r) => setTimeout(r, 50));
-  assert.deepEqual([k.agent.tapOpening, k.agent.state.name], [true, /her own/.test(how) ? k.agent.state.name : 'opening'], "the new tap's microphone is on its way");
+  assert.deepEqual([k.agent.tapOpening, k.agent.state.name], [true, 'opening'], "the new tap's microphone is on its way");
   given.release();
   await until(() => k.agent.state.name === 'listening', 20_000);
   assert.deepEqual([mics(k), k.agent.tapOpening, k.platform.sessions.at(-1)], [['mic open'], false, 'play-and-record']);
@@ -2942,6 +2940,48 @@ for (const how of ['the Stop, then a tap', 'a tap again', "a tap while her own l
   else answer.no(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }));
   await new Promise((r) => setTimeout(r, 50));
   assert.deepEqual([closed, k.platform.sessions.at(-1), k.agent.state.name, k.notices], [late === 'is let open' ? 1 : 0, 'play-and-record', 'listening', []]);
+});
+
+// One tap, one microphone (spec §10.4): a tap made while one opens asks the phone for nothing, so the one already asked for is the one that listens, her own included.
+for (const taps of [2, 3]) test(`${taps} taps, a pause between, while her speak's listening opens: the phone is asked once, and what the traveller says next is her answer`, async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Where to?' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: ['to the pier'] } });
+  const open = k.platform.mic.open;
+  const given = latch();
+  let asked = 0;
+  k.platform.mic.open = async (/** @type {any} */ o) => { asked++; await given.held; return open(o); };
+  k.agent.send('Plan the day');
+  await until(() => asked === 1, 20_000);
+  for (let i = 0; i < taps; i++) {
+    k.agent.tap();
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  given.release();
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  await hear(k, 'where-eat');
+  await idleAtOnce(k, 60_000);
+  const [said] = await k.events(['tool.result']);
+  assert.match(said.data.content, /^Said aloud\. The user said:/);
+  assert.ok(JSON.stringify(k.requests.slice(1)).includes('to the pier'), 'what was said reached her');
+  assert.equal(asked, 1);
+});
+
+test("a tap every 0.6 s while a tap's microphone takes 1 s to open: the phone is asked once, and it listens at 1 s (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const open = k.platform.mic.open;
+  let asked = 0;
+  k.platform.mic.open = async (/** @type {any} */ o) => {
+    asked++;
+    await new Promise((r) => setTimeout(r, k.agent.secondMs));
+    return open(o);
+  };
+  const t0 = Date.now();
+  k.agent.tap();
+  await atS(k, t0, 0.6);
+  k.agent.tap();
+  await atS(k, t0, 1.1);
+  assert.deepEqual([asked, k.agent.state.name, mics(k)], [1, 'listening', ['mic open']]);
 });
 
 test('the read of how to listen fails as the window after she spoke opens: nothing listens on, and nothing is left waiting for it', async (t) => {

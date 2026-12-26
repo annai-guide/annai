@@ -555,9 +555,15 @@ test("the sign's Stop while she's thinking stops her turn, and a new one starts 
 test("one Shiori, voice on: a tap while she thinks listens and her turn goes on: nothing is stopped, her work stays in the sign, and what is said joins her turn", async (t) => {
   useClock(t);
   const k = await agentKit([[{ delayMs: 3000, ...say('Let me look.') }, say('Somewhere vegetarian, then: Big Sur Bakery.'), say('Done.')]], { voice: { speechIn: ['m-hear'], hears: ['somewhere vegetarian please'] } });
+  const open = k.platform.mic.open;
+  k.platform.mic.open = async (/** @type {any} */ o) => {
+    await new Promise((r) => setTimeout(r, k.agent.secondMs)); // the phone takes a second to give it
+    return open(o);
+  };
   k.agent.send('Where should we eat?');
   await until(() => k.requests.length === 1);
   assert.equal(k.agent.tap(), 'listening', 'a tap while she thinks talks');
+  await new Promise((r) => setTimeout(r, k.agent.secondMs / 5)); // a pause: its microphone is asked for, and not given yet
   assert.equal(k.agent.tap(), 'listening', 'a second tap while its microphone opens does nothing new');
   await until(() => k.platform.mic.isOpen());
   assert.equal(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length, 1, 'one tap and its second: one microphone');
