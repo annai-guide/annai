@@ -179,7 +179,6 @@ export function openLive(c) {
   let goingOn = false; // they went on soon after it, unanswered: nothing is waited for until this turn ends too
   let mark = 0; // upBy as their turn ended
   let after = 0; // ms given to what has gone out since
-  let begun = false; // a turn of hers goes on: what comes of it answers nothing that went out meanwhile
   let more = ''; // hers still to come: 'first', after annai's answer to a call she speaks after; 'rest', once her sound has begun
   let hushed = false; // a tap stopped her: nothing of hers is owed until the next input
   /** @type {LiveDriver | null} */
@@ -217,9 +216,6 @@ export function openLive(c) {
     }
     const hers = e?.type === 'audio' || e?.type === 'said' || e?.type === 'tool';
     if (hers && type.echoes === true && turn === 'end' && edges === 1) answered(1);
-    // She begins on something new with none of their speech owed or going on: what went out before it (a typed line's photo) is up.
-    else if (hers && !begun && !edges && turn !== 'start') upBy = Math.min(upBy, now());
-    if (hers || e?.type === 'turn') begun = hers;
     if (e?.type === 'usage') {
       const usage = { ...NO_USAGE, ...e.usage };
       const turnCost = endpoint.free ? 0 : costOf(usage, model.prices, [], now());
@@ -263,12 +259,13 @@ export function openLive(c) {
     clearTimeout(back);
     back = null;
   };
-  /** `n` edges of theirs are answered. Once none is owed, all that went out to the end of their last turn is up; what went after it (a photo, a line, their next words) is still given its time. @param {number} n */
+  /** `n` edges of theirs are answered. Once none is owed, all that went out to the end of their last turn is up; what went after it (a photo, a line, their next words) is still given its time.
+   * Without echoes any message pays an edge, so while they speak again it says nothing of what is still going up. @param {number} n */
   const answered = (n) => {
     if (!edges) return;
     edges = Math.max(0, edges - n);
     if (edges) return;
-    upBy = Math.min(upBy, now() + after);
+    if (type.echoes === true || turn === 'end') upBy = Math.min(upBy, now() + after);
     if (!more) unexpect();
   };
   /** Nothing of hers is owed now: a wait for it alone ends. */

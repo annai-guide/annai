@@ -839,22 +839,34 @@ test('an answer to an end that comes while they speak again pays for that end al
 });
 
 test('sound that never stops, turn after turn, each end answered as the next turn has begun: what the answers say is up is not counted again, and a link that dies then is found in the time the last turn needs', async (t) => {
-  for (const [what, type] of /** @type {[string, any][]} */ ([['each edge answered by name', ANSWERS_STARTS], ['any message an answer', SPEAKS]])) await t.test(what, async (tt) => {
-    const s = await speaks(tt, 100, { type });
-    const named = type === ANSWERS_STARTS;
-    for (let i = 0; i < 8; i++) { // eight turns of 3 s, 7.5 s each at 128 kbit/s on the wire, on a link that takes them as they come
-      s.session.activity('start');
-      if (i) s.echo('end');
-      if (named) s.echo('start');
-      s.session.audio(new Uint8Array(114_286));
-      await sleep(3000);
-      s.session.activity('end');
-    }
-    const from = Date.now(); // the link is dead
-    await s.session.closed;
-    const ms = Date.now() - from;
-    assert.ok(ms > 7000 && ms < 7600, `${ms} ms`); // what 3 s of the last turn left, 4.5 s, and the 3 s
-  });
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  for (let i = 0; i < 8; i++) { // eight turns of 3 s, 7.5 s each at 128 kbit/s on the wire, on a link that takes them as they come
+    s.session.activity('start');
+    if (i) s.echo('end');
+    s.echo('start');
+    s.session.audio(new Uint8Array(114_286));
+    await sleep(3000);
+    s.session.activity('end');
+  }
+  const from = Date.now(); // the link is dead
+  await s.session.closed;
+  const ms = Date.now() - from;
+  assert.ok(ms > 7000 && ms < 7600, `${ms} ms`); // what 3 s of the last turn left, 4.5 s, and the 3 s
+});
+
+test('without `echoes`, an answer that comes while they speak again says nothing of what is still going up: turns queued on a slow link keep their time', async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(114_286)); // 7.5 s at 128 kbit/s on the wire
+  s.session.activity('end');
+  await sleep(1000);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(114_286)); // behind the first: up at about 15 s
+  s.ws().receive({ type: 'said', text: 'Two.', final: true }); // pays the first end, while they speak
+  await sleep(100);
+  s.session.activity('end');
+  await sleep(11_000);
+  assert.equal(s.ended(), null);
 });
 
 test("the sound of the turn they speak now keeps its time as the answer to their last end comes, twice over or not: what went out since that end is still going up", async (t) => {
@@ -875,40 +887,42 @@ test("the sound of the turn they speak now keeps its time as the answer to their
   assert.equal(s.session.behind, false);
 });
 
-test("a typed line's photo is up once she begins to answer it, in sound, words or a call: a link that dies then is found in 3 s, not in the time the photo was given", async (t) => {
-  for (const [what, event] of /** @type {[string, any][]} */ ([
-    ['sound', { type: 'audio', data: { length: 4 } }], ['words', { type: 'said', text: 'A pier.', final: true }], ['a call', { type: 'tool', id: '1', name: 'read', input: {} }],
-  ])) await t.test(what, async (tt) => {
-    const type = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => ({ ...SPEAKS.attach(sock, c), image: () => sock.send('i'.repeat(338_000)) }) }; // 254 KB in base64: 22 s
-    const s = await speaks(tt, 100, { type });
-    s.session.image({ mediaType: 'image/webp', data: '' });
-    s.session.text('What is this?');
-    await sleep(3000);
-    assert.equal(s.session.behind, true);
-    s.ws().receive(event);
-    assert.equal(s.session.behind, false);
-    s.ws().receive({ type: 'made' });
-    s.ws().receive({ type: 'turn', end: 'done' });
-    await sleep(1000);
-    const from = Date.now();
-    s.session.activity('start'); // into a dead link
-    await s.session.closed;
-    assert.equal(Math.round((Date.now() - from) / 10), 300);
-  });
-});
+// Her sound, words or a call may answer something earlier than what is going up (a note, a look-up, a line typed before the photo): none of them says the photo is up.
+const SLOW_PHOTO = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => ({ ...SPEAKS.attach(sock, c), image: () => sock.send('i'.repeat(338_000)) }) }; // 254 KB in base64: 22 s
 
-test('what she still says of an earlier answer tells nothing of a photo sent meanwhile: it keeps its time until she begins on something new', async (t) => {
-  const type = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => ({ ...SPEAKS.attach(sock, c), image: () => sock.send('i'.repeat(338_000)) }) };
-  const s = await speaks(t, 100, { type });
-  s.session.text('Tell me about the pier.');
-  s.ws().receive({ type: 'said', text: 'It was', final: false });
+test('she answers an earlier line while a photo still goes up, and they speak: the session stays open for the time the photo needs', async (t) => {
+  const s = await speaks(t, 100, { type: SLOW_PHOTO });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.activity('end');
+  s.echo('end');
   s.session.image({ mediaType: 'image/webp', data: '' });
   s.session.text('What is this?');
-  s.ws().receive({ type: 'said', text: ' built in 1907.', final: true });
+  await sleep(1000);
+  s.ws().receive({ type: 'audio', data: { length: 4 } }); // of the earlier answer
   assert.equal(s.session.behind, true);
-  s.ws().receive({ type: 'turn', end: 'interrupted' });
-  s.ws().receive({ type: 'said', text: 'A gull.', final: true });
-  assert.equal(s.session.behind, false);
+  s.ws().receive({ type: 'made' });
+  s.ws().receive({ type: 'turn', end: 'done' });
+  await sleep(2000);
+  s.session.activity('start'); // nothing can come back for it before the photo is up
+  await sleep(2000);
+  s.session.audio(new Uint8Array(32_000));
+  s.session.activity('end');
+  await sleep(14_000); // 19 s
+  assert.equal(s.ended(), null);
+});
+
+test('her reply to an earlier line is a look-up whose answer goes out behind a photo: the session stays open for the time the photo needs', async (t) => {
+  const s = await speaks(t, 100, { type: SLOW_PHOTO });
+  s.session.text('Is the pier open?');
+  s.session.image({ mediaType: 'image/webp', data: '' });
+  s.session.text('What is this?');
+  await sleep(1000);
+  s.ws().receive({ type: 'tool', id: '1', name: 'read', input: {} });
+  s.session.answer('1', 'read', 'open till ten', {});
+  s.ws().receive({ type: 'turn', end: 'done' });
+  await sleep(15_000);
+  assert.equal(s.ended(), null);
 });
 
 test('words of hers that begin as they speak, or with their speech still to be answered, say nothing of their sound: it keeps its time', async (t) => {
