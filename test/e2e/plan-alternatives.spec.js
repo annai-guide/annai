@@ -276,7 +276,7 @@ async function ready(page, context, server) {
  * `played`: a clip still playing when the page's clock jumps 40 minutes (the day's longest jump) reads as a stalled voice, which rests, and a line after it finds no
  * voice. Ask it after the line reached the voice (voiced). @param {import('@playwright/test').Page} page
  */
-const played = (page) => expect.poll(() => page.evaluate(() => /** @type {any} */ (window).agent.voice.speaker.speaking), { timeout: 20_000 }).toBe(false);
+const played = (page) => expect.poll(() => page.evaluate(() => /** @type {any} */ (window).agent?.voice.speaker.speaking), { timeout: 20_000 }).toBe(false);
 
 /** The page's clock moved on to hhmm (timers due on the way fire). @param {import('@playwright/test').Page} page @param {string} hhmm */
 async function until(page, hhmm) {
