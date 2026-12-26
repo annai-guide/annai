@@ -10,8 +10,8 @@ const HOUR = 3_600_000;
  * Koe's view of the trip, in its tail; its words escaped: the plan as Kokoro is told it (nextPlanItems), and what that leaves out and Koe answers at once: each
  * booking's code and what to check of it, from its record (a plan item can stand in the plan for its booking and name no inn), from 48 hours before it starts till it ends,
  * and for 6 hours after its start at least: someone comes late, or its end wasn't read.
- * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, passed?: Set<string>, next: { when: string, text: string } | null }} c
- *   passed: as nextPlanItems takes it; next: the next reminder of this conversation, if any: its time in the words Kokoro reads for it (dueWords), and what it says
+ * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, passed?: Set<string>, next: { when: string, text: string } | null | undefined }} c
+ *   passed: as nextPlanItems takes it; next: the next reminder of this conversation: its time in the words Kokoro reads for it (dueWords), and what it says; null: none; undefined: live mode gave no answer now
  * @returns {Promise<string>} `<today>…</today>`
  */
 export async function compactView({ ws, trip, now, timeZone, passed, next }) {
@@ -32,7 +32,7 @@ export async function compactView({ ws, trip, now, timeZone, passed, next }) {
     `trip: ${line(read.trip.title ?? 'this trip')}${dated ? '' : " (a conversation with no dates: what is on, and where and when, is in the user's trips, which Kokoro reads)"}`,
     ...(dated || plan.length ? [planWords(plan)] : []),
     ...(dated || bookings.length ? [`bookings now and in the next 48 hours:${bookings.length ? `\n${tsv(['time', 'kind', 'title', 'check', 'confirmation'], bookings)}` : ' none'}`] : []),
-    `next reminder: ${next ? line(`${next.when} ${next.text}`) : 'none'}`,
+    `next reminder: ${next ? line(`${next.when} ${next.text}`) : next === null ? 'none' : 'not known now; ask Kokoro'}`,
     '</today>',
   ].join('\n');
 }

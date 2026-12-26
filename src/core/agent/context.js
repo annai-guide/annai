@@ -227,10 +227,15 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, passed, plan })
   const day = (after.find((x) => !x.drawn) ?? after.at(-1))?.day;
   const next = after.slice(0, after.findLastIndex((x) => x.day === day) + 1);
   const [on, later] = [left.slice(0, left.length - after.length), after.length - next.length];
+  // Tomorrow says so: named "next planned day," with its date, Koe told it, or "nothing planned", for the day after tomorrow in 4 of 18 answers (Gemini 3.5 Flash-Lite, 2026-12-26).
+  const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
   /* en */ return left.length ? [[`today, planned now and to come:${on.length ? '' : ' nothing more'}`], ...on.map((x) => x.cells),
-    ...next.flatMap((x, k) => [...(x.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : 'next planned day,'} ${x.day}:`]]), x.cells]),
+    ...next.flatMap((x, k) => [...(x.day === next[k - 1]?.day ? [] : [[`${k ? 'then' : x.day === tomorrow ? `tomorrow, ${dayWord(tomorrow)}` : 'next planned day,'} ${x.day}:`]]), x.cells]),
     ...(later ? [[`${later} more on later days, in /trip/plan/ and /trip/bookings/`]] : [])] : [];
 }
+
+/** A date's day of the week, as the time: line names today's. @param {string} date YYYY-MM-DD */
+const dayWord = (date) => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(Date.parse(date));
 
 /** nextPlanItems' rows as both halves read them. @param {string[][]} plan */
 /* en */ export const planWords = (plan) => (plan.length ? `next in the plan:\n${tsv(['time', 'title', 'constraint', 'piece'], plan)}` : 'next in the plan: nothing');

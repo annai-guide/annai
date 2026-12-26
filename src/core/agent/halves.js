@@ -259,7 +259,7 @@ export class Halves {
   /** A refresh for writes under /llm/ is waiting to run: more writes meanwhile (a provider and its models) join it. */
   #llmChanged = false;
   #lastCard = { key: '', at: 0 };
-  /** The open conversation's next reminder, for Koe's view (set by the app): its time in words (dueWords), and what it says. @type {(() => Promise<{ when: string, text: string } | null>) | null} */
+  /** The open conversation's next reminder, for Koe's view (set by the app): its time in words (dueWords), and what it says; null: none; undefined: not known now. @type {(() => Promise<{ when: string, text: string } | null | undefined>) | null} */
   next = null;
   /** The settings read as annai starts: no turn runs before. @type {Promise<unknown>} */
   #ready;
@@ -1587,8 +1587,8 @@ export class Halves {
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
   async #koeTail(now) {
     const block = nowBlock({ ...now, plan: null, reasons: now.reasons.map(escapeTags), place: escapeTags(now.place ?? 'unknown'), activity: escapeTags(now.activity ?? 'unknown') });
-    // Live mode's reminders wait for its own work: Koe never waits long on them.
-    const next = this.next ? await Promise.race([this.next().catch(() => null), new Promise((r) => { setTimeout(() => r(null), 150); })]) : null;
+    // Live mode's reminders wait for its own work: Koe never waits long on them. No answer (undefined) is not "none".
+    const next = this.next ? await Promise.race([this.next().catch(() => undefined), new Promise((r) => { setTimeout(() => r(undefined), 150); })]) : null;
     const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, passed: now.passed, next: /** @type {any} */ (next) });
     const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, or thanks, an “ok” or a “never mind” that answers no question of Shiori\'s (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
