@@ -61,7 +61,7 @@ test('a translated status reorders its values, and the saved form is its own mes
 });
 
 test('the offline pack\'s counts are a list in the screens\' language: commas in English, 、 in Japanese', () => {
-  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [], guides: [{ title: 'Big Sur' }], failed: [], full: false, stopped: false };
+  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm' }], guides: [{ title: 'Big Sur' }], failed: [], full: false, stopped: false };
   const pack = /** @type {any} */ ({ stops: 2, cut: 0, why: null, estimate: 0, running: null, manifest });
   assert.match(packWords(pack, 'wifi').lines[0], / · 1,200 places, 40 Wikipedia summaries, 1 Wikivoyage guide\.$/);
   setWords('ja', {
@@ -73,7 +73,7 @@ test('the offline pack\'s counts are a list in the screens\' language: commas in
 });
 
 test("the Offline pack panel's lines of plan ahead's part 5, in each shipped language: her voice kept, and the pack kept up to date on a connection the browser doesn't name", async () => {
-  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [], guides: [], failed: [], stopped: false };
+  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm' }], guides: [], failed: [], stopped: false };
   const pack = /** @type {any} */ ({ stops: 2, why: null, byItself: false, estimate: 0, running: null, manifest });
   const expect = {
     en: ["Shiori's voice for what she says at each stop from today on: 12 of 14 kept on this phone, for when there's no connection.", "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi."],

@@ -2,8 +2,8 @@ import { readAppSettings, updateAppSettings } from '../core/settings.js';
 
 /**
  * The screen kept on while GPS is on, or while Shiori is at work, whatever started it (Halves' `atWork`: the user's U272, 2026-12-06, a turn they
- * started; held for any of her work, the user's U281 "As built"), or while a screen's own job runs (`during`: a recap written from its own
- * screen, a model call that is no turn of hers): one setting, on unless the user turned it off, kept in the app settings. The lock is held while
+ * started; held for any of her work, the user's U281 "As built"), or while a job of annai's own runs (`during`: a recap written from its own
+ * screen, a model call that is no turn of hers; her voice being kept; an offline pack's download): one setting, on unless the user turned it off, kept in the app settings. The lock is held while
  * any is so, annai is on screen, and the setting says so, and let go once none is (GPS off, her work done or waiting on her card, no job running).
  * A reminder repeating every few minutes may so keep the screen on while annai is on screen, where auto-lock is longer than the gap between her
  * turns (not checked on a phone). It is asked for at every change of GPS, the screen, her work or the jobs while it is wanted and not held, so a

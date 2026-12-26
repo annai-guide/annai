@@ -202,8 +202,8 @@ async function boot() {
   const awake = keepAwake({ live, ws, agent });
   // Developer → Simulate a trip (spec §13): one at a time, shared by its screen and the live chip.
   const sim = new SimRun({ store, ws, registry, agent, live, llm });
-  // The offline pack (spec §11.5): downloaded when asked, then kept up to date on Wi-Fi; it names places for live mode.
-  const pack = new PackKeeper({ store, ws, agent, version: VERSION, locale: navigator.language, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible' });
+  // The offline pack (spec §11.5): downloaded when asked, then kept up to date on Wi-Fi, held on screen as her work is; it names places for live mode.
+  const pack = new PackKeeper({ store, ws, agent, version: VERSION, locale: navigator.language, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible', hold: (job) => awake.during(job) });
   live.namers.push((p) => pack.name(p));
   // Her voice made ahead for the open trip's pieces (plan ahead, part 5), on the same connections, held on screen as her work is.
   const ahead = new VoiceAhead({ store, ws, agent, voice, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible', hold: (job) => awake.during(job), tz: deviceZone });

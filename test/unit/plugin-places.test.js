@@ -896,6 +896,10 @@ test("from the pack, the same counts: the nearest 40 places and 50 articles, sai
 /** What nearby adds where the pack may leave an edition out of a row that has its article: no edition named, nothing promised (a part may hold no second stage for the languages read now, for more reasons than one). */
 const ONE_SIDED = "The offline pack doesn't hold every edition's summary of its articles for the languages read now, so a row may leave out an edition that has its article.";
 const FROM_PACK = 'From the offline pack (downloaded 2026-11-19).';
+/** What nearby adds of the pack's places where no whole part of it holds the circle. */
+const PARTIAL = 'The offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.';
+/** The line that says those places were cut at 40: the nearest the pack holds, out to the last listed. @param {string} out @param {number} radius */
+const heldLine = (out, radius) => `These are the nearest 40 places the offline pack holds (out to ${rowsOf(out).filter((r) => r[5] === 'osm').at(-1)?.[2]} m); farther ones within ${radius} m aren't listed.`;
 /** nearby's endings: the lines of its answer after the table, none of which holds a tab. @param {string} out */
 const endings = (out) => out.split('\n').filter((l) => !l.includes('\t'));
 
@@ -912,7 +916,8 @@ test("from the pack, nearby says when a row may leave out an edition that has it
     const lines = endings(await run('nearby', KIYOMIZU, offline));
     const koe = endings(await run('nearby', { ...KIYOMIZU, radius: 6000 }, offline, { offline: true }));
     assert.equal(koe[0], 'From the offline pack (downloaded 2026-11-19), which holds only part of this circle. Kokoro can look further.');
-    assert.deepEqual(koe.slice(1, 1 + lines.length - 1), lines.slice(1), 'Koe says the same');
+    assert.equal(koe[1], PARTIAL, 'past the circle its part holds, so what it holds of places there is said');
+    assert.deepEqual(koe.slice(2, 2 + lines.length - 1), lines.slice(1), 'Koe says the same');
     // No edition is named and nothing is promised, whatever the languages read.
     assert.doesNotMatch(lines.join('\n'), /next download|Japanese|English|Chinese|German|Cantonese|comes|come with/);
     return lines;
@@ -1008,10 +1013,10 @@ test("nearby with the pack filling in for an edition that doesn't answer says wh
   assert.doesNotMatch(online, /offline pack/);
   // OpenStreetMap down, Wikipedia answering in both: its places from the pack, no article from it.
   const osmDown = await run('nearby', { ...KIYOMIZU, radius: 8000 }, (url) => (url.includes('overpass') ? new Response('', { status: 503 }) : kiyomizuOnly(url)));
-  assert.match(osmDown, /\nOpenStreetMap is busy, so its places come from the offline pack \(downloaded 2026-11-19\)\.$/);
+  assert.ok(osmDown.endsWith(`\nOpenStreetMap is busy, so its places come from the offline pack (downloaded 2026-11-19).\n${PARTIAL}`), osmDown);
   // OpenStreetMap busy and Japanese down: places and Japanese's articles from the pack, so said, after the line about Japanese.
   const both = await run('nearby', { ...KIYOMIZU, radius: 8000 }, (url) => (url.includes('overpass') ? new Response('', { status: 503 }) : down('ja.wikipedia.org')(url)));
-  assert.deepEqual(both.split('\n').slice(-4), ['OpenStreetMap is busy, so its places come from the offline pack (downloaded 2026-11-19).', "ja.wikipedia.org didn't answer, so its articles come from the offline pack (downloaded 2026-11-19), where it holds them.", HOLDS, ONE_SIDED]);
+  assert.deepEqual(both.split('\n').slice(-5), ['OpenStreetMap is busy, so its places come from the offline pack (downloaded 2026-11-19).', PARTIAL, "ja.wikipedia.org didn't answer, so its articles come from the offline pack (downloaded 2026-11-19), where it holds them.", HOLDS, ONE_SIDED]);
   // Wikipedia not answering at all: every article is the pack's.
   const none = await run('nearby', { ...KIYOMIZU, radius: 8000 }, (url) => (url.includes('wikipedia.org') ? new Response('', { status: 503 }) : kiyomizuOnly(url)));
   assert.deepEqual(none.split('\n').slice(-3), ["Wikipedia didn't answer, so its articles come from the offline pack (downloaded 2026-11-19).", HOLDS, ONE_SIDED]);
@@ -1046,7 +1051,10 @@ test("a pack-fed answer stays whole, with its endings, at any number of editions
     assert.equal(rows[0][6].split(' · ').length, 4);
     const lines = out.split('\n');
     // The pack covers the circle; Koe reads the pack alone; or neither service answers (the stand-in throws) and the pack fills in for both.
-    assert.match(lines.at(-3) ?? '', /^(From the offline pack \(downloaded 2026-11-19\)(, which holds only part of this circle\. Kokoro can look further)?|OpenStreetMap and Wikipedia didn't answer, so these come from the offline pack \(downloaded 2026-11-19\))\.$/);
+    // Past the circle its part holds, what it holds of places there is said between the two.
+    const from = lines.at(-3) === PARTIAL ? -4 : -3;
+    assert.equal(from, circle.radius ? -4 : -3);
+    assert.match(lines.at(from) ?? '', /^(From the offline pack \(downloaded 2026-11-19\)(, which holds only part of this circle\. Kokoro can look further)?|OpenStreetMap and Wikipedia didn't answer, so these come from the offline pack \(downloaded 2026-11-19\))\.$/);
     assert.equal(lines.at(-2), HOLDS);
     assert.equal(lines.at(-1), reachLine(null, [rows.length, Number(rows.at(-1)?.[2])], circle.radius ?? 1000));
   }
@@ -1386,13 +1394,13 @@ test("past the pack's edge nearby asks the services, and the pack fills in for a
   assert.ok(asked.some((a) => a.url.includes('overpass')));
   assert.doesNotMatch(online, /offline pack/);
   const down = await run('nearby', { ...McWay, radius: 8000 }, () => { throw new Error("annai couldn't reach overpass-api.de. Is the device offline?"); });
-  assert.match(down, /\nOpenStreetMap and Wikipedia didn't answer, so these come from the offline pack \(downloaded 2026-10-16\)\.\nThe offline pack holds only the Wikipedia articles near each stop /);
+  assert.ok(down.includes(`\nOpenStreetMap and Wikipedia didn't answer, so these come from the offline pack (downloaded 2026-10-16).\n${PARTIAL}\n${HOLDS}`), down);
   assert.match(down, /McWay Falls Overlook/);
   const half = await run('nearby', { ...McWay, radius: 8000 }, (url) => (url.includes('overpass') ? new Response('', { status: 504 }) : wiki));
   assert.match(half, /Partington Cove/);
-  assert.match(half, /\nOpenStreetMap is busy, so its places come from the offline pack \(downloaded 2026-10-16\)\.$/);
+  assert.ok(half.endsWith(`\nOpenStreetMap is busy, so its places come from the offline pack (downloaded 2026-10-16).\n${PARTIAL}`), half);
   const busyBoth = await run('nearby', { ...McWay, radius: 8000 }, () => new Response('', { status: 504 }));
-  assert.ok(busyBoth.endsWith(`\nOpenStreetMap is busy and Wikipedia didn't answer, so these come from the offline pack (downloaded 2026-10-16).\n${HOLDS}`));
+  assert.ok(busyBoth.endsWith(`\nOpenStreetMap is busy and Wikipedia didn't answer, so these come from the offline pack (downloaded 2026-10-16).\n${PARTIAL}\n${HOLDS}`), busyBoth);
   // Outside the pack, with both services down, it says so as before.
   await assert.rejects(run('nearby', { lat: 36.6, lng: -121.9 }, () => { throw new Error('offline'); }), /Neither OpenStreetMap nor Wikipedia answered/);
 });
@@ -1472,13 +1480,13 @@ test("a JSON null, or an answer of the wrong shape, is the plain \"couldn't read
   assert.equal(typeof odd, 'string');
 });
 
-test('a pack whose manifest has no download time says the day of its newest part, or no day at all, never "(downloaded )"', async () => {
+test('a pack whose manifest has no download time says the day of its oldest part, or no day at all, never "(downloaded )"', async () => {
   const { run, ws, trip } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   await mcwayPack(ws, id);
   const m = JSON.parse(String(await ws.readText(id, '/offline/pack.json')));
   await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, at: '', files: m.files.map((/** @type {any} */ f, /** @type {number} */ i) => ({ ...f, at: Date.parse('2026-10-15T12:00:00Z') + i * 86_400_000 })) }), { author: 'system' });
-  assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack \(downloaded 2026-10-18\)\.\nThe offline pack holds /);
+  assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack \(downloaded 2026-10-15\)\.\nThe offline pack holds /);
   await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, at: '' }), { author: 'system' });
   assert.match(await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing), /\nFrom the offline pack\.\nThe offline pack holds /);
   assert.match(await run('guide', { place: 'Cambria (California)' }, nothing), /^Cambria \(California\) \(English Wikivoyage, offline pack\) https:\/\/en\.wikivoyage\.org\/wiki\/Cambria_%28California%29\n/);
@@ -1501,7 +1509,7 @@ test("nearby online takes an Overpass answer that says \"runtime error\" as no a
   });
   assert.match(second, /McWay Falls Overlook\tviewpoint/);
   const both = await run('nearby', { ...McWay, radius: 8000, kinds: ['sights'] }, (url) => (url.includes('overpass') ? timedOut : wiki));
-  assert.match(both, /\nOpenStreetMap didn't answer, so its places come from the offline pack \(downloaded 2026-10-16\)\.$/);
+  assert.ok(both.endsWith(`\nOpenStreetMap didn't answer, so its places come from the offline pack (downloaded 2026-10-16).\n${PARTIAL}`), both);
 });
 
 test("Koe's places tools (call.offline) read the offline pack only: never a request; past its edge or off it, they say so (K1)", async () => {
@@ -1511,7 +1519,7 @@ test("Koe's places tools (call.offline) read the offline pack only: never a requ
   assert.ok((await run('nearby', { ...McWay, radius: 1000, kinds: ['sights'] }, nothing, offline)).endsWith(`McWay Falls Overlook\tviewpoint\t58\t36.1585\t-121.6722\tosm\t\nFrom the offline pack (downloaded 2026-10-16).\n${HOLDS}`));
   const edge = await run('nearby', { ...McWay, radius: 8000 }, nothing, offline);
   assert.match(edge, /McWay Falls Overlook/);
-  assert.ok(edge.endsWith(`\nFrom the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.\n${HOLDS}`));
+  assert.ok(edge.endsWith(`\nFrom the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.\n${PARTIAL}\n${HOLDS}`), edge);
   assert.equal(await run('nearby', { lat: 36.6, lng: -121.9 }, nothing, offline), 'Not in the offline pack: ask Kokoro.');
   assert.match(await run('guide', { place: 'Cambria (California)' }, nothing, offline), /offline pack of 2026-10-16/);
   assert.equal(await run('guide', { place: 'Big Sur' }, nothing, offline), 'Not in the offline pack: ask Kokoro.');
@@ -1595,7 +1603,7 @@ test("where the pack holds neither places nor an article, nearby answers as befo
   const out = await mcway.run('nearby', McWay, nothing, { offline: true });
   assert.match(out, /Waterfall House/);
   const PART = 'From the offline pack (downloaded 2026-10-16), which holds only part of this circle. Kokoro can look further.';
-  assert.deepEqual(endings(out), [PART, HOLDS]);
+  assert.deepEqual(endings(out), [PART, PARTIAL, HOLDS]);
   // Of another kind it holds none there, and that is what is said, not that it holds no place at all.
   assert.deepEqual(endings(await mcway.run('nearby', { ...McWay, kinds: ['fuel'] }, nothing, { offline: true })), [PART, NO_PLACES, HOLDS]);
 });
@@ -2280,4 +2288,80 @@ test("a pack that holds only the place's own articles here, and no OpenStreetMap
   const koe = await run('nearby', KIYOMIZU, () => { throw new Error('asked'); }, { offline: true });
   assert.deepEqual(rowsOf(koe).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
   assert.deepEqual(rowsOf(await run('nearby', KIYOMIZU, () => { throw new TypeError('Failed to fetch'); })).map((r) => r[0]), ['記事 0', '記事 1', '記事 2']);
+});
+
+test("a part Overpass cut at its 3000 places is never called the nearest: Koe's quick read and nearby with no signal say the pack holds only some of the places there; where a whole part holds the circle, nothing is said (12.4)", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  const BIXBY = { lat: 36.3715, lng: -121.9017 };
+  const SOUTH = { lat: 36.322, lng: -121.9017 }; // 5.5 km south of Bixby, whose cut part reaches its circle
+  const QUIET = { lat: 47.6, lng: -122.3 }; // a flight away: no part of the way there
+  for (const [name, at, hour] of /** @type {[string, { lat: number, lng: number }, number][]} */ ([['Bixby', BIXBY, 1], ['South', SOUTH, 2], ['Quiet', QUIET, 3]])) await ws.write(id, `/plan/${name.toLowerCase()}.json`, yufuinStop(name, at, hour), { author: 'user' });
+  /** Cafes about 11 m apart, from a point outwards. @param {number} n @param {{ lat: number, lng: number }} at */
+  const cafes = (n, at) => Array.from({ length: n }, (_, i) => ({ type: 'node', id: Math.round(at.lat * 1e4) * 1e4 + i, lat: at.lat + (i % 50) / 1e4, lon: at.lng + Math.floor(i / 50) / 1e4, tags: { name: `Cafe ${i}`, amenity: 'cafe' } }));
+  // As Overpass answers: what reaches Bixby holds more than it sends, each other stop's circle 60.
+  await downloadPack({ ws, scope: id, ...services({ overpass: (_url, init) => ({ elements: decodeURIComponent(String(init?.body)).includes('36.3715') ? cafes(3000, BIXBY) : cafes(60, String(init?.body).includes('36.322') ? SOUTH : QUIET) }) }), version: '1', editions: ['en'], gapMs: 0 });
+  const koe = await run('nearby', { ...BIXBY, kinds: ['food'] }, nothing, { offline: true });
+  const kokoro = await run('nearby', { ...BIXBY, kinds: ['food'] }, noNetwork);
+  for (const out of [koe, kokoro]) {
+    assert.equal(rowsOf(out).filter((r) => r[5] === 'osm').length, 40);
+    assert.ok(endings(out).includes(PARTIAL), out);
+    // The 40 of more than 40 are said cut, as the nearest the pack holds, never as the nearest there are.
+    assert.ok(endings(out).includes(heldLine(out, 1000)), out);
+    assert.doesNotMatch(out, /the nearest 40 places \(/);
+  }
+  // Near the edge of what was asked around Bixby, with no cafe that came: some of those that didn't may be here.
+  assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.852, radius: 1000, kinds: ['food'] }, nothing, { offline: true })).includes(PARTIAL));
+  // From past that edge too, in a circle that reaches into it.
+  assert.ok(endings(await run('nearby', { lat: 36.3715, lng: -121.8403, radius: 5600, kinds: ['food'] }, nothing, { offline: true })).includes(PARTIAL));
+  // A stop whose own part is whole and holds the circle, a cut one reaching it or not: its places are the nearest, and nothing more is said.
+  for (const at of [SOUTH, QUIET]) {
+    const whole = endings(await run('nearby', { ...at, kinds: ['food'] }, nothing, { offline: true }));
+    assert.ok(!whole.includes(PARTIAL) && whole.some((l) => l.startsWith('These are the nearest 40 places (out to ')), whole.join('\n'));
+  }
+  // A circle wider than what was asked around that stop: the same holds of it.
+  const widerOut = await run('nearby', { ...QUIET, radius: 6000, kinds: ['food'] }, nothing, { offline: true });
+  const wider = endings(widerOut);
+  assert.ok(wider.includes(PARTIAL) && wider.includes(heldLine(widerOut, 6000)), wider.join('\n'));
+  // Online, with places of OpenStreetMap's own and the pack giving Wikipedia's articles alone, what the pack holds of places is not spoken of.
+  const online = await run('nearby', { ...BIXBY, kinds: ['food'] }, (url) => (url.includes('overpass') ? { elements: cafes(3, BIXBY) } : noNetwork()));
+  assert.ok(!endings(online).includes(PARTIAL), online);
+});
+
+test("a stop whose OpenStreetMap part didn't come, beside one whose did: nearby never calls what the other's part holds there the nearest, and says so even with no row", async () => {
+  const { run, ws, trip } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  const SOUTH = { lat: 36.3715, lng: -121.9017 };
+  const NORTH = { lat: 36.413, lng: -121.9017 }; // about 4.6 km north
+  for (const [name, at, hour] of /** @type {[string, { lat: number, lng: number }, number][]} */ ([['South', SOUTH, 1], ['North', NORTH, 2]])) await ws.write(id, `/plan/${name.toLowerCase()}.json`, yufuinStop(name, at, hour), { author: 'user' });
+  // 60 cafes about 700 m south of North, which only South's part holds: the nearer ones there are North's own, which doesn't come.
+  const cafes = Array.from({ length: 60 }, (_, i) => ({ type: 'node', id: 100 + i, lat: 36.4067 - (i % 10) / 1e4, lon: -121.9017 + Math.floor(i / 10) / 1e4, tags: { name: `Far cafe ${i}`, amenity: 'cafe' } }));
+  const south = `around:5000,${SOUTH.lat},${SOUTH.lng})`;
+  await downloadPack({ ws, scope: id, ...services({ overpass: (_url, init) => (decodeURIComponent(String(init?.body)).includes(south) ? { elements: cafes } : new Response('', { status: 502 })) }), version: '1', editions: ['en'], gapMs: 0 });
+  const busy = (/** @type {string} */ url) => (url.includes('overpass') ? new Response('', { status: 504 }) : { query: { geosearch: [] } });
+  for (const [answer, more] of /** @type {[any, any][]} */ ([[nothing, { offline: true }], [noNetwork, {}], [busy, {}]])) {
+    const out = await run('nearby', { ...NORTH, radius: 1500, kinds: ['food'] }, answer, more);
+    assert.equal(rowsOf(out).filter((r) => r[5] === 'osm').length, 40);
+    assert.ok(endings(out).includes(PARTIAL), out);
+    assert.ok(endings(out).includes(heldLine(out, 1500)), out);
+    assert.doesNotMatch(out, /the nearest 40 places \(/);
+    // Of another kind it has no row there, and the point is inside South's area: nothing of it says there is none.
+    const empty = await run('nearby', { ...NORTH, radius: 700, kinds: ['fuel'] }, answer, more);
+    assert.equal(rowsOf(empty).filter((r) => r[5] === 'osm').length, 0);
+    assert.ok(endings(empty).includes(PARTIAL), empty);
+  }
+});
+
+test('from the pack, a place has its website and its opening hours in its note, as online: with no signal, and where the pack answers though there is one (12.3)', async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  await ws.write(id, '/plan/roadhouse.json', yufuinStop('Roadhouse', McWay, 1), { author: 'user' });
+  const elements = [{ type: 'node', id: 1, lat: 36.1585, lon: -121.6722, tags: { name: 'Roadhouse', amenity: 'restaurant', website: 'https://r.test/', opening_hours: 'Mo-Su 08:00-14:30' } },
+    { type: 'node', id: 2, lat: 36.159, lon: -121.673, tags: { name: 'Cafe', amenity: 'cafe', opening_hours: 'Tu-Su 09:00-15:00' } }];
+  await downloadPack({ ws, scope: id, ...services({ overpass: () => ({ elements }) }), version: '1', editions: ['en'], gapMs: 0 });
+  for (const more of [{}, { offline: true }]) {
+    const notes = rowsOf(await run('nearby', { ...McWay, kinds: ['food'] }, nothing, more)).filter((r) => r[5] === 'osm').map((r) => r[6]);
+    assert.deepEqual(notes, ['https://r.test/ · hours Mo-Su 08:00-14:30', 'hours Tu-Su 09:00-15:00']);
+  }
+  assert.equal(asked.length, 0);
 });

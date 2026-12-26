@@ -667,21 +667,46 @@ test('with Live chosen and no session open, a piece is said by annai, nothing is
   }
 });
 
-test("a live session that opens after annai said a piece, showed a reminder and put an answer of Kokoro's on a card has all three in its setup, as said or as shown, so what they ask of one is answered at once", async () => {
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }]);
+test("a live session that opens after annai said a piece, showed a reminder and put an answer of Kokoro's on a card has all three in its setup, as said or as shown, each with when, so what they ask of one is answered at once", async () => {
+  let clock = Date.parse('2026-11-27T09:00:00Z');
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { agent: { now: () => clock } });
   try {
     await k.agent.remind([piece('The mill on your left ground flour until 1950.')], k.trip, { aloud: true }); // sound not unlocked: shown, not said
     await k.voice.unlock();
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await until(() => voiced(k).includes(PIECE));
-    // Kokoro's answer, shown long after he wrote it: its time is no line of theirs sent late.
-    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-12-24T14:00:00-08:00' } });
+    // Kokoro's answer, shown long after he wrote it: its time is when he wrote it, as its card says, and no line of theirs sent late.
+    await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: '', text: 'The ferry runs until ten.', answer: true, sent: '2026-11-27T08:00:00-08:00' } });
     await idleAtOnce(k);
+    clock += 25 * 60_000;
     k.agent.send('What was that bridge?');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     const context = got(k, 'setup')[0].setup.systemInstruction.parts[0].text;
     assert.deepEqual((/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(context)?.[1] ?? '').trim().split('\n'),
-      ['[shown to the user] "The mill on your left ground flour until 1950."', `[said to the user] "${PIECE}"`, '[shown to the user] "The ferry runs until ten."']);
+      ['[shown to the user at Fri 2026-11-27 09:00 (GMT), not now] "The mill on your left ground flour until 1950."', `[said to the user at Fri 2026-11-27 09:00 (GMT), not now] "${PIECE}"`,
+        '[shown to the user at Fri 2026-11-27 08:00 (GMT-8), not now] "The ferry runs until ten."']);
+  } finally {
+    await k.done();
+  }
+});
+
+test("an old line of annai's says when it was said, and no line of the traveller's or of Koe's does: read 25 minutes later, \"Leave in about 10 min\" is not said now", async () => {
+  let clock = Date.parse('2026-11-27T13:12:00+09:00');
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { agent: { now: () => clock, timeZone: () => 'Asia/Tokyo' } });
+  try {
+    const leave = 'Leave in about 10 min: Harbour Ferry at 13:30. About 8 min on foot.';
+    const line = (/** @type {string} */ type, /** @type {string} */ actor, /** @type {any} */ data) => record(k.store, k.trip, { now: clock, type, actor, data });
+    await line('msg.user', 'user', { text: 'When is the ferry?', split: true });
+    await k.agent.remind([{ watch: 'plan:ferry:leave', text: leave }], k.trip);
+    await line('heard', 'user', { id: 'h-1', ms: 900, source: 'live', text: 'Okay.' });
+    await line('out.speak', 'shiori', { id: 's-1', half: 'koe', live: true, text: 'Sure.' });
+    await line('out.speak', 'shiori', { id: 's-2', half: 'kokoro', text: 'It stays dry tomorrow.' });
+    clock += 25 * 60_000;
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    assert.deepEqual((/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n'),
+      ['[typed] "When is the ferry?"', `[said to the user at Fri 2026-11-27 13:12 (GMT+9), not now] "${leave}"`, '[heard] "Okay."', '[you said] "Sure."', '[said to the user] "It stays dry tomorrow."']);
   } finally {
     await k.done();
   }

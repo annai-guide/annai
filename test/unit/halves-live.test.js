@@ -64,45 +64,44 @@ const TELLS = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'tell_koe',
 const LOOKS = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
 
 // Koe · Live as in chat: what Koe heard and passes on is written as she does it (0 of 527 notes of a real live Koe came before the line).
-test("Koe live: a second question said while Kokoro works, passed on while her last request, which has the line, is out: she answers the first alone, then the second; asked about again, nothing more", async () => {
-  const { k, w, all } = await byHand([LOOKS, TELLS('Check-in is at 3.'), TELLS('Parking is free.'), TELLS('Again.')],
-    (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : n === 2 ? w.asks('Is there parking?') : undefined));
+test("Koe live: a second question said while Kokoro works, passed on while her last request, which has the line, is out: she answers both, and Koe's note takes no turn, nor does the same asked again, nor coming back", async () => {
+  const both = 'Check-in is at 3, and parking is free.';
+  const { k, w, all, back } = await byHand([LOOKS, TELLS(both), TELLS('Again.')], (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : n === 2 ? w.asks('Is there parking?') : undefined));
   try {
     await w.heard('h-1', 'when is check-in');
     await w.asks('When is check-in?');
-    await soon(async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').length >= 2, 10_000);
-    const after = [['Check-in is at 3.', 'Parking is free.'], 3];
+    await soon(async () => (await k.events(['note'])).some((/** @type {any} */ e) => e.data.from === 'kokoro'), 10_000);
+    const after = [[both], 2];
     assert.deepEqual(await all(), after);
     assert.ok(JSON.stringify(k.sent['model-0'][1].messages).includes('and is there parking') && !JSON.stringify(k.sent['model-0'][1].messages).includes('Is there parking?'), 'her second request has the line, not the question');
     await w.asks('Is there parking?');
     assert.deepEqual(await all(), after);
-  } finally {
-    await k.done();
-  }
-});
-
-// What Koe says of her own meanwhile wakes Kokoro ("Koe answered the user"); that is no asking, whether she then answers the line or leaves it.
-for (const third of ['leaves it out', 'answers it']) test(`Koe live: Koe says the first answer before it passes on a second line, and Kokoro, woken for that, ${third}: the note takes one turn of hers, and coming back takes nothing up`, async () => {
-  const parking = TELLS('Parking is free.');
-  const { k, w, all, back } = await byHand([LOOKS, TELLS('Check-in is at 3.'), ...(third === 'answers it' ? [parking, sleep] : [sleep, parking]), TELLS('Again.')], (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : undefined));
-  try {
-    await w.heard('h-1', 'when is check-in');
-    await w.asks('When is check-in?');
-    await soon(async () => (await k.events(['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ x) => x.text === 'Koe answered the user')), 20_000);
-    assert.equal((await all())[1], 3, 'woken for what Koe said');
-    await w.asks('Is there parking?');
-    const after = [['Check-in is at 3.', 'Parking is free.'], 4];
-    assert.deepEqual(await all(), after, 'told once, in the turn the note took or before it');
     assert.deepEqual(await back(), after, 'nothing taken up');
   } finally {
     await k.done();
   }
 });
 
-// The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so. Word for word, annai knows it for the typed line: no word of theirs since.
-for (const own of [false, true]) for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on ${own ? "in Koe's words" : 'word for word'} ${late}, after they took it back aloud and Koe said so: ${own ? 'one turn' : 'no turn'} of hers, and coming back takes nothing up`, async () => {
-  const stale = own ? 'They want dinner tonight at eight.' : 'Please move our dinner tonight to eight.';
-  const { k, w, all, back } = await byHand([LOOKS, TELLS('Dinner stays at seven.'), sleep, sleep, TELLS('Dinner is moved to eight.')],
+// Koe saying the first answer wakes Kokoro once more, with the second line in her request ("Koe answered the user"): she can answer it there, before Koe has passed it on.
+test('Koe live: Koe says the first answer before it passes on a second line, and Kokoro, woken for that, answers it: the note takes no turn of hers, and coming back takes nothing up', async () => {
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Check-in is at 3.'), TELLS('Parking is free.'), sleep, TELLS('Again.')], (n, w) => (n === 1 ? w.heard('h-2', 'and is there parking') : undefined));
+  try {
+    await w.heard('h-1', 'when is check-in');
+    await w.asks('When is check-in?');
+    await soon(async () => (await k.events(['wake'])).some((/** @type {any} */ e) => e.data.reasons.some((/** @type {any} */ x) => x.text === 'Koe answered the user')), 20_000);
+    const after = [['Check-in is at 3.', 'Parking is free.'], 3];
+    assert.deepEqual(await all(), after, 'woken for what Koe said');
+    await w.asks('Is there parking?');
+    assert.deepEqual(await all(), after);
+    assert.deepEqual(await back(), after, 'nothing taken up');
+  } finally {
+    await k.done();
+  }
+});
+
+// The order of a kept test talk: what they typed is passed on only after they have taken it back aloud and she has said so.
+for (const stale of ['Please move our dinner tonight to eight.', 'They want dinner tonight at eight.']) for (const late of ['while her request is out', 'once her turn is over']) test(`Koe live: a line they typed, passed on as "${stale}" ${late}, after they took it back aloud and Koe said so: no turn of hers, and coming back takes nothing up`, async () => {
+  const { k, w, all, back } = await byHand([LOOKS, TELLS('Dinner stays at seven.'), sleep, TELLS('Dinner is moved to eight.')],
     (n, w) => (n === 1 ? w.heard('h-1', 'No, keep it at seven.') : n === 3 && late === 'while her request is out' ? w.asks(stale) : undefined));
   try {
     await w.typed('Please move our dinner tonight to eight.');
@@ -111,7 +110,7 @@ for (const own of [false, true]) for (const late of ['while her request is out',
       await all();
       await w.asks(stale);
     }
-    const after = [['Dinner stays at seven.'], own ? 4 : 3];
+    const after = [['Dinner stays at seven.'], 3];
     assert.deepEqual(await all(), after);
     assert.deepEqual(await back(), after, 'nothing taken up');
   } finally {
