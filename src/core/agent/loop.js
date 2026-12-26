@@ -10,7 +10,7 @@ import { fromBase64, toBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
-import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
+import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS, SUMMARY_HALVINGS } from './compaction.js';
 import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
 import { toolList, definitions, runTool, unreadable, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
@@ -238,6 +238,8 @@ export const KEPT_SENT_MAX = 360 * 1024;
 const REFUSED_PDF = 'pdf.refused';
 /** A provider refused what a request holds: over its window or size (context), or not accepted (a PDF's page limit, a locked file). Neither rests the model. */
 const REFUSALS = ['context', 'bad-request'];
+/** Whether a call failed with its request too long for a model: refused so, or passed over by annai's own estimate. @param {unknown} e */
+const tooLong = (e) => e instanceof AllFailedError && e.attempts.some((a) => a.outcome === 'context' || a.outcome === 'too-long');
 
 /**
  * The models a call's request went to, when each of them ended in a refusal (REFUSALS, by its last attempt): their ids. null when one failed
@@ -2365,11 +2367,19 @@ export class Agent {
     // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
     const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
     if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
-    // Half the utility model's window, in characters, leaves room for the instructions and the summary.
+    // Half the utility model's window, in characters, leaves room for the instructions and the summary. Found too long all the same, half of what was sent goes: the same text would be refused at every return.
     const window = (await this.#roleModel('utility'))?.contextWindow;
-    const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
-    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
-    return r.reply.text.trim() || null;
+    let max = window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS;
+    for (let halved = 0; ; halved++) {
+      const text = renderForSummary(old.messages, max);
+      try {
+        const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
+        return r.reply.text.trim() || null;
+      } catch (e) {
+        if (halved === SUMMARY_HALVINGS || !tooLong(e)) throw e;
+        max = Math.floor(text.length / 2);
+      }
+    }
   }
 
   /** Writes a conversation event in the open conversation (Self tools), or in scope's (#logIn). @param {Parameters<typeof record>[2]} ev @param {{ scope?: string }} [o] */
@@ -3111,8 +3121,7 @@ export class Agent {
         // "Request too long" from a model (every model failed): compact first, then try once more (spec §9.6), also for a request that carries PDFs, before
         // the test below: the conversation may be what was too long, and the PDF then answers in this turn, unmarked. Not for a request the test would take
         // that holds whole only PDFs this half marked before a summary or fresh start (#loadKept), whatever for: taken as ones a summary won't make room for.
-        const tooLong = this.#half.housekeeping && e instanceof AllFailedError && e.attempts.some((a) => a.outcome === 'context' || a.outcome === 'too-long');
-        if (tooLong && !triedCompacting && !(pdfs.size && [...pdfs.keys()].every((hash) => this.#kept.earlier.has(hash)))) {
+        if (this.#half.housekeeping && tooLong(e) && !triedCompacting && !(pdfs.size && [...pdfs.keys()].every((hash) => this.#kept.earlier.has(hash)))) {
           triedCompacting = true;
           const done = await this.#tidyUp('cold', { forced: true }, wakeId);
           if (done === null) {

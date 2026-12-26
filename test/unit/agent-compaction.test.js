@@ -288,6 +288,80 @@ test("cold: what the utility model is sent fits its window, so a huge exchange c
   assert.ok(sent.messages[0].parts[0].text.length <= 2000 * 3.5 * 0.5, `${sent.messages[0].parts[0].text.length}`);
 });
 
+test('cold: what she said, showed and asked goes to the utility model whole, however long: after a break of hours she still knows her own longer answers', async () => {
+  const day = (/** @type {string} */ last) => `${'Start at the harbour, then the market hall and the old lighthouse on the point. '.repeat(30)}${last}`;
+  const k = await agentKit([[
+    { toolCalls: [{ name: 'speak', input: { text: day('Third, Granite Oven, open till ten.') } }, { name: 'show', input: { title: 'Saturday', text: day('Back by the 18:40 ferry.') } }, { name: 'sleep', input: {} }] },
+    say('ok'),
+  ]], { utility: [{ text: 'Summary.' }] });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`Message ${i}`);
+    await idleAtOnce(k);
+  }
+  assert.equal(await k.agent.compact('cold'), true);
+  const text = k.requests.at(-1).messages[0].parts[0].text;
+  assert.match(text, /Message 0/, 'the part summarized');
+  assert.match(text, /Third, Granite Oven, open till ten\./, 'the end of what she said');
+  assert.match(text, /Back by the 18:40 ferry\./, 'the end of what she showed');
+});
+
+test("renderForSummary: her words to them, and theirs back in a call's result, go whole; any other call, and what it brought, by its start, whatever id the server gives", () => {
+  const long = (/** @type {string} */ end) => `${'w'.repeat(4000)} ${end}`;
+  /** @param {string} name @param {any} input @param {string} content @param {string} [id] */
+  const step = (name, input, content, id = 'c1') => /** @type {any[]} */ ([{ role: 'assistant', parts: [{ type: 'tool_call', id, name, input }] }, { role: 'user', parts: [{ type: 'tool_result', id, content }] }]);
+  const read = (/** @type {any[]} */ m) => renderForSummary(m).split('\n\n');
+  for (const [name, input] of /** @type {[string, any][]} */ ([['speak', { text: long('END') }], ['show', { title: 'Day', text: long('END') }], ['ask', { question: long('END'), options: ['a'] }], ['tell_koe', { text: 'x', for_user: long('END') }]])) {
+    const [call, result] = read(step(name, input, long('ANSWER')));
+    assert.match(call, /END/, `${name}: the call`);
+    assert.match(result, /ANSWER$/, `${name}: what they answered`);
+  }
+  // One id for every call, as some servers give: the fetch after a speak is a fetch.
+  const [, , call, result] = read([...step('speak', { text: 'hi' }, 'said'), ...step('fetch', { url: long('END') }, long('ANSWER'))]);
+  for (const x of [call, result]) assert.ok(x.length > 1500 && x.length < 1530 && x.includes('…'), `the start alone: ${x.length}`);
+  // What the kept test talks hold of the other tools (the most of a file's text she wrote, 597 characters) is under the cut.
+  assert.match(read(step('write', { path: '/trip/plan/a.json', content: `${'p'.repeat(1000)} END` }, 'Wrote it.'))[0], /END/);
+});
+
+test('cold: a text the utility model finds too long goes again at half its length, until it fits: a Japanese talk at a token a character, and a model whose window annai does not know', async () => {
+  for (const [what, contextWindow, takes] of /** @type {[string, number | undefined, number][]} */ ([['a window of 20,000 tokens, Japanese', 20_000, 20_000], ['no window listed', undefined, 9_000]])) {
+    /** @type {number[]} */
+    const asked = [];
+    const hold = async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-u') return;
+      const n = c.request.messages[0].parts[0].text.length;
+      asked.push(n);
+      if (n > takes) throw new ProviderError('context', 'prompt is too long', { status: 400 });
+    };
+    const k = await agentKit([[say('ok')]], { utility: [{ text: 'Summary.' }], utilityModel: contextWindow ? { contextWindow } : {}, hold });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`${i} ${'明日は港に行きます。'.repeat(1200)}`);
+      await idleAtOnce(k);
+    }
+    assert.equal(await k.agent.compact('cold', { keepTokens: 0 }), true, what);
+    assert.ok(asked.length > 1 && asked[0] > takes, `${what}: refused first (${asked})`);
+    asked.slice(1).forEach((n, i) => assert.ok(n <= asked[i] / 2, `${what}: half of what was refused (${asked})`));
+    assert.equal((await k.events(['compaction'])).length, 1, what);
+  }
+});
+
+test('cold: a text that never fits, and a refusal for any other reason, end: at most four halvings, and none for a key refused', async () => {
+  for (const [kind, asks] of /** @type {[any, number][]} */ ([['context', 5], ['auth', 1]])) {
+    let asked = 0;
+    const hold = async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-u') return;
+      asked++;
+      throw new ProviderError(kind, 'refused', { status: 400 });
+    };
+    const k = await agentKit([[say('ok')]], { hold, utility: [{ text: 'never' }] });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`Message ${i} ${'z'.repeat(2000)}`);
+      await idleAtOnce(k);
+    }
+    await assert.rejects(k.agent.compact('cold'), (/** @type {any} */ e) => e.attempts[0].outcome === kind);
+    assert.equal(asked, asks, kind);
+  }
+});
+
 test('summaries see photos as stubs with their path and part', async () => {
   const text = renderForSummary([{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data: 'x', path: '/trip/files/menu.webp', region: [0, 0, 0.5, 0.5] }] }]);
   assert.equal(text, 'User: [photo "/trip/files/menu.webp", part [0, 0, 0.5, 0.5]]');
