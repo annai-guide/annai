@@ -181,8 +181,8 @@ export class Halves {
   #later = false;
   /** What Kokoro was told last, in which conversation. @type {{ scope: string | null, state: Told }} */
   #told = { scope: null, state: 'koe-up' };
-  /** The user's last input (typed, sent or heard), and whether it was a photo on its own: Kokoro waits for it to go quiet (GATHER). */
-  #input = { at: 0, photo: false };
+  /** The user's last input (typed, sent or heard; a tap that stopped her), and what it was: Kokoro waits for it to go quiet (GATHER). @type {{ at: number, kind: 'quiet' | 'photo' | 'tap' }} */
+  #input = { at: 0, kind: 'quiet' };
   /** @type {Promise<unknown>} both halves' writes, one at a time */
   #lock = Promise.resolve();
   /** @type {Promise<unknown>} what the user typed and what woke Shiori, in order */
@@ -424,7 +424,7 @@ export class Halves {
       told: (state) => this.#block(state),
       dropped: (cut) => this.#dropped(cut),
       changed: () => this.#liveChanged(),
-      back: () => this.#heardNow(this.#input.photo),
+      back: () => this.#heardNow(this.#input.kind),
       budgets: async () => (await this.kokoro.settings()).budgets,
       timeZone: () => this.kokoro.timeZone(), secondMs: c.secondMs,
       // works: his turn on it runs, or waits for something else than her (#hold; they type, a photo is made, he tidies up), or each would wait for the other.
@@ -1070,7 +1070,7 @@ export class Halves {
    */
   send(text, o = {}) {
     this.#bothTold = false;
-    this.#heardNow(Boolean(o.photos?.length) && !String(text ?? '').trim());
+    this.#heardNow(o.photos?.length && !String(text ?? '').trim() ? 'photo' : 'quiet');
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     // Kept now (Agent.holdLine): the route below may wait, for the conversation being opened, the plugins as annai starts, or a line before it.
     const sent = lineOf(text, own);
@@ -1231,6 +1231,13 @@ export class Halves {
     this.voice?.unlock();
     this.#koeOpen();
     const did = this.live.tap();
+    if (did === 'cut') {
+      // They stopped her answer to something said: nobody goes on with it (woken for it, he told the rest in 25 of 25 runs, her line saying that they had tapped or not: Gemini 3.5 Flash-Lite, 2026-12-26),
+      // nor where her word before a look-up had woken him already. A line they typed is his as it was written.
+      this.#cue = false;
+      this.kokoro.drop((w) => hers(w) && !isTheirs(w));
+      this.#heardNow('tap');
+    }
     const opened = this.live.tapping;
     const mark = this.#stopMark;
     if (did === 'listening' && opened) this.#tapFollow = opened.then((r) => (r === 'failed' ? this.#liveTapFailed(mark) : undefined)).catch(this.#gone); // the tap is gone
@@ -1378,9 +1385,9 @@ export class Halves {
     this.kokoro.photoComing(on);
   }
 
-  /** The user typed, sent or said something now. @param {boolean} photo a photo on its own */
-  #heardNow(photo) {
-    this.#input = { at: Date.now(), photo };
+  /** The user typed, sent or said something now; or sent a photo on its own, or tapped to stop her, which words often follow. @param {'quiet' | 'photo' | 'tap'} [kind] */
+  #heardNow(kind = 'quiet') {
+    this.#input = { at: Date.now(), kind };
     this.kokoro.poke();
   }
 
@@ -1402,7 +1409,7 @@ export class Halves {
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
-    return Math.max(0, answer, this.#input.at + (this.#input.photo ? GATHER.photo : GATHER.quiet) * this.secondMs - Date.now());
+    return Math.max(0, answer, this.#input.at + GATHER[this.#input.kind] * this.secondMs - Date.now());
   }
 
   /**
@@ -1626,7 +1633,7 @@ export class Halves {
       this.#cards = this.#cards.filter((c) => !c.choice.includes(String(words.text ?? '').trim())); // they have answered it: no word about it is asked (asked, Koe · Live put the question again after 3 of 8 taps)
     }
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
-    if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
+    if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow();
     if (typed) this.#input.at = Date.now(); // the quiet counts from the written line: one written late (its photos' copies, annai just started) goes to her only after this
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.

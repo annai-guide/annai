@@ -6,6 +6,7 @@ import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, got, lives, ARRIVING } from './koe-live-kit.js';
 import { wait, textsIn, words, lines as talk, silences, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
+import { GATHER } from '../../src/core/agent/loop.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const KOE = { type: [asleep, asleep, asleep] };
@@ -781,7 +782,7 @@ test('a line typed while she talks, then a tap to hush her, and the link drops b
   await wait(100);
   drop(k);
   await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
-  await idleAtOnce(k);
+  await idleAtOnce(k, GATHER.tap * 1000 + 2000); // Kokoro waits that long after a tap for their words, before his turn on what they typed
   assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
 }));
 

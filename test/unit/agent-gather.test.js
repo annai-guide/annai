@@ -19,8 +19,8 @@ async function kokoroAt(k, ms = 5000) {
   return Date.now();
 }
 
-test('the values: quiet 1.5 s, 3 s after a photo on its own, typing that lapses after 5 s without a keystroke, never held past 20 s', () => {
-  assert.deepEqual(GATHER, { quiet: 1.5, photo: 3, typing: 5, most: 20 });
+test("the values: quiet 1.5 s, 3 s after a photo on its own, 8 s after a tap that stopped her, typing that lapses after 5 s without a keystroke, never held past 20 s", () => {
+  assert.deepEqual(GATHER, { quiet: 1.5, photo: 3, tap: 8, typing: 5, most: 20 });
 });
 
 test('behind Koe, two typed lines close together reach Kokoro in one turn; Koe answers each at once', async (t) => {

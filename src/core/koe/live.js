@@ -400,11 +400,12 @@ export class LiveKoe {
   /**
    * What is going on that isn't the user's microphone turn: opening or reconnecting, Koe's turn or voice, a tool. cut: a turn of hers that was cut off
    * counts too, though nothing of it is heard any more: the provider's end of it lets it go, as Koe's own end of it after an answered call (#endNow, #endLater) or of
-   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close).
+   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). Not one a tap cut once its line is written: the provider ends that one only when all
+   * of it would have played, and nobody hears it; one not written yet is an answer they didn't hear, and counts until it is. leave: a turn that doesn't count (#rest's, at a close).
    * @param {boolean} [cut] @param {Turn | null} [leave] @param {number | boolean} [tools] the calls that count
    */
   #hers(cut = true, leave = null, tools = this.#tools) {
-    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut || !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || tools || (this.state === 'open' && !this.#s && !this.#lost));
+    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut ? !(this.#stopped && this.#t.logged) : !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || tools || (this.state === 'open' && !this.#s && !this.#lost));
   }
 
   /**
@@ -581,6 +582,7 @@ export class LiveKoe {
     this.#toldOpen = true;
     this.unmute();
     this.#poke();
+    if (this.#readying && this.#owed.waiting.length) this.#holdForUser(); // a tap waits for it: what waits gives them the floor, whoever opened it
     this.#idle();
     return true;
   }
@@ -739,6 +741,7 @@ export class LiveKoe {
       if (this.#input !== input) return undefined;
       this.listening = true;
       if (this.#liftBy === Infinity) this.#lift();
+      if (this.#hearFirst) this.#holdForUser(); // a tap's 2 s, from when it hears them
       this.#changed();
       return this.#route();
     }, (e) => { if (this.#input === input) this.#deaf(e); });
@@ -926,6 +929,7 @@ export class LiveKoe {
     this.tapping = null;
     if (this.#closing === 'sleep') this.#closing = null; // her sleep, waiting for her last sentence to be said, no longer ends the session: the user is about to talk in it
     this.#exchanged();
+    this.#poke();
     if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session
     this.#unmark();
     if (this.state === 'open' && !this.#s) this.#holdForUser(); // while it connects again: what waits gives them the floor, whatever the tap does
@@ -939,13 +943,11 @@ export class LiveKoe {
     if (this.listening && this.#ignoring) {
       this.#lift();
       this.#notIgnoring();
-      this.#poke();
       return 'listening';
     }
     if (this.listening || this.#input || this.#readying) return 'listening'; // one tap, one microphone
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
-    if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();
     this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';
   }
@@ -980,13 +982,15 @@ export class LiveKoe {
     return opening.finally(() => {
       if (this.#readying !== mine) return;
       this.#readying = null;
+      if (this.#liftBy === Infinity) this.#liftBy = 0; // no microphone came of it: the lift is no later session's
       this.#changed(); // what it came to (listening, or what a failure leaves) shows now
     });
   }
 
   /**
    * The user gets the floor first after a tap: what waits (Kokoro's notes, a reminder, annai's lines) goes in once their first turn has ended, or 2 s pass
-   * with no speech (#heardFirst), room for a first word without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly").
+   * with no speech (#heardFirst), room for a first word without holding a note long (the user's pick, 2026-11-12, "Wait for you, briefly"). They run from the tap, from when the session a tap waits for is
+   * up, and once more from when its microphone hears them: a microphone that never opens holds nothing longer.
    */
   #holdForUser() {
     clearTimeout(this.#hearFirst);
@@ -1144,16 +1148,10 @@ export class LiveKoe {
   }
 
   /**
-   * #hers' `cut` for #idle, where what waits goes on: a reply the tap cut, its line written, holds nothing there, as the provider ends it only when all of it would
-   * have played and nobody hears it. One not written yet is an answer they didn't hear, and holds until it is. owesAnswer counts it until the provider ends it.
+   * She still owes them an answer (Halves: Kokoro's turn waits for it): they are speaking to her, a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after
+   * a look-up, or she hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
    */
-  get #cutCounts() { return !(this.#stopped && this.#t?.logged); }
-
-  /**
-   * She still owes them an answer (Halves: Kokoro's turn waits for it): a line of theirs is on its way in, something of hers goes on (#hers: her turn, its voice, a call), one is due after a look-up, or she
-   * hasn't begun on what they said or typed, unless the session has it and its wait is over (a tap cut her, and nothing came: #settled). A call of a session that is gone answers nobody.
-   */
-  get owesAnswer() { return this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
+  get owesAnswer() { return Boolean(this.#speaking) || this.#coming.size > 0 || this.#hers(true, null, this.#calls.some((c) => !c.s || c.s === this.#s)) || Boolean(this.#due?.more) || this.#notes.some((n) => n.theirs && !n.answered && (this.#due || !this.#has(n))); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -1662,7 +1660,7 @@ export class LiveKoe {
     else if (e.type === 'made' && this.#t && this.#makes) { // all made: never a turn of its own, as it comes after what it ends
       this.#t.made = true;
       if (this.#t.endBy && !this.#t.calls) this.#endNow(this.#t); // its calls answered: nothing more of it can come
-      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so what waits goes in (#cutCounts).
+      // A tap-cut answer nobody hears, all made: written whole now, not when the provider would have played it to its end (real Gemini: 22 to 33 s), so what waits goes in (#hers).
       else if (this.#stopped && this.#t.cut && !this.#t.calls && !this.#t.stream && this.#t.spoken) { this.#t.done = true; this.#said(this.#t, null); }
     }
     else if (e.type === 'tool') this.#tool(s, (this.#t ??= this.#begin(due)), e, due);
@@ -2224,12 +2222,12 @@ export class LiveKoe {
   #idle() {
     this.#sleepy();
     if (this.#rest()) this.#settled();
-    // What goes in over a reply the tap cut (#cutCounts) ends it (CUT_OFF).
+    // What goes in over a reply the tap cut (#hers) ends it (CUT_OFF).
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
-    if (this.#hers(this.#cutCounts) || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
+    if (this.#hers() || this.#input?.active || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
     // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
-    if (this.#rotate && this.#rest()) return void this.#move('goaway');
+    if (this.#rotate && this.#rest() && !this.#hearFirst) return void this.#move('goaway'); // nor in the floor a tap gives them: their first word would meet no session
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
