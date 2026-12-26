@@ -4728,8 +4728,8 @@ export class Agent {
       else this.#setState('listening');
     }
     if (verdict === 'chatter') {
-      // Chatter: recorded, and she sleeps on (spec §10.4).
-      if (this.#busy) this.#chatter.push(h);
+      // Chatter: recorded, and she sleeps on (spec §10.4). A turn writes it between its steps, or as it ends; no other work of hers (tidying up, say) keeps it for one, which may be another conversation's.
+      if (this.#turning) this.#chatter.push(h);
       else await this.#logHeard(h, { dismissed: true, gate: 'chatter' });
       return;
     }
@@ -4970,6 +4970,7 @@ export class Agent {
     } else if (!this.#ear && this.#voiceNow) this.voice?.session('playback'); // after speaking (spec §10.1)
     await this.#writeChatter(wakeId);
     if (ok && this.#half.voice()) await this.#writeDown(wakeId, undefined, { counts: true });
+    await this.#writeChatter(wakeId); // judged while the words were written down
   }
 
   /**
