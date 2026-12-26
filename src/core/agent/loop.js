@@ -19,7 +19,7 @@ import { tracedFetch, withoutSecrets, shownWithoutSecrets } from './net.js';
 import { webVia } from './via.js';
 import { inQuiet, quietEnds, spentToday, budgetStop, budgetWords } from './budgets.js';
 import { PhotoCopies, requestLimits, healRegion, photoLine, fits, sourceOf } from '../request-photos.js';
-import { readRefusal, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
+import { readRefusal, takenFormats, stricter, tighter, limitMedia, refusedPdf } from './refusals.js';
 import { photoSettings, MAX_CANVAS_PIXELS } from '../photos.js';
 import { parsePartialJSON } from '../llm/partial-json.js';
 import { spokenText, unspoken } from './listen.js';
@@ -3398,12 +3398,13 @@ export class Agent {
    * with `ask`, as the utility model reads one they don't. The one learning step of a turn's repair (#repair) and of a reader's call
    * (#readerRefused). `images`: what the record now holds, when the refusal taught it something; `unmade`: formats it takes only, none of
    * which this browser can make (nothing is saved).
-   * @param {ProviderError} err @param {any} rec the model's record @param {boolean} ask
+   * @param {ProviderError} err @param {any} rec the model's record @param {import('../llm/contract.js').Request} request what it was sent @param {boolean} ask
    * @returns {Promise<{ learned: import('./refusals.js').Learned | null, images?: import('./refusals.js').Learned, unmade?: string[] }>}
    */
-  async #learn(err, rec, ask) {
+  async #learn(err, rec, request, ask) {
     const before = modelOf(rec).images ?? {};
-    let learned = readRefusal(err.message) ?? (ask ? await this.#askLimits(err.message) : null);
+    const sent = request.messages.flatMap((m) => m.parts).flatMap((p) => (p.type === 'image' ? [p.mediaType] : []));
+    let learned = readRefusal(err.message, sent) ?? (ask ? await this.#askLimits(err.message, sent) : null);
     // A refusal that states the size annai already keeps: the provider measures photos another way
     // (as encoded text, a third larger), so a quarter less, once.
     if (learned?.maxBytes && before.maxBytes && !tighter(before, learned)) {
@@ -3411,13 +3412,13 @@ export class Agent {
       if (less < before.maxBytes) learned = { ...learned, maxBytes: less };
     }
     if (!learned || !tighter(before, learned)) return { learned };
-    const images = stricter(before, learned);
+    const images = stricter(learned, before); // its words now, before what was known of its formats
     const canMake = this.codec?.canMake?.bind(this.codec);
     if (images.formats?.length && canMake && !(await Promise.all(images.formats.map((x) => canMake(x)))).some(Boolean)) return { learned, unmade: images.formats };
     // A model removed meanwhile needs no limits: nothing is saved, and nothing is made again for it.
     // Merged with the record as it is now: another refusal saved meanwhile keeps its limit.
     // What is answered is what was saved (#repair cuts a retry by its count).
-    const saved = await updateModel(this.ws, rec.id, (now) => ({ ...now, user: { ...(now.user ?? {}), images: stricter(modelOf(now).images ?? {}, learned) } })).catch((/** @type {unknown} */ e) => {
+    const saved = await updateModel(this.ws, rec.id, (now) => ({ ...now, user: { ...(now.user ?? {}), images: stricter(learned, modelOf(now).images ?? {}) } })).catch((/** @type {unknown} */ e) => {
       if (!(e instanceof NotFoundError)) throw e;
       return null;
     });
@@ -3429,11 +3430,11 @@ export class Agent {
    * the reader's record, so the next copy is made for it while a model of the half sees none (#limits). No retry and no swapped copy (a reader's request is no part of the
    * conversation's log), and no model reads a refusal the rules can't: a reader may be Utility itself, and the reading is a side job. Null,
    * as repairImages says there is no fix: the next reader is asked.
-   * @param {ProviderError} err @param {string} modelId
+   * @param {ProviderError} err @param {string} modelId @param {import('../llm/contract.js').Request} request
    */
-  async #readerRefused(err, modelId) {
+  async #readerRefused(err, modelId, request) {
     const rec = (await this.llm.config()).models[modelId];
-    if (rec) await this.#learn(err, rec, false);
+    if (rec) await this.#learn(err, rec, request, false);
     return null;
   }
 
@@ -3446,7 +3447,7 @@ export class Agent {
     const cfg = await this.llm.config();
     const rec = cfg.models[modelId];
     if (!rec || !this.#photos || !this.codec) return this.#cantSend(refusedText(null), wakeId);
-    const { learned, images, unmade } = await this.#learn(err, rec, true);
+    const { learned, images, unmade } = await this.#learn(err, rec, request, true);
     if (unmade) {
       const names = list(unmade.map((x) => x.replace('image/', '').toUpperCase()), 'or');
       return this.#cantSend(t`This model takes photos only as ${names}, which this browser can't make. Try another model in Settings → Models.`, wakeId);
@@ -3535,9 +3536,9 @@ export class Agent {
   /**
    * The utility model reads a refusal annai has no rule for; no clear answer, no limits (fails
    * closed). It never sees a key annai keeps, even one the provider echoed (spec §9.9).
-   * @param {string} said
+   * @param {string} said @param {string[]} sent the formats of the photos refused
    */
-  async #askLimits(said) {
+  async #askLimits(said, sent) {
     const message = await withoutSecrets(this.store, said);
     const ask = (/** @type {boolean} */ forced) => this.llm.call({
       role: 'utility', level: 'off', scope: this.scope, record: { tag: 'refusal' },
@@ -3562,10 +3563,10 @@ export class Agent {
       const call = r.reply.parts.find((/** @type {any} */ p) => p.type === 'tool_call' && p.name === 'limits');
       if (!call || call.input?.none) return null;
       const { maxBytes, maxEdge, maxCount } = call.input ?? {};
-      const formats = Array.isArray(call.input?.formats) ? call.input.formats.filter((/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('image/')) : undefined;
+      const formats = takenFormats(Array.isArray(call.input?.formats) ? call.input.formats.filter((/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('image/')) : [], sent);
       // A limit no model sets is a misreading, kept for good if saved: no clear answer (fails closed).
       if ((maxEdge !== undefined && !(maxEdge >= 256)) || (maxBytes !== undefined && !(maxBytes >= 65_536)) || (maxCount !== undefined && !(maxCount >= 1))) return null;
-      const out = Object.fromEntries(Object.entries({ maxBytes, maxEdge, maxCount, formats: formats?.length ? formats : undefined }).filter(([, v]) => v !== undefined));
+      const out = Object.fromEntries(Object.entries({ maxBytes, maxEdge, maxCount, formats }).filter(([, v]) => v !== undefined));
       return Object.keys(out).length ? out : null;
     } catch {
       return null;
@@ -3774,7 +3775,7 @@ export class Agent {
           const r = await readFile({ kind, mediaType: m.mediaType, data, ...(m.name ? { name: m.name } : {}), ...(m.path ? { path: m.path } : {}) }, model ?? {}, {
             llm: this.llm, half: this.#half.name, pages: kind === 'pdf' ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope,
             secondMs: this.secondMs, explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id, request) => this.#readerRefused(e, id, request), onEvent: this.#sends,
           });
           return (key ? await this.#keep(scope, key, kind, r, wakeId) : null) ?? r;
         })();
@@ -3816,7 +3817,7 @@ export class Agent {
           const fresh = await readFile({ kind: pdf ? 'pdf' : 'image', mediaType: part.mediaType, data: bytes ? toBase64(bytes) : '', ...(pdf && part.name ? { name: part.name } : {}), ...(!pdf && part.path ? { path: part.path } : {}) }, model, {
             llm: this.llm, half: this.#half.name, pages: pdf ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope, secondMs: this.secondMs,
             explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
+            learn: (e, id, request) => this.#readerRefused(e, id, request), onEvent: this.#sends,
           });
           return (key ? await this.#keep(this.scope, key, pdf ? 'pdf' : 'image', fresh, wakeId) : null) ?? fresh;
         })();

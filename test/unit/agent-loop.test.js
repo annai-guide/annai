@@ -1261,6 +1261,15 @@ test("a reader's refusal of a photo teaches its record the formats the provider'
   assert.match(JSON.stringify(k.sent['model-0'].at(-1).messages), /described by model-u, as you can't see photos\): A menu; the fish is circled\./);
 });
 
+test("a reader that says only that it takes no WebP is learned as one that takes JPEG and PNG", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('One.')]], { models: [{ input: ['text'] }], utility: [{ error: 'image', status: 400, message: 'Unsupported MIME type: image/webp' }] });
+  await storedPhoto(k, '/files/a.webp', 'image/webp');
+  k.agent.send("What's this?", { photos: [{ path: '/trip/files/a.webp' }] });
+  await idleAtOnce(k);
+  assert.deepEqual((await learnedBy(k, 'm-u')).formats, ['image/jpeg', 'image/png']);
+});
+
 test("a reader's refusal of a PDF's pages teaches its record, and the pages of the next reading go to it as a format it takes (reader-limits-next)", async (t) => {
   useClock(t);
   const k = await bookingKit([[readPdf, say('One.'), readPdf, say('Two.')]], { models: [{ input: ['text'] }], utility: [ONLY_PNG_JPEG, { text: 'Flight AN 123.' }] }, ['text', 'image']);
