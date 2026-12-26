@@ -411,67 +411,92 @@ test("a connection failure while the device is offline benches nobody and isn't 
   assert.equal(s.bench.until('m-1'), 0);
 });
 
-test("a dead spot is no model's fault: one that can't be reached, or whose reply drops, is asked twice more after 1 and 3 s, once a call whatever the list, and rests nothing while no other model answered; the next call asks each again (C1317)", async () => {
+/** Over a clock that goes on as its waits do, as the app's does. @param {ReturnType<typeof setup>} s @param {any} [over] */
+const inTime = (s, over = {}) => call(s, { sleep: async (/** @type {number} */ ms) => { s.waits.push(ms); s.tick(ms); }, ...over });
+const askedOf = (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.model).join();
+const DEAD = [{ error: 'unreachable', message: 'Failed to fetch' }];
+const DROPS = [{ error: 'network', message: 'The connection dropped.' }];
+
+test("a dead spot is no model's fault: one that can't be reached, or whose reply drops, is asked twice more after 1 and 3 s, and rests nothing while no other model answered; a line later on asks as the first did (C1317)", async () => {
   // The link back a second later: the same model answers, and rests nothing for the failure before.
   for (const kind of ['unreachable', 'network']) {
     const blip = setup([[{ error: kind }, { text: 'Hi.' }], [{ text: 'B.' }]]);
-    assert.equal((await call(blip)).answeredBy, 'model-0', kind);
+    assert.equal((await inTime(blip)).answeredBy, 'model-0', kind);
     assert.deepEqual([blip.waits, blip.bench.until('m-0')], [[1000], 0], kind);
   }
-  const s = setup([[{ error: 'unreachable', message: 'Failed to fetch' }], [{ error: 'network', message: 'The connection dropped.' }]]);
+  const s = setup([DEAD, DROPS]);
   for (const go of [1, 2]) {
     s.waits.length = 0;
-    await assert.rejects(call(s), (e) => e instanceof AllFailedError && e.attempts.map((a) => `${a.model}:${a.outcome}`).join() === 'm-0:unreachable,m-0:unreachable,m-0:unreachable,m-1:network', `call ${go}`);
-    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000], 0, 0], `call ${go}`);
+    await assert.rejects(inTime(s), (e) => e instanceof AllFailedError && askedOf(e) === 'm-0,m-0,m-0,m-1', `line ${go}`);
+    assert.deepEqual([s.waits, s.bench.until('m-0'), s.bench.until('m-1')], [[1000, 3000], 0, 0], `line ${go}`);
+    s.tick(4001); // they read the card
   }
 });
 
-test("the link's two tries are the call's, not each model's: there is one link (a dead spot costs a list 4 s, not 4 s a model); an overloaded server's and a server error's stay each model's own", async () => {
-  const dead = [{ error: 'unreachable' }];
-  const s = setup([dead, [{ error: 'server' }], dead]);
-  await assert.rejects(call(s), AllFailedError);
+test("there is one link, so it is waited for once, till 4 s after its first failure, whoever sends: not once a model, nor once a call; an overloaded server's and a server error's tries stay each model's own", async () => {
+  const s = setup([DEAD, [{ error: 'server' }], DEAD]);
+  await assert.rejects(inTime(s), AllFailedError);
   assert.deepEqual(s.waits, [1000, 3000, 1000, 3000], "the link's once, then the server's own two");
-  const three = setup([dead, dead, dead]);
-  await assert.rejects(call(three), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.model).join() === 'm-0,m-0,m-0,m-1,m-2');
-  assert.deepEqual(three.waits, [1000, 3000]);
-  // A blip at a later model finds the tries spent by the first, as on main: one ask (and the dead first one rests once it answers).
-  const late = setup([dead, [{ error: 'network' }, { text: 'Never asked again.' }], [{ text: 'From model-2.' }]]);
-  assert.equal((await call(late)).answeredBy, 'model-2');
-  assert.deepEqual(late.waits, [1000, 3000]);
+  const three = setup([DEAD, DEAD, DEAD]);
+  await assert.rejects(inTime(three), (e) => askedOf(e) === 'm-0,m-0,m-0,m-1,m-2');
+  // The next call of the same line (a photo, the other half, a write-down) finds it waited for: up to 4 s after the last failure.
+  three.tick(4000);
+  three.waits.length = 0;
+  await assert.rejects(inTime(three, { role: 'decide', models: ['m-2'] }), (e) => askedOf(e) === 'm-2');
+  assert.deepEqual(three.waits, []);
+  // Requests that take their time to fail take it once more, not twice.
+  const slow = setup([DEAD]);
+  await assert.rejects(inTime(slow, { online: () => { slow.tick(3000); return true; } }), (e) => askedOf(e) === 'm-0,m-0');
 });
 
-test("a quick decision's call tries the link no more, and says so to the speech hook (its recording isn't sent again either); a model the link failed rests at once, as a slow dead one would hold every line; a server's own tries are kept", async () => {
-  /** @type {any[]} */
-  const heard = [];
-  /** What the speech hook is told: linkRetries, and whether nobody waits for the call at all. */
-  const speech = async (/** @type {any} */ _m, /** @type {any} */ request, /** @type {any} */ o) => { heard.push([o.linkRetries, o.unwaited]); return request; };
-  for (const kind of ['unreachable', 'network']) {
-    const s = setup([[{ error: kind }]]);
-    await assert.rejects(call(s, { role: 'decide', speech }), (e) => e instanceof AllFailedError && e.attempts.length === 1, kind);
-    assert.deepEqual([s.waits, s.bench.until('decide'), s.bench.until('m-0')], [[], 1_000_000 + COOLDOWN_MS, 0], kind);
-    const off = setup([[{ error: kind }]]);
-    await assert.rejects(call(off, { role: 'decide', online: () => false }));
-    assert.equal(off.bench.until('decide'), 0, `${kind}, no connection on the device: the model isn't the reason`);
-  }
-  heard.splice(2);
-  const written = setup([[{ error: 'unreachable' }]]);
-  await assert.rejects(call(written, { linkRetries: false, speech }));
-  assert.deepEqual(written.waits, [], 'nor where the caller says nobody waits (a write-down)');
-  const busy = setup([[{ error: 'overloaded' }]]);
-  await assert.rejects(call(busy, { role: 'decide', speech }));
-  assert.deepEqual(busy.waits, [500, 1500]);
-  await call(setup([[{ text: 'Hi.' }]]), { speech });
-  const gated = [false, false];
-  assert.deepEqual(heard, [gated, gated, [false, true], gated, gated, gated, [undefined, undefined]], 'a call whose reply is waited for says nothing of it');
+test("two sends at the same moment (the two halves) each have both tries, side by side: the link's time runs out, not a count they share", async () => {
+  const s = setup([DEAD]);
+  const failed = await Promise.all([call(s), call(s)].map((p) => p.catch((e) => askedOf(e))));
+  assert.deepEqual(failed, ['m-0,m-0,m-0', 'm-0,m-0,m-0']);
+});
+
+test("whatever gets through ends the dead spot: a link that drops the first send of each request in a row has each sent again", async () => {
+  const s = setup([[DROPS[0], { text: 'One.' }, DEAD[0], { text: 'Two.' }, DROPS[0], { text: 'Three.' }, DEAD[0], { text: 'Four.' }]]);
+  for (const words of ['One.', 'Two.', 'Three.', 'Four.']) assert.equal((await inTime(s)).reply.text, words);
+  assert.deepEqual(s.waits, [1000, 1000, 1000, 1000]);
+});
+
+test("a model the link failed to the end while another answered right after is out of reach for a reason of its own: asked once, with no wait, until it answers; the link's waits are there for the others meanwhile", async () => {
+  // m-0: its server is down for two lines, then back, then over a link that drops one send. m-1 is asked by another call (the other half, say).
+  const s = setup([[DEAD[0], DEAD[0], DEAD[0], DEAD[0], { text: 'Back.' }, DROPS[0], { text: 'Over a blip.' }], [{ text: 'B.' }, DROPS[0], { text: 'B again.' }]]);
+  const line = async (/** @type {string} */ id) => { s.waits.length = 0; const r = await inTime(s, { models: [id] }).then((x) => x.reply.text, askedOf); return [r, s.waits.length]; };
+  assert.deepEqual(await line('m-0'), ['m-0,m-0,m-0', 2]);
+  assert.deepEqual(await line('m-1'), ['B.', 0]);
+  s.tick(60_000);
+  assert.deepEqual(await line('m-0'), ['m-0', 0]);
+  assert.deepEqual(await line('m-1'), ['B again.', 1], 'its failure said nothing of the link');
+  s.tick(60_000);
+  assert.deepEqual(await line('m-0'), ['Back.', 0]);
+  assert.deepEqual(await line('m-0'), ['Over a blip.', 1]);
+});
+
+test("a dead spot's models are waited for again on the next line, though another model answered since: only one that answered right after them says it wasn't the link; and one the traveller has tested or changed is waited for anew", async () => {
+  const s = setup([[DEAD[0], DEAD[0], DEAD[0], DROPS[0], { text: 'Hi.' }], [{ text: 'B.' }]]);
+  await assert.rejects(inTime(s, { models: ['m-0'] }), AllFailedError);
+  s.tick(60_000);
+  await inTime(s, { models: ['m-1'] });
+  assert.equal((await inTime(s, { models: ['m-0'] })).reply.text, 'Hi.');
+  const t = setup([[DEAD[0], DEAD[0], DEAD[0], DROPS[0], { text: 'Hi.' }], [{ text: 'B.' }]]);
+  await assert.rejects(inTime(t, { models: ['m-0'] }), AllFailedError);
+  await inTime(t, { models: ['m-1'] });
+  t.bench.clear('m-0'); // Settings: Test, or its provider saved
+  assert.equal((await inTime(t, { models: ['m-0'] })).reply.text, 'Hi.');
+});
+
+test("a quick decision goes by the same rule, and what the link failed rests neither its list nor its model, which Koe may share", async () => {
+  const blip = setup([[DROPS[0], { text: 'A' }]]);
+  assert.equal((await inTime(blip, { role: 'decide' })).reply.text, 'A');
+  const s = setup([DEAD]);
+  await assert.rejects(inTime(s, { role: 'decide' }), (e) => askedOf(e) === 'm-0,m-0,m-0');
+  assert.deepEqual([s.bench.until('decide'), s.bench.until('m-0')], [0, 0]);
 });
 
 test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {
-  // Not for an ask nobody waits on (a write-down): one dropped request is no reason to pass a model over for what somebody does wait for.
-  for (const kind of ['unreachable', 'network']) {
-    const s = setup([[{ error: kind }], [{ text: 'From model-1.' }]]);
-    assert.equal((await call(s, { linkRetries: false })).answeredBy, 'model-1', kind);
-    assert.equal(s.bench.until('m-0'), 0, kind);
-  }
   for (const kind of ['unreachable', 'network']) {
     const s = setup([[{ error: kind }], [{ text: 'From model-1.' }]]);
     assert.equal((await call(s)).answeredBy, 'model-1', kind);

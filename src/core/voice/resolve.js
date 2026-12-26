@@ -11,8 +11,8 @@ import { encodeWav, pcm16, resample, SEND_RATE } from './pcm.js';
  * model's words, made once per segment; or phone dictation's words. Text versions are made lazily (textVersion).
  * @typedef {{ id: string, source: 'mic' | 'dictation', audio?: { data: Uint8Array, mediaType: string, seconds: number }, text?: string, ms: number, at: number,
  *   encoded?: Map<string, Promise<Uint8Array | null>> }} Heard  audio: the microphone's 16 kHz WAV, or a kept clip; encoded: its other files, by format
- * @typedef {Heard & { transcripts: Map<string, string>, encoded: Map<string, Promise<Uint8Array | null>>, pcm?: Promise<{ pcm: Int16Array, rate: number }>, scope?: string, linkSpent?: boolean }} Kept
- *   scope: the conversation it was heard for; linkSpent: it has had the link's tries, all used up (voice.js #hear)
+ * @typedef {Heard & { transcripts: Map<string, string>, encoded: Map<string, Promise<Uint8Array | null>>, pcm?: Promise<{ pcm: Int16Array, rate: number }>, scope?: string }} Kept
+ *   scope: the conversation it was heard for
  * @typedef {import('../llm/contract.js').Request} Request
  * @typedef {import('../llm/contract.js').Part} Part
  * @typedef {import('./platform.js').Encoder} Encoder
@@ -61,11 +61,6 @@ export class HeardMemory {
       if (this.#bytes <= this.maxBytes || id === h.id) break;
       this.drop(id);
     }
-  }
-
-  /** Try again: somebody waits for these recordings once more, so each has the link's tries anew (voice.js #hear). */
-  freshTries() {
-    for (const k of this.#all.values()) k.linkSpent = false;
   }
 
   /** @param {string} id @returns {Kept | null} */

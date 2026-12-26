@@ -1129,25 +1129,41 @@ test("a tool's photo, read for a model that sees none by a reader that takes at 
   assert.match(r.data.content, /\nWhat it shows \(described by model-u, as you can't see photos\): A menu; the fish is \$32\.$/);
 });
 
-// A dead spot is waited out once for the photos of one call, not once a photo: there is one link, and the readers' calls share its tries (§9.6).
+// A dead spot is waited out once for the photos of one message, not once a photo, and a link that drops now and then loses none of them (Bench.linkWait, §9.6).
 const NO_LINK = [{ error: 'unreachable', message: 'Failed to fetch' }];
 
-test("a message's photos, read one after another while their reader can't be reached, are waited for once: three tries at the first photo, one at each after it", async (t) => {
+test("a message's photos, read one after another while their reader can't be reached, are waited for once: three tries at the first photo, one at each after it, and one at each photo of the next message, as she answered meanwhile", async (t) => {
   useClock(t);
-  const k = await agentKit([[say('Lovely.')]], { models: [{ input: ['text'] }], utility: NO_LINK });
-  for (const [i, path] of ['/files/a.webp', '/files/b.webp', '/files/c.webp'].entries()) await storedPhoto(k, path, 'image/webp', 10 + i);
+  const k = await agentKit([[say('Lovely.')]], { models: [{ input: ['text'] }], utility: NO_LINK, waits: true });
+  const names = ['a', 'b', 'c', 'd'];
+  for (const [i, n] of names.entries()) await storedPhoto(k, `/files/${n}.webp`, 'image/webp', 10 + i);
   k.agent.send("What's these?", { photos: ['a', 'b', 'c'].map((n) => ({ path: `/trip/files/${n}.webp` })) });
-  await idleAtOnce(k);
+  await idleAtOnce(k, 60_000);
   assert.equal(k.sent['model-u'].length, 5);
+  await new Promise((r) => setTimeout(r, 60_000));
+  k.agent.send('And this?', { photos: [{ path: '/trip/files/d.webp' }] });
+  await idleAtOnce(k, 60_000);
+  assert.equal(k.sent['model-u'].length, 6);
 });
 
-test("a tool's photos too: two reads in one reply share the link's tries", async (t) => {
+test('photos over a link that drops the first send of each: every one is sent again, and she gets them all', async (t) => {
+  useClock(t);
+  const names = ['a', 'b', 'c', 'd', 'e'];
+  const k = await agentKit([[say('Lovely.')]], { models: [{ input: ['text'] }], waits: true, utility: names.flatMap((n) => [NO_LINK[0], { text: `Photo ${n} shows a menu.` }]) });
+  for (const [i, n] of names.entries()) await storedPhoto(k, `/files/${n}.webp`, 'image/webp', 10 + i);
+  k.agent.send("What's these?", { photos: names.map((n) => ({ path: `/trip/files/${n}.webp` })) });
+  await idleAtOnce(k, 60_000);
+  const got = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).map((/** @type {any} */ p) => p.text ?? '').join('\n');
+  for (const n of names) assert.ok(got.includes(`Photo ${n} shows a menu.`), n);
+});
+
+test("a tool's photos too: two reads in one reply wait for a dead spot once", async (t) => {
   useClock(t);
   const reads = { toolCalls: ['a', 'b'].map((n) => ({ name: 'read', input: { path: `/trip/files/${n}.webp` } })) };
-  const k = await agentKit([[reads, say('Two menus.')]], { models: [{ input: ['text'] }], utility: NO_LINK });
+  const k = await agentKit([[reads, say('Two menus.')]], { models: [{ input: ['text'] }], utility: NO_LINK, waits: true });
   for (const [i, path] of ['/files/a.webp', '/files/b.webp'].entries()) await storedPhoto(k, path, 'image/webp', 10 + i);
   k.agent.send('What do they show?');
-  await idleAtOnce(k);
+  await idleAtOnce(k, 60_000);
   assert.equal(k.sent['model-u'].length, 4);
 });
 

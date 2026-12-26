@@ -309,10 +309,10 @@ for (const waits of [false, true]) {
 test("a spoken reply that breaks off on every try of two models: the last model's words are written too, named by it (spec §9.6)", async (t) => {
   useClock(t);
   const broken = (/** @type {string} */ text) => speakStep(`${text} Second one never comes.`, { breakAt: 4, pieceMs: 20 });
-  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {} });
+  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {}, waits: true });
   k.agent.send('Hi');
   await idleAtOnce(k, 120_000);
-  assert.equal(k.requests.length, 4, "the link's two tries are the call's: three of the first model, one of the next, all broken off");
+  assert.equal(k.requests.length, 4, 'the link is waited for once: three tries of the first model, one of the next, all broken off');
   assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), 'Model two says that. [cut]']);
   const by = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.by?.name);
   assert.deepEqual(by, [...Array(3).fill('model-0'), 'model-1'], 'each line names the model whose speech it was');
@@ -3683,32 +3683,44 @@ test("a spoken no to annai's card is written down over a blip, as somebody waits
   assert.equal((await got).chosen, 'Not now');
 });
 
-test("Start fresh is a line's last chance to be written down, and the traveller waits for it: a dropped write-down is sent again, and the words are kept", async (t) => {
+test("Start fresh is a line's last chance to be written down: a write-down that drops there is sent again, and the words are kept; in a dead spot its lines wait for the link once, not once a line", async (t) => {
   useClock(t);
   const drop = { error: 'network', message: 'The connection dropped.' };
-  // The turn's own write-down drops (nobody waits: once), then Start fresh's drops once.
-  const k = await agentKit([[say('Tacos.'), drop, drop, { text: 'where is lunch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio'] } });
-  k.agent.tap();
-  await until(() => k.agent.state.name === 'listening', 60_000);
-  await hear(k, 'where-lunch');
-  await idleAtOnce(k, 600_000);
+  // The turn's own write-down drops on every try, then, a minute later, Start fresh's drops once.
+  const k = await agentKit([[say('Tacos.'), drop, drop, drop, drop, { text: 'where is lunch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio'] }, waits: true });
+  const line = async (/** @type {any} */ on) => {
+    on.agent.tap();
+    await until(() => on.agent.state.name === 'listening', 60_000);
+    await hear(on, 'where-lunch');
+    await idleAtOnce(on, 600_000);
+  };
+  await line(k);
   assert.equal((await k.events(['heard.text'])).length, 0);
+  await new Promise((r) => setTimeout(r, 60_000));
   assert.equal(await k.agent.startFresh(), 'done');
   assert.deepEqual((await k.events(['heard.text'])).map((/** @type {any} */ e) => e.data.text), ['where is lunch']);
+  const dead = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text', 'audio'] }], voice: { speechIn: ['send-audio', 'm-hear'] }, waits: true });
+  deafFor(dead, () => 'unreachable');
+  for (let i = 0; i < 3; i++) await line(dead);
+  assert.equal(dead.agent.transcript.unwritten().length, 3);
+  await new Promise((r) => setTimeout(r, 60_000));
+  const from = Date.now();
+  await dead.agent.startFresh();
+  assert.ok(Date.now() - from < 4500, `${Date.now() - from} ms`);
 });
 
-test("Try again gives the recording the link's tries back: an upload that drops as they tap it is sent again, and she gets the words", async (t) => {
+test("Try again, a while after the card, is waited for as the line was: an upload that drops as they tap it is sent again, and she gets the words", async (t) => {
   useClock(t);
-  const k = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text'] }], voice: { speechIn: ['m-hear'] } });
-  let back = false;
-  deafFor(k, () => (back ? null : 'unreachable'));
+  const k = await agentKit([[{ error: 'unreachable', message: 'Failed to fetch' }]], { models: [{ input: ['text'] }], voice: { speechIn: ['m-hear'] }, waits: true });
+  deafFor(k, () => 'unreachable');
   k.agent.tap();
   await until(() => k.agent.state.name === 'listening', 60_000);
   await hear(k, 'where-lunch');
   await until(() => k.notices.some((/** @type {any} */ n) => /can't reach/.test(n.title)), 600_000);
   await idleAtOnce(k, 600_000);
-  back = true;
-  deafFor(k, (n) => (n === 0 ? 'network' : null));
+  await new Promise((r) => setTimeout(r, 5000));
+  let n = 0;
+  k.llm.transcribe = async () => { if (n++ === 0) throw new ProviderError('network', 'The connection dropped.'); return { text: 'what was said', cost: 0, ms: 1 }; };
   await rescript(k, [say('Tacos it is.')]);
   const before = k.requests.length;
   k.agent.tryAgain();

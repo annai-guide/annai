@@ -447,17 +447,3 @@ test('LM Studio: a loaded instance\'s context, never the most it could take; pho
     await s.stop();
   }
 });
-
-test("the service hands linkRetries and link to the call: one nobody waits on (a write-down), or whose tries were had (a later photo's), asks a server that can't be reached once", async () => {
-  const k = await kit();
-  const s = await startFakeServer({ flavour: 'llamacpp', cors: '*' });
-  try {
-    await setUp(k, 'provider-llamacpp', s.origin);
-  } finally {
-    await s.stop();
-  }
-  for (const how of [{ linkRetries: false }, { link: { tries: 2 } }]) {
-    const e = await k.llm.call({ request: HI, ...how }).catch((x) => x);
-    assert.deepEqual(e.attempts?.map((/** @type {any} */ a) => a.outcome), ['unreachable'], JSON.stringify(how));
-  }
-});

@@ -153,8 +153,8 @@ import { safeHref } from '../markdown.js';
  * @property {(on: boolean, line?: { id: string, at: number, her?: boolean }) => void} [speech]  its microphone hears someone begin to speak, or stop (line: with the
  *   segment they made, when it began, and whether annai's voice was playing then), for annai's card when the other half holds it
  * @property {(h: Heard) => Promise<boolean>} [card]  annai's card, which the other half holds, hears its microphone's line first (Agent.cardTakes): true, it took it
- * @typedef {{ wakeId: string, ok: boolean, cut: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null, modelId: string | null }} TurnEnd
- *   cut: the user's Stop, or another conversation or Start fresh, ended it (ok can be true of one cut at a tool); by: the model that answered the turn's last call; modelId: its id
+ * @typedef {{ wakeId: string, ok: boolean, cut: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null }} TurnEnd
+ *   cut: the user's Stop, or another conversation or Start fresh, ended it (ok can be true of one cut at a tool); by: the model that answered the turn's last call
  *   finalText: a last reply's text with no tool calls; told: it told the other half (or a gated call did)
  */
 
@@ -248,8 +248,6 @@ function refusedBy(attempts) {
   const asked = askedBy(attempts);
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
-/** The readings of one call, or of one step: one per file, and the link's tries they share (callRole's `link`), so a dead spot is waited out once, however many photos. */
-const newReads = () => Object.assign(/** @type {Map<string, Promise<import('./reading.js').Reading>>} */ (new Map()), { link: { tries: 0 } });
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -592,7 +590,7 @@ export class Agent {
    * carries it in, Wake.window), else 0: no later turn's wait runs on to it (#listenFor). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
    * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer). toldAt: how many of its wakes it had taken as it last told the other half (untold).
    */
-  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0, modelId: /** @type {string | null} */ (null) };
+  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]), toldAt: 0 };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
   #userStop = false;
   /** The user's stops so far (stop(), interrupt()): a microphone open asked before one opens nothing (#openEar). */
@@ -806,7 +804,6 @@ export class Agent {
    * long ago. @param {string} [scope] the card's conversation
    */
   tryAgain(scope = this.scope) {
-    this.voice?.memory.freshTries();
     const when = scope === this.scope ? this.#whenSent(this.transcript.sentAt, scope) : '';
     this.wake({ kind: 'cue', text: when ? `${AGAIN}.${when}` : AGAIN, again: true, scope });
   }
@@ -1424,7 +1421,7 @@ export class Agent {
   /** A heard line's words for annai's card, written down now if it came as sound, judged by its no list. @param {Pending} p @param {AskLine} line @param {Heard} h */
   async #askHears(p, line, h) {
     const ask = /** @type {NonNullable<Pending['ask']>} */ (p.ask);
-    const r = typeof h.text === 'string' || !this.voice ? null : await this.voice.writeDown(h.id, { scope: ask.scope, wake: ask.wake, hearer: await this.#hearer(this.#half.role), linkRetries: true }).catch(() => null);
+    const r = typeof h.text === 'string' || !this.voice ? null : await this.voice.writeDown(h.id, { scope: ask.scope, wake: ask.wake, hearer: await this.#hearer(this.#half.role) }).catch(() => null);
     const worded = r ? { ...h, text: r.text } : h;
     if (this.#pending === p && typeof worded.text === 'string') this.#askWords(p, line, worded.text);
     return worded;
@@ -2177,12 +2174,12 @@ export class Agent {
     let wrote = mode;
     let summary;
     try {
-      summary = mode === 'warm' ? await this.#warmSummary(marker, settings, language, signal, o) : await this.#coldSummary(cut, language, signal, o);
+      summary = mode === 'warm' ? await this.#warmSummary(marker, settings, language, signal, o.frozen) : await this.#coldSummary(cut, language, signal);
     } catch (e) {
       // A cut first (leaving the page aborts only this summary's controller, a Stop or another conversation opening the turn's): nothing failed, and nothing more is sent.
       if (!o.forced || mode !== 'warm' || this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) throw e;
       wrote = 'cold';
-      summary = await this.#coldSummary(cut, language, signal, o);
+      summary = await this.#coldSummary(cut, language, signal);
     }
     if (!summary) return false;
     await this.#serially(() => this.#holdAgain()); // a line no turn has written may lie in the part cut: past the mark's reach again
@@ -2322,10 +2319,9 @@ export class Agent {
   /**
    * Warm: the cached conversation, the housekeeping instruction as the tail; memory moves only. Its system text is the half's own, as a turn's
    * is, so it reads the turn's cache; within a turn (frozen), the turn's tools, provider tools and level too (the keep-reasoning design §3).
-   * A tidy-up that is only due (not forced) is one nobody waits on, so it makes no tries for the link, and the same for the cold summary.
-   * @param {string} marker @param {AgentSettings} settings @param {string} language @param {AbortSignal} signal @param {{ forced?: boolean, frozen?: Frozen | null }} o
+   * @param {string} marker @param {AgentSettings} settings @param {string} language @param {AbortSignal} signal @param {Frozen | null} [frozen]
    */
-  async #warmSummary(marker, settings, language, signal, { forced = false, frozen = null }) {
+  async #warmSummary(marker, settings, language, signal, frozen = null) {
     const { tools, providerTools, shows } = frozen ?? (await this.#toolsNow());
     if (!this.#snapshot) this.#snapshot = await takeSnapshot({ ws: this.ws, registry: this.registry, trip: this.trip, personalityName: settings.personality, locale: this.voice?.locale });
     const system = frozen?.system ?? this.#systemFor(this.#snapshot, shows);
@@ -2341,7 +2337,7 @@ export class Agent {
         // each as words, wherever it is (a PDF just read kept every model from tidying up).
         newestPhoto: false, newestDocument: false };
       await this.#loadKept(this.scope);
-      const r = await this.llm.call({ role: 'main', request, ...(frozen ? { level: frozen.level } : {}), scope: this.scope, prefer: this.#warmth.last?.modelId, borrow: true, signal, linkRetries: forced, record: { tag: 'compaction' }, readings: (/** @type {string} */ hash, /** @type {boolean} */ sees) => this.#keptNow(hash, sees), ...(this.voice ? { speech: this.voice.resolver(this.scope) } : {}) });
+      const r = await this.llm.call({ role: 'main', request, ...(frozen ? { level: frozen.level } : {}), scope: this.scope, prefer: this.#warmth.last?.modelId, borrow: true, signal, record: { tag: 'compaction' }, readings: (/** @type {string} */ hash, /** @type {boolean} */ sees) => this.#keptNow(hash, sees), ...(this.voice ? { speech: this.voice.resolver(this.scope) } : {}) });
       const calls = r.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       if (!calls.length) return r.reply.text.trim() || null;
       /** @type {import('../llm/contract.js').Part[]} */
@@ -2360,8 +2356,8 @@ export class Agent {
     return null;
   }
 
-  /** Cold: the utility model, from the older part as text. @param {number} cut @param {string} language @param {AbortSignal} signal @param {{ forced?: boolean }} o */
-  async #coldSummary(cut, language, signal, { forced = false }) {
+  /** Cold: the utility model, from the older part as text. @param {number} cut @param {string} language @param {AbortSignal} signal */
+  async #coldSummary(cut, language, signal) {
     const old = await this.#load(this.scope, { before: cut });
     // Words written down since (by housekeeping, just now) count for the part summarized.
     for (const e of await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['heard.text'], after: cut - 1 }))) old.apply(e, { texts: {}, images: [] });
@@ -2372,7 +2368,7 @@ export class Agent {
     // Half the utility model's window, in characters, leaves room for the instructions and the summary.
     const window = (await this.#roleModel('utility'))?.contextWindow;
     const text = renderForSummary(old.messages, window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS);
-    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, linkRetries: forced, record: { tag: 'compaction' } });
+    const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
     return r.reply.text.trim() || null;
   }
 
@@ -2708,7 +2704,7 @@ export class Agent {
     try {
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0, modelId: null };
+      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind), toldAt: 0 };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
@@ -3047,8 +3043,8 @@ export class Agent {
       let result;
       const cut = new AbortController();
       const before = this.#reached;
-      /** This call's readings, for its second pass: one per file, the same file twice or for the next model. */
-      const readMemo = newReads();
+      /** This call's readings, for its second pass: one per file, the same file twice or for the next model. @type {Map<string, Promise<import('./reading.js').Reading>>} */
+      const readMemo = new Map();
       try {
         this.#half.calling?.(context);
         this.#calling = true;
@@ -3077,7 +3073,6 @@ export class Agent {
         });
         // Who answered: Shiori's lines from this call's tools carry it (the Conversation names the model under each).
         this.#by = { name: result.answeredBy, first: result.first ?? null, tried: Boolean(result.tried) };
-        this.#facts.modelId = result.modelId;
       } catch (e) {
         this.#callCut = null;
         this.#calling = false;
@@ -3188,8 +3183,8 @@ export class Agent {
       let endTurn = false;
       /** A call of this reply failed: its sleep doesn't end the turn (AWAKE_MAX a turn), so she reads the error and has another step. */
       let broke = false;
-      /** This step's readings: two reads of one file in one reply read it once. */
-      const reads = newReads();
+      /** This step's readings: two reads of one file in one reply read it once. @type {Map<string, Promise<import('./reading.js').Reading>>} */
+      const reads = new Map();
       this.#asked = false;
       let cutCall = false;
       for (const [i, c] of ordered.entries()) {
@@ -3619,7 +3614,7 @@ export class Agent {
   /**
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
-   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: ReturnType<typeof newReads>, awake?: string, unsent?: boolean }} o
+   * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
    *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
@@ -3743,9 +3738,9 @@ export class Agent {
    * @param {Map<string, string>} [failed] a helper's readings that failed, by what was sent: not sent again in its task
    * @param {string} [scope] the conversation the tool ran for, its photos read for it
    * @param {boolean} [fresh] an explicit read: read afresh, and the new reading replaces the kept one ("read it again" must read it again)
-   * @param {ReturnType<typeof newReads>} [stepReads] this step's readings: two reads of one file in one reply read it once
+   * @param {Map<string, Promise<import('./reading.js').Reading>>} [stepReads] this step's readings: two reads of one file in one reply read it once
    */
-  async #described(output, wakeId, signal, model, failed, scope = this.scope, fresh = false, stepReads = newReads()) {
+  async #described(output, wakeId, signal, model, failed, scope = this.scope, fresh = false, stepReads = new Map()) {
     const sees = Boolean(model?.input?.includes('image'));
     const reads = Boolean(model?.input?.includes('pdf'));
     /** @type {string[]} */
@@ -3770,7 +3765,7 @@ export class Agent {
           const r = await readFile({ kind, mediaType: m.mediaType, data, ...(m.name ? { name: m.name } : {}), ...(m.path ? { path: m.path } : {}) }, model ?? {}, {
             llm: this.llm, half: this.#half.name, pages: kind === 'pdf' ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope,
             secondMs: this.secondMs, explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends, link: stepReads.link,
+            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
           });
           return (key ? await this.#keep(scope, key, kind, r, wakeId) : null) ?? r;
         })();
@@ -3792,10 +3787,10 @@ export class Agent {
    * What a model a photo or PDF in the newest message kept out gets in its place, at callRole's second pass (the bookings design, goal 11):
    * the file read by whoever can, after photosAsWords's stub, and a PDF's pages for a model that sees photos. It never throws.
    * @param {Extract<import('../llm/contract.js').Part, { type: 'image' | 'document' }>} part @param {{ input: string[] }} model
-   * @param {AbortSignal} signal @param {string} wakeId @param {ReturnType<typeof newReads>} [memo] this call's readings, done
+   * @param {AbortSignal} signal @param {string} wakeId @param {Map<string, Promise<import('./reading.js').Reading>>} [memo] this call's readings, done
    *   or under way, by hash and whether the model sees photos @returns {Promise<import('../llm/contract.js').Part[]>}
    */
-  async #readFor(part, model, signal, wakeId, memo = newReads()) {
+  async #readFor(part, model, signal, wakeId, memo = new Map()) {
     const pdf = part.type === 'document';
     try {
       const bytes = part.data ? fromBase64(part.data) : part.type === 'image' && part.hash ? await blobBytes(this.store, this.scope, part.hash) : null;
@@ -3812,7 +3807,7 @@ export class Agent {
           const fresh = await readFile({ kind: pdf ? 'pdf' : 'image', mediaType: part.mediaType, data: bytes ? toBase64(bytes) : '', ...(pdf && part.name ? { name: part.name } : {}), ...(!pdf && part.path ? { path: part.path } : {}) }, model, {
             llm: this.llm, half: this.#half.name, pages: pdf ? runningPdfPages(this.registry) : null, signal, wakeId, scope: this.scope, secondMs: this.secondMs,
             explain: (e, role) => this.#explain(e, role), store: this.store, shared: this.#shared, copy: (p) => this.#pageCopy(p),
-            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends, link: memo.link,
+            learn: (e, id) => this.#readerRefused(e, id), onEvent: this.#sends,
           });
           return (key ? await this.#keep(this.scope, key, pdf ? 'pdf' : 'image', fresh, wakeId) : null) ?? fresh;
         })();
@@ -4919,7 +4914,7 @@ export class Agent {
         if (!clip) await this.#log({ type: 'heard.text', actor: 'system', data: { of: id, wake: wakeId, text: NOT_TRANSCRIBED, by: null } });
         continue;
       }
-      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }), linkRetries: final }).catch(() => null);
+      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
       if (!r && !final) {
         // Nothing wrote it down this time (a rate limit, say): the sound stays, and the next turn that works tries again. Only a turn's own try counts:
         // housekeeping's (the cold start's tidy-up, the warm timer) comes between turns and may come after a single one.

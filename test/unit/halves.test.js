@@ -492,58 +492,23 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
-// Koe can reach none of her models, and Kokoro works: another model answered in their place, as in a list of its own, so they rest (§9.6).
-const DOWN = { error: "unreachable", message: "Failed to fetch" };
-const ANSWERS = calls(["speak", { text: "Till ten." }]);
-/** Koe's one model (m-koe) after a line: how long it still rests, in ms. @param {any} k */
-const koeRests = (k) => Math.max(0, k.llm.bench.until("m-koe") - Date.now());
+const DOWN = { error: 'unreachable', message: 'Failed to fetch' };
+const ANSWERS = calls(['speak', { text: 'Till ten.' }]);
 
-test("Koe's model the link failed rests 3 minutes once Kokoro answers in its place, whichever of the two comes first; not Kokoro's own model, nor with no connection on the device", async (t) => {
+test("only Koe's provider down: her list rests its minute and her model nothing; the first line waits for it, 1 and 3 s, and once Kokoro has answered in her place each ask after her minute is made once, with no wait (§9.6)", async (t) => {
   useClock(t);
-  for (const [order, koe] of /** @type {const} */ ([["Koe fails first", [DOWN]], ["Kokoro answers first", [{ ...DOWN, delayMs: 5000 }]]])) {
-    const k = await agentKit([[ANSWERS]], { koe: { type: koe } });
-    k.agent.send("Is Nepenthe open?");
+  const k = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
+  const asks = [];
+  for (const line of ['Is Nepenthe open?', 'And the museum?', 'And the bridge?']) {
+    const before = k.sent['model-koe']?.length ?? 0;
+    k.agent.send(line);
     await idleAtOnce(k, 120_000);
-    assert.ok(koeRests(k) > 170_000, `${order}: ${koeRests(k)}`);
-    assert.equal(k.llm.bench.until("m-0"), 0, order);
+    asks.push(k.sent['model-koe'].length - before);
+    assert.ok(k.llm.bench.until('koe-classic') > Date.now(), `${line} her list rests`);
+    assert.equal(k.llm.bench.until('m-koe'), 0, `${line} her model doesn't`);
+    await new Promise((r) => setTimeout(r, 70_000));
   }
-  // With voice on she tells Koe, whose note makes a second call of Koe's that asks nobody: the list of the first still holds.
-  const aloud = await agentKit([[ANSWERS]], { koe: { talk: [DOWN], input: ["text"] }, voice: { speechIn: ["m-hear"] }, waits: true }); // Kokoro answers while Koe still tries
-  aloud.agent.send("Is Nepenthe open?");
-  await idleAtOnce(aloud, 120_000);
-  assert.ok(aloud.llm.bench.until("m-koet") > Date.now() + 170_000, "voice on");
-  // One model in both lists: it just answered her.
-  const both = await agentKit([[DOWN, DOWN, DOWN, ANSWERS]], { koe: {} });
-  const cfg = await readConfig(both.ws);
-  await saveRoles(both.ws, { ...cfg.roles, "koe-classic": { models: ["m-0"], level: "off" } });
-  both.agent.send("Is Nepenthe open?");
-  await idleAtOnce(both, 120_000);
-  assert.ok((await both.events(["halves"])).length, "Koe did fail");
-  assert.equal(both.llm.bench.until("m-0"), 0, "the model that answered her is not rested");
-  const off = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, agent: { online: () => false } });
-  off.agent.send("Is Nepenthe open?");
-  await idleAtOnce(off, 120_000);
-  assert.equal(off.llm.bench.until("m-koe"), 0, "offline");
-});
-
-test("Koe's models rest only while her own list still rests from that failure: a turn of Kokoro's that outlasts her minute rests none, as Koe may have answered since", async (t) => {
-  useClock(t);
-  const k = await agentKit([[{ ...ANSWERS, delayMs: 100_000 }]], { koe: { type: [DOWN] } });
-  const cfg = await readConfig(k.ws);
-  await saveRoles(k.ws, { ...cfg.roles, main: { ...cfg.roles.main, firstOutputSeconds: 600 } });
-  k.agent.send("Is Nepenthe open?");
-  await idleAtOnce(k, 200_000);
-  assert.ok((await k.events(["halves"])).length, "Koe did fail");
-  assert.equal(koeRests(k), 0);
-});
-
-test("Koe's model that the link failed and whose server then refused it for a rate limit is rested as that limit says, not the 3 minutes: its last failure decides", async (t) => {
-  useClock(t);
-  const k = await agentKit([[{ ...ANSWERS, delayMs: 20_000 }]], { koe: { type: [DOWN, { error: "rate", retryAfter: 5000, message: "Slow down." }] } });
-  k.agent.send("Is Nepenthe open?");
-  await idleAtOnce(k, 120_000);
-  assert.ok((await k.events(["halves"])).length, "Koe did fail");
-  assert.equal(koeRests(k), 0, "the 5 seconds it asked for are over");
+  assert.deepEqual(asks, [3, 1, 1]);
 });
 
 test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {

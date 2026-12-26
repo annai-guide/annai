@@ -39,8 +39,13 @@ export const COOLDOWN_MS = 3 * 60_000;
 export const PER_MINUTE_MS = 60_000;
 export const OVERLOAD_RETRIES = Object.freeze([500, 1500]);
 export const NETWORK_RETRIES = Object.freeze([1000, 3000]);
+/** How long the link is waited for in all, from its first failure (Bench.linkWait): both of a send's waits. */
+const LINK_MS = NETWORK_RETRIES[0] + NETWORK_RETRIES[1];
 
-/** Models resting after a failure, until a time, by id; and Koe · Chat's list whole, by its role (halves.js KOE_REST_MS). One per run of annai. */
+/**
+ * Models resting after a failure, until a time, by id; and Koe · Chat's list whole, by its role (halves.js KOE_REST_MS). What the link failed of late is kept
+ * here too (linkWait). One per run of annai.
+ */
 export class Bench {
   /** @type {Map<string, number>} */
   #until = new Map();
@@ -88,6 +93,34 @@ export class Bench {
     this.#askedWhileResting.delete(id);
     this.#kind.delete(id);
     this.#why.delete(id);
+    this.#unreached.delete(id);
+  }
+  /** When the link first failed, and last, with nothing got through since (last: 0, something did). */
+  #linkFirst = 0;
+  #linkLast = 0;
+  /** Models the link failed to the end, by when; Infinity: another answered right after, so the trouble is its own, not the link's. @type {Map<string, number>} */
+  #unreached = new Map();
+  /**
+   * How long to wait before a send the link failed goes again, in ms (undefined: it doesn't), by one rule for every send, so no caller has to say who waits
+   * for what: after 1 s, then 3 s, until 4 s after the link's first failure, whoever sends. There is one link, so a dead spot is waited out once, however many
+   * models, recordings or photos fail by it; by the clock, not a count, so two sends at once don't take each other's tries. A send begun more than those 4 s
+   * after the last failure starts anew: a new line of theirs, or Try again (the sends of one line follow each other sooner: 3 s here at most, 3.5 s
+   * in halves.js KOE_FIRST_S). A model whose trouble is its own is asked once, until it answers.
+   * @param {string} id @param {number} retry how many waits this send has had @param {number} started when it was sent @param {number} now
+   */
+  linkWait(id, retry, started, now) {
+    if (this.#unreached.get(id) === Infinity) return undefined;
+    if (started - this.#linkLast > LINK_MS) this.#linkFirst = now;
+    this.#linkLast = now;
+    const wait = now - this.#linkFirst < LINK_MS ? NETWORK_RETRIES[retry] : undefined;
+    if (wait === undefined) this.#unreached.set(id, now);
+    return wait;
+  }
+  /** A model answered what it was sent at `started`: the link works, and those it failed just before are out of reach for a reason of their own. @param {string} id @param {number} started */
+  answered(id, started) {
+    this.#linkLast = 0;
+    for (const [x, at] of this.#unreached) if (started - at <= LINK_MS) this.#unreached.set(x, Infinity);
+    this.#unreached.delete(id);
   }
   /** Models that refused a required tool call (Request.toolRequired): they aren't asked for one again this run. */
   unforced = new Set();
@@ -457,7 +490,7 @@ export function continueAfter(request, said) {
 /**
  * Whether a failure is as likely the link's as the model's: it couldn't be reached, its reply dropped, or photos or files got no answer in their
  * send's time (call.js sendCut). A dead spot is no model's fault, so it rests nothing by itself: its model rests once another model answered in
- * its place, which says the link works (§9.6), and never for an ask nobody waits on (a quick decision rests its own list: callRole). Asked by every send annai retries (nextStep), by whoever rests a model for another's answer (callRole, a
+ * its place, which says the link works (§9.6). Asked by every send annai retries (nextStep), by whoever rests a model for another's answer (callRole, a
  * photo's readers, a transcription) and by an open of Koe's live voice. @param {string} kind the failure's, or an attempt's outcome @param {import('./contract.js').Said} [said]
  */
 export const linkFailed = (kind, said) => kind === 'unreachable' || kind === 'network' || said?.code === 'send';
@@ -466,21 +499,23 @@ export const linkFailed = (kind, said) => kind === 'unreachable' || kind === 'ne
  * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`).
  * Wait and go again, rest the model once its retries are done, or neither. A rate limit is never waited out on the same model: it rests for the
  * wait it stated (none stated: COOLDOWN_MS) and the next is asked at once; Shiori's own call has its one wait at its list's end (callRole, §9.6).
- * What the link failed rests nothing (linkFailed). With no connection on the device (airplane mode, say) waiting won't help either: the model
- * is asked again as soon as the connection is back.
- * @param {ProviderError} err @param {number} retry how many waits have been had, and no other go-again (0 after the first try): the call's for the link's failures (linkFailed), the
- *   model's for its server's own @param {boolean} [online] what the device says (default: the browser's)
+ * What the link failed rests nothing (linkFailed), and how long it is waited for is the link's own rule (Bench.linkWait). With no connection on the device
+ * (airplane mode, say) waiting won't help either: the model is asked again as soon as the connection is back.
+ * @param {ProviderError} err @param {number} retry how many waits this send has had, and no other go-again (0 after the first try)
+ * @param {boolean} [online] what the device says (default: the browser's) @param {() => number | undefined} [linkWait] the wait for the link (Bench.linkWait); none given, none
  * @returns {{ wait?: number, bench?: number }}
  */
-export function nextStep(err, retry, online = deviceOnline()) {
+export function nextStep(err, retry, online = deviceOnline(), linkWait = undefined) {
   switch (err.kind) {
     case 'overloaded':
       return retry < OVERLOAD_RETRIES.length ? { wait: OVERLOAD_RETRIES[retry] } : { bench: COOLDOWN_MS };
     case 'rate':
       return { bench: err.retryAfter ?? COOLDOWN_MS };
     case 'unreachable':
-    case 'network':
-      return online && retry < NETWORK_RETRIES.length ? { wait: NETWORK_RETRIES[retry] } : {};
+    case 'network': {
+      const wait = online ? linkWait?.() : undefined;
+      return wait === undefined ? {} : { wait };
+    }
     case 'server':
       return retry < NETWORK_RETRIES.length ? { wait: NETWORK_RETRIES[retry] } : { bench: COOLDOWN_MS };
     case 'context':
@@ -541,27 +576,21 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>, now?: () => number, firstOutputMs?: number, online?: () => boolean,
  *   prefer?: string, borrow?: boolean, record?: { tag?: string, wake?: string, prefix?: string, context?: { from: number, to: number }, keepParts?: boolean, handover?: string | null, endLogged?: boolean },
  *   repairImages?: (err: ProviderError, modelId: string, request: Request) => Promise<Request | null>, uploads?: import('./uploads.js').Uploads,
- *   speech?: (model: Model, request: Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, linkRetries?: boolean, unwaited?: boolean, onEvent?: (e: import('./contract.js').StreamEvent) => void }) => Promise<Request>, models?: string[],
+ *   speech?: (model: Model, request: Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, onEvent?: (e: import('./contract.js').StreamEvent) => void }) => Promise<Request>, models?: string[],
  *   kept?: import('./kept.js').Kept, scope?: string, tally?: import('../workspace.js').Workspace, missing?: string, read?: ReadFor, readings?: Readings,
- *   askResting?: boolean, standIn?: boolean, keepNative?: boolean, shared?: boolean, linkRetries?: boolean, link?: { tries: number } }} c
+ *   askResting?: boolean, standIn?: boolean, keepNative?: boolean, shared?: boolean }} c
  *   models: the models to try in place of the role's list ("Try this model" passes one: no fallback); missing: why a
  *   model's protocol plugin can't be running, when annai knows (no service worker took the page, spec §5.3)
  *   record: what the model.turn notes besides the call; keepParts keeps the reply's parts so the conversation can be rebuilt, and takes a refusal as the reply
  *   repairImages: asked for a repaired request when a model refuses a photo; the same model is then tried again, at most twice (spec §9.9)
  *   uploads: photos uploaded to providers; an upload a provider no longer knows is forgotten, and the same model tried once more
  *   speech: resolves heard speech for the model about to be called (spec §10.3); a throw means nothing in the speech-in list can reach it, and the model is skipped;
- *   its options: plain: the model refused the audio format it was sent, so send WAV; signal: the call's; standIn: the last pass's (below); linkRetries:
- *   false where the call makes no tries for the link (below), whose recording isn't sent again for it either; unwaited: nobody waits on the call, so a
- *   transcription model the link failed rests for nobody; onEvent: the call's, told as a transcription's recording goes up for it
- *   (speechCall's `sending`: her turn's dock)
+ *   its options: plain: the model refused the audio format it was sent, so send WAV; signal: the call's; standIn: the last pass's (below); onEvent: the
+ *   call's, told as a transcription's recording goes up for it (speechCall's `sending`: her turn's dock)
  *   kept: turns kept on the provider's side (G2): only a conversation's own, Main's or Koe's (record.keepParts); scope: its
  *   borrow: warm housekeeping, which continues the conversation's live kept chain (if it has one) and deletes its own response, recording nothing
  *   tally: where this device counts provider tools with a monthly allowance (call.js billMonth)
  *   online: whether the device has a connection: with none, a model that can't be reached isn't asked again in this call
- *   linkRetries: false where nobody waits for the reply (a write-down, a tidy-up only due): a model the link failed isn't asked again, nor is a recording (speech), and
- *   neither rests for another's answer
- *   link: the waits the link's failures have had, shared by calls that are one wait for the traveller (the files read for one message or step): each call
- *   adds to it, and none starts over
  *   read: after every model was tried, those passed over for a photo or PDF in the newest message are tried again, in order, each with what
  *   read makes of those files (§9.6; without it, as for plugins' calls, there is no second pass)
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
@@ -594,12 +623,6 @@ export async function callRole(c) {
   let usage = { ...NO_USAGE };
   /** @type {number | undefined} */
   let cost;
-  // None for a quick decision (the gate's, a plugin's): one that fails is "unsure" or the main model's to make, so a wait buys nothing; nor for a call
-  // nobody waits on (c.linkRetries false), which rests nobody for the link either: one dropped ask is no reason to pass a model over.
-  const linkRetries = c.linkRetries !== false && role !== 'decide';
-  /** The waits the link's failures have had, in this call and in those that share the count (c.link): there is one link, so it is tried twice more, however
-   * many models fail by it. */
-  const overLink = linkRetries ? c.link ?? { tries: 0 } : { tries: NETWORK_RETRIES.length };
   const { keepParts, ...meta } = c.record ?? {};
   const keeps = c.kept && (keepParts || c.borrow) && (role === 'main' || role === KOE_CLASSIC) ? c.kept : null;
   // A plugin's call is its own in the trace too, so its hooks don't get the requests it caused.
@@ -721,7 +744,7 @@ export async function callRole(c) {
     let unreasoned = false;
     /** This model's own request once a refused photo was repaired for it: never the next model's. @type {Request | null} */
     let repaired = null;
-    /** The waits this model's own server has had it (nextStep: overloaded, a server error), counted apart from every other go-again. */
+    /** The waits this model has had (nextStep), counted apart from every other go-again. */
     let retry = 0;
     for (;;) {
       // Heard speech is resolved against the model actually receiving it, at every attempt (spec §10.3).
@@ -730,7 +753,7 @@ export async function callRole(c) {
       let sendable = unsent;
       if (c.speech) {
         try {
-          sendable = await c.speech(model, unsent, { plain, signal: c.signal, standIn, ...(linkRetries ? {} : { linkRetries, unwaited: c.linkRetries === false }), ...(c.onEvent ? { onEvent: c.onEvent } : {}) });
+          sendable = await c.speech(model, unsent, { plain, signal: c.signal, standIn, ...(c.onEvent ? { onEvent: c.onEvent } : {}) });
           if (keeps) sendable = heardIds(unsent, sendable);
         } catch (e) {
           const said = /** @type {any} */ (e)?.said;
@@ -765,10 +788,11 @@ export async function callRole(c) {
         attempts.push({ model: id, name: model.name, outcome: 'ok', ms: now() - started, ...(reply.cost !== undefined ? { cost: reply.cost } : {}) });
         // Asked while it rested, and it answered: it rests no more, so the next call asks it in its place again.
         if (restingAsked === id) bench.clear(id);
+        bench.answered(id, started);
         // A model the link failed in this call rests now that another answered in its place: the link works, and something else answers meanwhile (§9.6;
         // not with no connection on the device: a model on it answered, which says nothing of the link). Asked while it rested, it is marked as asked, as
         // a failure that rests it is (below): it holds no awake model back again in this rest.
-        for (const a of online() && c.linkRetries !== false ? askedBy(attempts) : []) {
+        for (const a of online() ? askedBy(attempts) : []) {
           if (!linkFailed(a.outcome, a.said)) continue;
           bench.bench(a.model, COOLDOWN_MS, now());
           if (restingAsked === a.model) bench.askedResting(a.model);
@@ -842,12 +866,9 @@ export async function callRole(c) {
           }
         }
         // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
-        // The link's tries are the call's (overLink); an overloaded server's and a server error's are each model's.
-        const link = linkFailed(err.kind);
-        const step = nextStep(err, link ? overLink.tries : retry, online());
+        const step = nextStep(err, retry, online(), () => bench.linkWait(id, retry, started, now()));
         if (step.wait !== undefined) {
-          if (link) overLink.tries++;
-          else retry++;
+          retry++;
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
         }
@@ -961,9 +982,6 @@ export async function callRole(c) {
     const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
     if (again) return again;
   }
-  // A quick decision the link failed rests its own list at once, as Koe's list rests: a slow dead one isn't asked at every line, and a model it shares
-  // with another list isn't passed over there for it (§9.7).
-  if (role === 'decide' && online() && askedBy(attempts).some((a) => linkFailed(a.outcome, a.said))) bench.bench(role, COOLDOWN_MS, now());
   await record(null, said);
   throw new AllFailedError(attempts, said, began ? byOf(last) : undefined);
 }

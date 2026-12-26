@@ -508,40 +508,54 @@ test("a transcription that can't connect while the phone says it is online is se
   assert.equal(one.llm.uploads.length, 3, 'its three tries, once in the call');
   assert.equal(restLeft(one, 'groq'), 0, 'nothing else heard: it rests nothing');
   await assert.rejects(one.voice.resolver('trip-1', 'w-2')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
-  assert.equal(one.llm.uploads.length, 4, 'the next call asks it again, once: the recording has had its tries');
+  assert.equal(one.llm.uploads.length, 6, 'the next call asks it again');
 });
 
-test("a quick decision's resolver doesn't send again a recording the link failed; a server's own tries are kept", async () => {
-  for (const [kind, uploads] of /** @type {const} */ ([['unreachable', 1], ['network', 1], ['server', 3]])) {
-    const k = await phone({});
-    k.llm.transcribe = async () => { k.llm.uploads.push(/** @type {any} */ ({ modelId: 'groq' })); throw new ProviderError(kind, kind); };
-    const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
-    await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request, { linkRetries: false }), /nothing in the speech-in list worked for txt/);
-    assert.equal(k.llm.uploads.length, uploads, kind);
-  }
-});
+/** A phone whose transcriptions the link fails until `back` is set, over a clock that goes on as its waits do. @param {any} [o] */
+async function deadSpot(o = {}) {
+  const k = await phone({}, { asr: ['groq', 'g2'], speechIn: ['send-audio', 'groq', 'g2'], ...o });
+  let clock = Date.now();
+  k.voice.now = () => clock;
+  k.voice.sleep = async (/** @type {number} */ ms) => { clock += ms; };
+  const hears = k.llm.transcribe;
+  /** @type {{ back: (id: string) => boolean, tick: (ms: number) => void, sent: () => string }} */
+  const link = { back: () => false, tick: (ms) => { clock += ms; }, sent: () => k.llm.uploads.splice(0).map((/** @type {any} */ u) => u.modelId).join() };
+  k.llm.transcribe = async (/** @type {any} */ c) => { if (link.back(c.modelId)) return hears(c); k.llm.uploads.push(/** @type {any} */ ({ modelId: c.modelId })); throw new ProviderError('unreachable', 'Load failed'); };
+  /** What a chat model that takes words gets for a heard line, or '' when nothing could hear it. */
+  const words = async (/** @type {any} */ h) => partsOf(await k.voice.resolver('trip-1', 'w-1')(textModel('txt'), asked([{ type: 'speech', id: h.id }])).catch(() => asked([{ type: 'text', text: '' }])))[0].text;
+  return { ...k, link, words };
+}
 
-test("the link's tries are a recording's, whoever asks it of whatever model: a later transcription model and the next call ask once, and another recording has its own", async () => {
-  const k = await phone({}, { asr: ['groq', 'g2'], speechIn: ['send-audio', 'groq', 'g2'] });
-  k.llm.transcribe = async (/** @type {any} */ c) => { k.llm.uploads.push(/** @type {any} */ ({ modelId: c.modelId })); throw new ProviderError('unreachable', 'Load failed'); };
-  const ask = async (/** @type {any} */ h) => {
-    k.llm.uploads.length = 0;
-    await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), asked([{ type: 'speech', id: h.id }])), /nothing in the speech-in list worked for txt/);
-    return k.llm.uploads.map((/** @type {any} */ u) => u.modelId).join();
-  };
+test("a transcription goes by chat's one rule for the link (Bench.linkWait): a dead spot is waited for once, whatever model is asked, by whatever call and for whatever recording; a line later on is waited for as the first was", async () => {
+  const k = await deadSpot();
   const first = await k.hear();
-  assert.equal(await ask(first), 'groq,groq,groq,g2');
-  assert.equal(await ask(first), 'groq,g2');
-  assert.equal(await ask(await k.hear()), 'groq,groq,groq,g2');
+  assert.equal(await k.words(first), '');
+  assert.equal(k.link.sent(), 'groq,groq,groq,g2');
+  // The same line's next call (the other half's, a write-down), and another recording: asked once.
+  assert.equal(await k.voice.writeDown(first.id, { scope: 'trip-1' }), null);
+  assert.equal(await k.words(await k.hear()), '');
+  assert.equal(k.link.sent(), 'groq,g2,groq,g2');
+  k.link.tick(4001);
+  assert.equal(await k.words(first), '');
+  assert.equal(k.link.sent(), 'groq,groq,groq,g2');
 });
 
-test("one ask with no tries of its own (the gate's, airplane mode's) uses up none of the recording's: the turn's ask after it still tries the link", async () => {
-  const k = await phone({});
-  k.llm.transcribe = async () => { k.llm.uploads.push(/** @type {any} */ ({ modelId: 'groq' })); throw new ProviderError('unreachable', 'Load failed'); };
-  const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
-  await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request, { linkRetries: false }), /nothing in the speech-in list worked for txt/);
-  await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
-  assert.equal(k.llm.uploads.length, 1 + 3);
+test("a transcription model that is down while the chat model answers is waited for once, not at every line; the write-down after the line asks it once too, and once it hears again its uploads are sent again over a blip", async () => {
+  const k = await deadSpot({ asr: ['groq'], speechIn: ['send-audio', 'groq'] });
+  const line = await k.hear();
+  assert.equal(await k.words(line), '');
+  k.llm.bench.answered('txt', k.voice.now()); // she answers the line as not transcribed
+  assert.equal(await k.voice.writeDown(line.id, { scope: 'trip-1' }), null);
+  k.link.tick(60_000);
+  assert.equal(await k.words(await k.hear()), '');
+  assert.equal(k.link.sent(), 'groq,groq,groq,groq,groq');
+  k.link.back = () => true;
+  assert.equal(await k.words(await k.hear()), 'what was said');
+  k.link.sent();
+  let drops = 1;
+  k.link.back = () => drops-- <= 0;
+  assert.equal(await k.words(await k.hear()), 'what was said');
+  assert.equal(k.link.sent(), 'groq,groq');
 });
 
 test("two asks of one recording at the same moment (the two halves) each keep their own two tries, side by side: neither gives up early for the other's", async () => {
@@ -551,40 +565,6 @@ test("two asks of one recording at the same moment (the two halves) each keep th
   const ask = () => assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
   await Promise.all([ask(), ask()]);
   assert.equal(k.llm.uploads.length, 6);
-});
-
-test("nobody waits for a write-down, so it sends no recording again: the line is written at a later turn; the model that heard it is asked with no tries of the link's either", async () => {
-  const k = await phone({}, { speechIn: ['send-audio', 'groq'] });
-  k.llm.transcribe = async () => { k.llm.uploads.push(/** @type {any} */ ({ modelId: 'groq' })); throw new ProviderError('unreachable', 'Load failed'); };
-  assert.equal(await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1' }), null);
-  assert.equal(k.llm.uploads.length, 1);
-  /** @type {any[]} */
-  const calls = [];
-  const call = k.llm.call;
-  k.llm.call = async (/** @type {any} */ c) => { calls.push(c.linkRetries); return call(c); };
-  assert.equal((await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', hearer: 'gem' }))?.by, 'gem');
-  assert.deepEqual(calls, [false]);
-  // Somebody waits (annai's card, the last chance to write it): the recording has its tries, and the model that heard it is asked with its own.
-  k.llm.uploads.length = calls.length = 0;
-  assert.equal(await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', linkRetries: true }), null);
-  assert.equal(k.llm.uploads.length, 3);
-  await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', hearer: 'gem', linkRetries: true });
-  assert.deepEqual(calls, [true]);
-});
-
-test("a transcription model the link failed rests nobody in a write-down nobody waits for, though another hears the line; a quick decision's recording, and words somebody waits for, rest it", async () => {
-  const k = await phone({}, { asr: ['groq', 'g2'], speechIn: ['send-audio', 'groq', 'g2'] });
-  const hears = k.llm.transcribe;
-  k.llm.transcribe = async (/** @type {any} */ c) => { if (c.modelId === 'groq') throw new ProviderError('unreachable', 'Load failed'); return hears(c); };
-  assert.equal((await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1' }))?.text, 'what was said');
-  assert.equal(restLeft(k, 'groq'), 0, 'nobody waits');
-  await k.voice.resolver('trip-1', 'w-1')(textModel('txt'), asked([{ type: 'speech', id: (await k.hear()).id }]), { linkRetries: false, unwaited: true });
-  assert.equal(restLeft(k, 'groq'), 0, "a call nobody waits for, as callRole says it");
-  await k.voice.resolver('trip-1', 'w-2')(textModel('txt'), asked([{ type: 'speech', id: (await k.hear()).id }]), { linkRetries: false });
-  assert.ok(restLeft(k, 'groq') > 180_000 - 1000, "a quick decision's recording");
-  k.llm.bench.clear('groq');
-  await k.voice.writeDown((await k.hear()).id, { scope: 'trip-1', linkRetries: true });
-  assert.ok(restLeft(k, 'groq') > 180_000 - 1000, 'somebody waits for these words');
 });
 
 test("words a transcription model made for a segment are used while every transcription entry rests, and by an earlier entry once it rests no more: made once (cut-send-next, 7)", async () => {
