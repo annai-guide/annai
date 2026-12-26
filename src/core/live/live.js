@@ -1671,7 +1671,7 @@ export class Live {
     const open = this.#scope();
     /** @type {Map<string, Fired[]>} */
     const by = new Map();
-    for (const x of list) by.set(x.scope, [...(by.get(x.scope) ?? []), x]);
+    for (const x of list) if (!x.firing.quiet) by.set(x.scope, [...(by.get(x.scope) ?? []), x]);
     /** @type {Map<string, string[]>} */
     const notes = new Map();
     for (const o of opened) notes.set(o.scope, [...(notes.get(o.scope) ?? []), o.text]);

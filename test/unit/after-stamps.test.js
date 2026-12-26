@@ -38,7 +38,7 @@ test("a stamp's words: the first word, two when the first is short, two characte
   assert.equal(stampLabel('  '), '');
 });
 
-test('live mode names an arrival as it fires: a stop off the plan at a place of an item with no time within 300 m, else a place the offline pack names (spec §13)', async () => {
+test('live mode names an arrival as it fires: a stop at a place of an item with no time within 300 m, which nobody is told of, else a place the offline pack names (spec §13)', async () => {
   const k = await liveKit({ plan: { castle: { title: 'Castle tour', fixed: false, start: { at: iso('16:00'), tz: LA }, place: { name: 'Hearst Castle', ...HEARST } }, nepenthe: { title: 'Nepenthe, some day', fixed: false, place: { name: 'Nepenthe', ...NEPENTHE } } } });
   k.live.namers.push((p) => (meters(p, RIVER_INN) <= 500 ? { name: 'Big Sur River Inn', m: meters(p, RIVER_INN) } : null));
   await k.drive(MONTEREY, RIVER_INN, at('09:00'), at('09:40'));
@@ -49,6 +49,9 @@ test('live mode names an arrival as it fires: a stop off the plan at a place of 
   await k.stay(MCWAY, at('10:50'), at('11:12'));
   const names = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger').map((e) => e.data.place.name ?? null);
   assert.deepEqual(names, ['Big Sur River Inn', 'Nepenthe', null]);
+  // Stopping at a place of the plan isn't "somewhere that isn't on the plan": only the two others woke her.
+  assert.deepEqual(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 2);
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /place of the plan/.test(w.text)).length, 0);
 });
 
 test("stamps in words, and a trip's stamps read from its log for its card (spec §13: never stored)", async () => {

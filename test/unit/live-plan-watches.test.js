@@ -146,8 +146,10 @@ test("every place the Itinerary has is a plan place, in one list for the stopped
   // The stopped line reads the linger watch's.
   const linger = /** @type {any} */ ((await planOf(k.ws, k.trip, LA)).watches.find((w) => w.id === 'plan:linger')).when;
   const stopped = (/** @type {{ lat: number, lng: number }} */ p) => PLAN.check(linger, here(p, at('15:30'), { stop: { ...p, since: at('15:00') } }), { home: MONTEREY });
-  for (const p of [MCWAY, HEARST, CAMBRIA]) assert.equal(stopped(p), null);
-  assert.ok(stopped(RIVER_INN), "a place the plan doesn't have is off it");
+  assert.equal(stopped(NEPENTHE), null); // its arrival is the item's own reminder
+  for (const p of [MCWAY, HEARST, CAMBRIA]) assert.equal(stopped(p)?.quiet, true); // for the log and its stamp: nothing is said
+  assert.match(stopped(RIVER_INN)?.text ?? '', /isn't on the plan/);
+  assert.equal(stopped(RIVER_INN)?.quiet, undefined);
   k.live.dispose();
 });
 
@@ -2134,7 +2136,12 @@ test("a place only a booking has is a place of the plan: stopped at the booked d
   const dinner = ticket('table', '19:00', '21:00', { kind: 'restaurant', title: 'Pier Table', place: { name: 'Pier Table', ...GULLP } });
   const linger = /** @type {any} */ (planWatches(/** @type {any} */ ([coffee]), new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger')).when;
   const stopped = (/** @type {any} */ p, /** @type {string} */ hhmm) => PLAN.check(linger, here(p, at(hhmm), { stop: { ...p, since: at(hhmm) - 20 * 60_000 } }), { home: MONTEREY });
-  assert.equal(stopped(GULLP, '19:30'), null);
+  assert.equal(stopped(GULLP, '19:30')?.quiet, true); // said to nobody; its entry in the log earns the stamp
+  // Beside a timed item's place there is no entry of its own: the item's arrival is the stamp there.
+  const snack = file('snack', { title: 'Snack bar', place: { name: 'Snack bar', ...off(BIXBY, 0, 100) } });
+  const both = /** @type {any} */ (planWatches(/** @type {any} */ ([coffee, snack]), new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:linger')).when;
+  const by = off(BIXBY, 0, 100);
+  assert.equal(PLAN.check(both, here(by, at('12:30'), { stop: { ...by, since: at('12:10') } }), { home: MONTEREY }), null);
   const f = stopped(HEARST, '17:00');
   assert.equal(planWords(/** @type {any} */ (f?.say)), 'Next on the itinerary: Pier Table at 19:00.');
   assert.equal(planWords(/** @type {any} */ (stopped(HEARST, '22:00')?.say)), 'Next on the itinerary: Check out, Gull Inn at Sat, Nov 28, 11:00.');
