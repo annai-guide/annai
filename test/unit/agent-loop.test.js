@@ -1245,8 +1245,15 @@ const mapKit = async (images, o = {}, script = [{ toolCalls: [{ name: 'map', inp
   return k;
 };
 const big = (/** @type {string} */ words, /** @type {string} */ mediaType, size = 2 * 1024 * 1024) => ({ mediaType, data: Buffer.from(`${words} ${'x'.repeat(size)}`).toString('base64') });
-/** A JPEG whose header says w×h, then the words the fake codec reads its size from: a small file of many dots. @param {number} w @param {number} h */
-const flat = (w, h) => ({ mediaType: 'image/jpeg', data: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]), Buffer.from(`${w}x${h}`)]).toString('base64') });
+/** A JPEG whose header says w×h, then the words the fake codec reads its size from: a small file of many dots. turned: stored on its side (EXIF orientation 6), as a decoder shows it. @param {number} w @param {number} h @param {boolean} [turned] */
+const flat = (w, h, turned) => ({
+  mediaType: 'image/jpeg',
+  data: Buffer.concat([
+    Buffer.from([0xff, 0xd8, ...(turned ? [0xff, 0xe1, 0x00, 0x22, ...Buffer.from('Exif\0\0MM\0*'), 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
+      0xff, 0xc0, 0x00, 0x0b, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]),
+    Buffer.from(turned ? `${h}x${w}` : `${w}x${h}`),
+  ]).toString('base64'),
+});
 /** The pictures a request carries: their format and how much of it they are, in bytes. @param {any} r */
 const pictures = (r) => r.messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'image').map((/** @type {any} */ p) => [p.mediaType, Buffer.from(p.data, 'base64').length < 256 * 1024]);
 
@@ -1283,13 +1290,13 @@ test('a small file of many dots goes as a copy as a large one does, and she read
   const k = await mapKit([flat(3000, 2000), async (/** @type {any} */ kit) => {
     const f = await kit.ws.write(kit.trip, '/files/map.jpg', new Uint8Array(Buffer.from(flat(3000, 2000).data, 'base64')), { author: 'shiori', type: 'image/jpeg' });
     return { mediaType: 'image/jpeg', hash: f.hash, path: '/trip/files/map.jpg' };
-  }, flat(800, 600)]);
+  }, flat(800, 600), flat(3000, 2000, true)]);
   k.agent.send('Where is it?');
   await idleAtOnce(k);
 
-  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS], 'past 2000 px, though the bytes are few; the one within it is not touched');
+  assert.deepEqual(k.codec.calls, [PHOTO_LIMITS, PHOTO_LIMITS, PHOTO_LIMITS], 'past 2000 px, though the bytes are few; the one within it is not touched');
   const [e] = (await k.events(['tool.result'])).filter((x) => x.data.name === 'map');
-  assert.equal(e.data.content, 'A map.\n(A picture that came with it: 3000×2000, sent as 2000×1333.)\n(The photo /trip/files/map.jpg, 3000×2000, sent as 2000×1333: read it with a region for a closer look.)');
+  assert.equal(e.data.content, 'A map.\n(A picture that came with it: 3000×2000, sent as 2000×1333.)\n(The photo /trip/files/map.jpg, 3000×2000, sent as 2000×1333: read it with a region for a closer look.)\n(A picture that came with it: 2000×3000, sent as 1333×2000.)', 'a photo taken on its side: the size it shows at, as a photo of theirs');
 });
 
 test('a picture a tool brings that this browser cannot read, in a format no photo goes in or too large, is left out in words: the turn goes on, with no card about a photo', async (t) => {
