@@ -2602,10 +2602,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller meets it.
 - **Approved:** pending.
 
-### A line said just before opening another conversation can go unanswered when Shiori had just taken it up
+### A line said just before opening another conversation can go unanswered when Koe doesn't pass it on
 - **Kind:** deferred.
-- **What the traveller sees:** with voice on, they say something while Shiori is at work and has already told them something, her next request takes the line with it, and they open another conversation before she has answered. Back in the first one, Koe says "Let me check.", and no answer comes; they ask again. The last release did the same when they came straight back or asked Shiori something meanwhile; when only Koe had spoken in the other conversation, it answered.
-- **Why:** annai counts a line as read when a request with it goes out, not when that request is answered, and opening another conversation cuts the request. The mend is tried (count it at her reply); it changes the loop that every turn runs through, so it comes with the next change there.
+- **What the traveller sees:** with voice on and Koe · Chat, they say something, open another conversation before it is answered, and come back: Koe takes the line up and says "Let me check." but passes nothing on, and no answer comes; they ask again. The last release answered it when they came straight back, Koe's word waking the thinking half.
+- **Why:** Koe's word about a line wakes the thinking half only on the page as it stands, and opening another conversation forgets which lines were still waiting for that word. Waking it at every opening for a line it hadn't read woke it many times where nothing was owed, in the played orders.
 - **Revisit when:** the next version, with the next change to how the two halves hand each other a line.
 
 ### An older request Koe passes on late can still win when Shiori said nothing to the newer one
