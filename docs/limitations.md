@@ -937,11 +937,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An answer Shiori already gave can be said once more
 - **Kind:** known limitation.
-- **What the user sees:** coming back to a conversation, or after a reload, Shiori says again something she has already told them, in three rare ways:
-  - With her two halves, Koe asks Kokoro again something she has already answered, and the user opens another conversation in the moment before Kokoro is idle (usually a few milliseconds as her turn ends): on coming back, Kokoro takes Koe's question up and may give the old answer again, which Koe says.
+- **What the user sees:** coming back to a conversation, or after a reload, Shiori says again something she has already told them, in two rare ways:
   - The user opens another conversation after she has answered them, while a later step of the same turn writes her notes, or during a tool that follows her answer. The conversation left says "Shiori was in the middle of something. She picks it up when you come back.", and the turn she takes up may say her answer again.
   - annai is reloaded or killed while she is speaking, or in the few milliseconds between her last tool result or reply in words and the record that her turn ended (0 to 37 ms in Chromium, 1 to 25 ms in WebKit): the turn is taken up the next time that conversation opens. With her two halves, when Kokoro took that restart up (or Koe was live then), Koe's own turn stays unfinished until Koe next has a turn: a later open, with Kokoro owing nothing and Koe on a chat model, can have Koe say its answer once more, possibly much later.
-- **Why:** a repeat loses nothing, where letting such a turn go could lose a second sentence, or a reminder she had just announced. That Kokoro has answered is written down only once she is idle, because that record settles everything before it: written sooner, it would also settle what she still owes. A turn cut at its work has no end record, whatever reached the user before it: annai can't tell "Let me check." from an answer, nor, after a kill, what ran. A record that names only the questions it settles would close the first way, as a new stored shape.
+- **Why:** a repeat loses nothing, where letting such a turn go could lose a second sentence, or a reminder she had just announced. A turn cut at its work has no end record, whatever reached the user before it: annai can't tell "Let me check." from an answer, nor, after a kill, what ran.
 - **Revisit when:** the user hears an answer repeated and minds it, or a repeat shows up in the Trace; or what a conversation still owes comes to be recorded line by line for another reason.
 - **Approved:** 2026-11-10, the user picked "Accept as known limitation". The open after she has answered: 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries. The later open after a restart Kokoro or live Koe took: 2026-11-14, the user picked "Accept, widen the entry (Recommended)". The moment before the record of her turn's end: 2026-11-14, the user picked "Widen the entry (Recommended)". Wider words 2026-12-25: chief's decision C1399 (not the user's words).
 
@@ -1130,11 +1129,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller's plan ends wrong this way, or a live model says which input it answers.
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "mark a typed line that is older than what they said".
 
-### After a tap, Kokoro starts by the stopped reply's end, not by what they say next
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live, they tap in the middle of her answer. If they then say nothing, what Kokoro adds comes only when Gemini has ended the stopped reply (9 s in a made-up run). And he can start before he has heard why they tapped, and then tell the rest of what they stopped: near the reply's end, or more than 20 s after he was first asked, as in every release so far; since 2026-12-25 also where a note of his or a reminder waited, once the 2 seconds a tap gives them are up (they speak later than that), and on OpenAI's Realtime at once, where the tap cancels a looked-up answer that had not begun.
-- **Why:** his start waits for her reply to end, and nothing tells him of the tap. Starting him at once, then after the 2 seconds a tap gives them, was built and taken out again before the release of 2026-12-25: each moved the wrong start to another moment. What waited for Koe goes in after those 2 seconds, not after the 16 to 33 it took before, and ends the stopped reply for him too.
-- **Revisit when:** the next version, with the design check of what the two halves hand each other; first what a real Kokoro does with a line that a tap cut.
+### With Koe · Live, Shiori can go on 8 seconds after a tap that stopped her answer to something typed
+- **Kind:** known limitation.
+- **What the traveller sees:** they type a request, tap in the middle of her answer and say nothing. After 8 seconds she tells the rest once. Where they had asked aloud, she doesn't go on with that answer. A tap over "One moment." has the same wait: where they say nothing, the answer comes about 6 seconds later than it would without it.
+- **Why:** a typed request may not have reached the thinking half yet, and annai can't tell that from an answer they had enough of.
+- **Revisit when:** it bothers a traveller.
+- **Approved:** pending.
 
 ### After a tap that stopped her, "go on" may skip what was never heard
 - **Kind:** known limitation.
@@ -2595,11 +2595,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses an answer this way (twice in 3,800 made-up talks on a bad link; none lost).
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep her answer as owed from the moment it is written".
 
-### A second question said while Shiori works can go unanswered when she leaves it out
-- **Kind:** deferred.
-- **What the traveller sees:** with voice on, they say a second thing while Shiori works, or say one thing and type or tap another before Koe has passed the first on. Shiori hears both, and now and then she answers only one. Koe passes the other on, but no answer comes, and nothing says so. When they next write or speak, she has it in front of her; else they ask again. If annai is closed or reloaded just after such a turn, the second line can also be lost where she had told them nothing yet. The last release did the same.
-- **Why:** Kokoro hears all they say, so once she has answered, a note of Koe's about a line she had heard is old news to annai, on the page as after a reload. The log doesn't say whether the note is about a line she left out, one she has answered or one they have taken back since. A turn for each such note was built and taken out before the release (2026-12-26): it moved dinner to eight against "no, keep it at seven" in 12 of 16 test runs, and had her say an answer again. With the second question in front of her as heard, a real Gemini 3.5 Flash-Lite answered both in 8 of 8.
-- **Revisit when:** the next version: she answers all she has heard when she answers, or her record says which lines an answer is for.
+### Shiori can leave out one of two things said while she works
+- **Kind:** known limitation.
+- **What the traveller sees:** with voice on, they say a second thing while she works, or just as a reminder goes off, or say one thing and type or tap another right after, and now and then only one is answered. When they next write or speak she has both in front of her; else they ask again.
+- **Why:** she is told to answer both in one go. The log can't say which line an answer was for: asked to name them, a small model named them wrong. A turn for each late note moved dinner against their last word.
+- **Revisit when:** a traveller meets it.
+- **Approved:** pending.
 
 ### A line said just before opening another conversation can go unanswered when Shiori had just taken it up
 - **Kind:** deferred.
@@ -2609,10 +2610,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An older request Koe passes on late can still win when Shiori said nothing to the newer one
 - **Kind:** known limitation.
-- **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven". Shiori sees nothing to change and tells nobody. If Koe passes the first line on only then, she may move dinner to eight. Saying it once more mends it.
-- **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change".
+- **What the traveller sees:** they say "move dinner to eight", then "no, keep it at seven", and Koe passes the first line on only then. She may move dinner to eight where she saw nothing to change and told nobody, or where they had said something more meanwhile that she had not read. Saying it once more mends it.
+- **Why:** a turn of hers that tells nobody may have left the line to Koe, whose note must then wake her, or a question would go without an answer. annai can't tell that from "nothing to change". A line she has not read may be what a late note is about, so that note wakes her too.
 - **Revisit when:** a traveller's plan ends wrong this way, or test talks show her silent on a correction (a real Gemini 3.5 Flash-Lite told Koe that dinner stays at seven in 32 of 32, 2026-12-26).
-- **Approved:** 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
+- **Approved:** pending, for the wider words. The narrower ones: 2026-12-26, chief's decision C1478 (not the user's words); undo: "a turn that says nothing settles the lines it read".
 
 ### With Koe · Live, she can still say to hurry for something that has already left
 - **Kind:** deferred.
