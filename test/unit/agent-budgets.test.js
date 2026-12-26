@@ -513,3 +513,13 @@ test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
 });
+
+// The halves read the same list (Halves.wake): the recap they tap to hear goes to Koe at once, quiet hours or not.
+test("\"Hear Shiori tell it\" is the user's own tap with two halves too: quiet hours don't hold it, and Koe is asked at once", async (t) => {
+  useClock(t);
+  const k = await agentKit([[done]], { koe: { type: [done] }, agent: { now: () => at('2026-11-26T23:00:00Z') } });
+  await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: '22:00', to: '07:00' } } } });
+  await k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
+  await idleAtOnce(k);
+  assert.deepEqual([k.sent['model-koe']?.length, k.notices.filter((/** @type {any} */ n) => /skipped/.test(n.title))], [1, []]);
+});
