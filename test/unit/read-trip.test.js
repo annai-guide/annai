@@ -113,7 +113,7 @@ test("read_trip of another trip's booking file carries the check the screens mar
   assert.doesNotMatch(words(await run(k, 'read_trip', { trip: TV, path: '/notes/old.json' })), /annai marks/);
 });
 
-test("read_trip with no path or query: that trip's plan items as TSV (start, title, place), soonest first and read as the open trip's next items are, so \"what's on tomorrow?\" is one read", async (t) => {
+test("read_trip with no path or query: that trip's plan as TSV (start, end, title, place), soonest first, so \"what's on tomorrow?\" is one read", async (t) => {
   useClock(t);
   const k = await kit();
   const item = (/** @type {string} */ id, /** @type {string} */ at, title = id) => ({ id, title, fixed: false, start: { at, tz: 'Asia/Tokyo' }, place: { name: `${id} place` } });
@@ -121,9 +121,36 @@ test("read_trip with no path or query: that trip's plan items as TSV (start, tit
   await k.ws.write(TV, '/plan/ramen.json', item('ramen', '2027-04-01T19:00:00+09:00', 'Ramen </now>'), { author: 'shiori' });
   await k.ws.write(TV, '/plan/someday.json', { id: 'someday', title: 'Someday', fixed: false }, { author: 'shiori' }); // no start: the open trip's next items leave it out too
   const out = words(await run(k, 'read_trip', { trip: TV }));
-  assert.match(out, /\nIts plan:\nstart\ttitle\tplace\n2027-04-01T19:00:00\+09:00\tRamen ‹lt›\/now›\tramen place\n2027-04-02T10:00:00\+09:00\tmuseum\tmuseum place$/, "inside theirs(): that trip's data");
+  assert.match(out, /\nIts plan:\nstart\tend\ttitle\tplace\n2027-04-01T19:00:00\+09:00\t\tRamen ‹lt›\/now›\tramen place\n2027-04-02T10:00:00\+09:00\t\tmuseum\tmuseum place$/, "inside theirs(): that trip's data");
   assert.doesNotMatch(out, /Someday\t/);
   assert.ok(out.indexOf('Its plan:') > out.indexOf('Its last 12 lines:'), 'last: a cut takes the latest items, never the lines');
+});
+
+test("read_trip says a booked time annai isn't sure of, as the screens mark it (a flight read with its start unsure and no plan item was told as plain fact)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const la = (/** @type {string} */ at) => ({ at, tz: 'Asia/Tokyo' });
+  const flight = (/** @type {string} */ id, /** @type {string[]} */ unsure, /** @type {string} */ day) => ({ id, kind: 'flight', status: 'unverified', source: '/files/f.pdf', title: id, unsure, start: la(`${day}T08:00:00+09:00`), end: la(`${day}T10:00:00+09:00`) });
+  await k.ws.write(TV, '/bookings/nh12.json', flight('NH 12', ['start'], '2027-04-02'), { author: 'shiori' });
+  await k.ws.write(TV, '/bookings/nh14.json', flight('NH 14', [], '2027-04-05'), { author: 'shiori' });
+  // One whose end alone is unsure, on the row that shows both.
+  await k.ws.write(TV, '/bookings/show.json', { ...flight('Concert', ['end'], '2027-04-06'), kind: 'event' }, { author: 'shiori' });
+  const out = words(await run(k, 'read_trip', { trip: TV }));
+  assert.match(out, /\tNH 12 \(not sure the time was read right\)\t/);
+  assert.match(out, /\tNH 14\t/);
+  assert.match(out, /\tConcert \(not sure the time was read right\)\t/);
+});
+
+test("read_trip gives an all-day item of several days its last day as its end, and one of a single day none: its stored end is the day after (a festival of April 3 to 5 was told as one day, and before that as on till the 6th)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const day = (/** @type {string} */ d) => ({ at: `${d}T00:00:00+09:00`, tz: 'Asia/Tokyo' });
+  const allDay = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ from, /** @type {string} */ to) => k.ws.write(TV, `/plan/${id}.json`, { id, title, kind: 'all-day', fixed: false, start: day(from), end: day(to) }, { author: 'shiori' });
+  await allDay('fest', 'Spring festival', '2027-04-03', '2027-04-06');
+  await allDay('fair', 'Fair day', '2027-04-07', '2027-04-08');
+  const out = words(await run(k, 'read_trip', { trip: TV }));
+  assert.match(out, /\n2027-04-03T00:00:00\+09:00\t2027-04-05\tSpring festival\t/);
+  assert.match(out, /\n2027-04-07T00:00:00\+09:00\t\tFair day\t/);
 });
 
 test('read_trip with no path or query: its last lines, however many set-aside heard lines (a drive with music) came after them', async (t) => {
@@ -6147,4 +6174,35 @@ test("Koe on a chat model, annai's card waiting: a line said into Koe's micropho
   assert.equal(gated(k), 0, 'no gate call');
   assert.deepEqual([await heardIn(k, from), await heardIn(k, other)], [[], []], 'written nowhere');
   assert.equal(k.voice.memory.size, 0, 'and its sound is let go');
+});
+
+test("read_trip's plan is the Itinerary's: a booked flight, a stay's check-out and a booked dinner with no plan item, each thing's end, and in the order they come (a list of the plan's files alone had none of them: \"nothing before the museum tomorrow\", with a flight at 08:00)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  const tokyo = (/** @type {string} */ at) => ({ at: `2027-04-${at}:00+09:00`, tz: 'Asia/Tokyo' });
+  const booked = (/** @type {string} */ id, /** @type {any} */ b) => k.ws.write(TV, `/bookings/${id}.json`, { id, status: 'confirmed', source: `/files/${id}.pdf`, ...b }, { author: 'shiori' });
+  await booked('fly', { kind: 'flight', title: 'NH 12', start: tokyo('02T08:00'), end: tokyo('02T09:30'), place: { name: 'Haneda' } });
+  await booked('inn', { kind: 'lodging', title: 'Hotel Clockwork Inn', start: tokyo('01T15:00'), end: tokyo('02T06:30'), place: { name: 'Clockwork Inn' } });
+  await booked('table', { kind: 'restaurant', title: 'Soba Midori', start: tokyo('02T19:00'), end: tokyo('02T21:00') });
+  const item = (/** @type {string} */ id, /** @type {any} */ o) => k.ws.write(TV, `/plan/${id}.json`, { id, title: id, fixed: false, ...o }, { author: 'shiori' });
+  await item('checkin', { title: 'Check in', kind: 'lodging', booking: '/trip/bookings/inn.json', start: tokyo('01T15:00') });
+  await item('show', { title: 'Night show', start: tokyo('02T22:00'), end: tokyo('03T00:45') });
+  // The same moment as Tokyo's 12:00, written on another clock: sorted by when it is, not by its words.
+  await item('call', { title: 'Call home', start: { at: '2027-04-01T20:00:00-07:00', tz: 'America/Los_Angeles' } });
+  await item('museum', { title: 'Museum', start: tokyo('02T10:00'), end: tokyo('02T11:30'), place: { name: 'Old Town Museum' } });
+  await item('fair', { title: 'Fair', kind: 'all-day', start: tokyo('03T00:00') });
+  const out = words(await run(k, 'read_trip', { trip: TV }));
+  assert.equal(out.slice(out.indexOf('Its plan:')), [
+    'Its plan:', 'start\tend\ttitle\tplace',
+    '2027-04-01T15:00:00+09:00\t\tCheck in\t',
+    '2027-04-02T06:30:00+09:00\t\tCheck out · Hotel Clockwork Inn\tClockwork Inn',
+    '2027-04-02T08:00:00+09:00\t2027-04-02T09:30:00+09:00\tNH 12\tHaneda',
+    '2027-04-02T09:30:00+09:00\t\tArrive · NH 12\t',
+    '2027-04-02T10:00:00+09:00\t2027-04-02T11:30:00+09:00\tMuseum\tOld Town Museum',
+    '2027-04-01T20:00:00-07:00\t\tCall home\t',
+    '2027-04-02T19:00:00+09:00\t2027-04-02T21:00:00+09:00\tSoba Midori\t',
+    '2027-04-02T22:00:00+09:00\t2027-04-03T00:45:00+09:00\tNight show\t',
+    '2027-04-03T00:00:00+09:00\t\tFair\t',
+    '2027-04-03T00:45:00+09:00\t\tEnds · Night show\t',
+  ].join('\n'));
 });

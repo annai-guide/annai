@@ -662,7 +662,9 @@ for (const [what, path] of [['a plan item', '/plan/fly-home.json'], ['a booking'
 
     const wrong = { at: `2026-10-27T${clock}-09:00`, tz: was.start.tz };
     await writeRecords(page, trip, { write: { [path]: { ...was, start: wrong } } });
-    await open();
+    // Read anew: the address on screen again is only a fragment move, and the form would keep the version it was drawn from, so Save would say that it changed.
+    await page.reload();
+    await expect(form).toHaveValue(/"start"/);
     await saveWith({ ...was, start: wrong, title: `${was.title} (moved)` });
     await expect.poll(async () => (await storedRecord(page, trip, path)).title).toBe(`${was.title} (moved)`);
     expect((await storedRecord(page, trip, path)).start).toEqual(wrong);

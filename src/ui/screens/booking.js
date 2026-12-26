@@ -25,7 +25,7 @@ export async function renderBooking(ctx, route) {
   const path = route.params.path ?? '';
   const scope = ctx.tripScope;
   const crumbs = backCrumb(ctx, id, route.params.from, { trip: scope.title });
-  const all = await readTripFiles(ctx.ws, ctx.store, id);
+  const all = await readTripFiles(ctx.ws, ctx.store, id, { shown: inTrip(path) });
   const d = fileDetails(all, path);
   if (!d) {
     return h('div', { class: 'screen' }, crumbs,
@@ -118,8 +118,8 @@ export async function renderBooking(ctx, route) {
         const gone = await deleteGroup(ctx, id, d);
         if (gone) ctx.go(afterDelete(cameFrom(route.params.from, id, ctx.agent?.trip ?? null)?.hash ?? `#/trip/${encodeURIComponent(id)}`, gone, id));
       })));
-  // A tap on one of several bookings lands on its block; the shell's own scrollTo has run before this frame.
-  const target = many && d.focus ? screen.querySelector(`#block-${blocks.findIndex((b) => b.path === d.focus)}`) : null;
+  // A tap on one of several bookings lands on its block; the shell's own scrollTo has run before this frame. Only as the screen is come to: drawn again (a plan changed), it stays where they are.
+  const target = ctx.moved && many && d.focus ? screen.querySelector(`#block-${blocks.findIndex((b) => b.path === d.focus)}`) : null;
   if (target instanceof HTMLElement) {
     requestAnimationFrame(() => {
       if (!target.isConnected) return;

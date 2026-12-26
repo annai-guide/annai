@@ -7,7 +7,7 @@ import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
 import { isDate } from './schema.js';
-import { NotFoundError } from './workspace.js';
+import { NotFoundError, notJSON } from './workspace.js';
 import { timedOf } from './live/plan-watches.js';
 
 /**
@@ -35,29 +35,37 @@ export async function tripZoneOf(ws, id) {
 
 /**
  * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
- * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows and the rides (timedOf). A file that can't be read is left out.
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings, the rows and the rides (timedOf). A file that can't be read is left out and listed
+ * (unread), and those read are listed too (files), so that a screen keeps what it shows; one that isn't JSON is left out.
  * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
  */
 export async function tripPlan(ws, id, phone = deviceZone()) {
+  /** @type {string[]} */
+  const files = [];
+  /** @type {string[]} */
+  const unread = [];
+  const file = (/** @type {string} */ path) => ws.readJSON(id, path).catch(notJSON).then((v) => (files.push(path), v), () => { unread.push(path); return null; });
   const read = async (/** @type {string} */ dir, /** @type {RegExp} */ shape) => (await Promise.all((await ws.list(id, dir)).filter((f) => shape.test(f.path))
-    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(() => null) })))).filter((x) => record(x.value));
-  const trip = (await ws.readJSON(id, '/trip.json').catch(() => null)) ?? {};
+    .map(async (f) => ({ path: f.path, value: await file(f.path) })))).filter((x) => record(x.value));
+  const trip = (await file('/trip.json')) ?? {};
   const tz = zoneOf(trip, phone);
   const items = (await read('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
   const bookings = (await read('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
   const o = { fallbackTz: tz };
-  return { trip, tz, bookings, rows: planRows(items, bookings, o), rides: timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), o).filter((x) => x.ride) };
+  return { trip, tz, bookings, unread, files, rows: planRows(items, bookings, o), rides: timedOf(items, new Map(bookings.map((b) => [b.path, b.booking])), o).filter((x) => x.ride) };
 }
 
 /**
- * Everything the Files list and the details screen are worked out from.
- * @param {import('./workspace.js').Workspace} ws @param {import('./types.js').Store} store @param {string} id @returns {Promise<TripFiles>}
+ * Everything the Files list and the details screen are worked out from. A record that can't be read is left out, but the one a screen is about (`shown`):
+ * a read of it that fails is the caller's error, not a record that isn't there.
+ * @param {import('./workspace.js').Workspace} ws @param {import('./types.js').Store} store @param {string} id @param {{ shown?: string }} [o]
+ * @returns {Promise<TripFiles>}
  */
-export async function readTripFiles(ws, store, id) {
+export async function readTripFiles(ws, store, id, { shown } = {}) {
   const files = await ws.list(id, '/');
   /** @param {string} prefix @param {RegExp} shape */
   const records = async (prefix, shape) => Promise.all(files.filter((f) => f.path.startsWith(prefix) && shape.test(f.path))
-    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(() => null), source: f.source })));
+    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(f.path === shown ? notJSON : () => null), source: f.source })));
   return {
     files,
     bookings: (await records('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value })),

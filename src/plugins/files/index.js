@@ -131,7 +131,7 @@ export function activate(annai) {
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
-   * uses. A plan item's: a start or end the write changes is checked against its own zone, as a booking's is (checkTimes), so the clock the
+   * uses. A plan item's: a start or end the write changes is checked against its own zone, and their order, as a booking's are (checkTimes), so the clock the
    * screens draw is the one she wrote; when the write makes its place another place or takes it away (oldPlace), her patch, which says what it
    * gives, leaves out what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's
    * notes say what of its place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking

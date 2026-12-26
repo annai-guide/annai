@@ -1,4 +1,5 @@
-import { h, crumb, t, plural, asUser } from '../dom.js';
+import { h, crumb, t, plural, asUser, messageOf } from '../dom.js';
+import { explainStorageFull } from '../storage-full.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
 import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
@@ -274,7 +275,8 @@ async function records(ctx, id, prefix, shape) {
 
 /**
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo
- * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers) and which marks gaps (gapsShown)
+ * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers), which marks gaps (gapsShown) and has legs:
+ *   what has no time yet stands in the order of its names
  * @param {GapOf} gapOf
  */
 function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, gapOf) {
@@ -288,7 +290,7 @@ function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, 
   for (const r of rows) {
     // A quiet line has no legs to or from it; a spot neither (plan ahead, §7.1): the leg to the next stop goes from the stop before it, as Driving's directions do.
     const stop = r.from !== 'line' && !isSpot(r.item);
-    const km = stop && from ? legKm(from, r) : null;
+    const km = onDay && stop && from ? legKm(from, r) : null;
     if (from && km !== null) out.push(leg(from, r, km, links));
     out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r), marks ? gapOf(r) : null));
     if (stop) from = r;
@@ -363,12 +365,17 @@ function othersLine(r, gap) {
 function undoChip(ctx, id, r, u) {
   if (!u) return null;
   const title = String(r.item.title ?? r.path);
+  const failed = (/** @type {unknown} */ e, /** @type {{ removal?: false }} */ o = {}) => { if (!explainStorageFull(ctx, e, o)) ctx.notices.toast(messageOf(e)); };
   if ('remove' in u) {
     return h('button', {
       class: 'chip undo', type: 'button',
       onclick: async () => {
         if (!(await ask({ title, body: t`Shiori added this to the itinerary. Remove it?`, yes: t`Remove` }))) return;
-        await ctx.ws.delete(id, r.path, { author: 'user' });
+        try {
+          await ctx.ws.delete(id, r.path, { author: 'user' });
+        } catch (e) {
+          return failed(e, { removal: false });
+        }
         ctx.notices.toast(t`Undone: ${title} is off the itinerary.`);
         ctx.render();
       },
@@ -380,7 +387,11 @@ function undoChip(ctx, id, r, u) {
       // Asked again at the tap: where she has written it for another request since the Itinerary was drawn (as she works), the row is only drawn as it is now.
       const now = /** @type {any} */ ((await shioriUndos(ctx.ws, id, [{ path: r.path, author: 'shiori' }])).get(r.path));
       if (now?.restore === u.restore) {
-        await ctx.ws.restore(id, r.path, u.restore, { author: 'user' });
+        try {
+          await ctx.ws.restore(id, r.path, u.restore, { author: 'user' });
+        } catch (e) {
+          return failed(e);
+        }
         const name = String((await ctx.ws.readJSON(id, r.path).catch(() => null))?.title ?? title); // as it is now: after a switch, the place it is back at
         ctx.notices.toast(t`Undone: ${name} is back as it was before Shiori's last change.`);
       }

@@ -4,7 +4,7 @@ import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternatives
 import { plainWords } from '../../core/markdown.js';
 import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { isDate } from '../../core/schema.js';
-import { NotFoundError } from '../../core/workspace.js';
+import { NotFoundError, notJSON } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
 import { SPOT_M, planWatches, windowCloses } from '../../core/live/plan-watches.js';
 import { LATE_MS } from '../../core/live/live.js';
@@ -29,7 +29,7 @@ export async function renderItem(ctx, route) {
   const id = route.parts[1];
   const path = route.params.path ?? '';
   const crumbs = backCrumb(ctx, id, route.params.from);
-  const item = PLAN_FILE.test(path) ? await ctx.ws.readJSON(id, path).catch(() => undefined) : undefined;
+  const item = PLAN_FILE.test(path) ? await ctx.ws.readJSON(id, path).catch(notJSON) : undefined; // a read that fails is the screen's error, not a deleted item
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
     return h('div', { class: 'screen' }, crumbs,
       h('h1', { class: 'title', text: t`This isn't on the itinerary` }),

@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, RIDE_MAX_MS, carries, isSpot, byTitle } from './plan.js';
+import { LEG_MAX_KM, carries, isSpot, isTimed, timedRows } from './plan.js';
 import { waitsFor } from './live/plan-watches.js';
 
 /**
@@ -22,22 +22,18 @@ export function over(r, { passed } = {}) {
   if (isSpot(r.item) && passed?.has(`/trip${r.path}`)) return -Infinity;
   const start = /** @type {number} */ (r.at);
   // An end with no zone of its own is on the start's clock, as the Plan and the reminders read it.
-  const zone = [r.item.end?.tz, r.item.start?.tz].find(validZone) ?? 'UTC';
-  const end = instantAt(r.item.end?.at, zone);
+  const end = instantAt(r.item.end?.at, validZone(r.item.end?.tz) ? r.item.end.tz : r.tz);
   return Number.isFinite(end) && end > start ? end : r.from === 'end' && carries(r) ? start : start + 30 * MIN;
 }
-
-/** A row with a moment to pass: timed, and not all day. @param {PlanRow} r */
-const timed = (r) => r.at !== null && r.item.kind !== 'all-day';
 
 /**
  * Whether a row is over at now: it has a moment (timed, not all day) and `over` is before it. The one answer for the rows Driving draws behind You
  * (with the rides that have left) and the ones the Itinerary marks "Not heard". @param {PlanRow} r @param {number} now @param {{ passed?: Set<string> }} [o]
  */
-export const isOver = (r, now, { passed } = {}) => timed(r) && over(r, { passed }) < now;
+export const isOver = (r, now, { passed } = {}) => isTimed(r) && over(r, { passed }) < now;
 
 /** Whether a flight, a train or a ride (carries) has left: its place is where it leaves from, so it is no stop ahead. @param {PlanRow} r @param {number} now */
-const left = (r, now) => timed(r) && /** @type {number} */ (r.at) <= now && carries(r);
+const left = (r, now) => isTimed(r) && /** @type {number} */ (r.at) <= now && carries(r);
 
 /**
  * The plan's next items: those not over yet, soonest first (the same time: by title, as the Itinerary orders them, so its numbers, the strip and
@@ -45,9 +41,7 @@ const left = (r, now) => timed(r) && /** @type {number} */ (r.at) <= now && carr
  * @param {number} [limit] @param {{ passed?: Set<string> }} [o] passed: the spots passed (over)
  */
 export function upcoming(rows, now, limit = 4, { passed } = {}) {
-  return rows.filter((r) => timed(r) && over(r, { passed }) >= now)
-    .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at) || byTitle(a, b))
-    .slice(0, limit);
+  return timedRows(rows).filter((r) => over(r, { passed }) >= now).slice(0, limit);
 }
 
 /**
@@ -63,7 +57,7 @@ export function upcoming(rows, now, limit = 4, { passed } = {}) {
 export function routeStrip(rows, here, now, activity, limit = 3, { passed, rides = [] } = {}) {
   // Every row is asked as no flight, whatever it is, so that it waits for booked rides too: a booked leg holds back its connection (with an item for the
   // second flight alone, its airport is no drive from aboard the first).
-  const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at) && (x.end ?? x.at) - x.at <= RIDE_MAX_MS), { at, flight: false }) ?? now) > now;
+  const aboard = (/** @type {number} */ at) => (waitsFor(rides.filter((x) => x.at <= Math.min(now, at)), { at, flight: false }) ?? now) > now;
   const reach = (/** @type {PlanRow} */ r) => !here || meters(here, r.item.place) / 1000 <= LEG_MAX_KM;
   return upcoming(rows.filter((r) => hasPoint(r.item.place) && reach(r) && !left(r, now)), now, limit, { passed }).map((row) => {
     const p = row.item.place;

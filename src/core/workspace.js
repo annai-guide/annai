@@ -17,13 +17,14 @@ export function notJSON(e) {
  * @typedef {import('./types.js').Store} Store
  * @typedef {import('./types.js').Tx} Tx
  * @typedef {import('./types.js').FileEntry} FileEntry
- * @typedef {{ author: string, type?: string, source?: string, meta?: import('./types.js').PhotoMeta, guard?: (before: any, next: any) => any, handover?: string,
+ * @typedef {{ author: string, type?: string, source?: string, meta?: import('./types.js').PhotoMeta, guard?: (before: any, next: any) => any, over?: string | null, handover?: string,
  *   moved?: { to?: string, from?: string, path: string, source?: string }, undo?: string, with?: string, name?: string }} WriteOptions
  *   handover: the hand-over a write of Shiori's was made for (the user's message with files), kept on its log entry so Undo can find it;
  *   moved: this write or delete is one end of a move (waiting.js moveFile): where the file went (to, path) or came from (from, path), and
  *   the source it had before when the move changed it, kept on its log entry so Undo puts it back where it was; undo: the hand-over an Undo
  *   made this write or delete for, so no Undo takes it for anyone's work; with: the file the user gave that this change went with, on
  *   each entry of one operation over several files (Delete in Files: the file, its bookings and plan items), so Restore brings them all back; name: what the user knew the file by (its short name), on its delete, as the name goes with the file
+ *   over: the version this write may take the place of, by its hash (null: none), checked in the write's own transaction: another there stops it (ChangedError);
  *   guard: for a JSON file, called inside the path's lock with what is stored (undefined if nothing, or not JSON) and the
  *   value about to be stored, read as the format check reads it; what it returns is stored, and what it throws stops the write
  * @typedef {{ op: 'write'|'delete', scope: string, path: string, entry?: FileEntry }} Change
@@ -38,6 +39,17 @@ export class ValidationError extends Error {
     this.name = 'ValidationError';
     this.path = path;
     this.errors = errors;
+  }
+}
+
+/** What is stored isn't the version the writer had before them (WriteOptions over). hash and author: what is there now, null when it was deleted. */
+export class ChangedError extends Error {
+  /** @param {string} path @param {FileEntry | undefined} now */
+  constructor(path, now) {
+    /* en */ super(`${path} has changed`);
+    this.name = 'ChangedError';
+    this.hash = now?.hash ?? null;
+    this.author = now?.author ?? null;
   }
 }
 
@@ -399,6 +411,7 @@ async function touchScope(t, scope, now) {
 async function putVersion(t, scope, path, version, opts, now) {
   const old = await t.getFile(scope, path);
   if (old && old.hash === version.hash && old.type === version.type) return null;
+  if (opts.over !== undefined && opts.over !== (old?.hash ?? null)) throw new ChangedError(path, old);
   await touchScope(t, scope, now);
   if (version.bytes) await keepBlob(t, version.hash, version.type, version.bytes);
   /** @type {FileEntry} */

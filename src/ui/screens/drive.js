@@ -8,12 +8,11 @@ import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
 import { routeStrip, nextStop, dayStrip } from '../../core/now.js';
 import { loadLinks, mapsLinks } from '../../core/links.js';
-import { tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { distance, duration, sentenceGap, sentences, speaksScreens, wording, replyBefore, num, brief } from '../format.js';
 import { knownFix } from '../live-chip.js';
-import { PLAN_FILE, planDays, stopNumbers, isSpot, pieceWords } from '../../core/plan.js';
-import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
+import { planDays, stopNumbers, isSpot, pieceWords } from '../../core/plan.js';
+import { nowOf, todayOf, driveBack, drivingTrip, askIn, followPlan } from '../today.js';
 import { quote } from '../../core/agent/blocks.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
@@ -73,26 +72,39 @@ function toYou(strip, tries = 60) {
   });
 }
 
-/** The trip's plan places, for "Where are you?": stops, never a spot passed on the road (plan ahead). @param {any} ctx @param {string} trip @returns {Promise<{ name: string, lat: number, lng: number }[]>} */
-async function planPlaces(ctx, trip) {
-  /** @type {{ name: string, lat: number, lng: number }[]} */
-  const out = [];
-  for (const f of await ctx.ws.list(trip, '/plan/')) {
-    if (!PLAN_FILE.test(f.path)) continue;
-    const it = await ctx.ws.readJSON(trip, f.path).catch(() => null);
-    const p = it?.place;
-    if (!p || typeof p.lat !== 'number' || typeof p.lng !== 'number' || isSpot(it)) continue;
-    const name = String(p.name ?? it.title ?? t`An itinerary place`);
-    if (!out.some((x) => x.name === name)) out.push({ name, lat: p.lat, lng: p.lng });
+/**
+ * The places "Where are you?" offers, eight at most: the stops of today (a stay's on each of its nights), then those of the days nearest to it, in the order of the
+ * day; never a spot passed on the road (plan ahead). @param {import('../../core/plan.js').PlanRow[]} rows @param {string | null} today
+ */
+function likelyPlaces(rows, today) {
+  const away = (/** @type {import('../../core/plan.js').PlanRow} */ r) => (r.day && today ? Math.abs(Date.parse(r.day) - Date.parse(today)) : Number.MAX_VALUE);
+  /** @type {Map<string, { name: string, lat: number, lng: number }>} by name: a place is offered once */
+  const out = new Map();
+  for (const { item: { place: p, title } } of rows.filter((r) => !isSpot(r.item)).sort((a, b) => away(a) - away(b) || (a.at ?? 0) - (b.at ?? 0))) {
+    if (typeof p?.lat !== 'number' || typeof p.lng !== 'number') continue;
+    const name = String(p.name ?? title ?? t`An itinerary place`);
+    if (!out.has(name)) out.set(name, { name, lat: p.lat, lng: p.lng });
   }
-  return out.slice(0, 8);
+  return [...out.values()].slice(0, 8);
+}
+
+/** Sends a tap's words to Shiori (askIn), or says that they weren't. @param {any} ctx @param {string} text @param {{ of?: string }} [o] askIn's @returns {Promise<boolean>} */
+async function askShiori(ctx, text, o) {
+  try {
+    await askIn(ctx, text, o);
+    return true;
+  } catch (e) {
+    if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`Shiori wasn't asked`, body: sentences(messageOf(e), t`Try again.`), errors: [e] });
+    return false;
+  }
 }
 
 /**
  * Driving (spec §16.2): the route strip, a maps card, big quick-ask buttons, and the big dock
  * ("voice layouts, such as driving, enlarge the dock"). Shiori's latest words or card show here, so
  * nothing needs the Conversation while driving. On a prepared day (plan ahead, §7.3) the strip is the day's numbered list (chief's
- * decision C339); directions go to the next stop that isn't a spot.
+ * decision C339); directions go to the next stop that isn't a spot. The plan is read again as it changes, whoever changes it: a traveller who asks for the other
+ * lunch place by voice is led there. The shell sizes the dock, by the address on show.
  * @param {any} ctx
  */
 export async function renderDrive(ctx) {
@@ -102,7 +114,6 @@ export async function renderDrive(ctx) {
     return h('div', { class: 'screen' }, h('h1', { class: 'title', text: t`Driving` }),
       h('p', { class: 'empty' }, t`Open a trip to see the road ahead.`, sentenceGap(), h('a', { href: '#/trips' }, t`Go to Trips`)));
   }
-  const { rows, rides } = await tripPlan(ctx.ws, id);
   const live = ctx.live;
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
@@ -112,15 +123,15 @@ export async function renderDrive(ctx) {
   const gps = h('div', { class: 'acts' });
   // With no GPS, the user can say where they are, from the plan's places (spec §17: "a manual place").
   const where = h('div', { class: 'acts' });
-  const places = await planPlaces(ctx, id);
   const latest = h('div', { class: 'drive-latest', 'aria-live': 'polite' });
   /** @type {string | null | undefined} */
   let asked; // the stop they're for: a fix moves their start, and rebuilds nothing under a finger
+  let offered = ''; // the places "Where are you?" offers, for the same reason: it is drawn again each minute
   const mine = wording(await readAppSettings(ctx.ws), true);
   /** Where "You" stood in the prepared strip at the last draw: the strip scrolls to it when it moves (and as it opens), and else stays where the traveller left it. */
   let youAt = -1;
-  await live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
-  const draw = () => {
+  /** @param {Awaited<ReturnType<typeof import('../../core/trip-files.js').tripPlan>>} plan */
+  const draw = ({ rows, rides }) => {
     const here = live ? knownFix(live) : null; // not a position from before the GPS was lost
     const now = nowOf(live);
     const activity = live?.activity ?? 'unknown';
@@ -181,18 +192,16 @@ export async function renderDrive(ctx) {
       ] : [h('p', { class: 'sub', text: t`annai hasn't downloaded its maps links yet; it needs to be online once.` })]));
       ask.replaceChildren(...quickAsks(speaks, next ?? undefined).map(([label, text]) => h('button', {
         class: 'btn big', type: 'button',
-        onclick: async () => {
-          try {
-            await askIn(ctx, text);
-            ctx.notices.toast(t`Asked Shiori: ${text}`);
-          } catch (e) {
-            if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`Shiori wasn't asked`, body: sentences(messageOf(e), t`Try again.`), errors: [e] });
-          }
-        },
+        onclick: async () => { if (await askShiori(ctx, text)) ctx.notices.toast(t`Asked Shiori: ${text}`); },
       }, label)));
     }
-    gps.replaceChildren(...(live && !live.on ? [h('button', { class: 'btn pri', type: 'button', onclick: () => live.setLive(true) }, t`Turn GPS on`)] : []));
+    const notOn = Boolean(live && !live.on);
+    if (notOn !== gps.childElementCount > 0) gps.replaceChildren(...(notOn ? [h('button', { class: 'btn pri', type: 'button', onclick: () => live.setLive(true) }, t`Turn GPS on`)] : []));
     const lost = live?.on && (live.gps === 'denied' || live.gps === 'unavailable');
+    const places = lost ? likelyPlaces(rows, todayOf(live)) : [];
+    const offer = lost ? JSON.stringify(places) : '';
+    if (offer === offered) return;
+    offered = offer;
     where.replaceChildren(...(!lost ? [] : [
       h('p', { class: 'sub', text: places.length ? t`Where are you?` : sentences(t`Where are you?`, t`The itinerary has no places to choose from yet.`) }),
       ...places.map((p) => h('button', {
@@ -203,10 +212,21 @@ export async function renderDrive(ctx) {
         },
       }, p.name))]));
   };
-  draw();
-  // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the entries are taken in their order in the log,
-  // the newest drawing kept, whichever ends first. While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left.
+  // While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left, and then it stops listening.
   let drawing = true;
+  /** @type {((() => void) | undefined)[]} */
+  const offs = [];
+  const stop = () => { for (const off of offs.splice(0)) off?.(); };
+  const gone = () => {
+    if (drawing || strip.isConnected) return false;
+    stop();
+    return true;
+  };
+  // What Shiori changes is on the road at once, not once she is done (followPlan); the position draws it again.
+  const follow = await followPlan(ctx, id, draw, gone);
+  offs.push(follow.stop, live?.onChange(() => { if (!gone()) follow.draw(); }));
+  // Shiori's latest card: heard from before the log is read, so one that comes while it is read is not missed, and the entries are taken in their order in the log,
+  // the newest drawing kept, whichever ends first.
   let held = NOTHING;
   let at = -1; // the log's seq of the newest entry taken
   let draws = 0;
@@ -231,15 +251,11 @@ export async function renderDrive(ctx) {
     held = after(held, e);
     return held.shown !== was;
   };
-  const offEvents = ctx.agent.on('event', (/** @type {any} */ e) => {
-    if (!drawing && !strip.isConnected) {
-      offEvents();
-      return;
-    }
-    if (e.scope !== id || !(CARDS.includes(e.type) || ENDS.includes(e.type))) return;
+  offs.push(ctx.agent.on('event', (/** @type {any} */ e) => {
+    if (gone() || e.scope !== id || !(CARDS.includes(e.type) || ENDS.includes(e.type))) return;
     if (early) early.push(e);
     else if (take(e)) drawLatest();
-  });
+  }));
   try {
     const own = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => fileEnd(t, id)); // a file's maker's cards aren't hers to show here
     const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o, after: Math.max(o.after ?? 0, own) }));
@@ -252,30 +268,9 @@ export async function renderDrive(ctx) {
     early = null;
     await drawLatest();
   } catch (e) {
-    offEvents(); // no screen: the shell draws the error
+    stop(); // no screen: the shell draws the error
     throw e;
   }
-  const offLive = live?.onChange(() => {
-    if (!strip.isConnected) {
-      offLive?.();
-      return;
-    }
-    draw();
-  });
-  // A piece said or shown (an urgent reminder) passes its spot with no fix to say so, and live mode's change is not told of it: the strip draws again, as
-  // the Itinerary, home's card and the Next line do. Gone from the page, it stops listening.
-  const offReminders = live?.onReminders?.((/** @type {string} */ level) => {
-    if (!strip.isConnected) offReminders?.();
-    else if (level === 'urgent') draw();
-  });
-  // The big dock while Driving is on screen.
-  ctx.dock?.setLarge(true);
-  const leave = () => {
-    if (location.hash.startsWith('#/drive')) return;
-    ctx.dock?.setLarge(false);
-    removeEventListener('hashchange', leave);
-  };
-  addEventListener('hashchange', leave);
   const back = driveBack(ctx.drivingFrom);
   drawing = false;
   return h('div', { class: 'screen drive' },
@@ -293,7 +288,7 @@ async function eventCard(ctx, e) {
   const say = wording(app, true);
   const hers = (/** @type {string} */ x) => say(x, { before });
   const who = () => h('span', { class: 'who', text: t`Shiori` });
-  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => ctx.agent.send(o, { chose: true }), say: hers }));
+  if (e.type === 'out.show') return h('div', { class: 'shiori-card' }, h('span', { class: 'who', text: cardWho(ctx, d.card ?? {}) }), shownCard(d, { ctx, onChoice: (o) => { askShiori(ctx, o, { of: e.scope }); }, say: hers }));
   const text = String({ ...d, ...(await storedTexts(ctx.store, e)) }.text ?? '');
   if (!d.voice) return h('div', { class: 'shiori-card' }, who(), h('p', { ...hers(text), text }));
   // Said aloud: its words show, marked; with "Show what she says" off they fold away until asked (spec §2 principle 4, §16.1).
