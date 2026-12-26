@@ -43,7 +43,7 @@ export const NETWORK_RETRIES = Object.freeze([1000, 3000]);
 const LINK_MS = NETWORK_RETRIES[0] + NETWORK_RETRIES[1];
 
 /**
- * Models resting after a failure, until a time, by id; and Koe · Chat's list whole, by its role (halves.js KOE_REST_MS). What the link failed of late is kept
+ * Models resting after a failure, until a time, by id; and by their role a list whole: Koe · Chat's (halves.js KOE_REST_MS) and the quick decision's (callRole). What the link failed of late is kept
  * here too (linkWait). One per run of annai.
  */
 export class Bench {
