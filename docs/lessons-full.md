@@ -1980,3 +1980,33 @@ entries go last, in the same commit as the change:
 - Still so: asked to go on, she may skip what was never heard, since Gemini takes the whole reply as said. annai's line after a tap says that the reply is over; without it she went back to the stopped reply in 2 of 4.
 - Lesson: where the other side can't be told to stop, don't wait for its end either: end the wait on what we can see ourselves.
 - API changes: none.
+
+## 2026-12-25 Whose fault a failure is is one question
+- Changed: `linkFailed` (no connection, a dropped reply, a send of photos or files with no answer) is the one rule for chat, a photo's readers, a transcription and a live voice's opening. Such a failure rests nothing by itself; the model rests once another answered in its place, and Koe · Chat's once Kokoro's turn works after her whole list failed. It is tried twice more after 1 and 3 s, once a call whatever its list (a model after the one that used the tries is asked once), and a recording's once for each transcription model; not at all for a quick decision or a write-down. A server error's and an overloaded server's tries stay each model's. A model that rests and can't be reached gives up its place as the one asked.
+- Why we had to change: a dead spot took the only model away for 3 minutes, once the link was back. The first build of the new rule then paid the tries again for every model, every asker and the quick decision: up to 28 s before the card for a spoken line with three models and two transcription entries, and 4 s on every line for good where one provider was down.
+- Original design was wrong because: the failure of a link was judged by its model alone, and the first mend counted the tries where the request is made rather than where the traveller waits.
+- Lesson: decide whose fault a failure is in one place, count a wait against the thing that was waited for (the link, the recording), and give it only to who waits.
+
+## 2026-12-25 A rest that goes had also kept things from happening
+- Changed: a note queued for Koe no longer asks a model that just failed by the link, as Koe's list rests on the bench for a minute like any other rest.
+- Why we had to change: with no rest on her model, a note queued for Koe asked her dead model again, and she could have talked beside Kokoro.
+- Original design was wrong because: a model's rest was also what kept the next ask away, and nothing said so.
+- Lesson: when a rest goes, look for what it also kept from happening.
+
+## 2026-12-25 An error's kind says what ends it
+- Changed: a country the provider doesn't serve is its own kind, `region` (told in annai's words, with what to do; a live voice refused for it rests and isn't connected again); Anthropic's `forbidden` is one only with its words "Request not allowed", and Google's "without a billing account linked" keeps Google's words. A 413 is `context` whatever code it comes with (Groq's says `rate_limit_exceeded`, which had made annai wait out a minute instead of summarizing).
+- Why we had to change: a travel eSIM coming out in another country read as a rejected key, whose rest only the traveller can end.
+- Original design was wrong because: the kind was read from the status, which said nothing of what ends the failure.
+- Lesson: an error's kind says what ends it, not which status it came with.
+
+## 2026-12-25 Anthropic's photo uploads switch goes
+- Changed: the Anthropic Messages type has no uploads route or switch; a stored "on" does nothing and photos go inside the request.
+- Why we had to change: Anthropic's files API refuses a browser, so the switch could only work with another server speaking the protocol.
+- Original design was wrong because: a switch off for the maker, and a route kept for servers nobody was known to run.
+- Lesson: before removing a switch, say who else it served. A custom server that did take uploads now gets every photo again at each step, slower on a weak link.
+
+## 2026-12-25 A decision nobody made is not the first option
+- Changed: `annai.llm.decide` throws "No model decided" when neither the quick-decision model nor the main model names an option, as docs/plugins.md already said; before, it gave the first option for certain.
+- Why we had to change: a plugin acted on an answer no model gave.
+- Original design was wrong because: a function that had no answer made one up.
+- Lesson: a function that can't answer says so.
