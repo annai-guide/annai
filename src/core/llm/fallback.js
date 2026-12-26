@@ -551,7 +551,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   uploads: photos uploaded to providers; an upload a provider no longer knows is forgotten, and the same model tried once more
  *   speech: resolves heard speech for the model about to be called (spec §10.3); a throw means nothing in the speech-in list can reach it, and the model is skipped;
  *   its options: plain: the model refused the audio format it was sent, so send WAV; signal: the call's; standIn: the last pass's (below); linkRetries:
- *   false for a quick decision's, whose recording isn't sent again either; onEvent: the call's, told as a transcription's recording goes up for it
+ *   false where the call makes no tries for the link (below), whose recording isn't sent again for it either; onEvent: the call's, told as a transcription's recording goes up for it
  *   (speechCall's `sending`: her turn's dock)
  *   kept: turns kept on the provider's side (G2): only a conversation's own, Main's or Koe's (record.keepParts); scope: its
  *   borrow: warm housekeeping, which continues the conversation's live kept chain (if it has one) and deletes its own response, recording nothing

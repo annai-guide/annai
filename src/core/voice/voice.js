@@ -944,7 +944,7 @@ export class Voice {
    * The speech hook for llm.call (spec §10.3): heard speech resolved for each model attempt.
    * Transcriptions are traced in scope, for the wake, and stop with the call's signal. The function's options: plain: the model
    * refused the audio format it was sent: WAV until annai restarts; signal: the call's; standIn: callRole's last pass, where a segment nothing can hear
-   * for the model goes as not transcribed (resolveSpeech); linkRetries: false, as callRole says of a quick decision; onEvent: the call's (callRole's), told as a recording goes up for it (speechCall: her turn's dock says Sending…).
+   * for the model goes as not transcribed (resolveSpeech); linkRetries: false where the call makes no tries for the link (callRole's); onEvent: the call's (callRole's), told as a recording goes up for it (speechCall: her turn's dock says Sending…).
    * @param {string} scope @param {string} [wake] @param {string[]} [list] the speech-in list, when not the role's
    * @param {boolean} [shared] a half's turn that shares the link with the other half's: its transcriptions are timed on twice their bytes (§4.8)
    * @returns {(model: { id?: string, name: string, input: string[] }, request: import('../llm/contract.js').Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, linkRetries?: boolean, onEvent?: (e: import('../llm/contract.js').StreamEvent) => void }) => Promise<import('../llm/contract.js').Request>}
