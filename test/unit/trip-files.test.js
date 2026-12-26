@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileRows, fileDetails, deletionOf } from '../../src/core/trip-files.js';
+import { fileRows, fileDetails, deletionOf, tripPlan } from '../../src/core/trip-files.js';
+import { liveKit } from './live-kit.js';
 
 /** A file entry in a trip. @param {string} path @param {string} type */
 const f = (path, type) => ({ scope: 'trip-1', path, hash: path, size: 1, type, author: 'user', created: 1, modified: 1 });
@@ -141,4 +142,20 @@ test("fileRows: a file kept from a mail says what came of its mail, and the mail
   const gif = (/** @type {string} */ p) => ({ ...f(p, 'image/gif'), source: 'image.gif' });
   assert.deepEqual(rows({ ...t, files: [gif('/files/a.gif'), gif('/files/b.gif')], bookings: [{ path: '/bookings/a.json', booking: { kind: 'other', title: 'A', source: '/files/a.gif' } }] }).map((r) => [r[0], r[3]]),
     [['a.gif', ['A']], ['b.gif', ['nothing']]]);
+});
+
+test("tripPlan lists the files it couldn't read, trip.json among them, and those it read; one that isn't JSON is left out and is no failure (a screen keeps what it shows only for a read that failed)", async () => {
+  const k = await liveKit({ plan: { walk: { title: 'Walk', fixed: false } } });
+  const list = k.ws.list.bind(k.ws);
+  const read = k.ws.readJSON.bind(k.ws);
+  let broken = '';
+  const ws = /** @type {any} */ ({
+    list,
+    readJSON: (/** @type {string} */ scope, /** @type {string} */ path) => (path === broken ? Promise.reject(new DOMException('lost', 'UnknownError')) : path === '/plan/walk.json' ? Promise.reject(new SyntaxError('Unexpected token')) : read(scope, path)),
+  });
+  const odd = await tripPlan(ws, k.trip, 'UTC');
+  assert.deepEqual([odd.unread, odd.files.includes('/plan/walk.json'), odd.rows.length], [[], true, 0]);
+  broken = '/trip.json';
+  assert.deepEqual((await tripPlan(ws, k.trip, 'UTC')).unread, ['/trip.json']);
+  k.live.dispose();
 });

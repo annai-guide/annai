@@ -133,9 +133,12 @@ test("read_trip says a booked time annai isn't sure of, as the screens mark it (
   const flight = (/** @type {string} */ id, /** @type {string[]} */ unsure, /** @type {string} */ day) => ({ id, kind: 'flight', status: 'unverified', source: '/files/f.pdf', title: id, unsure, start: la(`${day}T08:00:00+09:00`), end: la(`${day}T10:00:00+09:00`) });
   await k.ws.write(TV, '/bookings/nh12.json', flight('NH 12', ['start'], '2027-04-02'), { author: 'shiori' });
   await k.ws.write(TV, '/bookings/nh14.json', flight('NH 14', [], '2027-04-05'), { author: 'shiori' });
+  // One whose end alone is unsure, on the row that shows both.
+  await k.ws.write(TV, '/bookings/show.json', { ...flight('Concert', ['end'], '2027-04-06'), kind: 'event' }, { author: 'shiori' });
   const out = words(await run(k, 'read_trip', { trip: TV }));
   assert.match(out, /\tNH 12 \(not sure the time was read right\)\t/);
   assert.match(out, /\tNH 14\t/);
+  assert.match(out, /\tConcert \(not sure the time was read right\)\t/);
 });
 
 test("read_trip gives an all-day item of several days its last day as its end, and one of a single day none: its stored end is the day after (a festival of April 3 to 5 was told as one day, and before that as on till the 6th)", async (t) => {

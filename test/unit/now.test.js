@@ -493,8 +493,12 @@ test("a booking's end is not lent to the row of an item written with its start a
   const trip = await createTrip(ws, { title: 'A' });
   for (const { path, item } of [enter, lunch]) await ws.write(trip, path, item, { author: 'user' });
   await ws.write(trip, pass.path, pass.booking, { author: 'user' });
-  const hers = (await nextPlanItems(ws, trip, at('11:00'), { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => [r[0], r[1]]);
-  assert.deepEqual(hers, [['09:00-18:00', 'Arrive at the park (Park gate)'], ['12:00-13:00', 'Lunch (Park cafe)']]);
+  const list = async () => (await nextPlanItems(ws, trip, at('11:00'), { fallbackTz: LA })).filter((r) => r.length > 1).map((r) => [r[0], r[1]]);
+  assert.deepEqual(await list(), [['09:00-18:00', 'Arrive at the park (Park gate)'], ['12:00-13:00', 'Lunch (Park cafe)']]);
+  // One that starts at another time than its booking isn't on till it ends: "Head to the hall" for a concert booked later is no 18:30-22:30.
+  await ws.write(trip, '/bookings/show.json', booking('show', { kind: 'event', title: 'Concert', start: { at: iso('20:00'), tz: LA }, end: { at: iso('22:30'), tz: LA } }).booking, { author: 'user' });
+  await ws.write(trip, '/plan/head.json', { id: 'head', title: 'Head to the hall', fixed: false, booking: '/trip/bookings/show.json', start: { at: iso('18:30'), tz: LA } }, { author: 'user' });
+  assert.deepEqual((await list()).filter((r) => r[1].startsWith('Head')), [['18:30', 'Head to the hall']]);
 });
 
 test("a time with no zone annai knows and no offset is over when the Plan draws it so, on the trip's clock (an imported item's bare end was read as UTC's: a walk drawn 09:45-10:30 was over at once)", () => {
