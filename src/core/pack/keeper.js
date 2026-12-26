@@ -155,7 +155,7 @@ export class PackKeeper {
     if (count && manifest && !manifest.at && !running) Object.assign(manifest, await counted(ws, scope, manifest.files));
     return {
       stops: plan.stops.length, manifest, why, news, byItself,
-      estimate: why === 'old' ? estimate(want, likelyGuides(plan), voyage) : needed, running,
+      estimate: why === 'old' ? estimate(fetched, likelyGuides(plan), voyage) : needed, running,
     };
   }
 

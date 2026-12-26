@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { downloadPack, readManifest, MANIFEST, STALE_MS } from '../../src/core/pack/download.js';
 import { loadPack } from '../../src/core/pack/read.js';
-import { planFor } from '../../src/core/pack/plan.js';
+import { planFor, estimate, likelyGuides } from '../../src/core/pack/plan.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { packWords } from '../../src/ui/offline-pack.js';
 import { packTrip, services, overpass, wikipedia, fakeAgent } from './pack-kit.js';
@@ -228,6 +228,26 @@ test("a month-old whole pack whose refresh is cut off stays the pack it was: dow
     assert.match(String(button), /^Update \(about /);
     next.onWifi();
     await until(() => whole(next.keeper, t.trip));
+  } finally {
+    next.keeper.dispose();
+  }
+});
+
+test("after a refresh cut off, Update takes what is left to fetch, not the whole pack again", async () => {
+  const t = await packTrip();
+  let now = Date.now() - STALE_MS - 86_400_000;
+  t.ws.now = () => now;
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  now = Date.now();
+  await cutAt(t, isOsm, 3); // the lists, the guides and both stops' places came; the way's part didn't
+  const plan = await planFor(t.ws, t.trip);
+  const way = plan.parts.filter((p) => p.kind === 'osm').at(-1);
+  assert.ok(way && way.km > 0);
+  const next = page(t, {}, { connection: 'cellular' });
+  try {
+    const s = await next.keeper.status(t.trip);
+    // The way's part, and the guides an old pack's estimate counts.
+    assert.deepEqual([s.why, s.estimate], ['old', estimate([{ part: way, edition: null }], likelyGuides(plan), ['en'])]);
   } finally {
     next.keeper.dispose();
   }
