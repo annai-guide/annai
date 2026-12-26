@@ -368,7 +368,7 @@ test("a run type's AbortError that annai's signal didn't cause is the link's, ne
   }
   const types = new Map([['test-run', runType(async function* () { throw firefoxCut; })], ['test-answers', runType(async function* () { yield { type: 'text', text: 'Hi from B.' }; }, 'test-answers')]]);
   const r = await callRole({ config, types, bench: new Bench(), keyFor: async () => null, sleep: async () => {}, online: () => true, role: 'main', request });
-  assert.deepEqual([r.reply.text, r.attempts.map((a) => a.outcome)], ['Hi from B.', ['unreachable', 'ok']]);
+  assert.deepEqual([r.reply.text, r.attempts.map((a) => a.outcome)], ['Hi from B.', ['unreachable', 'unreachable', 'unreachable', 'ok']]);
 });
 
 test("a run type stopped by annai stays a Stop whatever it throws: the Stop landing as it throws an AbortError is cancelled, annai's time limit while it waits is timeout, and its own ProviderError('cancelled') is cancelled; none counted (run-abort-next)", async () => {
