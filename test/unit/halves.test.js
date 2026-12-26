@@ -1047,10 +1047,8 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
   }
 });
 
-// late: Koe's reply to the second question is slow, so its question to her comes once she has answered both. annai can't tell that she has: it takes one turn, in which she reads her own answer.
-// late, after a word: the same, and Koe's word about it came in a reply of its own first, which woke Kokoro ("Koe answered the user").
-for (const [slow, word] of [[false, false], [true, false], [true, true]]) test(slow ? `a spoken second line she had heard and answered before Koe's question about it came${word ? ", which Koe asked after a word of its own" : ''}: it takes one turn of hers, and coming back or a reload takes nothing up`
-  : 'a spoken second line she has answered, asked about once more with nothing said since: the question is set aside, the record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)', async (t) => {
+// word: Koe's word about the second line came in a reply of its own first, which woke Kokoro ("Koe answered the user").
+for (const word of [false, true]) test(`a spoken second line her request had read, asked about after she has answered both${word ? ', and after a word of Koe\'s own that woke her' : ''}: the question is set aside, and coming back or a reload says no old answer again (typed-now review, Z4)`, async (t) => {
   useClock(t);
   const { Transcript } = await import('../../src/core/agent/transcript.js');
   let koe = 0;
@@ -1058,7 +1056,6 @@ for (const [slow, word] of [[false, false], [true, false], [true, true]]) test(s
   let k = null;
   const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from);
   k = await agentKit([{ rules: [
-    ...(slow ? [{ match: 'Is there parking', times: 1, reply: calls() }] : []),
     ...(word ? [{ match: 'Koe answered the user', times: 1, reply: calls() }] : []),
     { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
     { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3, and parking is free.' }]) },
@@ -1066,17 +1063,18 @@ for (const [slow, word] of [[false, false], [true, false], [true, true]]) test(s
     koe: { talk: { rules: [
       { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
       { match: 'the user spoke', times: 1, reply: word ? { toolCalls: [{ name: 'speak', input: { text: 'Checking that too.' } }] } : calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
-      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ...(slow && !word ? [] : [/** @type {[string, any]} */ (['tell_kokoro', { text: word ? 'Is there parking?' : 'Anything more about parking?' }])])) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ['tell_kokoro', { text: word ? 'Is there parking?' : 'Anything more about parking?' }]) },
       { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Again: check-in is at 3, and parking is free.' }]) },
       { match: '.', reply: calls() },
     ] } },
     voice: { speechIn: ['dictation'], dictation: true },
+    // Koe's reply to the second question is slow: its question to her comes once she has answered both.
     hold: async (/** @type {any} */ c) => {
-      if (slow && c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
     },
   });
   k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
-    for (let i = 0; i < 2000 && (await (slow ? k.events(['heard']) : notes('koe'))).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
     return 'Check-in is at 3; parking is free.';
   } }]);
   await k.agent.voice?.unlock?.();
@@ -1089,11 +1087,11 @@ for (const [slow, word] of [[false, false], [true, false], [true, true]]) test(s
   k.platform.dictation.say('is there parking');
   for (let i = 0; i < 2000 && (await notes('koe')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
   await idleAtOnce(k, 1e6);
-  if (slow) assert.deepEqual([(await notes('koe')).length, (await notes('kokoro')).map((/** @type {any} */ e) => e.data.text)], [2, ['Check-in is at 3, and parking is free.']], 'told once');
-  else assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
+  assert.deepEqual((await notes('kokoro')).map((/** @type {any} */ e) => e.data.text), ['Check-in is at 3, and parking is free.'], 'told once');
+  if (!word) assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside'); // else it came while her request on Koe's word was out, whose reply settles it
   for (const half of /** @type {const} */ (['kokoro', 'one'])) assert.equal((await Transcript.load(k.store, k.trip, { half })).unanswered, false, `nothing owed after a reload, read as ${half}`);
   const requests = k.sent['model-0'].length;
-  assert.equal(requests, word ? 4 : slow ? 3 : 2);
+  assert.equal(requests, word ? 3 : 2);
   const said = (await shown(k)).length;
   const other = await createTrip(k.ws, { title: 'Elsewhere' });
   for (const _ of [1, 2]) {
@@ -2551,50 +2549,117 @@ async function byHand(t, replies, more = {}) {
 /** Kokoro's reply that answers, with these words. */
 const tells = (/** @type {string} */ text) => calls(['tell_koe', { text, for_user: text }]);
 
-// The later line is the newer word, and her turn on it had the spoken one in its request: Koe's late note about the older one takes no turn of hers.
-for (const chose of [false, true]) test(`a line they said, then one ${chose ? 'tapped' : 'typed'} before Koe has passed the first on: once she has answered the later one, Koe's note takes no turn of hers`, async (t) => {
-  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
-  await p.heard('h-1', 'and is there parking');
-  await p.typed('When is check-in?', chose ? { chose: true } : {});
-  await idleAtOnce(p.k);
-  assert.deepEqual(await p.told(), ['Check-in is at 3.']);
-  await p.note('Is there parking?');
-  await idleAtOnce(p.k);
-  assert.deepEqual([await p.told(), p.k.requests.length], [['Check-in is at 3.'], 1]);
-});
+/** Coming back to the conversation, and what a reload reads: nothing of it is Kokoro's to take up. @param {any} k */
+async function nothingOwed(k) {
+  const { Transcript } = await import('../../src/core/agent/transcript.js');
+  const requests = k.sent['model-0'].length;
+  for (const half of /** @type {const} */ (['kokoro', 'one'])) assert.equal((await Transcript.load(k.store, k.trip, { half })).unanswered, false, `nothing owed after a reload, read as ${half}`);
+  await k.agent.open(await createTrip(k.ws, { title: 'Elsewhere' }));
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.sent['model-0'].length, requests, 'nothing taken up on coming back');
+}
 
-// Why the older line stays the older word: a late note about it, given a turn, could undo what they typed since. Koe's note can come while her request on the typed line is out, or once she has answered.
-for (const late of ['while her request on the typed line is out', 'once she has answered it']) test(`"move our dinner to eight" said, then "no, keep it at seven" typed, then Koe's late note about the first ${late}: no turn of Kokoro's for it`, async (t) => {
+// Koe's note comes after Kokoro's request had every line of theirs, while it is out or once she has answered: she has heard what it passes on, and it says neither which line it is about nor
+// whether she left that one out. A turn for it moved dinner against their newest word in 8 of 8 when they had typed "eight" and said "no, seven", and in 4 of 8 the other way round; asked again
+// about what she had answered, she told it again (Gemini 3.5 Flash-Lite, 2026-12-26).
+const [EIGHT, SEVEN, STAYS] = ['please move our dinner tonight to eight', 'No, keep it at seven.', 'Dinner stays at seven.'];
+for (const [what, before, lines, tells1, note] of /** @type {[string, [string, string][], [string, string][], string, string][]} */ ([
+  ['"move dinner to eight" said, then "no, keep it at seven" typed, and Koe passes on the older line', [], [['said', EIGHT], ['typed', SEVEN]], STAYS, 'Please move our dinner tonight to eight.'],
+  ['the same with "no, keep it at seven" tapped', [], [['said', EIGHT], ['tapped', SEVEN]], STAYS, 'Please move our dinner tonight to eight.'],
+  ["the same with it typed into Koe's own wait", [], [['said', EIGHT], ['waited', SEVEN]], STAYS, 'Please move our dinner tonight to eight.'],
+  ['"move dinner to eight" typed, then "no, keep it at seven" said, and Koe passes on the older line in her words', [], [['typed', EIGHT], ['said', SEVEN]], STAYS, 'They want dinner tonight at eight.'],
+  ['both said, one after the other, and Koe passes on the older line first', [], [['said', EIGHT], ['said', SEVEN], ['word', 'One moment.']], STAYS, 'Please move our dinner tonight to eight.'],
+  ['a second question said while she works, which she has answered with the first', [['said', 'when is check-in'], ['note', 'When is check-in?']], [['said', 'and is there parking']], 'Check-in is at 3, and parking is free.', 'Is there parking?'],
+  ['a second question said while she works, which she left out (docs/limitations.md: annai can\'t tell it from the one before)', [['said', 'when is check-in'], ['note', 'When is check-in?']], [['said', 'and is there parking']], 'Check-in is at 3.', 'Is there parking?'],
+])) for (const late of ['while her request is out', 'once she has answered']) test(`${what}, ${late}: no turn of Kokoro's for it, nor on coming back or after a reload`, async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
-  const passed = () => p.note('Please move our dinner tonight to eight.');
-  p = await byHand(t, [tells('Dinner stays at seven.'), tells('Dinner is moved to eight.')], {
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1 && late.startsWith('while')) await passed(); },
+  let n = 0;
+  /** @type {Record<string, (text: string) => Promise<any>>} */
+  const does = {
+    said: (text) => p.heard(`h-${++n}`, text),
+    typed: (text) => p.typed(text),
+    tapped: (text) => p.typed(text, { chose: true }),
+    waited: async (text) => {
+      await p.k.agent.koe.log({ type: 'model.turn', actor: 'shiori', data: { tag: 'koe', wake: 'l1', half: 'koe', context: { from: 1, to: 1e6 } }, texts: [['parts', JSON.stringify([{ type: 'tool_call', id: 'w-1', name: 'wait', input: {} }])]] });
+      await p.typed(text, { answer: 'w-1' });
+    },
+    word: (text) => p.k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id: 's-1', wake: 'l1', live: true, voice: true }, texts: [['text', text]] }),
+    note: (text) => p.note(text),
+  };
+  const all = async (/** @type {[string, string][]} */ xs) => { for (const [how, text] of xs) await does[how](text); };
+  const steps = before.length ? 2 : 1; // with a line before, she looks something up first, and they say the rest meanwhile
+  p = await byHand(t, [...(before.length ? [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }] : []), tells(tells1), tells('A turn for the note.')], {
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0') return;
+      out++;
+      if (before.length && out === 1) await all(lines);
+      if (out === steps && late.startsWith('while')) await p.note(note);
+    },
   });
-  await p.heard('h-1', 'please move our dinner tonight to eight');
-  await p.typed('No, keep it at seven.');
+  await all(before.length ? before : lines);
   await idleAtOnce(p.k, 1e6);
-  if (late.startsWith('once')) await passed();
+  if (late.startsWith('once')) await p.note(note);
   await idleAtOnce(p.k, 1e6);
-  assert.deepEqual([await p.told(), out], [['Dinner stays at seven.'], 1]);
+  assert.deepEqual([await p.told(), out], [[tells1], steps]);
+  assert.ok(lines.filter(([how]) => how !== 'word').every(([, text]) => JSON.stringify(p.k.sent['model-0'][steps - 1].messages).includes(text)), 'her request had every line of theirs');
+  await nothingOwed(p.k);
 });
 
-// Koe has the line as her wait's answer there, not as one handed over: the page asks her reading, which must count it as typed since all the same.
-test("the same with \"no, keep it at seven\" typed into Koe's own wait: no turn of Kokoro's for the late note", async (t) => {
-  const p = await byHand(t, [tells('Dinner stays at seven.'), tells('Dinner is moved to eight.')]);
-  await p.heard('h-1', 'please move our dinner tonight to eight');
-  await p.k.agent.koe.log({ type: 'model.turn', actor: 'shiori', data: { tag: 'koe', wake: 'l1', half: 'koe', context: { from: 1, to: 1e6 } }, texts: [['parts', JSON.stringify([{ type: 'tool_call', id: 'w-1', name: 'wait', input: {} }])]] });
-  await p.typed('No, keep it at seven.', { answer: 'w-1' });
+// What she left out isn't gone: Koe's note stands in the conversation, and her next request has it.
+test("a question she left out, passed on by Koe after her answer: her turn on their next line reads Koe's note", async (t) => {
+  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free, and the pool opens at 8.')]);
+  await p.heard('h-1', 'and is there parking');
+  await p.typed('When is check-in?');
   await idleAtOnce(p.k, 1e6);
-  assert.deepEqual(await p.told(), ['Dinner stays at seven.']);
-  await p.note('Please move our dinner tonight to eight.');
+  await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
-  assert.deepEqual([await p.told(), p.k.requests.length], [['Dinner stays at seven.'], 1]);
+  assert.equal(p.k.requests.length, 1);
+  await p.typed('When does the pool open?');
+  await idleAtOnce(p.k, 1e6);
+  assert.equal(p.k.requests.length, 2);
+  assert.ok(JSON.stringify(p.k.requests[1].messages).includes('Is there parking?'));
 });
 
-// Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a note landing there isn't in it.
-for (const late of [false, true]) test(`Koe's note lands after Kokoro's request was read and before it goes out${late ? ', with the line it passes on' : ''}: her turn's end doesn't count it as answered`, async (t) => {
+// Told is told only until they speak, type or ask to try again.
+for (const next of ['a line said', 'a line typed', 'Try again']) test(`${next} after her answer opens it again: Koe's next note takes a turn of Kokoro's`, async (t) => {
+  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
+  await p.typed('When is check-in, and is there parking?');
+  await idleAtOnce(p.k, 1e6);
+  await p.note('Is there parking?');
+  await idleAtOnce(p.k, 1e6);
+  assert.equal(p.k.sent['model-0'].length, 1, 'set aside');
+  if (next === 'Try again') p.k.agent.tryAgain();
+  else if (next === 'a line said') await p.heard('h-1', 'and parking');
+  else await p.typed('And parking?');
+  await p.note('Is there parking?');
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), p.k.sent['model-0'].length], [['Check-in is at 3.', 'Parking is free.'], 2]);
+});
+
+// A turn of hers that tells nobody settles nothing: she may have left the line to Koe, whose note then asks for it. annai can't tell that from "nothing to change", so a late note about a line
+// they took back takes a turn too where she only slept on their correction (a real Flash-Lite told Koe in 32 of 32, 2026-12-26).
+for (const [first, second] of [['said', 'typed'], ['typed', 'said']]) for (const late of ['while her request is out', 'once her turn is over']) test(`a line ${first}, then one ${second}, her turn on both telling nobody, and Koe's note ${late}: it takes a turn of hers`, async (t) => {
+  /** @type {any} */
+  let p = null;
+  let out = 0;
+  const says = async (/** @type {string} */ how, /** @type {string} */ text) => (how === 'said' ? p.heard('h-1', text) : p.typed(text));
+  p = await byHand(t, [sleep, tells('Parking is free.')], {
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1 && late.startsWith('while')) await p.note('Is there parking?'); },
+  });
+  await says(first, first === 'said' ? 'is there parking' : 'thank you');
+  await says(second, second === 'said' ? 'is there parking' : 'thank you');
+  await idleAtOnce(p.k, 1e6);
+  if (late.startsWith('once')) await p.note('Is there parking?');
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([await p.told(), out], [['Parking is free.'], 2]);
+});
+
+// Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a line landing there isn't in it.
+test("a line of theirs and Koe's note about it land after Kokoro's request was read and before it goes out: her turn's end doesn't count it as answered", async (t) => {
   const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
   const { k } = p;
   const config = k.llm.config;
@@ -2602,13 +2667,12 @@ for (const late of [false, true]) test(`Koe's note lands after Kokoro's request 
   k.llm.config = async () => {
     if (!gap && k.agent.kokoro.turning && String(new Error().stack).includes('mainImages')) {
       gap = true;
-      if (late) await p.heard('h-1', 'and is there parking');
+      await p.heard('h-1', 'and is there parking');
       await p.note('Is there parking?');
     }
     return config();
   };
   await p.typed('When is check-in?');
-  if (!late) await p.heard('h-1', 'and is there parking'); // said after the typed line: the note that passes it on is about their newest word
   await idleAtOnce(k, 1e6); // her second turn gathers after their last line first (GATHER)
   assert.deepEqual([gap, await p.told()], [true, ['Check-in is at 3.', 'Parking is free.']]);
 });
@@ -2626,6 +2690,29 @@ test("a line she never read in the conversation left holds nothing in the one op
     await idleAtOnce(k, 1e6);
   }
   assert.equal(k.requests.length, 1);
+});
+
+// What she has told is each conversation's own: an answer given elsewhere answers nothing here, and one given here stays given, though they were answered elsewhere since.
+for (const told of [false, true]) test(`a line said here, ${told ? 'answered with a typed one' : 'which nobody has passed on yet'}, then a question typed and answered in another conversation: coming back, Koe's note about it takes ${told ? 'no turn' : 'a turn'} of Kokoro's`, async (t) => {
+  const p = await byHand(t, [...(told ? [tells('Check-in is at 3, and parking is free.')] : []), tells('The museum opens at 9.'), tells('Parking is free.')]);
+  const { k } = p;
+  const here = k.trip;
+  await p.heard('h-1', 'and is there parking');
+  if (told) await p.typed('When is check-in?');
+  await idleAtOnce(k, 1e6);
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  await k.agent.open(other);
+  await until(() => k.agent.koe.scope === other);
+  await p.typed('When does the museum open?');
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(here);
+  await until(() => k.agent.koe.scope === here);
+  await idleAtOnce(k, 1e6);
+  const hers = () => k.sent['model-0'].length;
+  const before = hers();
+  await p.note('Is there parking?');
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([hers() - before, (await p.told()).at(-1)], [told ? 0 : 1, told ? 'Check-in is at 3, and parking is free.' : 'Parking is free.']);
 });
 
 // Two questions of Koe's for one thing said: her turn on the first ends well telling nobody, and the second still waits for her.

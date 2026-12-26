@@ -199,9 +199,9 @@ export class Halves {
   #koeTrip = undefined;
   /** Opening another conversation cut a turn of Kokoro's: its paused line is hers, not Koe's. */
   #kokoroCut = false;
-  /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
-  #answered = false;
-  /** The newest of their lines, or of Koe's notes passing one on, that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
+  /** The conversations where Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke there: Koe asking about it again wakes nobody. @type {Set<string>} */
+  #answered = new Set();
+  /** The newest of their lines that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
   #newWords = 0;
   /** Koe's notes set aside (#setAside), not yet written as settled; to: the newest one's place in the log. @type {{ scope: string, stopped: boolean, to: number | undefined } | null} */
   #aside = null;
@@ -306,9 +306,7 @@ export class Halves {
           else this.koe.enqueue(w);
         },
         kokoro: (w) => {
-          // A note that passes on what they said, as Koe reads the log (transcript.js, passedAt; Kokoro's reading marks the same one): no answer of hers from before settles it, though her request had the line.
-          if (this.koe.transcript.passedAt === w.seq) [this.#answered, this.#newWords] = [false, this.koe.transcript.passedAt]; // the note's own place
-          if (w.from === 'koe' && (this.#answered || this.#stopped.on)) return this.#setAside(this.#stopped.on, w.seq);
+          if (w.from === 'koe' && (this.#answered.has(this.kokoro.scope) || this.#stopped.on)) return this.#setAside(this.#stopped.on, w.seq);
           this.#asked ||= w.from === 'koe';
           this.#wakeKokoro(w);
         },
@@ -393,7 +391,7 @@ export class Halves {
         calling: (context) => { if (context && context.to >= this.#stopped.seq) this.#stopped.on = false; },
         hold: () => 0, // Koe answers at once (GATHER)
         // Koe waits for no note where Kokoro tells the user herself. A wait for nothing passed on goes on as ever.
-        gate: async ({ name }) => (name === 'wait' && this.#direct() && !annais(this.koe.kinds) && (this.#asked || this.#answered) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
+        gate: async ({ name }) => (name === 'wait' && this.#direct() && !annais(this.koe.kinds) && (this.#asked || this.#answered.has(this.kokoro.scope)) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
         paused: () => !this.#kokoroCut,
         // How Kokoro's last call ended (#down, #up): when it failed, Koe answers a line nothing can hear, with it as not transcribed (loop.js, the turn's standIn).
         kokoroDown: () => Boolean(this.#lost.kokoro),
@@ -1285,7 +1283,8 @@ export class Halves {
 
   /** The user's Try again: the half that talks answers their last message; a Stop holds no more, as when they write again. */
   tryAgain() {
-    this.#stopped.on = this.#stopHeld = this.#answered = false;
+    this.#stopped.on = this.#stopHeld = false;
+    this.#answered.delete(this.kokoro.scope);
     this.talking.tryAgain();
   }
 
@@ -1647,7 +1646,7 @@ export class Halves {
     if (reaches(e)) this.#retell = [];
     if (typed || (e.type === 'heard' && !e.data?.dismissed && this.koeState !== 'live')) this.#retold();
     if (typed || (e.type === 'heard' && !e.data?.dismissed)) {
-      this.#answered = false;
+      this.#answered.delete(e.scope);
       this.#newWords = e.seq;
       this.#failTold = false;
       this.#bothTold = false;
@@ -1842,7 +1841,7 @@ export class Halves {
   /** Kokoro has told Koe, or the user, what their last words asked: Koe's question about them takes no turn, and ends no question of hers. */
   #lineTold() {
     if (this.#newWords) return; // words her last call didn't read: Koe's question about them is still to answer (her next turn)
-    this.#answered = true;
+    this.#answered.add(this.kokoro.scope);
     this.#asked = false;
     const came = this.kokoro.drop((w) => w.kind === 'note' && w.from === 'koe').at(-1); // while she answered
     if (came) this.#setAside(false, came.seq);
