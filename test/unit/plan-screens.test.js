@@ -17,6 +17,8 @@ Object.defineProperty(globalThis, 'window', { value: { CloseWatcher: class {} },
 const { renderDrive } = await import('../../src/ui/screens/drive.js');
 const { renderPlan } = await import('../../src/ui/screens/plan.js');
 const { renderFile } = await import('../../src/ui/screens/file.js');
+const { renderItem } = await import('../../src/ui/screens/item.js');
+const { renderBooking } = await import('../../src/ui/screens/booking.js');
 const { nextLine } = await import('../../src/ui/screens/talk.js');
 
 /** @param {string} from @param {string | null} to @param {Record<string, any>} [o] */
@@ -99,8 +101,8 @@ test('the Next line follows a plan made or changed in the conversation it sits o
 });
 
 /** A workspace for the screens whose read of `path` (or list of `dir`) is refused while `failing()` says so; live mode reads through the real one. */
-function refusing(/** @type {any} */ ws, /** @type {string} */ path, /** @type {() => boolean} */ failing) {
-  const broken = () => Promise.reject(new DOMException('Connection to Indexed Database server lost', 'UnknownError'));
+function refusing(/** @type {any} */ ws, /** @type {string} */ path, /** @type {() => boolean} */ failing, /** @type {() => Error} */ error = () => new DOMException('Connection to Indexed Database server lost', 'UnknownError')) {
+  const broken = () => Promise.reject(error());
   return new Proxy(ws, {
     get: (t, p) => {
       if (p === 'readJSON' || p === 'list') return (/** @type {string} */ scope, /** @type {string} */ x) => (failing() && x === path ? broken() : t[p](scope, x));
@@ -356,6 +358,20 @@ test("on a full phone the Itinerary's Undo, both of them, and History's Restore 
   await remove().tap();
   await asked;
   assert.deepEqual(k.said.filter((x) => x[0] === 'card' || x[0] === 'toast'), [['card', "There's no room left"]]);
+  k.live.dispose();
+});
+
+test("a read that fails on an item's or a booking's details is said as an error, not as something deleted (the screen said it may have been deleted or renamed); a file that isn't JSON is still not there", async () => {
+  const tour = { id: 'tour', kind: 'event', status: 'confirmed', source: '/files/t.pdf', title: 'Lighthouse tour', start: { at: iso('17:00'), tz: LA } };
+  const k = await kit({ plan: { lunch: LUNCH }, bookings: { tour } });
+  for (const [render, screen, path] of /** @type {const} */ ([[renderItem, 'item', '/plan/lunch.json'], [renderBooking, 'booking', '/bookings/tour.json']])) {
+    const details = () => render(k.ctx, { parts: ['trip', k.trip, screen], params: { path } });
+    k.ctx.ws = refusing(k.ws, path, () => true);
+    await assert.rejects(details(), /Connection to Indexed Database server lost/, screen);
+    k.ctx.ws = k.ws;
+    k.ctx.ws = refusing(k.ws, path, () => true, () => new SyntaxError('Unexpected token')); // as a file that isn't JSON reads
+    assert.match((await details()).querySelector('h1').textContent, screen === 'item' ? /isn't on the itinerary/ : /can't be found/);
+  }
   k.live.dispose();
 });
 

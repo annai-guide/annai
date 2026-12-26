@@ -56,14 +56,16 @@ export async function tripPlan(ws, id, phone = deviceZone()) {
 }
 
 /**
- * Everything the Files list and the details screen are worked out from.
- * @param {import('./workspace.js').Workspace} ws @param {import('./types.js').Store} store @param {string} id @returns {Promise<TripFiles>}
+ * Everything the Files list and the details screen are worked out from. A record that can't be read is left out, but the one a screen is about (`shown`):
+ * a read of it that fails is the caller's error, not a record that isn't there.
+ * @param {import('./workspace.js').Workspace} ws @param {import('./types.js').Store} store @param {string} id @param {{ shown?: string }} [o]
+ * @returns {Promise<TripFiles>}
  */
-export async function readTripFiles(ws, store, id) {
+export async function readTripFiles(ws, store, id, { shown } = {}) {
   const files = await ws.list(id, '/');
   /** @param {string} prefix @param {RegExp} shape */
   const records = async (prefix, shape) => Promise.all(files.filter((f) => f.path.startsWith(prefix) && shape.test(f.path))
-    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(() => null), source: f.source })));
+    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(f.path === shown ? notJSON : () => null), source: f.source })));
   return {
     files,
     bookings: (await records('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value })),

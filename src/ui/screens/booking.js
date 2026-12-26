@@ -25,7 +25,7 @@ export async function renderBooking(ctx, route) {
   const path = route.params.path ?? '';
   const scope = ctx.tripScope;
   const crumbs = backCrumb(ctx, id, route.params.from, { trip: scope.title });
-  const all = await readTripFiles(ctx.ws, ctx.store, id);
+  const all = await readTripFiles(ctx.ws, ctx.store, id, { shown: inTrip(path) });
   const d = fileDetails(all, path);
   if (!d) {
     return h('div', { class: 'screen' }, crumbs,
