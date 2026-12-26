@@ -1294,6 +1294,7 @@ test("a picture's format is what its bytes are, whatever the tool says: a server
   k.agent.send('Where is it?');
   await idleAtOnce(k);
   assert.deepEqual(pictures(k.requests[1]), [['image/png', true]]);
+  assert.deepEqual([k.requests[1].messages.at(-1).parts.at(-1).data, k.codec.calls.length], [png.toString('base64'), 0], 'it fits, so it goes as it is');
 });
 
 test("a picture a tool brings, for a model that sees none, is read by one that does, at a photo's size; a helper's tool's goes to the helper so too", async (t) => {

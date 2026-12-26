@@ -62,8 +62,8 @@ for (const [who, message] of [['its rules', 'Unsupported MIME type: image/webp']
   });
 }
 
-test("a refusal that names a format the model's record leaves out is believed over the record: the photo goes as that", async () => {
-  const k = await agentKit([[{ error: 'image', status: 400, message: 'Only image/jpeg is supported.' }, done]], { models: [{ images: { formats: ['image/webp'] } }] });
+test("a refusal that names a format the model's record leaves out is believed over the record: the photo goes as that, on a phone that can't make the one the record names too", async () => {
+  const k = await agentKit([[{ error: 'image', status: 400, message: 'Only image/jpeg is supported.' }, done]], { models: [{ images: { formats: ['image/webp'] } }], codecFormats: ['image/jpeg'] });
   realCopies(k);
   await photo(k);
   k.agent.send('What is this?', { photos: [{ path: '/trip/files/p.webp' }] });
