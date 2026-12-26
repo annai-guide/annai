@@ -2546,19 +2546,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses an answer this way (twice in 3,800 made-up talks on a bad link; none lost).
 - **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "keep her answer as owed from the moment it is written".
 
-### A question said aloud can stay without an answer when Koe passes on a later line first
-- **Kind:** known limitation.
-- **What the traveller sees:** with voice on, they ask something aloud, then type or tap another line, and Koe passes that later line on in other words before it passes on the spoken one. Shiori answers the later line; if she leaves the spoken question out then, nothing says so, and they ask again. The same can happen with two questions said one after the other and passed on one at a time, when the second is written down before Koe passes on the first.
-- **Why:** annai takes Koe's first note after a line they said to be the one about it, and can't tell what a note's words are about.
-- **Revisit when:** a traveller loses a question this way, or test talks show Koe passing on in this order often.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "hold a question open until its own words are passed on".
+### A second question said while Shiori works can go unanswered when she leaves it out
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say a second thing while Shiori works, or say one thing and type or tap another before Koe has passed the first on. Shiori hears both, and now and then she answers only one. Koe passes the other on, but no answer comes, and nothing says so. When they next write or speak, she has it in front of her; else they ask again. If annai is closed or reloaded just after such a turn, the second line can also be lost where she had told them nothing yet. The last release did the same.
+- **Why:** Kokoro hears all they say, so once she has answered, a note of Koe's about a line she had heard is old news to annai, on the page as after a reload. The log doesn't say whether the note is about a line she left out, one she has answered or one they have taken back since. A turn for each such note was built and taken out before the release (2026-12-26): it moved dinner to eight against "no, keep it at seven" in 12 of 16 test runs, and had her say an answer again. With the second question in front of her as heard, a real Gemini 3.5 Flash-Lite answered both in 8 of 8.
+- **Revisit when:** the next version: she answers all she has heard when she answers, or her record says which lines an answer is for.
 
-### Koe can say that Shiori couldn't check just after she answered
+### Koe can say that Shiori couldn't check when nothing is waiting
 - **Kind:** known limitation.
-- **What the traveller sees:** Shiori answers two lines at once, Koe's note about one of them comes afterwards, and she rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check.
+- **What the traveller sees:** Koe passes something on, and Shiori rightly adds nothing. If a later check of hers fails with nothing asked, Koe says (or, with voice off, writes) that she couldn't check. The last release did the same.
 - **Why:** the mark that Koe is waiting for her stays until she tells Koe something. Let go of sooner, it let a note the live model had made up be said, and lost the word that a second question couldn't be checked.
 - **Revisit when:** a traveller hears it.
-- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words); undo: "let go of Koe's question when her turn ends with nothing told".
+- **Approved:** 2026-12-25, chief's decision C1399 (not the user's words), for wider words ("just after she answered": that road is closed since 2026-12-26); undo: "let go of Koe's question when her turn ends with nothing told".
 
 ### Small details Koe left out of a trip told in detail aren't added unless asked
 - **Kind:** known limitation.
