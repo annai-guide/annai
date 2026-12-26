@@ -594,16 +594,16 @@ pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她�
 1x8rgbx	ok	The new text:	新的内容：	src/core/agent/personalities.js:137	
 13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:138	Note: a card's button that declines her change.
 1izvp43	ok	Agree	同意	src/core/agent/personalities.js:138	
-1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:378	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
-i37hzw	ok	Read {0}?	允许 Shiori 读取“{0}”吗？	src/core/agent/trip-tools.js:378	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
-mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对话：{1}）吗？	src/core/agent/trip-tools.js:378	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
-1diq3hj	ok	Carry on in {0}?	切换到“{0}”继续吗？	src/core/agent/trip-tools.js:383	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
-8xml26	ok	Carry on in {0}, {1}?	切换到“{0}”（{1}）继续吗？	src/core/agent/trip-tools.js:383	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
-9sjz9j	ok	Carry on in {0}, last talked {1}?	切换到“{0}”（上次对话：{1}）继续吗？	src/core/agent/trip-tools.js:383	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
-8vx737	ok	Always for my trips	我的旅行一律允许	src/core/agent/trip-tools.js:396	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
-c9wfke	ok	Not now	暂不	src/core/agent/trip-tools.js:396	
-nfb55e	ok	Allow	允许	src/core/agent/trip-tools.js:396	
-n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:501	
+1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:384	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
+i37hzw	ok	Read {0}?	允许 Shiori 读取“{0}”吗？	src/core/agent/trip-tools.js:384	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
+mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对话：{1}）吗？	src/core/agent/trip-tools.js:384	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
+1diq3hj	ok	Carry on in {0}?	切换到“{0}”继续吗？	src/core/agent/trip-tools.js:389	{0} = title; Note: annai's card when Shiori offers to take the user into another of their conversations to carry on there; {0} is its name. The options: Open, Not now. Also said aloud.
+8xml26	ok	Carry on in {0}, {1}?	切换到“{0}”（{1}）继续吗？	src/core/agent/trip-tools.js:389	{0} = title; {1} = dates; Note: annai's card when Shiori offers to take the user into another of their trips to carry on there, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Open, Not now. Open opens that trip's conversation. Also said aloud.
+9sjz9j	ok	Carry on in {0}, last talked {1}?	切换到“{0}”（上次对话：{1}）继续吗？	src/core/agent/trip-tools.js:389	{0} = title; {1} = talked; Note: annai's card when Shiori offers to take the user into another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). The options: Open, Not now. Also said aloud.
+8vx737	ok	Always for my trips	我的旅行一律允许	src/core/agent/trip-tools.js:402	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
+c9wfke	ok	Not now	暂不	src/core/agent/trip-tools.js:402	
+nfb55e	ok	Allow	允许	src/core/agent/trip-tools.js:402	
+n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:507	
 18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	无法连接 {0}。是设备离线了，还是服务器出了问题？	src/core/answer.js:20	{0} = where
 1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	无法连接 {0}（{1}）。是设备离线了，还是服务器出了问题？	src/core/answer.js:20	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0} 返回了 {1}。	src/core/answer.js:21	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
@@ -697,24 +697,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:339	
-157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:371	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:371	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:372	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:372	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	开车约 {0} 分钟。	src/core/live/plan-watches.js:376	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	步行约 {0} 分钟。	src/core/live/plan-watches.js:376	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	接下来没有其他行程了。	src/core/live/plan-watches.js:385	
-yc6345	ok	Next on the itinerary: {0} at {1}.	下一项行程：{0}（{1}）。	src/core/live/plan-watches.js:385	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	该出发了：{0}。	src/core/live/plan-watches.js:395	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	约 {0} 分钟后出发：{1}。	src/core/live/plan-watches.js:396	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	要迟到了：{0}。	src/core/live/plan-watches.js:397	{0} = what
-3qig1w	ok	About {0} min away.	还有约 {0} 分钟路程。	src/core/live/plan-watches.js:397	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/live/plan-watches.js:398	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:399	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	{0} 分钟后：{1}。	src/core/live/plan-watches.js:400	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:401	
-1qviskq	ok	{0}: its planned time is over.	{0}：预定时间已结束。	src/core/live/plan-watches.js:404	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	请在 {0} 前出发。	src/core/live/plan-watches.js:405	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:377	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:377	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:378	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:378	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	开车约 {0} 分钟。	src/core/live/plan-watches.js:382	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	步行约 {0} 分钟。	src/core/live/plan-watches.js:382	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	接下来没有其他行程了。	src/core/live/plan-watches.js:391	
+yc6345	ok	Next on the itinerary: {0} at {1}.	下一项行程：{0}（{1}）。	src/core/live/plan-watches.js:391	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, next.tz) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	该出发了：{0}。	src/core/live/plan-watches.js:401	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	约 {0} 分钟后出发：{1}。	src/core/live/plan-watches.js:402	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	要迟到了：{0}。	src/core/live/plan-watches.js:403	{0} = what
+3qig1w	ok	About {0} min away.	还有约 {0} 分钟路程。	src/core/live/plan-watches.js:403	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/live/plan-watches.js:404	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:405	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	{0} 分钟后：{1}。	src/core/live/plan-watches.js:406	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:407	
+1qviskq	ok	{0}: its planned time is over.	{0}：预定时间已结束。	src/core/live/plan-watches.js:410	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	请在 {0} 前出发。	src/core/live/plan-watches.js:411	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	已有模拟正在运行，请先停止。	src/core/live/sim-run.js:90	
 ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	这台设备上已经没有这次旅行了。	src/core/live/sim-run.js:277	
@@ -898,7 +898,7 @@ sksosh	ok	Car	租车	src/core/plan.js:84	Note: A kind of booking: a car, nearly 
 1rqiggj	ok	Check in · {0}	入住 · {0}	src/core/plan.js:420	{0} = name; Note: a stay's first row on the Plan; 入住 as hotels say.
 jn2a2i	ok	Pick up · {0}	取车 · {0}	src/core/plan.js:420	{0} = name; Note: a rental car's pick-up, its first row on the Plan.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:486	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	时间未知。	src/core/plan.js:657	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
+vveb0v	ok	Its date or time is missing.	时间未知。	src/core/plan.js:653	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:211	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1790,8 +1790,8 @@ ah9gez	ok	Turn GPS on	开启 GPS	src/ui/screens/drive.js:200	Note: 开启, as "�
 14ltb7u	ok	The itinerary has no places to choose from yet.	行程里还没有可选的地点。	src/ui/screens/drive.js:204	
 1sedy1m	ok	Where are you?	你在哪里？	src/ui/screens/drive.js:204	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
 1w8zbso	ok	annai now knows you're at {0}.	已将你的位置设为 {0}。	src/ui/screens/drive.js:209	{0} = p.name
-16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:300	
-1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:301	
+16ocoht	ok	Show what she said	查看她说的话	src/ui/screens/drive.js:304	
+1yj7glf	ok	Said aloud	已朗读	src/ui/screens/drive.js:305	
 1py6vf8	ok	Unfinished translations	未完成的翻译	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	仍在试验中的功能，可能有问题，修复速度也可能比 annai 的其他部分慢。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	还没有懂该语言的人检查过的翻译。开启后，可以在设置 → 语言中选择。措辞可能有误，尚未翻译的部分仍显示英文。	src/ui/screens/experimental.js:25	Note: the place moved from 设置 → Shiori → 语言 to 设置 → 语言 (2026-10-28).
@@ -1818,8 +1818,8 @@ rcgidi	ok	This file was deleted. Restore brings it back.	此文件已删除。�
 18neyl2	ok	Tap again to delete for good	再点一次以永久删除	src/ui/screens/file.js:110	Note: the second tap of 永久删除; the file cannot be restored after it
 uvd0vy	ok	Delete for good	永久删除	src/ui/screens/file.js:110	Note: the button on a deleted file's screen that frees its space for good; asks once
 18t12gi	ok	File name: {0}	文件名：{0}	src/ui/screens/file.js:148	{0} = real; Note: under a file's short name on its own screen; {0} is the file's real name.
-yvzgdk	draft	This was deleted since you opened it. Your text isn't saved yet: tap Save again to put it back.	打开期间，这个文件已被删除。输入的内容还没有保存：再点一次“保存”，就会用它恢复这个文件。	src/ui/screens/file.js:166	Note: under Change it's box, as Save was tapped on a file deleted since the box was drawn.
-1glja5p	draft	{0} changed this since you opened it. Your text isn't saved yet: tap Save again to put it in its place. The other version stays in History.	打开期间，{0} 改动了这里。输入的内容还没有保存：再点一次“保存”，就会替换成输入的内容。另一个版本仍保留在“历史”里。	src/ui/screens/file.js:167	{0} = authorName(e.author); Note: under Change it's box, as Save was tapped on a file written since the box was drawn; {0} is Shiori or annai.
+yvzgdk	draft	This was deleted since you opened it. Your text isn't saved yet: tap Save again to put it back.	打开期间，这个文件已被删除。输入的内容还没有保存：再轻点一次“保存”，就会用它恢复这个文件。	src/ui/screens/file.js:166	Note: under Change it's box, as Save was tapped on a file deleted since the box was drawn.
+1glja5p	draft	{0} changed this since you opened it. Your text isn't saved yet: tap Save again to put it in its place. The other version stays in History.	打开期间，{0} 改动了这里。输入的内容还没有保存：再轻点一次“保存”，就会替换成输入的内容。另一个版本仍保留在“历史”里。	src/ui/screens/file.js:167	{0} = authorName(e.author); Note: under Change it's box, as Save was tapped on a file written since the box was drawn; {0} is Shiori or annai.
 1hnv6ua	ok	Content	内容	src/ui/screens/file.js:192	
 lewgh4	ok	Save	保存	src/ui/screens/file.js:192	
 1t49ieg	ok	Attached: {0}	附件：{0}	src/ui/screens/file.js:223	context: files of a mail; {0} = sized(attached)
@@ -2623,34 +2623,34 @@ e34nbi	ok	Started fresh	已重新开始	src/ui/screens/talk.js:599	Note: the div
 1p4yyw7	ok	Her turn ended	她的这一轮结束了	src/ui/screens/talk.js:610	
 1m7l4ua	ok	Nothing yet. Tap Shiori or Type below to talk.	还没有内容。轻点下方的 Shiori 或“输入”开始对话。	src/ui/screens/talk.js:625	Note: "Type" is the dock's button: its words must match it.
 1pm5i13	ok	Back to Trips	返回“旅行”	src/ui/screens/talk.js:721	Note: The Trips screen, quoted so it reads apart from 返回旅行 (Back to trip).
-16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:773	{0} = r.time; {1} = name
-puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:773	{0} = day(r.day, true); {1} = r.time; {2} = name
-1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:842	
-1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:861	
-159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:863	
-1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:962	Note: the Undo button's label; 撤销 as Undo.
-1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1026	
-7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1093	
-12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1095	
-5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的对话已总结。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1095	
-u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1095	
-va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1095	
-mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1098	
-10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1100	
-va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1113	
-19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看和搜索，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1114	Note: "A live voice session" is the glossary's Live voice (实时语音) and live session (实时会话), not a voice she speaks with.
-czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1115	
-1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1125	{0} = messageOf(e)
-1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1128	
-3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1128	
-mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1128	
-p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1128	
-1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1150	
-18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1151	
-15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1152	
-1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1163	
-o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1163	
-16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1179	
+16zeyyr	ok	Next: {0} {1}	接下来：{0} {1}	src/ui/screens/talk.js:776	{0} = r.time; {1} = name
+puj2r7	ok	Next: {0} {1} {2}	接下来：{0} {1} {2}	src/ui/screens/talk.js:776	{0} = day(r.day, true); {1} = r.time; {2} = name
+1frlw7l	ok	Undo the dates Shiori set	撤销 Shiori 设置的日期	src/ui/screens/talk.js:847	
+1l3merh	ok	Shiori set the dates	Shiori 设置了日期	src/ui/screens/talk.js:866	
+159f82q	ok	Undone	已撤销	src/ui/screens/talk.js:868	
+1v37fcy	ok	Undo what Shiori did with these files	撤销 Shiori 对这些文件的操作	src/ui/screens/talk.js:967	Note: the Undo button's label; 撤销 as Undo.
+1nl0tpx	ok	Conversation menu	对话菜单	src/ui/screens/talk.js:1031	
+7flpxf	ok	Summarizing…	正在总结…	src/ui/screens/talk.js:1098	
+12707g	ok	She couldn't summarize it. A card says why.	她没能完成总结，原因见卡片。	src/ui/screens/talk.js:1100	
+5x85ju	ok	Earlier conversation summed up. Every line stays here, and she can still look them up.	之前的对话已总结。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1100	
+u82uid	ok	Shiori is working. Try again in a moment.	Shiori 正在忙，请稍后再试。	src/ui/screens/talk.js:1100	
+va2k72	ok	There is not enough yet to summarize.	内容还太少，无法总结。	src/ui/screens/talk.js:1100	
+mienoe	ok	Summarize now	立即总结	src/ui/screens/talk.js:1103	
+10sfmur	ok	Starting fresh…	正在重新开始…	src/ui/screens/talk.js:1105	
+va77q0	ok	Start fresh?	要重新开始吗？	src/ui/screens/talk.js:1118	
+19vk5z3	ok	Shiori will start over from here, without the earlier lines in mind. They all stay in the conversation, for you to read and search, and she can still look them up: nothing is deleted. A live voice session restarts too.	Shiori 会从这里重新开始，不再记着之前的内容。之前的每句话都会留在对话里，你可以随时查看和搜索，她也仍能查到。不会删除任何内容。实时语音会话也会重新开始。	src/ui/screens/talk.js:1119	Note: "A live voice session" is the glossary's Live voice (实时语音) and live session (实时会话), not a voice she speaks with.
+czdqlz	ok	Start fresh	重新开始	src/ui/screens/talk.js:1120	
+1h9wwbn	ok	She couldn't start fresh: {0}	她没能重新开始：{0}	src/ui/screens/talk.js:1130	{0} = messageOf(e)
+1thzla3	ok	Already fresh: nothing has been said since.	已经重新开始过了，之后还没有新的对话。	src/ui/screens/talk.js:1133	
+3fntk0	ok	Started fresh.	已重新开始。	src/ui/screens/talk.js:1133	
+mg70bg	ok	The conversation is still opening. Try again in a moment.	对话还在加载，请稍后再试。	src/ui/screens/talk.js:1133	
+p5pj7b	ok	There is nothing to start fresh from yet.	还没有可以重新开始的内容。	src/ui/screens/talk.js:1133	
+1ggbtyi	ok	Summarize now: Shiori sums up the earlier conversation now, to keep it short. Every line stays here, and she can still look them up.	立即总结：Shiori 现在就把之前的对话总结一下，让对话保持简短。每句话都还留在这里，她也随时能查到。	src/ui/screens/talk.js:1155	
+18xqtne	ok	Start fresh: Shiori puts the earlier lines out of mind and starts over from here. Every line stays here, above a divider.	重新开始：Shiori 不再记着之前的内容，从这里重新开始。之前的每句话都会留在分隔线上方。	src/ui/screens/talk.js:1156	
+15ve7m7	ok	What each half sees	Koe 和 Kokoro 各自看到的内容	src/ui/screens/talk.js:1157	
+1u5l4hx	ok	Details: the trip's name and dates, Export, Archive and Remove.	详情：旅行的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1168	
+o7tevg	ok	Details: the chat's name and dates, Export, Archive and Remove.	详情：对话的名称和日期、导出、归档和移除。	src/ui/screens/talk.js:1168	
+16pl3gf	ok	Undone. Her old personality applies at her next wake.	已撤销。下次唤醒时，她会恢复原来的性格。	src/ui/screens/talk.js:1184	
 11gkctr	ok	Places	地点	src/ui/screens/tools.js:12	context: tool group
 13mxqrp	ok	Talk	对话	src/ui/screens/tools.js:12	context: tool group; Note: the tools Shiori talks with (speak, show, ask).
 16crtql	ok	Go	出行	src/ui/screens/tools.js:12	context: tool group; Note: the tools for getting somewhere (routes, maps).
@@ -2998,8 +2998,8 @@ t18p0h	ok	Update the link	更新链接	src/ui/share-link.js:93
 1gdrdvz	ok	annai couldn't note it on this device, so send or copy it now.	无法在这台设备上保存这个链接，请现在就发送或复制。	src/ui/share-link.js:142	
 le7jzc	ok	The link is taken back.	已收回链接。	src/ui/share-link.js:152	
 1skw031	ok	This screen couldn't open	无法打开此页面	src/ui/shell.js:447	
-1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:534	
-gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:534	
+1z00dfe	ok	An update is ready	更新已就绪	src/ui/shell.js:535	
+gt0nrj	ok	It will be used the next time annai starts.	下次启动 annai 时生效。	src/ui/shell.js:535	
 sntfon	ok	Hello! This is how I sound when I talk to you.	你好！我跟你说话时就是这个声音。	src/ui/speech-check.js:12	Note: spoken by the voice being tested, so it is heard in the screens' language.
 n8hyke	ok	{0}. {1}	{0}。{1}	src/ui/speech-check.js:23	{0} = p.title; {1} = p.body; Note: a problem's title, then what to do.
 fphcj3	ok	The provider didn't accept the request: "{0}".	提供商不接受这个请求，原因是“{0}”。	src/ui/speech-check.js:27	{0} = reason
