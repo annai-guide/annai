@@ -406,6 +406,32 @@ test('cold: a text that never fits, and a refusal for any other reason, end: at 
   }
 });
 
+test("cold: only the model the text was sized for, saying itself that it is too long, has it halved: one at its rate limit or out of reach leaves the whole conversation for the next try, never a smaller model writing from a part of it", async (t) => {
+  useClock(t);
+  for (const [what, kind, asks] of /** @type {[string, any, number][]} */ ([['at its rate limit', 'rate', 1], ['out of reach', 'network', 3]])) {
+    /** @type {number[]} */
+    const asked = [];
+    const hold = async (/** @type {any} */ c) => {
+      if (!isSummary(c.request) || c.model.providerId !== 'model-0') return;
+      asked.push(c.request.messages[0].parts[0].text.length);
+      throw new ProviderError(kind, 'no', kind === 'rate' ? { status: 429 } : {});
+    };
+    // No utility model: both of the main list, a large one and a small one.
+    const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5')], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, { contextWindow: 8_000 }] });
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`${i} ${'z'.repeat(8000)}`);
+      await idleAtOnce(k);
+    }
+    await new Promise((r) => setTimeout(r, 2 * 3_600_000)); // the cache is cold: the summary is the utility model's
+    assert.equal(await k.agent.summarizeNow(), 'failed', what);
+    assert.equal((await k.events(['compaction'])).length, 0, what);
+    assert.equal(k.notices.at(-1)?.title, "Shiori couldn't summarize the conversation", what);
+    // As often as before the build, and each time the whole of it.
+    assert.equal(asked.length, asks, `${what}: ${asked}`);
+    assert.ok(asked.every((n) => n === asked[0] && n > 30_000), `${what}: the four exchanges the summary is of, whole (${asked})`);
+  }
+});
+
 test('summaries see photos as stubs with their path and part', async () => {
   const text = renderForSummary([{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data: 'x', path: '/trip/files/menu.webp', region: [0, 0, 0.5, 0.5] }] }]);
   assert.equal(text, 'User: [photo "/trip/files/menu.webp", part [0, 0, 0.5, 0.5]]');

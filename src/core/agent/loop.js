@@ -241,8 +241,6 @@ const REFUSED_PDF = 'pdf.refused';
 const REFUSALS = ['context', 'bad-request'];
 /** A tool's result whose pictures or document annai can't read: the tool's error, not the turn's. @param {string} name */
 const unreadMedia = (name) => ({ content: /* en */ `Error: ${name} gave back an image annai can't read, so its answer was left out.`, isError: true });
-/** Whether a call failed with its request too long for a model: refused so, or passed over by annai's own estimate. @param {unknown} e */
-const tooLong = (e) => e instanceof AllFailedError && e.attempts.some((a) => a.outcome === 'context' || a.outcome === 'too-long');
 
 /**
  * The models a call's request went to, when each of them ended in a refusal (REFUSALS, by its last attempt): their ids. null when one failed
@@ -2408,7 +2406,8 @@ export class Agent {
     // message still unanswered takes that reply: after a reply it would join it, and drop the message that one answered.
     const reply = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], after: cut - 1 }))).find((e) => e.data?.tag === this.#half.tag && e.data?.stored?.includes('parts'));
     if (reply?.data?.stop === 'refusal' && old.messages.at(-1)?.role === 'user') old.apply(reply, await resolveEvent(this.store, reply));
-    // Half the utility model's window, in characters, leaves room for the instructions and the summary. Found too long all the same, half of what was sent goes: the same text would be refused at every return.
+    // Half the utility model's window, in characters, leaves room for the instructions and the summary. Found too long all the same by that model, half of what was sent goes: the same text would be refused at every return.
+    const first = chatCandidates(await this.llm.config(), 'utility')[0];
     const window = (await this.#roleModel('utility'))?.contextWindow;
     let max = window ? Math.floor(window * CHARS_PER_TOKEN * 0.5) : SUMMARY_MAX_CHARS;
     for (let halved = 0; ; halved++) {
@@ -2417,7 +2416,9 @@ export class Agent {
         const r = await this.llm.call({ role: 'utility', request: { system: coldSystem(language), messages: [{ role: 'user', parts: [{ type: 'text', text }] }] }, scope: this.scope, signal, record: { tag: 'compaction' } });
         return r.reply.text.trim() || null;
       } catch (e) {
-        if (halved === SUMMARY_HALVINGS || !tooLong(e)) throw e;
+        // Only the model the text was sized for may ask for less: one resting or out of reach would have a smaller one write the summary with the middle left out, for good.
+        const said = e instanceof AllFailedError ? e.attempts.findLast((a) => a.model === first)?.outcome : undefined;
+        if (halved === SUMMARY_HALVINGS || said !== 'context') throw e;
         max = Math.floor(text.length / 2);
       }
     }
@@ -3163,7 +3164,8 @@ export class Agent {
         // "Request too long" from a model (every model failed): compact first, then try once more (spec §9.6), also for a request that carries PDFs, before
         // the test below: the conversation may be what was too long, and the PDF then answers in this turn, unmarked. Not for a request the test would take
         // that holds whole only PDFs this half marked before a summary or fresh start (#loadKept), whatever for: taken as ones a summary won't make room for.
-        if (this.#half.housekeeping && tooLong(e) && !triedCompacting && !(pdfs.size && [...pdfs.keys()].every((hash) => this.#kept.earlier.has(hash)))) {
+        const tooLong = this.#half.housekeeping && e instanceof AllFailedError && e.attempts.some((a) => a.outcome === 'context' || a.outcome === 'too-long');
+        if (tooLong && !triedCompacting && !(pdfs.size && [...pdfs.keys()].every((hash) => this.#kept.earlier.has(hash)))) {
           triedCompacting = true;
           const done = await this.#tidyUp('cold', { forced: true }, wakeId);
           if (done === null) {
