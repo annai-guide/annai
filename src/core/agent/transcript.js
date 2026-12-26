@@ -124,6 +124,8 @@ export class Transcript {
   get told() { return this.#toldAt > 0 && this.#toldAt >= this.#saidAt; }
   /** Something handed over is not settled yet. */
   get pending() { return this.#owes; }
+  /** They said something no request of his has read, and nothing is handed over: Koe may have it in hand (halves.js, open). */
+  get unread() { return !this.unanswered && this.#saidAt > this.#readAt; }
   /** How far the request of this turn's first reply since he last told something had read. */
   #workedAt = 0;
   /** They said more while he worked: a line of theirs came after that, and he has told nothing since, so both are still to tell (loop.js, MORE). */

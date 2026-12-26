@@ -1045,6 +1045,8 @@ export class Halves {
       const mark = {};
       this.#switching = mark;
       opening.finally(() => { if (this.#switching === mark) this.#switching = null; }).catch(() => {});
+      // A line said there before it was left: Koe's word on it wakes Kokoro here too ("Let me check.", passed on or not).
+      opening.then(() => { if (this.kokoro.target === trip) this.#cue ||= this.kokoro.transcript.unread; }).catch(() => {});
     }
     this.#emitHalves(); // the left one's turn isn't this one's sign
     opening.finally(() => this.#emitHalves()).catch(() => {});

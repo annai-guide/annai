@@ -1188,6 +1188,30 @@ test("a Stop's record written into the conversation being opened carries no plac
   assert.deepEqual([k.sent['model-0'].length - had, (await Transcript.load(k.store, kyoto, { half: 'kokoro' })).told], [1, true]);
 });
 
+// read: a request of Kokoro's had the line before they left. Koe's word is then about nothing he hasn't heard.
+for (const read of [false, true]) test(`a line said just before another conversation is opened${read ? ', and read by Kokoro before they left: coming back, Koe\'s word on it wakes nobody' : ': coming back, Koe\'s "Let me check." wakes Kokoro, passed on or not, and the opening itself does not'}`, async (t) => {
+  useClock(t);
+  const k = await agentKit([[calls(['tell_koe', { text: 'Yes, on 2nd Street.' }])]], { koe: { type: [{ text: '' }] }, voice: { mode: 'on', dictation: true, speechIn: ['dictation'] }, agent: { secondMs: 1000 } });
+  k.agent.koe.enqueue = () => {}; // Koe's own turns are played by hand
+  await idleAtOnce(k);
+  await until(() => k.agent.koe.scope === k.trip);
+  const word = (/** @type {string} */ id) => k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id, wake: 'l1', live: true, voice: true }, texts: [['text', 'Let me check.']] });
+  await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h1', ms: 900, source: 'live' }, texts: [['text', 'is there parking']] });
+  if (read) await word('s0');
+  await idleAtOnce(k, 1e6);
+  const had = k.sent['model-0']?.length ?? 0;
+  assert.equal(had, read ? 1 : 0);
+  await k.agent.open(await createTrip(k.ws, { title: 'Elsewhere' }));
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  await until(() => k.agent.koe.scope === k.trip);
+  assert.equal(k.sent['model-0']?.length ?? 0, had, 'an opening wakes nobody');
+  await word('s1');
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.sent['model-0']?.length ?? 0, 1);
+});
+
 // word: Koe's word about the second line came in a reply of its own first, which woke Kokoro ("Koe answered the user").
 for (const word of [false, true]) test(`a spoken second line her request had read, asked about after she has answered both${word ? ', and after a word of Koe\'s own that woke her' : ''}: the question is set aside, and coming back or a reload says no old answer again (typed-now review, Z4)`, async (t) => {
   useClock(t);
