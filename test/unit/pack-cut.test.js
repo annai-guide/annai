@@ -160,30 +160,21 @@ test("an update cut off with the page: the new stop's places that came are read 
   }
 });
 
-test('a month-old pack whose refresh is cut off each time the page goes away still gets there: what came again is not asked again', async () => {
+test('a month-old pack whose refresh is cut off each time the page goes away still gets there, though the answers are the same as a month ago: no file that came is asked for again, at any host', async () => {
   const t = await packTrip();
   let now = Date.now() - STALE_MS - 86_400_000;
   // The store's clock as the phone's: a file's own time says when it came.
   t.ws.now = () => now;
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
   now = Date.now();
-  // A place opened since in each part, so each comes with other bytes than a month ago.
-  const since = (/** @type {string} */ url, /** @type {any} */ init) => ({ elements: [...overpass(url, init).elements, { type: 'node', id: 99, lat: 36.3, lon: -121.8, tags: { name: 'New Vista', tourism: 'viewpoint' } }] });
-  let seen = 0;
-  const p = page(t, { overpass: since }, { connection: 'cellular' });
-  const fetch = p.net.fetch;
-  p.keeper.o.fetch = async (url, init) => {
-    if (isOsm({ url }) && ++seen === 3) p.leave();
-    return fetch(url, init);
-  };
-  p.keeper.download(t.trip).catch(() => {});
-  await until(() => seen === 3);
-  await new Promise((r) => setTimeout(r, 20));
-  const next = page(t, { overpass: since });
+  await cutAt(t, isOsm, 3); // the lists, the guides' texts and two parts of OpenStreetMap came again, all as they were
+  const next = page(t);
   try {
     next.keeper.poke();
     await until(() => whole(next.keeper, t.trip));
-    assert.equal(next.net.asked.filter(isOsm).length, 1, 'the third part alone');
+    assert.deepEqual([next.net.asked.filter(isWiki).length, next.net.asked.filter(isText).length, next.net.asked.filter(isOsm).length], [0, 0, 1], 'the third part of OpenStreetMap alone');
+    const m = /** @type {any} */ (await readManifest(next.ws, t.trip));
+    assert.ok(m.files.every((/** @type {any} */ f) => now - f.at < 60_000), 'every file is new');
   } finally {
     next.keeper.dispose();
   }

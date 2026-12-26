@@ -30,13 +30,13 @@ const isOsm = (/** @type {{ path: string }} */ f) => f.path.includes('/osm/');
 const theirHistories = async (ws, trip) => [...(await ws.histories(trip))].filter(([p]) => !p.startsWith(DIR));
 /** @param {any} store @param {string} hash */
 const stored = (store, hash) => store.tx(['blobs'], 'readonly', (/** @type {any} */ t) => t.hasBlob(hash));
-/** Overpass a month later: a new viewpoint in every answer, so each OpenStreetMap part downloaded again is a new version (a Wikipedia part or a guide downloaded again has the same bytes: no new version). @param {string} url @param {any} init */
+/** Overpass a month later: a new viewpoint in every answer. Every file downloaded again is a new version, as each says when it came. @param {string} url @param {any} init */
 const later = (url, init) => ({ elements: [...overpass(url, init).elements, { type: 'node', id: 9, lat: 36.3, lon: -121.85, tags: { name: 'New Vista', tourism: 'viewpoint' } }] });
 
 /**
  * A trip with files of the traveller's own in two versions (two of them at paths that only look like the pack's), and a pack downloaded twice:
  * a month apart, after Nepenthe moved, so the second download writes the OpenStreetMap parts again with new places, removes the parts around
- * the old Nepenthe (OpenStreetMap's and Wikipedia's) and adds the new ones. Bixby's Wikipedia part and the guides keep their bytes.
+ * the old Nepenthe (OpenStreetMap's and Wikipedia's) and adds the new ones. Bixby's Wikipedia part and the guides come again as they were, but for when they came.
  */
 async function twoDownloads() {
   const t = await packTrip();
@@ -67,10 +67,10 @@ async function twoDownloads() {
 
 test("two downloads that change the pack's parts leave none of its older versions, nor their content; its files, and the traveller's own file's history, stay", async () => {
   const { store, ws, trip, m, first, current, older, ends, theirs } = await twoDownloads();
-  // Every OpenStreetMap part was replaced or removed (as many as the pack had); Bixby's Wikipedia part and the guides came back with the same bytes.
+  // Every file was replaced or removed: each downloaded again says when it came.
   assert.ok(first.filter(isOsm).length > 0);
   assert.deepEqual(older.filter(isOsm), first.filter(isOsm));
-  assert.deepEqual(first.filter((f) => !older.includes(f)).map((f) => f.path.split('/')[2]).sort(), ['wikipedia', 'wikivoyage', 'wikivoyage']);
+  assert.deepEqual(older, first);
   assert.deepEqual(await packHistory(store, trip), []);
   // Each download leaves one forget entry, its own and the newest of the log (its writes come before it), and the older one is gone.
   for (const { before, after } of ends) {
@@ -152,7 +152,7 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   at += STALE_MS + 1;
   const first = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
   const abort = new AbortController();
-  // Stopped at its second OpenStreetMap part (the Wikipedia parts and the guides come first and keep their bytes): one part is new.
+  // Stopped at its second OpenStreetMap part: the Wikipedia parts and the guides came first, then one part.
   let asked = 0;
   const stopping = (/** @type {string} */ url, /** @type {any} */ init) => {
     if (++asked === 2) {
@@ -165,10 +165,10 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   assert.equal(m.stopped, true);
   assert.deepEqual(await packHistory(store, trip), []);
   const written = [...(await ws.list(trip, DIR))].filter((f) => first.get(f.path) !== f.hash).map((f) => f.path).sort();
-  assert.equal(written.length, 2, 'its first part, and the manifest saying it stopped');
+  assert.equal(written.length, 6, 'the two lists, the two guides, its first part, and the manifest saying it stopped');
   for (const p of written) assert.equal(await stored(store, /** @type {string} */ (first.get(p))), false, `${p}'s older version is freed`);
-  // The phone full at its second OpenStreetMap part (the Wikipedia parts and the guides come first and keep their bytes): the first is the new
-  // version, the second the old one, and nothing else names the first's old one.
+  // The phone full at its second OpenStreetMap part (the Wikipedia parts and the guides come first): the first is the new version, the second the old
+  // one, and nothing else names the old version of any file that came.
   at += STALE_MS + 1;
   const before = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
   const anyWs = /** @type {any} */ (ws);
@@ -180,7 +180,7 @@ test('a download that is stopped, or fails as the phone fills up, forgets too: w
   anyWs.write = write;
   const after = new Map((await ws.list(trip, DIR)).map((f) => [f.path, f.hash]));
   const changed = [...after].filter(([p, h]) => before.get(p) !== h).map(([p]) => p);
-  assert.deepEqual(changed.map((p) => isOsm({ path: p }) || p), [true, MANIFEST], 'its first part, and pack.json, which says the run had begun');
+  assert.deepEqual([changed.length, changed.filter((p) => isOsm({ path: p })).length, changed.includes(MANIFEST)], [6, 1, true], 'the lists, the guides, its first part, and pack.json, which says the run had begun');
   assert.deepEqual(await packHistory(store, trip), []);
   for (const p of changed) assert.equal(await stored(store, /** @type {string} */ (before.get(p))), false, `${p}'s older version is freed`);
 });

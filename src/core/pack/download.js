@@ -28,7 +28,7 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  * @typedef {{ id: string, kind: 'osm' | 'wikipedia' | 'wikipedia-editions' | 'wikivoyage', path: string, bytes: number, items: number, at: number, edition?: string }} PackFile
  *   kind: 'wikipedia-editions' is a Wikipedia part's second stage (morePath), a kind of its own so that an older annai, which knows the other
  *   three, never reads it as an edition's list (its download removes it, and this one's brings it again); items: places, summaries, or 1 for a
- *   guide; at: when it was downloaded (ms). Not the file's own time: a download that brings the same bytes leaves the file as it was. edition: a
+ *   guide; at: when it was downloaded (ms), which the file says too (`got`), so that each download writes new bytes and the file's own time is that; edition: a
  *   Wikipedia list's, written since editions (one without: English, no ids); a guide's file in another edition than English's has that edition
  *   in its path (`.ja.json`; English's has none), and its guide names it: in `also`, or as its own `edition` for a guide only that edition has; a second
  *   stage's rows name theirs, and its path the editions read
@@ -311,12 +311,16 @@ async function fetchPack(o) {
     files.set(path, { .../** @type {PackFile} */ (prev.get(path)), bytes: size, at: cameAt(path) });
     bytes += size;
   };
-  /** Writes a file. @param {Omit<PackFile, 'bytes' | 'at'>} f @param {unknown} content */
+  /**
+   * Writes a file, with when it came in it (`got`): a write of the same bytes would leave the file's time as it was, and a run cut off would leave the file a
+   * month old, to be asked again at every look. @param {Omit<PackFile, 'bytes' | 'at'>} f @param {object} content
+   */
   const save = async (f, content) => {
-    const text = JSON.stringify(content);
+    const at = now();
+    const text = JSON.stringify({ ...content, got: at });
     const size = new TextEncoder().encode(text).byteLength;
     await ws.write(scope, f.path, text, { author: 'system' });
-    files.set(f.path, { ...f, bytes: size, at: now() });
+    files.set(f.path, { ...f, bytes: size, at });
     bytes += size;
   };
   /** @param {PartRef} part @param {string} source @param {unknown} e @param {string} [path] the plan file it is about (none for a guide) @returns {Failure} */
