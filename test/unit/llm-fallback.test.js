@@ -520,6 +520,10 @@ test("a quick decision goes by the same tries, and once they are had, what the l
   s.waits.length = 0;
   await assert.rejects(inTime(s, { role: 'decide' }), (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'benched');
   assert.deepEqual(s.waits, []);
+  // Replies that begin and break off each time are the link's too.
+  const drops = setup([[DROPS[0], DROPS[0], DROPS[0]]]);
+  await assert.rejects(inTime(drops, { role: 'decide' }), AllFailedError);
+  assert.ok(drops.bench.until('decide') > 1_000_000 + COOLDOWN_MS);
   // Only for what the link failed: a model that refuses the request, or no connection on the device, rests nothing; nor does it rest another role's list.
   const refused = setup([[{ error: 'bad-request' }]]);
   await assert.rejects(inTime(refused, { role: 'decide' }), AllFailedError);

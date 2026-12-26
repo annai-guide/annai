@@ -496,7 +496,7 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
 const DOWN = { error: 'unreachable', message: 'Failed to fetch' };
 const ANSWERS = calls(['speak', { text: 'Till ten.' }]);
 
-test("only Koe's provider down: her list rests its minute and her model nothing; the first line waits for it, 1 and 3 s; once Kokoro has answered in her place her model is out of reach, so after the minute it is asked once with no wait, and then her list rests three minutes (§9.6)", async (t) => {
+test("only Koe's provider down: her list rests its minute each time and her model nothing at first; the first line waits for it, 1 and 3 s; once Kokoro has answered in her place her model is out of reach, so after the minute it is asked once with no wait, and then it rests three minutes itself; a Test that passes ends that (§9.6)", async (t) => {
   useClock(t);
   const k = await agentKit([[ANSWERS]], { koe: { type: [DOWN] }, waits: true });
   const asks = [];
@@ -506,16 +506,19 @@ test("only Koe's provider down: her list rests its minute and her model nothing;
     k.agent.send(line);
     await idleAtOnce(k, 120_000);
     asks.push(k.sent['model-koe'].length - before);
-    rests.push(k.llm.bench.until('koe-classic') - Date.now());
-    assert.ok(rests.at(-1) > 0, `${line} her list rests`);
-    assert.equal(k.llm.bench.until('m-koe'), 0, `${line} her model doesn't`);
+    rests.push(['koe-classic', 'm-koe'].map((id) => Math.max(0, k.llm.bench.until(id) - Date.now())));
     await new Promise((r) => setTimeout(r, 70_000));
   }
   assert.deepEqual(asks, [3, 1, 0]);
-  assert.ok(rests[0] <= KOE_REST_MS && rests[1] > KOE_REST_MS && rests[1] <= COOLDOWN_MS, `rests ${rests}`);
+  assert.ok(rests.slice(0, 2).every(([list]) => list > 0 && list <= KOE_REST_MS), `her list ${JSON.stringify(rests)}`);
+  assert.ok(rests[0][1] === 0 && rests[1][1] > KOE_REST_MS && rests[1][1] <= COOLDOWN_MS, `her model ${JSON.stringify(rests)}`);
+  k.llm.bench.clear('m-koe'); // as a Test that passes, or its provider saved, does (service.js)
+  k.agent.send('And the lighthouse?');
+  await idleAtOnce(k, 120_000);
+  assert.ok(k.sent['model-koe'].length > 4, 'asked again at once');
 });
 
-test("Koe's list rests its minute only where a model she asked may yet answer, or she asked none (§9.6)", async (t) => {
+test("Koe's list rests its minute whatever failed, and a model of hers out of reach only what its own failure asks for: a rate limit's few seconds are no three minutes (§9.6)", async (t) => {
   useClock(t);
   // Two models of hers: one out of reach, one that refuses the request (no rest, no mark), so not every model she asked is out of reach.
   const two = await agentKit([[ANSWERS]], { koe: { talk: [DOWN], type: [{ error: 'bad-request', message: 'no' }] }, waits: true });
@@ -523,6 +526,15 @@ test("Koe's list rests its minute only where a model she asked may yet answer, o
     two.agent.send(line);
     await idleAtOnce(two, 120_000);
     assert.ok(two.llm.bench.until('koe-classic') - Date.now() <= KOE_REST_MS, line);
+    await new Promise((r) => setTimeout(r, 70_000));
+  }
+  // Out of reach since the last line, and then it answers with a rate limit: the link and its server work.
+  const limited = await agentKit([[ANSWERS]], { koe: { type: [DOWN, DOWN, DOWN, { error: 'rate', retryAfter: 10_000 }] }, waits: true });
+  for (const line of ['Is Nepenthe open?', 'And the museum?']) {
+    limited.agent.send(line);
+    await idleAtOnce(limited, 120_000);
+    if (line === 'And the museum?') assert.deepEqual([limited.sent['model-koe'].length, limited.llm.bench.outOfReach('m-koe')], [4, true]);
+    assert.ok(limited.llm.bench.until('m-koe') - Date.now() <= 10_000, `${line} her model`);
     await new Promise((r) => setTimeout(r, 70_000));
   }
   // A note queued while her call fails makes a second call of hers at once, which asks nobody: it doesn't lengthen the rest.

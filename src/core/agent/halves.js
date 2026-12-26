@@ -1787,15 +1787,16 @@ export class Halves {
   }
 
   /**
-   * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute, or
-   * COOLDOWN_MS where every model this call of hers asked was already out of reach (Bench.outOfReach): the trouble is their own, and asked again
-   * each minute they would keep lines waiting and the log saying that Koe can speak again, and then that she can't.
+   * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute.
+   * A model of hers that couldn't be reached and was out of reach already (Bench.outOfReach) rests COOLDOWN_MS itself: the trouble is its own, and asked
+   * again each minute it would keep lines waiting and the log saying that Koe can speak again, and then that she can't. A Test that passes, its provider
+   * saved or another model in her list has her back after the minute.
    */
   #koeFailed(/** @type {unknown} */ e) {
     if (!this.#split) return false;
     const asked = e instanceof AllFailedError ? askedBy(e.attempts) : [];
-    const own = asked.length > 0 && asked.every((a) => this.llm.bench?.outOfReach(a.model));
-    this.llm.bench?.bench(KOE_CLASSIC, own ? COOLDOWN_MS : KOE_REST_MS);
+    for (const a of asked) if (a.outcome === 'unreachable' && this.llm.bench?.outOfReach(a.model)) this.llm.bench.bench(a.model, COOLDOWN_MS);
+    this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
     this.#route(async () => {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
