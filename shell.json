@@ -1,5 +1,5 @@
 {
-  "build": "dbf1e1d5bd90",
+  "build": "17a5f0db2236",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -131,8 +131,8 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "011d0083e80b",
-    "/src/core/pack/keeper.js": "d662c86846fd",
+    "/src/core/pack/download.js": "843064efedf5",
+    "/src/core/pack/keeper.js": "7f04a755d985",
     "/src/core/pack/osm.js": "af7937b69f32",
     "/src/core/pack/plan.js": "6c40b4380fa7",
     "/src/core/pack/read.js": "80e8592f66b2",
@@ -204,7 +204,7 @@
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "3ded65abf33b",
     "/src/plugins/mcp/index.js": "45530486487e",
-    "/src/plugins/places/index.js": "3a837e865f43",
+    "/src/plugins/places/index.js": "d1f38d8d79fb",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
