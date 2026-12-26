@@ -113,7 +113,7 @@ function listen(agent) {
  * @param {string | null} [trip] @returns {Promise<{ agent: any, cards: any[], kokoro: any[] }>}
  */
 async function nextStart(k, halves = false, trip = k.trip) {
-  for (const m of ['m-0', 'm-koe']) k.llm.bench.clear(m);
+  for (const m of ['m-0', 'm-koe', 'koe-classic']) k.llm.bench.clear(m);
   const c = { store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 };
   /** @type {any} */
   const agent = halves ? new Halves(c) : new Agent(c);
