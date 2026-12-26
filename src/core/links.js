@@ -79,8 +79,9 @@ export function expandLink(format, values) {
  * Directions to a place in each maps app that has the mode (spec §7.2 maps_link).
  * @param {LinkCatalog} catalog @param {{ destination: string, origin?: string, mode?: string }} o @returns {Link[]}
  */
-export function mapsLinks(catalog, { destination, origin, mode = 'drive' }) {
+export function mapsLinks(catalog, { destination, origin, mode }) {
   if (!String(destination ?? '').trim()) /* en */ throw new Error('maps_link needs a destination: a name, an address, or "lat,lng".');
+  mode ||= 'drive'; // null and "" reach here too: a key with no plain type is passed on as given
   // Own keys only: the mode comes from the model, and "toString" isn't a mode.
   const value = (/** @type {MapsFormat} */ m) => (Object.hasOwn(m.modes, mode) ? m.modes[mode] : null);
   const out = catalog.maps.filter((m) => value(m)).map((m) => ({ label: m.name, url: expandLink(m.directions, { destination, origin, mode: value(m) }) }));
