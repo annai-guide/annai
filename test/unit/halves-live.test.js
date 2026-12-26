@@ -2113,6 +2113,27 @@ test("the review waits for a live Koe's answer, and for what she said to be writ
   }
 });
 
+test('a tap that stops her answer takes the review that waits for it: nobody is woken until they say something', async () => {
+  let clock = Date.parse('2026-11-26T12:00:00Z');
+  const k = await liveKit([{ heard: 'Where is the gas?', said: 'The gas station is two miles on, past the bridge, and it closes at ten.', audio: tone(5) }], { pace: 1, agent: { now: () => clock, secondMs: 100 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h-0', ms: 900, source: 'live', text: 'La la la.', dismissed: true } });
+    clock += 4 * 60_000;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => k.platform.streams.length === 1, 6000);
+    await new Promise((r) => { setTimeout(r, 500); });
+    assert.equal(k.agent.tap(), 'cut');
+    await new Promise((r) => { setTimeout(r, 2500); }); // the 8 seconds after a tap are 0.8 here
+    assert.equal(k.sent['model-0'], undefined);
+  } finally {
+    await k.done();
+  }
+});
+
 // Second half: the open has failed already and the follow-up is reading Koe's way again when the Stop comes; only the follow-up's own check of the Stop (the mark) keeps
 // the card and the microphone away.
 test("a Stop pressed while a failed live open's follow-up reads Koe's way again: no \"Tap to try again.\" card and no microphone follow it (Astra 2)", async () => {
