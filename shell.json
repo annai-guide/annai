@@ -1,5 +1,5 @@
 {
-  "build": "46b64addb8df",
+  "build": "dbf1e1d5bd90",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -61,7 +61,7 @@
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
     "/src/core/answer.js": "0b3255d57707",
-    "/src/core/archive.js": "5b041c2bc4cc",
+    "/src/core/archive.js": "66c1b6764afe",
     "/src/core/backup.js": "e6f8d666bc3f",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "a306aec986c7",
@@ -131,11 +131,11 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "e67045e318df",
-    "/src/core/pack/keeper.js": "c5d670f6f054",
-    "/src/core/pack/osm.js": "2a564b1a83ca",
+    "/src/core/pack/download.js": "011d0083e80b",
+    "/src/core/pack/keeper.js": "d662c86846fd",
+    "/src/core/pack/osm.js": "af7937b69f32",
     "/src/core/pack/plan.js": "6c40b4380fa7",
-    "/src/core/pack/read.js": "04deef7d6c53",
+    "/src/core/pack/read.js": "80e8592f66b2",
     "/src/core/patch.js": "4979b901cdaa",
     "/src/core/pdf-pages.js": "46916287f616",
     "/src/core/photo-meta.js": "7021827cca8d",
@@ -204,7 +204,7 @@
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "3ded65abf33b",
     "/src/plugins/mcp/index.js": "45530486487e",
-    "/src/plugins/places/index.js": "98a9cb32d5bc",
+    "/src/plugins/places/index.js": "3a837e865f43",
     "/src/plugins/sensors/index.js": "816a2602dd98",
     "/src/plugins/skills/index.js": "931de71f6bfb",
     "/src/plugins/voice-browser/capture-worklet.js": "1667d451add2",
@@ -241,7 +241,7 @@
     "/src/ui/mic-help.js": "845ccacb506a",
     "/src/ui/model-check.js": "389e5f3b2c08",
     "/src/ui/notices.js": "f8943773f37a",
-    "/src/ui/offline-pack.js": "b6514ee1e1ad",
+    "/src/ui/offline-pack.js": "974cda2a366d",
     "/src/ui/open-file.js": "0d6655f94391",
     "/src/ui/open-link.js": "bde60044e88d",
     "/src/ui/open-trip.js": "3ea153777b02",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d55d35a1293c",
-    "/l10n/zh-Hans.json": "cc6a166fea87",
-    "/l10n/zh-Hant.json": "b8d8382e32d4"
+    "/l10n/ja.json": "9e8d748d52b2",
+    "/l10n/zh-Hans.json": "bd83f41dcbf6",
+    "/l10n/zh-Hant.json": "e408af87e855"
   }
 }
