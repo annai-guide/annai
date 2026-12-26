@@ -8,7 +8,7 @@ import { readAppSettings, updateAppSettings } from '../../core/settings.js';
 import { anySignal } from '../../core/signals.js';
 import { freePath } from '../../core/photos.js';
 import { outsideName } from '../../core/paths.js';
-import { readPhotoMeta } from '../../core/photo-meta.js';
+import { readPhotoMeta, displaySize } from '../../core/photo-meta.js';
 import { fromBase64 } from '../../core/bytes.js';
 import { sha256Hex } from '../../core/hash.js';
 import { t, plural } from '../../core/l10n.js';
@@ -255,9 +255,9 @@ export async function activate(annai) {
       const hash = await sha256Hex(bytes);
       const there = (await annai.files.list(scope, '/files/')).find((/** @type {any} */ f) => f.hash === hash);
       if (there) return there;
-      const meta = readPhotoMeta(bytes);
+      const size = displaySize(readPhotoMeta(bytes)); // as it shows, the size a photo of theirs is kept with: read's region is cut on it
       const path = await freePath(annai.files, scope, `${outsideName(`${server}_${tool}`.replace(/[^\p{L}\p{N}_-]+/gu, '-'), 'image')}.${EXT[type]}`);
-      return annai.files.write(scope, path, bytes, { author: 'shiori', type, source: `${server}: ${tool}`, meta: meta.width && meta.height ? { width: meta.width, height: meta.height } : {} });
+      return annai.files.write(scope, path, bytes, { author: 'shiori', type, source: `${server}: ${tool}`, meta: size.width && size.height ? size : {} });
     });
     keeping = work.catch(() => {});
     return work;
