@@ -166,18 +166,6 @@ const datedInfo = (info) => Boolean(tripOf(info).start);
 /** A snapshot's trip.json's title. @param {string} info */
 const titleOf = (info) => tripOf(info).title;
 
-/** A trip's plan items that have a start, soonest first. @param {import('../workspace.js').Workspace} ws @param {string} trip @returns {Promise<{ at: number, it: any }[]>} */
-export async function planItems(ws, trip) {
-  const items = [];
-  for (const f of await ws.list(trip, '/plan/')) {
-    if (!f.path.endsWith('.json')) continue;
-    const it = await ws.readJSON(trip, f.path).catch(() => null);
-    const at = Date.parse(it?.start?.at ?? '');
-    if (Number.isFinite(at)) items.push({ at, it });
-  }
-  return items.sort((a, b) => a.at - b.at);
-}
-
 /**
  * When a plan item or a booking is, one answer for all that both halves read of the plan: `at` and `end`, its instants (end: at, with none); `from` and `to`, its days, on its
  * places' own clocks; and `words`, under the line of a day (today's, with none given): `12:30-13:30`, `22:00 until 2027-04-03 00:45`, and of what began on an earlier day only

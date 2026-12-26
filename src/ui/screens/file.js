@@ -154,9 +154,10 @@ function named(names, path, plain, showPath = true) {
  * words shown as the schema's are. @param {string} id @param {string} path @returns {((before: any, next: any) => any) | undefined}
  */
 function timesGuard(id, path) {
-  if (!(kindOf(id) === 'trip' && PLAN_FILE.test(path)) && !isBookingPath(id, path)) return undefined;
+  const booking = isBookingPath(id, path);
+  if (!(kindOf(id) === 'trip' && PLAN_FILE.test(path)) && !booking) return undefined;
   return (before, next) => {
-    try { checkTimes(before, next); } catch (e) { throw new ValidationError(path, [/** @type {Error} */ (e).message]); }
+    try { checkTimes(before, next, { booking }); } catch (e) { throw new ValidationError(path, [/** @type {Error} */ (e).message]); }
     return next;
   };
 }
