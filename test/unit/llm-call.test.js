@@ -63,7 +63,7 @@ test('one call puts the reply together, with its usage and cost, and tells the t
   assert.equal(typeof ev.data.firstMs, 'number');
 });
 
-test('a text cut in the middle of an emoji goes as whole characters, wherever in the request it is: half a character makes the whole request unreadable for a strict server, at every send', async () => {
+test('a text cut in the middle of an emoji goes as whole characters in every text of the body built for the provider: half a character makes the whole request unreadable for a strict server, at every send', async () => {
   const half = 'the ferry 🛳'.slice(0, -1);
   assert.match(JSON.stringify(half), /\\ud83d/, 'the premise: JSON writes the half as an escape');
   /** @type {any} */

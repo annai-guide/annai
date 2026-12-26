@@ -676,7 +676,7 @@ test('a page that starts on a full phone gives a held line back to the box once,
   await k.agent.open(there);
   await k.agent.open(k.trip);
   await idleAtOnce(k, 1e6);
-  assert.deepEqual([(await counts(k, 2)).written, (await counts(k, 3)).written], [0, 0], 'the words are in the box, theirs to send');
+  assert.deepEqual([(await counts(k, 2)).written, (await counts(k, 3)).written], [0, 0], "neither goes of itself: the typed words are in the box, theirs to send, and the tap waits for annai's next start");
   assert.deepEqual(await heldIn(k), ['Q2 And the museum?', 'Q3 Yes?'], 'the phone refused to let them go too');
 });
 
