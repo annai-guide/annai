@@ -3272,7 +3272,7 @@ export class Agent {
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
         // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one. Behind Koe her card goes up
         // itself, so it is held as her words and cards are with the voice off.
-        const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe' || (c.name === 'show' && this.#behindKoe)) && (!sleeping || goesOn);
+        const unsent = broke && (direct() ? ['speak', 'show', 'ask'] : this.#behindKoe ? [...NOTES, 'show'] : ['tell_koe']).includes(c.name) && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, asks, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
@@ -3689,7 +3689,7 @@ export class Agent {
    * Runs one tool call and records it: tool.call, then tool.result with any photo or document it
    * returned kept as blobs the event names (spec §4.9).
    * @param {any} c @param {LoopTool[]} tools @param {{ wakeId: string, signal: AbortSignal, model: any, sleeping: boolean, providerOff?: string[], more?: boolean, asks?: boolean, last?: boolean, live?: boolean, reads?: Map<string, Promise<import('./reading.js').Reading>>, awake?: string, unsent?: boolean }} o
-   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe (or, voice off, her words to the user) after a failed call, which isn't sent
+   *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a note to Koe (or, voice off, her words to the user) after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
     const bad = unreadable(c.name, c.input);
@@ -3702,8 +3702,8 @@ export class Agent {
     /** @type {import('./tools.js').ToolOutput} */
     let output;
     let ms = 0;
-    // Kokoro's output tools while Koe talks (plan decision 15).
-    const gated = tool && !off && !bad && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
+    // Kokoro's output tools while Koe talks (plan decision 15). One held after a failed call (unsent) is no note either.
+    const gated = tool && !off && !bad && !o.unsent && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
     const toldBefore = this.#facts.told;
     if (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told) this.#facts.told = true;
     const unrun = o.signal.aborted; // cut before it started: it never ran
@@ -3718,7 +3718,7 @@ export class Agent {
       output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
     }
     else if (o.awake) output = { content: o.awake };
-    else if (o.unsent) output = { content: c.name === 'tell_koe' ? UNSENT : UNSHOWN, isError: true };
+    else if (o.unsent) output = { content: c.name === 'tell_koe' || (c.name !== 'show' && this.#behindKoe) ? UNSENT : UNSHOWN, isError: true };
     else {
       const scope = this.scope;
       const call = {
