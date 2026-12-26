@@ -31,6 +31,32 @@ const ROADS = [
   ['in the answer to a typed line, and they say nothing', { long: 12, at: 3000, typed: true, talks: 0 }],
 ];
 
+test('a tap during "Let me check.", their question passed on to Kokoro already: it is kept, and his one turn on it comes 8 s later', async () => {
+  /** @type {number[]} */
+  const starts = [];
+  const k = await liveKit([{ heard: 'Read me my plan.', said: 'Let me check.', audio: tone(3), tool: { name: 'tell_kokoro', args: { text: 'What is their plan today?' } } }],
+    { pace: 1, agent: { secondMs: 1000 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') starts.push(Date.now()); } });
+  try {
+    k.platform.streamSpeed = 1;
+    k.voice.route = async () => 'car';
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    k.platform.mic.feed(cat(quiet(0.6), await clip('where-eat'), quiet(1)), 16_000);
+    await soon(async () => (await k.events(['note'])).length === 1 && k.platform.streams.length === 1, 12_000);
+    await wait(500);
+    assert.equal(starts.length, 0, 'he waits while she says it');
+    assert.equal(k.agent.tap(), 'cut');
+    const tapped = Date.now();
+    await until(() => starts.length > 0, 12_000);
+    await soon(async () => (k.sent['model-0'] ?? []).length > 0, 2000);
+    assert.ok(starts[0] - tapped >= 7900 && starts[0] - tapped < 8800, `he starts ${starts[0] - tapped} ms after the tap`);
+    assert.ok(JSON.stringify(k.sent['model-0'][0].messages).includes('What is their plan today?'), 'and reads the question');
+  } finally {
+    await k.done();
+  }
+});
+
 test('a tap that stops her answer, by every road', { concurrency: ROADS.length }, async (t) => {
   await Promise.all(ROADS.map(([name, o]) => t.test(name, async () => {
     /** @type {number[]} */
