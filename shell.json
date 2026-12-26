@@ -1,5 +1,5 @@
 {
-  "build": "8d33b4fe3932",
+  "build": "ff10a51ce3d2",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -186,12 +186,12 @@
     "/src/core/voice/pcm.js": "405ba3a973ca",
     "/src/core/voice/platform.js": "5ba97afc9b4c",
     "/src/core/voice/recorder.js": "c8dd1d3b73e7",
-    "/src/core/voice/resolve.js": "d4f106802cbc",
+    "/src/core/voice/resolve.js": "48a912acbf54",
     "/src/core/voice/sentences.js": "74e72e241302",
     "/src/core/voice/settings.js": "246513dfd036",
     "/src/core/voice/speaker.js": "57dba7555e13",
     "/src/core/voice/stream-start.js": "824d34b902ff",
-    "/src/core/voice/voice.js": "f2164e88b7f9",
+    "/src/core/voice/voice.js": "49d33a8c98a9",
     "/src/core/voice/where.js": "e2638215a68b",
     "/src/core/types.js": "626258cb0d0c",
     "/src/core/ui-slots.js": "355a32f019cb",

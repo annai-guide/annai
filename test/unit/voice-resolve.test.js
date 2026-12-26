@@ -535,6 +535,15 @@ test("the link's tries are a recording's, for each model, whoever asks: the next
   assert.equal(await ask(await k.hear()), 'groq,groq,groq,g2,g2,g2');
 });
 
+test("two asks of one recording at the same moment (the two halves) each keep their own two tries, side by side: neither gives up early for the other's", async () => {
+  const k = await phone({});
+  k.llm.transcribe = async () => { k.llm.uploads.push(/** @type {any} */ ({ modelId: 'groq' })); throw new ProviderError('unreachable', 'Load failed'); };
+  const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
+  const ask = () => assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
+  await Promise.all([ask(), ask()]);
+  assert.equal(k.llm.uploads.length, 6);
+});
+
 test("nobody waits for a write-down, so it sends no recording again: the line is written at a later turn; the model that heard it is asked with no tries of the link's either", async () => {
   const k = await phone({}, { speechIn: ['send-audio', 'groq'] });
   k.llm.transcribe = async () => { k.llm.uploads.push(/** @type {any} */ ({ modelId: 'groq' })); throw new ProviderError('unreachable', 'Load failed'); };

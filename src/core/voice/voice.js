@@ -2,7 +2,7 @@ import { readAppSettings, updateAppSettings } from '../settings.js';
 import { voiceMode, routeOf, offNote } from './mode.js';
 import { SYS, SYS_DEVICE, ensureDeviceScope, newId } from '../scopes.js';
 import { ProviderError } from '../llm/contract.js';
-import { COOLDOWN_MS, chatCandidates, nextStep, restOf, linkFailed, deviceOnline } from '../llm/fallback.js';
+import { COOLDOWN_MS, NETWORK_RETRIES, chatCandidates, nextStep, restOf, linkFailed, deviceOnline } from '../llm/fallback.js';
 import { speechKind, modelOf, modelNames, abilityOf, STAND_INS } from '../llm/config.js';
 import { Speaker, speechOutEntries, speechOutIds, Arrivals, playStream } from './speaker.js';
 import { estimateSeconds } from './stream-start.js';
@@ -592,7 +592,7 @@ export class Voice {
     const name = modelOf(cfg.models[id]).name;
     if (!audio) throw new ProviderError('bad-request', /* en */ `${name} takes no audio format this phone makes (${accepts.join(', ')}).`, { said: { code: 'formats', name, formats: accepts } });
     const stopped = (/** @type {unknown} */ cause = undefined) => new ProviderError('cancelled', /* en */ 'Stopped.', { cause, said: { code: 'kind' } });
-    for (let retry = 0; ; ) {
+    for (let retry = 0; ; retry++) {
       if (signal?.aborted) throw stopped();
       try {
         const hints = modelLanguages(await this.languages());
@@ -612,13 +612,14 @@ export class Voice {
         if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true, linkRetries);
         // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit; for no connection or a
         // dropped reply only while online, as chat's are; for a 5xx or an overloaded server. What it leaves is the call's cut list's, or rested by restOf.
-        // The link's tries are the recording's, for each model, whoever asks (Koe's call, Kokoro's, a later one): a dead spot costs a line once, not once an asker.
+        // The link's tries are the recording's, for each model: once one ask has used them up, no later one (the other half's call, her next turn's) waits
+        // for them again, so a dead spot costs a line once, not once an asker. Asks made at the same moment (the two halves) each keep their own, side by side.
         const link = e instanceof ProviderError && linkFailed(e.kind, e.said);
-        const had = link ? (linkRetries ? kept.linkTries?.get(id) ?? 0 : Infinity) : retry;
-        const wait = e instanceof ProviderError ? nextStep(e, had).wait : undefined;
-        if (wait === undefined) throw e;
-        if (link) (kept.linkTries ??= new Map()).set(id, had + 1);
-        else retry++;
+        const wait = e instanceof ProviderError && !(link && (!linkRetries || kept.linkSpent?.has(id))) ? nextStep(e, retry).wait : undefined;
+        if (wait === undefined) {
+          if (link && retry >= NETWORK_RETRIES.length) (kept.linkSpent ??= new Set()).add(id);
+          throw e;
+        }
         await this.sleep(wait, signal);
       }
     }
