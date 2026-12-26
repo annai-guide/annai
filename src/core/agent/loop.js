@@ -1543,6 +1543,9 @@ export class Agent {
   /** A note of the other half's waits for a turn, or the running turn has taken one since it last told that half. */
   get untold() { return this.#queue.some((w) => w.kind === 'note') || this.kinds.slice(this.#facts.toldAt).includes('note'); }
 
+  /** Kokoro has told something since their last words, all read (Transcript.told): one her transcript takes only once her call is over counts too (observe). */
+  get toldAll() { return this.transcript.told && !this.#inbox.some(({ e }) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)); }
+
   /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
     if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
@@ -2535,14 +2538,13 @@ export class Agent {
 
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
-   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. The record
-   * that she had answered Koe already (Halves' #settleAside) ends no turn and names the note it is about: all up to it is settled. A Stop's record
-   * settles everything before it, whatever it says.
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. A Stop's
+   * record settles everything before it, whatever it says.
    * @param {Parameters<typeof record>[2]} ev
    */
   #marked(ev) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    const to = this.#taken && ev.type === 'error' && ev.data?.wake && !('to' in ev.data) ? { to: this.#taken } : {};
+    const to = this.#taken && ev.type === 'error' && ev.data?.wake ? { to: this.#taken } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
@@ -2596,7 +2598,7 @@ export class Agent {
     try {
       const reasonOf = (/** @type {Wake} */ w) => ({
         kind: w.kind, text: told(w), ...(w.plugin ? { plugin: w.plugin } : {}), ...(w.files?.length ? { files: w.files } : {}), ...(w.titles?.length ? { titles: w.titles } : {}),
-        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}),
+        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}), ...(w.again ? { again: true } : {}),
       });
       const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
       // Her recap is her line, shown where it is written: below the user's line it came with (a move's arrival).

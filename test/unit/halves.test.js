@@ -1071,7 +1071,7 @@ test("an old conversation opened again, Koe unset or not, takes up nothing: line
   }
 });
 
-test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she had told Koe (after her turn, or in its last step), or the user's Stop held; opening the conversation again, or a reload, says no old answer again (the review of item 8: F5)", async (t) => {
+test("Koe's notes Kokoro doesn't take up on purpose owe nothing: she had told Koe (after her turn, or in its last step), or the user's Stop held; opening the conversation again, or a reload, says no old answer again (the review of item 8: F5)", async (t) => {
   useClock(t);
   const { Transcript } = await import('../../src/core/agent/transcript.js');
   for (const where of ['answered', 'last step', 'stopped']) {
@@ -1126,10 +1126,8 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
     assert.equal(k.agent.kokoro.owed, false, where);
     assert.equal((k.sent['model-0'] ?? []).length, kokoroCalls, `${where}: no restart turn`);
     assert.deepEqual((await shown(k)).slice(said), [], `${where}: nothing said again`);
-    // What the Trace keeps: one quiet line, which the conversation doesn't show, and which names Koe's note.
-    const errors = (await k.events(['error'])).map((e) => [e.data.kind, e.data.quiet, Boolean(e.data.wake), e.data.to]);
-    const asked = (await k.events(['note'])).findLast((e) => e.data.from === 'koe');
-    assert.deepEqual(errors.at(-1), [where === 'stopped' ? 'stopped' : 'answered', true, true, asked?.seq], `${where}: ${JSON.stringify(errors)}`);
+    // Nothing is written of it but the Stop's own record: the log alone says that she has told.
+    assert.deepEqual((await k.events(['error'])).map((e) => e.data.kind), where === 'stopped' ? ['stopped'] : [], where);
   }
 });
 
@@ -1174,7 +1172,6 @@ for (const word of [false, true]) test(`a spoken second line her request had rea
   for (let i = 0; i < 2000 && (await notes('koe')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
   await idleAtOnce(k, 1e6);
   assert.deepEqual((await notes('kokoro')).map((/** @type {any} */ e) => e.data.text), ['Check-in is at 3, and parking is free.'], 'told once');
-  if (!word) assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside'); // else it came while her request on Koe's word was out, whose reply settles it
   for (const half of /** @type {const} */ (['kokoro', 'one'])) assert.equal((await Transcript.load(k.store, k.trip, { half })).unanswered, false, `nothing owed after a reload, read as ${half}`);
   const requests = k.sent['model-0'].length;
   assert.equal(requests, word ? 3 : 2);
@@ -2632,6 +2629,19 @@ async function byHand(t, replies, more = {}) {
     told: async () => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.text),
   };
 }
+/** The page dies (its store answers nothing more) and annai is opened again, Koe played by hand there too. @param {any} p byHand's */
+async function nextPage({ k }) {
+  const { Halves } = await import('../../src/core/agent/halves.js');
+  const { selfTools } = await import('../../src/core/agent/self-tools.js');
+  k.agent.leaving(true);
+  for (const half of [k.agent.kokoro, k.agent.koe]) half.store = { tx: () => new Promise(() => {}) };
+  k.agent = new Halves({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 1000 });
+  k.agent.addLoopTools(selfTools(k.agent.kokoro));
+  k.agent.koe.enqueue = () => {};
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  await until(() => k.agent.koe.scope === k.trip);
+}
 /** Kokoro's reply that answers, with these words. */
 const tells = (/** @type {string} */ text) => calls(['tell_koe', { text, for_user: text }]);
 
@@ -2656,10 +2666,11 @@ for (const [what, before, lines, tells1, note] of /** @type {[string, [string, s
   ['the same with "no, keep it at seven" tapped', [], [['said', EIGHT], ['tapped', SEVEN]], STAYS, 'Please move our dinner tonight to eight.'],
   ["the same with it typed into Koe's own wait", [], [['said', EIGHT], ['waited', SEVEN]], STAYS, 'Please move our dinner tonight to eight.'],
   ['"move dinner to eight" typed, then "no, keep it at seven" said, and Koe passes on the older line in her words', [], [['typed', EIGHT], ['said', SEVEN]], STAYS, 'They want dinner tonight at eight.'],
+  ['both typed, and Koe passes on the older line in her words', [], [['typed', EIGHT], ['typed', SEVEN]], STAYS, 'They want dinner tonight at eight.'],
   ['both said, one after the other, and Koe passes on the older line first', [], [['said', EIGHT], ['said', SEVEN], ['word', 'One moment.']], STAYS, 'Please move our dinner tonight to eight.'],
   ['a second question said while she works, which she has answered with the first', [['said', 'when is check-in'], ['note', 'When is check-in?']], [['said', 'and is there parking']], 'Check-in is at 3, and parking is free.', 'Is there parking?'],
   ['a second question said while she works, which she left out (docs/limitations.md: annai can\'t tell it from the one before)', [['said', 'when is check-in'], ['note', 'When is check-in?']], [['said', 'and is there parking']], 'Check-in is at 3.', 'Is there parking?'],
-])) for (const late of ['while her request is out', 'once she has answered']) test(`${what}, ${late}: no turn of Kokoro's for it, nor on coming back or after a reload`, async (t) => {
+])) for (const late of ['while her request is out', 'while her request is out, and they say something more', 'once she has answered', 'once she has answered and annai was closed since']) test(`${what}, ${late}: no turn of Kokoro's for it, nor on coming back or after a reload`, async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
@@ -2684,10 +2695,12 @@ for (const [what, before, lines, tells1, note] of /** @type {[string, [string, s
       out++;
       if (before.length && out === 1) await all(lines);
       if (out === steps && late.startsWith('while')) await p.note(note);
+      if (out === steps && late.endsWith('more')) await p.heard('h-more', 'and what will the weather be');
     },
   });
   await all(before.length ? before : lines);
   await idleAtOnce(p.k, 1e6);
+  if (late.endsWith('since')) await nextPage(p);
   if (late.startsWith('once')) await p.note(note);
   await idleAtOnce(p.k, 1e6);
   assert.deepEqual([await p.told(), out], [[tells1], steps]);
@@ -2712,14 +2725,17 @@ test("a question she left out, passed on by Koe after her answer: her turn on th
 
 // Told is told only until they speak, type or ask to try again.
 for (const next of ['a line said', 'a line typed', 'Try again']) test(`${next} after her answer opens it again: Koe's next note takes a turn of Kokoro's`, async (t) => {
-  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')]);
+  const p = await byHand(t, [tells('Check-in is at 3.'), tells('Parking is free.')], { koe: { type: [{ text: '' }], talk: { rules: [{ match: '.', reply: calls(['speak', { text: 'One moment.' }]) }] } } });
   await p.typed('When is check-in, and is there parking?');
   await idleAtOnce(p.k, 1e6);
   await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
   assert.equal(p.k.sent['model-0'].length, 1, 'set aside');
-  if (next === 'Try again') p.k.agent.tryAgain();
-  else if (next === 'a line said') await p.heard('h-1', 'and parking');
+  if (next === 'Try again') {
+    delete p.k.agent.koe.enqueue; // Koe's own turn answers it, whose wake record says so
+    p.k.agent.tryAgain();
+    await idleAtOnce(p.k, 1e6);
+  } else if (next === 'a line said') await p.heard('h-1', 'and parking');
   else await p.typed('And parking?');
   await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
@@ -2728,20 +2744,29 @@ for (const next of ['a line said', 'a line typed', 'Try again']) test(`${next} a
 
 // A turn of hers that tells nobody settles nothing: she may have left the line to Koe, whose note then asks for it. annai can't tell that from "nothing to change", so a late note about a line
 // they took back takes a turn too where she only slept on their correction (a real Flash-Lite told Koe in 32 of 32, 2026-12-26).
-for (const [first, second] of [['said', 'typed'], ['typed', 'said']]) for (const late of ['while her request is out', 'once her turn is over']) test(`a line ${first}, then one ${second}, her turn on both telling nobody, and Koe's note ${late}: it takes a turn of hers`, async (t) => {
+for (const [first, second] of [['said', 'typed'], ['typed', 'said']]) for (const late of ['while her request is out', 'once her turn is over', 'while her request is out, annai closed before that turn']) test(`a line ${first}, then one ${second}, her turn on both telling nobody, and Koe's note ${late}: it takes a turn of hers`, async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
+  const dies = late.endsWith('before that turn');
   const says = async (/** @type {string} */ how, /** @type {string} */ text) => (how === 'said' ? p.heard('h-1', text) : p.typed(text));
   p = await byHand(t, [sleep, tells('Parking is free.')], {
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1 && late.startsWith('while')) await p.note('Is there parking?'); },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== 'model-0') return;
+      if (++out === 1 && late.startsWith('while')) await p.note('Is there parking?');
+      if (out === 2 && dies) await new Promise(() => {});
+    },
   });
   await says(first, first === 'said' ? 'is there parking' : 'thank you');
   await says(second, second === 'said' ? 'is there parking' : 'thank you');
+  if (dies) {
+    await until(() => out === 2, 5000);
+    await nextPage(p); // the note is still owed, by the log alone
+  }
   await idleAtOnce(p.k, 1e6);
   if (late.startsWith('once')) await p.note('Is there parking?');
   await idleAtOnce(p.k, 1e6);
-  assert.deepEqual([await p.told(), out], [['Parking is free.'], 2]);
+  assert.deepEqual([await p.told(), out], [['Parking is free.'], dies ? 3 : 2]);
 });
 
 // Her request is read from the log and only then goes out (the settings are read between, and a summary that is due and fails takes seconds on a poor link): a line landing there isn't in it.
@@ -2801,8 +2826,36 @@ for (const told of [false, true]) test(`a line said here, ${told ? 'answered wit
   assert.deepEqual([hers() - before, (await p.told()).at(-1)], [told ? 0 : 1, told ? 'Check-in is at 3, and parking is free.' : 'Parking is free.']);
 });
 
-// Said while her turn, which has told Koe already, still runs: opening another conversation ends that turn, and what no request of hers has read is still hers here.
-for (const mine of [true, false]) for (const elsewhere of [false, true]) test(`a line said during a turn ${mine ? 'the user' : 'annai'} started, which has told Koe already, then another conversation opened${elsewhere ? ', a question answered there' : ''}: coming back, Koe's note about it takes a turn of Kokoro's`, async (t) => {
+// What waits in one conversation is none of the next one's: a question of Koe's nobody answered, a line heard that Koe has said nothing to, and how long Kokoro has read nothing.
+test("another conversation opened: Kokoro's model failing there is no \"couldn't check\" for the question left behind, and neither a word of Koe's nor the time gone by wakes her there for a line heard before", async (t) => {
+  let clock = Date.parse('2026-11-26T12:00:00Z');
+  const p = await byHand(t, [sleep, { error: 'unreachable' }], { agent: { secondMs: 1000, now: () => clock } });
+  const { k } = p;
+  /** @type {string[]} */
+  const cards = [];
+  k.agent.on('notice', (/** @type {any} */ n) => cards.push(n.title));
+  await p.heard('h-1', 'is there parking');
+  await p.note('Is there parking?');
+  await idleAtOnce(k, 1e6);
+  await p.heard('h-2', 'and what does it cost');
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  await k.agent.open(other);
+  await until(() => k.agent.koe.scope === other);
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.sent['model-0'].length, 1);
+  clock += 200_000; // past the review's three minutes
+  await k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id: 's-1', wake: 'l1', live: true, voice: true }, texts: [['text', 'Leave for the airport in 20 minutes.']] });
+  await idleAtOnce(k, 1e6);
+  assert.equal(k.sent['model-0'].length, 1, 'nothing there is hers to answer');
+  k.agent.kokoro.enqueue({ kind: 'trigger', text: 'a watch: rain', logged: false });
+  await idleAtOnce(k, 1e6);
+  const notes = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(other, { types: ['note'] }))).map((/** @type {any} */ e) => e.data.why);
+  assert.deepEqual([notes, cards], [[], ["Shiori can't reach her model"]]);
+});
+
+// Said while her turn, which has told Koe already, still runs: opening another conversation ends that turn, and what no reply of hers has read is still hers here, whatever goes on there. A
+// request that the open cut answered nothing, though it had the line (RC1, 2026-12-26: lost in each of those rows).
+for (const mine of [true, false]) for (const read of [false, true]) for (const there of ['', 'a word of hers', 'a question answered']) test(`a line said during a turn ${mine ? 'the user' : 'annai'} started, which has told Koe already, ${read ? 'and in her next request' : 'which no request of hers has'}, then another conversation opened${there ? `, ${there} there` : ''}: coming back, Koe's note about it takes a turn of Kokoro's`, async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
@@ -2810,10 +2863,11 @@ for (const mine of [true, false]) for (const elsewhere of [false, true]) test(`a
   /** @type {Promise<any> | null} */
   let left = null;
   const looks = { toolCalls: [{ name: 'tell_koe', input: { text: 'Rain from three.', for_user: 'Rain from three.' } }, { name: 'list', input: { path: '/trip/' } }] };
-  p = await byHand(t, [looks, ...(elsewhere ? [tells('The museum opens at 9.')] : []), ...(mine ? [sleep] : []), tells('Parking is free.')], {
+  p = await byHand(t, [looks, ...(there ? [there === 'a word of hers' ? sleep : tells('The museum opens at 9.')] : []), ...(mine ? [sleep] : []), tells('Parking is free.')], {
     hold: async (/** @type {any} */ c) => {
-      if (c.model.providerId !== 'model-0' || ++out !== 2) return;
-      await p.heard('h-1', 'and is there parking');
+      if (c.model.providerId !== 'model-0' || ++out > 2) return;
+      if (read === (out === 1)) await p.heard('h-1', 'and is there parking');
+      if (out === 1) return;
       left = createTrip(p.k.ws, { title: 'Elsewhere' }).then((id) => p.k.agent.open(other = id));
       await new Promise((_, no) => { c.signal.addEventListener('abort', () => no(c.signal.reason), { once: true }); });
     },
@@ -2826,15 +2880,78 @@ for (const mine of [true, false]) for (const elsewhere of [false, true]) test(`a
   await left;
   await until(() => k.agent.koe.scope === other);
   await idleAtOnce(k, 1e6);
-  if (elsewhere) await p.typed('When does the museum open?');
+  if (there) await p.typed('When does the museum open?');
   await idleAtOnce(k, 1e6);
   await k.agent.open(here);
   await until(() => k.agent.koe.scope === here);
   await idleAtOnce(k, 1e6);
+  assert.equal(JSON.stringify(k.sent['model-0'][1].messages).includes('and is there parking'), read, 'the cut request had it, or not');
   const before = out;
   await p.note('Is there parking?');
   await idleAtOnce(k, 1e6);
   assert.deepEqual([out - before, (await p.told()).at(-1)], [1, 'Parking is free.']);
+});
+
+// The same with Koe's own turns: she hears the line, and her turn on it is what the open cuts too.
+for (const there of ['', 'a word of hers', 'a question answered']) test(`annai's own turn has told Koe and goes on; they ask something aloud, her next request has it, and another conversation is opened${there ? `, ${there} there` : ''}: coming back, it is answered`, async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k = null;
+  let other = '';
+  let hers = 0;
+  let koeHeld = false;
+  /** @type {Promise<any> | null} */
+  let opening = null;
+  const from = async (/** @type {string} */ who) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === who).map((/** @type {any} */ e) => e.data.text);
+  k = await agentKit([{ rules: [
+    { match: 'near the pier', times: 1, reply: { toolCalls: [{ name: 'tell_koe', input: { text: 'The pier is ahead.', for_user: 'The pier is ahead.' } }, { name: 'linger', input: {} }] } },
+    ...(there === 'a question answered' ? [{ match: 'the user wrote', times: 1, reply: tells('At 9.') }] : []),
+    { match: 'parking', reply: tells('Parking is free.') },
+    { match: '.', reply: sleep },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Noted.' }]) },
+      { match: 'the user wrote', times: 1, reply: calls(['speak', { text: 'Hello.' }]) },
+      { match: 'parking', times: 1, reply: calls(['speak', { text: '(cut)' }]) },
+      { match: 'parking|restarted|opened', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { speechIn: ['dictation'], dictation: true }, agent: { secondMs: 1000 },
+    hold: async (/** @type {any} */ c) => {
+      const cut = () => new Promise((_, no) => { if (c.signal.aborted) no(c.signal.reason); c.signal.addEventListener('abort', () => no(c.signal.reason), { once: true }); });
+      if (c.model.providerId === 'model-0' && ++hers === 2) {
+        opening = k.agent.open(other);
+        await cut();
+      }
+      if (c.model.providerId === 'model-koet' && !koeHeld && JSON.stringify(c.request.messages.at(-1)).includes('parking')) {
+        koeHeld = true;
+        await cut();
+      }
+    },
+  });
+  const here = k.trip;
+  other = await createTrip(k.ws, { title: 'Elsewhere' });
+  k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
+    k.platform.dictation.say('and is there parking');
+    for (let i = 0; i < 2000 && !koeHeld; i++) await new Promise((r) => setTimeout(r, 5));
+    return 'ok';
+  } }]);
+  await k.agent.voice?.unlock?.();
+  await idleAtOnce(k);
+  await until(() => k.agent.koe.scope === here);
+  k.agent.kokoro.enqueue({ kind: 'trigger', text: 'The user is near the pier.', scope: here });
+  k.agent.tap();
+  await until(() => Boolean(opening), 8000);
+  await opening;
+  await idleAtOnce(k, 1e6);
+  await until(() => k.agent.koe.scope === other);
+  if (there) k.agent.send(there === 'a word of hers' ? 'Hello' : 'When does the museum open?');
+  await idleAtOnce(k, 1e6);
+  await k.agent.open(here);
+  await until(() => k.agent.koe.scope === here);
+  for (let i = 0; i < 400 && !(await from('koe')).length; i++) await new Promise((r) => setTimeout(r, 5));
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([await from('koe'), await from('kokoro')], [['Is there parking?'], ['The pier is ahead.', 'Parking is free.']]);
 });
 
 // Two questions of Koe's for one thing said: her turn on the first ends well telling nobody, and the second still waits for her.

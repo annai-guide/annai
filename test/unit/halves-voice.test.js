@@ -327,7 +327,6 @@ test("a second spoken question while Kokoro's last call or last step runs is ans
     await idleAtOnce(k, 5_000 + 2000); // the last call takes its 5 s (delayMs) to answer (4897 ms on the clock, measured)
     const told = (await k.events(['note'])).filter((e) => e.data.from === 'kokoro' && e.data.why === 'tool').map((e) => e.data.text);
     assert.deepEqual(told, ['Check-in is at 3.', 'Parking is free.'], `${during}: both questions answered`);
-    assert.ok(!(await k.events(['error'])).some((e) => e.data.kind === 'answered'), `${during}: no "already told" record`);
   }
 });
 

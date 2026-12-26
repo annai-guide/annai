@@ -582,13 +582,12 @@ test('how far a turn had read is each conversation\'s own: an error written in o
   assert.equal('to' in e.data, false);
 });
 
-test('the record that she had answered Koe names the note it is about: a line typed to Koe before it is written stays owed (typed-now review, Z4)', async (t) => {
+test("Koe asks once more about what she has told her, and a line typed to Koe comes in the same moment: the note owes nothing, the line is hers (typed-now review, Z4)", async (t) => {
   useClock(t);
   const k = await kit(TWO);
   k.agent.send('Q1 a?');
   await idleAtOnce(k);
   const had = (await eventsIn(k, ['note'])).length;
-  // Koe asks about it once more, and a line typed to Koe is in the log before the record is.
   await Promise.all([
     k.agent.channel.send('koe', 'ask Q1', 'append', 'tool'),
     k.agent.koe.log({ type: 'msg.user', actor: 'user', data: { wake: 'w-8', split: true }, texts: [['text', 'Q2 And the museum?']] }),
@@ -596,11 +595,10 @@ test('the record that she had answered Koe names the note it is about: a line ty
   await idleAtOnce(k, 1e6);
   const note = (await eventsIn(k, ['note']))[had];
   const line = (await eventsIn(k, ['msg.user'])).at(-1);
-  const [e] = (await eventsIn(k, ['error'])).filter((/** @type {any} */ x) => x.data.kind === 'answered');
-  assert.ok(note.seq < line.seq && line.seq < e.seq, 'the note, the line, the record');
-  assert.equal(e.data.to, note.seq);
+  assert.ok(note.seq < line.seq, 'the note, then the line');
+  assert.deepEqual(await eventsIn(k, ['error']), [], 'no record of the note');
   const read = async (/** @type {number} */ before) => (await Transcript.load(k.store, k.trip, { half: 'kokoro', before })).unanswered;
-  assert.deepEqual([await read(line.seq), await read(e.seq + 1)], [true, true], 'the note alone; then the line, the record written');
+  assert.deepEqual([await read(line.seq), await read(line.seq + 1)], [false, true], 'the note alone; then the line');
 });
 
 test('a limit settles the line its turn had taken: the card is its end, and no later open takes the line up or shows the card again', async (t) => {

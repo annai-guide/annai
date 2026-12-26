@@ -5,7 +5,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { record, TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 import { Transcript, resolveEvent, repair } from '../../src/core/agent/transcript.js';
-import { blockFor, asksOrNotes, escapeTags, wrapNote, conversationLines, MAX_TEXT } from '../../src/core/agent/blocks.js';
+import { ANNAI_NOTES, blockFor, asksOrNotes, escapeTags, wrapNote, conversationLines, MAX_TEXT } from '../../src/core/agent/blocks.js';
 import { cpuMs } from './cpu.js';
 
 const SCOPE = 'trip-1';
@@ -472,35 +472,94 @@ test('an error settles of the typed lines only what its failed request held (`to
   }
 });
 
-test("Koe's note is owed from the place of the newest line heard before it: a reply, or an error, that had not read that line leaves it owed; one that had, though not the note, settles it", async () => {
-  // What Kokoro's request held ends before the entry marked here.
-  for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
-    ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true],
-    ["Koe's question about the line she is answering, come late", ['typed', '|', 'note'], false],
-    ['the same of a spoken line', ['heard', '|', 'note'], false],
-    ['a note after both', ['heard', 'heard', '|', 'note'], false],
-    ['a line said, then one typed, both read, then a note', ['heard', 'typed', '|', 'note'], false],
-    ['a line typed, then one said, both read, then a note', ['typed', 'heard', '|', 'note'], false],
-    ['a line passed on, both read, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false],
-    ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
-    ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
-    ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true],
-    ['a note of Kokoro\'s own after something Koe heard and handled itself', ['typed', '|', 'heard', 'own'], false],
+/**
+ * What the log is read to owe Kokoro after these entries, by each of its two readers, and whether she has told since their last words. '|' is where her request goes out: her reply had read no more.
+ * @param {string[]} log
+ */
+async function readsAs(log) {
+  const store = createMemoryStore();
+  let to = 0;
+  let n = 0;
+  const write = (/** @type {any} */ ev) => record(store, SCOPE, ev);
+  const reply = (/** @type {any[]} */ parts) => modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', parts);
+  const call = (/** @type {string} */ name) => ({ type: 'tool_call', id: `c-${n}`, name, input: {} });
+  const done = (/** @type {string} */ name) => write({ type: 'tool.result', actor: 'system', data: { id: `c-${n}`, name, ok: true, half: 'kokoro', content: 'Done.' } });
+  const kokoros = (/** @type {string} */ why) => write({ type: 'note', actor: 'shiori', data: { id: `n-${n}`, from: 'kokoro', mode: 'append', why, half: 'kokoro' }, texts: [['text', 'Noted.']] });
+  const error = (/** @type {string} */ kind) => write({ type: 'error', actor: 'system', data: { kind, wake: 'w1', half: 'kokoro', message: 'x', to } });
+  /** @type {Record<string, () => Promise<any>>} */
+  const does = {
+    '|': async () => { to = Number((await store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(SCOPE, { reverse: true, limit: 1 })))[0]?.seq ?? 0); },
+    typed: () => write({ type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }),
+    heard: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'koe', text: 'And the museum?' } }),
+    aside: () => write({ type: 'heard', actor: 'user', data: { id: `s-${n}`, half: 'koe', text: 'La la la.', dismissed: true } }),
+    note: () => write({ type: 'note', actor: 'shiori', data: { id: `n-${n}`, from: 'koe', mode: 'append', why: 'tool', half: 'koe' }, texts: [['text', 'they ask']] }),
+    told: async () => { await reply([call('tell_koe')]); await kokoros('tool'); await done('tell_koe'); },
+    words: () => reply([{ type: 'text', text: 'Noted.' }]),
+    slept: async () => { await reply([call('sleep')]); await done('sleep'); },
+    looked: async () => { await reply([call('read')]); await done('read'); },
+    said: async () => { await reply([call('speak')]); await write({ type: 'out.speak', actor: 'shiori', data: { id: `c-${n}`, wake: 'w1', half: 'kokoro' }, texts: [['text', 'Noted.']] }); await done('speak'); },
+    tuned: async () => { await reply([call('personality')]); await write({ type: 'out.show', actor: 'shiori', data: { id: `c-${n}`, wake: 'w1', half: 'kokoro', tune: true, card: { title: 'Changed' } } }); await done('personality'); },
+    end: () => write({ type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'kokoro', handover: null } }),
+    failed: () => error('model'),
+    stop: () => error('stopped'),
+    again: () => write({ type: 'wake', actor: 'system', data: { id: 'k2', half: 'koe', reasons: [{ kind: 'cue', text: 'the user tapped Try again', again: true }] } }),
+    cue: () => write({ type: 'wake', actor: 'system', data: { id: 'k2', half: 'koe', reasons: [{ kind: 'cue', text: 'a cue' }] } }),
+    ...Object.fromEntries(ANNAI_NOTES.map((why) => [why, () => kokoros(why)])),
+  };
+  for (const x of log) {
+    n++;
+    await does[x]();
+  }
+  const [kokoro, one] = await Promise.all(/** @type {const} */ (['kokoro', 'one']).map((half) => Transcript.load(store, SCOPE, { half })));
+  return { owed: kokoro.unanswered, one: one.unanswered, told: kokoro.told };
+}
+
+test("Koe's note late in Kokoro's turn is settled by her telling something with every line before the note read; by a turn that told nobody only where its request had read the note itself", async () => {
+  // told: a tell_koe of hers, words that end her turn, her own words to the user; silent: she only slept, or her model failed.
+  for (const [what, log, told, silent] of /** @type {[string, string[], boolean, boolean][]} */ ([
+    ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true, true],
+    ["Koe's question about the line she is answering, come late", ['typed', '|', 'note'], false, true],
+    ['the same of a spoken line', ['heard', '|', 'note'], false, true],
+    ['a note after both', ['heard', 'heard', '|', 'note'], false, true],
+    ['a line said, then one typed, both read, then a note', ['heard', 'typed', '|', 'note'], false, true],
+    ['a line typed, then one said, both read, then a note', ['typed', 'heard', '|', 'note'], false, true],
+    ['a line passed on, both read, and Koe asks about it once more', ['heard', 'note', '|', 'note'], false, true],
+    ['the note, then something more they say, not passed on', ['heard', 'typed', '|', 'note', 'heard'], false, true],
+    ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false, true],
+    ['the note read too', ['heard', 'note', '|'], false, false],
+    ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false, false],
+    ['a line typed after her request, then a late note about what was heard before it', ['heard', '|', 'typed', 'note'], true, true],
   ])) {
-    for (const end of ['reply', 'error']) {
-      const store = createMemoryStore();
-      let to = 0;
-      for (const [i, x] of log.entries()) {
-        if (x === '|') continue;
-        const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
-          : x === 'note' || x === 'own' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: x === 'own' ? 'kokoro' : 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
-            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: 'koe', text: 'And the museum?', ...(x === 'aside' ? { dismissed: true } : {}) } });
-        if (i < log.indexOf('|')) to = e.seq;
-      }
-      if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
-      await record(store, SCOPE, end === 'reply' ? { type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'kokoro', handover: null } } : { type: 'error', actor: 'system', data: { kind: 'silent', wake: 'w1', half: 'kokoro', message: 'x', to } });
-      assert.equal((await Transcript.load(store, SCOPE, { half: 'kokoro' })).unanswered, owed, `${what}, ${end}`);
-    }
+    for (const how of ['told', 'words', 'said']) assert.equal((await readsAs([...log, how, 'end'])).owed, told, `${what}: ${how}`);
+    for (const how of [['slept', 'end'], ['failed'], ['tuned', 'end']]) assert.equal((await readsAs([...log, ...how])).owed, silent, `${what}: ${how[0]}`);
+  }
+});
+
+test("Koe's note once Kokoro has told something since their last words is old news, whatever came between; their next words, or Try again, end that; a turn that told nobody, and a note of annai's, tell nothing", async () => {
+  const [ONCE, NEXT] = [['heard', 'typed', '|', 'told', 'end'], ['heard', 'typed', '|', 'slept', 'end']];
+  for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
+    ['told', ONCE, false],
+    ['told in words that end her turn', ['heard', 'typed', '|', 'words', 'end'], false],
+    ['told by her own words', ['heard', 'typed', '|', 'said', 'end'], false],
+    ['told, and then a look-up of the same turn', ['heard', '|', 'told', '|', 'looked', 'end'], false],
+    ['told, then a turn that only slept', [...ONCE, '|', 'slept', 'end'], false],
+    ['told, then her model failed', [...ONCE, 'failed'], false],
+    ['told, then something they said to someone else', [...ONCE, 'aside'], false],
+    ['told, then a note of annai\'s, a cue', [...ONCE, ...ANNAI_NOTES, 'cue'], false],
+    ['told, and they said something more', [...ONCE, 'heard'], true],
+    ['told, and they typed something more', [...ONCE, 'typed'], true],
+    ['told, and a line said while her request was out', ['typed', '|', 'heard', 'told', 'end'], true],
+    ['told, and Try again', [...ONCE, 'again'], true],
+    ['only slept', NEXT, true],
+    ['only slept, and annai wrote Koe notes', [...NEXT, ...ANNAI_NOTES], true],
+    ['only changed how she sounds', ['typed', '|', 'tuned', 'end'], true],
+    // Nobody goes back to what they stopped unless they ask again.
+    ['stopped', ['heard', 'stop'], false],
+    ['stopped, and they said something more', ['heard', 'stop', 'heard'], true],
+  ])) {
+    const [before, after] = [await readsAs(log), await readsAs([...log, 'note'])];
+    assert.deepEqual([after.owed, after.one], [owed, owed], `${what}: owed, read as Kokoro and as one Shiori`);
+    assert.equal(before.told, !owed, `${what}: told`);
   }
 });
 
