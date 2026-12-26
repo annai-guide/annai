@@ -31,7 +31,7 @@ export function answerWords(s) {
 const fault = (en, said) => Object.assign(new Error(en), { said, shown: answerWords(said) });
 
 /**
- * How long a server may go with nothing coming for any request annai makes to it through quietly, answers and parts of bodies alike:
+ * How long a server may go with nothing coming for any request annai makes to it through quietly or ending, answers and parts of bodies alike:
  * past it, every request to it still waiting ends. A fetch has no limit of its own: on a connection that goes dead (open, sending
  * nothing) an official install and the line behind it (dl-limit-next, 2026-11-17), and an install from an address, its Update and the
  * update checks that ask it (addr-limit-next, 2026-11-18), waited until annai was restarted.

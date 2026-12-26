@@ -1,5 +1,5 @@
 {
-  "build": "17e85be88f0f",
+  "build": "0844486c604a",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -60,7 +60,7 @@
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
     "/src/core/address.js": "d677ad7a10ba",
-    "/src/core/answer.js": "9ea5ec23916f",
+    "/src/core/answer.js": "b20ecb2fb6f6",
     "/src/core/archive.js": "66c1b6764afe",
     "/src/core/backup.js": "616f6239f245",
     "/src/core/backup-auto.js": "ee4a5c2e4052",
