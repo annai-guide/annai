@@ -103,7 +103,7 @@ test('a page closed in the middle of a download: what came is the pack, the Itin
   const since = await services(next);
   await openApp(next, details);
   const panel = next.getByRole('region', { name: 'Offline pack' });
-  await expect(panel).toContainText(/Downloaded · [\d.]+ (bytes|kB) · 2 places, 1 Wikipedia summary, 1 Wikivoyage guide\./);
+  await expect(panel).toContainText(/Downloaded [a-z0-9 ]+ · [\d.]+ (bytes|kB) · 2 places, 1 Wikipedia summary, 1 Wikivoyage guide\./);
   await expect(panel).toContainText('The download was stopped before the end.');
   await expect(panel.getByRole('button', { name: /^Download the rest \(about / })).toBeVisible();
   // What came is read, by the parts' own files: the first stop's places, and its guide.

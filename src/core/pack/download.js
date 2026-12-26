@@ -188,6 +188,9 @@ const NOTHING = { format: 1, key: '', at: '', files: [], guides: [], voyage: ['e
 /** A manifest as pack.json has it: the guides only an edition has apart, as an older annai reads `guides` alone, as English's (readManifest makes them one list again). @param {Manifest} m */
 const stored = (m) => JSON.stringify({ ...m, guides: m.guides.filter((g) => !g.edition), editionOnly: m.guides.filter((g) => g.edition) });
 
+/** When a pack was downloaded: its last run's end, else its oldest file's (a run cut off before its end may hold parts from a month ago beside today's); 0 when nothing says. @param {Manifest} m */
+export const packTime = ({ at, files }) => Date.parse(at) || (files.length ? Math.min(...files.map((f) => f.at)) : 0);
+
 /**
  * What a trip's pack holds, or null when it has none. The folder says which files are there: one pack.json doesn't name is as its path says, for a run that the
  * page's end cut off wrote it, and with no pack.json that can be read (the last release wrote it at a run's end alone) what is there is such a run's.
@@ -347,9 +350,9 @@ async function fetchPack(o) {
    * Writes pack.json for a run that goes: with no `at`, whatever the pack was before, so one the page's end cuts off is known for that and goes on at the next
    * look (keeper.js); and with the guides found beside the pack's, as a guide's file doesn't say the names that led to it, and none leaves before the run's end,
    * as no file does. It names only those files: each other says itself what it is and when it came (readManifest), so what comes is the pack's as it is written.
-   * @param {Guide[]} found
+   * @param {Guide[]} found @param {string[]} [asked] the editions it has looked for them in: one whose lookup failed isn't said to have been
    */
-  const going = (found) => ws.write(scope, MANIFEST, stored({ ...old, files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
+  const going = (found, asked = old.voyage) => ws.write(scope, MANIFEST, stored({ ...old, voyage: old.voyage.filter((e) => asked.includes(e)), files: named, guides: [...found, ...old.guides.filter((g) => !found.some((x) => x.path === g.path))],
     key: plan.key, at: '', failed: [], stopped: true }), { author: 'system' });
   // Before anything is asked: a tap on Download is kept however soon the page goes.
   await going([]);
@@ -557,7 +560,7 @@ async function fetchPack(o) {
         }) };
       });
       // Their names are kept before their texts are asked for: each is then the pack's as it comes.
-      await going(all);
+      await going(all, voyage);
       for (const g of all) {
         const into = linked.get(g.edition ?? 'en');
         // Its own page first: a guide is in the pack by that file.

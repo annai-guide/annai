@@ -1,5 +1,5 @@
 import { meters } from '../live/geo.js';
-import { readManifest, packFiles, heldIn, morePath } from './download.js';
+import { readManifest, packFiles, heldIn, morePath, packTime } from './download.js';
 import { merged, articleRow, editionsAt, readingEditions } from '../wiki.js';
 import { isCJK } from '../languages.js';
 
@@ -93,11 +93,9 @@ export class Pack {
     for (const { rows } of osm) for (const r of rows) if (r[1] && r[6].split(',').some((k) => NAMED.has(k))) this.#names.push([r[1], r[3], r[4]]);
   }
 
-  /** The day it was downloaded, "2026-10-16": its manifest's, else its oldest file's (a run cut off before its end may hold parts from a month ago beside today's); '' when nothing says. */
+  /** The day it was downloaded (packTime), "2026-10-16"; '' when nothing says. */
   get day() {
-    const at = Date.parse(this.manifest.at);
-    const { files } = this.manifest;
-    const t = Number.isFinite(at) ? at : files.length ? Math.min(...files.map((f) => f.at)) : 0;
+    const t = packTime(this.manifest);
     return t > 0 ? new Date(t).toISOString().slice(0, 10) : '';
   }
 

@@ -1147,9 +1147,11 @@ test("a pack whose manifest doesn't say when it was downloaded says only that it
   const base = { stops: 2, why: null, estimate: 120 * 1024, running: null };
   const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [{ kind: 'osm', items: 1300 }], guides: [], voyage: ['en'], failed: [], stopped: false };
   assert.equal(packWords(/** @type {any} */ ({ ...base, manifest }), 'wifi').lines[0], 'Downloaded · 1.2 MB · 1,200 places, 40 Wikipedia summaries, 0 Wikivoyage guides.');
-  assert.equal(downloadedWhen(''), '');
-  assert.equal(downloadedWhen('not a time'), '');
-  assert.equal(downloadedWhen(new Date().toISOString()), 'just now');
+  const when = (/** @type {string} */ at, /** @type {number[]} */ ...files) => downloadedWhen(/** @type {any} */ ({ at, files: files.map((x) => ({ at: x })) }));
+  assert.equal(when(''), '');
+  assert.equal(when('not a time'), '');
+  assert.equal(when(new Date().toISOString(), 1), 'just now');
+  assert.equal(when('', Date.now(), Date.now() - 3 * 86_400_000), '3 days ago', 'no run has ended: its oldest file');
 });
 
 test('the trace says what each offline pack download did', () => {

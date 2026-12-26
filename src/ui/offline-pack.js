@@ -2,7 +2,7 @@ import { h, t, plural, linkIn, messageOf } from './dom.js';
 import { size, relTime, num, list, sentences, sentenceGap } from './format.js';
 import { connectionOf } from './platform.js';
 import { explainStorageFull } from './storage-full.js';
-import { partWords, failWords } from '../core/pack/download.js';
+import { partWords, failWords, packTime } from '../core/pack/download.js';
 
 /**
  * The trip's Offline pack panel and the Itinerary's line (spec §11.5): what the pack holds, about how much
@@ -15,10 +15,10 @@ function holds(m) {
   return list([plural(m.places, '# place', '# places'), plural(m.summaries, '# Wikipedia summary', '# Wikipedia summaries'), plural(m.guides.length, '# Wikivoyage guide', '# Wikivoyage guides')], 'plain');
 }
 
-/** "2 hours ago", or nothing when the manifest doesn't say when (an empty at). @param {string} at */
-export function downloadedWhen(at) {
-  const ms = Date.parse(at);
-  return Number.isFinite(ms) ? relTime(ms) : '';
+/** "2 hours ago" (packTime), or nothing when nothing says when. @param {NonNullable<PackStatus['manifest']>} m */
+export function downloadedWhen(m) {
+  const ms = packTime(m);
+  return ms > 0 ? relTime(ms) : '';
 }
 
 /**
@@ -46,7 +46,7 @@ export function packWords(s, connection) {
       button: t`Download (about ${about})`,
     };
   }
-  const when = downloadedWhen(m.at);
+  const when = downloadedWhen(m);
   // With no file at all nothing came (a run cut off before the first part, or one whose parts all failed): the lines below say why.
   const lines = !m.files.length ? [] : [when ? t`Downloaded ${when} · ${size(m.bytes)} · ${holds(m)}.` : t`Downloaded · ${size(m.bytes)} · ${holds(m)}.`];
   if (m.guides.length) lines.push(t`Guides: ${list(m.guides.map((g) => g.title), 'plain')}.`);
@@ -147,10 +147,9 @@ function credits() {
 export async function packLine(ctx, id) {
   const s = ctx.pack ? await ctx.pack.status(id).catch(() => null) : null;
   if (!s?.stops) return null;
-  const when = s.manifest ? downloadedWhen(s.manifest.at) : '';
   const text = !s.manifest ? t`No offline pack yet.`
     : s.why === 'plan' ? t`The offline pack is from before the itinerary changed.`
       : s.why === 'missing' ? t`The offline pack still has something to download.` // a part failed or never came (an old copy may stand), its run was stopped or hasn't ended, or a language changed: its panel says which
-        : when ? t`Offline pack: downloaded ${when}.` : t`Offline pack: downloaded.`;
+        : t`Offline pack: downloaded ${downloadedWhen(s.manifest)}.`;
   return h('p', { class: 'sub pack-line' }, text, sentenceGap(), h('a', { href: `#/trip/${encodeURIComponent(id)}` }, t`Offline pack`));
 }

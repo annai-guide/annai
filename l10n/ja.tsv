@@ -1490,11 +1490,10 @@ p6stxk	ok	On Wi-Fi, annai keeps it up to date by itself while this conversation 
 1bk5sw	ok	What came is kept. Try again in a moment.	ダウンロードできた分は残してあります。少ししてから、もう一度お試しください。	src/ui/offline-pack.js:96	
 v6p0ku	ok	The offline pack didn't download	オフラインパックをダウンロードできませんでした	src/ui/offline-pack.js:96	
 qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	場所 © {0}。要約はWikipedia、ガイドはWikivoyageより（{1}）。	src/ui/offline-pack.js:140	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
-uwd3a2	ok	No offline pack yet.	オフラインパックはまだありません。	src/ui/offline-pack.js:151	
-1k132lx	ok	The offline pack is from before the itinerary changed.	オフラインパックは旅程が変わる前のものです。	src/ui/offline-pack.js:152	
-1d7eih9	draft	The offline pack still has something to download.	オフラインパックのダウンロードがまだ残っています。	src/ui/offline-pack.js:153	
-ksuwxs	ok	Offline pack: downloaded.	オフラインパック：ダウンロード済み。	src/ui/offline-pack.js:154	
-r91312	ok	Offline pack: downloaded {0}.	オフラインパック：ダウンロード済み（{0}）。	src/ui/offline-pack.js:154	{0} = when; Note: {0} is a relative time ("2 hours ago").
+uwd3a2	ok	No offline pack yet.	オフラインパックはまだありません。	src/ui/offline-pack.js:150	
+1k132lx	ok	The offline pack is from before the itinerary changed.	オフラインパックは旅程が変わる前のものです。	src/ui/offline-pack.js:151	
+1d7eih9	draft	The offline pack still has something to download.	オフラインパックのダウンロードがまだ残っています。	src/ui/offline-pack.js:152	
+r91312	ok	Offline pack: downloaded {0}.	オフラインパック：ダウンロード済み（{0}）。	src/ui/offline-pack.js:153	{0} = downloadedWhen(s.manifest); Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	annaiのファイルを開く	src/ui/open-file.js:6	
 zv2uv2	ok	This link was cut: copy all of it.	リンクが途中で切れています。全体をコピーしてください。	src/ui/open-link.js:31	
 qtrawe	ok	There is no link in that. Paste an annai link, or the address of an annai file.	リンクが見つかりません。annaiのリンクか、annaiのファイルのアドレスを貼り付けてください。	src/ui/open-link.js:46	

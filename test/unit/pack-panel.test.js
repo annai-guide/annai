@@ -104,7 +104,7 @@ test('the Itinerary says a pack is downloaded only when it is whole: with a part
     await t.ws.write(t.trip, '/offline/pack.json', JSON.stringify({ ...m, at: '', stopped: true, places: 0, summaries: 0 }), { author: 'system' });
     assert.match(await line(), NOT_WHOLE);
     // The panel counts what such a run never counted.
-    assert.match(/** @type {any} */ (await packPanel({ pack: keeper }, t.trip)).textContent, /Downloaded · [\d.]+ kB · 5 places, 4 Wikipedia summaries, 2 Wikivoyage guides\..*The download was stopped before the end\./);
+    assert.match(/** @type {any} */ (await packPanel({ pack: keeper }, t.trip)).textContent, /Downloaded just now · [\d.]+ kB · 5 places, 4 Wikipedia summaries, 2 Wikivoyage guides\..*The download was stopped before the end\./);
   } finally {
     keeper.dispose();
   }

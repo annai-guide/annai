@@ -6,7 +6,7 @@ import { loadPack } from '../../src/core/pack/read.js';
 import { planFor, estimate, likelyGuides } from '../../src/core/pack/plan.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { packWords } from '../../src/ui/offline-pack.js';
-import { packTrip, services, overpass, wikipedia, fakeAgent } from './pack-kit.js';
+import { packTrip, services, overpass, wikipedia, wikivoyage, fakeAgent } from './pack-kit.js';
 
 // A download cut off by the page going away (closed, locked, ended by the phone behind another app): what came is the pack, and it goes on by itself when annai
 // is open again (the traveller, 2026-11-29: "pre generate and download … before we are out in the wild with maybe spotty internet").
@@ -84,7 +84,7 @@ test('a first download cut off with the page: what came is the pack (its places,
     const s = await next.keeper.status(t.trip, { count: true });
     assert.deepEqual([s.why, s.byItself], ['missing', true]);
     const { lines, button } = packWords(s, 'cellular');
-    assert.match(lines[0], /^Downloaded · [\d.]+ kB · 2 places, 4 Wikipedia summaries, 3 Wikivoyage guides\.$/);
+    assert.match(lines[0], /^Downloaded just now · [\d.]+ kB · 2 places, 4 Wikipedia summaries, 3 Wikivoyage guides\.$/);
     assert.ok(lines.includes('The download was stopped before the end.'), lines.join('\n'));
     assert.match(String(button), /^Download the rest \(about /);
     assert.equal(next.net.asked.length, 0, 'on mobile data the phone names, nothing goes by itself');
@@ -226,7 +226,7 @@ test("a month-old whole pack whose refresh is cut off: the panel says the downlo
     const s = await next.keeper.status(t.trip);
     assert.deepEqual([s.why, s.byItself], ['missing', true]);
     const { lines, button } = packWords(s, 'cellular');
-    assert.match(lines[0], /^Downloaded · /);
+    assert.match(lines[0], /^Downloaded last month · /, 'dated by its oldest file');
     assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('It is more than a month old.'), lines.join('\n'));
     assert.match(String(button), /^Download the rest \(about /);
     const pack = await loadPack(next.ws, t.trip);
@@ -455,4 +455,46 @@ test("her voice's clips in the folder are no part of the pack: with them alone t
   await t.ws.write(t.trip, `/offline/voice/${'ab'.repeat(32)}`, new Uint8Array([1, 2, 3]), { author: 'system', type: 'audio/mpeg' });
   assert.equal(await readManifest(t.ws, t.trip), null);
   assert.equal(await loadPack(t.ws, t.trip), null);
+});
+
+/** A run whose page goes as the first map part is asked for. @param {any} t @param {string[]} editions @param {any} [o] */
+async function cutInMaps(t, editions, o = {}) {
+  let gone = false;
+  const net = services(o);
+  const ws = new Workspace({ ...t.store, tx: (...a) => (gone ? new Promise(() => {}) : t.store.tx(...a)) });
+  downloadPack({ ws, scope: t.trip, fetch: async (url, init) => {
+    if (url.endsWith('/api/interpreter')) gone = true;
+    return net.fetch(url, init);
+  }, version: '1', editions, gapMs: 0 }).catch(() => {});
+  for (let i = 0; i < 400 && !gone; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(gone);
+  await new Promise((r) => setTimeout(r, 20));
+}
+
+test('a name added that leads to a guide the pack has already answers it from a cut run', async () => {
+  const t = await packTrip();
+  await t.ws.patch(t.trip, '/trip.json', { places: ['San Simeon'] }, { author: 'user' });
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  await t.ws.patch(t.trip, '/trip.json', { places: ['San Simeon', 'Hearst Castle'] }, { author: 'user' });
+  await addMcWay(t);
+  await cutInMaps(t, ['en']);
+  assert.match((await (await loadPack(t.ws, t.trip))?.guide('Hearst Castle', ['en']))?.[0]?.text ?? '', /^San Simeon is a town/);
+});
+
+test("a cut run whose links into Japanese failed doesn't claim that Japanese was asked", async () => {
+  const t = await packTrip();
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['ja', 'en'], gapMs: 0 });
+  assert.deepEqual((await readManifest(t.ws, t.trip))?.voyage, ['en', 'ja']);
+  await t.ws.patch(t.trip, '/trip.json', { places: ['Hearst Castle'] }, { author: 'user' });
+  await addMcWay(t);
+  await cutInMaps(t, ['ja', 'en'], { wikivoyage: (/** @type {string} */ url) => (new URL(url).searchParams.get('prop') === 'langlinks' ? new Response('', { status: 503 }) : wikivoyage(url)) });
+  assert.deepEqual((await readManifest(t.ws, t.trip))?.voyage, ['en']);
+});
+
+test('a cut run whose lookups all came keeps that Japanese was asked', async () => {
+  const t = await packTrip();
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['ja', 'en'], gapMs: 0 });
+  await addMcWay(t);
+  await cutInMaps(t, ['ja', 'en']);
+  assert.deepEqual((await readManifest(t.ws, t.trip))?.voyage, ['en', 'ja']);
 });

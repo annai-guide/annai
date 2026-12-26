@@ -1,5 +1,5 @@
 {
-  "build": "f5d1242071c4",
+  "build": "dc1b9db6d728",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -131,11 +131,11 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "312e2a69c962",
+    "/src/core/pack/download.js": "aca87e609add",
     "/src/core/pack/keeper.js": "fa9629628b28",
     "/src/core/pack/osm.js": "af7937b69f32",
     "/src/core/pack/plan.js": "6c40b4380fa7",
-    "/src/core/pack/read.js": "80e8592f66b2",
+    "/src/core/pack/read.js": "f246a37db5eb",
     "/src/core/patch.js": "4979b901cdaa",
     "/src/core/pdf-pages.js": "46916287f616",
     "/src/core/photo-meta.js": "7021827cca8d",
@@ -241,7 +241,7 @@
     "/src/ui/mic-help.js": "845ccacb506a",
     "/src/ui/model-check.js": "389e5f3b2c08",
     "/src/ui/notices.js": "f8943773f37a",
-    "/src/ui/offline-pack.js": "8d14b7913b55",
+    "/src/ui/offline-pack.js": "5389773cf92a",
     "/src/ui/open-file.js": "0d6655f94391",
     "/src/ui/open-link.js": "bde60044e88d",
     "/src/ui/open-trip.js": "3ea153777b02",
@@ -311,8 +311,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "c49243d54495",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "9e8d748d52b2",
-    "/l10n/zh-Hans.json": "bd83f41dcbf6",
-    "/l10n/zh-Hant.json": "e408af87e855"
+    "/l10n/ja.json": "b3b148a998d1",
+    "/l10n/zh-Hans.json": "801aac53914d",
+    "/l10n/zh-Hant.json": "b4985911e5d1"
   }
 }
