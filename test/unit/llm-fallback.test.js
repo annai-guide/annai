@@ -449,11 +449,14 @@ test("a quick decision's call tries the link no more, and says so to the speech 
     await assert.rejects(call(s, { role: 'decide', speech }), (e) => e instanceof AllFailedError && e.attempts.length === 1, kind);
     assert.deepEqual(s.waits, [], kind);
   }
+  const written = setup([[{ error: 'unreachable' }]]);
+  await assert.rejects(call(written, { linkRetries: false, speech }));
+  assert.deepEqual(written.waits, [], 'nor where the caller says nobody waits (a write-down)');
   const busy = setup([[{ error: 'overloaded' }]]);
   await assert.rejects(call(busy, { role: 'decide', speech }));
   assert.deepEqual(busy.waits, [500, 1500]);
   await call(setup([[{ text: 'Hi.' }]]), { speech });
-  assert.deepEqual(heard, [false, false, false, false, false, undefined], 'a call whose reply is waited for says nothing of it');
+  assert.deepEqual(heard, [false, false, false, false, false, false, undefined], 'a call whose reply is waited for says nothing of it');
 });
 
 test("a model that can't be reached, or whose replies drop, rests once another answered in its place, and the next call passes it over (C1317); a server's own failure rests it whatever answers, as before", async () => {

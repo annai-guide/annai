@@ -543,7 +543,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   repairImages?: (err: ProviderError, modelId: string, request: Request) => Promise<Request | null>, uploads?: import('./uploads.js').Uploads,
  *   speech?: (model: Model, request: Request, o?: { plain?: boolean, signal?: AbortSignal, standIn?: boolean, linkRetries?: boolean, onEvent?: (e: import('./contract.js').StreamEvent) => void }) => Promise<Request>, models?: string[],
  *   kept?: import('./kept.js').Kept, scope?: string, tally?: import('../workspace.js').Workspace, missing?: string, read?: ReadFor, readings?: Readings,
- *   askResting?: boolean, standIn?: boolean, keepNative?: boolean, shared?: boolean }} c
+ *   askResting?: boolean, standIn?: boolean, keepNative?: boolean, shared?: boolean, linkRetries?: boolean }} c
  *   models: the models to try in place of the role's list ("Try this model" passes one: no fallback); missing: why a
  *   model's protocol plugin can't be running, when annai knows (no service worker took the page, spec §5.3)
  *   record: what the model.turn notes besides the call; keepParts keeps the reply's parts so the conversation can be rebuilt, and takes a refusal as the reply
@@ -557,6 +557,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   borrow: warm housekeeping, which continues the conversation's live kept chain (if it has one) and deletes its own response, recording nothing
  *   tally: where this device counts provider tools with a monthly allowance (call.js billMonth)
  *   online: whether the device has a connection: with none, a model that can't be reached isn't asked again in this call
+ *   linkRetries: false where nobody waits for the reply (a write-down): a model the link failed isn't asked again, and neither is a recording (speech)
  *   read: after every model was tried, those passed over for a photo or PDF in the newest message are tried again, in order, each with what
  *   read makes of those files (§9.6; without it, as for plugins' calls, there is no second pass)
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
@@ -589,8 +590,9 @@ export async function callRole(c) {
   let usage = { ...NO_USAGE };
   /** @type {number | undefined} */
   let cost;
-  // None for a quick decision (the gate's, a plugin's): one that fails is "unsure" or the main model's to make, so a wait buys nothing.
-  const linkRetries = role !== 'decide';
+  // None for a quick decision (the gate's, a plugin's): one that fails is "unsure" or the main model's to make, so a wait buys nothing; nor for a call
+  // nobody waits on (c.linkRetries, a write-down's).
+  const linkRetries = c.linkRetries !== false && role !== 'decide';
   /** The waits the link's failures have had in this call: there is one link, so a call tries it twice more, however many of its models fail by it. */
   let linkTries = linkRetries ? 0 : NETWORK_RETRIES.length;
   const { keepParts, ...meta } = c.record ?? {};
