@@ -277,9 +277,10 @@ export function activate(annai) {
         const editions = editionsAt(theirs, [i.lat, i.lng]);
         // The offline pack first (spec §8): where it holds the whole circle, nothing is asked.
         const pack = await loadPack(annai.files, call.trip).catch(() => null);
-        // Its places and articles here, each list cut to its own count. Places a cut part gave aren't the nearest: they are left out of the reach line, as online.
+        // Its places and articles here, each list cut to its own count. Where no whole part holds the circle, its places aren't known to be the nearest (a part
+        // may not have come, or Overpass cut one off): they are left out of the reach line, as online.
         const packPlaces = pack ? nearestOf(pack.places(i, radius, kinds), ROWS) : NONE_LISTED;
-        if (pack?.cut(i, radius)) packPlaces.cut = false;
+        if (pack && !pack.covers(i, radius)) packPlaces.cut = false;
         const packArticles = pack ? nearestArticles(pack.pages(i, radius, theirs)) : NO_ARTICLES;
         /** Said wherever an article of the answer came from the pack: what a part holds, and whether a row may leave out an edition of the languages read. @param {import('../../core/pack/read.js').Pack} p */
         const holds = (p) => `${HOLDS}${p.lacks(theirs) ? ONE_SIDED : ''}`;
@@ -289,10 +290,13 @@ export function activate(annai) {
          */
         const gives = (p, places, { theirs, own }) => p.touches(i) || places.rows.length + theirs.rows.length + own.rows.length > 0;
         /**
-         * Said of the places it gives: outside its areas, that it has none, so that articles alone aren't taken for all there is; and that a part Overpass
-         * cut off, in its own order, may lack a nearer one. @param {import('../../core/pack/read.js').Pack} p @param {Listed} places
+         * Said of the places it gives for a circle no whole part of it holds: that it has only some of the places there, so a nearer one may be missing; or, where
+         * it has none here (no row, and no area of it holds the point), that, so that articles alone aren't taken for all there is.
+         * @param {import('../../core/pack/read.js').Pack} p @param {Listed} places
          */
-        const bare = (p, places) => `${places.rows.length || p.touches(i) ? '' : '\nThe offline pack holds no OpenStreetMap places of these kinds here.'}${p.cut(i, radius) ? "\nThe offline pack's OpenStreetMap places here were cut off, not by distance, so a nearer place may be missing." : ''}`;
+        const bare = (p, places) => (places.rows.length || p.touches(i)
+          ? '\nThe offline pack holds only some of the OpenStreetMap places in this circle, so a nearer one may be missing.'
+          : '\nThe offline pack holds no OpenStreetMap places of these kinds here.');
         /**
          * The answer: the table, then its endings. Over a tool result's limit (tools.js RESULT_MAX, which cuts the end, endings and all) the articles
          * farthest away are left out, one at a time, until it fits, and the reach line says how far the rest reach. The place's own editions' part goes

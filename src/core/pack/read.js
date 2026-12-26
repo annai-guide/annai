@@ -110,11 +110,6 @@ export class Pack {
     return this.#osm.some((o) => !o.cut && toLine(p, o.area.points) + radius <= o.area.radius);
   }
 
-  /** Whether a nearer place than those it gives for the circle may be missing: a part Overpass cut off reaches into it, and no whole one holds it. @param {Point} p @param {number} radius */
-  cut(p, radius) {
-    return !this.covers(p, radius) && this.#osm.some((o) => o.cut && toLine(p, o.area.points) <= o.area.radius + radius);
-  }
-
   /** Whether the point is inside one of its areas. @param {Point} p */
   touches(p) {
     return this.#osm.some((o) => toLine(p, o.area.points) <= o.area.radius);
