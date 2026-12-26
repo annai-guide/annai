@@ -507,6 +507,11 @@ test("Koe's model the link failed rests 3 minutes once Kokoro answers in its pla
     assert.ok(koeRests(k) > 170_000, `${order}: ${koeRests(k)}`);
     assert.equal(k.llm.bench.until("m-0"), 0, order);
   }
+  // With voice on she tells Koe, whose note makes a second call of Koe's that asks nobody: the list of the first still holds.
+  const aloud = await agentKit([[ANSWERS]], { koe: { talk: [DOWN], input: ["text"] }, voice: { speechIn: ["m-hear"] } });
+  aloud.agent.send("Is Nepenthe open?");
+  await idleAtOnce(aloud, 120_000);
+  assert.ok(aloud.llm.bench.until("m-koet") > Date.now() + 170_000, "voice on");
   // One model in both lists: it just answered her.
   const both = await agentKit([[DOWN, DOWN, DOWN, ANSWERS]], { koe: {} });
   const cfg = await readConfig(both.ws);

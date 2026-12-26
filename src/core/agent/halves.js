@@ -1792,8 +1792,9 @@ export class Halves {
   #koeFailed(/** @type {unknown} */ e) {
     if (!this.#split) return false;
     this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
-    // Not where Kokoro's last call failed too: a dead spot is no model's fault.
-    this.#koeCut = e instanceof AllFailedError && !this.#lost.kokoro ? askedBy(e.attempts).filter((a) => linkFailed(a.outcome, a.said)).map((a) => a.model) : [];
+    // Not where Kokoro's last call failed too: a dead spot is no model's fault. Added to what is there: a note queued for Koe makes another call of
+    // hers at once, which asks nobody (they rest) and must not empty the list.
+    if (e instanceof AllFailedError && !this.#lost.kokoro) this.#koeCut.push(...askedBy(e.attempts).filter((a) => linkFailed(a.outcome, a.said)).map((a) => a.model));
     this.#route(async () => {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
