@@ -510,6 +510,22 @@ test('a backup larger than one request goes as several commits; only the last is
   }
 });
 
+test("one file alone whose request the link lost goes once more: nobody is told to raise a server's limit for it", async () => {
+  const fj = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    let posts = 0;
+    /** @type {any} */
+    let type = null;
+    const net = { fetch: (/** @type {string} */ url, /** @type {RequestInit} */ init) => (init?.method === 'POST' && ++posts === 2 ? Promise.reject(new TypeError('Failed to fetch')) : browserFetch(url, init)) };
+    activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net, storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } } });
+    const put = await type.put(ctx(fj), await archive(await device()), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } }));
+    assert.equal(fj.commits(REPO)[0].sha, put.id);
+    assert.equal(posts, fj.commits(REPO).length + 1);
+  } finally {
+    await fj.stop();
+  }
+});
+
 test('a request too large for the server, or a proxy in front, goes again in halves; a file too large alone says what to raise', async () => {
   const fj = await startForgejo({ repos: { [REPO]: {} }, maxBody: 12_000 });
   try {

@@ -426,6 +426,49 @@ function afterRename(ask, sent) {
   });
 }
 
+/** The type with a net of the test's own around the one it has. @param {(real: (url: string, init: any) => Promise<Response>) => (url: string, init: any) => Promise<Response>} around */
+const over = (around) => github({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: around(annai.net.fetch) } }) });
+/** An answer that never reached the phone. */
+const lost = () => new TypeError('Failed to fetch');
+
+test("a branch that is made though its answer was lost is this backup's own when it is asked for again, not another device's", async () => {
+  const gh = await startGitHub({ repos: { [REPO]: { files: { 'README.md': 'mine' } } } });
+  try {
+    let asked = 0;
+    const { type } = over((real) => async (url, init) => {
+      // No branch yet, in a repository that has a commit.
+      if (init.method === 'GET' && url.endsWith('/git/ref/heads/main') && !asked) return new Response('{"message":"Not Found"}', { status: 404 });
+      if (init.method === 'POST' && url.endsWith('/git/refs') && !asked++) {
+        await real(`${gh.origin}/repos/${REPO}/git/refs/heads/main`, { ...init, method: 'PATCH', body: JSON.stringify({ sha: JSON.parse(init.body).sha, force: true }) });
+        throw lost();
+      }
+      return real(url, init);
+    });
+    const { id } = await type.put(ctx(gh), await archive(await device()), opts());
+    assert.equal(asked, 2);
+    assert.equal(gh.commits(REPO)[0].sha, id);
+  } finally {
+    await gh.stop();
+  }
+});
+
+test("an empty repository's first file is asked for once: a second one would find it there, and read as a refusal of GitHub's", async () => {
+  const gh = await startGitHub({ repos: { [REPO]: {} } });
+  try {
+    let asked = 0;
+    const { type } = over((real) => async (url, init) => {
+      const res = await real(url, init);
+      if (init.method === 'PUT' && ++asked) throw lost();
+      return res;
+    });
+    await assert.rejects(type.put(ctx(gh), await archive(await device()), opts()), /Failed to fetch/);
+    assert.equal(asked, 1);
+    await type.put(ctx(gh), await archive(await device()), opts());
+  } finally {
+    await gh.stop();
+  }
+});
+
 test("a renamed repository goes on as before: reads follow GitHub to its new name, and a backup is sent there", async () => {
   const gh = await startGitHub({ repos: { [REPO]: {} } });
   try {

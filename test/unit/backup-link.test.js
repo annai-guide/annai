@@ -271,8 +271,37 @@ test('Stop ends a backup at once, whatever its place still waits on; what was in
       const blob = await d.backups.download(id, there.id);
       assert.ok(blob.size > 0);
       await assert.rejects(auto, (/** @type {any} */ e) => e?.name === 'AbortError');
+      // So does a download the traveller leaves.
+      const { get } = place.type;
+      late = null;
+      place.type.get = /** @type {any} */ ((/** @type {any[]} */ ...a) => new Promise(() => { late = a.at(-1); }));
+      const leave = new AbortController();
+      const left = d.backups.download(id, there.id, { signal: leave.signal });
+      await until(() => late !== null);
+      leave.abort();
+      await assert.rejects(left, (/** @type {any} */ e) => e?.name === 'AbortError');
+      late.onProgress({ phase: 'downloading', done: 1, total: 2 });
+      assert.deepEqual(d.backups.running(), []);
+      place.type.get = get;
     }
   }
+});
+
+test("Stop while the archive is still being built: nothing of it reaches the place", async () => {
+  const place = memoryPlace();
+  let puts = 0;
+  const { put } = place.type;
+  place.type.put = async (/** @type {any} */ ...a) => {
+    puts++;
+    return /** @type {any} */ (put)(...a);
+  };
+  const d = await device(place);
+  const id = await placeOn(d);
+  const running = d.backups.backUp(id);
+  await until(() => d.backups.progress(id)?.phase === 'building');
+  d.backups.stop(id);
+  await assert.rejects(running, (/** @type {any} */ e) => e?.name === 'AbortError');
+  assert.deepEqual([puts, (await d.backups.get(id))?.hold], [0, null]);
 });
 
 test('after a Stop a git place asks for nothing more: the backup is not finished behind their back', async () => {
@@ -320,6 +349,17 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
       await assert.rejects(p.backups.download(p.id, id));
       p.link.rule = () => 'arrives';
+      // Another backup is another backup, whatever broke off before it.
+      if (kind === 'forgejo') {
+        await p.change();
+        const newer = await p.backups.backUp(p.id);
+        const got = await peekArchive(await p.backups.download(p.id, newer.id));
+        assert.deepEqual(got.zip.names().length, (await peekArchive(whole)).zip.names().length + 1);
+        p.link.asked.length = 0;
+        p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
+        await assert.rejects(p.backups.download(p.id, id));
+        p.link.rule = () => 'arrives';
+      }
       p.link.asked.length = 0;
       /** @type {number[]} */
       const done = [];

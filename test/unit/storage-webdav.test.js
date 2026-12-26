@@ -102,6 +102,30 @@ test("a folder that is gone and can't be made again is told as Save and test tel
   }
 });
 
+test("a folder's making whose answer was lost is asked for once: a second one would be refused, as the folder is there", async () => {
+  const dav = await startWebDAV({ folders: ['/dav/'] });
+  try {
+    let asked = 0;
+    /** @type {any} */
+    let type = null;
+    activate({
+      l10n: pluginWords(),
+      helpers: { TargetError, readAnswer, xml: { elements: xmlElements, text: xmlText }, backupFiles: { name: backupFileName, parse: parseBackupFileName } },
+      net: { fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+        const res = await fetch(url, init);
+        if (init.method === 'MKCOL' && ++asked) throw new TypeError('Failed to fetch');
+        return res;
+      } },
+      storage: { register: (/** @type {any} */ t) => { type = t; return () => {}; } },
+    });
+    await assert.rejects(type.put(ctx(dav), { blob: new Blob(['x']), name: named(1_800_000_000_000, 'phone0000a'), manifest: {} }, opts), /Failed to fetch/);
+    assert.equal(asked, 1);
+    assert.ok(dav.dirs().has('/dav/annai/'));
+  } finally {
+    await dav.stop();
+  }
+});
+
 test('what a WebDAV server refuses comes back in plain words, with what to do', async () => {
   const dav = await startWebDAV({ folders: ['/dav/'] });
   try {
