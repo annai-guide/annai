@@ -296,6 +296,15 @@ export default function (test, assert) {
       await k.ctx.ws.patch(k.trip, path, { title: now }, { author: 'shiori' });
       await until(() => title() === now, `the ${screen}'s details follow; they say "${title()}"`);
     }
+    // A link to one of a file's bookings lands on its block, and drawn again the screen stays where they are (it jumped back to the block).
+    await k.ctx.ws.write(k.trip, '/files/tours.txt', 'Two tours', { author: 'user' });
+    for (const [id, name, hhmm] of [['dawn', 'Dawn tour', '06:00'], ['dusk', 'Dusk tour', '18:00']]) await k.ctx.ws.write(k.trip, `/bookings/${id}.json`, { id, kind: 'event', status: 'confirmed', source: '/files/tours.txt', title: name, start: at(hhmm) }, { author: 'shiori' });
+    await go(`#/trip/${encodeURIComponent(k.trip)}/booking?path=${encodeURIComponent('/bookings/dusk.json')}`);
+    await until(() => document.activeElement?.id === 'block-1', `it lands on the block; focus is on "${document.activeElement?.textContent?.slice(0, 40)}"`);
+    await k.ctx.ws.patch(k.trip, '/bookings/dusk.json', { title: 'Dusk cruise' }, { author: 'shiori' });
+    await until(() => (root.textContent ?? '').includes('Dusk cruise'), 'drawn again');
+    await sleep(100);
+    assert.equal(document.activeElement?.id ?? '', '');
     // Her turn ends in the very moment of a tap on another trip's conversation, its move not yet heard: the redraw of home stands back (it took the tap back to the open one's).
     await go('#/trips');
     const other = await createTrip(k.ctx.ws, { title: 'Another coast' });
