@@ -1573,10 +1573,10 @@ test("a spot is no stop: the next item's leave counts from the stop before it, a
   const linger = pw('plan:linger').when;
   assert.deepEqual(linger.places.map((/** @type {any} */ p) => p.name), ['Harbor Test Inn', 'Kestrel Bridge', 'Gull Point', 'Cliffside Diner', 'Beach']); // the all-day beach's too
   assert.deepEqual(linger.upcoming.map((/** @type {any} */ u) => u.title), ['Harbor Test Inn', 'Lunch at Cliffside Diner', 'A story for the road', 'Sunset']);
-  // Stopped 25 min at a viewpoint the plan names: nothing is "off the plan".
+  // Stopped 25 min at a viewpoint the plan names: nothing is "off the plan", and nothing is said.
   const at25 = at('09:50');
   const stop = { ...KESTREL, since: at('09:25') };
-  assert.equal(PLAN.check(linger, here(KESTREL, at25, { stop }), { home: BIXBY }), null);
+  assert.equal(PLAN.check(linger, here(KESTREL, at25, { stop }), { home: BIXBY })?.quiet, true);
   // Stopped somewhere else at 09:55: what is next names the diner, not a spot.
   const away = off(BIXBY, 4000, -9000);
   const f = PLAN.check(linger, here(away, at('09:55'), { stop: { ...away, since: at('09:30') } }), { home: BIXBY });
@@ -2137,11 +2137,12 @@ test("a place only a booking has is a place of the plan: stopped at the booked d
   const linger = /** @type {any} */ (planWatches(/** @type {any} */ ([coffee]), new Map([dinner, GULL_INN]), { fallbackTz: LA }).find((w) => w.id === 'plan:linger')).when;
   const stopped = (/** @type {any} */ p, /** @type {string} */ hhmm) => PLAN.check(linger, here(p, at(hhmm), { stop: { ...p, since: at(hhmm) - 20 * 60_000 } }), { home: MONTEREY });
   assert.equal(stopped(GULLP, '19:30')?.quiet, true); // said to nobody; its entry in the log earns the stamp
-  // Beside a timed item's place there is no entry of its own: the item's arrival is the stamp there.
-  const snack = file('snack', { title: 'Snack bar', place: { name: 'Snack bar', ...off(BIXBY, 0, 100) } });
+  // Within 300 m of a timed item's place there is no entry of its own (the item's arrival is the stamp there); farther off there is.
+  const snack = file('snack', { title: 'Snack bar', place: { name: 'Snack bar', ...off(BIXBY, 0, 400) } });
   const both = /** @type {any} */ (planWatches(/** @type {any} */ ([coffee, snack]), new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:linger')).when;
-  const by = off(BIXBY, 0, 100);
-  assert.equal(PLAN.check(both, here(by, at('12:30'), { stop: { ...by, since: at('12:10') } }), { home: MONTEREY }), null);
+  const beside = (/** @type {number} */ m) => { const p = off(BIXBY, 0, m); return PLAN.check(both, here(p, at('12:30'), { stop: { ...p, since: at('12:10') } }), { home: MONTEREY }); };
+  assert.equal(beside(290), null);
+  assert.equal(beside(400)?.quiet, true);
   const f = stopped(HEARST, '17:00');
   assert.equal(planWords(/** @type {any} */ (f?.say)), 'Next on the itinerary: Pier Table at 19:00.');
   assert.equal(planWords(/** @type {any} */ (stopped(HEARST, '22:00')?.say)), 'Next on the itinerary: Check out, Gull Inn at Sat, Nov 28, 11:00.');

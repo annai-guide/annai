@@ -300,8 +300,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
       id: 'plan:linger', owner: 'system', repeat: true, fallback: "You've stopped somewhere that isn't on the plan.", say: { event: 'linger' },
       when: {
         // places: the plan's, all of them (placesOf): stopping at a viewpoint, at the booked table, at the hotel or at today's fair isn't "somewhere that isn't on the plan".
-        // timed: those of them a timed item has, which has reminders of its own.
-        type: 'plan', event: 'linger', places: placesOf(all), timed: placesOf(all.filter((r) => timed.some((x) => x.path === r.path))),
+        // arrivals: those with an arrival reminder, whose own entry in the log is the stamp there.
+        type: 'plan', event: 'linger', places: placesOf(all), arrivals: out.filter((o) => /** @type {any} */ (o.when).event === 'arrived').map((o) => o.when.place),
         from: timed[0].at - 12 * 60 * MIN, to: /** @type {any} */ (timed.at(-1)).at + 12 * 60 * MIN,
         // "Next on the plan" names a stop: a spot passed on the road isn't one (plan ahead, §3).
         upcoming: ahead.map((r) => stopOf(r, { fallbackTz })),
@@ -647,10 +647,10 @@ const CHECK = {
     const s = m.stop;
     if (!s || m.now < w.from || m.now > w.to || m.now - s.since < LINGER_MIN * MIN) return null;
     const far = (/** @type {any} */ p) => !p || meters(p, s) > NOT_PLANNED_M;
-    if (!w.timed.every(far) || !far(mem.home) || !far(mem.lastPlace)) return null;
+    if (w.arrivals.some((/** @type {Place} */ p) => meters(p, s) <= ARRIVE_M) || !far(mem.home) || !far(mem.lastPlace)) return null;
     const found = { at: s.since + LINGER_MIN * MIN, place: { lat: s.lat, lng: s.lng } };
-    // On the plan with no time (or all day, or only booked), so with no arrival of its own: nothing to say, but its entry in the log earns its stamp (spec §13).
-    if (!w.places.every(far)) return { ...found, text: 'Stopped at a place of the plan that has no arrival reminder', fallback: '', quiet: true };
+    // On the plan, at no arrival reminder's place (no time, all day, only booked, a spot they stopped at): nothing to say, but its entry in the log earns a stamp (spec §13).
+    if (!w.places.every(far)) return { ...found, text: 'Stopped at a place of the plan with no arrival reminder', fallback: '', quiet: true };
     const next = w.upcoming.find((/** @type {any} */ u) => u.at > m.now);
     // A next item on another day than the moment's names its day (its time alone reads as today's): worked out once, for Shiori's words and the user's.
     const later = Boolean(next) && dayIn(next.at, next.tz) !== dayIn(m.now, next.tz);

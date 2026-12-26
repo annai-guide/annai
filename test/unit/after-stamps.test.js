@@ -18,10 +18,10 @@ test('each arrival at a named place earns a stamp, one a place a day, oldest fir
     { ts: at('12:00'), data: { type: 'arrived', place: { name: 'Broken', lat: 'x', lng: 1 } } },
     { ts: at('12:01') }, { ts: at('12:02'), data: null },
   ];
-  assert.deepEqual(stampsOf(log, LA).map((s) => [s.name, s.plan, new Date(s.at).toISOString()]), [
-    ['Nepenthe', true, '2026-11-27T17:40:00.000Z'],
-    ['Big Sur River Inn', false, '2026-11-27T19:00:00.000Z'],
-    ['Nepenthe', true, '2026-11-28T16:00:00.000Z'],
+  assert.deepEqual(stampsOf(log, LA).map((s) => [s.name, new Date(s.at).toISOString()]), [
+    ['Nepenthe', '2026-11-27T17:40:00.000Z'],
+    ['Big Sur River Inn', '2026-11-27T19:00:00.000Z'],
+    ['Nepenthe', '2026-11-28T16:00:00.000Z'],
   ]);
   assert.equal(isArrival({ type: 'plan', event: 'late' }), false);
   assert.equal(isArrival(undefined), false);
@@ -50,7 +50,7 @@ test('live mode names an arrival as it fires: a stop at a place of an item with 
   const names = (await k.events(['trigger.fired'])).filter((e) => e.data.event === 'linger').map((e) => e.data.place.name ?? null);
   assert.deepEqual(names, ['Big Sur River Inn', 'Nepenthe', null]);
   // Stopping at a place of the plan isn't "somewhere that isn't on the plan": only the two others woke her.
-  assert.deepEqual(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 2);
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /isn't on the plan/.test(w.text)).length, 2);
   assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /place of the plan/.test(w.text)).length, 0);
 });
 

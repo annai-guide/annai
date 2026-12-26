@@ -1,5 +1,5 @@
 {
-  "build": "1d20eb12be2f",
+  "build": "10b50ff32c71",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -32,10 +32,10 @@
     "/src/app/main.js": "6d5ab70d1e1a",
     "/src/app/version.js": "07a31129e186",
     "/src/core/after/journey.js": "ba2b473d3f55",
-    "/src/core/after/recap.js": "cdfc07e91b18",
+    "/src/core/after/recap.js": "ef8609e6d2d2",
     "/src/core/after/replay.js": "e912798dba8f",
     "/src/core/after/route.js": "537357825ed0",
-    "/src/core/after/stamps.js": "f3bf1370c011",
+    "/src/core/after/stamps.js": "b78de2593a84",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
     "/src/core/agent/blocks.js": "b5af636b303d",
     "/src/core/agent/budgets.js": "e6d6e0afb55c",
@@ -102,7 +102,7 @@
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
     "/src/core/live/live.js": "0d747f6f093d",
-    "/src/core/live/plan-watches.js": "6b1e12c117d2",
+    "/src/core/live/plan-watches.js": "5199a981ffa7",
     "/src/core/live/sim-run.js": "143a4fc41e4c",
     "/src/core/live/simulate.js": "bcfb897dd644",
     "/src/core/live/triggers.js": "09613ec912e7",
