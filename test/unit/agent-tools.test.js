@@ -79,13 +79,18 @@ test('runTool: text, objects as JSON, photos kept, errors as results, and huge r
 const POINT = { type: 'object', required: ['lat', 'kinds'], properties: { lat: { type: 'number' }, from: { type: 'integer' }, kinds: { type: 'array' }, note: { type: 'string' }, urgent: { type: 'boolean' }, when: { type: 'object' }, content: { type: ['string', 'object'] }, mode: { enum: ['a', 'b'] }, end: { type: ['string', 'null'] } } };
 const looks = (/** @type {any} */ input, /** @type {any} */ schema = POINT) => fitInput({ ...tool('look'), input: schema }, input);
 
-test("a call that fits its tool's schema goes as it is, and a near miss that reads one way only is taken: a number as text, one thing for a list, an object or a list as its JSON text, null for a key left out", () => {
+test("a call that fits its tool's schema goes as it is, and a near miss that reads one way only is taken: a number or true or false as text, one thing for a list, an object or a list as its JSON text, null for a key left out, an empty text for a key that isn't text", () => {
   const fine = { lat: 36.2, kinds: ['food'], from: 3, note: 'x', urgent: true, when: { type: 'time' }, content: { a: 1 }, mode: 'c', end: null, other: [1] };
   assert.deepEqual(looks(fine), { input: fine }, 'ranges, names and keys the schema does not have are the tool\'s to judge');
   for (const [given, taken] of /** @type {[any, any][]} */ ([
     [{ lat: ' 36.2 ' }, { lat: 36.2 }], [{ from: '100' }, { from: 100 }], [{ kinds: 'food' }, { kinds: ['food'] }], [{ kinds: '["food","fuel"]' }, { kinds: ['food', 'fuel'] }], [{ kinds: 5 }, { kinds: [5] }], [{ kinds: { a: 1 } }, { kinds: [{ a: 1 }] }],
     [{ note: 1630 }, { note: '1630' }], [{ note: false }, { note: 'false' }], [{ urgent: 'true' }, { urgent: true }], [{ urgent: 'false' }, { urgent: false }], [{ when: '{"type":"time"}' }, { when: { type: 'time' } }],
     [{ content: 5 }, { content: '5' }], [{ content: ['a', 'b'] }, { content: ['a', 'b'] }], [{ from: null, note: null }, { from: undefined, note: undefined }],
+    // A small model fills a key it doesn't want with "": left out, unless the key is text.
+    [{ from: '', urgent: '', when: '', note: '', content: '' }, { from: undefined, urgent: undefined, when: undefined, note: '', content: '' }],
+    [{ urgent: 'True' }, { urgent: true }], [{ urgent: ' FALSE ' }, { urgent: false }],
+    // An id of 18 digits would lose its last ones as a number: it stays text.
+    [{ from: '900719925474099312' }, { from: '900719925474099312' }], [{ lat: '-900719925474099312' }, { lat: '-900719925474099312' }], [{ from: '9007199254740991' }, { from: 9007199254740991 }],
   ])) {
     const got = looks({ lat: 1, kinds: ['x'], ...given });
     assert.deepEqual('input' in got && got.input, JSON.parse(JSON.stringify({ lat: 1, kinds: ['x'], ...taken })), JSON.stringify(given));
@@ -94,14 +99,21 @@ test("a call that fits its tool's schema goes as it is, and a near miss that rea
 
 test('a call that lacks a key its tool needs, or gives a key something else, is answered in words that say all of it at once', () => {
   for (const [given, said] of /** @type {[any, string][]} */ ([
-    [{}, 'it needs lat (a number) and kinds (a list)'],
-    [{ lat: 1, kinds: null }, 'it needs kinds (a list)'],
-    [{ lat: 'north', kinds: [] }, 'lat must be a number, not text'],
-    [{ lat: 1, kinds: 'food, sights' }, 'kinds must be a list, not text'],
-    [{ lat: '', kinds: [], urgent: 'maybe', when: ['x'], from: true }, 'lat must be a number, not text; urgent must be true or false, not text; when must be an object, not a list; from must be a number, not true or false'],
-    [{ latitude: 36.2, kinds: [], note: { a: 1 } }, 'it needs lat (a number); note must be text, not an object; it has no latitude, only lat, from, kinds, note, urgent, when, content, mode, end'],
+    [{}, 'it needs "lat" (a number) and "kinds" (a list)'],
+    [{ lat: 1, kinds: null }, 'it needs "kinds" (a list)'],
+    [{ lat: 'north', kinds: [] }, '"lat" must be a number, not a string'],
+    [{ lat: 1, kinds: 'food, sights' }, '"kinds" must be a list, not a string'],
+    [{ lat: '', kinds: [], urgent: 'maybe', when: ['x'], from: true }, 'it needs "lat" (a number); "urgent" must be true or false, not a string; "when" must be an object, not a list; "from" must be a number, not true or false'],
+    [{ latitude: 36.2, kinds: [], note: { a: 1 } }, 'it needs "lat" (a number); "note" must be a string, not an object; it has no "latitude", only "lat", "from", "kinds", "note", "urgent", "when", "content", "mode", "end"'],
   ])) assert.deepEqual(looks(given), { error: `Error: look wasn't run: ${said}.` });
-  assert.deepEqual(looks({}, { type: 'object', required: ['mode', 'content', 'free'], properties: { mode: { enum: ['a', 'b'] }, content: { type: ['string', 'object'] }, free: {} } }), { error: "Error: look wasn't run: it needs mode, content (text or an object) and free." });
+  assert.deepEqual(looks({}, { type: 'object', required: ['mode', 'content', 'free'], properties: { mode: { enum: ['a', 'b'] }, content: { type: ['string', 'object'] }, free: {} } }), { error: `Error: look wasn't run: it needs "mode", "content" (a string or an object) and "free".` });
+});
+
+test('a key that takes null keeps it (OpenAPI\'s "nullable"), and a required key with a default in its schema is not demanded', () => {
+  const schema = { type: 'object', required: ['due', 'unit', 'who'], properties: { due: { type: 'string', nullable: true }, at: { type: 'integer', nullable: true }, unit: { type: 'string', default: 'km' }, who: { type: 'string', default: null } } };
+  assert.deepEqual(looks({ due: null, at: null }, schema), { input: { due: null, at: null } }, 'a date cleared is cleared');
+  assert.deepEqual(looks({ due: 'x' }, schema), { input: { due: 'x' } });
+  assert.deepEqual(looks({ at: 1 }, schema), { error: `Error: look wasn't run: it needs "due" (a string).` });
 });
 
 test('a schema that names no types, or is no schema, holds no call back', () => {
@@ -109,7 +121,7 @@ test('a schema that names no types, or is no schema, holds no call back', () => 
     const input = { a: 1, b: 2, c: null, d: [], constructor: 1 };
     assert.deepEqual(looks(input, schema), { input });
   }
-  assert.deepEqual(looks({}, { required: ['toString'], properties: {} }), { error: "Error: look wasn't run: it needs toString." });
+  assert.deepEqual(looks({}, { required: ['toString'], properties: {} }), { error: `Error: look wasn't run: it needs "toString".` });
 });
 
 test("a model's malformed calls never switch a plugin off: annai's File tools and a third party's are not run, and are told what to change", async () => {
@@ -125,8 +137,8 @@ test("a model's malformed calls never switch a plugin off: annai's File tools an
     return (await runTool(t, input, { ...call(), scope: trip, trip }, store)).output;
   };
   for (let i = 0; i < 4; i++) {
-    assert.deepEqual(await run('search', { text: 'one' }), { content: "Error: search wasn't run: it needs query (text); it has no text, only query, path.", isError: true });
-    assert.deepEqual(await run('tide', { place: ['Kyoto'] }), { content: "Error: tide wasn't run: place must be text, not a list.", isError: true });
+    assert.deepEqual(await run('search', { text: 'one' }), { content: `Error: search wasn't run: it needs "query" (a string); it has no "text", only "query", "path".`, isError: true });
+    assert.deepEqual(await run('tide', { place: ['Kyoto'] }), { content: `Error: tide wasn't run: "place" must be a string, not a list.`, isError: true });
   }
   assert.match((await run('search', { query: 'one' })).content, /a\.md/);
   assert.equal((await run('tide', { place: 'Kyoto' })).content, 'KYOTO');

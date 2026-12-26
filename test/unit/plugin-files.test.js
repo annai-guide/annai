@@ -98,9 +98,9 @@ test("a failed write, edit or patch says plainly that the file wasn't changed (e
   await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: '"', new: "'" }), /appears \d+ times in \/trip\/plan\/drive\.json, so it wasn't changed\./);
   await assert.rejects(run('edit', { path: '/trip/plan/none.json', old: 'a', new: 'b' }), /No file at \/trip\/plan\/none\.json, so nothing was changed\./);
   // A call with no new (or one that isn't text or a number or a boolean) would put the word "undefined" or "[object Object]" over old.
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south' }), /edit wasn't run: it needs new \(text\)\./);
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: null }), /edit wasn't run: it needs new \(text\)\./);
-  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: { a: 1 } }), /edit wasn't run: new must be text, not an object\./);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south' }), /edit wasn't run: it needs "new" \(a string\)\./);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: null }), /edit wasn't run: it needs "new" \(a string\)\./);
+  await assert.rejects(run('edit', { path: '/trip/plan/drive.json', old: 'Drive south', new: { a: 1 } }), /edit wasn't run: "new" must be a string, not an object\./);
   await assert.rejects(run('patch', { path: '/trip/plan/none.json', changes: { title: 'x' } }), /No file at \/trip\/plan\/none\.json, so nothing was changed\./);
   await assert.rejects(run('write', { path: '/trip/plan/drive.json', content: { title: 3 } }), /doesn't match its format, so it wasn't written:/);
   assert.equal(await ws.readText(trip, '/plan/drive.json'), before);
@@ -121,7 +121,7 @@ test("patch takes only an object: anything else (JSON text that isn't one, from 
   const { ws, run } = await setup();
   await run('write', { path: '/me/notes.json', content: { a: 1 } });
   for (const changes of ['{"a": 2', 'text', ['a'], 3, null]) {
-    await assert.rejects(run('patch', { path: '/me/notes.json', changes }), /patch wasn't run: (changes must be an object, not (text|a list|a number)|it needs changes \(an object\))\./);
+    await assert.rejects(run('patch', { path: '/me/notes.json', changes }), /patch wasn't run: ("changes" must be an object, not (a string|a list|a number)|it needs "changes" \(an object\))\./);
   }
   assert.deepEqual(await ws.readJSON(ME, '/notes.json'), { a: 1 });
   await run('patch', { path: '/me/notes.json', changes: '{"b": 2}' });

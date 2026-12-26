@@ -108,13 +108,14 @@ const parsed = (v) => {
   }
 };
 const isObject = (/** @type {unknown} */ v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-const NUMBER = { words: 'a number', is: (/** @type {unknown} */ v) => typeof v === 'number', from: (/** @type {any} */ v) => (typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined) };
+/** A number written as text; past 2^53 it would lose digits (an id of 18), so it stays the text it came as. */
+const NUMBER = { words: 'a number', is: (/** @type {unknown} */ v) => typeof v === 'number', from: (/** @type {any} */ v) => (typeof v !== 'string' || !v.trim() || !Number.isFinite(Number(v)) ? undefined : Math.abs(Number(v)) > Number.MAX_SAFE_INTEGER ? v : Number(v)) };
 /** A schema's plain types: their words, what is one, and what is taken for one that can be read one way only (else undefined). @type {Record<string, { words: string, is: (v: unknown) => boolean, from: (v: any) => unknown }>} */
 /* en */
 const TYPES = {
-  string: { words: 'text', is: (v) => typeof v === 'string', from: (v) => (typeof v === 'number' || typeof v === 'boolean' ? String(v) : undefined) },
+  string: { words: 'a string', is: (v) => typeof v === 'string', from: (v) => (typeof v === 'number' || typeof v === 'boolean' ? String(v) : undefined) },
   number: NUMBER, integer: NUMBER,
-  boolean: { words: 'true or false', is: (v) => typeof v === 'boolean', from: (v) => (v === 'true' ? true : v === 'false' ? false : undefined) },
+  boolean: { words: 'true or false', is: (v) => typeof v === 'boolean', from: (v) => { const s = typeof v === 'string' ? v.trim().toLowerCase() : ''; return s === 'true' ? true : s === 'false' ? false : undefined; } },
   // "food, sights" is no one thing: she says which.
   array: { words: 'a list', is: Array.isArray, from: (v) => (Array.isArray(parsed(v)) ? parsed(v) : typeof v === 'string' && /[,;，、；\n]/.test(v) ? undefined : [v]) },
   object: { words: 'an object', is: isObject, from: (v) => (isObject(parsed(v)) ? parsed(v) : undefined) },
@@ -123,8 +124,9 @@ const TYPES = {
 
 /**
  * A call's input as its tool's schema asks for it, or why the tool isn't run, in words that say all that is wrong at once: a model's malformed call is no crash of the plugin whose tool it
- * is (spec §5.5). Only what a tool's code trips over, at the top: the keys the schema requires, and each key's plain type. A near miss that reads one way only is taken (TYPES), and null is
- * a key left out. Ranges, names and what is inside are the tool's to judge.
+ * is (spec §5.5). Only what a tool's code trips over, at the top: the keys the schema requires (one with a default there is not demanded), and each key's plain type. A near miss that reads
+ * one way only is taken (TYPES). null is a key left out, unless the schema says it takes null ("nullable": it clears a field), and so is an empty text for a key that isn't text, which a
+ * small model puts for a key it doesn't want. Ranges, names and what is inside are the tool's to judge.
  * @param {Pick<Tool, 'name' | 'input'>} tool @param {Record<string, any>} input @returns {{ input: Record<string, any> } | { error: string }}
  */
 export function fitInput(tool, input) {
@@ -136,6 +138,7 @@ export function fitInput(tool, input) {
   };
   /* en */
   const wordsOf = (/** @type {string} */ k) => typesOf(k).map((t) => TYPES[t].words).join(' or ');
+  const quoted = (/** @type {string} */ k) => JSON.stringify(k);
   const fit = { ...input };
   /** @type {string[]} */
   const wrong = [];
@@ -143,21 +146,21 @@ export function fitInput(tool, input) {
     const types = typesOf(k);
     // A list where text or an object is asked is JSON for a file all the same (write).
     if (!types.length || types.some((t) => TYPES[t].is(v)) || (Array.isArray(v) && types.includes('string') && types.includes('object'))) continue;
-    if (v === null) {
-      delete fit[k];
+    if (v === null || v === '') {
+      if (v !== null || props[k].nullable !== true) delete fit[k];
       continue;
     }
     const near = types.map((t) => TYPES[t].from(v)).find((x) => x !== undefined);
     if (near !== undefined) fit[k] = near;
-    /* en */ else wrong.push(`${k} must be ${wordsOf(k)}, not ${Object.values(TYPES).find((t) => t.is(v))?.words}`);
+    /* en */ else wrong.push(`${quoted(k)} must be ${wordsOf(k)}, not ${Object.values(TYPES).find((t) => t.is(v))?.words}`);
   }
-  const lacks = (Array.isArray(tool.input?.required) ? tool.input.required : []).filter((/** @type {string} */ k) => !Object.hasOwn(fit, k));
+  const lacks = (Array.isArray(tool.input?.required) ? tool.input.required : []).filter((/** @type {string} */ k) => !Object.hasOwn(fit, k) && props[k]?.default === undefined);
   if (lacks.length) {
-    const named = lacks.map((/** @type {string} */ k) => (wordsOf(k) ? `${k} (${wordsOf(k)})` : k));
+    const named = lacks.map((/** @type {string} */ k) => (wordsOf(k) ? `${quoted(k)} (${wordsOf(k)})` : quoted(k)));
     /* en */ wrong.unshift(`it needs ${named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named.at(-1)}` : named[0]}`);
     // One of them under another name, likely.
     const other = Object.keys(input).filter((k) => !Object.hasOwn(props, k));
-    /* en */ if (other.length && Object.keys(props).length) wrong.push(`it has no ${other.join(', ')}, only ${Object.keys(props).join(', ')}`);
+    /* en */ if (other.length && Object.keys(props).length) wrong.push(`it has no ${other.map(quoted).join(', ')}, only ${Object.keys(props).map(quoted).join(', ')}`);
   }
   /* en */ return wrong.length ? { error: `Error: ${tool.name} wasn't run: ${wrong.join('; ')}.` } : { input: fit };
 }

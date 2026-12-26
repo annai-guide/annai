@@ -48,7 +48,7 @@ test('maps_link and search_link give links to show, in the Go group', async () =
 test("search_link takes params only as an object: anything else (JSON text that isn't one, from a model that gives objects as text) is refused in words that say so", async () => {
   const { run } = await setup();
   for (const params of ['{"place": "Hoboken"', 'Hoboken', ['Hoboken'], 3, null]) {
-    await assert.rejects(run('search_link', { kind: 'hotel', params }), /search_link wasn't run: (params must be an object, not (text|a list|a number)|it needs params \(an object\))\./);
+    await assert.rejects(run('search_link', { kind: 'hotel', params }), /search_link wasn't run: ("params" must be an object, not (a string|a list|a number)|it needs "params" \(an object\))\./);
   }
   // Given with none of its fields, the search says which it needs.
   await assert.rejects(run('search_link', { kind: 'hotel', params: {} }), /A hotel search needs/);

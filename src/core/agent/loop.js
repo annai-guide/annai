@@ -4010,7 +4010,6 @@ export class Agent {
           return { type: 'object', properties: { card: cardSchema(cardTypes(registry)) }, required: ['card'] };
         },
         run: async (/** @type {{ card: any }} */ i, /** @type {any} */ call) => {
-          if (!i.card || typeof i.card !== 'object') throw new Error('show needs a card.');
           const ok = checkCard(i.card, registry);
           if ('error' in ok) return { content: ok.error, isError: true };
           await this.#log({ type: 'out.show', actor: 'shiori', data: { id: call.id, wake: call.wake, card: ok.card } });
@@ -4055,7 +4054,7 @@ export class Agent {
       {
         name: 'wait', pluginId: core, group: 'Talk',
         description: 'Keep listening for the user’s answer for a while (with voice off, wait for typing).',
-        input: { type: 'object', properties: { seconds: { type: 'number', minimum: 1, maximum: 600 } }, required: ['seconds'] },
+        input: { type: 'object', properties: { seconds: { type: 'number', minimum: 1, maximum: 600 } } },
         run: async (/** @type {{ seconds: number }} */ i, /** @type {any} */ call) => {
           const seconds = Math.min(600, Math.max(1, Number(i.seconds) || 8));
           if (call.voice && this.voice && !this.#aloudOnly) {
