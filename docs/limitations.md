@@ -474,6 +474,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a phone test shows annai's own voice written down as a heard line, or a user is talked over by a reminder.
 - **Approved:** 2026-11-11, the user picked "Keep it; accept the gap (Recommended)". Widened to pieces 2026-11-30, chief's decision C336 (not the user's words), Q-BH 1 option (a); undo: "annai holds a piece until a microphone the traveller opened closes". Widened to annai's own line at an item's end 2026-12-01, chief's decision C372 (not the user's words), Q-BO option (a): that line goes through a piece's door (plan ahead, part 2), so the same holds for it; undo: "leave them open for ends".
 
+### What quiet hours held is dropped if annai closes before they end
+- **Kind:** known limitation.
+- **What the traveller sees:** something that would have woken Shiori in the quiet hours: its reminder shows at once, but if annai closes before they end, she doesn't come back to it in the morning.
+- **Why:** keeping it needs one more record, and no quiet hours are set by default.
+- **Revisit when:** a traveller misses something this way.
+- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words); undo: "keep what quiet hours held".
+
 ### A prepared piece is said only while annai is on screen, and one passed while it was away waits in the Itinerary
 - **Kind:** known limitation.
 - **What the traveller sees:** annai says or shows a piece only while it is on the phone's screen, with GPS on for a piece at a place. With another app in front (Maps on the phone) or the phone locked, nothing is said or shown then, and the pieces passed meanwhile are not said later: they wait in the Itinerary, where an item's details say one. Navigation goes on the car's screen (CarPlay; Android Auto is unverified) with annai in front on the phone, or a passenger holds the phone. With no connection, a piece is said in Shiori's voice when that is kept on the phone (plan ahead's part 5, with a provider's voice first in Speech out), else in the phone's own voice where it speaks offline, else shown on its card alone.
@@ -2283,6 +2290,20 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** most PDFs are small, and two turns are the least she needs it for; a smaller form needs a design (a large PDF sent as its reading's words, which a model that reads PDFs then reads less well).
 - **Revisit when:** a trace shows a large PDF's turn failing on a weak link.
 - **Approved:** 2026-11-26, the user picked "Accept, with a README line" (U116, through chief's dialog). It narrows their words of 2026-10-19, "we are an agent on the go possibly with spotty internet. thus we shall make these optimizations when possible", for large PDFs.
+
+### A picture Shiori fetches from the web gets no closer look
+- **Kind:** known limitation.
+- **What the traveller sees:** a map or a menu she opens by its address, or one a skill holds, goes to her as a copy of at most 256 KiB and 2,000 pixels, as their own photos do. Small writing on it can be lost, and she can't ask for a part of it, as she can of their photos and of a picture an MCP server sends.
+- **Why:** whole, a 2 MB picture took about 5 minutes in each request on a weak link; kept, every picture she looks at would become a file of the trip.
+- **Revisit when:** a traveller asks about small writing on such a picture.
+- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words); undo: "keep a fetched picture as a file".
+
+### A change to one time of a repeating calendar event, sent as a file of its own, stands beside the old time
+- **Kind:** known limitation.
+- **What the traveller sees:** they added a file with a repeating event, then one that only moves a single time of it: the plan shows both, and the old one keeps its reminders until it is deleted (Shiori reads the file and can do it). In one file, or for an event that doesn't repeat, the change takes the old one's place.
+- **Why:** annai would have to work out from the plan which row the change means, and would still miss a second change.
+- **Revisit when:** a traveller's booking changes this way.
+- **Approved:** 2026-12-26, chief's decision C1505 (not the user's words); undo: "a change file moves the old time".
 
 ### A voice made for one language reads every sentence in it
 - **Kind:** known limitation.
