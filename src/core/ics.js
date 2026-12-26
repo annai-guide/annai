@@ -1,4 +1,4 @@
-import { validZone, instantOf, isoInZone, dayIn, instantAt } from './time.js';
+import { validZone, instantOf, isoInZone, dayIn, instantAt, offsetMinutes, offsetText } from './time.js';
 import { t } from './l10n.js';
 import { num } from './intl.js';
 import { isSpot } from './plan.js';
@@ -63,7 +63,7 @@ const figures = (v) => {
  * @typedef {{ iana: string, parts: Part[] }} Zone
  */
 /** Whether annai reads when a part comes back: once, or yearly by a weekday of a month or a day of it, which is how Outlook and RFC 5545's examples write one. @param {Part} p */
-const readable = ({ start, offset, rule }) => Number.isFinite(start + offset) && (!rule || (rule.FREQ === 'YEARLY' && /^(-?[1-5](SU|MO|TU|WE|TH|FR|SA))?$/.test(rule.BYDAY ?? '') && [rule.BYMONTH, rule.BYMONTHDAY].every((x) => /^\d*$/.test(x ?? ''))));
+const readable = ({ start, offset, rule }) => Number.isFinite(start + offset) && (!rule || (rule.FREQ === 'YEARLY' && /^([+-]?[1-5](SU|MO|TU|WE|TH|FR|SA))?$/.test(rule.BYDAY ?? '') && [rule.BYMONTH, rule.BYMONTHDAY].every((x) => /^\d*$/.test(x ?? ''))));
 
 /** When a part of a zone last began by a time on its clock; -Infinity: not yet. @param {Part} p @param {number} at */
 function began({ start, rule }, at) {
@@ -85,7 +85,8 @@ function began({ start, rule }, at) {
 
 /**
  * DTSTART or DTEND as a time in its zone: the TZID when annai knows it (directly, or by the IANA name the calendar's own VTIMEZONE gives), else by that block's rules (Outlook's names are
- * Windows', in Windows' language, or "Customized Time Zone"), else the default zone, with a note. A time read by a block's rules is shown in the default zone, as a UTC time is.
+ * Windows', in Windows' language, or "Customized Time Zone"), else the default zone, with a note. A time read by a block's rules keeps its own hour, the one their ticket says: in the default
+ * zone where that has the same offset at that moment, else in the offset itself as its zone ("-08:00"); where the browser takes no such zone, in the default zone, with a note.
  * @param {{ params: Record<string, string>, value: string }} line @param {string} defaultTz @param {Map<string, Zone>} zones
  * @returns {{ time: Time, note: string } | null}
  */
@@ -110,6 +111,11 @@ function timeOf(line, defaultTz, zones) {
     } else note = /* en */ `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used.`;
   }
   const at = Number.isNaN(offset) ? instantOf(w, tz) : figures(line.value) - offset;
+  if (named && !z && !Number.isNaN(offset) && offsetMinutes(at, defaultTz) * 60_000 !== offset) {
+    const own = offsetText(offset / 60_000);
+    if (validZone(own)) tz = own;
+    /* en */ else note = `The calendar's time zone "${named}" isn't one annai knows, so ${defaultTz} was used: in the calendar's own clock it ${line.name === 'DTSTART' ? 'starts' : 'ends'} at ${line.value.slice(9, 11) || '00'}:${line.value.slice(11, 13) || '00'} (GMT${own}).`;
+  }
   return { time: { at: isoInZone(at, tz), tz, ...(allDay ? { allDay: true } : {}) }, note };
 }
 
@@ -136,7 +142,8 @@ export function parseIcs(text, { defaultTz }) {
     if (l.name === 'BEGIN' && l.value.toUpperCase() === 'VTIMEZONE') zone = { iana: '', parts: [] };
     else if (!zone) continue;
     else if (l.name === 'END' && l.value.toUpperCase() === 'VTIMEZONE') zone = null;
-    else if (l.name === 'TZID') zones.set(l.value, zone);
+    // A name is TEXT, its commas escaped (Exchange), or quoted (Outlook for Mac), where the times that name it give it plain.
+    else if (l.name === 'TZID') zones.set(unescapeText(l.value).replace(/^"|"$/g, ''), zone);
     else if (l.name === 'X-LIC-LOCATION') zone.iana = l.value;
     else if (l.name === 'BEGIN') zone.parts.push({ start: NaN, offset: NaN, rule: null });
     const part = zone?.parts.at(-1);
@@ -151,7 +158,9 @@ export function parseIcs(text, { defaultTz }) {
   }
   /** @type {CalendarEvent[]} */
   const out = [];
-  /** @type {(CalendarEvent & { status: string, duration: number | null }) | null} */
+  /** The instant of the time each changed one stands in for, by its event. @type {Map<CalendarEvent, number>} */
+  const changes = new Map();
+  /** @type {(CalendarEvent & { status: string, duration: number | null, recurs?: number }) | null} */
   let ev = null;
   let depth = 0; // components inside an event (alarms) are skipped
   for (const l of lines) {
@@ -163,9 +172,12 @@ export function parseIcs(text, { defaultTz }) {
     if (l.name === 'END') {
       if (ev && depth) depth--;
       else if (ev && l.value.toUpperCase() === 'VEVENT') {
-        const { status, duration, ...done } = ev;
+        const { status, duration, recurs, ...done } = ev;
         if (!done.end && done.start && duration !== null) done.end = { at: isoInZone(Date.parse(done.start.at) + duration, done.start.tz), tz: done.start.tz };
-        if (status !== 'CANCELLED') out.push(done);
+        if (status !== 'CANCELLED') {
+          out.push(done);
+          if (recurs !== undefined) changes.set(done, recurs);
+        }
         if (out.length > MAX_EVENTS) throw new Error(t`This calendar has more than ${num(MAX_EVENTS)} events. Export only the dates you need from your calendar, and add that file.`);
         ev = null;
       }
@@ -173,7 +185,11 @@ export function parseIcs(text, { defaultTz }) {
     }
     if (!ev || depth) continue;
     if (l.name === 'UID') ev.uid = l.value.trim();
-    else if (l.name === 'RECURRENCE-ID') ev.instance = l.value.trim();
+    else if (l.name === 'RECURRENCE-ID') {
+      ev.instance = l.value.trim();
+      const t = timeOf(l, defaultTz, zones);
+      if (t) ev.recurs = Date.parse(t.time.at);
+    }
     else if (l.name === 'SUMMARY') ev.summary = unescapeText(l.value);
     else if (l.name === 'LOCATION') ev.location = unescapeText(l.value);
     else if (l.name === 'DESCRIPTION') ev.description = unescapeText(l.value);
@@ -191,7 +207,16 @@ export function parseIcs(text, { defaultTz }) {
       if (t.note && !ev.notes.includes(t.note)) ev.notes.push(t.note);
     }
   }
-  return out;
+  // A changed first time takes the series' place: one item, at the series' path, at the time it has now. (A cancelled one is left out above, and the series stays as it was.)
+  const series = new Map(out.filter((e) => e.uid && e.start && !e.instance).map((e) => [`${e.uid} ${Date.parse(/** @type {Time} */ (e.start).at)}`, e]));
+  const replaced = new Set();
+  for (const [e, recurs] of changes) {
+    const first = series.get(`${e.uid} ${recurs}`);
+    if (!first) continue;
+    replaced.add(first);
+    Object.assign(e, { instance: '', repeats: true });
+  }
+  return out.filter((e) => !replaced.has(e));
 }
 
 /** FNV-1a, 32 bits, as hex: short and stable. @param {string} s */
