@@ -2928,10 +2928,14 @@ for (const how of ['the Stop, then a tap', 'a tap again', "a tap while her own l
   if (/her own/.test(how)) k.agent.send('Plan the day');
   else k.agent.tap();
   await until(() => asked === 1, 20_000);
-  k.platform.mic.open = open;
+  const given = latch();
+  k.platform.mic.open = async (/** @type {any} */ o) => { await given.held; return open(o); };
   if (/Stop/.test(how)) k.agent.stop();
   k.agent.tap();
   if (/one more/.test(how)) k.agent.tap();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([k.agent.tapOpening, k.agent.state.name], [true, /her own/.test(how) ? k.agent.state.name : 'opening'], "the new tap's microphone is on its way");
+  given.release();
   await until(() => k.agent.state.name === 'listening', 20_000);
   assert.deepEqual([mics(k), k.agent.tapOpening, k.platform.sessions.at(-1)], [['mic open'], false, 'play-and-record']);
   if (late === 'is let open') answer.yes({ close: () => { closed++; } });

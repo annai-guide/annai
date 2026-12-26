@@ -1405,13 +1405,13 @@ export class LiveKoe {
 
   /**
    * The page is back in view: what waited is said, in a session without the microphone, which a tap opens. Where none can open (a dead spot, today's spend reached), Kokoro's notes and the wakes are handed on, as at a
-   * close (Halves shows and says them); a close meanwhile, or the page gone again, places them by its own rule.
+   * close (Halves shows and says them); a close meanwhile (a Stop, the page gone again) places them by its own rule.
    */
   async shown() {
     if (!this.#notes.length && !this.#owed.waiting.length) return;
     const gen = this.#gen;
     if (await this.open('shown')) return this.#idle();
-    if (gen === this.#gen && this.c.visible()) this.#handOn(this.#notes.filter((n) => n.wake));
+    if (gen === this.#gen) this.#handOn(this.#notes.filter((n) => n.wake));
   }
 
   /** What no session takes goes to Halves: the notes and reminders owed, and these wakes. @param {Waiting[]} wakes */

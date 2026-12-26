@@ -390,6 +390,31 @@ test('the page comes back in a dead spot: what Kokoro told while it was out of v
   }
 });
 
+test('the page comes back, and the Stop comes as its session still connects: what Kokoro told stays for the next session, as after any Stop, and nothing is shown', async () => {
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  const k = await liveKit([{ said: 'The station is open until ten.', audio: tone(0.1) }], { server: { holdSetup: (n) => (n === 0 ? held : undefined) } });
+  try {
+    await k.voice.unlock();
+    hidden(true);
+    await k.agent.channel.send('kokoro', 'Tell the user the station is open until ten.', 'append', 'tool', undefined, undefined, 'The station is open until ten.');
+    await idleAtOnce(k);
+    hidden(false);
+    k.agent.shown();
+    await soon(async () => k.server.connections().length === 1, 5000);
+    k.agent.stop();
+    release();
+    await wait(200);
+    assert.deepEqual(await k.events(['reminder']), []);
+    k.agent.tap();
+    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+  } finally {
+    release();
+    hidden(false);
+    await k.done();
+  }
+});
+
 test("item 11 (consent): a session a trigger opened listens after it speaks only for the answer window (Settings → Voice's \"Listen for an answer\"), not the quiet spell; once the user taps (or types, or she answers what she heard), the spell holds", async () => {
   const { updateAppSettings } = await import('../../src/core/settings.js');
   const k = await liveKit([{ said: 'The sun sets in half an hour.', audio: tone(0.1) }, { heard: 'thanks', said: 'You are welcome.', audio: tone(0.1) }]);

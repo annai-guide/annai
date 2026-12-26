@@ -911,6 +911,23 @@ test('what she still says of an earlier answer tells nothing of a photo sent mea
   assert.equal(s.session.behind, false);
 });
 
+test('words of hers that begin as they speak, or with their speech still to be answered, say nothing of their sound: it keeps its time', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
+  s.ws().receive({ type: 'said', text: 'Hm.', final: true });
+  assert.equal(s.session.behind, true, 'they still speak');
+  s.ws().receive({ type: 'turn', end: 'done' });
+  s.session.activity('end');
+  s.session.activity('start');
+  s.session.activity('end');
+  s.ws().receive({ type: 'said', text: 'Well.', final: true });
+  const from = Date.now();
+  await s.session.closed;
+  assert.equal(Math.round((Date.now() - from) / 10), 825, `${Date.now() - from} ms`);
+});
+
 test('once the start before an end is answered, her sound, her words or a call answer that end too', async (t) => {
   for (const [what, events] of /** @type {[string, any[]][]} */ ([
     ['her sound', [{ type: 'audio', data: { length: 4 } }, { type: 'made' }]],
