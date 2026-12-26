@@ -131,8 +131,11 @@ test('a page closed in the middle of a download: what came is the pack, the Itin
   const back = await context.newPage();
   const rest = await services(back);
   await openApp(back, details);
-  await expect(back.getByRole('region', { name: 'Offline pack' })).toContainText(/Downloaded just now · /, { timeout: 30_000 });
-  await expect(back.getByRole('region', { name: 'Offline pack' })).not.toContainText('The download was stopped before the end.');
+  const packPanel = back.getByRole('region', { name: 'Offline pack' });
+  await expect.poll(() => rest.filter((a) => a.host === 'overpass-api.de').length, { timeout: 30_000 }).toBe(2);
+  await expect(packPanel).toContainText(/Downloaded just now · [\d.]+ (bytes|kB) · 2 places, /);
+  await expect(packPanel).not.toContainText('The download was stopped before the end.');
+  await expect(packPanel.getByRole('button', { name: /^Download the rest / })).toHaveCount(0);
   expect(rest.filter((a) => a.host === 'overpass-api.de')).toHaveLength(2);
   expect(rest.filter((a) => a.host === 'en.wikipedia.org')).toEqual([]);
 });
