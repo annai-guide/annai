@@ -199,7 +199,7 @@ export class Halves {
   #kokoroCut = false;
   /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
-  /** Koe's models the link failed in a call of hers that found no other, until Kokoro's next turn ends: they rest if it worked, another model answering in their place (§9.6). @type {string[]} */
+  /** Koe's models the link failed in a call of hers that found no other, until Kokoro's next turn ends: they rest if it worked while her list still rests, another model answering in their place (§9.6). @type {string[]} */
   #koeCut = [];
   /** The newest of their lines, or of Koe's notes passing one on, that no model call of Kokoro's has read yet, by its place in the log; 0: none. Her turn's end then doesn't make Koe's questions about it answered. */
   #newWords = 0;
@@ -1822,9 +1822,10 @@ export class Halves {
     if (t.ok) {
       this.#why = '';
       this.#up('kokoro');
-      // She answered in place of Koe's models the link failed, so the link works, and they rest (not with no connection on the device, where a
-      // model on it answered; nor the one that answered her).
-      if (t.modelId && this.kokoro.online()) for (const id of this.#koeCut) if (id !== t.modelId) this.llm.bench?.bench(id, COOLDOWN_MS);
+      // She answered in place of Koe's models the link failed, so the link works, and they rest: only while Koe's own list still rests from that
+      // failure, so that no call of hers has asked them since (a turn of hers can outlast that minute). Not with no connection on the device, where
+      // a model on it answered; nor the one that answered her.
+      if (this.kokoro.online() && (this.llm.bench?.until(KOE_CLASSIC) ?? 0) > Date.now()) for (const id of this.#koeCut) if (id !== t.modelId) this.llm.bench?.bench(id, COOLDOWN_MS);
     }
     // Her turn failed, or was stopped: nothing answered in their place, and a later one says nothing of that dead spot.
     this.#koeCut = [];

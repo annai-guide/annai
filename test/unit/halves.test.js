@@ -526,6 +526,17 @@ test("Koe's model the link failed rests 3 minutes once Kokoro answers in its pla
   assert.equal(off.llm.bench.until("m-koe"), 0, "offline");
 });
 
+test("Koe's models rest only while her own list still rests from that failure: a turn of Kokoro's that outlasts her minute rests none, as Koe may have answered since", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ ...ANSWERS, delayMs: 100_000 }]], { koe: { type: [DOWN] } });
+  const cfg = await readConfig(k.ws);
+  await saveRoles(k.ws, { ...cfg.roles, main: { ...cfg.roles.main, firstOutputSeconds: 600 } });
+  k.agent.send("Is Nepenthe open?");
+  await idleAtOnce(k, 200_000);
+  assert.ok((await k.events(["halves"])).length, "Koe did fail");
+  assert.equal(koeRests(k), 0);
+});
+
 test("a dead spot rests nothing: not where Kokoro's call failed too, before Koe's or after it, though she answers when the link is back", async (t) => {
   useClock(t);
   for (const [order, koe] of /** @type {const} */ ([["Kokoro fails after Koe", DOWN], ["Kokoro fails before Koe", { ...DOWN, delayMs: 100 }]])) {
