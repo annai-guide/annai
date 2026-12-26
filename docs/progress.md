@@ -198,7 +198,10 @@ The entries are grouped into builds by the code they share; each build's entries
 
 ## Waiting for the user
 
-Nothing waits for the user but one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md). No question is open.
+Nothing waits for the user but one try of a trip link on their real GitHub account, any time (docs/progress/your-checks.md). One question is open, for chief:
+
+- **Q-JE, for chief: one sentence more in an approved limitation** (2026-12-26, from the reviews of build 3b). What waits on it: only its place in docs/limitations.md, before the next release. Nothing here drops something the user asked for; it is how the released version behaves.
+  - **"With Koe · Live, on a poor link an answer can come late" (approved, C1153): added.** "After a photo sent with a typed line, a link that dies is noticed up to about 20 s later still: annai goes on allowing for the photo's upload, even once her answer has shown that the photo arrived." Why: build 3b tried to end that allowance at her first word, and three reviewers each showed that this cuts a slow link that works, when her first word is about something earlier and the photo is still going up; the photo then goes up again from the start. Telling the two apart needs one more count at the place where the last faults of the live link met, for one dead link found sooner, once. Revisit when: as the entry says (annai can measure a session's upload as it goes). (a) **approve (recommended);** (b) build the count (five lines, tried by a reviewer).
 
 - **Decided and answered questions** (chief's decisions and the user's answers, each with what was written and its undo words), withdrawn ones, and notes told to the user: `docs/progress-answered.md`, newest first, moved there word for word on 2026-12-19 (the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Open work any of them left has its own row above.
 
