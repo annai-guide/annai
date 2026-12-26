@@ -118,6 +118,9 @@ test('a provider that does not serve the country a connection comes out in (a tr
   // Any other 403 is the key's, as before; words about a place in another error are not this.
   assert.equal(errorFromResponse(403, json({ error: { message: 'Your key may not use this model.' } })).kind, 'auth');
   assert.equal(errorFromResponse(400, json({ error: { message: "Unsupported value: 'region' is not supported with this model." } })).kind, 'bad-request');
+  // Google's free-tier variant says what lifts it (the cookbook's issue 135, 2024): its own words are shown, not annai's.
+  const billing = errorFromResponse(400, json({ error: { code: 400, message: 'User location is not supported for the API use without a billing account linked.', status: 'FAILED_PRECONDITION' } }));
+  assert.deepEqual([billing.kind, billing.message], ['bad-request', 'User location is not supported for the API use without a billing account linked.']);
 });
 
 // The emulator pass (m2a #7): Google answers a wrong key with HTTP 400, which read as the request's fault, so Test

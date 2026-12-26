@@ -367,9 +367,10 @@ const BAD_KEY_REASON = /"reason"\s*:\s*"API_KEY_INVALID"/;
 
 /**
  * What a maker answers where it doesn't serve the place a connection comes out in (a travel eSIM's, say): OpenAI's code and
- * sentence (a 403), Google's sentence (a 400). As developers quote them on the makers' forums (read 2026-12-25).
+ * sentence (a 403), Google's sentence (a 400). As developers quote them on the makers' forums (read 2026-12-25). Not Google's
+ * "… without a billing account linked": billing lifts that one, so it keeps Google's words.
  */
-const NOT_SERVED = /\bunsupported_country_region_territory\b|\bcountry, region, or territory not supported\b|\buser location is not supported\b/i;
+const NOT_SERVED = /\bunsupported_country_region_territory\b|\bcountry, region, or territory not supported\b|\buser location is not supported\b(?![^."]*\bwithout a billing)/i;
 /** Whether an error's words say so. @param {string} words */
 export const notServed = (words) => NOT_SERVED.test(words);
 
