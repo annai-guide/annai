@@ -1096,10 +1096,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
 
 ### With Koe · Live, other people's talk cuts her answer, and she takes a short line of theirs for yours
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** where speaking cuts her (with headphones or in a car), others talking to each other stop her at once. A sentence or two of theirs she mostly takes for the traveller's, and answers it or passes it on to Shiori as a request ("remind me to pay the electricity bill" too): 28 of 40 test talks; after a minute of chatter 2 of 16. Where she lets it pass she mostly goes on by herself (24 of 26 talks), beginning again in each pause, but often not to the end: of all 56 talks she told the whole rest in 11 and a part in 19, and the item she was cut in can be missing. Shiori starts 5 to 27 seconds after the cut; what she adds depends on her model. A question after two minutes of others' talk was answered 8 of 8 times. Where they stopped her themselves (a tap, or "Stop.") and others talk right after, she can take the stopped answer up again and tell the rest of it aloud: 1 of 8 test talks each, none of 16 with the words before; a tap stops her again. They can ask again, or turn off "Cut her off by speaking" (a tap still cuts her). (Real Gemini 3.8 Live in the car's mode, English and Japanese, the talks after a stop and the question after two minutes in English only, made voices, 2026-12-24 and 25.)
 - **Why:** no provider says whom words were for, and Gemini takes a single sentence for the traveller's. Two wordings of whose the talk is changed nothing there. annai asking her once to go on was tried too: once in 8 she went on after "Stop.".
 - **Revisit when:** a provider says whom a turn was for, or tells voices apart; or the traveller reports it.
+- **Approved:** 2026-12-25, the user's answer (U770): "Known limitation (Recommended)"; undo: "keep it as planned work".
 
 ### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
 - **Kind:** known limitation.
@@ -1223,11 +1224,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** chief's decision, 2026-11-17 (C100; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
 
 ### Photo encoder plugins
-- **Kind:** deferred.
-- **What the user sees:** a model that takes photos only in a format this browser can't make (AVIF or JPEG XL anywhere, WebP on an iPhone) is sent the photo and refuses it: the next model in the role's list is then tried, and a card says "This model takes photos only as AVIF, which this browser can't make. Try another model in Settings → Models." On an iPhone, photos go as JPEG (or PNG when a model asks for it), since Safari writes no WebP (Settings → Photos says so).
-- **Why:** the user asked on 2026-10-15 and 10-16 for plugins that add the encoders a browser lacks ("only for the encoders the browser does not have, we supply a way to add that"); they were pushed out of the photo plans (m1b, m2c) and never built. They need a plugin kind for encoders (docs/plugins.md has none), `'wasm-unsafe-eval'` in the page's security policy (`_headers`, spec §15) and a first plugin (WebP for Safari): a build of its own, as is the card that finds one in the catalog when a model refuses a format (spec §9.9). The spec's design for them stays (§4.8 "Encoders", §9.9, §15, §20), each marked later.
-- **Revisit when:** the build after the interface redesign.
-- **Approved:** 2026-11-14, the user picked "Later build; fix the card now (Recommended)".
+- **Kind:** known limitation.
+- **What the user sees:** there are none: annai makes the formats its browser can make (JPEG and PNG everywhere, WebP in Chrome and Firefox). On an iPhone, photos go as JPEG (or PNG when a model asks for it), since Safari writes no WebP (Settings → Photos says so). A model that takes photos only in a format this browser can't make (AVIF or JPEG XL anywhere, WebP on an iPhone) refuses the photo: the next model in the role's list is then tried, and a card says "This model takes photos only as AVIF, which this browser can't make. Try another model in Settings → Models."
+- **Why:** measured on twelve large real photos (2026-12-25, 2,253 encoded files): at very low quality WebP needs half to three quarters of a JPEG's bytes at the same number of pixels, but a JPEG saved with fewer pixels gets nearly all of that with no encoder (200 photos at a good look: 245 MiB as smaller JPEGs, 213 MiB as WebP). At today's quality it saves nothing on stored photos; on the copy sent to a model it saves 30 to 50 KiB, and making it took 12 to 15 times as long. It would need a new kind of plugin, a wider security policy and a 320 KB download. To save space: Settings → Photos, "Longest side, pixels" and "Quality".
+- **Revisit when:** a model the user uses takes no JPEG, or Safari learns WebP (annai then uses it by itself).
+- **Approved:** 2026-12-25, the user's answer (U773): "Leave the encoder out (Recommended)", in place of "Later build; fix the card now (Recommended)" (2026-11-14); undo: "build WebP for the iPhone".
 
 ### annai's photos can outlive 48 hours at OpenRouter
 - **Kind:** known limitation.
