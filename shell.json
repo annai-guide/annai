@@ -1,5 +1,5 @@
 {
-  "build": "17a5f0db2236",
+  "build": "f5d1242071c4",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -131,8 +131,8 @@
     "/src/core/package-updates.js": "cdd4718b511a",
     "/src/core/packages.js": "dbc26ee561fe",
     "/src/core/requires.js": "1db5b926a2ef",
-    "/src/core/pack/download.js": "843064efedf5",
-    "/src/core/pack/keeper.js": "7f04a755d985",
+    "/src/core/pack/download.js": "312e2a69c962",
+    "/src/core/pack/keeper.js": "fa9629628b28",
     "/src/core/pack/osm.js": "af7937b69f32",
     "/src/core/pack/plan.js": "6c40b4380fa7",
     "/src/core/pack/read.js": "80e8592f66b2",
@@ -241,7 +241,7 @@
     "/src/ui/mic-help.js": "845ccacb506a",
     "/src/ui/model-check.js": "389e5f3b2c08",
     "/src/ui/notices.js": "f8943773f37a",
-    "/src/ui/offline-pack.js": "974cda2a366d",
+    "/src/ui/offline-pack.js": "8d14b7913b55",
     "/src/ui/open-file.js": "0d6655f94391",
     "/src/ui/open-link.js": "bde60044e88d",
     "/src/ui/open-trip.js": "3ea153777b02",

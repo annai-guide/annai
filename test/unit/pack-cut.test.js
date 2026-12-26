@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
-import { downloadPack, readManifest, MANIFEST, STALE_MS } from '../../src/core/pack/download.js';
+import { downloadPack, readManifest, wanted, MANIFEST, STALE_MS } from '../../src/core/pack/download.js';
 import { loadPack } from '../../src/core/pack/read.js';
 import { planFor, estimate, likelyGuides } from '../../src/core/pack/plan.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -21,6 +21,9 @@ async function until(ok, ms = 3000) {
 }
 const BIXBY = { lat: 36.3715, lng: -121.9017 };
 const NEPENTHE = { lat: 36.2213, lng: -121.7567 };
+const MCWAY = { lat: 36.158, lng: -121.672 };
+/** A third stop, down the coast from the two. @param {{ ws: Workspace, trip: string }} t */
+const addMcWay = (t) => t.ws.write(t.trip, '/plan/mcway.json', { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z' }, place: { name: 'McWay Falls', ...MCWAY } }, { author: 'user' });
 /** Whether a trip has a pack with nothing left to bring. @param {PackKeeper} keeper @param {string} trip */
 const whole = async (keeper, trip) => {
   const s = await keeper.status(trip);
@@ -144,8 +147,7 @@ test("an update cut off with the page: the new stop's places that came are read 
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
   // Its last run left a part that failed.
   await t.ws.patch(t.trip, MANIFEST, { failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, { author: 'system' });
-  const MCWAY = { lat: 36.158, lng: -121.672 };
-  await t.ws.write(t.trip, '/plan/mcway.json', { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z' }, place: { name: 'McWay Falls', ...MCWAY } }, { author: 'user' });
+  await addMcWay(t);
   await cutAt(t, isOsm, 2); // McWay's own part came, the way's didn't
   const pack = await loadPack(t.ws, t.trip);
   assert.equal(pack?.covers(MCWAY, 1000), true, "McWay's");
@@ -211,9 +213,10 @@ test("a second stage that a cut run fetched again, its lists a month old, is not
   assert.deepEqual([again.asked.filter((a) => a.url.includes('wikidata')).length, again.asked.filter(isWiki).length, again.asked.filter(isText).length], [0, 0, 0]);
 });
 
-test("a month-old whole pack whose refresh is cut off stays the pack it was: downloaded last month and old, never stopped or lacking anything, and annai goes on with it by itself", async () => {
+test("a month-old whole pack whose refresh is cut off: the panel says the download was stopped before the end, every part and its day stay, and annai goes on with it by itself", async () => {
   const t = await packTrip();
   let now = Date.now() - STALE_MS - 86_400_000;
+  const day = new Date(now).toISOString().slice(0, 10);
   t.ws.now = () => now;
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
   now = Date.now();
@@ -221,11 +224,13 @@ test("a month-old whole pack whose refresh is cut off stays the pack it was: dow
   const next = page(t, {}, { connection: 'cellular' });
   try {
     const s = await next.keeper.status(t.trip);
-    assert.deepEqual([s.why, s.byItself], ['old', true]);
+    assert.deepEqual([s.why, s.byItself], ['missing', true]);
     const { lines, button } = packWords(s, 'cellular');
-    assert.match(lines[0], /^Downloaded last month · /);
-    assert.ok(lines.includes('It is more than a month old.') && !lines.includes('The download was stopped before the end.'), lines.join('\n'));
-    assert.match(String(button), /^Update \(about /);
+    assert.match(lines[0], /^Downloaded · /);
+    assert.ok(lines.includes('The download was stopped before the end.') && !lines.includes('It is more than a month old.'), lines.join('\n'));
+    assert.match(String(button), /^Download the rest \(about /);
+    const pack = await loadPack(next.ws, t.trip);
+    assert.deepEqual([pack?.covers(BIXBY, 1000), pack?.covers(NEPENTHE, 1000), pack?.day], [true, true, day]);
     next.onWifi();
     await until(() => whole(next.keeper, t.trip));
   } finally {
@@ -233,21 +238,22 @@ test("a month-old whole pack whose refresh is cut off stays the pack it was: dow
   }
 });
 
-test("after a refresh cut off, Update takes what is left to fetch, not the whole pack again", async () => {
+test('an old pack that got some of its parts since: Update takes the old ones, not the whole pack again', async () => {
   const t = await packTrip();
   let now = Date.now() - STALE_MS - 86_400_000;
   t.ws.now = () => now;
-  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  const run = () => downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
+  const before = new Set((await run()).files.map((f) => f.path));
+  // A stop added five days ago, its parts with it: they are new, the others a month old today.
+  now = Date.now() - 5 * 86_400_000;
+  await addMcWay(t);
+  await run();
   now = Date.now();
-  await cutAt(t, isOsm, 3); // the lists, the guides and both stops' places came; the way's part didn't
   const plan = await planFor(t.ws, t.trip);
-  const way = plan.parts.filter((p) => p.kind === 'osm').at(-1);
-  assert.ok(way && way.km > 0);
   const next = page(t, {}, { connection: 'cellular' });
   try {
     const s = await next.keeper.status(t.trip);
-    // The way's part, and the guides an old pack's estimate counts.
-    assert.deepEqual([s.why, s.estimate], ['old', estimate([{ part: way, edition: null }], likelyGuides(plan), ['en'])]);
+    assert.deepEqual([s.why, s.estimate], ['old', estimate(wanted(plan, ['en']).filter((w) => before.has(w.path)), likelyGuides(plan), ['en'])]);
   } finally {
     next.keeper.dispose();
   }
@@ -268,41 +274,55 @@ test('a Try again cut off over a pack whose files are all new has no end: it say
   }
 });
 
-test('an update after a rename that the page cuts off leaves the pack from before it: the old plan and end kept, the itinerary said to have changed, never a stop', async () => {
+test('an update after a rename that the page cuts off goes on by itself at once, though the pack lacks no file and its last download ended a moment ago', async () => {
   const t = await packTrip();
-  const before = await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
   await t.ws.patch(t.trip, '/plan/nepenthe.json', { place: { name: 'Nepenthe Restaurant' } }, { author: 'user' });
   await cutAt(t, () => true, 1);
-  const next = page(t, {}, { connection: 'cellular' });
+  const next = page(t);
   try {
     const s = await next.keeper.status(t.trip);
-    assert.deepEqual([s.why, s.byItself, s.manifest?.key, s.manifest?.at], ['plan', true, before.key, before.at]);
-    const { lines, button } = packWords(s, 'cellular');
-    assert.ok(lines.includes('The itinerary changed since.') && !lines.includes('The download was stopped before the end.'), lines.join('\n'));
-    assert.match(String(button), /^Update \(about /);
+    assert.deepEqual([s.why, s.byItself, s.manifest?.key], ['missing', true, (await planFor(t.ws, t.trip)).key], 'the plan that run was for');
+    assert.ok(packWords(s, 'wifi').lines.includes('The download was stopped before the end.'));
+    next.keeper.poke();
+    await until(() => whole(next.keeper, t.trip));
+    assert.ok(next.net.asked.every((a) => a.url.includes('wikivoyage') && !isText(a)), 'the names alone are asked: every file is there');
   } finally {
     next.keeper.dispose();
   }
 });
 
-test("a tap on Download the rest that the page cuts off after a Stop leaves the pack stopped, as the Stop did", async () => {
+test("a guide leaves the pack at a run's end alone, as a file does: the update for a place taken out, cut off, still answers it", async () => {
+  const t = await packTrip();
+  await t.ws.patch(t.trip, '/trip.json', { places: ['Hearst Castle'] }, { author: 'user' });
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  await t.ws.patch(t.trip, '/trip.json', { places: [] }, { author: 'user' });
+  await addMcWay(t);
+  await cutAt(t, isOsm, 1); // the guides are decided, the new stop's places not there yet
+  const titles = async () => (await loadPack(t.ws, t.trip))?.manifest.guides.map((g) => g.title).sort();
+  assert.deepEqual(await titles(), ['Big Sur', 'Cambria (California)', 'San Simeon']);
+  assert.match((await (await loadPack(t.ws, t.trip))?.guide('Hearst Castle', ['en']))?.[0]?.text ?? '', /^San Simeon is a town/);
+  await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0 });
+  assert.deepEqual(await titles(), ['Big Sur', 'Cambria (California)']);
+});
+
+test("a tap on Download the rest that the page cuts off is kept: annai goes on with it at once, not an hour after the Stop before it", async () => {
   const t = await packTrip();
   let now = Date.now() - STALE_MS - 86_400_000;
   t.ws.now = () => now;
   await downloadPack({ ws: t.ws, scope: t.trip, ...services(), version: '1', editions: ['en'], gapMs: 0, now: () => now });
-  // The month's refresh, two hours ago, stopped by the traveller at its first map part: the older copies of the others stay.
-  now = Date.now() - 2 * 3_600_000;
+  // The month's refresh, ten minutes ago, stopped by the traveller at its first map part: the older copies of the others stay, so the pack lacks no file.
+  now = Date.now() - 600_000;
   const stop = new AbortController();
   const net = services({ overpass: (url, init) => { stop.abort(); return overpass(url, init); } });
   const stopped = await downloadPack({ ws: t.ws, scope: t.trip, ...net, version: '1', editions: ['en'], signal: stop.signal, gapMs: 0, now: () => now });
   assert.deepEqual([stopped.stopped, stopped.failed], [true, []]);
   t.ws.now = () => Date.now();
   await cutAt(t, isOsm, 1);
-  const next = page(t, {}, { connection: 'cellular' });
+  const next = page(t);
   try {
-    const s = await next.keeper.status(t.trip);
-    assert.deepEqual([s.why, s.manifest?.stopped, s.manifest?.at], ['missing', true, stopped.at]);
-    assert.ok(packWords(s, 'cellular').lines.includes('The download was stopped before the end.'));
+    next.keeper.poke();
+    await until(() => whole(next.keeper, t.trip));
   } finally {
     next.keeper.dispose();
   }
@@ -375,7 +395,7 @@ test("a run cut off over a month-old pack dates it by its oldest file, not its n
   const day = new Date(now).toISOString().slice(0, 10);
   now = Date.now();
   // A stop added since: the pack lacks its parts, so the run has no end until it is done.
-  await t.ws.write(t.trip, '/plan/mcway.json', { id: 'mcway', title: 'McWay Falls', fixed: false, start: { at: '2026-11-27T21:45:00Z' }, place: { name: 'McWay Falls', lat: 36.158, lng: -121.672 } }, { author: 'user' });
+  await addMcWay(t);
   await cutAt(t, isOsm, 2);
   const pack = await loadPack(t.ws, t.trip);
   assert.ok(pack?.manifest.files.some((f) => f.at >= now), 'some came today');

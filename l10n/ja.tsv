@@ -1473,28 +1473,28 @@ an1pf7	ok	Dismiss	閉じる	src/ui/notices.js:274
 1mpvke9#other	ok	For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's # stops and along the way between them. Shiori's nearby and guide read it first.	オフラインでも使えるように、旅程の立ち寄り先#か所の周辺とその間の道沿いについて、OpenStreetMapの場所、Wikipediaの要約、Wikivoyageのガイドを保存します。Shioriのnearbyツールとguideツールは、まずこれを参照します。	src/ui/offline-pack.js:42	plural; # = s.stops; English: "For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's stop and along the way between them. Shiori's nearby and guide read it first." (one), "For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's # stops and along the way between them. Shiori's nearby and guide read it first." (other); Note: nearby and guide are Shiori's tools, named as in Settings → Tools.
 u67wxm	draft	Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; for places where annai reads Wikipedia in another language besides English, it also sends Wikidata item ids to Wikidata.	ダウンロードすると、旅程の場所がOpenStreetMapとWikipediaに、地名がWikivoyageに送られます。annaiが英語版以外のWikipediaも読む場所については、Wikidataの項目IDもWikidataに送られます。	src/ui/offline-pack.js:44	Note: the pack panel before a download; Wikidata is asked only where a place is read in two editions or more.
 1452e43	ok	Download (about {0})	ダウンロード（約{0}）	src/ui/offline-pack.js:46	{0} = about
-13ryfn7	ok	Downloaded · {0} · {1}.	ダウンロード済み · {0} · {1}。	src/ui/offline-pack.js:50	{0} = size(m.bytes); {1} = holds(m)
-1yax0wt	ok	Downloaded {0} · {1} · {2}.	ダウンロード：{0} · {1} · {2}。	src/ui/offline-pack.js:50	{0} = when; {1} = size(m.bytes); {2} = holds(m); Note: {0} is a relative time ("2 hours ago").
-11sehoe	ok	Guides: {0}.	ガイド：{0}。	src/ui/offline-pack.js:51	{0} = list(m.guides.map((g) => g.title), 'plain')
-1nbogz3#other	ok	# parts didn't download: {0} ({1}).	#件をダウンロードできませんでした：{0}（{1}）。	src/ui/offline-pack.js:56	plural; # = m.failed.length; {0} = f.part ? partWords(f.part) : f.label; {1} = why.replace(/[.!?。]$/u, ''); English: "One part didn't download: {0} ({1})." (one), "# parts didn't download: {0} ({1})." (other)
-1pbas9l	ok	The download was stopped before the end.	ダウンロードは途中で中止されました。	src/ui/offline-pack.js:57	
-asj4tr	ok	The itinerary changed since.	その後、旅程が変更されています。	src/ui/offline-pack.js:61	
-w5716a	ok	Update (about {0})	更新（約{0}）	src/ui/offline-pack.js:62	{0} = about
-13cigs6	ok	Download the rest (about {0})	残りをダウンロード（約{0}）	src/ui/offline-pack.js:63	{0} = about
-o81vpw	ok	Try again (about {0})	再試行（約{0}）	src/ui/offline-pack.js:63	{0} = about
-16r6naq	ok	It is more than a month old.	1か月以上前のものです。	src/ui/offline-pack.js:65	
-zz52ka	ok	annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.	このブラウザではWi-Fiかどうかを確認できないため、この会話を開いている間は、どの接続でも自動で最新の状態に保たれます。	src/ui/offline-pack.js:72	Note: follows p6stxk and the line it replaces (1vwbp7l); 接続 for "connection" as there.
-p6stxk	ok	On Wi-Fi, annai keeps it up to date by itself while this conversation is open.	Wi-Fiに接続していれば、この会話を開いている間は自動で最新の状態に保たれます。	src/ui/offline-pack.js:73	
-10w31nx	ok	Shiori's voice for what she says at each stop from today on: {0} of {1} kept on this phone, for when there's no connection.	今日以降の各立ち寄り先での案内は、{1}件中{0}件がShioriの声でこの端末に保存済みです。オフラインでも再生できます。	src/ui/offline-pack.js:80	{0} = num(a.kept); {1} = num(a.total)
-5pklax	ok	Offline pack	オフラインパック	src/ui/offline-pack.js:89	
-1bk5sw	ok	What came is kept. Try again in a moment.	ダウンロードできた分は残してあります。少ししてから、もう一度お試しください。	src/ui/offline-pack.js:95	
-v6p0ku	ok	The offline pack didn't download	オフラインパックをダウンロードできませんでした	src/ui/offline-pack.js:95	
-qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	場所 © {0}。要約はWikipedia、ガイドはWikivoyageより（{1}）。	src/ui/offline-pack.js:139	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
-uwd3a2	ok	No offline pack yet.	オフラインパックはまだありません。	src/ui/offline-pack.js:150	
-1k132lx	ok	The offline pack is from before the itinerary changed.	オフラインパックは旅程が変わる前のものです。	src/ui/offline-pack.js:151	
-1d7eih9	draft	The offline pack still has something to download.	オフラインパックのダウンロードがまだ残っています。	src/ui/offline-pack.js:152	
-ksuwxs	ok	Offline pack: downloaded.	オフラインパック：ダウンロード済み。	src/ui/offline-pack.js:153	
-r91312	ok	Offline pack: downloaded {0}.	オフラインパック：ダウンロード済み（{0}）。	src/ui/offline-pack.js:153	{0} = when; Note: {0} is a relative time ("2 hours ago").
+13ryfn7	ok	Downloaded · {0} · {1}.	ダウンロード済み · {0} · {1}。	src/ui/offline-pack.js:51	{0} = size(m.bytes); {1} = holds(m)
+1yax0wt	ok	Downloaded {0} · {1} · {2}.	ダウンロード：{0} · {1} · {2}。	src/ui/offline-pack.js:51	{0} = when; {1} = size(m.bytes); {2} = holds(m); Note: {0} is a relative time ("2 hours ago").
+11sehoe	ok	Guides: {0}.	ガイド：{0}。	src/ui/offline-pack.js:52	{0} = list(m.guides.map((g) => g.title), 'plain')
+1nbogz3#other	ok	# parts didn't download: {0} ({1}).	#件をダウンロードできませんでした：{0}（{1}）。	src/ui/offline-pack.js:57	plural; # = m.failed.length; {0} = f.part ? partWords(f.part) : f.label; {1} = why.replace(/[.!?。]$/u, ''); English: "One part didn't download: {0} ({1})." (one), "# parts didn't download: {0} ({1})." (other)
+1pbas9l	ok	The download was stopped before the end.	ダウンロードは途中で中止されました。	src/ui/offline-pack.js:58	
+asj4tr	ok	The itinerary changed since.	その後、旅程が変更されています。	src/ui/offline-pack.js:62	
+w5716a	ok	Update (about {0})	更新（約{0}）	src/ui/offline-pack.js:63	{0} = about
+13cigs6	ok	Download the rest (about {0})	残りをダウンロード（約{0}）	src/ui/offline-pack.js:64	{0} = about
+o81vpw	ok	Try again (about {0})	再試行（約{0}）	src/ui/offline-pack.js:64	{0} = about
+16r6naq	ok	It is more than a month old.	1か月以上前のものです。	src/ui/offline-pack.js:66	
+zz52ka	ok	annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.	このブラウザではWi-Fiかどうかを確認できないため、この会話を開いている間は、どの接続でも自動で最新の状態に保たれます。	src/ui/offline-pack.js:73	Note: follows p6stxk and the line it replaces (1vwbp7l); 接続 for "connection" as there.
+p6stxk	ok	On Wi-Fi, annai keeps it up to date by itself while this conversation is open.	Wi-Fiに接続していれば、この会話を開いている間は自動で最新の状態に保たれます。	src/ui/offline-pack.js:74	
+10w31nx	ok	Shiori's voice for what she says at each stop from today on: {0} of {1} kept on this phone, for when there's no connection.	今日以降の各立ち寄り先での案内は、{1}件中{0}件がShioriの声でこの端末に保存済みです。オフラインでも再生できます。	src/ui/offline-pack.js:81	{0} = num(a.kept); {1} = num(a.total)
+5pklax	ok	Offline pack	オフラインパック	src/ui/offline-pack.js:90	
+1bk5sw	ok	What came is kept. Try again in a moment.	ダウンロードできた分は残してあります。少ししてから、もう一度お試しください。	src/ui/offline-pack.js:96	
+v6p0ku	ok	The offline pack didn't download	オフラインパックをダウンロードできませんでした	src/ui/offline-pack.js:96	
+qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	場所 © {0}。要約はWikipedia、ガイドはWikivoyageより（{1}）。	src/ui/offline-pack.js:140	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
+uwd3a2	ok	No offline pack yet.	オフラインパックはまだありません。	src/ui/offline-pack.js:151	
+1k132lx	ok	The offline pack is from before the itinerary changed.	オフラインパックは旅程が変わる前のものです。	src/ui/offline-pack.js:152	
+1d7eih9	draft	The offline pack still has something to download.	オフラインパックのダウンロードがまだ残っています。	src/ui/offline-pack.js:153	
+ksuwxs	ok	Offline pack: downloaded.	オフラインパック：ダウンロード済み。	src/ui/offline-pack.js:154	
+r91312	ok	Offline pack: downloaded {0}.	オフラインパック：ダウンロード済み（{0}）。	src/ui/offline-pack.js:154	{0} = when; Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	annaiのファイルを開く	src/ui/open-file.js:6	
 zv2uv2	ok	This link was cut: copy all of it.	リンクが途中で切れています。全体をコピーしてください。	src/ui/open-link.js:31	
 qtrawe	ok	There is no link in that. Paste an annai link, or the address of an annai file.	リンクが見つかりません。annaiのリンクか、annaiのファイルのアドレスを貼り付けてください。	src/ui/open-link.js:46	

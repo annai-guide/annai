@@ -1473,28 +1473,28 @@ an1pf7	ok	Dismiss	关闭	src/ui/notices.js:274
 1mpvke9#other	ok	For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's # stops and along the way between them. Shiori's nearby and guide read it first.	供没有网络时使用：行程中 # 个停留点周边及沿途的 OpenStreetMap 地点、Wikipedia 摘要和 Wikivoyage 指南。Shiori 的 nearby 和 guide 工具会优先读取离线包。	src/ui/offline-pack.js:42	plural; # = s.stops; English: "For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's stop and along the way between them. Shiori's nearby and guide read it first." (one), "For when there's no connection: places from OpenStreetMap, Wikipedia summaries and Wikivoyage guides, around the itinerary's # stops and along the way between them. Shiori's nearby and guide read it first." (other); Note: nearby and guide are Shiori's tools, named as in Settings → Tools.
 u67wxm	draft	Downloading sends the itinerary's places to OpenStreetMap and Wikipedia and place names to Wikivoyage; for places where annai reads Wikipedia in another language besides English, it also sends Wikidata item ids to Wikidata.	下载时会把行程中的地点发送给 OpenStreetMap 和 Wikipedia，把地名发送给 Wikivoyage；如果 annai 在某个地点还要读取英语以外语言的 Wikipedia，也会把 Wikidata 项目 ID 发送给 Wikidata。	src/ui/offline-pack.js:44	Note: the pack panel before a download; Wikidata is asked only where a place is read in two editions or more.
 1452e43	ok	Download (about {0})	下载（约 {0}）	src/ui/offline-pack.js:46	{0} = about
-13ryfn7	ok	Downloaded · {0} · {1}.	已下载 · {0} · {1}。	src/ui/offline-pack.js:50	{0} = size(m.bytes); {1} = holds(m)
-1yax0wt	ok	Downloaded {0} · {1} · {2}.	{0}下载 · {1} · {2}。	src/ui/offline-pack.js:50	{0} = when; {1} = size(m.bytes); {2} = holds(m); Note: {0} is a relative time ("2 hours ago").
-11sehoe	ok	Guides: {0}.	指南：{0}。	src/ui/offline-pack.js:51	{0} = list(m.guides.map((g) => g.title), 'plain')
-1nbogz3#other	ok	# parts didn't download: {0} ({1}).	# 个部分未能下载：{0}（{1}）。	src/ui/offline-pack.js:56	plural; # = m.failed.length; {0} = f.part ? partWords(f.part) : f.label; {1} = why.replace(/[.!?。]$/u, ''); English: "One part didn't download: {0} ({1})." (one), "# parts didn't download: {0} ({1})." (other)
-1pbas9l	ok	The download was stopped before the end.	下载未完成就被停止了。	src/ui/offline-pack.js:57	
-asj4tr	ok	The itinerary changed since.	之后行程有了变化。	src/ui/offline-pack.js:61	
-w5716a	ok	Update (about {0})	更新（约 {0}）	src/ui/offline-pack.js:62	{0} = about
-13cigs6	ok	Download the rest (about {0})	下载其余部分（约 {0}）	src/ui/offline-pack.js:63	{0} = about
-o81vpw	ok	Try again (about {0})	重试（约 {0}）	src/ui/offline-pack.js:63	{0} = about
-16r6naq	ok	It is more than a month old.	已下载超过一个月。	src/ui/offline-pack.js:65	
-zz52ka	ok	annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.	此浏览器无法判断是否使用 Wi-Fi，所以只要这个对话开着，无论用什么网络，annai 都会自动更新离线包。	src/ui/offline-pack.js:72	Note: follows p6stxk and the line it replaces (1vwbp7l).
-p6stxk	ok	On Wi-Fi, annai keeps it up to date by itself while this conversation is open.	连着 Wi-Fi 时，只要这个对话开着，annai 就会自动更新离线包。	src/ui/offline-pack.js:73	
-10w31nx	ok	Shiori's voice for what she says at each stop from today on: {0} of {1} kept on this phone, for when there's no connection.	今天及以后每一站的讲解已用 Shiori 的声音保存在这部手机上（{0}/{1} 段），没有网络时也能播放。	src/ui/offline-pack.js:80	{0} = num(a.kept); {1} = num(a.total)
-5pklax	ok	Offline pack	离线包	src/ui/offline-pack.js:89	
-1bk5sw	ok	What came is kept. Try again in a moment.	已下载的部分会保留。请稍后再试。	src/ui/offline-pack.js:95	
-v6p0ku	ok	The offline pack didn't download	离线包下载失败	src/ui/offline-pack.js:95	
-qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	地点 © {0}；摘要来自 Wikipedia，指南来自 Wikivoyage，{1}。	src/ui/offline-pack.js:139	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
-uwd3a2	ok	No offline pack yet.	还没有离线包。	src/ui/offline-pack.js:150	
-1k132lx	ok	The offline pack is from before the itinerary changed.	离线包是行程变动前下载的。	src/ui/offline-pack.js:151	
-1d7eih9	draft	The offline pack still has something to download.	离线包还有内容要下载。	src/ui/offline-pack.js:152	
-ksuwxs	ok	Offline pack: downloaded.	离线包：已下载。	src/ui/offline-pack.js:153	
-r91312	ok	Offline pack: downloaded {0}.	离线包：{0}下载。	src/ui/offline-pack.js:153	{0} = when; Note: {0} is a relative time ("2 hours ago").
+13ryfn7	ok	Downloaded · {0} · {1}.	已下载 · {0} · {1}。	src/ui/offline-pack.js:51	{0} = size(m.bytes); {1} = holds(m)
+1yax0wt	ok	Downloaded {0} · {1} · {2}.	{0}下载 · {1} · {2}。	src/ui/offline-pack.js:51	{0} = when; {1} = size(m.bytes); {2} = holds(m); Note: {0} is a relative time ("2 hours ago").
+11sehoe	ok	Guides: {0}.	指南：{0}。	src/ui/offline-pack.js:52	{0} = list(m.guides.map((g) => g.title), 'plain')
+1nbogz3#other	ok	# parts didn't download: {0} ({1}).	# 个部分未能下载：{0}（{1}）。	src/ui/offline-pack.js:57	plural; # = m.failed.length; {0} = f.part ? partWords(f.part) : f.label; {1} = why.replace(/[.!?。]$/u, ''); English: "One part didn't download: {0} ({1})." (one), "# parts didn't download: {0} ({1})." (other)
+1pbas9l	ok	The download was stopped before the end.	下载未完成就被停止了。	src/ui/offline-pack.js:58	
+asj4tr	ok	The itinerary changed since.	之后行程有了变化。	src/ui/offline-pack.js:62	
+w5716a	ok	Update (about {0})	更新（约 {0}）	src/ui/offline-pack.js:63	{0} = about
+13cigs6	ok	Download the rest (about {0})	下载其余部分（约 {0}）	src/ui/offline-pack.js:64	{0} = about
+o81vpw	ok	Try again (about {0})	重试（约 {0}）	src/ui/offline-pack.js:64	{0} = about
+16r6naq	ok	It is more than a month old.	已下载超过一个月。	src/ui/offline-pack.js:66	
+zz52ka	ok	annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.	此浏览器无法判断是否使用 Wi-Fi，所以只要这个对话开着，无论用什么网络，annai 都会自动更新离线包。	src/ui/offline-pack.js:73	Note: follows p6stxk and the line it replaces (1vwbp7l).
+p6stxk	ok	On Wi-Fi, annai keeps it up to date by itself while this conversation is open.	连着 Wi-Fi 时，只要这个对话开着，annai 就会自动更新离线包。	src/ui/offline-pack.js:74	
+10w31nx	ok	Shiori's voice for what she says at each stop from today on: {0} of {1} kept on this phone, for when there's no connection.	今天及以后每一站的讲解已用 Shiori 的声音保存在这部手机上（{0}/{1} 段），没有网络时也能播放。	src/ui/offline-pack.js:81	{0} = num(a.kept); {1} = num(a.total)
+5pklax	ok	Offline pack	离线包	src/ui/offline-pack.js:90	
+1bk5sw	ok	What came is kept. Try again in a moment.	已下载的部分会保留。请稍后再试。	src/ui/offline-pack.js:96	
+v6p0ku	ok	The offline pack didn't download	离线包下载失败	src/ui/offline-pack.js:96	
+qtuxek	ok	Places © {0}; summaries from Wikipedia and guides from Wikivoyage, {1}.	地点 © {0}；摘要来自 Wikipedia，指南来自 Wikivoyage，{1}。	src/ui/offline-pack.js:140	{0} = osm.textContent; {1} = cc.textContent; Note: {0} and {1} are the licence's own words ("OpenStreetMap contributors", "CC BY-SA"), links, and stay English.
+uwd3a2	ok	No offline pack yet.	还没有离线包。	src/ui/offline-pack.js:151	
+1k132lx	ok	The offline pack is from before the itinerary changed.	离线包是行程变动前下载的。	src/ui/offline-pack.js:152	
+1d7eih9	draft	The offline pack still has something to download.	离线包还有内容要下载。	src/ui/offline-pack.js:153	
+ksuwxs	ok	Offline pack: downloaded.	离线包：已下载。	src/ui/offline-pack.js:154	
+r91312	ok	Offline pack: downloaded {0}.	离线包：{0}下载。	src/ui/offline-pack.js:154	{0} = when; Note: {0} is a relative time ("2 hours ago").
 8f98y9	ok	Open an annai file	打开 annai 文件	src/ui/open-file.js:6	
 zv2uv2	ok	This link was cut: copy all of it.	链接不完整，请复制完整的链接。	src/ui/open-link.js:31	
 qtrawe	ok	There is no link in that. Paste an annai link, or the address of an annai file.	没有找到链接。请粘贴 annai 链接或 annai 文件的地址。	src/ui/open-link.js:46	

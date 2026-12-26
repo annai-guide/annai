@@ -110,7 +110,7 @@ test('the Itinerary says a pack is downloaded only when it is whole: with a part
   }
 });
 
-test("a month-old whole pack under refresh stays downloaded last month on the Itinerary: nothing is lacking from it, and the run is not a stopped one", async () => {
+test("a month-old pack under refresh has something still to download on the Itinerary, as any run that hasn't ended, and is downloaded just now when it has", async () => {
   const t = await packTrip();
   const then = Date.now() - STALE_MS - 86_400_000;
   t.ws.now = () => then;
@@ -129,9 +129,10 @@ test("a month-old whole pack under refresh stays downloaded last month on the It
   try {
     const run = keeper.download(t.trip);
     while (!asked) await tick();
-    assert.match(/** @type {any} */ (await packLine({ pack: keeper }, t.trip)).textContent, /^Offline pack: downloaded last month\. Offline pack$/);
+    assert.match(/** @type {any} */ (await packLine({ pack: keeper }, t.trip)).textContent, /^The offline pack still has something to download\. Offline pack$/);
     open();
     await run;
+    assert.match(/** @type {any} */ (await packLine({ pack: keeper }, t.trip)).textContent, /^Offline pack: downloaded just now\./);
   } finally {
     open();
     keeper.dispose();
