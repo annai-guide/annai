@@ -492,7 +492,7 @@ test("a rest that ends no later than the one a model has changes nothing of it: 
   assert.deepEqual((await call(s, { askResting: true })).attempts[0], { model: 'm-0', name: 'model-0', outcome: 'benched', ms: 0, error: 'its daily limit is used up; it rests until 17:00', restsUntil: 1_000_000 + 3_600_000 });
   // A refused key is the user's to end, whatever else failed beside it.
   s.bench.bench('m-1', COOLDOWN_MS, 1_000_000, undefined, 'auth');
-  s.bench.bench('m-1', COOLDOWN_MS - 1, 1_000_000, undefined, 'timeout');
+  s.bench.bench('m-1', COOLDOWN_MS, 1_000_000, undefined, 'timeout');
   assert.equal(s.bench.usersToEnd('m-1'), true);
   // One that outlasts it is the new one's, why and all.
   s.bench.bench('m-0', 7_200_000, 1_000_000);
