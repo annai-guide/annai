@@ -485,7 +485,7 @@ for (const keep of [true, false]) {
   });
 
   test(`Koe and Kokoro both on Gemini, a spoken line whose sound and words Google blocks: each half is blocked once, and once its words are written down every later line is answered, ${how}`, async () => {
-    const { s, k, asked, say } = await shiori((input, down) => input.includes(SIGN) || (input.includes('"type":"audio"') && !down), { keep, koe: true, kit: { voice: { speechIn: ['send-audio'] } } });
+    const { s, k, asked, say } = await shiori((input, down) => input.includes(SIGN) || (input.includes('"type":"audio"') && !down), { keep, koe: true, kit: { voice: { speechIn: ['send-audio'] }, agent: { timers: { set: () => 1, clear: () => {} }, secondMs: 100 } } }); // a tap's 8 s are 0.8: at 80 ms they were over before the clip was read, on a busy host
     try {
       k.agent.tap();
       await until(() => k.platform.mic.isOpen());
