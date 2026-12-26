@@ -2058,3 +2058,23 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: the schema was only shown to the model, so each tool had to defend itself, and most didn't; the check then read the schema more strictly than the calls that already worked.
 - Lesson: hold what a caller sends to the contract at the one door every call passes; take the near miss that reads one way only, an empty text as a key left out, and don't refuse a call that worked before. A caller's mistake is not the callee's crash.
 - API changes: a plugin's `run` can count on its required keys (but one with a default) and plain types. For a key with a plain `type`, it no longer sees null for a key left out, unless its schema says nullable. A model that sees no photos now has every MCP picture read to it by one that does, one request each.
+
+## 2026-12-26 What has been told is read from the log, by the page and a reload alike
+- Changed: Halves' own flags of what Kokoro had answered, and the quiet `answered` error record, go. The transcript keeps places in the log (the newest line of theirs, how far the request of the last reply had read, how far the one Kokoro last told something in had read), and the page asks it (`told`, `pending`) as a reload does. The page writes nothing into the reader of its own: a search card that is Kokoro's answer to them (voice off) is written with `direct: true`, as the log could not tell it from the card annai shows beside Koe's words. A changed personality is no answer. A Stop's record counts what its turn had read (`to`), and carries a place only into the log that turn read.
+- Why we had to change: the flags and the log disagreed, so lines were lost at a reload or a switch; the page's own write of a search card had a question answered twice after one; and a Stop's record written into another conversation silenced Koe's notes there.
+- Original design was wrong because: one fact had three answers (the page's flags, what the page wrote into the reader, and the log), and a place of one log was written into another.
+- Lesson: a fact a running program needs and a restart must find again is kept once, as places in the log, with one reader. Nothing but a stored entry tells it: an entry that can't say it gets a field that does. Only a reply counts as having read. A stop's record counts from what it had read, not from its own place, and only in its own log.
+- API changes: `grounded` data gains `direct`; a wake's reason gains `again`; `answered` error records are no longer written (old ones are still read).
+
+## 2026-12-26 annai's own line keeps when it was shown
+- Changed: `reminder` gains `at`, the time it was shown on the clock the traveller lives by then; each half reads it with the line.
+- Why we had to change: "Leave in about 10 min" was told as if said now, hours later.
+- Original design was wrong because: the entry held words that are true only at a moment, without the moment.
+- Lesson: an entry for something said at a moment keeps that moment, on its place's clock, from its first version.
+- API changes: `reminder` data gains `at` (ISO with offset).
+
+## 2026-12-26 A tap that stops her is heard before she goes on
+- Changed: after a tap that stopped Koe · Live, Kokoro waits 8 s for their words from the tap, and the wakes queued for her stopped answer go: his check of an answer, the look-up's "Let me check.", and a review that was waiting. A request Koe said she would do but never passed on stays undone if they then say nothing.
+- Why we had to change: he started by the stopped reply's end and told the rest of what they had stopped, in 25 of 25 test talks.
+- Original design was wrong because: nothing told him of the tap, so he waited for the end of what they had stopped.
+- Lesson: after a person's stop, wait for what they say from their own act, never from the end of what they stopped, and drop what was waiting to go on with it.
