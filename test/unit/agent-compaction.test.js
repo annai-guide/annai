@@ -408,16 +408,23 @@ test('cold: a text that never fits, and a refusal for any other reason, end: at 
 
 test("cold: only the model the text was sized for, saying itself that it is too long, has it halved: one at its rate limit or out of reach leaves the whole conversation for the next try, never a smaller model writing from a part of it", async (t) => {
   useClock(t);
-  for (const [what, kind, asks] of /** @type {[string, any, number][]} */ ([['at its rate limit', 'rate', 1], ['out of reach', 'network', 3]])) {
+  for (const [what, kind, asks, second] of /** @type {[string, any, number, object][]} */ ([['at its rate limit', 'rate', 1, { contextWindow: 8_000 }], ['out of reach', 'network', 3, { contextWindow: 8_000 }],
+    // A second model annai can't pass over by its window, which says itself that the text is too long: its word halves nothing.
+    ['at its rate limit, beside one of no listed window', 'rate', 1, {}]])) {
     /** @type {number[]} */
     const asked = [];
     const hold = async (/** @type {any} */ c) => {
-      if (!isSummary(c.request) || c.model.providerId !== 'model-0') return;
-      asked.push(c.request.messages[0].parts[0].text.length);
+      if (!isSummary(c.request)) return;
+      const n = c.request.messages[0].parts[0].text.length;
+      if (c.model.providerId !== 'model-0') {
+        if (n > 9_000) throw new ProviderError('context', 'too long', { status: 400 });
+        return;
+      }
+      asked.push(n);
       throw new ProviderError(kind, 'no', kind === 'rate' ? { status: 429 } : {});
     };
     // No utility model: both of the main list, a large one and a small one.
-    const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5')], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, { contextWindow: 8_000 }] });
+    const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5')], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, second] });
     for (let i = 0; i < 5; i++) {
       k.agent.send(`${i} ${'z'.repeat(8000)}`);
       await idleAtOnce(k);
@@ -430,6 +437,24 @@ test("cold: only the model the text was sized for, saying itself that it is too 
     assert.equal(asked.length, asks, `${what}: ${asked}`);
     assert.ok(asked.every((n) => n === asked[0] && n > 30_000), `${what}: the four exchanges the summary is of, whole (${asked})`);
   }
+  // The first saying it, beside a second too small to be asked: halved, and written by the first.
+  /** @type {number[]} */
+  const asked = [];
+  const hold = async (/** @type {any} */ c) => {
+    if (!isSummary(c.request) || c.model.providerId !== 'model-0') return;
+    asked.push(c.request.messages[0].parts[0].text.length);
+    if (asked.at(-1) > 20_000) throw new ProviderError('context', 'too long', { status: 400 });
+  };
+  const k = await agentKit([[say('1'), say('2'), say('3'), say('4'), say('5'), { text: 'From half.' }], [{ text: 'From a part.' }]], { hold, models: [{ contextWindow: 200_000 }, { contextWindow: 8_000 }] });
+  for (let i = 0; i < 5; i++) {
+    k.agent.send(`${i} ${'z'.repeat(8000)}`);
+    await idleAtOnce(k);
+  }
+  await new Promise((r) => setTimeout(r, 2 * 3_600_000));
+  assert.equal(await k.agent.summarizeNow(), 'done');
+  assert.equal(asked.length, 2, `${asked}`);
+  assert.ok(asked[0] > 30_000 && asked[1] < asked[0] / 2 + 100, `${asked}`);
+  assert.match(/** @type {any} */ (k.agent.transcript.messages[0].parts[0]).text, /From half\.$/);
 });
 
 test('summaries see photos as stubs with their path and part', async () => {
