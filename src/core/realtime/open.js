@@ -100,15 +100,15 @@ export function closeKind(type, code, reason, onBug = () => {}) {
 }
 
 /**
- * Rests a live session's model for the provider's refusal before the session is ready (U161, the user's pick of 2026-11-30): a refused key, a limit or a
- * server failure, or a close read as not found, as a model that is gone gives. A link rests nothing. A session that was up is its holder's to rest, when it gives up on it, not
+ * Rests a live session's model for the provider's refusal before the session is ready (U161, the user's pick of 2026-11-30): a refused key, a limit,
+ * a country it doesn't serve or a server failure, or a close read as not found, as a model that is gone gives. A link rests nothing. A session that was up is its holder's to rest, when it gives up on it, not
  * while it is about to connect again (LiveKoe, #closed): a rest meanwhile would take Koe off the model it connects again to. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {() => void} rest
  */
 export function restOnRefusal(session, rest) {
   let up = false; // set as ready resolves, before a later close settles `closed`
   session.ready.then(() => { up = true; }, () => {});
   session.closed.then(({ kind }) => {
-    if (!up && (kind === 'auth' || kind === 'rate' || kind === 'server' || kind === 'not-found')) rest();
+    if (!up && (kind === 'auth' || kind === 'rate' || kind === 'server' || kind === 'not-found' || kind === 'region')) rest();
   });
 }
 

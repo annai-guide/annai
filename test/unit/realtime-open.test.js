@@ -431,6 +431,27 @@ test('live(): a session closed with 1008 before it is ready rests the model', as
   assert.equal(llm.bench.until(m.id) > Date.now(), true);
 });
 
+test('live(): a session refused before it is ready for a country the provider does not serve rests the model', async () => {
+  const registry = new Registry();
+  const store = createMemoryStore();
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  registry.add('echo', 'endpoint-type', ECHO);
+  const p = newProvider('provider-test', { user: { name: 'Gemini', baseUrl: 'https://live.test', abilities: { live: { kind: 'realtime', type: 'echo-live' } } } });
+  const m = newModel(p.id, 'live', { user: { providerId: 'live-1' } });
+  await saveProvider(ws, p, [m]);
+  await setKey(store, p.id, KEY);
+  FakeSocket.made = [];
+  const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: async () => { throw new Error('no request'); }, openSocket: socket });
+  const session = await llm.live(m.id, { instructions: 'You are Koe.', context: '', tools: [] }, { scope: SYS, wake: 'w-region' });
+  await tick();
+  FakeSocket.made[0].drop(1007, 'User location is not supported for the API use.');
+  await assert.rejects(session.ready, (e) => e instanceof ProviderError && e.kind === 'region');
+  await session.closed;
+  await tick();
+  assert.equal(llm.bench.until(m.id) > Date.now(), true);
+});
+
 test('what a refusal taught the protocol is remembered for the model even when the reopened attempt fails, so the next session does not pay a refused socket again (Step S4)', async () => {
   const registry = new Registry();
   const store = createMemoryStore();

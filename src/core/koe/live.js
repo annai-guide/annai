@@ -2387,16 +2387,16 @@ export class LiveKoe {
     this.#moveOn(); // what she has said on to its end, or what came since cut, is answered, as with the link up
     this.#unmark(mark); // the connection that was to answer it is gone; one that came since waits for the next
     const n = ++this.#tries;
-    const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
+    const link = kind !== 'auth' && kind !== 'region' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
       // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for.
       await this.#opening;
       if (gen === this.#gen && (await this.#reconnect(why))) return;
     }
-    // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), but no "Tap to try again." after "not found": a refused key ends a session that was up, and the line went into it.
+    // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), but no "Tap to try again." after "not found": a refused key, or a country not served, ends a session that was up, and the line went into it.
     // Gemini closes an idle session with a 1008 whose words name no key and no limit, read as not found, 120 s after her last turn ended with nothing from annai since (live-idle-close.test.js), and "Tap to try again." would then come over nothing lost.
-    if (gen === this.#gen && ['auth', 'rate', 'server'].includes(kind)) this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
+    if (gen === this.#gen && ['auth', 'rate', 'server', 'region'].includes(kind)) this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
     this.#gone(cut, gen, kind !== 'not-found');
   }
 
