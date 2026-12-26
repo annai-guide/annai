@@ -47,7 +47,7 @@ import { safeHref } from '../markdown.js';
  * role, runs the tool calls in order (sleep last), appends the results and calls again, until she
  * sleeps, calls no tool, or something stops her. She reaches the user only through output tools
  * (§7.1); everything else she writes stays in the trace.
- * @typedef {'user' | 'choice' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
+ * @typedef {'user' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
  * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, sent?: number, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
@@ -211,8 +211,6 @@ export const isForUser = (w) => w.kind === 'note' && w.from === 'kokoro' && !NOT
 const LISTEN_S = 8;
 /** Whether annai is on screen: out of view nothing listens. */
 export const inView = () => globalThis.document?.visibilityState !== 'hidden';
-/** How long a streamed transcript must stand still to count as stopped, at least (review M3's rule): live.js ends a live turn on it. */
-export const STALL_MIN_MS = 3000;
 /**
  * annai's card acts on a heard no, or ends on a kept line, this long after its words or verdict arrive, and again after each line said meanwhile
  * (confirmSpeech): a tap on its buttons in that time still answers it (the builder's limitation 23, fixed this way on 2026-11-10), and the words
@@ -316,18 +314,18 @@ export const WRITE_TRIES = 3;
 
 
 /**
- * A wake the user started: what they typed, sent or said (heard words reach a wake only when not dismissed as chatter),
- * a choice they tapped, or their Try again. @param {Wake} w
+ * A wake the user started: what they typed, tapped, sent or said (heard words reach a wake only when not dismissed as chatter),
+ * or their Try again. @param {Wake} w
  */
-export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
+export const isTheirs = (w) => w.kind === 'user' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
 /** A wake the user is owed an answer to: a word heard in the window after she spoke may be no one's, and claims nothing. @param {Wake} w */
 const owesAnswer = (w) => isTheirs(w) && !w.window;
 /** The wakes no budget holds or drops (admit): the user's own lines and taps, and what goes on between the two halves or takes up a turn. Every other is annai's own, or a plugin's. */
-export const PAST_BUDGETS = ['user', 'choice', 'file', 'live', 'recap', 'personality', 'restart', 'note', 'cue', 'halves', 'move'];
+export const PAST_BUDGETS = ['user', 'file', 'live', 'recap', 'personality', 'restart', 'note', 'cue', 'halves', 'move'];
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {{ kind: string }} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
 /** A turn annai started, with no line of the user's in it, by the kinds of its wakes (Agent.kinds). @param {string[]} kinds */
-export const annais = (kinds) => kinds.some((kind) => byAnnai({ kind })) && !kinds.some((k) => ['user', 'choice', 'heard'].includes(k));
+export const annais = (kinds) => kinds.some((kind) => byAnnai({ kind })) && !kinds.some((k) => ['user', 'heard'].includes(k));
 /**
  * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy), else
  * for a watch's wake with a reminder owed, that she says it now (SAY_IT; not Koe-down's wake, whose words name none). The one
@@ -553,7 +551,7 @@ export class Agent {
   #toldDeaf = false;
   /** The user stopped her during this step: nothing more is said until she has listened. */
   #cut = false;
-  /** Chatter sent her back to sleep during this step: a later speak in the reply isn't said (spec §10.4). */
+  /** This step's last call ended her turn (endTurn): no window opens after it. */
   #wentToSleep = false;
   /** The speak whose words play as the reply streams in; a later speak in the reply plays after this one has listened. */
   #streaming = '';
@@ -1973,7 +1971,7 @@ export class Agent {
   #take() {
     const all = this.#queue.filter((w) => w.scope === this.scope);
     this.#queue = this.#queue.filter((w) => w.scope !== this.scope);
-    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
+    const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
     return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
   }
 
@@ -2652,8 +2650,6 @@ export class Agent {
     /* en */
     if (w.kind === 'user') return 'the user wrote';
     /* en */
-    if (w.kind === 'choice') return 'the user tapped a choice';
-    /* en */
     if (w.kind === 'heard') return 'the user spoke';
     /* en */
     if (w.kind === 'plugin') return `the plugin ${w.plugin ?? ''}: ${w.text}`;
@@ -2673,7 +2669,7 @@ export class Agent {
         kind: w.kind, text: told(w), ...(w.plugin ? { plugin: w.plugin } : {}), ...(w.files?.length ? { files: w.files } : {}), ...(w.titles?.length ? { titles: w.titles } : {}),
         ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}), ...(w.again ? { again: true } : {}),
       });
-      const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
+      const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
       // Her recap is her line, shown where it is written: below the user's line it came with (a move's arrival).
       const below = wakes.some((w) => theirs(w) && !w.logged) ? wakes.filter((w) => w.recap) : [];
       const first = wakes.filter((w) => !below.includes(w));
@@ -2692,7 +2688,7 @@ export class Agent {
           w.logged = true;
           continue;
         }
-        if (w.kind !== 'user' && w.kind !== 'choice') continue;
+        if (w.kind !== 'user') continue;
         const { images, blobs } = w.photos?.length ? await this.#userPhotos(w.photos, trip) : { images: [], blobs: [] };
         const handed = { ...(w.handed?.length ? { handed: w.handed } : {}), ...(w.handover ? { handover: w.handover } : {}), ...(w.fromScope ? { from: w.fromScope } : {}) };
         await log({ type: 'msg.user', actor: 'user', data: { wake: wakeId, ...this.#lineAs(w, trip ?? ME), ...(meanwhile ? { meanwhile: true } : {}), ...(images.length ? { images } : {}), ...(w.claim ? { claim: w.claim } : {}), ...(w.chose ? { chose: true } : {}), ...handed }, texts: [['text', w.text]], blobs });
@@ -4285,14 +4281,13 @@ export class Agent {
   }
 
   /**
-   * A later speak in a reply after the user stopped her, or after chatter sent her back to sleep, isn't
-   * said and doesn't listen (spec §10.4); it shows as a bubble. A speak that had begun to play is said up to the stop.
+   * A later speak in a reply after the user stopped her isn't said and doesn't listen (spec §10.4);
+   * it shows as a bubble. A speak that had begun to play is said up to the stop.
    * @param {string} id @returns {string} the result, or '' when it is said
    */
   #unsaid(id) {
-    if (this.#utterances.has(id) || (!this.#cut && !this.#wentToSleep)) return '';
     /* en */
-    return `Not said aloud: ${this.#wentToSleep ? 'you went back to sleep' : 'the user stopped you'}. It was shown on screen.`;
+    return this.#cut && !this.#utterances.has(id) ? 'Not said aloud: the user stopped you. It was shown on screen.' : '';
   }
 
   /**

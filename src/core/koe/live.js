@@ -1,6 +1,6 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, quote, wrapNote, theirs, koeLine, sentWords } from '../agent/blocks.js';
-import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
+import { LABELS, NOTE_UNSAID, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent, STOPPED } from '../agent/transcript.js';
@@ -91,9 +91,6 @@ const HINTS = '/voice-hints.json';
 const DUPLEX = ['headphones', 'car'];
 /** What rests no live model beside the link's own failures (linkFailed): no connection in an open's time, a close, no protocol (the user's pick, 2026-11-30: only a provider's refusals rest it). */
 const NOT_ITS_FAULT = new Set(['timeout', 'cancelled', 'type-missing']);
-/** A turn ends once its streamed transcript (heardLive) stops growing this long past the pause, STALL_MIN_MS at least, if the microphone agrees. */
-const STALL_MS = 1500;
-const HEARD_AFTER_MS = 1000;
 /**
  * After the user's turn ends (in half-duplex), her answer's voice waits at least this long from that end (mayPlay): a thinking pause
  * ended the turn, and they may go on. 500 ms and 1 s let her in over the user (spec §10.8, Sound).
@@ -229,12 +226,8 @@ export class LiveKoe {
   #closing = null;
   /** A tap opened it to talk: Kokoro's kept notes wait for the user's first turn to end, or 2 s with no speech. @type {any} */
   #hearFirst = null;
-  /** @type {any} */
-  #stall = null;
-  /** When the user's turn began, and ended; the pause that ends a sentence. */
-  #turnAt = 0;
+  /** When the user's turn ended. */
   #endedAt = 0;
-  #pauseMs = 700;
   /**
    * Waiting for an answer: to a text turn's words, or the user's turn (null); '': what she says after a call she speaks after, which no input put in. Only a
    * turn of hers begun after the input went in answers it (#answers). strict: only a word, sound at its turn's end, or a card or question shown
@@ -696,7 +689,6 @@ export class LiveKoe {
     const p = v?.platform;
     if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
-    this.#pauseMs = pauseMs;
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
     // A close may have come meanwhile.
     if (this.#input || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
@@ -772,7 +764,6 @@ export class LiveKoe {
       this.#changed();
       return this.#idle();
     }
-    clearTimeout(this.#stall);
     this.#input.stop();
     this.#input = null;
     this.listening = false;
@@ -842,8 +833,6 @@ export class LiveKoe {
     // on, a Stop had annai read one aloud); any other close, a sleep too, hands them on (Halves), and the wakes the rule above hands on after them.
     if (why !== 'away' && why !== 'tap') this.#handOn(handed);
     const was = this.state;
-    // The user's turn going on ends first: no session is left waiting for its end.
-    if (this.#speaking && !this.#speaking.waits) this.#s?.activity('end', {});
     this.#coming.clear(); // after the page's card above
     this.state = 'closed';
     this.#unmark();
@@ -856,7 +845,6 @@ export class LiveKoe {
     this.#input = null;
     this.#listening = null;
     this.listening = false;
-    clearTimeout(this.#stall);
     input?.stop();
     for (const c of this.#connecting) c.close(why);
     this.#letGo = this.#opening;
@@ -912,7 +900,6 @@ export class LiveKoe {
     const input = this.#input;
     this.#input = null;
     this.listening = false;
-    clearTimeout(this.#stall);
     input?.stop();
     if (this.#pending) this.#release(); // nobody can go on now: what waited is said at once
     this.#changed();
@@ -1535,12 +1522,10 @@ export class LiveKoe {
     if (!this.c.visible()) return this.close('away'); // a page out of view never streams a sound
     /** @type {{ playedMs?: number }} */
     let cut = {};
-    clearTimeout(this.#stall);
     if (edge === 'start') {
       const waits = this.#looksUp; // it goes in after what she says next (#idle)
       this.#stopped = false;
       this.#notIgnoring();
-      this.#turnAt = Date.now();
       this.#afterCap = this.#endedBy === 'cap' && Date.now() - this.#endedAt < AFTER_CAP_MS;
       if (waits && this.#sounding) this.#stop(this.#sounding); // over her "Let me check.", where speaking cuts her: her voice stops, and she looks on
       if (!waits) {
@@ -1583,16 +1568,6 @@ export class LiveKoe {
       if (this.#hearFirst) this.#heardFirst();
       else this.#idle(); // the ask once more may go in; what else waits goes in after her answer to them (#idle)
     }
-  }
-
-  /** The user's turn ends after ms with no more of its transcript, if the microphone agrees then; else it is asked again. @param {LiveInput} input @param {number} ms */
-  #stalls(input, ms) {
-    clearTimeout(this.#stall);
-    this.#stall = setTimeout(() => {
-      if (input !== this.#input || !input.active) return;
-      if (input.quietMs >= this.#pauseMs) input.cut('transcript');
-      else this.#stalls(input, Math.max(100, this.#pauseMs - input.quietMs));
-    }, ms);
   }
 
   /** @param {Uint8Array} b */
@@ -1647,7 +1622,6 @@ export class LiveKoe {
       const h = (now.waits && this.#notes.findLast((n) => n.hear && this.#has(n))?.hear) || now;
       h.text += e.text;
       if (realWord(h.text)) this.c.heard?.({ id: h.id, text: cleanSaid(h.text), at: h.at, her: Boolean(h.her) });
-      if (this.#input?.active && e.text && s.heardLive && Date.now() - this.#turnAt >= HEARD_AFTER_MS) this.#stalls(this.#input, Math.max(STALL_MIN_MS, this.#pauseMs + STALL_MS));
       if (h.answered || h !== now) this.#flushHeard(Boolean(h.dismissed), h); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
@@ -1862,7 +1836,6 @@ export class LiveKoe {
     this.#input = null;
     this.#listening = null;
     this.listening = false;
-    clearTimeout(this.#stall);
     input?.stop();
   }
 
@@ -2339,7 +2312,6 @@ export class LiveKoe {
   #ends(saysOn = false) {
     const s = this.#s;
     this.#answer(undefined);
-    clearTimeout(this.#stall);
     this.#s = null;
     if (!saysOn) for (const n of this.#notes) n.answered = false;
     if (this.#speaking) cutOff(this.#speaking);

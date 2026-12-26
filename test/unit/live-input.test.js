@@ -728,21 +728,21 @@ test("each turn's end is traced as numbers only: why it ended, how long, the flo
   r.input.stop();
 });
 
-test('cut(): a turn the model has stopped transcribing ends now (traced so), and its sound after the cut must start a turn of its own over a floor learned again', async () => {
+test("cut(): a turn an urgent line of Koe's cuts ends now (traced so), and its sound after the cut must start a turn of its own over a floor learned again", async () => {
   /** @type {any[]} */
   const turns = [];
   const r = rig({ onTurn: (/** @type {any} */ t) => turns.push(t) });
   await r.input.start();
   r.feed(cat(quiet(1), lunch.subarray(0, lunch.length >> 1)), RATE);
   assert.equal(r.input.active, true);
-  r.input.cut('transcript');
+  r.input.cut('voice');
   assert.equal(r.input.active, false);
   assert.equal(r.sent.at(-1), 'end');
-  assert.equal(turns[0].end, 'transcript');
+  assert.equal(turns[0].end, 'voice');
   const n = r.sent.length;
   r.feed(quiet(2), RATE);
   assert.equal(r.sent.length, n, 'nothing while nobody speaks');
-  r.input.cut('transcript'); // no turn: nothing
+  r.input.cut('voice'); // no turn: nothing
   assert.equal(r.sent.length, n);
   r.input.stop();
 });

@@ -1398,13 +1398,10 @@ test("with the read of today's spend going through, it decides as before: the da
 });
 
 // voice-fix item 3 (the iPhone trace, 2026-10-22: "Listening" went on long after the user stopped).
-/**
- * Fed as the microphone hears it, 100 ms at a time. @param {any} k @param {Float32Array} pcm @param {() => void} [at] called after each piece
- */
-async function feedLive(k, pcm, at) {
+/** Fed as the microphone hears it, 100 ms at a time. @param {any} k @param {Float32Array} pcm */
+async function feedLive(k, pcm) {
   for (let i = 0; i * 1600 < pcm.length; i++) {
     k.platform.mic.feed(pcm.subarray(i * 1600, (i + 1) * 1600), 16_000);
-    at?.();
     await new Promise((r) => setTimeout(r, 100));
   }
 }
@@ -1422,98 +1419,35 @@ function gatedRoom(lunch, seconds) {
 }
 const turnEnds = async (/** @type {any} */ k) => (await k.events(['live.turn'])).map((/** @type {any} */ e) => e.data.end);
 
-// voice-fix item 3, and the review's M3: the transcript stall ends only a turn the microphone says is over.
-test("a live turn whose transcript has stopped growing for 3 s, with nothing over the floor it began on for the pause, ends there (a detector stuck on a gated room), and each turn's end is traced in numbers only", async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
+test("each live turn's end is traced in numbers only", async () => {
+  const k = await liveKit([{ heard: 'Where should we eat?', said: 'A taco stand.', audio: tone(0.3) }], { pace: 1 });
   try {
-    const lunch = await clip('where-lunch');
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } }); // 3 s here: the quiet spell waits for the slow feed
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
-    await feedLive(k, gatedRoom(lunch, 7));
-    assert.deepEqual(await turnEnds(k), ['transcript']);
+    await feedLive(k, cat(quiet(0.5), await clip('where-lunch'), quiet(1.2)));
+    await soon(async () => (await turnEnds(k)).length >= 1);
+    assert.deepEqual(await turnEnds(k), ['pause']);
     const [turn] = await k.events(['live.turn']);
     for (const key of ['ms', 'floorDb', 'peakDb']) assert.equal(typeof turn.data[key], 'number', key);
     assert.deepEqual(Object.keys(turn.data).sort(), ['end', 'floorDb', 'keptFrames', 'keptPeakDb', 'minDb', 'ms', 'peakDb', 'voiceDb', 'wake']);
-    assert.ok(turn.data.ms > 3000 && turn.data.ms < 6000, `${turn.data.ms} ms sent`);
   } finally {
     await k.done();
   }
 });
 
-test('a speaker still talking when the transcript stalls is never cut: their turn ends at their pause (review M3)', async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
-  try {
-    const lunch = await clip('where-lunch');
-    const gas = await clip('gas-station');
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    k.agent.tap();
-    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
-    await feedLive(k, cat(quiet(0.5), lunch, gas, lunch, gas, quiet(1.2)));
-    await soon(async () => (await turnEnds(k)).length >= 1);
-    assert.deepEqual(await turnEnds(k), ['pause']);
-  } finally {
-    await k.done();
-  }
-});
-
-test("a transcript in the turn's first second says nothing yet: it never starts the stall (review M3)", async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', heardFirst: true, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
-  try {
-    const lunch = await clip('where-lunch');
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    k.agent.tap();
-    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
-    await feedLive(k, gatedRoom(lunch, 5.5));
-    assert.deepEqual(await turnEnds(k), [], 'still the turn: only the 15 s cap ends it now');
-  } finally {
-    await k.done();
-  }
-});
-
-test("the stall is only for a protocol whose transcript streams in as the user speaks: neither Gemini Live (measured: whole, after activityEnd) nor OpenAI Realtime does", async () => {
-  const { activate: gemini } = await import('../../plugins-official/gemini-live/index.js');
-  const { activate: openai } = await import('../../plugins-official/openai-realtime/index.js');
-  /** @type {any[]} */
-  const types = [];
-  const annai = { helpers: new Proxy({}, { get: () => ({}) }), providers: { register: (/** @type {any} */ t) => { types.push(t); return () => {}; } } };
-  gemini(annai);
-  openai(annai);
-  assert.deepEqual(types.map((t) => [t.type, t.tunables?.heardLive === true]), [['gemini-live', false], ['openai-realtime', false]]);
-  // So the gated room of the test above, on Gemini as it is, ends only at the 15 s cap, never on a transcript.
-  const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1 });
-  try {
-    const lunch = await clip('where-lunch');
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    k.agent.tap();
-    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
-    await feedLive(k, gatedRoom(lunch, 5.5));
-    assert.deepEqual(await turnEnds(k), []);
-  } finally {
-    await k.done();
-  }
-});
-
-test('a drop mid-turn lets go of the stall timer: the next session\'s turn is not cut by the old one (review M2 d)', async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
-  try {
-    const lunch = await clip('where-lunch');
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    k.agent.tap();
-    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
-    let dropped = false;
-    const started = Date.now();
-    await feedLive(k, gatedRoom(lunch, 6.5), () => {
-      // Once the transcript came (the stall's timer runs), the connection drops; the turn goes on in the next one.
-      if (!dropped && Date.now() - started > 3900) { // late enough that the old timer would run out in the next session's turn, before the transcript there sets its own
-        dropped = true;
-        k.server.close(1001, 'Going away.');
-      }
-    });
-    assert.equal(k.server.connections().length, 2, 'connected again');
-    assert.ok(!(await turnEnds(k)).includes('transcript'), JSON.stringify(await turnEnds(k)));
-  } finally {
-    await k.done();
+test('a turn ends by its sound alone: a transcript that stopped growing ends none, and a protocol that still says its transcript streams in (heardLive, until 2026-12-26) opens as before and changes nothing', async () => {
+  for (const tunables of [{}, { heardLive: true }]) {
+    const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables } });
+    try {
+      await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+      k.agent.tap();
+      await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
+      await feedLive(k, gatedRoom(await clip('where-lunch'), 7));
+      assert.deepEqual(await turnEnds(k), [], 'still the turn: only the 15 s cap ends it');
+    } finally {
+      await k.done();
+    }
   }
 });
 
@@ -1527,7 +1461,7 @@ async function speaking(k) {
   await until(() => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
 }
 
-test("a tap that closes the session while the user speaks ends their turn first (activityEnd), and the next session starts", async () => {
+test("a Stop that closes the session while the user speaks sends no end of their turn, which nobody would read the answer of, and the next session starts", async () => {
   const k = await liveKit([{ heard: 'Tell me a story', said: 'Once, in Big Sur.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
@@ -1535,12 +1469,10 @@ test("a tap that closes the session while the user speaks ends their turn first 
     await speaking(k);
     k.agent.stop();
     await idleAtOnce(k);
-    await soon(async () => k.server.connections().length === 1 && got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 1000);
-    const input = got(k, 'realtimeInput').map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
-    assert.equal(input.at(-1), 'activityEnd', 'the turn was ended before the close');
     k.agent.send('Hello?');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
-    assert.equal(setups(k), 2, 'the next session starts after a tap');
+    assert.equal(setups(k), 2, 'the next session starts after a Stop');
+    assert.ok(!got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd));
   } finally {
     await k.done();
   }

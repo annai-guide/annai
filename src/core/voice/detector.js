@@ -76,11 +76,8 @@ export class Detector {
   minNow = null;
   /** Frames in a row the minimum kept out, for the steady rule. @type {number[]} */
   #under = [];
-  /** Frames heard, and the last one louder than markDb. */
+  /** Frames heard. */
   #count = 0;
-  #marked = 0;
-  /** A loudness to watch for, in dB (null: none): sinceMarkMs says how long since a frame was louder. @type {number | null} */
-  markDb = null;
   /** Frames heard while waiting for speech, for the bit before it. @type {Float32Array[]} */
   #before = [];
   /** @type {boolean[]} */
@@ -145,17 +142,6 @@ export class Detector {
   /** The floor put back (to where it was when a turn began, say). */
   set floorDb(db) {
     this.#floor = db;
-  }
-
-  /** How long since a frame louder than markDb, in ms (from when it was set). */
-  get sinceMarkMs() {
-    return (this.#count - this.#marked) * FRAME_MS;
-  }
-
-  /** Watches for frames louder than db from now. @param {number | null} db */
-  mark(db) {
-    this.markDb = db;
-    this.#marked = this.#count;
   }
 
   /** How long nothing has been keepDb over the floor, in ms (Infinity before a frame). */
@@ -227,7 +213,6 @@ export class Detector {
   /** @param {Float32Array} raw @param {number} db @param {DetectorEvent[]} events */
   #step(raw, db, events) {
     this.#count++;
-    if (this.markDb !== null && db > this.markDb) this.#marked = this.#count;
     if (!this.#seg) this.minNow = !this.#guess && this.#floor !== null && this.#learned >= LEARN_FRAMES ? this.minDb?.(this.#floor) ?? null : null;
     const under = !this.#seg && this.minNow !== null && db < this.minNow;
     this.#still = under || db < SILENT_DB || (this.#floor !== null && db - this.#floor <= this.keepDb) ? this.#still + 1 : 0;

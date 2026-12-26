@@ -7,8 +7,8 @@ import { Detector } from '../voice/detector.js';
  * 100 ms chunks of 16-bit PCM at the session's rate; at the cut, the rest and activityEnd. A noise thrown away sooner sends nothing, and
  * of the pause that ends a turn only the first 0.2 s go up, where it is quiet enough to hold none of their words (Detector's spent).
  * Half-duplex and full duplex: spec §10.4. Full duplex only where duplex() says, and there a start needs bargeInDb more over the floor (decision 13).
- * A turn lasts maxMs at most, and cut() ends one the model has stopped transcribing; onTurn hears why each ended, in numbers.
- * @typedef {'pause' | 'cap' | 'transcript' | 'close' | 'voice' | 'noise' | 'kept' | 'dropped'} TurnEnd  voice: Koe's began (half-duplex); noise: thrown away once sent;
+ * A turn lasts maxMs at most, and cut() ends one sooner; onTurn hears why each ended, in numbers.
+ * @typedef {'pause' | 'cap' | 'close' | 'voice' | 'noise' | 'kept' | 'dropped'} TurnEnd  voice: Koe's began (half-duplex); noise: thrown away once sent;
  *   kept: no turn, the level check's count as the microphone closes; dropped: no turn, a run held as her voice began that wasn't speech yet (speechMs says how much), none of it sent
  */
 
@@ -155,11 +155,6 @@ export class LiveInput {
     return this.#detector?.stillMs ?? Infinity;
   }
 
-  /** How long the turn going on has had no frame keepDb over the floor it began on, in ms: a detector whose floor fell may still call it speech. */
-  get quietMs() {
-    return this.active ? this.#detector?.sinceMarkMs ?? 0 : 0;
-  }
-
   /**
    * A tap stopped her voice: what is said at once is the user's turn, never dropped as her tail (half-duplex). Her tail stays for overHer: her
    * last words before the tap may still come back (the real-voice check's car: 400 ms) as a run of its own, which nothing tells from an answer
@@ -170,7 +165,7 @@ export class LiveInput {
     this.#theirs = true;
   }
 
-  /** The turn going on ends now (its transcript stalled); the floor goes back to where it began. @param {TurnEnd} why */
+  /** The turn going on ends now (an urgent line of Koe's); the floor goes back to where it began. @param {TurnEnd} why */
   cut(why) {
     if (!this.active || this.#closed) return;
     this.#end(why);
@@ -285,7 +280,6 @@ export class LiveInput {
     const d = /** @type {Detector} */ (this.#detector);
     this.#startFloor = d.floorDb;
     this.#turnMin = d.minNow;
-    d.mark(this.#startFloor === null ? null : this.#startFloor + d.keepDb);
     this.send.activity('start');
     for (const b of this.#before.splice(0)) this.#add(b);
   }
