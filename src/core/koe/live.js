@@ -945,7 +945,7 @@ export class LiveKoe {
    * the next session, but a recap that waits for its turn is dropped. The close is the traveller's ('tap').
    */
   stop() {
-    // In every state, as one waits with no session too (after her sleep): she would tell it at their next tap. The button tells it again. By its kind: a recap handed on has lost `aloud`.
+    // In every state, as one waits with no session too (after her sleep): she would tell it at their next tap. The button tells it again. By its kind, as Agent.stop() does.
     this.#notes = this.#notes.filter((n) => n.wake?.kind !== 'recap');
     // Closed with nothing opening or running: nothing of hers to stop.
     if (this.state === 'closed' && !this.#opening && !this.#tools) return;

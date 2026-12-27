@@ -208,7 +208,7 @@ test('in the car, they speak over annai\'s reminder and a look-up in one turn: t
   }
 });
 
-// Known and accepted: annai can't tell which of her words are the note's, so over "Checking your notes." it shows the note, and she says it after the look-up too.
+// Known: annai can't tell which of her words are the note's, so over "Checking your notes." it shows the note, and she says it after the look-up too.
 test('in the car, they speak over "Checking your notes.": the note stands on a card, and she says it too', async () => {
   const { k, w } = await start({ turns: [{ ...LOOKS, audio: tone(2.5), endAt: 2600 }, { ...CONT, delayMs: 1500 }, SURE] });
   try {

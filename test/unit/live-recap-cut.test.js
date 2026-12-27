@@ -404,7 +404,7 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line an
 
 // What stays as it was, in this loop's two cases: a tap cuts her and listens, and voice then goes off; a drive ends (her sentence ends whole before the session closes). Her line heard whole has
 // answered the recap, so a close after it hands nothing on (never twice). The Stop's own case (the user's pick of 2026-11-12, "a tap means stop, and the card stands", whose stop is the Stop since
-// 2026-11-30: nothing handed on, and it waits for the next session) is the test of the Stop that closes the session, below.
+// 2026-11-30: nothing handed on, and one that still waits is dropped) is the test of the Stop that closes the session, below.
 for (const [what, then] of /** @type {[string, (k: any) => Promise<unknown>][]} */ ([
   ['a tap cuts her and listens, and voice then goes off', async (k) => {
     assert.equal(k.agent.tap(), 'cut');
@@ -571,6 +571,31 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line, t
     k.agent.wake(RECAP);
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === SAID), 30_000);
     assert.equal(given(k, 'Tell the recap'), 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: a watch whose reminder the phone showed waits behind her answer to a typed line, then the Stop: it is still owed, and their next session says it, once', async () => {
+  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }, { said: SAID, audio: tone(0.5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    await saying(k, (x) => x.agent.send('Hello there'), '[typed] Hello there');
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let took = false;
+    k.agent.live.wake = (/** @type {any} */ w) => wake(w).then((/** @type {boolean} */ ok) => (took = ok));
+    k.agent.wake(MUSEUM);
+    await until(() => took, 30_000);
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => k.agent.live.listening, 30_000);
+    k.agent.stop();
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.deepEqual([k.agent.live.owing, given(k, 'museum opens')], [true, 0], 'only a recap is dropped');
+    k.agent.tap();
+    await soon(async () => given(k, 'museum opens') === 1, 30_000);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === SAID), 30_000);
+    await quiet(k);
+    assert.equal(given(k, 'museum opens'), 1, 'once');
   } finally {
     await k.done();
   }
