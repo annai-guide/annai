@@ -1967,10 +1967,14 @@ export class Agent {
     /* en */ return sent ? ` The user's last message above was sent at ${dueWords(sent)}.` : '';
   }
 
-  /** The queued wakes for the open conversation, the user's first. */
-  #take() {
-    const all = this.#queue.filter((w) => w.scope === this.scope);
-    this.#queue = this.#queue.filter((w) => w.scope !== this.scope);
+  /**
+   * The queued wakes for the open conversation, the user's first. @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
+   * has no voice, so the next turn, its own, tells it with one (#workOutVoice)
+   */
+  #take(joins = false) {
+    const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
+    const all = this.#queue.filter(takes);
+    this.#queue = this.#queue.filter((w) => !takes(w));
     const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
     return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
   }
@@ -3164,7 +3168,7 @@ export class Agent {
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
           // Her line, begun, is written cut and settles nothing, so the reminders stay owed for the call that goes again.
           this.#noteCut = false;
-          const more = this.#take();
+          const more = this.#take(true);
           settle();
           if (more.length) {
             this.#addOn = false;
@@ -3328,7 +3332,7 @@ export class Agent {
         break;
       }
       await this.#writeChatter(wakeId);
-      const more = this.#take();
+      const more = this.#take(true);
       settle();
       if (more.length) {
         this.#addOn = false;

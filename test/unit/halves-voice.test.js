@@ -675,6 +675,40 @@ test('"Hear Shiori tell it" while Koe works: Koe tells the recap aloud, even wit
   assert.doesNotMatch(k.sent['model-koe'][0].tail, /Voice is off/);
 });
 
+// Tapped while a turn that has no voice runs: joined to it, the recap came as text in the conversation. It waits for that turn's end and has its own, with the voice. A turn that has the voice takes it in.
+for (const [how, mode, asked, voices] of /** @type {[string, 'on' | 'off', boolean[], string[]][]} */ ([
+  ['a typed line is being answered', 'off', [false, false, true], ['off', 'off', 'on']],
+  ["a note of Kokoro's is being said, and another one cuts in", 'off', [false, false, true], ['off', 'off', 'on']],
+  ['one Shiori answers a typed line', 'off', [false, false, true], ['off', 'off', 'on']],
+  ['a typed line is being answered', 'on', [false, true], ['on', 'on']],
+])) test(`"Hear Shiori tell it" with voice ${mode}, tapped while ${how}: ${mode === 'on' ? 'told aloud in that turn' : 'that turn ends without it, then the recap is told aloud'}`, async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const [one, noted] = [how.startsWith('one'), how.startsWith('a note')];
+  const half = one ? 'model-0' : 'model-koe';
+  const asks = (/** @type {any} */ r) => /hear the trip/.test(r.tail + JSON.stringify(r.messages));
+  const RECAP = 'We drove the coast, and the fog lifted at ten.';
+  const script = [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, ...(mode === 'off' ? [calls(['speak', { text: 'It is nearly five.' }])] : []), calls(['speak', { text: RECAP }])];
+  /** @type {any} */
+  let k = null;
+  let out = 0;
+  k = await agentKit([one ? script : [sleep]], {
+    ...(one ? { halves: true } : { koe: { type: script } }), voice: { mode, speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId !== half || ++out !== 1) return;
+      await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+      await new Promise((r) => setTimeout(r, 5)); // the route it takes to the half that talks
+      if (noted) await k.agent.channel.send('kokoro', 'Bring a jacket too.', 'append', 'tool');
+    },
+  });
+  if (noted) await k.agent.channel.send('kokoro', 'It is nearly five.', 'append', 'tool');
+  else k.agent.send('What time is it?');
+  await idleAtOnce(k);
+  const his = k.sent[half];
+  assert.deepEqual([his.map(asks), his.map((/** @type {any} */ r) => /^voice: (\w+)/m.exec(r.tail)?.[1])], [asked, voices]);
+  assert.deepEqual([k.said, micOpens(k)], [[RECAP], 0]);
+});
+
 test('"Hear Shiori tell it" after Kokoro has told something: what Koe passes on for it is taken up, on the page it was told on, never "nothing to add"', async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');
