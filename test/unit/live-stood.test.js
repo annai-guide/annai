@@ -143,6 +143,7 @@ test('a night at the hotel is one stop, partly unseen; out all day from it with 
   await lock(out, at('21:05', NEXT) + 1000);
   assert.deepEqual(await stops(out), [`20:54–21:04 A stop · 24 hr, 10 min${UNSEEN}`]);
   assert.match(recapText(await journey(out)), /^2026-11-27\t20:54\t2026-11-28 21:04\tstayed \(partly unseen\)\t/m, 'the day it ended on');
+  assert.deepEqual((await journey(out)).days, ['2026-11-27'], 'no day tab for a day on which nothing begins');
 });
 
 test('a night followed by breakfast 350 m away, first opened there: the way to it says it was not all seen', async () => {

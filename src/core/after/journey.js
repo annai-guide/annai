@@ -28,7 +28,7 @@ import { sourceOf } from '../request-photos.js';
  * @typedef {{ trip: string, title: string, tz: string, info: any, points: Point[], stamps: Stamp[], entries: Entry[],
  *   undated: Photo[], plan: PlanLine[], lines: string[], days: string[] }} Journey
  *   info: trip.json; undated: the trip's photos whose time annai doesn't know, so they are no entries: on no day and at no moment; days: each day something
- *   happened, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the language a recap is written in (summaryLanguage).
+ *   begins, or the road starts or ends, in the trip's zone; lines: all the user ever said or typed in it, the planning too, for the language a recap is written in (summaryLanguage).
  *   A stay whose to is its at is an arrival the road shows no stay for (the track ended there).
  */
 
@@ -163,7 +163,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     else if (taken === null && at >= until) undated.push(photo);
   }
   entries.sort((a, b) => a.at - b.at);
-  const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  const times = [...entries.map((e) => e.at), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])]; // when things begin: a stop's end alone makes no day
   /* en */ return {
     trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, undated, lines,
     plan: items
