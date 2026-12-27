@@ -13,7 +13,7 @@ class El extends Node {
   // What a provider's page reads and sets besides: its fields and switches.
   value = ''; checked = false; dataset = {}; style = { setProperty() {} };
   matches() { return false; }
-  replaceChildren() {}
+  /** @param {...any} cs */ replaceChildren(...cs) { this.children = cs.map((c) => (typeof c === 'string' ? { text: c } : c)); }
   querySelector() { return null; }
   /** @returns {any[]} */ querySelectorAll() { return []; }
   /** @param {...any} cs */ append(...cs) { this.children.push(...cs); }
@@ -108,7 +108,8 @@ test("a third party's code that ran, replaced by a package without code, waits f
   assert.deepEqual(['tide-clock', 'own-clock'].map((id) => k.host.needsRestart(id)), [true, false]);
 });
 
-test("Remove provider restarts annai only where it takes the plugin with it: one of two providers of a plugin that has stopped restarts nothing", async () => {
+/** A model service with a third party's provider plugin installed and running. */
+async function tideLlm() {
   const k = await hostKit();
   const type = "return annai.providers.register({ type: 'type-tide', name: 'Tide', run: async function* () {} });";
   const provider = { baseUrl: 'https://llm.tides.example/v1', key: 'required', abilities: { chat: { kind: 'chat', type: 'type-tide' } } };
@@ -116,6 +117,27 @@ test("Remove provider restarts annai only where it takes the plugin with it: one
   await k.host.start('tide-llm');
   const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: async () => new Response('no', { status: 404 }) });
   await llm.ready;
+  return { ...k, llm };
+}
+
+test("a Remove provider or Remove key that fails says why beside its own button, where the tap was", async () => {
+  const k = await tideLlm();
+  const id = await k.llm.addProvider('tide-llm', { key: 'made-up-key-one', roles: null });
+  const refuse = async () => { throw new Error('The phone could not write it.'); };
+  const llm = Object.assign(Object.create(k.llm), { removeProvider: refuse, reconnect: refuse });
+  const screen = /** @type {any} */ (await renderProvider({ llm, ws: k.ws, plugins: k.host, store: k.store, registry: k.registry, notices: { toast() {}, card() {} }, render() {}, go() {} }, id));
+  for (const [label, near] of [['Remove provider', 'Removes its key'], ['Remove key', 'API key']]) {
+    const b = screen.all.find((/** @type {El} */ x) => x.on && x.textContent.startsWith(label));
+    const panel = () => screen.all.findLast((/** @type {El} */ x) => x.all.includes(b) && x.textContent.includes(near)).textContent;
+    assert.doesNotMatch(panel(), /could not write/, label);
+    await b.on();
+    await b.on();
+    assert.match(panel(), /The phone could not write it\./, label);
+  }
+});
+
+test("Remove provider restarts annai only where it takes the plugin with it: one of two providers of a plugin that has stopped restarts nothing", async () => {
+  const { llm, ...k } = await tideLlm();
   const two = [await llm.addProvider('tide-llm', { key: 'made-up-key-one', roles: null }), await llm.addProvider('tide-llm', { key: 'made-up-key-two', roles: null })];
   await k.host.stop('tide-llm'); // as three crashes in a row leave it: on, and not running
   /** @type {string[]} */

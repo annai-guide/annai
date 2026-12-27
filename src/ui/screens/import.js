@@ -33,11 +33,26 @@ const MANY = FOLD_OVER;
  */
 let adding = null;
 
+/**
+ * The screen on show, once it has taken what it opens: a link's download, a file picked or dropped, one out of the share inbox. Drawn again at its address
+ * (a plugin that starts draws the screen anew), it is this same one, with its preview or the import running on it; the user leaving lets go of it.
+ * @type {{ hash: string, screen: HTMLElement } | null}
+ */
+let onShow = null;
+/** @param {HTMLElement} screen @param {AbortSignal} [left] the user left it */
+function hold(screen, left = leaveSignal().signal) {
+  const mine = onShow = { hash: location.hash, screen };
+  left.addEventListener('abort', () => { if (onShow === mine) onShow = null; });
+  return screen;
+}
+
 /** @param {any} ctx @param {{ params: Record<string, string> }} route */
 export async function renderImport(ctx, route) {
   if (route.params.inbox && adding) return adding;
+  const pending = route.params.inbox || route.params.url ? null : takePendingImport();
+  // By the address as it stands: a link's written another way decodes the same, but the screen on show is being left.
+  if (!pending && onShow?.hash === location.hash) return onShow.screen;
   if (route.params.url) return linkScreen(ctx, route.params.url);
-  const pending = route.params.inbox ? null : takePendingImport();
   /** @type {InboxFile[]} */
   const came = route.params.inbox ? await inboxFiles() : (pending?.files ?? []).map((file) => ({ key: null, file }));
   // A chat's message shared into annai with an annai link in it opens the link, as a tap would: added to a trip, its key would go to Shiori's model.
@@ -47,7 +62,10 @@ export async function renderImport(ctx, route) {
   // A file picked with "Open an annai file" is an archive whatever its name; anything else is one by its name.
   const archive = (/** @type {InboxFile} */ i) => Boolean(pending?.archive) || isArchiveName(i.file.name);
   const forTrip = came.filter((i) => !archive(i));
-  if (forTrip.length) return fileInbox(ctx, forTrip, (await listTrips(ctx.store)).active, came.filter(archive));
+  if (forTrip.length) {
+    const share = fileInbox(ctx, forTrip, (await listTrips(ctx.store)).active, came.filter(archive));
+    return pending ? hold(share) : share; // a share's files wait in the inbox still
+  }
   const body = h('div', { class: 'screen' });
   // A way back without importing: to the backup place it came from, else Trips; the preview has Cancel too.
   const from = pending?.from;
@@ -58,7 +76,7 @@ export async function renderImport(ctx, route) {
   // A backup a git place told by its manifest alone shows at once; its files come when the user imports.
   if (pending?.peeked && from) {
     openPeeked(ctx, body, pending.peeked, from).catch((e) => body.replaceChildren(...notOpen(ctx, e, t`Choose a file instead`)));
-    return screen;
+    return hold(screen);
   }
   /** @type {Source | null} */
   let source;
@@ -76,7 +94,7 @@ export async function renderImport(ctx, route) {
   }
   // The screen draws at once, saying what it is reading; the preview replaces that when the file's manifest is read.
   step(ctx, body, source);
-  return screen;
+  return hold(screen);
 }
 
 /** Why a file didn't open, and what to do: again (a link's download), or another file. @param {any} ctx @param {unknown} e @param {string} other @param {() => void} [again] */
@@ -85,16 +103,8 @@ const notOpen = (ctx, e, other, again) => [
   again ? h('div', { class: 'acts' }, h('button', { class: 'btn pri', type: 'button', onclick: again }, t`Try again`)) : null,
   openFileButton(ctx, other)].filter(Boolean);
 
-/**
- * The link's screen on show. Drawn again at its address (a plugin that starts draws the screen anew), it is this same one, so its file is downloaded
- * once; the user leaving lets go of it. @type {{ hash: string, screen: HTMLElement } | null}
- */
-let onShow = null;
-
 /** A link's file (spec §12.3): the screen at once, then the download, on it; a link that names no file, or was cut, is asked for again. @param {any} ctx @param {string} address */
 function linkScreen(ctx, address) {
-  // By the address as it stands: written another way, it decodes the same, but the screen on show is being left.
-  if (onShow?.hash === location.hash) return onShow.screen;
   const body = h('div', { class: 'screen' });
   const screen = (/** @type {any[]} */ ...below) => h('div', { class: 'screen' },
     h('p', { class: 'crumbs' }, crumb('#/trips', t`Trips`)), h('h1', { class: 'title', text: t`Open an annai file` }), body, ...below);
@@ -106,11 +116,10 @@ function linkScreen(ctx, address) {
     body.append(h('p', { class: 'error', role: 'alert', text: messageOf(e) }), linkForm(ctx));
     return screen();
   }
-  const mine = onShow = { hash: location.hash, screen: screen(...homeScreenLine(ctx)) };
   const { signal } = leaveSignal();
-  signal.addEventListener('abort', () => { if (onShow === mine) onShow = null; });
+  const shown = hold(screen(...homeScreenLine(ctx)), signal);
   openLink(ctx, body, file, signal);
-  return mine.screen;
+  return shown;
 }
 
 /** Downloads a link's file and shows its preview, or why there is none, and Try again. @param {any} ctx @param {HTMLElement} body @param {ReturnType<typeof linkedFile>} file @param {AbortSignal} signal the user left */

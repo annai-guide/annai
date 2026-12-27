@@ -236,6 +236,43 @@ test('drawn again at its address, it is the same screen and the same download; c
   leave();
 });
 
+test('a file opened from the phone, or shared into annai, is the same screen when it is drawn again, its preview or its import with it; another file has its own', async (t) => {
+  const file = async (/** @type {string} */ title) => new File([await (await sender(title)).share()], 'trip.annai.zip');
+  const { ctx, active } = await device();
+  const draw = async (params = {}) => /** @type {any} */ (await renderImport(ctx, { params }));
+  setPendingImport([await file('Shared Big Sur')], { archive: true });
+  const picked = await draw();
+  assert.equal(await draw(), picked, 'while the file is read');
+  await until(() => /Shared Big Sur/.test(picked.textContent));
+  // Drawn again as the import runs, it is the screen that says how it ended.
+  picked.all.find((/** @type {El} */ e) => e.tag === 'button' && e.textContent === 'Import').on.click[0]({});
+  assert.equal(await draw(), picked);
+  await until(() => /Imported\./.test(picked.textContent));
+  assert.equal((await active()).length, 1);
+  setPendingImport([await file('Shared Kyoto')], { archive: true });
+  const next = await draw();
+  assert.notEqual(next, picked);
+  await until(() => /Shared Kyoto/.test(next.textContent));
+  // Files dropped on annai are only here.
+  setPendingImport([new File(['x'], 'menu.pdf')]);
+  const dropped = await draw();
+  assert.match(dropped.textContent, /menu\.pdf/);
+  assert.equal(await draw(), dropped);
+  leave();
+  assert.match((await draw()).textContent, /Choose an annai file/, 'come to again, it has nothing');
+  leave();
+  // One shared into annai leaves its inbox as it opens.
+  const bytes = await (await file('Shared Nara')).arrayBuffer();
+  const inbox = new Map([['/inbox/1-trip', new Response(bytes, { headers: { 'X-Annai-Name': 'trip.annai.zip' } })]]);
+  Object.defineProperty(env, 'caches', { configurable: true, value: { open: async () => ({ keys: async () => [...inbox.keys()], match: async (/** @type {string} */ k) => inbox.get(k)?.clone(), delete: async (/** @type {string} */ k) => inbox.delete(k) }) } });
+  t.after(() => { delete env.caches; });
+  const shared = await draw({ inbox: '1' });
+  assert.equal(inbox.size, 0);
+  assert.equal(await draw({ inbox: '1' }), shared);
+  await until(() => /Shared Nara/.test(shared.textContent));
+  leave();
+});
+
 test('a link left while its sealed file is being read draws no preview', async (t) => {
   answer = gives(await (await sender()).share(KEY));
   const { ctx } = await device();
@@ -576,6 +613,7 @@ test('a trip that came in a file, not by a link, is not put away by default: it 
   await until(button);
   button().on.click[0]({});
   await until(() => /Imported\./.test(picked.textContent));
+  leave(); // to the link's address
   const s = await at(me.ctx, `http://${site}/a.annai.zip`);
   await s.wait(/You already have/);
   assert.equal(s.chosen(), 'new');

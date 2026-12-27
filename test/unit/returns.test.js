@@ -102,6 +102,12 @@ test("a ?code= nobody expected, or one past 15 minutes, goes to no plugin, is re
   assert.equal(await a.start('?', storage), false);
   assert.deepEqual(a.addresses, ['/#/trips', '/#/trips'], 'no query: the address is left alone; an empty one goes, saying nothing');
   assert.equal(a.cards.length, 1);
+  // A link that an app added its own marks to is no sign-in: the marks go, saying nothing. A refused sign-in's words are one.
+  const link = app(async () => { asked++; });
+  assert.equal(await link.start('?fbclid=IwAR0&utm_source=chat', storage), false);
+  assert.deepEqual([link.addresses, link.cards], [['/#/trips'], []]);
+  assert.equal(await link.start('?error=access_denied&state=xyz', storage), false);
+  assert.equal(link.cards.length, 1);
 
   // The plugin's own words, on a card titled by its name.
   const refused = app(async () => { throw new Error("Acme didn't take the code."); });
