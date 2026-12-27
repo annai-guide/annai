@@ -383,9 +383,9 @@ export class Halves {
         paused: () => !this.#kokoroCut,
         // How Kokoro's last call ended (#down, #up): when it failed, Koe answers a line nothing can hear, with it as not transcribed (loop.js, the turn's standIn).
         kokoroDown: () => Boolean(this.#lost.kokoro),
-        failed: (why, e) => {
+        failed: (why, e, recaps) => {
           const both = this.#down('koe', why, e);
-          return this.#koeFailed(e) && (both ?? true);
+          return this.#koeFailed(e, recaps) && (both ?? true);
         },
         ended: (t) => { if (t.ok) this.#up('koe'); },
         unsaid: (notes) => this.#backstop(notes),
@@ -1818,10 +1818,12 @@ export class Halves {
    * Koe's list rests; Kokoro is told to talk directly, and wakes to (its notes may not have reached the user). No card. It rests a minute.
    * A model of hers that the link failed and that was out of reach already (Bench.outOfReach) rests COOLDOWN_MS itself, not with no connection on the device: the trouble is its own, and asked
    * again each minute it would keep lines waiting and the log saying that Koe can speak again, and then that she can't. A Test that passes, its provider
-   * saved or another model in her list has her back after the minute.
+   * saved or another model in her list has her back after the minute. The recap they asked to hear, untold in the turn that failed or waiting behind it, is Kokoro's then, as where a live Koe goes down
+   * (#live): nothing else tells him of it. @param {unknown} e @param {Wake[]} recaps
    */
-  #koeFailed(/** @type {unknown} */ e) {
+  #koeFailed(e, recaps) {
     if (!this.#split) return false;
+    const asked = [...recaps, ...this.koe.drop((w) => w.kind === 'recap')];
     const tried = this.koe.online() && e instanceof AllFailedError ? e.attempts : [];
     for (const a of tried) if (linkFailed(a.outcome, a.said) && this.llm.bench?.outOfReach(a.model)) this.llm.bench.bench(a.model, COOLDOWN_MS);
     this.llm.bench?.bench(KOE_CLASSIC, KOE_REST_MS);
@@ -1829,6 +1831,7 @@ export class Halves {
       await this.#refresh();
       // Down, Kokoro talks. Gone on to a live model in its list (voice off, its text model resting), Kokoro's answer, gated,
       // reaches the live session as a note: what it told the failed Koe isn't lost.
+      for (const w of asked) this.#alongside(this.kokoro.wake(w));
       this.#talkDirectly();
     }, this.#gone);
     return true;

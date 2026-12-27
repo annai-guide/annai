@@ -743,6 +743,52 @@ for (const [one, handedOn] of [[true, false], [false, false], [false, true]]) te
   assert.deepEqual(k.said, [RECAP]);
 });
 
+// Koe's model fails on the recap, or on what she was answering as they tapped: Kokoro, who talks to them then, is handed the ask itself, with the voice, as where a live Koe goes down. Told only
+// that Koe can't speak, he said nothing of it, and the tap was lost.
+for (const mode of /** @type {const} */ (['off', 'on'])) for (const when of ['on the ask', 'on the line she was answering as they tapped', 'after the ask joined her turn']) {
+  if (mode === 'off' && when.startsWith('after')) continue; // it never joins a turn without the voice
+  test(`"Hear Shiori tell it" with voice ${mode}, and Koe's model fails ${when}: Kokoro tells it, aloud, once`, async (t) => {
+    useClock(t);
+    const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+    const RECAP = 'We drove the coast, and the fog lifted at ten.';
+    const bad = { error: 'auth', message: 'bad key' };
+    const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+    /** @type {any} */
+    let k = null;
+    let out = 0;
+    const tap = () => k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+    k = await agentKit([{ rules: [{ match: 'hear the trip.s recap', reply: calls(['speak', { text: RECAP }]) }, { match: '.', reply: sleep }] }], {
+      koe: { type: when.startsWith('after') ? [looks, bad] : [bad] }, voice: { mode, speechIn: ['m-hear'] },
+      hold: async (/** @type {any} */ c) => {
+        if (c.model.providerId !== 'model-koe' || ++out > 1 || when === 'on the ask') return;
+        await tap();
+        await new Promise((r) => setTimeout(r, 5)); // the route it takes to her
+      },
+    });
+    if (when === 'on the ask') await tap();
+    else k.agent.send('What time is it?');
+    await idleAtOnce(k);
+    assert.deepEqual([k.agent.koeState, k.said], ['down', [RECAP]]);
+    assert.equal((await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'recap').length, 1);
+  });
+}
+
+for (const what of ['has told it', 'is stopped on it']) test(`"Hear Shiori tell it", and Koe ${what} before her model fails: Kokoro isn't handed it`, async (t) => {
+  useClock(t);
+  const { TELL_RECAP } = await import('../../src/core/after/recap.js');
+  const RECAP = 'We drove the coast, and the fog lifted at ten.';
+  const told = { toolCalls: [{ name: 'speak', input: { text: RECAP } }] };
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([{ rules: [{ match: 'hear the trip.s recap', reply: calls(['speak', { text: 'Kokoro tells it.' }]) }, { match: '.', reply: sleep }] }], {
+    koe: { type: what === 'has told it' ? [told, { error: 'auth', message: 'bad key' }] : [{ error: 'auth', message: 'bad key' }] }, voice: { mode: 'off', speechIn: ['m-hear'] },
+    hold: async (/** @type {any} */ c) => { if (what === 'is stopped on it' && c.model.providerId === 'model-koe') k.agent.stop(); },
+  });
+  await k.agent.wake({ kind: 'recap', aloud: true, text: TELL_RECAP });
+  await idleAtOnce(k);
+  assert.deepEqual([k.said, (await k.events(['out.speak'])).length], what === 'has told it' ? [[RECAP], 1] : [[], 0]);
+});
+
 test('"Hear Shiori tell it" after Kokoro has told something: what Koe passes on for it is taken up, on the page it was told on, never "nothing to add"', async (t) => {
   useClock(t);
   const { TELL_RECAP } = await import('../../src/core/after/recap.js');

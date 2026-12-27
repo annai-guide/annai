@@ -138,8 +138,8 @@ import { safeHref } from '../markdown.js';
  * @property {<T>(fn: () => Promise<T>) => Promise<T>} [serial] both halves' writes, one at a time
  * @property {(e: any, r: Resolved) => Promise<void> | void} [logged] an event it wrote, for the other half
  * @property {(call: { id: string, name: string, input: any, wake: string }) => Promise<import('./tools.js').ToolOutput | null>} [gate] a call not run, and its result
- * @property {(why: import('../llm/fallback.js').Why, e: unknown) => boolean | import('../llm/fallback.js').Why} [failed] true: the other half tells the user (or nobody waited), so no card;
- *   a why: the card says that instead (both halves down)
+ * @property {(why: import('../llm/fallback.js').Why, e: unknown, recaps: Wake[]) => boolean | import('../llm/fallback.js').Why} [failed] true: the other half tells the user (or nobody waited), so no card;
+ *   a why: the card says that instead (both halves down); recaps: asked for in the turn that failed, untold
  * @property {() => boolean} [kokoroDown] Koe's: Kokoro's last call failed and no turn of hers has worked since
  * @property {(context?: { from: number, to: number }) => void} [calling] a model call starts, with what its request holds
  * @property {(queue: Wake[]) => Promise<unknown>} [ready] waited for before each look at whether a turn starts on what is queued (#gatherNow): its rules are known, and the other half's answer to it is written
@@ -2905,6 +2905,8 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
+    /** The recap they asked to hear, nothing having reached them since: where her model fails, the other half is handed it (#failed). @type {Wake[]} */
+    let recaps = [];
     /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), and a line Koe never had. */
     let passed = false;
     const direct = () => this.#half.koe?.() === 'direct';
@@ -2917,6 +2919,7 @@ export class Agent {
       if (this.#reached !== reached) {
         owed = [];
         theirs = passed = false;
+        recaps = [];
         notes = [];
         wrote = false;
       }
@@ -2976,6 +2979,7 @@ export class Agent {
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
       theirs ||= more.some(owesAnswer);
+      recaps.push(...more.filter((w) => w.kind === 'recap'));
       // The newest of Koe's (by seq: take() puts the user's first) decides: a line it passed on is owed, one it answered ("never mind") ends that.
       const koes = more.filter((w) => w.from === 'koe').sort((a, b) => Number(a.seq) - Number(b.seq)).at(-1);
       passed = koes ? koes.kind === 'note' : passed || more.some(owesAnswer);
@@ -3223,7 +3227,7 @@ export class Agent {
           trial = { why, words: whyWords(why, true), files: pdfs, models: refusers };
           continue;
         }
-        await this.#failed(e, wakeId);
+        await this.#failed(e, wakeId, recaps);
         failed = true;
         break;
       }
@@ -3460,13 +3464,13 @@ export class Agent {
     return why;
   }
 
-  /** @param {unknown} e @param {string} wakeId */
-  async #failed(e, wakeId) {
+  /** @param {unknown} e @param {string} wakeId @param {Wake[]} recaps asked for in this turn, untold */
+  async #failed(e, wakeId, recaps) {
     if (this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) return;
     const own = await this.#whyOf(e);
     const last = own.attempts?.at(-1);
     // The other half tells the user: no card.
-    const said = this.#half.failed?.(own, e) ?? false;
+    const said = this.#half.failed?.(own, e, recaps) ?? false;
     const quiet = said === true;
     const why = typeof said === 'object' ? said : own;
     if (quiet || this.#photoCard === wakeId) {
