@@ -4,11 +4,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A loud, jumping room sends one noise turn as a voice session opens
 - **Kind:** known limitation.
-- **What the user sees:** in a loud room whose noise jumps suddenly (about -45 to -40 dBFS, with steps of about 4 dB), about 1.5 s of room sound goes to the live model as a turn, 1.1 to 1.5 s after the microphone opens. Shiori may answer it with nothing. If Koe was about to say a reminder, it can be cut (4 of 36 probes). Mostly in the first live session after annai opens or the sound's route changes: a later one starts from the room level the last one learned.
+- **What the user sees:** in a loud room whose noise jumps suddenly (about -45 to -40 dBFS, with steps of about 4 dB), about 1.5 s of room sound goes to the live model as a turn, 1.1 to 1.5 s after the microphone opens. Shiori may answer it with nothing. If Koe was about to say a reminder, it can be cut (4 of 36 probes). Mostly in the first live session after annai opens or the sound's route changes: a later one starts from the room level the last one learned. The same goes for a microphone closed within its first second (a Stop, or voice off): where the noise jumps by 6 dB or more, or where the microphone's sound comes up gradually after its first zeros, what it heard can go as a line nobody said.
 - **Why:** the detector learns the room only once it has heard it. A short word said the instant a new microphone stops giving zeros must be heard (the user asked for that), so sound over a guessed floor is held, and after a second it is judged against the room. A room that jumps looks like speech at that point. Three cheaper variants didn't fix it, and two of them lost the short words again.
 - **Measured:** 2 of 27 synthetic changing rooms (`probe-live2` in the detector-floor review).
 - **Revisit when:** a phone test (device-checklist-phase2 L6, the car and loud-room step) shows it, or the detector is redesigned.
-- **Approved:** 2026-10-23, the user: "Accept".
+- **Approved:** 2026-10-23, the user: "Accept". The sentence on a microphone closed within its first second: 2026-12-26, chief's decision C1572 (not the user's words), Q-JI 2 option (a).
 
 ### On an iPhone, her voice's volume while she listens may be apart from the media volume
 - **Kind:** known limitation.
