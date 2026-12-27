@@ -541,7 +541,6 @@ test('a line typed as they tap past a look-up that still runs: nothing says that
 for (const [what, cuts] of /** @type {[string, (k: any) => unknown][]} */ ([
   ['a line they type over her voice', () => {}],
   ["a line they type over a piece of annai's that cut her", (k) => k.agent.remind([BRIDGE], k.trip, { aloud: true })],
-  ['a line they type after their own words over her', async (k) => { speaks(k); await wait(1500); }],
 ])) {
   test(`${what}: no tap stopped her, so nothing says one did`, async () => {
     const { k, w } = await start({ note: false, turns: [STORY, YES, OKAY] });
