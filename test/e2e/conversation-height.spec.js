@@ -92,7 +92,23 @@ test('Earlier lines brings the lines before the newest 400 above what is being r
   await expect(page.locator('.convo > li').first()).toContainText('Old 0');
 });
 
-// A tap on an iPhone's status bar goes to the top with no event for the page: no wheel, touch or key.
+/** Three frames: what a move of the page sends has come, and at-end.js has put a turned page back. @param {import('@playwright/test').Page} page */
+const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+
+/** Something comes at the conversation's end, this tall, as a line of hers or a photo that loads does. @param {import('@playwright/test').Page} page @param {number} px */
+const comes = async (page, px) => {
+  await page.evaluate((px) => {
+    const li = document.createElement('li');
+    li.style.height = `${px}px`;
+    document.querySelector('.convo')?.append(li);
+  }, px);
+  await frames(page);
+};
+
+/** @param {import('@playwright/test').Page} page */
+const atItsEnd = (page) => page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 1);
+
+// A tap on an iPhone's status bar goes to the top with no wheel, touch or key: the page's own scroll is all it sends, as scrollTo does.
 test("a tap on an iPhone's status bar goes to the top and stays there, though something at the end takes its height", async ({ page }) => {
   await openApp(page, '#/trips');
   const id = await startTrip(page, 'Testville');
@@ -100,16 +116,52 @@ test("a tap on an iPhone's status bar goes to the top and stays there, though so
   await goToHash(page, `#/trip/${id}/talk`);
   await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
   await expect(page.locator('.convo > li').last()).toBeInViewport(); // at its end, as it opens
+  await frames(page);
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator('.convo > li').last()).not.toBeInViewport();
-  // Something tall comes at the end, as a photo that loads or a line of hers does.
-  await page.evaluate(() => {
-    const tall = document.createElement('li');
-    tall.style.height = '600px';
-    document.querySelector('.convo')?.append(tall);
-    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  });
+  await comes(page, 600);
   expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+// The page gets shorter at its foot, which the conversation's lines don't see: it stands at its new end, and what comes there is still followed.
+test('the type box opens at the end, a line comes and the box closes: what takes its height there after is followed', async ({ page }) => {
+  await openApp(page, '#/trips');
+  const id = await startTrip(page, 'Testville');
+  await lines(page, id, 'Line', 40);
+  await goToHash(page, `#/trip/${id}/talk`);
+  await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
+  await expect.poll(() => atItsEnd(page)).toBe(true);
+  const type = page.getByRole('button', { name: 'Type', exact: true });
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const shut = await height();
+  await type.click();
+  await expect.poll(height).toBeGreaterThan(shut); // the page makes room for the box
+  await expect.poll(() => atItsEnd(page)).toBe(true);
+  await comes(page, 50);
+  await expect.poll(() => atItsEnd(page)).toBe(true);
+  await type.click();
+  await expect.poll(height).toBe(shut + 50);
+  await frames(page);
+  await comes(page, 600);
+  await expect.poll(() => atItsEnd(page)).toBe(true);
+});
+
+// A turn gives the page another size: lines wrap less or more, and at-end.js puts the page back at its end. The conversation still holds that end after.
+test("a turn of the phone keeps the conversation's end: what takes its height there after is followed", async ({ page }) => {
+  await openApp(page, '#/trips');
+  const id = await startTrip(page, 'Testville');
+  await lines(page, id, 'A line long enough to wrap over more rows on a phone held upright than on one turned on its side, so that the page is shorter there, number', 40);
+  await goToHash(page, `#/trip/${id}/talk`);
+  await expect(page.locator('.convo > li')).toHaveCount(40, FIRST_DRAW);
+  await expect.poll(() => atItsEnd(page)).toBe(true);
+  for (const size of [{ width: 640, height: 360 }, { width: 360, height: 640 }]) {
+    await frames(page);
+    await page.setViewportSize(size);
+    await expect.poll(() => atItsEnd(page)).toBe(true);
+    await frames(page);
+    await comes(page, 600);
+    await expect.poll(() => atItsEnd(page)).toBe(true);
+  }
 });
 
 test('Shiori set the dates keeps its height with and without its Undo: a tap on Undo at the end of a long conversation moves nothing above it', async ({ page }) => {
