@@ -122,7 +122,7 @@ export function startShell(root, core) {
   // about to be replaced, and a scroll under the box that has focus is one the app need not make.
   const dockSize = typeof ResizeObserver === 'function' ? new ResizeObserver(([e]) => {
     const set = () => document.documentElement.style.setProperty('--dock-h', `${Math.ceil(/** @type {HTMLElement} */ (e.target).getBoundingClientRect().height)}px`);
-    if (location.hash === drawnHash) pageEnd.keep(set);
+    if (location.hash === drawnHash) pageEnd.keep(set, shown.name === 'talk');
     else set();
   }) : null;
   if (dock) dockSize?.observe(dock.el);

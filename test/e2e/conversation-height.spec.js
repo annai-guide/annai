@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { openApp, startTrip, writeRecords, writeEvent, putFile, goToHash, modelSetUp, startModelServer, anthropicToolReply } from './helpers.js';
-import { FIRST_DRAW } from './helpers.js';
+import { FIRST_DRAW, frames, comes, atItsEnd } from './helpers.js';
 
 // A line that records what happened ("Shiori set the dates", the hand-over's Undo line) keeps one height in every state: with its Undo
 // button (44 px) and without it, so the lines above it don't move under the user's finger when it changes. Nothing keeps the page's place
@@ -92,22 +92,6 @@ test('Earlier lines brings the lines before the newest 400 above what is being r
   await expect(page.locator('.convo > li').first()).toBeInViewport();
   await expect(page.locator('.convo > li').first()).toContainText('Old 0');
 });
-
-/** Three frames: what a move of the page sends has come, and at-end.js has put a turned page back. @param {import('@playwright/test').Page} page */
-const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
-
-/** Something comes at the conversation's end, this tall, as a line of hers or a photo that loads does. @param {import('@playwright/test').Page} page @param {number} px */
-const comes = async (page, px) => {
-  await page.evaluate((px) => {
-    const li = document.createElement('li');
-    li.style.height = `${px}px`;
-    document.querySelector('.convo')?.append(li);
-  }, px);
-  await frames(page);
-};
-
-/** @param {import('@playwright/test').Page} page */
-const atItsEnd = (page) => page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 1);
 
 // A tap on an iPhone's status bar goes to the top with no wheel, touch or key: the page's own scroll is all it sends, as scrollTo does.
 test("a tap on an iPhone's status bar goes to the top and stays there, though something at the end takes its height", async ({ page }) => {

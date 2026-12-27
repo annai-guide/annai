@@ -1142,17 +1142,17 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	读取不允许网页应用读取的网页，并进行网页搜索，供 Shiori 的 fetch 和 web_search 工具按设置 → 工具中的选择使用。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shiori 的形象：用 AI 图像生成为 annai 设计，再描摹成矢量图。	src/ui/credits.js:114	
 gb19et	ok	Message to Shiori	发消息给 Shiori	src/ui/dock.js:56	
-1vatbdb	ok	Send	发送	src/ui/dock.js:91	
-12d978v	ok	Your message is back in the box.	消息已放回输入框。	src/ui/dock.js:161	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 输入框 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	文件没能交给 Shiori	src/ui/dock.js:161	Note: built on 交给, as the + says.
-1m2zofh	ok	Type	输入	src/ui/dock.js:185	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	未能添加照片	src/ui/dock.js:227	
-1nyg58x	ok	Take the photo again.	请重新拍摄。	src/ui/dock.js:227	
-gotq3d	ok	Keeping the photo…	正在保存照片…	src/ui/dock.js:237	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
-1dni2yt	ok	Stop Shiori	让 Shiori 停下	src/ui/dock.js:358	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:358	
-snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:380	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	相机	src/ui/dock.js:397	
+1vatbdb	ok	Send	发送	src/ui/dock.js:95	
+12d978v	ok	Your message is back in the box.	消息已放回输入框。	src/ui/dock.js:165	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 输入框 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	文件没能交给 Shiori	src/ui/dock.js:165	Note: built on 交给, as the + says.
+1m2zofh	ok	Type	输入	src/ui/dock.js:190	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	未能添加照片	src/ui/dock.js:232	
+1nyg58x	ok	Take the photo again.	请重新拍摄。	src/ui/dock.js:232	
+gotq3d	ok	Keeping the photo…	正在保存照片…	src/ui/dock.js:242	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
+1dni2yt	ok	Stop Shiori	让 Shiori 停下	src/ui/dock.js:363	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:363	
+snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:385	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	相机	src/ui/dock.js:402	
 1rm0t76	ok	{0} isn't valid JSON.	“{0}”不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	“{0}”必须是对象：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在保存…	src/ui/dom.js:268	

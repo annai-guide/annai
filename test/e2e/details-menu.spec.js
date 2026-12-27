@@ -415,6 +415,8 @@ test.describe('the open menu is measured again when what is under or above it mo
     // The page stays at its top, where they scrolled it, so on its side the ⋯ (under the install banner) leaves the menu no room: it is its own frame then
     // (22 px, WebKit: 11 px over the dock), never under the dock. A page read to its end goes to its end again, and lifts the ⋯.
     await expect.poll(() => gapAboveDock(page)).toBeGreaterThanOrEqual(0);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
     await page.setViewportSize({ width: 360, height: 640 });
     await expect.poll(() => gapAboveDock(page)).toBeGreaterThanOrEqual(15);
     await page.waitForTimeout(500); // and it stays so: not right for a frame only

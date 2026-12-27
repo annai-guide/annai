@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openApp, startTrip, goToHash, FIRST_DRAW } from './helpers.js';
+import { openApp, startTrip, goToHash, FIRST_DRAW, frames, comes, atItsEnd } from './helpers.js';
 
-// Page-end check, 2026-12-27: rows for the main session to run (copy into a tree's test/e2e). WRITTEN, NEVER RUN: the designer has no browser.
-// Expected on today's code: "the hole" red, "away and back" red, "the foot" red at 568 x 296 (perhaps more), "the words" red. On the rough form all green.
+// A conversation read to its end stays there, whatever takes its height late; its last line stands just above the dock and the working sign; and the words sent
+// with a photo are read in the box until the photo is kept.
 
 const LINE = 'A line of hers that is long enough to take two or three rows on a phone held upright, about the pier and the ferry';
 
@@ -18,22 +18,13 @@ async function lines(page, scope, n) {
     store.close();
   }, { scope, n, words: LINE });
 }
-const frames = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
-const atItsEnd = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 1);
-const comes = async (/** @type {import('@playwright/test').Page} */ page, /** @type {number} */ px) => {
-  await page.evaluate((px) => {
-    const li = document.createElement('li');
-    li.style.height = `${px}px`;
-    document.querySelector('.convo')?.append(li);
-  }, px);
-  await frames(page);
-};
-async function conversation(/** @type {import('@playwright/test').Page} */ page) {
+/** A conversation of n lines of hers, open at its end. @param {import('@playwright/test').Page} page @param {number} [n] */
+async function conversation(page, n = 30) {
   await openApp(page, '#/trips');
   const id = await startTrip(page, 'Testville');
-  await lines(page, id, 30);
+  await lines(page, id, n);
   await goToHash(page, `#/trip/${id}/talk`);
-  await expect(page.locator('.convo > li')).toHaveCount(30, FIRST_DRAW);
+  await expect(page.locator('.convo > li')).toHaveCount(n, FIRST_DRAW);
   await expect.poll(() => atItsEnd(page)).toBe(true);
   await frames(page);
 }
@@ -77,10 +68,10 @@ test('away and back: they drag up and down again to the end, then a photo there 
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [430, 932], [568, 296], [844, 390]]) {
-  test(`the foot at ${width} x ${height}: at the end her last words are in view, clear of the sign, with the box shut and open`, async ({ page }, testInfo) => {
+  test(`the foot at ${width} x ${height}: at the end her last words are in view, clear of the sign, with the box shut and open`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await conversation(page);
-    await page.locator('.halves-sign').evaluate((el) => el.classList.remove('idle')); // "Thinking…" with its Stop, as while she works
+    await page.locator('.halves-sign').evaluate((el) => el.classList.remove('idle')); // its Stop, as while she works
     for (const open of [false, true]) {
       if (open) await page.getByRole('button', { name: 'Type', exact: true }).click();
       await frames(page);
@@ -88,17 +79,16 @@ for (const [width, height] of [[320, 568], [390, 844], [430, 932], [568, 296], [
       const at = await page.evaluate(() => {
         const of = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
         const [last, head, sign, dock] = [of('.convo > li:last-child'), of('.talk-head'), of('.halves-sign'), of('nav.dock')];
-        return { strip: dock.top - last.bottom, words: last.bottom - Math.max(head.bottom, last.top), overSign: sign.top - last.bottom, dock: dock.height, head: head.height };
+        return { strip: dock.top - last.bottom, words: last.bottom - Math.max(head.bottom, last.top), overSign: sign.top - last.bottom };
       });
-      console.log(testInfo.project.name, `${width}x${height}`, open ? 'open' : 'shut', JSON.stringify(at));
-      await testInfo.attach(`foot-${width}x${height}-${open ? 'open' : 'shut'}`, { body: await page.screenshot(), contentType: 'image/png' });
       expect(at.words, 'a row of her last line (25 px) is in view').toBeGreaterThanOrEqual(25);
+      expect(at.strip, 'the foot: 16 px over the 52 the sign has').toBeLessThan(70);
       expect(at.overSign, 'the sign covers none of it').toBeGreaterThanOrEqual(8);
     }
   });
 }
 
-test('the words typed with a photo are read in the box while the photo is kept', async ({ page }, testInfo) => {
+test('the words typed with a photo are read in the box while the photo is kept, closed and opened again and turned too', async ({ page }) => {
   await conversation(page);
   await page.evaluate(() => { window.createImageBitmap = /** @type {any} */ (() => new Promise(() => {})); }); // the photo is never done
   await page.getByRole('button', { name: 'Type', exact: true }).click();
@@ -111,5 +101,37 @@ test('the words typed with a photo are read in the box while the photo is kept',
   await expect(box).toHaveValue('');
   await expect(box).toHaveAttribute('placeholder', 'Is this dish vegetarian?\nAnd is it spicy?');
   expect(await box.evaluate((el) => el.getBoundingClientRect().height)).toBe(tall);
-  await testInfo.attach('words-kept', { body: await page.screenshot(), contentType: 'image/png' }); // LOOK: both rows are read, in the quiet ink, light and dark
+  const type = page.getByRole('button', { name: 'Type', exact: true });
+  await type.click();
+  await type.click();
+  expect(await box.evaluate((el) => el.getBoundingClientRect().height)).toBe(tall);
+  const size = /** @type {{ width: number, height: number }} */ (page.viewportSize());
+  await page.setViewportSize({ width: size.width + 40, height: size.height });
+  await frames(page);
+  expect(await box.evaluate((el) => el.getBoundingClientRect().height)).toBe(tall);
+});
+
+test('all of it fits the screen again after it was longer: what takes its height at the end then is followed', async ({ page }) => {
+  await conversation(page, 2);
+  await comes(page, 600);
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  expect(await atItsEnd(page)).toBe(true);
+  await page.evaluate(() => document.querySelector('.convo > li:last-child')?.remove()); // shorter: the browser takes the page back to its top, all of it in view
+  await frames(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await comes(page, 600);
+  expect(await atItsEnd(page)).toBe(true);
+});
+
+test('all of it fits, and the box grows over her last line as they type: the line stays above the dock', async ({ page }) => {
+  await conversation(page, 2);
+  const over = () => page.evaluate(() => /** @type {Element} */ (document.querySelector('nav.dock')).getBoundingClientRect().top - /** @type {Element} */ (document.querySelector('.convo > li:last-child')).getBoundingClientRect().bottom);
+  // Her last line 80 px above the dock: all on screen, and nothing scrolls.
+  await page.evaluate((px) => { /** @type {HTMLElement} */ (document.querySelector('.convo > li')).style.marginBottom = `${px}px`; }, await over() - 80);
+  await frames(page);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByLabel('Message to Shiori').fill('One row\nand two\nand three\nand four');
+  await frames(page);
+  expect(await over()).toBeGreaterThanOrEqual(60);
 });

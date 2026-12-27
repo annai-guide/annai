@@ -54,8 +54,12 @@ export function createDock(ctx) {
   // Enter adds a line where the pointer is coarse (a phone or tablet: its touch keyboard's return key), and sends where it is fine (a mouse or
   // trackpad: a desktop's keyboard, as before), with Shift+Enter adding the line there; Ctrl or ⌘ with Enter sends on both, and so does the send arrow.
   const input = h('textarea', { id: 'dock-text', rows: 1, 'aria-label': t`Message to Shiori`, autocomplete: 'off', autocapitalize: 'sentences' });
-  /** As tall as what it holds, up to its cap (max-height), keeping where it is scrolled; hidden, it has no height to fit, and fits as it opens. */
+  /**
+   * As tall as what it holds, up to its cap (max-height), keeping where it is scrolled; hidden, it has no height to fit, and fits as it opens. While files are kept
+   * and it holds nothing, it keeps the height of the words it shows (a turn, the box closed and opened again).
+   */
   const fit = () => {
+    if (input.readOnly && !input.value) return;
     const top = input.scrollTop;
     input.style.height = '';
     if (input.scrollHeight > input.clientHeight) input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
@@ -177,6 +181,7 @@ export function createDock(ctx) {
           keepingNow = false;
           input.readOnly = false;
           input.placeholder = '';
+          fit();
           composer.keeping(null);
           done();
         });

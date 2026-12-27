@@ -21,7 +21,7 @@ let shown = null;
 /** @type {(() => void)[]} what waits for the next frame */
 let frames = [];
 /** Where a line stands before the page scrolls: under the head, 50 px each; a photo that has loaded makes its line taller. @param {any} li */
-const TOP = 100;
+let TOP = 100;
 /** The height the cost line above the list takes once it has its words; 0 in the tests that aren't about it. */
 let costTall = 0;
 /** The room the page keeps below the list for a dock taller than its least. */
@@ -458,6 +458,76 @@ test('they scroll away and back to the end themselves: a photo that loads then i
   assert.equal(page.scrollY, was);
 });
 
+test('all of it fits the screen again (a card at the top goes): a photo that takes its height then is followed, and her next line', async () => {
+  const c = await conversation(exchanges(6));
+  dockTall = 150; // the card's height, wherever it stands
+  await c.draw(true);
+  await c.tell('out.show', { card: { title: 'The pier' } });
+  assert.equal(page.scrollY, 100, 'at its end, a little longer than the screen');
+  dockTall = 0;
+  toY(page.scrollY);
+  frame();
+  assert.equal(page.scrollY, 0, 'all on screen');
+  grow(350);
+  assert.equal(page.scrollY, atItsEnd(), 'the photo');
+  await c.tell('out.speak', { text: 'and she goes on' });
+  assert.equal(page.scrollY, atItsEnd(), 'her line');
+});
+
+test("annai is behind another app, where no frame runs: her photo loads, a card of annai's lands at the top, she goes on; back in front, they are at its end", async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  frame();
+  /** A line of hers with no frame after it. @param {string} type @param {any} data */
+  const tell = async (type, data) => {
+    const [e] = await c.put([{ type, data }]);
+    for (const fn of [...c.listening]) fn(e);
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  };
+  await tell('out.show', { card: { title: 'The pier' } });
+  lines().at(-1).tall = 350;
+  dockTall += 90;
+  page.scrollTo(0, page.scrollY + 90); // the card's height, so that what they read stays (notices.js)
+  await tell('out.speak', { text: 'she goes on' });
+  resized(list());
+  frame();
+  assert.equal(page.scrollY, atItsEnd());
+});
+
+test('a card taller than the screen lands above a short conversation, which is drawn again; one with no line yet is opened under such cards: both stay at the top', async () => {
+  try {
+    const c = await conversation(exchanges(3));
+    await c.draw(true);
+    assert.equal(page.scrollY, 0);
+    TOP = 700;
+    await c.draw(false);
+    resized(list()); // a browser calls back once for an element it begins to watch
+    frame();
+    assert.equal(page.scrollY, 0, 'drawn again');
+    TOP = 100;
+    const none = await conversation([]);
+    page.end.toEnd(); // as a conversation that fits leaves it
+    TOP = 900;
+    await none.draw(true);
+    resized(list());
+    frame();
+    assert.equal(page.scrollY, 0, 'opened');
+  } finally {
+    TOP = 100;
+  }
+});
+
+test('all of it fits, and the dock grows over its last line: the page is put at its end; the same growth on another screen moves nothing', async () => {
+  for (const talk of [true, false]) {
+    const c = await conversation(exchanges(6));
+    await c.draw(true);
+    assert.equal(page.scrollY, 0);
+    page.end.keep(() => { dockTall = 150; }, talk);
+    assert.equal(page.scrollY, talk ? 50 : 0);
+    dockTall = 0;
+  }
+});
+
 test('left for another screen that stands at its top, then the phone turned: that screen does not move', async () => {
   for (const n of [2, 30]) {
     const c = await conversation(exchanges(n));
@@ -540,7 +610,7 @@ test('her line while they read higher up moves nothing, and at the end it is fol
   resized(list());
   assert.equal(page.scrollY, stood);
   // Her next line: followed where her last one was still whole above the dock (the 68 px of the page's foot), not where they had scrolled past it.
-  for (const [up, follows] of /** @type {[number, boolean][]} */ ([[50, true], [100, false]])) {
+  for (const [up, follows] of /** @type {[number, boolean][]} */ ([[68, true], [69, false]])) {
     toY(height() - page.innerHeight - up);
     const at = page.scrollY;
     await c.tell('out.speak', { text: `${up} px from the end` });

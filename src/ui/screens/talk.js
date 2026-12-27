@@ -673,7 +673,7 @@ async function drawTalk(ctx, offs, route) {
   const toEnd = () => { if (list.isConnected) ctx.pageEnd.toEnd(); }; // else still being built: the page shows another screen
   const grows = new ResizeObserver(() => {
     keep?.();
-    if (ctx.pageEnd.held()) toEnd();
+    if (!keep && list.childElementCount && ctx.pageEnd.held()) toEnd();
   });
   grows.observe(list);
   grows.observe(cost); // above the list: it takes its height only when the spend is read, after the screen is drawn
