@@ -102,7 +102,7 @@ test("a photo with no date added after the trip goes with no time, no stop's nam
   const photo = (/** @type {string} */ name, /** @type {any} */ meta) => k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(`640x${480 + name.length}`), { author: 'user', type: 'image/jpeg', ...(meta ? { meta } : {}) });
   const days = async () => /^2026-11-27\t[\d.]+\t(.*)$/m.exec(recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip })))?.[1];
   assert.equal(await days(), '2\t1\t8\t2'); // stays, stamps, photos, words
-  await photo('bridge.jpg', { taken: '2026-11-27T09:40:00', place: { lat: 37.9, lng: -122.5 } }); // the stop's name comes before its own position
+  await photo('bridge.jpg', { taken: '2026-11-27T09:40:00', place: { lat: BIXBY.lat + 0.002, lng: BIXBY.lng } }); // 220 m from it, the stop's name comes before its own position
   k.ws.now = () => at('10:00', '2026-12-05');
   await photo('friend.jpg', null);
   await photo('mei.jpg', { place: { lat: 37.9, lng: -122.5 } });
@@ -115,6 +115,30 @@ test("a photo with no date added after the trip goes with no time, no stop's nam
   await writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, codec: fakeCodec(), locale: 'en-US' });
   const captions = k.requests.at(-1).messages[0].parts.slice(1).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text);
   assert.deepEqual([captions[0], captions.at(-1)], ['Photo /trip/files/bridge.jpg, 2026-11-27 09:40:', 'Photo /trip/files/mei.jpg, time not known:']);
+});
+
+test("a photo taken while they were out from a stop goes by its own position, not by the stop's name; one with no position of its own, by the stop's", async () => {
+  const k = await aTrip();
+  const photo = (/** @type {string} */ name, /** @type {any} */ meta) => k.ws.write(k.trip, `/files/${name}`, new TextEncoder().encode(name), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T17:00:00', ...meta } });
+  await photo('beach.jpg', { place: { lat: HEARST.lat - 0.003, lng: HEARST.lng } }); // 330 m from the stop at Hearst Castle
+  await photo('terrace.jpg', { place: { lat: HEARST.lat - 0.0025, lng: HEARST.lng } }); // 280 m
+  await photo('hall.jpg', {});
+  const text = recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  assert.match(text, /\t\/trip\/files\/beach\.jpg\tnear 35\.682, -121\.166\t/);
+  assert.match(text, /\t\/trip\/files\/terrace\.jpg\tHearst Castle\t/);
+  assert.match(text, /\t\/trip\/files\/hall\.jpg\tHearst Castle\t/);
+});
+
+test('a stop or a drive that ends on another day says that day; one that ends on its own, the time alone', async () => {
+  const text = async (/** @type {[number, any][]} */ points) => {
+    const k = await aTrip();
+    for (const [ts, p] of points) await logEvent(k.store, k.trip, { type: 'location', data: { lat: p.lat, lng: p.lng, accuracy: 8 } }, ts);
+    return recapText(await readJourney({ store: k.store, ws: k.ws, trip: k.trip }));
+  };
+  assert.match(await text([]), /^2026-11-27\t16:40\t18:15\tstayed\tHearst Castle\t/m);
+  assert.match(await text([[at('07:40', '2026-11-28'), HEARST]]), /^2026-11-27\t16:40\t2026-11-28 07:40\tstayed\tHearst Castle\t/m);
+  const road = Array.from({ length: 11 }, (_, i) => /** @type {[number, any]} */ ([at('23:50') + i * 120_000, { lat: BIXBY.lat - i * 0.009, lng: BIXBY.lng }]));
+  assert.match(await text(road), /^2026-11-27\t18:15\t2026-11-28 00:10\tdrove /m);
 });
 
 test('the recap prompt tells the model never to write coordinates, and what to call a stop it has no name for', () => {

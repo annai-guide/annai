@@ -1,5 +1,6 @@
-import { readJourney } from './journey.js';
+import { readJourney, NAMED_M } from './journey.js';
 import { STAY_MIN } from './route.js';
+import { meters } from '../live/geo.js';
 import { tsv } from '../tsv.js';
 import { dayIn, timeIn } from '../time.js';
 import { record } from '../agent/log.js';
@@ -124,18 +125,22 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
     photos.filter((p) => day(p.at) === d).length, words.filter((w) => day(w.at) === d).length,
   ]));
   const way = /* en */ tsv(['day', 'from', 'to', 'what', 'place', 'km', 'stamp'], j.entries.flatMap((e) => {
-    if (e.kind === 'stay') return [[day(e.at), time(e.at), time(e.to), e.to > e.at ? 'stayed' : 'arrived', e.name ?? `unnamed, near ${e.lat.toFixed(3)}, ${e.lng.toFixed(3)}`, '', e.stamp ? 'yes' : '']];
-    if (e.kind === 'move') return [[day(e.at), time(e.at), time(e.to), `${e.mode === 'walk' ? 'walked' : 'drove'}${e.gap ? ' (partly unseen: the phone was locked or annai closed)' : ''}`, '', e.km, '']];
-    return [];
+    if (e.kind !== 'stay' && e.kind !== 'move') return [];
+    const to = day(e.to) === day(e.at) ? time(e.to) : `${day(e.to)} ${time(e.to)}`;
+    if (e.kind === 'stay') return [[day(e.at), time(e.at), to, e.to > e.at ? 'stayed' : 'arrived', e.name ?? `unnamed, near ${e.lat.toFixed(3)}, ${e.lng.toFixed(3)}`, '', e.stamp ? 'yes' : '']];
+    return [[day(e.at), time(e.at), to, `${e.mode === 'walk' ? 'walked' : 'drove'}${e.gap ? ' (partly unseen: the phone was locked or annai closed)' : ''}`, '', e.km, '']];
   }));
   const stamps = /* en */ tsv(['day', 'time', 'place'], j.stamps.map((s) => [day(s.at), time(s.at), s.name]));
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
-  /** Where a moment was: the stay it fell in. @param {number} t */
-  const where = (t) => /** @type {any} */ (stays.find((s) => t >= s.at && t <= /** @type {any} */ (s).to))?.name ?? '';
+  /** Where a photo was taken: the stay its time fell in, unless its own position is elsewhere. @param {import('./journey.js').Photo & { at: number }} p */
+  const where = (p) => {
+    const s = /** @type {any} */ (stays.find((x) => p.at >= x.at && p.at <= /** @type {any} */ (x).to));
+    return s && !(p.place && meters(p.place, s) > NAMED_M) ? s.name ?? '' : '';
+  };
   const photoRow = (/** @type {import('./journey.js').Photo} */ p, /** @type {string} */ when, /** @type {string} */ stop) => [
     when, `/trip${p.path}`, stop || (p.place ? `near ${p.place.lat.toFixed(3)}, ${p.place.lng.toFixed(3)}` : ''), p.width && p.height ? `${p.width}×${p.height}` : ''];
   const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], [
-    ...photos.map((p) => photoRow(p, `${day(p.at)} ${time(p.at)}`, where(p.at))), ...j.undated.map((p) => photoRow(p, 'not known', ''))]);
+    ...photos.map((p) => photoRow(p, `${day(p.at)} ${time(p.at)}`, where(p))), ...j.undated.map((p) => photoRow(p, 'not known', ''))]);
   const rows = /* en */ words.map((w) => {
     if (w.kind === 'card') {
       const c = w.card ?? {};
