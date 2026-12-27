@@ -398,6 +398,15 @@ test("what goes: a link leaves out the offline pack, by its files and through Hi
   assert.ok(backup.files.includes('/offline/osm/o0.json') && backup.text.includes('Old Quay Toilets'), 'a Backup keeps the pack, as before');
 });
 
+test("a link without photos holds none that came in a mail, though something was made of the mail: a friend's picture beside their booking's words stays behind", async (ctx) => {
+  const d = await device(ctx);
+  const mail = await d.ws.write(d.trip, '/files/cabin.eml', new TextEncoder().encode('From: ben@example.com\nSubject: Our cabin\n\nBooked.'), { type: 'message/rfc822', author: 'user' });
+  await d.ws.write(d.trip, '/files/kids.png', PNG, { type: 'image/png', author: 'user', source: mail.hash }); // as add-files.js keeps what a mail brought
+  await d.ws.write(d.trip, '/bookings/cabin.json', { id: 'cabin', kind: 'lodging', status: 'unverified', unsure: [], source: '/trip/files/cabin.eml', title: 'Harbour Row Rooms' }, { author: 'shiori' });
+  const { manifest } = await peekArchive(await d.share());
+  assert.deepEqual(manifest.files.map((f) => f.path).filter((p) => p.startsWith('/files/') || p.startsWith('/bookings/')).sort(), ['/bookings/cabin.json', '/files/cabin.eml']);
+});
+
 test("a photo waiting to be read doesn't go with a link: Files lists it until Shiori has read it", async (ctx) => {
   const d = await device(ctx);
   await d.ws.write(d.trip, '/files/beach.png', PNG, { type: 'image/png', author: 'user' });

@@ -1,6 +1,6 @@
 import { segmentsOf, thin, positionAt, fractionAt, fit } from './route.js';
 import { stampCount } from './stamps.js';
-import { instantOf, timeIn } from '../time.js';
+import { dayStart, timeIn } from '../time.js';
 import { t, plural } from '../l10n.js';
 import { distance, duration } from '../intl.js';
 
@@ -25,11 +25,7 @@ export const PLAY_SPEEDS = Object.freeze(/** @type {[number, string][]} */ ([[60
 const span = (ms) => (ms < 60_000 ? t`less than a minute` : duration(Math.round(ms / 60_000) * 60_000));
 
 /** When a day begins and ends in a zone. @param {string} day "YYYY-MM-DD" @param {string} tz */
-export function dayBounds(day, tz) {
-  const [y, m, d] = day.split('-').map(Number);
-  const next = new Date(Date.UTC(y, m - 1, d + 1));
-  return { from: instantOf({ year: y, month: m, day: d }, tz), to: instantOf({ year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate() }, tz) };
-}
+export const dayBounds = (day, tz) => ({ from: dayStart(day, tz), to: dayStart(day, tz, 1) });
 
 /** Distance on the map. @param {ReturnType<typeof fit>} map */
 const onMap = (map) => (/** @type {Point} */ a, /** @type {Point} */ b) => {
@@ -90,7 +86,7 @@ export function momentAt(r, at) {
   /** @type {any} */
   const stay = r.entries.find((e) => e.kind === 'stay' && at >= e.at && at <= e.to);
   /** @type {any} */
-  const move = stay ? null : r.entries.find((e) => e.kind === 'move' && at >= e.at && at <= e.to);
+  const move = stay ? null : r.entries.find((e) => e.kind === 'move' && at >= e.at && at < e.to); // as it ends they are there
   /** @type {any} */
   let prev = null;
   for (let i = index; i >= 0 && !prev; i--) if (r.entries[i].kind === 'stay' && /** @type {any} */ (r.entries[i]).name) prev = r.entries[i];

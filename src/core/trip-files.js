@@ -159,6 +159,16 @@ function rowOf(t, file) {
   return { path: file.path, name: hers ? shortName(t.names, file.path) : booked || real, titled: !hers && own.length > 0 && names.length === own.length && booked === titles, real, type: file.type, became };
 }
 
+/** A picture out of a mail that something was made of, by whichever of its files, is that booking's. @param {TripFiles} t @param {import('./types.js').FileEntry} file */
+const inBookedMail = (t, file) => t.files.some((m) => m.hash === file.source && becameOf(t, m.path).length + fromItsMail(t, m).length > 0);
+
+/**
+ * The trip's photos, which the recap and Replay show: each picture given that became nothing itself and came in no mail that something was made of. One still
+ * waiting to be read is a photo until Shiori says otherwise, as a link has it (archive.js). One a server returned is hers (mcp/index.js), no photo of theirs.
+ * @param {TripFiles} t
+ */
+export const tripPhotos = (t) => t.files.filter((f) => isGivenFile(f.path) && isPhotoType(f.type) && f.author !== 'shiori' && !becameOf(t, f.path).length && !inBookedMail(t, f));
+
 /** The earliest day of what a file became, or null. @param {FileRow} r */
 const firstDay = (r) => r.became.reduce((/** @type {string | null} */ d, b) => ('day' in b && b.day && (!d || b.day < d) ? b.day : d), null);
 

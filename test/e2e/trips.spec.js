@@ -1004,7 +1004,7 @@ test("a plain chat isn't called a trip: a file it hasn't got, and a recap not wr
   await goToHash(page, `#/trip/${encodeURIComponent(id)}/booking?path=${encodeURIComponent('/files/nope.pdf')}`);
   await expect(page.getByRole('heading', { name: "This file can't be found" })).toBeVisible();
   await goToHash(page, `#/trip/${encodeURIComponent(id)}/recap`);
-  await expect(page.getByText("No recap yet. annai's utility model writes it from everything in this conversation:", { exact: false })).toBeVisible();
+  await expect(page.getByText("No recap yet. annai's utility model writes it from what happened on the dates set in Details:", { exact: false })).toBeVisible();
 });
 
 test('the crumb goes back to the conversation', async ({ page }) => {

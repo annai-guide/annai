@@ -90,12 +90,13 @@ test('a flat map: north up, west left, inside its padding; one point sits in the
   assert.ok(bx > ax && bx - ax < 960, `${ax} ${bx}`);
 });
 
-test('a stay the track ends in lasts until the record ends, when it is known (live mode turned off there)', () => {
+test("a track's last point begins no stay: nothing after it says how long they stayed; seen there again ten minutes on, it is one", () => {
   const evening = [...road(HEARST, CAMBRIA, at('18:15'), at('18:32')), { ...CAMBRIA, at: at('18:32') }];
-  assert.deepEqual(legsOf(evening).map((l) => l.kind), ['move']); // no end known: nothing says how long
-  const legs = legsOf(evening, { end: at('19:02') });
+  assert.deepEqual(legsOf(evening).map((l) => l.kind), ['move']);
+  const legs = legsOf([...evening, { ...off(CAMBRIA, 0, 150), at: at('19:02') }]);
   assert.deepEqual(legs.map((l) => l.kind), ['move', 'stay']);
   assert.deepEqual([/** @type {any} */ (legs[1]).lat, legs[1].to], [CAMBRIA.lat, at('19:02')]);
   assert.ok(Math.abs(legs[1].from - at('18:32')) <= 30_000);
-  assert.deepEqual(legsOf(evening, { end: at('18:35') }).map((l) => l.kind), ['move']); // three minutes: not a stay
+  const two = (/** @type {number} */ ms) => legsOf([{ ...CAMBRIA, at: 0 }, { ...off(CAMBRIA, 0, 150), at: ms }]).map((l) => l.kind);
+  assert.deepEqual([two(10 * MIN - 1000), two(10 * MIN)], [['move'], ['stay']]);
 });

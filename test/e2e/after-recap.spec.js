@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, watchConsole, writeRecords, fakeWakeLock, screenHeld } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, watchConsole, writeEvent, writeRecords, fakeWakeLock, screenHeld } from './helpers.js';
 import { seedMorning } from './after-kit.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
@@ -39,12 +39,28 @@ test('the recap: written by the utility model from the trip in words, shown safe
     const trip = await startTrip(page, 'Big Sur');
     await seedMorning(page, trip);
     await writeRecords(page, trip, { patch: { '/trip.json': { start: '2026-11-27', end: '2026-11-27' } } }); // Details offers a recap once dated
+    // A stop logged now, outside the trip's dates: its stamp is on the trip's page and the Recap screen; what is sent for the recap leaves it out.
+    await writeEvent(page, trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: { name: 'Ticket office', lat: 37.9, lng: -122.5 } } });
+    // A friend's photo with no date of its own, added a week after the trip: it goes with no time and no stop's name.
+    await page.evaluate(async (trip) => {
+      const load = (/** @type {string} */ url) => import(url);
+      const { createIdbStore } = await load('/src/core/store-idb.js');
+      const { Workspace } = await load('/src/core/workspace.js');
+      const store = await createIdbStore();
+      const ws = new Workspace(store);
+      ws.now = () => Date.parse('2026-12-05T10:00:00-08:00');
+      await ws.write(trip, '/files/friend.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg' });
+      store.close();
+    }, trip);
     await page.goto('/#/trips'); // and back: Details is drawn again, dated
     await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
+    await expect(page.getByRole('img', { name: /^2 stamps: / })).toBeVisible();
     await page.getByRole('link', { name: 'Recap' }).click();
     await expect(page.getByRole('heading', { name: 'Recap' })).toBeVisible();
-    await expect(page.getByText('No recap yet.')).toBeVisible();
-    await expect(page.getByText(/^What goes to Writer \/ u-model/)).toBeVisible();
+    await expect(page.getByText(/^No recap yet\..*what you said, the cards Shiori showed you/)).toBeVisible();
+    await expect(page.getByRole('img', { name: /^2 stamps: / })).toBeVisible();
+    await page.getByText(/^What goes to Writer \/ u-model/).click();
+    await expect(page.locator('.sent li')).toHaveText([/name, dates and time zone, and the travel party/, /^Where you stayed/, /^How far you drove/, /from those days/, /notes and memory/, /^Each photo's file name and size in pixels, its date and time,/, /^Up to 6 photos/]);
     await page.getByRole('button', { name: 'Write the recap' }).click();
     const text = page.locator('.recap-text');
     await expect(text).toContainText('The fog lifted over Bixby Creek Bridge.', { timeout: 20_000 });
@@ -53,8 +69,10 @@ test('the recap: written by the utility model from the trip in words, shown safe
     expect(await page.evaluate(() => /** @type {any} */ (window).__pwned)).toBeUndefined();
     const sent = JSON.stringify(llm.bodies('/u/v1/messages')[0]);
     expect(sent).toContain('stayed\\tBixby Creek Bridge\\t\\tyes');
+    expect(sent).not.toContain('Ticket office');
     expect(sent).toContain('Sam wants to see the sea lions.');
     expect(sent).toContain('/trip/files/2026-11-27-0945.jpg'); // listed
+    expect(sent).toContain('not known\\t/trip/files/friend.jpg\\t\\t'); // nothing made up for it
     expect(sent).not.toContain('"type":"image"'); // not sent: this model takes no photos (7a choice 4)
     expect((sent.match(/-121\.\d{3,}/g) ?? []).length).toBeLessThanOrEqual(2); // never the track itself
     await page.getByRole('button', { name: 'Hear Shiori tell it' }).click();

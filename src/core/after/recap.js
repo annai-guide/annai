@@ -58,17 +58,25 @@ export const RECAP_SYSTEM = /* en */ 'You write the recap of a trip for the trav
   + 'Never write coordinates: name a stop that has no name by what the record says around it, or call it a stop. Shiori may read the recap aloud, so write sentences that are easy to say. '
   + `Write in the language the record names at its start. ${NATIVE} Reply with the recap only.`;
 
-/** What goes to the model, as the Recap screen says it (spec §11.7: it must be true). Photos go as Shiori's own photos do, with no metadata. */
+/**
+ * What goes to the model, as the Recap screen says it (spec §11.7: it must be true, and all of it): each part of recapText has its line here
+ * (after-recap.test.js holds the two together). Photos go as Shiori's own photos do, with no metadata; the list of them goes whether the model takes photos or not.
+ */
 export const RECAP_SENDS = Object.freeze([
+  t`This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.`,
   t`Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.`,
   t`How far you drove or walked between, the stamps, and the itinerary.`,
-  t`Shiori's cards and your words, typed or spoken, each shortened.`,
+  t`Shiori's cards and your words from those days, typed or spoken, each shortened.`,
   t`This conversation's notes and memory, and your profile.`,
+  t`Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.`,
   t`Up to ${RECAP_PHOTOS} photos, if the model takes photos.`,
 ]);
 
-/** What Shiori is woken with when the user asks to hear the recap. */
-export const TELL_RECAP = /* en */ "The user asked to hear the trip's recap. Read /trip/recap.md and tell it to them with speak, a few sentences at a time, in your own words.";
+/**
+ * What Shiori is woken with when the user asks to hear the recap. Koe has it to herself, with the voice for this one turn: what she passes on to Kokoro comes
+ * back as text where voice is off, so she is told to read it herself.
+ */
+export const TELL_RECAP = /* en */ "The user asked to hear the trip's recap, and only you can say it aloud. Read /trip/recap.md yourself, now, and tell it to them with speak, a few sentences at a time, in your own words; don't pass it on.";
 
 /** @param {string} s @param {number} n */
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -79,11 +87,11 @@ export function recapModels(cfg) {
   return ids.map((/** @type {string} */ id) => (cfg.models?.[id] ? modelOf(cfg.models[id]) : null)).filter(Boolean);
 }
 
-/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip. @param {Journey} j */
+/** The photos sent with the recap: up to RECAP_PHOTOS, spread evenly over the trip and those with no time; the first, for a model that takes one a request. @param {Journey} j @returns {(import('./journey.js').Photo & { at?: number })[]} */
 export function recapPhotos(j, max = RECAP_PHOTOS) {
-  const all = j.entries.filter((e) => e.kind === 'photo');
+  const all = [...j.entries.filter((e) => e.kind === 'photo'), ...j.undated];
   if (all.length <= max) return all;
-  return [...new Set(Array.from({ length: max }, (_, i) => Math.round((i * (all.length - 1)) / (max - 1))))].map((i) => all[i]);
+  return [...new Set(Array.from({ length: max }, (_, i) => Math.round((i * (all.length - 1)) / Math.max(1, max - 1))))].map((i) => all[i]);
 }
 
 /**
@@ -124,10 +132,10 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
   const plan = /* en */ tsv(['day', 'time', 'item', 'place', 'constraint', 'visited'], j.plan.map((p) => [p.at === null ? '' : day(p.at), p.at === null ? '' : time(p.at), p.title, p.place?.name ?? '', fixedWords(p.fixed, { unsure: p.unsure, kind: p.kind }), p.visited ? 'yes' : 'no']));
   /** Where a moment was: the stay it fell in. @param {number} t */
   const where = (t) => /** @type {any} */ (stays.find((s) => t >= s.at && t <= /** @type {any} */ (s).to))?.name ?? '';
-  const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], photos.map((p) => {
-    const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
-    return [`${day(ph.at)} ${time(ph.at)}`, `/trip${ph.path}`, where(ph.at) || (ph.place ? `near ${ph.place.lat.toFixed(3)}, ${ph.place.lng.toFixed(3)}` : ''), ph.width && ph.height ? `${ph.width}×${ph.height}` : ''];
-  }));
+  const photoRow = (/** @type {import('./journey.js').Photo} */ p, /** @type {string} */ when, /** @type {string} */ stop) => [
+    when, `/trip${p.path}`, stop || (p.place ? `near ${p.place.lat.toFixed(3)}, ${p.place.lng.toFixed(3)}` : ''), p.width && p.height ? `${p.width}×${p.height}` : ''];
+  const photoList = /* en */ tsv(['time', 'path', 'where', 'size'], [
+    ...photos.map((p) => photoRow(p, `${day(p.at)} ${time(p.at)}`, where(p.at))), ...j.undated.map((p) => photoRow(p, 'not known', ''))]);
   const rows = /* en */ words.map((w) => {
     if (w.kind === 'card') {
       const c = w.card ?? {};
@@ -146,7 +154,7 @@ export function recapText(j, { profile = '', memory = '', notes = [], language =
     j.stamps.length ? `## Stamps (places visited)\n${stamps}` : '',
     j.plan.length ? `## The plan\n${plan}` : '',
     rows.length ? `## What was said and shown\n${tsv(['time', 'who', 'text'], said)}${left ? `\n[${left} lines left out to fit]` : ''}` : '',
-    photos.length ? `## Photos\n${photoList}` : '',
+    photos.length || j.undated.length ? `## Photos\n${photoList}` : '',
     tail.length ? `## Notes\n${tail.join('\n\n')}` : '',
     memory.trim() ? `## Trip memory\n${cut(memory.trim(), NOTE_CHARS)}` : '',
   ].filter(Boolean).join('\n\n');
@@ -203,10 +211,9 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
     if (/\.(md|txt)$/i.test(f.path)) notes.push({ path: `/trip${f.path}`, text: (await ws.readText(trip, f.path).catch(() => '')) ?? '' });
   }
   const app = await readAppSettings(ws);
-  // The language a summary is written in, compaction's rule (summaryLanguage): the Languages setting, then the language most of the user's lines over
-  // the whole trip are in; with neither, the phone's language, as Shiori's answers take it.
-  const said = j.entries.flatMap((e) => (e.kind === 'said' ? [e.text] : []));
-  const language = summaryLanguage(said, languageSettings(app, locale));
+  // The language a summary is written in, compaction's rule (summaryLanguage): the Languages setting, then the language most of the user's lines in the
+  // whole conversation are in, the planning too; with neither, the phone's language, as Shiori's answers take it.
+  const language = summaryLanguage(j.lines, languageSettings(app, locale));
   const text = recapText(j, { profile, memory, notes, language });
   /** @type {import('../llm/contract.js').Part[]} */
   const parts = [{ type: 'text', text }];
@@ -220,8 +227,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
     // The trip's own photos, read for the trip (reach.js).
     const copies = codec ? new PhotoCopies({ codec: /** @type {any} */ (codec), read: (h) => blobBytes(store, trip, h, { via: 'recap' }) }) : null;
     let used = 0;
-    for (const p of recapPhotos(j, Math.min(RECAP_PHOTOS, limits.maxCount ?? RECAP_PHOTOS))) {
-      const ph = /** @type {Extract<Entry, { kind: 'photo' }>} */ (p);
+    for (const ph of recapPhotos(j, Math.min(RECAP_PHOTOS, limits.maxCount ?? RECAP_PHOTOS))) {
       try {
         const c = copies
           ? await copies.copy(ph, limits)
@@ -229,7 +235,8 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
         const data = c.data ?? toBase64(/** @type {Uint8Array} */ ((await blobBytes(store, trip, c.hash, { via: 'recap' })) ?? new Uint8Array()));
         if (!data || used + data.length > PHOTO_ROOM) continue;
         used += data.length;
-        parts.push({ type: 'text', text: /* en */ `Photo /trip${ph.path}, ${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}:` }, { type: 'image', mediaType: c.mediaType, data, hash: c.hash, path: `/trip${ph.path}` });
+        const when = ph.at === undefined ? /* en */ 'time not known' : `${dayIn(ph.at, j.tz)} ${timeIn(ph.at, j.tz)}`;
+        parts.push({ type: 'text', text: /* en */ `Photo /trip${ph.path}, ${when}:` }, { type: 'image', mediaType: c.mediaType, data, hash: c.hash, path: `/trip${ph.path}` });
         blobs.push(c.data ? { bytes: fromBase64(c.data), type: c.mediaType } : { hash: c.hash, type: c.mediaType });
       } catch {
         // A photo that can't be read or made small enough stays out; the list still names it.
@@ -241,6 +248,7 @@ export async function writeRecap({ store, ws, llm, trip, codec = null, namer, lo
   if (!out) throw new Error(t`The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).`);
   if (signal?.aborted) throw /* en */ new DOMException('Stopped', 'AbortError'); // stopped as the answer came: nothing is written (throwIfAborted needs Safari 17.4)
   await ws.write(trip, RECAP_FILE, `${out}\n`, { author: 'shiori' });
-  await record(store, trip, { type: 'recap', actor: 'system', data: { path: RECAP_FILE, chars: text.length, photos: blobs.length, points: j.points.length }, blobs });
+  // annai's own record of the write, for the Trace: a phone with no room for it has its recap all the same.
+  await record(store, trip, { type: 'recap', actor: 'system', data: { path: RECAP_FILE, chars: text.length, photos: blobs.length, points: j.points.length }, blobs }).catch(() => {});
   return { text: out, photos: blobs.length, chars: text.length };
 }

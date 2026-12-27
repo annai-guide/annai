@@ -476,49 +476,51 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:489
 6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:491	
 982hh6	ok	Try again	重试	src/app/main.js:492	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
-1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:63	
-imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:64	
-5lqjwd	ok	Shiori's cards and your words, typed or spoken, each shortened.	Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:65	
-10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:66	
-cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:67	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:177	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:178	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:178	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:180	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:196	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:241	
+1ls5zpx	draft	This conversation's name, dates and time zone, and the travel party: names, ages, interests and who drives.	这段对话的名称、日期和时区，以及同行的人：姓名、年龄、兴趣，以及由谁开车。	src/core/after/recap.js:66	
+1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:67	
+imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:68	
+13znz09	draft	Shiori's cards and your words from those days, typed or spoken, each shortened.	那几天里 Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:69	
+10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:70	
+1dfn9hz	ok	Each photo's file name and size in pixels, its date and time, and where, by name or rounded to about 100 m.	每张照片的文件名和尺寸、日期和时间，以及地点：用地名，或只精确到约 100 米的坐标。	src/core/after/recap.js:71	
+cuixrk	ok	Up to {0} photos, if the model takes photos.	最多 {0} 张照片（模型支持照片时）。	src/core/after/recap.js:72	{0} = RECAP_PHOTOS
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:185	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:186	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:186	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:188	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:204	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:248	
 1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
 1xgi8k0	ok	less than a minute	不到 1 分钟	src/core/after/replay.js:25	
-kv5an6#other	ok	No route was recorded. # stops and {0}.	没有记录到路线，共停留 # 处，获得 {0}。	src/core/after/replay.js:73	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚纪念章" (see # stamps).
-1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 处，获得 {1}。	src/core/after/replay.js:75	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
-aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	从 {1} 出发，全程 {0}，停留 # 处，获得 {2}。	src/core/after/replay.js:76	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
-p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	从 {1} 到 {2}，全程 {0}，停留 # 处，获得 {3}。	src/core/after/replay.js:77	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
-118y86m	ok	Stopped	停留中	src/core/after/replay.js:98	Note: where the replay is: at a stop with no name.
-17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:98	{0} = stay.name
-1q5u96o	ok	Driving	驾驶中	src/core/after/replay.js:99	
-1t1k02g	ok	Walking	步行中	src/core/after/replay.js:99	
-bzqb1u	ok	Walking from {0}	离开 {0}，步行中	src/core/after/replay.js:99	{0} = prev.name
-d6w22	ok	Driving from {0}	离开 {0}，驾驶中	src/core/after/replay.js:99	{0} = prev.name
-1i4bl4d	ok	Not started yet	尚未开始	src/core/after/replay.js:100	
-1ceq85s	ok	On the way	在路上	src/core/after/replay.js:101	
-tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:101	{0} = prev.name
-1rgnrl8	ok	A stop	停留点	src/core/after/replay.js:117	
-1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到达 · 纪念章	src/core/after/replay.js:119	{0} = name
-4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:119	{0} = name
-esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:121	{0} = name; {1} = long
-1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	步行 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:125	{0} = far; {1} = long
-2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:125	{0} = far; {1} = long
-1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	驾车 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:126	{0} = far; {1} = long
-s3mlgp	ok	Drove {0} · {1}	驾车 {0} · {1}	src/core/after/replay.js:126	{0} = far; {1} = long
-rqx5bo	ok	I adjusted my personality	我调整了自己的性格	src/core/after/replay.js:130	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	一张卡片	src/core/after/replay.js:131	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:131	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	你（语音）：{0}	src/core/after/replay.js:133	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:133	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:134	{0} = e.path.split('/').pop()
-1e9ja08#other	ok	# stamps	# 枚纪念章	src/core/after/stamps.js:64	plural; # = n; English: "# stamp" (one), "# stamps" (other); Note: 枚 is the measure word for badges and stamps.
+kv5an6#other	ok	No route was recorded. # stops and {0}.	没有记录到路线，共停留 # 处，获得 {0}。	src/core/after/replay.js:69	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚纪念章" (see # stamps).
+1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 处，获得 {1}。	src/core/after/replay.js:71	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
+aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	从 {1} 出发，全程 {0}，停留 # 处，获得 {2}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
+p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	从 {1} 到 {2}，全程 {0}，停留 # 处，获得 {3}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
+118y86m	ok	Stopped	停留中	src/core/after/replay.js:94	Note: where the replay is: at a stop with no name.
+17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:94	{0} = stay.name
+1q5u96o	ok	Driving	驾驶中	src/core/after/replay.js:95	
+1t1k02g	ok	Walking	步行中	src/core/after/replay.js:95	
+bzqb1u	ok	Walking from {0}	离开 {0}，步行中	src/core/after/replay.js:95	{0} = prev.name
+d6w22	ok	Driving from {0}	离开 {0}，驾驶中	src/core/after/replay.js:95	{0} = prev.name
+1i4bl4d	ok	Not started yet	尚未开始	src/core/after/replay.js:96	
+1ceq85s	ok	On the way	在路上	src/core/after/replay.js:97	
+tzwrpj	ok	After {0}	离开 {0} 后	src/core/after/replay.js:97	{0} = prev.name
+1rgnrl8	ok	A stop	停留点	src/core/after/replay.js:113	
+1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到达 · 纪念章	src/core/after/replay.js:115	{0} = name
+4wysut	ok	{0} · arrived	{0} · 已到达	src/core/after/replay.js:115	{0} = name
+esglmt	ok	{0} · {1} · stamp	{0} · {1} · 纪念章	src/core/after/replay.js:117	{0} = name; {1} = long
+1mng1sm	ok	Walked {0} · {1} (partly unseen: the phone was locked)	步行 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:121	{0} = far; {1} = long
+2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
+1lwm8i6	ok	Drove {0} · {1} (partly unseen: the phone was locked)	驾车 {0} · {1}（手机锁屏期间有部分未记录）	src/core/after/replay.js:122	{0} = far; {1} = long
+s3mlgp	ok	Drove {0} · {1}	驾车 {0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
+rqx5bo	ok	I adjusted my personality	我调整了自己的性格	src/core/after/replay.js:126	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	一张卡片	src/core/after/replay.js:127	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:127	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	你（语音）：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:129	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:130	{0} = e.path.split('/').pop()
+1e9ja08#other	ok	# stamps	# 枚纪念章	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other); Note: 枚 is the measure word for badges and stamps.
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今天调用模型、声音和实时语音已花费 {0}，达到了你设定的每日上限 {1}。她明天可以继续，你也可以在设置 → 模型 → 每日花费中调高上限。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "model calls, voices and live talk": the same words as the Spending line (调用模型、声音和实时语音).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花费已达上限	src/core/agent/budgets.js:138	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	这次唤醒最多可以做 {0} 步（设置 → Shiori → 她主动行动的频率），她已经做完了。想让她继续，告诉她就行。	src/core/agent/budgets.js:142	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告诉她), not the glossary's Ask, Safari's 询问 choice; the setting's path as the screens name it.
@@ -604,7 +606,7 @@ mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对�
 8vx737	ok	Always for my trips	我的旅行一律允许	src/core/agent/trip-tools.js:406	Note: an option on that card: Shiori may read any of the user's own trips from now on, without asking (Settings can turn it off); the Trace's line for that grant shows it too.
 c9wfke	ok	Not now	暂不	src/core/agent/trip-tools.js:406	
 nfb55e	ok	Allow	允许	src/core/agent/trip-tools.js:406	
-n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:511	
+n6hn1l	ok	Open	打开	src/core/agent/trip-tools.js:512	
 18t4zpf	ok	annai couldn't reach {0}. Is the device offline, or the server down?	无法连接 {0}。是设备离线了，还是服务器出了问题？	src/core/answer.js:21	{0} = where
 1u9lurh	ok	annai couldn't reach {0} ({1}). Is the device offline, or the server down?	无法连接 {0}（{1}）。是设备离线了，还是服务器出了问题？	src/core/answer.js:21	{0} = where; {1} = s.info; Note: {1} is the browser's own words, often English.
 15czcef	ok	{0} answered {1}.	{0} 返回了 {1}。	src/core/answer.js:22	{0} = where; {1} = s.status; Note: {1} is an HTTP status code.
@@ -716,9 +718,9 @@ ub25px	ok	Planned now: {0}, at {1}.	现在的行程：{0}（{1}）。	src/core/l
 9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	你停留的地方不在行程中。	src/core/live/plan-watches.js:411	
 1qviskq	ok	{0}: its planned time is over.	{0}：预定时间已结束。	src/core/live/plan-watches.js:414	{0} = String(say.title)
 1sam1dz	ok	Leave by {0}.	请在 {0} 前出发。	src/core/live/plan-watches.js:415	{0} = clock(say.leave, say.next.tz)
-1jok3pb	ok	A simulation is already running. Stop it first.	已有模拟正在运行，请先停止。	src/core/live/sim-run.js:90	
-ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:237	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
-1426icm	ok	That trip isn't on this device any more.	这台设备上已经没有这次旅行了。	src/core/live/sim-run.js:277	
+1jok3pb	ok	A simulation is already running. Stop it first.	已有模拟正在运行，请先停止。	src/core/live/sim-run.js:91	
+ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
+1426icm	ok	That trip isn't on this device any more.	这台设备上已经没有这次旅行了。	src/core/live/sim-run.js:278	
 1o5lnqs	ok	{0} (simulation {1})	{0}（模拟 {1}）	src/core/live/sim-run.js:311	{0} = stem; {1} = num(n)
 1vpfjix	ok	{0} (simulation)	{0}（模拟）	src/core/live/sim-run.js:311	{0} = stem; Note: a trip's title; it becomes the user's own once made.
 1cvk0p6	ok	That trip has no recorded track yet: GPS records one while it is on.	这趟旅行还没有记录轨迹。GPS 开启时才会记录。	src/core/live/simulate.js:113	
@@ -1049,11 +1051,11 @@ jfyqs1	ok	The MCP server {0} answered with a redirect, which annai doesn't follo
 5hoep6	ok	annai couldn't reach the MCP server {0}. Check its address, that it is running, and that it lets web apps call it (CORS).	无法连接 MCP 服务器“{0}”。请检查地址是否正确、服务器是否在运行，以及是否允许网页应用调用（CORS）。	src/plugins/mcp/client.js:256	{0} = this.server
 w6u4rv	ok	The MCP server {0} doesn't take requests from annai at {1}: it checks the Origin they come from. Add {2} to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受 {1} 上的 annai 发出的请求。请把 {2} 加入它允许的来源列表。	src/plugins/mcp/client.js:263	{0} = this.server; {1} = here; {2} = here; Note: {1} and {2} are both annai's own address, such as https://annai.guide.
 1e1o93i	ok	The MCP server {0} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.	MCP 服务器“{0}”会检查请求来源（Origin），不接受来自 annai 地址的请求。请把 annai 的地址加入它允许的来源列表。	src/plugins/mcp/client.js:264	{0} = this.server
-igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.	MCP 服务器“{0}”拒绝了 annai 的密钥。请在设置 → 工具 → MCP 服务器中检查它的令牌或请求头。	src/plugins/mcp/client.js:268	{0} = this.server
-1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 服务器“{0}”结束了 annai 的会话。	src/plugins/mcp/client.js:272	{0} = this.server
-25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 服务器“{0}”开启了会话，但 annai 读取不到会话 ID。它必须在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:279	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
-lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 服务器“{0}”发来了 annai 无法读取的回复。	src/plugins/mcp/client.js:293	{0} = this.server
-1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 服务器“{0}”发来的内容超过了 annai 能读取的上限（{1} MB）。	src/plugins/mcp/client.js:298	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
+189pjyu	draft	The MCP server {0} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.	MCP 服务器“{0}”拒绝了 annai 的访问。请在“设置 → 工具 → MCP 服务器”中检查它的密钥（地址里的密钥、令牌或请求头）。如果没有设置密钥，它可能需要密钥，或者需要用账户登录，而 annai 不支持账户登录。	src/plugins/mcp/client.js:269	{0} = this.server
+1n9ii8g	ok	The MCP server {0} ended annai's session.	MCP 服务器“{0}”结束了 annai 的会话。	src/plugins/mcp/client.js:273	{0} = this.server
+25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 服务器“{0}”开启了会话，但 annai 读取不到会话 ID。它必须在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:280	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
+lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 服务器“{0}”发来了 annai 无法读取的回复。	src/plugins/mcp/client.js:294	{0} = this.server
+1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 服务器“{0}”发来的内容超过了 annai 能读取的上限（{1} MB）。	src/plugins/mcp/client.js:299	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
 195b0jb	ok	MCP servers	MCP 服务器	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
 pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	你在设置 → 工具中添加的 MCP 服务器所提供的工具。	src/plugins/mcp/index.js:29	
 hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	令牌的第 {1} 个字符（U+{0}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
@@ -1812,6 +1814,7 @@ ata72m	ok	Trace	记录	src/ui/screens/ext.js:36
 xb1ny3	ok	Trips	旅行	src/ui/screens/ext.js:44	
 17o4v1i	ok	Conversation	对话	src/ui/screens/file.js:27	
 1r8pi2g	ok	Recap	回顾	src/ui/screens/file.js:27	
+1ywsgdu	ok	Replay	回放	src/ui/screens/file.js:27	
 43f6md	ok	Details	详情	src/ui/screens/file.js:27	Note: the crumb back to a plan item's details screen; also the crumb back to a file's or booking's details screen, from the raw file screen; and the crumb back to a conversation's Details (the screen talk's Details button opens), from its raw file screen.
 drvc96	ok	Deleting this file also deletes {0}.	删除此文件也会一并删除 {0}。	src/ui/screens/file.js:68	{0} = list(also); Note: on the raw file screen of a file the user gave, above Delete file; {0} is a list ("2 bookings and 1 itinerary item").
 1jlj988	ok	Delete file	删除文件	src/ui/screens/file.js:69	
@@ -2351,31 +2354,31 @@ ez9tf4	ok	The recap is written.	回顾已写好。	src/ui/screens/recap.js:50
 mm3zdg	ok	The recap wasn't written	回顾撰写失败	src/ui/screens/recap.js:52	
 70ec7n	ok	Shiori is getting ready to tell it.	Shiori 正在准备讲述。	src/ui/screens/recap.js:68	
 3hcj41	ok	Hear Shiori tell it	听 Shiori 讲述	src/ui/screens/recap.js:70	
-9ioii4	ok	No recap yet. annai's utility model writes it from everything in this conversation: where you stayed and went, the stamps, what you and Shiori said, your notes and some photos.	还没有回顾。annai 的辅助模型会根据这个对话中的全部内容来写，包括你住过和去过的地方、纪念章、你和 Shiori 说过的话、你的笔记以及部分照片。	src/ui/screens/recap.js:77	
+1j6ngdc	draft	No recap yet. annai's utility model writes it from what happened on the dates set in Details: where you stayed and went, the stamps, what you said, the cards Shiori showed you, your notes and some photos.	还没有回顾。annai 的辅助模型会根据“详情”中所设日期内的经历来写：停留过和去过的地方、纪念章、你说过的话、Shiori 给你看过的卡片，以及笔记和部分照片。	src/ui/screens/recap.js:77	
 1v25lb0	ok	Written {0}.	{0}写成。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 nsh8oa	ok	Written {0}, then edited by you.	{0}写成，后来你编辑过。	src/ui/screens/recap.js:78	{0} = relTime(got.entry.modified)
 1i1lcq9	ok	Edit	编辑	src/ui/screens/recap.js:80	
-1ywsgdu	ok	Replay	回放	src/ui/screens/recap.js:81	
 1xmt4f6	ok	What goes to {0}	发送给 {0} 的内容	src/ui/screens/recap.js:85	{0} = names(model.name)
 1cw9uku	ok	Add one in Settings → Models.	请在设置 → 模型中添加。	src/ui/screens/recap.js:87	
 1izysa3	ok	No model is set up to write it yet.	还没有设置用来撰写回顾的模型。	src/ui/screens/recap.js:87	
 1ryjzrz	ok	Whole trip	全程	src/ui/screens/replay.js:42	
-2m5fua	ok	Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:46	
-wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:72	{0} = r.words
-15c7htt	ok	You said	你说	src/ui/screens/replay.js:103	
-1efd4xo	ok	You	你	src/ui/screens/replay.js:103	
-10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:105	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
-1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:106	
-bk85tv	ok	Play	播放	src/ui/screens/replay.js:120	
-1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:152	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
-1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:158	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
-1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:170	
-z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:171	
-hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:174	
-2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:175	
-7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:176	Note: A screen reader's name for the timeline's section.
-djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:176	
-j4z771	ok	Pause	暂停	src/ui/screens/replay.js:177	
+105h82x	ok	Photos with no date	没有日期的照片	src/ui/screens/replay.js:45	
+1307k92	draft	Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.	“详情”中所设日期内还没有可回放的内容。GPS 开启时，annai 会记录你去过的地方；Shiori 的卡片、你的消息和照片也会显示在这里。	src/ui/screens/replay.js:50	
+wl73p3	ok	The route: {0}	路线：{0}	src/ui/screens/replay.js:76	{0} = r.words
+15c7htt	ok	You said	你说	src/ui/screens/replay.js:107	
+1efd4xo	ok	You	你	src/ui/screens/replay.js:107	
+10ftdrc	ok	Photo {0}, {1}	照片 {0}，{1}	src/ui/screens/replay.js:109	{0} = e.path.split('/').pop(); {1} = timeIn(e.at, r.tz)
+1el9a17	ok	Open full size	放大查看	src/ui/screens/replay.js:110	
+bk85tv	ok	Play	播放	src/ui/screens/replay.js:124	
+1kq44x8	ok	{0}, {1}	{0}，{1}	src/ui/screens/replay.js:158	{0} = words; {1} = m.where; Note: A moment of the replay: its time, then where you were.
+1ixl81m#other	ok	# stamps so far	已集 # 枚纪念章	src/ui/screens/replay.js:164	plural; # = m.stamps; English: "# stamp so far" (one), "# stamps so far" (other)
+1bjla9w	ok	The timeline below lists each place in order.	下方时间线按顺序列出了每个地点。	src/ui/screens/replay.js:176	
+z5puy8	ok	At this moment	此时	src/ui/screens/replay.js:177	
+hg5a8z	ok	Time in the trip	旅途时间	src/ui/screens/replay.js:180	
+2w2xwg	ok	Speed	速度	src/ui/screens/replay.js:181	
+7xq6tu	ok	The trip in order	旅行经过	src/ui/screens/replay.js:182	Note: A screen reader's name for the timeline's section.
+djv8ja	ok	Timeline	时间线	src/ui/screens/replay.js:182	
+j4z771	ok	Pause	暂停	src/ui/screens/replay.js:183	
 qxxy9e	ok	Its tools	工具	src/ui/screens/sees.js:12	
 vvrw23	ok	Its setup: instructions	初始配置：指令	src/ui/screens/sees.js:12	
 yxdp3q	ok	Its instructions	指令	src/ui/screens/sees.js:12	

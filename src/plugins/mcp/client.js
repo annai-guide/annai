@@ -264,8 +264,9 @@ export class McpClient {
             : t`The MCP server ${this.server} doesn't take requests from annai's address: it checks the Origin they come from. Add annai's address to the origins it allows.`, 403);
       }
       res.body?.cancel().catch(() => {});
-      throw new McpError('auth', /* en */ `The MCP server ${this.server} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.`,
-        t`The MCP server ${this.server} refused annai's key. Check its token or headers in Settings → Tools → MCP servers.`, res.status);
+      // One sentence for every refusal, true whatever was sent: a wrong key, one this phone hasn't, none given, or a server that wants a sign-in.
+      throw new McpError('auth', /* en */ `The MCP server ${this.server} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.`,
+        t`The MCP server ${this.server} didn't let annai in. Check its key (in its address, its token or its headers) in Settings → Tools → MCP servers. If it has none, the server may want one, or want you to sign in with an account, which annai can't do.`, res.status);
     }
     if (res.status === 404 && this.#session && !init) {
       res.body?.cancel().catch(() => {});

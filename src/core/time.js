@@ -116,6 +116,12 @@ export function dayIn(at, tz) {
   return `${String(Math.min(w.year, 9999)).padStart(4, '0')}-${pad(w.month)}-${pad(w.day)}`;
 }
 
+/** When a day ("YYYY-MM-DD") begins in tz, or the day so many days after it (before: a minus). @param {string} day @param {string} tz @param {number} [after] */
+export function dayStart(day, tz, after = 0) {
+  const [year, month, d] = day.split('-').map(Number);
+  return instantOf({ year, month, day: d + after }, tz);
+}
+
 /** The first instant of the day after at, in tz: its midnight, or where a clock change moves it. @param {number} at @param {string} tz */
 export function nextDay(at, tz) {
   const w = wallClock(at, tz);

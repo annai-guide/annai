@@ -13,6 +13,7 @@ import { readJourney } from '../../src/core/after/journey.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { listTrips, createTrip } from '../../src/core/scopes.js';
 import { dayIn } from '../../src/core/time.js';
+import { logEvent } from '../../src/core/events.js';
 
 test('a simulation takes live mode over: its clock, its sensors only, live on without saving the switch; then gives it back (choice 10)', async () => {
   const k = await liveKit({ live: false });
@@ -172,6 +173,23 @@ test('opening another trip stops the simulation; that trip stays open, and nothi
   await simAtOnce(run.finished);
   assert.deepEqual([run.state?.stopped, run.state?.done, k.agent.target], [true, true, other]);
   assert.deepEqual(await k.store.tx(['events'], 'readonly', (t) => t.listEvents(other, { types: ['location', 'trigger.fired'] })), []);
+});
+
+test("a recorded trip played again stands at its last place until GPS was switched off there, in the zone its replay reads", async (t) => {
+  useClock(t);
+  const { k, run } = await anApp();
+  const log = async (/** @type {string} */ type, /** @type {any} */ data, /** @type {number} */ ts) => { await logEvent(k.store, k.trip, { type, data }, ts); };
+  await k.ws.write(k.trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false, start: { at: '2026-11-27T19:30:00-05:00', tz: 'America/New_York' } }, { author: 'user' });
+  await log('location', { lat: MONTEREY.lat, lng: MONTEREY.lng }, at('17:40'));
+  await log('location', { lat: BIXBY.lat, lng: BIXBY.lng }, at('18:00'));
+  await log('state', { live: 'off' }, at('17:50'));
+  await log('state', { voice: 'off' }, at('18:10'));
+  await log('state', { live: 'off' }, at('18:30'));
+  await log('state', { live: 'off' }, at('19:00')); // the first one after the last point ends it, not a later one
+  await simAtOnce(run.start({ kind: 'trip', trip: k.trip }, { speed: 'fast' }));
+  run.stop();
+  await simAtOnce(run.finished);
+  assert.deepEqual([run.state?.to, run.state?.tz], [at('18:30') - 10_000, 'America/New_York']);
 });
 
 test('a broken itinerary is a plain error, and no trip is made; one already running refuses a second', async (t) => {

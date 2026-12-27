@@ -8,7 +8,7 @@ import { shownCard } from '../cards.js';
 import { openPhotoViewer } from '../photo-viewer.js';
 import { stampMarks } from '../stamps.js';
 import { readAppSettings } from '../../core/settings.js';
-import { day as dayText, dayClock, sentences, wording, replyBefore } from '../format.js';
+import { day as dayText, dayClock, sentences, wording, replyBefore, fileHref } from '../format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -41,9 +41,13 @@ export async function renderReplay(ctx, route) {
     h('h1', { class: 'title', text: t`Replay` }),
     j.days.length > 1 ? h('nav', { class: 'tabs', 'aria-label': t`Days` }, tab(null, t`Whole trip`), ...j.days.map((d) => tab(d, dayName(d)))) : null,
   ];
+  // Photos whose time annai doesn't know, after the whole trip's timeline: on no day and at no moment of the playback, each opens as a file.
+  const undated = day || !j.undated.length ? null : h('section', { 'aria-label': t`Photos with no date` }, h('h2', { class: 'section', text: t`Photos with no date` }),
+    h('ul', { class: 'file-list' }, ...j.undated.map((p) => h('li', { class: 'trip-file' }, h('a', { class: 'file-row', href: fileHref(id, p.path, base) },
+      h('span', { class: 'name', dir: 'auto', text: p.path.split('/').pop() }), h('span', { class: 'go', 'aria-hidden': 'true', text: '›' }))))));
   if (!r) {
     return h('div', { class: 'screen replay' }, ...head,
-      h('p', { class: 'empty', text: t`Nothing to replay yet. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }));
+      h('p', { class: 'empty', text: t`Nothing to replay yet on the dates set in Details. While GPS is on, annai records where you go; Shiori's cards, your messages and your photos show here too.` }), undated);
   }
   const app = await readAppSettings(ctx.ws);
   const hers = wording(app, true);
@@ -120,25 +124,27 @@ export async function renderReplay(ctx, route) {
   const play = h('button', { class: 'btn pri', type: 'button' }, t`Play`);
   const speed = h('select', { id: 'replay-speed' }, ...PLAY_SPEEDS.map(([v, label]) => h('option', { value: String(v), text: label })));
   speed.value = '600';
-  const scrub = h('input', { id: 'replay-scrub', type: 'range', min: String(r.from), max: String(r.to), step: '60000', value: String(r.from) });
+  // It moves by whole minutes from its start, so its end is the whole minute after the last thing (draw goes no further than that).
+  const scrub = h('input', { id: 'replay-scrub', type: 'range', min: String(r.from), max: String(r.from + Math.ceil((r.to - r.from) / 60_000) * 60_000), step: '60000', value: String(r.from) });
 
   // The timeline: each entry a button that moves the playback there.
-  const items = r.entries.map((e) => {
+  const items = r.entries.map((e, i) => {
     const { when, text } = entryLine(e, r.tz);
     return h('li', { class: ['replay-entry', `kind-${e.kind}`] }, h('button', {
       class: 'replay-item', type: 'button',
       onclick: () => {
         clock.seek(e.at);
-        draw(true); // focus stays on the entry: say where it moved to
+        draw(true, i); // focus stays on the entry: say where it moved to
       },
     }, h('span', { class: 'when', text: when }), h('span', { class: 'what', text })));
   });
 
   let was = { index: -2, where: '', minute: NaN, stamps: -1 };
-  /** @param {boolean} [say] tell the moment, though paused */
-  const draw = (say = false) => {
+  /** @param {boolean} [say] tell the moment, though paused @param {number} [row] the row tapped: its own entry is shown, though another (a photo of the same second) stands at its moment */
+  const draw = (say = false, row) => {
     const at = Math.min(r.to, Math.max(r.from, clock.now()));
     const m = momentAt(r, at);
+    const index = row ?? m.index;
     if (m.xy) {
       here.setAttribute('cx', String(m.xy[0]));
       here.setAttribute('cy', String(m.xy[1]));
@@ -156,14 +162,14 @@ export async function renderReplay(ctx, route) {
     if (say || (clock.playing && m.where !== was.where)) told.textContent = t`${timeIn(at, r.tz)}, ${m.where}`;
     else if (!clock.playing) told.textContent = '';
     if (m.stamps !== was.stamps) soFar.textContent = plural(m.stamps, '# stamp so far', '# stamps so far');
-    if (m.index !== was.index) {
+    if (index !== was.index) {
       items[was.index]?.classList.remove('now');
       items[was.index]?.firstElementChild?.removeAttribute('aria-current');
-      items[m.index]?.classList.add('now');
-      items[m.index]?.firstElementChild?.setAttribute('aria-current', 'true');
-      showLatest(m.index);
+      items[index]?.classList.add('now');
+      items[index]?.firstElementChild?.setAttribute('aria-current', 'true');
+      showLatest(index);
     }
-    was = { index: m.index, where: m.where, minute, stamps: m.stamps };
+    was = { index, where: m.where, minute, stamps: m.stamps };
   };
   const root = h('div', { class: 'screen replay' }, ...head,
     stampMarks(r.stamps, { max: 24, big: true }),
@@ -173,7 +179,7 @@ export async function renderReplay(ctx, route) {
       h('div', { class: 'acts' }, play),
       h('label', { class: 'field' }, h('span', { class: 'field-label', text: t`Time in the trip` }), scrub),
       field(t`Speed`, speed)),
-    h('section', { 'aria-label': t`The trip in order` }, h('h2', { class: 'section', text: t`Timeline` }), h('ol', { class: 'timeline', 'aria-label': t`Timeline` }, ...items)));
+    h('section', { 'aria-label': t`The trip in order` }, h('h2', { class: 'section', text: t`Timeline` }), h('ol', { class: 'timeline', 'aria-label': t`Timeline` }, ...items)), undated);
   const setPlaying = (/** @type {boolean} */ on) => { play.textContent = on ? t`Pause` : t`Play`; };
   /** The screen is gone: playback stops with it, and the photo shown lets its memory go. */
   const gone = () => {

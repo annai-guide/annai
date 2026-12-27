@@ -1,7 +1,6 @@
 import { h, t } from './dom.js';
 import { list } from './format.js';
-import { stampsOf, stampLabel, stampCount } from '../core/after/stamps.js';
-import { validZone, deviceZone } from '../core/time.js';
+import { stampsOf, stampLabel, stampCount, tripClock } from '../core/after/stamps.js';
 
 /**
  * Station-stamp marks for visited places (spec §13, §16.2): round, vermilion, a little crooked, each
@@ -11,8 +10,7 @@ import { validZone, deviceZone } from '../core/time.js';
 
 /** A trip's stamps, from its log: worked out each time, never stored (spec §13). @param {{ store: any, ws: any }} ctx @param {string} id @returns {Promise<Stamp[]>} */
 export async function tripStamps(ctx, id) {
-  const info = await ctx.ws.readJSON(id, '/trip.json').catch(() => null);
-  const tz = [info?.timezones?.[0], deviceZone()].find(validZone) ?? 'UTC';
+  const tz = await tripClock(ctx.ws, id);
   const fired = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['trigger.fired'] }));
   return stampsOf(fired, tz);
 }
