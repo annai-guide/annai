@@ -703,24 +703,24 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shioriは話しかけ�
 k4u05v	ok	The language you speak to her	話しかけた言語に合わせる	src/core/languages.js:574	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選択の場合は、ブラウザの言語を使います。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	シミュレーションはすでに実行中です。	src/core/live/live.js:342	
-157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
-1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:381	{0} = w.flight; {1} = time
-1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
-1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:382	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
-1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:386	{0} = num(minutes)
-1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:386	{0} = num(minutes)
-4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:395	
-yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:395	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
-ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:405	{0} = what
-osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:406	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
-12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:407	{0} = what
-3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:407	{0} = num(say.minutes)
-ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:408	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
-195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:409	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
-1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:410	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
-9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:411	
-1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:414	{0} = String(say.title)
-1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:415	{0} = clock(say.leave, say.next.tz)
+157qf8n	ok	Flight {0} departs {1}, {2}	フライト{0}（{1}発、{2}）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
+1tvx4k9	ok	Flight {0} departs {1}	フライト{0}（{1}発）	src/core/live/plan-watches.js:384	{0} = w.flight; {1} = time
+1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}、{2}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
+1wwrs1d	ok	{0} at {1}	{0}（{1}）	src/core/live/plan-watches.js:385	{0} = w.title; {1} = time; Note: an item in a few words: its title, then its time.
+1nq6h1n	ok	About {0} min by car.	車で約{0}分です。	src/core/live/plan-watches.js:389	{0} = num(minutes)
+1s9ayzz	ok	About {0} min on foot.	徒歩で約{0}分です。	src/core/live/plan-watches.js:389	{0} = num(minutes)
+4lxlla	ok	Nothing more is on the itinerary.	旅程に残っている予定はありません。	src/core/live/plan-watches.js:398	
+yc6345	ok	Next on the itinerary: {0} at {1}.	次の予定：{0}（{1}）。	src/core/live/plan-watches.js:398	{0} = calledNext(next); {1} = next.later ? dayClock(next.at, knownZone(next.tz)) : clock(next.at, next.tz)
+ypynbt	ok	Leave soon: {0}.	そろそろ出発：{0}。	src/core/live/plan-watches.js:408	{0} = what
+osmwu5	ok	Leave in about {0} min: {1}.	約{0}分後に出発：{1}。	src/core/live/plan-watches.js:409	{0} = num(say.left ?? LEAVE_LEAD_MIN); {1} = what
+12cmqu6	ok	Running late: {0}.	遅れています：{0}。	src/core/live/plan-watches.js:410	{0} = what
+3qig1w	ok	About {0} min away.	到着まであと約{0}分です。	src/core/live/plan-watches.js:410	{0} = num(say.minutes)
+ub25px	ok	Planned now: {0}, at {1}.	今の予定：{0}（{1}）。	src/core/live/plan-watches.js:411	{0} = String(say.title); {1} = String(say.place); Note: label: value, the place in brackets.
+195jjr0	ok	{0}: {1}.	{0}：{1}。	src/core/live/plan-watches.js:412	{0} = String(say.place); {1} = String(say.title); Note: a place, then the plan item there.
+1yqg2at	ok	In {0} min: {1}.	あと{0}分：{1}。	src/core/live/plan-watches.js:413	{0} = num(say.left ?? COMING_UP_MIN); {1} = what
+9s8no9	ok	You've stopped somewhere that isn't on the itinerary.	旅程にない場所に立ち寄っています。	src/core/live/plan-watches.js:414	
+1qviskq	ok	{0}: its planned time is over.	{0}：予定の時間が終わりました。	src/core/live/plan-watches.js:417	{0} = String(say.title)
+1sam1dz	ok	Leave by {0}.	{0}までに出発してください。	src/core/live/plan-watches.js:418	{0} = clock(say.leave, say.next.tz)
 1jok3pb	ok	A simulation is already running. Stop it first.	シミュレーションはすでに実行中です。先に停止してください。	src/core/live/sim-run.js:91	
 ujhqxv	ok	Untitled trip	名称未設定の旅	src/core/live/sim-run.js:238	Note: a new simulated trip's name when its itinerary has none, before " (simulation)" is added.
 1426icm	ok	That trip isn't on this device any more.	その旅はもうこの端末にありません。	src/core/live/sim-run.js:278	
@@ -904,8 +904,8 @@ sksosh	ok	Car	レンタカー	src/core/plan.js:84	Note: A kind of booking: a car
 1lsabjg	ok	Check out · {0}	チェックアウト · {0}	src/core/plan.js:419	{0} = name; Note: a stay's last row on the Plan; {0} is the hotel's name as Shiori wrote it.
 1rqiggj	ok	Check in · {0}	チェックイン · {0}	src/core/plan.js:420	{0} = name; Note: a stay's first row on the Plan; {0} is the hotel's name.
 jn2a2i	ok	Pick up · {0}	受け取り · {0}	src/core/plan.js:420	{0} = name; Note: a rental car's pick-up, its first row on the Plan.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:486	{0} = String(own ?? ''); {1} = fallbackTz
-vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:653	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:496	{0} = String(own ?? ''); {1} = fallbackTz
+vveb0v	ok	Its date or time is missing.	日時が不明です。	src/core/plan.js:663	Note: under a booking in "Not on a day" whose departure, check-in or start is missing.
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:212	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:213	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:217	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1142,18 +1142,18 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 1a5kitj	ok	Web search for web_search, with your key, once the Serper Search plugin is installed.	web_searchのWeb検索。Serper検索プラグインをインストールすると、自分のキーで使えます。	src/ui/credits.js:89	Note: Serper 検索 as the plugin's own name reads in Japanese since L7 (annai translates its official plugins' descriptive names, decision 10).
 1yvqge7	ok	Read pages that don't let web apps read them, and search the web, for Shiori's fetch and web_search tools, as Settings → Tools chooses.	Webアプリからは読めないページを読み、Webを検索します。Shioriのfetchとweb_searchツールで、「設定 → ツール」の選択に従って使います。	src/ui/credits.js:96	
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shioriのイラスト：annaiのためにAI画像生成でデザインし、ベクター画像としてトレースしました。	src/ui/credits.js:114	
-gb19et	ok	Message to Shiori	Shioriへのメッセージ	src/ui/dock.js:56	
-1vatbdb	ok	Send	送信	src/ui/dock.js:95	
-12d978v	ok	Your message is back in the box.	メッセージを入力欄に戻しました。	src/ui/dock.js:165	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 入力欄 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	ファイルをShioriに渡せませんでした	src/ui/dock.js:165	Note: a card when keeping the handed files failed (storage full, say); its body says why. Built on 渡す, as the + says.
-1m2zofh	ok	Type	入力	src/ui/dock.js:190	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	写真を追加できませんでした	src/ui/dock.js:232	
-1nyg58x	ok	Take the photo again.	写真を撮り直してください。	src/ui/dock.js:232	
-gotq3d	ok	Keeping the photo…	写真を保存しています…	src/ui/dock.js:242	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
-1dni2yt	ok	Stop Shiori	Shioriを止める	src/ui/dock.js:363	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:363	
-snj02s	ok	In {0} ›	{0}の会話 ›	src/ui/dock.js:385	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	カメラ	src/ui/dock.js:402	
+gb19et	ok	Message to Shiori	Shioriへのメッセージ	src/ui/dock.js:73	
+1vatbdb	ok	Send	送信	src/ui/dock.js:112	
+12d978v	ok	Your message is back in the box.	メッセージを入力欄に戻しました。	src/ui/dock.js:186	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 入力欄 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	ファイルをShioriに渡せませんでした	src/ui/dock.js:186	Note: a card when keeping the handed files failed (storage full, say); its body says why. Built on 渡す, as the + says.
+1m2zofh	ok	Type	入力	src/ui/dock.js:211	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	写真を追加できませんでした	src/ui/dock.js:253	
+1nyg58x	ok	Take the photo again.	写真を撮り直してください。	src/ui/dock.js:253	
+gotq3d	ok	Keeping the photo…	写真を保存しています…	src/ui/dock.js:263	Note: the dock's line while the camera button's photo is written to the device, a second or two; as "Keeping {0} of {1}…" says it for the box's files.
+1dni2yt	ok	Stop Shiori	Shioriを止める	src/ui/dock.js:386	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:386	
+snj02s	ok	In {0} ›	{0}の会話 ›	src/ui/dock.js:408	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	カメラ	src/ui/dock.js:425	
 1rm0t76	ok	{0} isn't valid JSON.	{0}のJSONが正しくありません。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	{0}はオブジェクト（{ … }）で入力してください。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	保存中…	src/ui/dom.js:268	

@@ -16,12 +16,29 @@ import { parseHash } from './router.js';
 import { openDraft, tapShiori } from './plus.js';
 import { explainStorageFull } from './storage-full.js';
 import { sentences } from '../core/intl.js';
+import { StoppedError } from '../core/errors.js';
 import { PHOTO_ONLY } from '../core/handover.js';
 
 /** Her states the sign shows its Stop in without words of work: a tap's open, listening (a tap's, or for her answer), hearing, ignoring (Live's microphone keeping sound out) and speaking. */
 const SIGNED = new Set(['opening', 'listening', 'hearing', 'ignoring', 'speaking']);
 /** How long her last words stay in the bubble once she has stopped, to read them. */
 const CAPTION_LINGER_MS = 2500;
+/**
+ * The words typed and not sent, on this device, written as they change, so the next start has them however this one ended: a phone that closes an app it has set aside
+ * tells the page nothing first, and sessionStorage goes with the app. Erase takes them with the other annai.* keys; no backup, model or Trace reads them.
+ */
+const UNSENT = 'annai.unsent';
+const unsent = {
+  get() {
+    try { return localStorage.getItem(UNSENT) ?? ''; } catch { return ''; }
+  },
+  set(/** @type {string} */ words) {
+    try {
+      if (words.trim()) localStorage.setItem(UNSENT, words);
+      else localStorage.removeItem(UNSENT);
+    } catch { /* storage blocked or full: the box has them till annai ends */ }
+  },
+};
 const SVG = 'http://www.w3.org/2000/svg';
 /** A line icon the dock's buttons show, drawn in the text colour. @param {string} d @param {string} [extra] the shapes beyond the path */
 function icon(d, extra = '') {
@@ -111,8 +128,9 @@ export function createDock(ctx) {
       sheet.requestSubmit();
     },
   });
-  /** The box's words changed: its height, a turn of the user's, which waits while it holds text (spec §6.1, item 16), and the suggestions, which words hide. */
+  /** The box's words changed: they are kept (unsent), its height, a turn of the user's, which waits while it holds text (spec §6.1, item 16), and the suggestions, which words hide. */
   const changed = () => {
+    unsent.set(input.value);
     fit();
     ctx.agent.typing?.(Boolean(input.value.trim()));
     composer.typing(Boolean(input.value.trim()));
@@ -136,7 +154,9 @@ export function createDock(ctx) {
     if (!words) return;
     wordSent = false; // they are back in the box: what the keyboard ends now takes none of them
     const since = input.value.trim();
-    put(since ? `${words}\n${since}` : words);
+    // On a phone that stays full the same line comes back at every start, and the box has it from the last one (unsent): once is enough.
+    if (`${since}\n`.startsWith(`${words}\n`)) put(since);
+    else put(since ? `${words}\n${since}` : words);
     openTyping(parseHash(location.hash).name === 'talk');
   };
   const sheet = h('form', {
@@ -150,6 +170,7 @@ export function createDock(ctx) {
       if (!ctx.agent.target) return void drafted().then((ok) => { if (ok) sheet.requestSubmit(); }); // sent from the box as it is then
       // Cleared as the words are taken, on both paths: words a refused write gives back (unsaved) must not be mixed with them, or wiped after.
       input.value = '';
+      unsent.set(''); // they go as Send takes them; the log holds them a moment later (holdLine)
       composer.typing(false);
       wordSent = composing;
       const done = () => {
@@ -271,8 +292,10 @@ export function createDock(ctx) {
   // A turn of the phone wraps the words again: the box fits them at the new width.
   addEventListener('resize', fit);
   offs.push(() => removeEventListener('resize', fit));
-  // Typed words no write kept come back to the box; the storage card says so for a refusal annai counts as storage.
+  // Typed words no write kept come back to the box; the storage card says so for a refusal annai counts as storage. Not where annai has stopped (another tab took
+  // it over, or Erase): the tab that has it now sends what the log holds of theirs, and would find it in its box as well.
   offs.push(ctx.agent.on('unsaved', (/** @type {{ words: string, error: unknown }} */ { words, error }) => {
+    if (error instanceof StoppedError) return;
     giveBack(words);
     explainStorageFull(ctx, error, { said: t`Your message is back in the box.` });
   }));
@@ -427,6 +450,10 @@ export function createDock(ctx) {
   };
   offs.push(ctx.voice?.onChange(layout));
   if (ctx.voice) layout(ctx.voice.mode);
+  // What was typed and not sent, by a start or in the dock this one replaces (shell.js remakeDock), is back in the box, which stays closed: the bar shows only where it did
+  // (the user, 2026-11-29: "only be visible in a trip"), nobody counts as typing, and a tap on Type has the words. They hide the suggestions, as words in the box do.
+  input.value = unsent.get();
+  composer.typing(Boolean(input.value));
   return {
     el, avatar, refreshSlots, openTyping,
     /** Files in the box as chips (Ask Shiori about this), with what to suggest under them. @param {import('./composer.js').Attachment[]} items @param {{ suggestions?: string[] }} [o] */

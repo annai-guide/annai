@@ -1281,9 +1281,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### In an airport, a bag drop can be called late
 - **Kind:** deferred.
-- **What the traveller sees:** a bag drop in the plan stands on the airport's own map point, which can be 600 m and more from the check-in hall, and annai counts them as there within 300 m only. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
-- **Why:** an item of kind `other` has a stop's circle, not the airport's 2 km that a flight has. Found 2026-12-25 on the test talks (all four bag drops with a position).
-- **Revisit when:** the next build on the plan's reminders: an item on a flight's booking, before it leaves, gets the airport's circle.
+- **What the traveller sees:** a bag drop in the plan that isn't on a flight's booking (it has a booking of its own, or none) stands on the airport's own map point, which can be 600 m and more from the check-in hall, and annai counts them as there within 300 m only. Standing in the hall a few minutes before it closes, they can read "Running late: Bag drop closes at 08:05 ... About 12 min away".
+- **Why:** an item of kind `other` on no flight's booking has a stop's circle, not the airport's 2 km that a flight has. Found 2026-12-25 on the test talks.
+- **Revisit when:** the next build on the plan's reminders.
 
 ### A flight, train or ride the Plan can't split still draws a leg from where it leaves
 - **Kind:** known limitation.
@@ -2711,11 +2711,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** both buttons call annai's voice directly; only a line annai says by itself has the live session give way first (`Halves.#pieces`). And a session opened before that tap has no sound yet: the next thing it does gets sound, and `Live.unmute()` then stops what annai is saying.
 - **Revisit when:** the next version: both Say its have the live session give way first, as a piece that comes by itself does. For the first tap, a reviewer's probes had the piece said whole with `if (this.state !== 'open' || (!this.voiced && this.#otherVoice())) return;` at the head of `unmute()` (src/core/koe/live.js); its side effects and the live test files are not checked with it.
 
-### A line typed and not yet sent goes when annai restarts
+### Photos and files added to the box and not sent go when annai restarts
 - **Kind:** deferred.
-- **What the traveller sees:** they type a line, or add photos, files or a saved mail to the box, and don't send it, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back empty.
-- **Why:** the type box keeps its words, and what was added to it, in memory only, and on Plugins it is out of sight.
-- **Revisit when:** the next version: the words are kept in sessionStorage at `pagehide` and put back in the box at the next start; what was added is weighed with them, as sessionStorage holds no files.
+- **What the traveller sees:** they add photos, files or a saved mail to the box, and don't send them, then turn off or remove a third party's plugin whose code ran, or tap Restart now, or the phone closes annai: the words they typed are in the box again, what was added is not.
+- **Why:** the type box keeps what was added to it in memory only, and on Plugins it is out of sight.
+- **Revisit when:** the next version: whether added files are kept too (the words' store holds none).
 
 ### Places' names in annai's own lines have no quotes
 - **Kind:** deferred.
