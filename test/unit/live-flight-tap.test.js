@@ -418,19 +418,27 @@ const BRIDGE = { watch: 'plan:kestrel:near', text: 'Coming up is Kestrel Bridge.
 const urgentWatch = (k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true });
 /** @param {any} k */
 const urgentNote = (k) => k.agent.channel.send('kokoro', 'Tell the user the pass closes at nine.', 'immediate', 'tool', undefined, undefined, PASS);
-for (const [what, o] of /** @type {[string, { does: (k: any) => unknown, in: RegExp, route?: string, after?: number }][]} */ ([
+// A reply that also showed a card, told Kokoro or put buttons up: annai ends that turn itself once all of it is made (live.js #endNow), while the provider has it open and its voice plays.
+const CALLS = { show: { card: { title: 'The coast', text: 'Cliffs and a pier.' } }, tell_kokoro: { text: 'Which places are near?' }, ask: { question: 'Shall I go on?', options: ['Yes', 'No'] } };
+/** @param {keyof typeof CALLS} name */
+const calling = (name) => ({ ...STORY, tool: { name, args: CALLS[name] } });
+/** @typedef {[string, { does: (k: any) => unknown, in: RegExp, route?: string, after?: number, reply?: object }]} Goes */
+for (const [what, o] of /** @type {Goes[]} */ ([
   ['a line they type', { does: (k) => k.agent.send('Is the station open?'), in: /Is the station open/ }],
+  ...Object.keys(CALLS).map((name) => /** @type {Goes} */ ([`a line they type, the reply having called ${name},`, { does: (/** @type {any} */ k) => k.agent.send('Is the station open?'), in: /Is the station open/, reply: calling(/** @type {keyof typeof CALLS} */ (name)) }])),
+  ["Kokoro's note that waited, the reply having called show,", { does: tell2, in: /pass closes/, reply: calling('show') }],
   ["a line they type, on the phone's speaker", { does: (k) => k.agent.send('Is the station open?'), in: /Is the station open/, route: 'speaker' }],
   ["Kokoro's immediate note", { does: urgentNote, in: /pass closes/ }],
   ["annai's urgent reminder", { does: urgentWatch, in: /Leave now/ }],
   ['a piece annai says itself, once their 2 s are over', { does: (k) => k.agent.remind([BRIDGE], k.trip, { aloud: true }), in: /Kestrel Bridge/, after: 2300 }],
 ])) {
   test(`${what} goes in over a long reply a tap stopped: annai's line that the reply is over goes first, once, and not with what goes in next`, async () => {
-    const { k, w } = await start({ note: false, turns: [STORY, YES, OKAY], ...(o.route ? { route: o.route } : {}) });
+    const { k, w } = await start({ note: false, turns: [o.reply ?? STORY, YES, OKAY], ...(o.route ? { route: o.route } : {}) });
     try {
       await wait(800);
       assert.equal(k.agent.tap(), 'cut');
       await wait(o.after ?? 300);
+      assert.equal(k.server.ended(), 0, 'the provider still has the reply open');
       await o.does(k);
       await soon(async () => openings(k, o.in).length === 1, 5000);
       assert.deepEqual(openings(k, o.in), [[1, true]], textsIn(k).join('\n'));
@@ -447,6 +455,23 @@ for (const [what, o] of /** @type {[string, { does: (k: any) => unknown, in: Reg
     }
   });
 }
+
+test('a tap on a reply that showed a card, still sounding after the provider ended it: a line they type says nothing of a stopped reply', async () => {
+  const { k, w } = await start({ note: false, turns: [{ ...calling('show'), endAt: 900 }, YES, OKAY] });
+  try {
+    await wait(1500);
+    assert.equal(k.server.ended(), 1, 'the provider ended it');
+    assert.equal(k.agent.tap(), 'cut');
+    await wait(300);
+    await k.agent.send('Is the station open?');
+    await soon(async () => openings(k, /Is the station open/).length === 1, 5000);
+    assert.deepEqual(openings(k, /Is the station open/), [[0, false]], textsIn(k).join('\n'));
+    await soon(async () => (await words(k)).includes(YES.said), 8000);
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
 
 test('a photo they send over a reply a tap stopped: the photo, then annai\'s line that the reply is over and their line, as one text', async () => {
   const { k, w } = await start({ note: false, turns: [STORY, YES, OKAY] });

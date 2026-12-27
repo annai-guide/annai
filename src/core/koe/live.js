@@ -328,8 +328,8 @@ export class LiveKoe {
   #liftBy = 0;
   /** A tap's first answered turn says what the user's voice is now (the level resets once); the tap's later ones add to it. */
   #fresh = false;
-  /** A turn was ended without its turnComplete (#endNow, #endLater): the end that comes after all (its turnComplete, or the interrupted Gemini sends when a note meets it), with no new turn of hers, is that one's. */
-  #endedEarly = false;
+  /** A turn annai ended without its turnComplete (#endNow, #endLater), which the provider still has open: the end that comes after all (its turnComplete, or the interrupted Gemini sends when a note meets it), with no new turn of hers, is that one's. @type {Turn | null} */
+  #endedEarly = null;
   /** The session's provider says when each of her turns is all made (its type's `made`): only then is all played not yet heard whole (#whole). */
   #makes = false;
   /** Koe's sound's sample rate, and the microphone's as the session takes it. */
@@ -596,7 +596,7 @@ export class LiveKoe {
     this.#setUp = { instructions, context, tools: tools.map((x) => x.name), after: last?.seq ?? 0, goesIn };
     this.#wake = newId('w');
     this.#scope = this.c.koe.scope;
-    this.#endedEarly = false;
+    this.#endedEarly = null;
     // The phone's sound, for the Trace's ready line: its rate and the output's own latency.
     const output = this.c.voice?.platform?.player.output?.() ?? undefined;
     if (gen !== this.#gen) return null; // a close while the setup was read: no connection is made
@@ -1433,7 +1433,8 @@ export class LiveKoe {
    */
   #text(text, cut, strict = false, told = []) {
     // What goes in over a reply their tap stopped ends it, and says so first (CUT_OFF), once. Not over a turn that called a look-up: "Let me check." is no answer to go back to, and what she looks up may still be told.
-    const over = this.#stopped && this.#t && !this.#t.goesOn ? [CUT_OFF] : [];
+    const open = this.#t ?? this.#endedEarly; // her turn the provider still has open
+    const over = this.#stopped && open && !open.goesOn ? [CUT_OFF] : [];
     text = [...over, text].join('\n');
     this.#stopped = false; // the next input: she says what she makes for it
     if (this.#hear) delete this.#hear.peak; // a note going in as a lyric ends: her reply to it answers the note, not the lyric
@@ -1608,7 +1609,7 @@ export class LiveKoe {
       queueMicrotask(() => this.#idle()); // past this event, which lets the turn go: nothing else is left to send in what waited behind the reply
     }
     if (e.type === 'turn' && this.#endedEarly) {
-      this.#endedEarly = false;
+      this.#endedEarly = null;
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
     }
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
@@ -2190,7 +2191,7 @@ export class LiveKoe {
    */
   #endNow(t) {
     clearTimeout(t.endBy);
-    this.#endedEarly = true;
+    this.#endedEarly = t;
     this.#complete();
     this.#trail = null; // all made: words that come now are her next turn's
   }
@@ -2205,7 +2206,7 @@ export class LiveKoe {
     const began = t.soundAt || Date.now();
     t.endBy = setTimeout(() => {
       if (t.calls || this.#t !== t) return; // it ended, or the last call's answer sets this again
-      this.#endedEarly = true;
+      this.#endedEarly = t;
       this.#complete();
       this.#changed();
     }, Math.max(0, t.bytes / (this.#rate / 500) - (Date.now() - began)) + TURN_END_S * this.#unit());
