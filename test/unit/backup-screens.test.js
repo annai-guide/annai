@@ -61,7 +61,7 @@ test("a place's own screen says its plugin isn't running only once installed plu
   const { renderBackups: render } = await import('../../src/ui/screens/backups.js');
   const [place] = await p.d.backups.list();
   // A passing failure stands, then the plugin is switched off.
-  p.d.shared.failNext(new TargetError('other', 'The server said no.'));
+  p.d.shared.failNext(Object.assign(new TargetError('other', 'It broke.'), { said: { code: 'cut', where: 'memory.example' } })); // words that end "annai tries again later"
   await assert.rejects(p.d.backups.backUp(place.id));
   const other = await placeOn(p.d);
   p.off();
@@ -76,6 +76,7 @@ test("a place's own screen says its plugin isn't running only once installed plu
   const early = await screen();
   assert.ok(early.includes('Getting it ready…'), early.join(' | '));
   assert.ok(!early.some((/** @type {string} */ x) => x.includes("isn't running")));
+  assert.ok(early.some((/** @type {string} */ x) => /annai tries again later/.test(x)), 'its kind may be running in a moment');
   p.ctx.pluginsStarting = () => false;
   const later = await screen();
   assert.ok(later.some((/** @type {string} */ x) => x.includes("isn't running")));
