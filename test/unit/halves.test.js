@@ -13,6 +13,7 @@ import { prefixFingerprint } from '../../src/core/agent/context.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { KOKORO_PART } from '../../src/core/koe/instructions.js';
+import { FILES_ONLY } from '../../src/core/handover.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { useClock } from './clock.js';
 import { setWords } from '../../src/core/l10n.js';
@@ -1210,6 +1211,49 @@ for (const [read, first] of /** @type {[boolean, [string, any]][]} */ ([[false, 
   await word('s1');
   await idleAtOnce(k, 1e6);
   assert.equal(k.sent['model-0']?.length ?? 0, 1);
+});
+
+// Koe · Chat's own order in the race: her word and her note on the second line come in one reply, only once he has told the first (raceTram, 2026-12-27: told in 28 of 28 real test talks).
+test("a spoken second line his request had read, passed on only after he has told the first alone: the note itself wakes nobody, Koe's next word does, and he answers it", async (t) => {
+  useClock(t);
+  let koe = 0;
+  /** @type {any} */
+  let k = null;
+  const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from).map((/** @type {any} */ e) => e.data.text);
+  k = await agentKit([{ rules: [
+    { match: 'Koe answered the user', times: 1, reply: calls(['tell_koe', { text: 'Parking is free.' }]) },
+    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
+    { match: '.', reply: calls() },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Parking is free.' }]) },
+      { match: '.', reply: calls() },
+    ] } },
+    voice: { speechIn: ['dictation'], dictation: true },
+    // Koe's reply to the second question is slow: it comes once he has told the first.
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+    },
+  });
+  k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
+    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    return 'Check-in is at 3; parking is free.';
+  } }]);
+  await k.agent.voice?.unlock?.();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('when is check-in');
+  await until(() => (k.sent['model-0']?.length ?? 0) === 1, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('is there parking');
+  for (let i = 0; i < 2000 && (await notes('kokoro')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([await notes('koe'), await notes('kokoro')], [['When is check-in?', 'Is there parking?'], ['Check-in is at 3.', 'Parking is free.']], 'each told once');
+  assert.deepEqual((await k.events(['wake'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => e.data.reasons.map((/** @type {any} */ x) => x.kind)), [['note'], ['cue']]);
 });
 
 // word: Koe's word about the second line came in a reply of its own first, which woke Kokoro ("Koe answered the user").
@@ -2804,21 +2848,54 @@ test("a question she left out, passed on by Koe after her answer: her turn on th
   assert.ok(JSON.stringify(p.k.requests[1].messages).includes('Is there parking?'));
 });
 
-// The words of the line, as measured (2026-12-26: evidence/w3a-words, form A): another wording is measured again.
-const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
-test("a line of theirs that joins Kokoro's work before he has told anything is named by annai's last line in his requests, until he has told; his other requests have no such line", async (t) => {
+// The words of the line, as measured (2026-12-27: evidence/told-fix1): another wording is measured again.
+const OPEN = (/** @type {string[]} */ ...asks) => `[annai] They have had no answer yet to ${asks.map((x) => JSON.stringify(x)).join(' and ')}: tell what you found or did for it now. If they took it back, say nothing of it.`;
+/** What annai puts after the now block in each of Kokoro's requests ('': nothing). @param {any} k */
+const lastLines = (k) => k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail).split('</now>')[1].replace(/^\n/, ''));
+const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
+/** @type {[string, string][]} */
+const RAMEN = [['said', 'is the ramen place on the corner open tonight'], ['note', 'Is the ramen place open tonight?']];
+/** @type {[string, string][]} */
+const THANKS = [['said', 'okay, thanks'], ['word', "You're welcome."]];
+const [ASKED, FOUND, LATE] = ['Is the ramen place open tonight?', 'It is open till ten.', 'Please move our dinner tonight to eight.'];
+const LONG = `Ask "Nagi" (麺屋)\nif they take ${'a table for six and '.repeat(9)}more`;
+// What they asked for is told whatever they say while he looks (a small model told it in none of 8 after "okay, thanks" with the line before this one, and in none where that came before his
+// first request, which had no line): annai names what Koe passed on in her own words, and says nothing of the newer line, which may be Koe's, his or nobody's yet.
+for (const [what, before, during, replies, lines, told, after = []] of /** @type {[string, [string, string][], [string, string][], any[], string[], string[], [string, string][]?][]} */ ([
+  ['"okay, thanks" said while he looks it up, which Koe answers', RAMEN, THANKS, [looks, tells(FOUND)], ['', OPEN(ASKED)], [FOUND]],
+  ['the same said before his first request', [...RAMEN, ...THANKS], [], [looks, tells(FOUND)], ['', OPEN(ASKED)], [FOUND]],
+  ['"never mind", which the line leaves to him', RAMEN, [['said', 'never mind'], ['word', 'Okay.']], [looks, sleep], ['', OPEN(ASKED)], []],
+  ['a look-up that takes a second step', RAMEN, THANKS, [looks, looks, tells(FOUND)], ['', OPEN(ASKED), OPEN(ASKED)], [FOUND]],
+  ['a second question, passed on: the first is named, the second is news to him', RAMEN, [['said', 'and is there parking'], ['note', 'Is there parking?']], [looks, tells(`${FOUND} Parking is free.`)], ['', OPEN(ASKED)], [`${FOUND} Parking is free.`]],
+  ['a second question and a thanks', RAMEN, [['said', 'and is there parking'], ['note', 'Is there parking?'], ...THANKS], [looks, tells(FOUND)], ['', OPEN(ASKED, 'Is there parking?')], [FOUND]],
+  ['a file handed over, which Koe takes', RAMEN, [['handed', 'ferry.pdf'], ['word', 'Got it.']], [looks, tells(FOUND)], ['', OPEN(ASKED)], [FOUND]],
+  ['a file, then a thanks', RAMEN, [['handed', 'ferry.pdf'], ['word', 'Got it.'], ...THANKS], [looks, tells(FOUND)], ['', OPEN(ASKED)], [FOUND]],
+  ['told, and his turn goes on: named no more', RAMEN, THANKS, [looks, { toolCalls: [{ name: 'tell_koe', input: { text: FOUND } }] }, sleep], ['', OPEN(ASKED), ''], [FOUND]],
+  ['nothing said meanwhile', RAMEN, [], [looks, tells(FOUND)], ['', ''], [FOUND]],
+  ['dinner moved, then set back before he began, both passed on', [['said', EIGHT], ['note', LATE], ['typed', SEVEN], ['note', SEVEN]], [], [looks, tells(STAYS)], ['', OPEN(LATE)], [STAYS]],
+  ['typed, passed on, then set back aloud, which Koe answers alone', [['typed', EIGHT], ['note', LATE], ['said', SEVEN], ['word', 'Okay, seven it stays.']], [], [looks, tells(STAYS)], ['', OPEN(LATE)], [STAYS]],
+  ['dinner moved and set back while he looks something else up, the older request passed on only once he has told', RAMEN, [['said', EIGHT], ['word', 'One moment.'], ['said', SEVEN], ['word', 'Okay, seven it stays.']], [looks, tells(FOUND), tells('A turn for the old request.')], ['', OPEN(ASKED)], [FOUND], [['note', LATE]]],
+  ['a long note, with quotes, a line break and other writing: cut, on one line', [['said', 'x'], ['note', LONG]], THANKS, [looks, tells(FOUND)], ['', OPEN(`${LONG.slice(0, 119)}…`)], [FOUND]],
+])) test(`what Koe passed on is named until he has told something of it: ${what}`, async (t) => {
   /** @type {any} */
   let p = null;
   let out = 0;
-  const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
-  p = await byHand(t, [looks, looks, { toolCalls: [{ name: 'tell_koe', input: { text: 'Check-in is at 3, and there is parking.' } }] }, sleep], {
-    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) { await p.heard('h-2', 'and is there parking'); await p.note('Is there parking?'); } },
-  });
-  await p.typed('When is check-in?');
+  let n = 0;
+  /** @type {Record<string, (text: string) => Promise<any>>} */
+  const does = {
+    said: (text) => p.heard(`h-${++n}`, text),
+    typed: (text) => p.typed(text),
+    note: (text) => p.note(text),
+    word: (text) => p.k.agent.koe.log({ type: 'out.speak', actor: 'shiori', data: { id: `s-${++n}`, wake: 'l1', live: true, voice: true }, texts: [['text', text]] }),
+    handed: (name) => p.typed(FILES_ONLY, { handed: [{ path: `/trip/files/${name}`, name, type: 'application/pdf', new: true }], handover: 'h-1' }),
+  };
+  const all = async (/** @type {[string, string][]} */ xs) => { for (const [how, text] of xs) await does[how](text); };
+  p = await byHand(t, replies, { hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) await all(during); } });
+  await all(before);
   await idleAtOnce(p.k, 1e6);
-  const tails = p.k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail));
-  assert.deepEqual(tails.map((/** @type {string} */ x) => x.endsWith(`</now>\n${MORE}`)), [false, true, true, false]);
-  assert.ok(!tails[0].includes(MORE) && !tails[3].includes(MORE));
+  await all(after);
+  await idleAtOnce(p.k, 1e6);
+  assert.deepEqual([lastLines(p.k), await p.told()], [lines, told]);
 });
 
 test("while she is one Shiori, a line that joins her work gets no such line: her instructions have no other half to tell", async (t) => {
@@ -2826,13 +2903,12 @@ test("while she is one Shiori, a line that joins her work gets no such line: her
   /** @type {any} */
   let k = null;
   let out = 0;
-  const looks = { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] };
   k = await agentKit([[looks, looks, calls(['speak', { text: 'At 3.' }])]], { hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++out === 1) k.agent.send('And is there parking?'); } });
   k.agent.send('When is check-in?');
   await idleAtOnce(k, 1e6);
   assert.equal(k.sent['model-0'].length, 3);
   assert.ok(JSON.stringify(k.sent['model-0'][1].messages).includes('And is there parking?'), 'it joined her turn');
-  assert.ok(k.sent['model-0'].every((/** @type {any} */ r) => !String(r.tail).includes(MORE)));
+  assert.deepEqual(lastLines(k), ['', '', '']);
 });
 
 // Told is told only until they speak, type or ask to try again.
@@ -3114,8 +3190,8 @@ test("Kokoro tells Koe she is looking it up and her next call fails: Koe is told
   assert.deepEqual([(await p.told())[0], notes.filter((/** @type {any} */ e) => e.data.why === 'kokoro-failed').length, cards], ['Tell them you are looking it up.', 1, []]);
 });
 
-// "Hear Shiori tell it" is written for Kokoro wherever there are two halves (`recap.asked`): with Koe down too, what they say while he tells it is a line he has still to tell.
-test('with Koe down, "Hear Shiori tell it" after he has told something: a line typed while he works on the recap is named by annai\'s last line', async (t) => {
+// "Hear Shiori tell it" is written for Kokoro wherever there are two halves (`recap.asked`), with Koe down too. Nobody passes anything on there: he reads what they type himself, and annai names none of it.
+test('with Koe down, "Hear Shiori tell it" after he has told something, and a line typed while he works on the recap: the ask is written for him, and no line of annai\'s names what they typed', async (t) => {
   useClock(t);
   /** @type {any} */
   let k = null;
@@ -3131,6 +3207,5 @@ test('with Koe down, "Hear Shiori tell it" after he has told something: a line t
   assert.equal(k.agent.koeState, 'down');
   await k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
   await idleAtOnce(k, 1e6);
-  const tails = k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail));
-  assert.deepEqual(tails.map((/** @type {string} */ x) => x.endsWith(`</now>\n${MORE}`)), [false, false, true]);
+  assert.deepEqual([(await k.events(['recap.asked'])).length, lastLines(k)], [1, ['', '', '']]);
 });

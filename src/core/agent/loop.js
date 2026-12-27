@@ -250,12 +250,13 @@ function refusedBy(attempts) {
   return asked.length && asked.every((a) => REFUSALS.includes(a.outcome)) ? new Set(asked.map((a) => a.model)) : null;
 }
 /**
- * annai's line at the end of Kokoro's request while something they said came after he began his work and he has told nothing since (Transcript.more). annai takes his telling something as the answer to all
- * they had said by then (Transcript.told), so he is told to answer both. The same words in his instructions stood far above: he dropped the older answer, or that a note was saved, in 12 of 30 answers, and in
- * 5 of 8 with voice off. With the line he told both in 60 of 60; with voice off, where a note was saved, he still left out that it was in 10 of 24; where Koe has answered the newer one herself, he told that again and left out what he had found in 5 of 8. Where they moved a dinner and then set it back, the line doesn't show, and it stayed set back in 21 of 21
- * (Gemini 3.5 Flash-Lite, 2026-12-26 and 27).
+ * annai's line at the end of Kokoro's request once they have said something more after what Koe passed on, while he is at work and has told nothing of it (Transcript.stillOpen): what has had
+ * no answer yet, in Koe's own words. annai takes his telling something as the answer to all they had said by then (Transcript.told), and he told
+ * nothing of it in 5 of 8 where Koe had answered their "okay, thanks" and the line said to tell both. With these words, in annai's loop, he told it in 8 of 8 there and said nothing after "never
+ * mind" in 16 of 16, voice on and off; on requests with the line, a dinner he had just moved was set back when they said to keep it (4 of 4), and in Japanese and Chinese he told it after
+ * their thanks in 8 of 8 and said nothing after "never mind" in 6 of 8 (Gemini 3.5 Flash-Lite, 2026-12-27). ", unless they took it back" had him answer a "never mind" a second time.
  */
-/* en */ const MORE = '[annai] They said more while you worked: tell both, first what you found or did for the line before, then the new one.';
+/* en */ const OPEN = (/** @type {string[]} */ asks) => `[annai] They have had no answer yet to ${asks.map((x) => quote(capped(x, 120))).join(' and ')}: tell what you found or did for it now. If they took it back, say nothing of it.`;
 /** A sleep in a reply whose call failed: the turn goes on, so the error is hers to act on (a malformed card ended a turn with nothing shown). */
 const AWAKE = /* en */ 'Not asleep: a call in this reply failed (its error is above), so your turn goes on.';
 /** How often a turn goes on past a sleep beside a failed call: a booking took Haiku two failed writes at most in the reruns (8 hand-overs). */
@@ -1811,6 +1812,7 @@ export class Agent {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
     }
+    this.#queue = this.#queue.filter((w) => w.kind !== 'recap'); // a recap that waits for its turn goes too: she would begin to tell it right after the Stop (the button tells it again)
     if (this.#busy) this.interrupt(); // a turn still gathering stops too (#stopGathered); first, so the microphone's close below finds no question to wait for
     this.#setState(this.online() ? 'sleeping' : 'offline'); // at once, for a turn winding down too: the dock never says Listening or Waiting for your OK after a Stop; first, so the close below finds nothing to say
     this.#closeEar();
@@ -1969,10 +1971,14 @@ export class Agent {
     /* en */ return sent ? ` The user's last message above was sent at ${dueWords(sent)}.` : '';
   }
 
-  /** The queued wakes for the open conversation, the user's first. */
-  #take() {
-    const all = this.#queue.filter((w) => w.scope === this.scope);
-    this.#queue = this.#queue.filter((w) => w.scope !== this.scope);
+  /**
+   * The queued wakes for the open conversation, the user's first. @param {boolean} [joins] for the turn under way: one that asks to be told aloud (the recap) stays queued where this turn
+   * has no voice, so the next turn is its own, with the voice where it can have one (#workOutVoice; Kokoro behind a live Koe tells it as text)
+   */
+  #take(joins = false) {
+    const takes = (/** @type {Wake} */ w) => w.scope === this.scope && !(joins && w.aloud && !this.#voiceNow);
+    const all = this.#queue.filter(takes);
+    this.#queue = this.#queue.filter((w) => !takes(w));
     const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'heard';
     return [...all.filter(theirs), ...all.filter((w) => !theirs(w))];
   }
@@ -2125,7 +2131,8 @@ export class Agent {
     // Read at every request, so an edit shows at the next step: '' no file yet; null it couldn't be read; undefined no trip open.
     const todo = this.trip ? await this.ws.readText(this.trip, TODO_FILE).then((x) => x ?? '', () => null) : undefined;
     const block = nowBlock({ ...now, plan: await nextPlanItems(this.ws, this.trip, this.now(), { fallbackTz: now.timeZone, passed: now.passed }), ...(todo === undefined ? {} : { todo }), ...(koe ? { koe } : {}) });
-    return koe && this.transcript.more ? `${block}\n${MORE}` : block; // behind Koe only: one Shiori answers each line herself
+    const open = this.transcript.stillOpen; // none for one Shiori, or with Koe down: nobody passes anything on there
+    return open.length ? `${block}\n${OPEN(open)}` : block;
   }
 
   /**
@@ -3165,7 +3172,7 @@ export class Agent {
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
           // Her line, begun, is written cut and settles nothing, so the reminders stay owed for the call that goes again.
           this.#noteCut = false;
-          const more = this.#take();
+          const more = this.#take(true);
           settle();
           if (more.length) {
             this.#addOn = false;
@@ -3329,7 +3336,7 @@ export class Agent {
         break;
       }
       await this.#writeChatter(wakeId);
-      const more = this.#take();
+      const more = this.#take(true);
       settle();
       if (more.length) {
         this.#addOn = false;

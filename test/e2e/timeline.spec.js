@@ -453,17 +453,17 @@ test("500 chats: home's reads don't follow the chats, and + stays instant", asyn
   await expect(page.locator('.rows .trip-card')).toHaveCount(502);
   const reads = await page.evaluate(() => /** @type {any} */ (window).__tx);
   // Measured 13 (2026-11-08): the list, then 5 for each card; 15 since a dated card also counts the traveller's lines for its colour (2026-11-19,
-  // in both engines). A read per chat would be over 500; 50 leaves room for a backup's or live mode's read landing while home draws, and still
-  // fails at one read for every ten chats.
-  expect(reads, `home drew 500 chats and 2 trips in ${reads} transactions`).toBeLessThanOrEqual(50);
+  // in both engines). A read per chat would be over 500; 100 leaves room for a backup's and live mode's reads landing while home draws (52 once in
+  // 12 runs side by side, 2026-12-27), and still fails at one read for every five chats.
+  expect(reads, `home drew 500 chats and 2 trips in ${reads} transactions`).toBeLessThanOrEqual(100);
   const started = await page.evaluate(() => performance.now());
   await plus(page).click();
   await expect(page).toHaveURL(/\/talk$/);
   await expect(box(page)).toBeFocused();
   const took = await page.evaluate((t) => performance.now() - t, started);
-  // The draft is made ahead, so + is an open and a focus whatever the chats: measured 247 ms here (2026-11-08). 2 s leaves room for a
-  // loaded test machine and still fails a + that waits seconds.
-  expect(took).toBeLessThan(2000);
+  // The draft is made ahead, so + is an open and a focus whatever the chats: measured 247 ms here (2026-11-08). 4 s leaves room for a
+  // loaded test machine (2039 ms once, with 16 browsers side by side, 2026-12-27) and still fails a + that reads 500 chats first.
+  expect(took).toBeLessThan(4000);
 });
 
 test("← from a conversation comes back to where you were on home, as Back does; a month's fold you opened stays open", async ({ page }) => {

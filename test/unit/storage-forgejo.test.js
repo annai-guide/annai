@@ -263,21 +263,77 @@ test("another device's change that lands under this one's commit keeps it from b
     const next = await type.put(ctx(fj), await archive(d), opts({ base: first.id }));
     const { ws, id } = await restored(await type.get(ctx(fj), next.id, { onProgress: () => {} }));
     assert.deepEqual((await ws.read(id, '/files/gate.jpg'))?.bytes, (await d.ws.read(d.trip, '/files/gate.jpg'))?.bytes);
-    // A server whose answer doesn't say what it committed on is taken at its word.
-    const silent = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
-      const res = await browserFetch(url, init);
-      if (init?.method !== 'POST' || res.status !== 201) return res;
-      const made = await res.json();
-      delete made.commit.parents;
-      return new Response(JSON.stringify(made), { status: 201 });
-    };
-    /** @type {any} */
-    let plain = null;
-    activate({ l10n: pluginWords(), helpers: { TargetError, readAnswer, zip: { ZipReader, ZipWriter } }, net: { fetch: silent }, storage: { register: (/** @type {any} */ t) => { plain = t; return () => {}; } } });
-    await d.ws.write(d.trip, '/notes/later.md', 'Later', { author: 'user' });
-    assert.ok((await plain.put(ctx(fj), await archive(d), opts({ base: next.id }))).id);
   } finally {
     await fj.stop();
+  }
+});
+
+test("a commit that isn't annai's own, at the branch's end when annai looks for its own, is never taken for it: annai says the repository changed, and the next backup is whole", async () => {
+  const fj = await startForgejo({ repos: { [REPO]: {} } });
+  try {
+    const { type } = forgejo();
+    const d = await device();
+    let last = (await type.put(ctx(fj), await archive(d), opts())).id;
+    const uploads = () => fj.count('POST', '/contents');
+    /** What becomes of the branch between annai's commit and its look. @type {[string, () => void, number][]} */
+    const cases = [
+      ['another device, after the whole backup', () => fj.commitAs(REPO, { ...Object.fromEntries(fj.files(REPO)), 'trips/ipad/notes/a.md': 'theirs' }, 'Part of an annai backup from iPad\n\nDevice: phone-b\nannai test\n'), Infinity],
+      ['another device, after the first of its parts', () => fj.commitAs(REPO, { ...Object.fromEntries(fj.files(REPO)), 'trips/ipad/notes/b.md': 'theirs' }, 'Part of an annai backup from iPad\n\nDevice: phone-b\nannai test\n'), 1],
+      // One this phone sent before and stopped waiting for: in this device's name, and not this backup's.
+      ["this device's own earlier upload, landing late", () => fj.commitAs(REPO, { ...Object.fromEntries(fj.files(REPO)), 'trips/old/notes/c.md': 'mine' }, 'Part of an annai backup from iPhone\n\nDevice: phone-a\nannai test\n'), Infinity],
+      // Someone's push by force: a commit made on the very one annai built on, in the place of annai's.
+      ['a push by force', () => fj.answerNext('GET', '/commits', (own) => ({ ...own, json: own.json.map((/** @type {any} */ c) => ({ ...c, commit: { ...c.commit, message: 'Tidy up\n' } })) })), Infinity],
+      ['the branch deleted', () => fj.answerNext('GET', '/commits', { status: 404, json: { message: "The target couldn't be found." } }), Infinity],
+    ];
+    for (const [what, then, files] of cases) {
+      await d.ws.write(d.trip, '/files/more.jpg', binary(3000), { author: 'user' });
+      const before = uploads();
+      fj.answerNext('POST', '/contents', (own) => { then(); return own; });
+      await assert.rejects(type.put(ctx(fj), await archive(d), opts({ base: last, part: { bytes: 8 * 1024 * 1024, files: Math.min(files, 200) } })), refused('other', /changed while annai backed up/), what);
+      assert.equal(uploads() - before, 1, `${what}: nothing more is sent on top of it`);
+      const next = await type.put(ctx(fj), await archive(d), opts({ base: last }));
+      const { ws, id } = await restored(await type.get(ctx(fj), next.id, { onProgress: () => {} }));
+      assert.deepEqual((await ws.read(id, '/files/more.jpg'))?.bytes, (await d.ws.read(d.trip, '/files/more.jpg'))?.bytes, what);
+      last = next.id;
+    }
+  } finally {
+    await fj.stop();
+  }
+});
+
+test("the files a server repeats in its answer to an upload don't come down: annai lets the answer go as it begins, and learns its commit from the branch", async () => {
+  // With a stream to let go of (on a link that breaks just then: nobody is told of that), and as a page that has none hands it on.
+  for (const streams of [true, false]) {
+    const fj = await startForgejo({ repos: { [REPO]: {} } });
+    try {
+      /** What was done with each upload's answer. @type {string[][]} */
+      const echoes = [];
+      const { type, sent } = forgejo({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+        if (url.includes('/commits?')) echoes.at(-1)?.push('look');
+        const res = await annai.net.fetch(url, init);
+        if (init?.method !== 'POST') return res;
+        const echo = new Uint8Array(await res.arrayBuffer());
+        /** @type {string[]} */
+        const did = [];
+        echoes.push(did);
+        const made = new Response(new ReadableStream({ pull: (c) => { did.push('read'); c.enqueue(echo); c.close(); }, cancel: () => { did.push('let go'); throw new TypeError('terminated'); } }, { highWaterMark: 0 }), res);
+        return streams ? made : Object.defineProperty(made, 'body', { value: null });
+      } } }) });
+      const d = await device();
+      for (let i = 0; i < 4; i++) await d.ws.write(d.trip, `/files/p${i}.jpg`, binary(4000), { author: 'user' });
+      const put = await type.put(ctx(fj), await archive(d), opts({ part: { bytes: 9000, files: 3 } }));
+      const uploads = fj.count('POST', '/contents');
+      assert.ok(uploads >= 3, `${uploads} uploads`);
+      assert.deepEqual(echoes, Array.from({ length: uploads }, () => (streams ? ['let go', 'look'] : ['look'])));
+      assert.ok(sent.filter((s) => s.url.includes('/commits?')).every((s) => /[?&]limit=1&/.test(s.url) && /[?&]files=false(&|$)/.test(s.url)), 'the look is small');
+      assert.equal(fj.count('GET', '/commits'), uploads, 'one small look for each');
+      const [commit] = fj.commits(REPO);
+      assert.deepEqual([put.id, await type.list(ctx(fj))], [commit.sha, [{ id: commit.sha, at: put.at, device: 'phone-a', label: 'iPhone' }]]);
+      const { ws, id } = await restored(await type.get(ctx(fj), put.id, { onProgress: () => {} }));
+      for (let i = 0; i < 4; i++) assert.deepEqual((await ws.read(id, `/files/p${i}.jpg`))?.bytes, (await d.ws.read(d.trip, `/files/p${i}.jpg`))?.bytes);
+    } finally {
+      await fj.stop();
+    }
   }
 });
 
@@ -614,7 +670,7 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     }
     /** @type {[string, string, string, number][]} */
     const cases = [['GET', `/repos/${REPO}`, '<html>Bad gateway</html>', 200], ['GET', `/repos/${REPO}`, 'null', 200], ['GET', '/branches/', '{"commit":5}', 200],
-      ['GET', '/git/trees/', '{"tree":"x"}', 200], ['POST', '/contents', '{"commit":{}}', 201], ['POST', '/contents', '[]', 201]];
+      ['GET', '/git/trees/', '{"tree":"x"}', 200], ['POST', '/contents', '{"commit":{}}', 201]]; // the last: a proxy's word for a commit the branch doesn't have
     for (const [method, part, body, status] of cases) {
       fj.answerNext(method, part, { status, raw: Buffer.from(body) });
       await assert.rejects(type.put(ctx(fj), a, opts()), (/** @type {any} */ e) => e instanceof TargetError && e.kind === 'other', `${method} ${part} ${body}`);
@@ -632,6 +688,10 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     await assert.rejects(type.get(ctx(fj), put.id, { onProgress: () => {} }), refused('other', /larger than annai reads/));
     await assert.rejects(type.get(ctx(fj), 'not-a-commit', { onProgress: () => {} }), refused('missing'));
     assert.ok((await type.get(ctx(fj), put.id, { onProgress: () => {} })).size > 0, 'and the next answer is read as usual');
+    // Busy as annai looks for its own commit, which stands: the server's own wait, and the next backup builds on it.
+    fj.answerNext('POST', '/contents', (own) => { fj.answerNext('GET', '/commits', { status: 429, headers: { 'retry-after': '120' }, json: { message: 'slow down' } }); return own; });
+    await assert.rejects(type.put(ctx(fj), a, opts({ base: put.id })), (/** @type {any} */ e) => refused('rate')(e) && e.retryAt > Date.now() + 100_000);
+    assert.ok((await type.put(ctx(fj), a, opts({ base: put.id }))).id);
   } finally {
     await fj.stop();
   }

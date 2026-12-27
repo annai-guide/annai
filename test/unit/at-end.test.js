@@ -28,6 +28,8 @@ function phone({ w = 393, h = 659, content = 3000 } = {}) {
       win.scrollY = to;
     },
     end,
+    /** The page moved with no scrollTo (an engine's own clamp): its event is to come. */
+    queue() { queued = true; },
     /** The user's own scroll to y, its event delivered. @param {number} y */
     user(y) { win.scrollTo(0, y); win.scrolled(); },
     /** The scroll event a move queued, if any. */
@@ -51,6 +53,20 @@ function phone({ w = 393, h = 659, content = 3000 } = {}) {
   };
   return win;
 }
+
+test('a turn whose scroll is sent before its resize, the page still measured as it was upright: at its end again', () => {
+  const win = phone();
+  keepAtEnd(/** @type {any} */ (win));
+  win.user(win.end()); // 2341
+  Object.assign(win, { innerWidth: 659, innerHeight: 393, scrollY: 2007 }); // clamped to the page to come (2400), documentElement still 3000
+  win.queue();
+  win.scrolled();
+  win.content = 2400;
+  win.resized();
+  win.content = 2440; // the lines wrap again
+  win.frame(2);
+  assert.equal(win.scrollY, win.end());
+});
 
 test("at the end, the user scrolls up and a tab's toolbar shows, its resize handled before the scroll: the user's scroll stands", () => {
   const win = phone();

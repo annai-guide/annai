@@ -973,66 +973,99 @@ test("the time a restart says is that of the user's newest line no turn of hers 
   }
 });
 
-// Where annai's line at the end of Kokoro's request shows (loop.js, MORE): only while something they said came after he began his work and he has told nothing since.
-test('a line of theirs that joined his work since he last told something is said to be more, live and after a reload, and after a summary in the middle of the turn', async () => {
+// What annai's line at the end of Kokoro's request names (loop.js, OPEN): what Koe passed on, he is at work on and has told nothing of yet, once they have said something more.
+test("what Koe passed on that he has told nothing of is named once they have said something more, whoever's that line is, live and after a reload; not once he has told something or his turn is over", async () => {
   const heard = (/** @type {string} */ id, /** @type {string} */ text) => ({ type: 'heard', actor: 'user', data: { id, source: 'live', half: 'koe', text } });
   const typed = (/** @type {string} */ text) => ({ type: 'msg.user', actor: 'user', data: { split: true }, texts: [['text', text]] });
-  const note = (/** @type {string} */ from) => ({ type: 'note', actor: 'shiori', data: { from, mode: 'append', why: 'tool' }, texts: [['text', 'x']] });
+  const note = (/** @type {string} */ from, /** @type {string} */ text) => ({ type: 'note', actor: 'shiori', data: { from, mode: 'append', why: 'tool' }, texts: [['text', text]] });
+  /** They say it, and Koe passes it on. @param {string} text */
+  const passed = (text) => [heard(text, text), note('koe', text)];
+  const thanks = heard('t', 'okay, thanks');
+  /** Typed while Koe is down: nobody passes it on (no `split`). @param {string} text */
+  const down = (text) => ({ type: 'msg.user', actor: 'user', data: {}, texts: [['text', text]] });
   const wake = (/** @type {string} */ id) => ({ type: 'wake', actor: 'system', data: { id, half: 'kokoro', reasons: [{ kind: 'user', text: 'x' }], handover: null } });
   const speak = { type: 'out.speak', actor: 'shiori', data: { half: 'kokoro' }, texts: [['text', 'open']] };
   const end = (/** @type {string} */ w) => ({ type: 'turn.end', actor: 'system', data: { wake: w, half: 'kokoro', handover: null } });
-  const stop = (/** @type {string} */ w) => ({ type: 'error', actor: 'system', data: { wake: w, half: 'kokoro', kind: 'stopped', message: 'x' } });
-  /** His reply, one call; its request had read all but the last `back` entries. @param {string} w @param {string} name @param {number} [back] */
-  const reply = (w, name, back = 0) => ({ reply: /** @type {const} */ ([w, name, back]) });
+  const moved = { type: 'conversation.moved', actor: 'system', data: { title: 'Kyoto' } };
+  /** His turn ended in an error, or their Stop, having taken all but the last `back` entries. @param {string} w @param {string} kind @param {number} [back] */
+  const failed = (w, kind, back = 0) => ({ failed: /** @type {const} */ ([w, kind, back]) });
+  /** His reply, one call; its request had read all but the last `back` entries. ended false: a reply from before annai logged a turn's end. @param {string} w @param {string} name @param {number} [back] @param {boolean} [ended] */
+  const reply = (w, name, back = 0, ended = true) => ({ reply: /** @type {const} */ ([w, name, back, ended]) });
   const result = (/** @type {string} */ name) => ({ result: name });
-  /** A summary of what stands before the newest wake, as it is made in the middle of a turn. */
-  const summary = { summary: true };
-  const [asked, both] = [[heard('a', 'ramen?'), note('koe'), wake('w1')], [heard('b', 'tram?')]];
-  /** @type {[string, any[], boolean][]} */
+  /** A look-up of his, begun and done. @param {string} w */
+  const looks = (w) => [reply(w, 'read'), result('read')];
+  /** He tells Koe something. @param {string} w @param {number} [back] */
+  const tells = (w, back = 0) => [reply(w, 'tell_koe', back), note('kokoro', 'open'), result('tell_koe')];
+  /** A summary in the middle of a turn, of what stands before the newest entry of this type. @param {string} type */
+  const summary = (type) => ({ summary: type });
+  const asked = [...passed('ramen?'), wake('w1')];
+  /** @type {[string, any[], string[]][]} */
   const rows = [
-    ['a line while his look-up runs', [...asked, reply('w1', 'read'), ...both, result('read')], true],
-    ['one that comes while his first reply is being made', [...asked, ...both, reply('w1', 'read', 1), result('read')], true],
-    ['still there a step later', [...asked, ...both, reply('w1', 'read', 1), result('read'), reply('w1', 'list'), result('list')], true],
-    ['gone once he has told both', [...asked, ...both, reply('w1', 'read', 1), result('read'), reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe')], false],
-    ['one line and a look-up', [...asked, reply('w1', 'read'), result('read')], false],
-    ['two lines before he began', [heard('a', 'eight'), typed('no, seven thirty'), wake('w1'), reply('w1', 'list'), result('list')], false],
-    ['told and ended, then a new line', [...asked, reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe'), end('w1'), ...both, note('koe'), wake('w2'), reply('w2', 'list'), result('list')], false],
-    ['slept with nothing told, then a new line and a look-up', [heard('a', 'nice'), wake('w1'), reply('w1', 'sleep'), result('sleep'), end('w1'), ...both, note('koe'), wake('w2'), reply('w2', 'list'), result('list')], false],
-    ['stopped, then a new line and a look-up', [typed('ramen?'), wake('w1'), reply('w1', 'read'), result('read'), stop('w1'), typed('tram?'), wake('w2'), reply('w2', 'list'), result('list')], false],
-    ['voice off, told by speak, then typed', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), typed('tram?')], false],
-    ['voice off, typed while that speak was being made', [typed('ramen?'), wake('w1'), typed('tram?'), reply('w1', 'speak', 1), speak, result('speak')], false],
-    ['voice off, saved, then typed', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), typed('and tomorrow?')], true],
-    ['nor once his turn is over', [typed('note it'), wake('w1'), reply('w1', 'write'), result('write'), end('w1'), typed('and tomorrow?')], false],
-    ['told, one more step, then typed: the new line is the only one', [typed('ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), reply('w1', 'mark_done'), result('mark_done'), typed('tram?')], false],
-    ["a reminder's turn, all told before it: their new line is the only one", [...asked, reply('w1', 'tell_koe'), note('kokoro'), result('tell_koe'), end('w1'), wake('w2'), reply('w2', 'read'), ...both, result('read')], false],
-    ['a restart between: at its first request', [...asked, reply('w1', 'read'), ...both, result('read'), wake('w2')], true],
-    ["and after the restart's own look-up", [...asked, reply('w1', 'read'), ...both, result('read'), wake('w2'), reply('w2', 'list'), result('list')], true],
-    ['a summary in the middle of the turn keeps it', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), ...both, result('read'), summary], true],
+    ['a thanks while his look-up runs', [...asked, reply('w1', 'read'), thanks, result('read')], ['ramen?']],
+    ['one that comes while his first reply is being made', [...asked, thanks, reply('w1', 'read', 1), result('read')], ['ramen?']],
+    ['one said before his first request: not in that request', [...passed('ramen?'), thanks, wake('w1')], []],
+    ['and named from his look-up on', [...passed('ramen?'), thanks, wake('w1'), ...looks('w1')], ['ramen?']],
+    ['still there a step later', [...asked, reply('w1', 'read'), thanks, result('read'), ...looks('w1')], ['ramen?']],
+    ['a second question, passed on too: the one before it', [...asked, reply('w1', 'read'), ...passed('tram?'), result('read')], ['ramen?']],
+    ['two questions, then a thanks', [...asked, reply('w1', 'read'), ...passed('tram?'), thanks, result('read')], ['ramen?', 'tram?']],
+    ['passed on twice in the same words', [...asked, note('koe', 'ramen?'), reply('w1', 'read'), thanks, result('read')], ['ramen?']],
+    ['nothing more said', [...asked, ...looks('w1')], []],
+    ['set aside: said to someone else', [...asked, reply('w1', 'read'), { ...thanks, data: { ...thanks.data, dismissed: true } }, result('read')], []],
+    ['typed, and Koe has passed nothing on', [typed('ramen?'), wake('w1'), reply('w1', 'read'), typed('thanks'), result('read')], []],
+    ['typed while Koe is down, then a thanks: he talks to them himself, as one Shiori does', [down('ramen?'), wake('w1'), reply('w1', 'read'), down('thanks'), result('read')], []],
+    ['typed, passed on only once he was at work', [typed('ramen?'), wake('w1'), note('koe', 'ramen?'), reply('w1', 'read', 1), typed('thanks'), result('read')], ['ramen?']],
+    ['a change of mind before he began', [...passed('eight'), ...passed('no, seven thirty'), wake('w1'), ...looks('w1')], ['eight']],
+    ['a change of mind he has told, the older request passed on late, after a new question', [heard('e', 'eight'), typed('no, seven thirty'), wake('w1'), ...tells('w1'), end('w1'), heard('b', 'tram?'), note('koe', 'eight'), note('koe', 'tram?'), wake('w2'), ...looks('w2'), thanks], ['eight', 'tram?']],
+    ['gone once he has told something', [...asked, thanks, ...looks('w1'), ...tells('w1')], []],
+    ['told while they said thanks', [...asked, ...looks('w1'), thanks, ...tells('w1', 1)], []],
+    ['told by speak, voice off, one more step, then typed', [typed('ramen?'), note('koe', 'ramen?'), wake('w1'), reply('w1', 'speak'), speak, result('speak'), ...looks('w1'), typed('thanks')], []],
+    ['told as Koe passes it on, the line itself the last thing his request had read', [wake('w1'), typed('ramen?'), note('koe', 'ramen?'), reply('w1', 'speak', 1), speak, result('speak'), ...looks('w1'), typed('thanks')], []],
+    ['told, and Koe passes the same on late: old news', [...asked, ...tells('w1'), note('koe', 'ramen?'), ...looks('w1'), thanks], []],
+    ['told one while a newer one was passed on, his turn going on', [...asked, ...looks('w1'), ...passed('tram?'), ...tells('w1', 2), ...looks('w1'), thanks], ['tram?']],
+    ['a typed line read, passed on only after, his turn ending with nothing told', [typed('tram?'), wake('w1'), ...looks('w1'), note('koe', 'tram?'), end('w1'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['told and ended, then a new question', [...asked, ...tells('w1'), end('w1'), ...passed('tram?'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['his turn ended with nothing told', [...asked, reply('w1', 'sleep'), result('sleep'), end('w1'), ...passed('tram?'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['a question passed on as he told the one before, which only his next turn reads', [...asked, ...looks('w1'), ...passed('tram?'), ...tells('w1', 2), end('w1'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['one passed on as he went to sleep with nothing told, which only his next turn reads', [...asked, ...looks('w1'), ...passed('tram?'), reply('w1', 'sleep', 2), result('sleep'), end('w1'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['one that is the last thing his last request read, his turn telling nothing', [...asked, ...looks('w1'), ...passed('tram?'), reply('w1', 'sleep'), result('sleep'), end('w1'), ...passed('bus?'), wake('w2'), ...looks('w2'), thanks], ['bus?']],
+    ['his turn over, and none begun', [...asked, ...looks('w1'), end('w1'), thanks], []],
+    ['stopped, a newer one passed on in that moment too', [...asked, ...looks('w1'), ...passed('tram?'), failed('w1', 'stopped', 2), ...passed('bus?'), wake('w2'), ...looks('w2'), thanks], ['bus?']],
+    ["his model failed on it, and Koe has told them she couldn't check", [...asked, failed('w1', 'model'), ...passed('tram?'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['his model failed, and one was passed on since that turn took its lines', [...asked, ...passed('tram?'), failed('w1', 'model', 2), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['carried on in another conversation, one he had not read among them', [...asked, ...looks('w1'), ...passed('bus?'), moved, ...passed('tram?'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ["a reminder's turn, all told before it, and a new question", [...asked, ...tells('w1'), end('w1'), wake('w2'), reply('w2', 'read'), ...passed('tram?'), result('read')], []],
+    ['a restart in the middle: at its first request', [...asked, reply('w1', 'read'), thanks, result('read'), wake('w2')], ['ramen?']],
+    ["and after the restart's own look-up", [...asked, reply('w1', 'read'), thanks, result('read'), wake('w2'), ...looks('w2')], ['ramen?']],
+    ['a restart before his first reply, then a thanks', [...asked, wake('w2'), thanks, reply('w2', 'read', 1), result('read')], ['ramen?']],
+    ['a log from before annai wrote where a turn ends', [...passed('ramen?'), wake('w1'), reply('w1', 'sleep', 0, false), result('sleep'), ...passed('tram?'), wake('w2'), ...looks('w2'), thanks], ['tram?']],
+    ['a summary in the middle of the turn, of what stands before the question', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), thanks, result('read'), summary('note')], ['ramen?']],
+    ['a summary that takes the question with it: named no more', [heard('x', 'earlier'), wake('w0'), end('w0'), ...asked, reply('w1', 'read'), thanks, result('read'), summary('wake')], []],
   ];
   for (const [what, events, want] of rows) {
     const store = createMemoryStore();
     let live = new Transcript({ half: 'kokoro' });
     let last = 0;
-    let woke = 0;
     let n = 0;
+    /** @type {Record<string, number>} where the newest entry of each type stands */
+    const at = {};
     /** @type {Record<string, string>} */
     const open = {};
     for (const x of events) {
       let ev = x;
       if (x.reply) {
-        const [w, tool, back] = x.reply;
+        const [w, tool, back, ended] = x.reply;
         open[tool] = `c${++n}`;
-        ev = { type: 'model.turn', actor: 'system', data: { tag: TALK_TAG, half: 'kokoro', wake: w, endLogged: true, handover: null, context: { from: 1, to: last - back }, parts: JSON.stringify([{ type: 'tool_call', id: open[tool], name: tool, input: {} }]) } };
+        ev = { type: 'model.turn', actor: 'system', data: { tag: TALK_TAG, half: 'kokoro', wake: w, ...(ended ? { endLogged: true } : {}), handover: null, context: { from: 1, to: last - back }, parts: JSON.stringify([{ type: 'tool_call', id: open[tool], name: tool, input: {} }]) } };
       } else if (x.result) ev = { type: 'tool.result', actor: 'system', data: { id: open[x.result], name: x.result, half: 'kokoro', ok: true, content: 'done' } };
-      else if (x.summary) ev = { type: 'compaction', actor: 'system', data: { from: 1, to: woke - 1, mode: 'cold' }, texts: [['summary', 'Earlier talk.']] };
+      else if (x.failed) ev = { type: 'error', actor: 'system', data: { wake: x.failed[0], half: 'kokoro', kind: x.failed[1], message: 'x', to: last - x.failed[2] } };
+      else if (x.summary) ev = { type: 'compaction', actor: 'system', data: { from: 1, to: at[x.summary] - 1, mode: 'cold' }, texts: [['summary', 'Earlier talk.']] };
       const e = await record(store, SCOPE, ev);
-      last = e.seq;
-      if (e.type === 'wake') woke = e.seq;
+      last = at[e.type] = e.seq;
       if (x.summary) live = await Transcript.load(store, SCOPE, { half: 'kokoro' }); // as the loop reads it again (reread)
       else live.apply(e, await resolveEvent(store, e));
     }
-    const again = await Transcript.load(store, SCOPE, { half: 'kokoro' });
-    assert.deepEqual([live.more, again.more], [want, want], what);
+    const [again, one] = await Promise.all(/** @type {const} */ (['kokoro', 'one']).map((half) => Transcript.load(store, SCOPE, { half })));
+    assert.deepEqual([live.stillOpen, again.stillOpen, one.stillOpen], [want, want, []], what);
   }
 });
 

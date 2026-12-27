@@ -2140,3 +2140,31 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: each finding got a rule of its own (measure from where they stayed; when they left a point), and each rule mended its day and spoiled another: a shrine, a garden, lunch and the night's hotel became one stop of a day. The released rule with one fact more had none of it. Six forms were then counted on 120 made-up days and every reviewer's own, against the released version.
 - Lesson: when a rule that reads the past learns a new fact, put the fact where the rule reads and change nothing else; choose between forms by counting on many made-up days, not by the case at hand.
 - API changes: `legsOf`'s stays have `unseen`, the spans annai wasn't looking; a point may have `until`.
+
+## 2026-12-27 An answer that repeats what it was sent is let go as it begins
+- Changed: after an upload to a Forgejo or Gitea, annai cancels the server's answer at its 201 and asks for the branch's newest commit. The backup counts when that commit was made on the one annai built on and names this device.
+- Why we had to change: the answer repeats every file sent, in base64, so a backup cost its size twice, on mobile data too. Neither server can leave the files out, and the commit stands behind them all.
+- Original design was wrong because: annai read the whole answer for two facts at its end, the new commit's id and the commit before it, as if they could be had nowhere else.
+- Lesson: when only one fact of a large answer is needed, cancel it and ask for that fact by a small request of its own (in a browser that is a question for permission and, on HTTP/1.1, a new connection: time, hardly any data). One's own change can be told without its id by the state it stands on. Looking further back than the newest one would take this device's own late upload for the backup.
+- API changes: none for a plugin; the plugin guide says how to let a large answer go. A commit of another device on top of annai's is now told as "changed" and backed up again within the hour, where the version before called that backup done.
+
+## 2026-12-27 A record is thinned by what each of its readers would miss
+- Changed: a long way in Replay is drawn with the points without which the dot, going on by the time, would be furthest from where they were then, in place of those without which the line would lose its shape. And a way annai saw nothing of is an entry of its own (`unseen`: from, to), "Went on · 2 hr, 55 min unseen".
+- Why we had to change: on a long straight drive the dot left a stop while the words said "Stopped", up to 8 km on a made-up fortnight; a flight with the phone locked was a hole between two stops.
+- Original design was wrong because: the track was thinned for the line alone, and the dot reads the same points by their time; a stop on a straight road adds nothing to a line.
+- Lesson: leave out of a record only what none of its readers would miss, measured by what each takes from it. A list of points to keep for the second reader (the stops) would have been one more rule, and left the dot wrong between them.
+- API changes: `legsOf` and a journey's entries have a third kind, `unseen`; whoever lists them by kind says what it does with one it doesn't know.
+
+## 2026-12-27 A part's view picks what it shows, and reads what was so from the whole
+- Changed: a day's own Replay takes the words and the dot's place at a moment from the whole trip; the day picks its rows, its map and the two ends of its slider.
+- Why we had to change: the new row for a way annai saw nothing of can begin a day; the dot then stood at a place they reached hours later. Three rounds of fixes (leave the row out of the slider, borrow the night's last point, end the slider when annai last saw them) each mended one day and spoiled another.
+- Original design was wrong because: the view cut the track and the rows at midnight and then had to guess what the night had left behind.
+- Lesson: when a view shows a part of something, let it pick what to show, and read what was so at a moment from the whole. A look from the top, by someone who had no part in the fixes, found it after the third round; five rules went for one.
+- API changes: `replayOf`'s result has `all` (the trip's entries) and `night` (the last place before the day); `positionAt` is null before the first position.
+
+## 2026-12-27 Remember the place, not that it was so
+- Changed: src/ui/at-end.js is the one owner of "the page is at its end". It remembers where the page last stood at its end, and the conversation asks it as its list grows; the conversation's own hold, with its four listeners for a wheel, a touch, a key and a scroll, is gone. A conversation of two lines or more ends 68 px above the dock (148 before), and the words sent with photos stay in the box, as its placeholder, until the photos are kept.
+- Why we had to change: three rounds of fixes in a row found something where the two owners met. The conversation learned from an event, a frame late, that the page was no longer where it had put it; a finger's drag at the end let the hold go and nothing took it up again.
+- Original design was wrong because: both kept a flag, "at its end", and a flag needs an event for each way in which it stops being true. A place needs none: the page stands there or it doesn't.
+- Lesson: keep a value that can be held against now in place of a flag. What was missed at first, all where the page fits the screen and "where it stood" is 0: 0 also means a page at its top, so whatever asks says which (a line to keep in view, a line they read higher up, an empty conversation).
+- API changes: `keepAtEnd` returns `toEnd()` and `held()` beside `keep(change, whole)`, and is handed on as `ctx.pageEnd`; for the screens of annai's own, not for plugins.

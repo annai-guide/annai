@@ -161,6 +161,30 @@ test('a photo from the camera is said while it is kept, and the conversation sho
   assert.deepEqual([p.sent.length, p.sent[0]?.[1].scope, p.went], [1, p.trip, [`#/trip/${p.trip}/talk`]]);
 });
 
+test('words sent with files are read in the box until the files are kept, and are nowhere twice; refused, they are in it again', async () => {
+  const p = await phone();
+  await p.button('Type').tap();
+  p.box.value = 'Is this vegetarian?';
+  p.dock.attach([{ file: file('menu.txt') }]);
+  await p.form.requestSubmit();
+  await settle();
+  assert.deepEqual([p.box.placeholder, p.box.value, p.box.readOnly, p.sent.length], ['Is this vegetarian?', '', true, 0]);
+  p.tell('unsaved', { words: 'a line before it', error: new Error('full') }); // an older line comes back meanwhile
+  await p.keep();
+  assert.deepEqual([p.box.placeholder, p.box.value, p.sent.map((s) => s[0])], ['', 'a line before it', ['Is this vegetarian?']]);
+
+  const q = await phone();
+  await q.button('Type').tap();
+  q.box.value = 'Is this vegetarian?';
+  q.dock.attach([{ file: file('menu.txt') }, { scope: q.trip, path: '/files/ticket.pdf', name: 'Ferry ticket' }]);
+  const tx = q.ctx.store.tx;
+  q.ctx.store.tx = async () => { throw new Error('no read'); };
+  await q.form.requestSubmit();
+  await settle();
+  q.ctx.store.tx = tx;
+  assert.deepEqual([q.box.placeholder, q.box.value, q.sent.length], ['', 'Is this vegetarian?', 0]);
+});
+
 /** A camera shot. @param {Awaited<ReturnType<typeof phone>>} p @param {string} name */
 const shot = async (p, name) => {
   p.camera.files = [file(name)];

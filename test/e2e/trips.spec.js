@@ -829,10 +829,12 @@ test('Details changes the name and the dates; a cleared date goes, a backward ra
   expect(await tripJson(page, id)).toMatchObject({ title: 'Kyoto in spring', start: '2027-04-01', end: '2027-04-05' });
   // A cleared date goes from the file: a blank is never written (the schema refuses '').
   await emptyDate(form.getByLabel('Ends'));
+  await form.evaluate((el) => el.setAttribute('data-old', ''));
   await form.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => 'end' in (await tripJson(page, id))).toBe(false);
   expect((await tripJson(page, id)).start).toBe('2027-04-01');
-  // Backward: said, and nothing is written. (The form holds its fields while it saves, so this fill waits for the form drawn again.)
+  // Backward: said, and nothing is written. Once the save's form is drawn again: its fields are free as the write ends, and the draw after it would take what is typed and said within that moment along.
+  await expect(page.locator('form.trip-edit[data-old]')).toHaveCount(0);
   await form.getByLabel('Ends').fill('2027-03-30');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form.getByRole('alert')).toHaveText("The trip can't end before it starts.");

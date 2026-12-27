@@ -599,5 +599,12 @@ for (const [read, y] of /** @type {[string, number][]} */ ([['', 0], [', scrolle
     expect(Math.max(...tops) - Math.min(...tops), `the box's top at its focus and after, frame by frame: ${[...new Set(tops)].join(', ')}`).toBeLessThan(0.5);
     expect(await page.evaluate(() => /** @type {any} */ (window).pageScrolls)).toEqual([]);
     expect(await page.evaluate(() => scrollY)).toBe(0); // the conversation opens at its top all the same
+    // They go on to a second row: the dock grows with its box, in a conversation with no line to keep in view.
+    await box(page).pressSequentially('One row', { delay: 5 });
+    const tall = await box(page).evaluate((el) => el.getBoundingClientRect().height);
+    await box(page).fill('One row\nand another');
+    await expect.poll(() => box(page).evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(tall);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))));
+    expect(await page.evaluate(() => /** @type {any} */ (window).pageScrolls)).toEqual([]);
   });
 }

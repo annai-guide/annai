@@ -13,6 +13,7 @@ import { record, INLINE_MAX } from '../../src/core/agent/log.js';
 
 standInPage('#/talk');
 const { renderTalk } = await import('../../src/ui/screens/talk.js');
+const { keepAtEnd } = await import('../../src/ui/at-end.js');
 
 const page = /** @type {any} */ (globalThis);
 /** The screen on show. @type {any} */
@@ -20,7 +21,7 @@ let shown = null;
 /** @type {(() => void)[]} what waits for the next frame */
 let frames = [];
 /** Where a line stands before the page scrolls: under the head, 50 px each; a photo that has loaded makes its line taller. @param {any} li */
-const TOP = 100;
+let TOP = 100;
 /** The height the cost line above the list takes once it has its words; 0 in the tests that aren't about it. */
 let costTall = 0;
 /** The room the page keeps below the list for a dock taller than its least. */
@@ -111,7 +112,8 @@ async function conversation(entries, { me = false } = {}) {
   /** @type {Set<(e: any) => void>} */
   const listening = new Set();
   const agent = { trip: me ? null : trip, target: trip, scope: trip, opening: Promise.resolve(), on: (/** @type {string} */ kind, /** @type {any} */ fn) => { if (kind === 'event') listening.add(fn); return () => listening.delete(fn); }, answer() {}, send() {} };
-  const ctx = { ws, store, agent, live: null, registry: null, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {}, render: () => draw(false) };
+  page.end = keepAtEnd(page);
+  const ctx = { pageEnd: page.end, ws, store, agent, live: null, registry: null, notices: { toast() {}, card() {} }, plugins: null, llm: null, dock: {}, render: () => draw(false) };
   const draw = async (/** @type {boolean} */ moved) => {
     const screen = await renderTalk({ ...ctx, moved }, { parts: me ? ['talk', 'me'] : ['talk'] });
     new PageElement('main').append(screen);
@@ -334,10 +336,7 @@ const grow = (px) => {
  * and a page seen at its end is put back there (shell.js, at-end.js). @param {number} px
  */
 const dock = (px) => {
-  const seen = page.scrollY > 0 && page.scrollY + page.innerHeight >= height() - 1;
-  dockTall = px;
-  toY(page.scrollY);
-  if (seen) toY(height());
+  page.end.keep(() => { dockTall = px; toY(page.scrollY); });
   frame();
 };
 
@@ -429,6 +428,141 @@ test('the box closes on Send and their line comes in the same frame; a photo abo
   assert.equal(page.scrollY, atItsEnd(), 'the photo');
 });
 
+test('the box closes, and a photo takes its height before that scroll is sent: still at the end, and her next line is followed', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  dock(150);
+  await c.tell('out.show', { card: { title: 'The pier' } });
+  page.end.keep(() => { dockTall = 0; toY(page.scrollY); }); // closed, its scroll still to be sent
+  grow(350);
+  assert.equal(page.scrollY, atItsEnd(), 'the photo');
+  await c.tell('out.speak', { text: 'and she goes on' });
+  assert.equal(page.scrollY, atItsEnd(), 'her line');
+});
+
+test('they scroll away and back to the end themselves: a photo that loads then is followed; pinched larger, they stay where they look', async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  for (const y of [1000, height()]) {
+    say('touchmove');
+    toY(y);
+    frame();
+  }
+  grow(350);
+  assert.equal(page.scrollY, atItsEnd());
+  frame(); // its scroll is sent before they pinch
+  page.visualViewport = { scale: 2 };
+  const was = page.scrollY;
+  grow(700);
+  delete page.visualViewport;
+  assert.equal(page.scrollY, was);
+});
+
+test('all of it fits the screen again (a card at the top goes): a photo that takes its height then is followed, and her next line', async () => {
+  const c = await conversation(exchanges(6));
+  dockTall = 150; // the card's height, wherever it stands
+  await c.draw(true);
+  await c.tell('out.show', { card: { title: 'The pier' } });
+  assert.equal(page.scrollY, 100, 'at its end, a little longer than the screen');
+  dockTall = 0;
+  toY(page.scrollY);
+  frame();
+  assert.equal(page.scrollY, 0, 'all on screen');
+  grow(350);
+  assert.equal(page.scrollY, atItsEnd(), 'the photo');
+  await c.tell('out.speak', { text: 'and she goes on' });
+  assert.equal(page.scrollY, atItsEnd(), 'her line');
+});
+
+test("annai is behind another app, where no frame runs: her photo loads, a card of annai's lands at the top, she goes on; back in front, they are at its end", async () => {
+  const c = await conversation(exchanges(30));
+  await c.draw(true);
+  frame();
+  /** A line of hers with no frame after it. @param {string} type @param {any} data */
+  const tell = async (type, data) => {
+    const [e] = await c.put([{ type, data }]);
+    for (const fn of [...c.listening]) fn(e);
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  };
+  await tell('out.show', { card: { title: 'The pier' } });
+  lines().at(-1).tall = 350;
+  dockTall += 90;
+  page.scrollTo(0, page.scrollY + 90); // the card's height, so that what they read stays (notices.js)
+  await tell('out.speak', { text: 'she goes on' });
+  resized(list());
+  frame();
+  assert.equal(page.scrollY, atItsEnd());
+});
+
+test('a card taller than the screen lands above a short conversation, which is drawn again; one with no line yet is opened under such cards: both stay at the top', async () => {
+  try {
+    const c = await conversation(exchanges(3));
+    await c.draw(true);
+    assert.equal(page.scrollY, 0);
+    TOP = 700;
+    await c.draw(false);
+    resized(list()); // a browser calls back once for an element it begins to watch
+    frame();
+    assert.equal(page.scrollY, 0, 'drawn again');
+    TOP = 100;
+    const none = await conversation([]);
+    page.end.toEnd(); // as a conversation that fits leaves it
+    TOP = 900;
+    await none.draw(true);
+    resized(list());
+    frame();
+    assert.equal(page.scrollY, 0, 'opened');
+  } finally {
+    TOP = 100;
+  }
+});
+
+test('a browser tab, a card above a conversation that fitted: they drag 100 px as its toolbar goes, the scrolls sent before the resize; a photo that loads then moves nothing', async () => {
+  const c = await conversation(exchanges(6));
+  await c.draw(true);
+  const tallWas = page.innerHeight;
+  try {
+    TOP = 500; // the card, 400 px
+    page.innerHeight = tallWas + 50;
+    say('touchmove');
+    toY(100);
+    frame();
+    say('resize');
+    grow(150);
+    assert.equal(page.scrollY, 100);
+  } finally {
+    TOP = 100;
+    page.innerHeight = tallWas;
+  }
+});
+
+test('all of it fits, and the dock grows over its last line: the page is put at its end; the same growth on another screen moves nothing', async () => {
+  for (const talk of [true, false]) {
+    const c = await conversation(exchanges(6));
+    await c.draw(true);
+    assert.equal(page.scrollY, 0);
+    page.end.keep(() => { dockTall = 150; }, talk);
+    assert.equal(page.scrollY, talk ? 50 : 0);
+    dockTall = 0;
+  }
+});
+
+test('left for another screen that stands at its top, then the phone turned: that screen does not move', async () => {
+  for (const n of [2, 30]) {
+    const c = await conversation(exchanges(n));
+    await c.draw(true); // two exchanges fit the screen: that page stands at 0 at its end
+    lines().at(-1).tall = 5000; // the other screen, long
+    toY(0);
+    frame();
+    const width = page.innerWidth;
+    page.innerWidth = 844;
+    say('resize');
+    for (let i = 0; i < 3; i++) frame();
+    page.innerWidth = width;
+    assert.equal(page.scrollY, 0, `${n} exchanges`);
+  }
+});
+
 test('drawn again where it stands, at its end, which sends no scroll: one jump to the top still leaves the end', async () => {
   const c = await conversation(exchanges(30));
   await c.draw(true);
@@ -494,6 +628,13 @@ test('her line while they read higher up moves nothing, and at the end it is fol
   lines().at(-1).tall = 60; // a little growth: they stay where their scroll left them
   resized(list());
   assert.equal(page.scrollY, stood);
+  // Her next line: followed where her last one was still whole above the dock (the 68 px of the page's foot), not where they had scrolled past it.
+  for (const [up, follows] of /** @type {[number, boolean][]} */ ([[68, true], [69, false]])) {
+    toY(height() - page.innerHeight - up);
+    const at = page.scrollY;
+    await c.tell('out.speak', { text: `${up} px from the end` });
+    assert.equal(page.scrollY, follows ? atItsEnd() : at, `${up} px`);
+  }
 });
 
 test("`me`'s lines, which take no more turns, draw no line saying she can still look them up", async () => {
@@ -573,6 +714,7 @@ test('Start fresh goes to its divider, and scrolls no screen they went to while 
 
 test('a conversation whose screen never reaches the page stops listening', async () => {
   const c = await conversation(exchanges(2));
+  heard.clear(); // the shell's own (at-end.js) stay
   await renderTalk({ ...c.ctx, moved: true }, { parts: ['talk'] });
   frame();
   assert.equal(c.listening.size, 0);
