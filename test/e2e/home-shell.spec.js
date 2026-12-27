@@ -111,13 +111,16 @@ test("on Settings the whole bar shows while a caption is up, and Kokoro's sign s
   const dock = page.getByRole('navigation', { name: 'Shiori' });
   const row = page.locator('.dock .dock-row');
   await expect(dock).toBeHidden();
-  await page.evaluate(() => {
-    const caption = /** @type {HTMLElement} */ (document.querySelector('.dock .caption'));
-    /** @type {HTMLElement} */ (caption.querySelector('.caption-text')).textContent = 'The pier is a short walk.';
-    caption.hidden = false;
-  });
-  await expect(dock).toBeVisible();
-  await expect(row).toBeVisible();
+  // Shown until it is seen: annai, still starting, draws its dock once more, which hides a caption nothing of hers put up.
+  await expect(async () => {
+    await page.evaluate(() => {
+      const caption = /** @type {HTMLElement} */ (document.querySelector('.dock .caption'));
+      /** @type {HTMLElement} */ (caption.querySelector('.caption-text')).textContent = 'The pier is a short walk.';
+      caption.hidden = false;
+    });
+    await expect(dock).toBeVisible({ timeout: 500 });
+    await expect(row).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.dock .caption')).hidden = true; });
   await expect(dock).toBeHidden();
   await page.evaluate(() => {
