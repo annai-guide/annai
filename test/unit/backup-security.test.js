@@ -37,7 +37,7 @@ test("a stop is a stop, in annai's own words, whatever the plugin's error said",
   // An error that only calls itself one, with nobody having stopped anything, is a failure: kept, waited out, and its words blanked.
   place.type.put = put;
   place.failNext(said);
-  await assert.rejects(d.backups.backUp(id), (e) => e instanceof TargetError && e.kind === 'other' && !e.message.includes(TOKEN));
+  await assert.rejects(d.backups.backUp(id), (e) => e instanceof TargetError && e.kind === 'other' && !e.message.includes(TOKEN) && e.message.startsWith('stopped while sending'));
   assert.equal((await d.backups.get(id))?.hold?.kind, 'error');
 });
 

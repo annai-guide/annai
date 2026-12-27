@@ -143,8 +143,8 @@ async function check(w) {
   try {
     res = await propfind(w, '0');
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect') throw e;
-    // To a web page, a server that doesn't allow browser access looks like no answer at all.
+    // A quiet end is a slow or weak link, and says so itself. To a web page, a server that doesn't allow browser access looks like no answer at all.
+    if (/** @type {any} */ (e)?.name === 'AbortError' || /** @type {any} */ (e)?.kind === 'redirect' || /** @type {any} */ (e)?.said?.code === 'quiet') throw e;
     throw refuse(w, 'setup', w.l10n.both`annai couldn't reach ${new URL(w.url).host}. If this device is online, the server doesn't allow browser access yet: see what it needs below, then test again.`);
   }
   if (res.status === 404) {

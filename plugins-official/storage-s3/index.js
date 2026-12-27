@@ -154,8 +154,8 @@ async function check(s) {
   try {
     res = await call(s, 'GET', '', { query: [['list-type', '2'], ['max-keys', '1'], ['prefix', s.prefix]] });
   } catch (e) {
-    if (/** @type {any} */ (e)?.name === 'AbortError' || e instanceof s.TargetError) throw e;
-    // To a web page, a bucket without CORS rules looks like no answer at all.
+    // A quiet end is a slow or weak link, and says so itself. To a web page, a bucket without CORS rules looks like no answer at all.
+    if (/** @type {any} */ (e)?.name === 'AbortError' || e instanceof s.TargetError || /** @type {any} */ (e)?.said?.code === 'quiet') throw e;
     throw refuse(s, 'setup', s.l10n.both`annai couldn't reach ${s.bucket}. If this device is online, the bucket doesn't allow browser access yet: paste the rules below into its CORS settings, then test again.`);
   }
   if (!res.ok) throw await failure(s, res);

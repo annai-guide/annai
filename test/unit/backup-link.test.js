@@ -214,6 +214,22 @@ test("Forgejo: a commit that landed though its answer was lost is sent nothing a
   }
 });
 
+for (const kind of ['s3', 'webdav']) {
+  test(`${kind}: Save and test at a server that says nothing says just that, never that browser access is missing`, async (t) => {
+    const p = await phoneOn(kind);
+    try {
+      fakeTimeouts(t);
+      p.link.rule = () => 'never';
+      const w = watch(p.backups.check(p.id));
+      await wait(t, w, 3 * QUIET_MS);
+      assert.equal(w.state, 'failed');
+      assert.match(String(w.error?.message), / stopped answering: nothing came for 20 seconds\.$/);
+    } finally {
+      await p.server.stop();
+    }
+  });
+}
+
 test('a whole file has the time its bytes take on the slowest link annai allows for, and ends after it', async (t) => {
   const p = await phoneOn('webdav');
   try {
