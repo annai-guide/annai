@@ -74,10 +74,10 @@ export async function renderTrace(ctx, route) {
     const ids = select.value ? [select.value] : scopes.map((/** @type {any} */ s) => s.id);
     const f = filter.value.trim();
     const types = KINDS[kind.value];
-    // A drive logs a location point about every second: "Everything" leaves them to the Location kind.
+    // A drive logs a location point about every second: "Everything" leaves them, and what goes with them, to the Location kind.
     // With a kind, "Type contains" narrows the query itself, so the newest 300 are all of what is asked for.
     const wanted = types ? types.filter((type) => !f || type.includes(f)) : null;
-    const query = wanted ? { types: wanted } : f && 'location'.includes(f) ? {} : { notTypes: ['location'] };
+    const query = wanted ? { types: wanted } : f && KINDS.Location.some((type) => type.includes(f)) ? {} : { notTypes: KINDS.Location };
     // One transaction for every scope's query: with hundreds of chats, one per scope would be hundreds.
     const all = await ctx.store.tx(['events'], 'readonly', async (/** @type {any} */ tx) => {
       /** @type {any[]} */

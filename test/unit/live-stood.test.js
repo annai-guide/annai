@@ -449,13 +449,14 @@ test("the Trace has it with the location points, in words", async () => {
   const { renderTrace } = await import('../../src/ui/screens/trace.js');
   const k = await atLunch();
   await k.stay(RIVER_INN, at('12:00'), at('12:11'), 10);
-  const rows = async (/** @type {string} */ kind) => {
-    const screen = /** @type {any} */ (await renderTrace({ store: k.store, ws: k.ws }, { params: { kind } }));
+  const rows = async (/** @type {string} */ kind, type = '') => {
+    const screen = /** @type {any} */ (await renderTrace({ store: k.store, ws: k.ws }, { params: { kind, type } }));
     return screen.all.filter((/** @type {any} */ e) => e.tag === 'li').map((/** @type {any} */ e) => e.textContent).filter((/** @type {string} */ x) => x.includes('stood'));
   };
   const [line, ...more] = await rows('Location');
   assert.match(line, /system\s*still there\{/);
   assert.deepEqual([more, await rows('GPS')], [[], []]);
+  assert.deepEqual([await rows('Everything'), (await rows('Everything', 'stoo')).length], [[], 1], 'Everything leaves it to Location, unless it is asked for by name');
 });
 
 test('an old log, with no word of how long they stood: its stops as they were, partly unseen where two of their points lie an hour apart with nothing seen between', async () => {
