@@ -147,7 +147,7 @@ export function legsOf(points) {
       gap ||= away(points[k - 1], points[k].at);
       if (jumps(points[k - 1], points[k])) {
         gap = true;
-        // In under JUMP_MIN hardly anybody is 20 km on: one of the two positions was wrong.
+        // In under JUMP_MIN hardly anybody is 20 km on (a very fast train): most likely one of the two positions was wrong.
         if (points[k].at - till(points[k - 1]) >= JUMP_MIN * MIN) unseen.push({ kind: 'unseen', from: till(points[k - 1]), to: points[k].at });
         continue;
       }

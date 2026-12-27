@@ -44,9 +44,11 @@ export function replayOf(j, day = null) {
   const points = b ? j.points.filter((p) => inside(p.at)) : j.points;
   const entries = j.entries.filter((e) => inside(e.at));
   // A way annai saw nothing of has nothing to play: the slider neither begins nor ends with it, or the dot would stand at the day's first position before they were there.
-  const times = [...entries.flatMap((e) => (e.kind === 'unseen' ? [] : 'to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  const times = [...entries.flatMap((e) => (e.kind === 'unseen' ? [] : 'to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].until ?? points[points.length - 1].at] : [])];
   if (!times.length) return null;
-  const segments = thin(segmentsOf(points));
+  // Where annai still saw them as the day began (the inn): the dot stands there until the day's own first position, whatever they said or photographed before it.
+  const night = b ? j.points.filter((p) => p.at < b.from && (p.until ?? p.at) >= b.from) : [];
+  const segments = thin(segmentsOf([...night, ...points]));
   const map = fit(segments.flat());
   const dist = onMap(map);
   const lengths = segments.map((s) => s.slice(1).reduce((n, p, i) => n + dist(s[i], p), 0));

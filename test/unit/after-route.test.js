@@ -221,8 +221,10 @@ test('a way annai saw under 100 m of, to a place farther off than a stop reaches
   assert.deepEqual(ways(inn, visit(9000, 60, 61), visit(199, 90, 120)), [['unseen', 30, 60], ['unseen', 61, 90]]);
   // One position that wrong, left within ten minutes, is one row: none where the way ends within 200 m of where it began.
   assert.deepEqual([199, 201].map((m) => ways(inn, visit(25_000, 60, 61), visit(m, 70, 120))), [[], [['unseen', 30, 60]]]);
-  // A flight: over 20 km, however soon the next word came; but in under ten minutes hardly anybody is that far on: one of the two positions was wrong.
+  // Over 20 km the track jumps at any time; the row begins at ten minutes: in fewer, one of the two positions was most likely wrong.
   assert.deepEqual([39, 40, 90].map((m) => ways(inn, visit(30_000, m, 120))), [[], [['unseen', 30, 40]], [['unseen', 30, 90]]]);
+  // On a way annai saw, a jump of four minutes makes no row, but its kilometers aren't counted, so the way says that it is partly unseen.
+  assert.equal(/** @type {any} */ (legsOf([inn, visit(500, 31), visit(25_500, 35), visit(26_000, 36)]).at(-1)).gap, true);
   // A look at home, minutes long, before the first stop; one after the last.
   assert.deepEqual(ways(visit(-8000, -60, -52), inn, visit(7000, 100, 103)), [['unseen', -52, 0], ['unseen', 30, 100]]);
 });

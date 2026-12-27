@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readJourney } from '../../src/core/after/journey.js';
 import { replayOf, entryLine, momentAt } from '../../src/core/after/replay.js';
 import { recapText } from '../../src/core/after/recap.js';
+import { positionAt } from '../../src/core/after/route.js';
 import { SimRun } from '../../src/core/live/sim-run.js';
 import { logEvent } from '../../src/core/events.js';
 import { meters } from '../../src/core/live/geo.js';
@@ -270,6 +271,12 @@ test("in a day's view such a row stands in the list, but the day's slider neithe
   assert.deepEqual(rowsOf(next), ['07:34–12:00 Went on · 4 hr, 25 min unseen', '12:00–12:24 A stop · 25 min']);
   // The dot would stand at the destination from 07:34 on, hours before they were there.
   assert.deepEqual([String(timeIn(next.from, LA)), momentAt(next, next.from).xy], ['12:00', next.map.xy(HALL)]);
+  // They typed a line at breakfast: the day begins with it, and the dot is at the inn until annai saw them again.
+  await logEvent(night.store, night.trip, { type: 'msg.user', actor: 'user', data: { text: 'Good morning' } }, at('07:33', NEXT));
+  const said = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(await journey(night), NEXT));
+  const dotAt = (/** @type {string} */ hm) => meters(/** @type {any} */ (positionAt(said.segments, at(hm, NEXT))), RIVER_INN) < 100;
+  assert.deepEqual([String(timeIn(said.from, LA)), dotAt('07:33'), dotAt('11:59'), dotAt('12:01')], ['07:33', true, true, false]);
+  assert.deepEqual(momentAt(said, said.from).xy, said.map.xy(said.segments[0][0]));
   const days = await kit({ start: at('09:00') });
   await days.ws.patch(days.trip, '/trip.json', { end: '2026-12-01' }, { author: 'user' });
   await days.stay(RIVER_INN, at('09:00'), at('10:30'), 10);
@@ -293,6 +300,27 @@ test("a day on which only such a row falls has no tab: last seen half an hour pa
   assert.deepEqual(rowsOf(replayOf(j)), ['22:00–00:30 A stop · 2 hr, 30 min', '00:30–14:00 Went on · 61 hr, 30 min unseen', '14:00–14:29 A stop · 30 min']);
   assert.deepEqual(j.days, ['2026-11-27', '2026-11-30']);
   assert.equal(replayOf(j, NEXT), null, 'and nothing to play on it');
+});
+
+test('a day of short looks only, the phone locked between them, has its tab: its slider goes to the last of them, where the row on into the next day begins', async () => {
+  const k = await kit({ start: at('20:50') });
+  await k.ws.patch(k.trip, '/trip.json', { end: '2026-11-29' }, { author: 'user' });
+  await k.stay(RIVER_INN, at('20:50'), at('21:30'), 10);
+  await lock(k, at('21:30') + 1000);
+  for (const [hm, till, p] of /** @type {[string, string, any][]} */ ([['10:00', '10:05', off(RIVER_INN, 30_000, 0)], ['17:00', '17:06', off(RIVER_INN, 60_000, 0)]])) {
+    await open(k, at(hm, NEXT));
+    await k.stay(p, at(hm, NEXT) + 3000, at(till, NEXT), 10);
+    await lock(k, at(till, NEXT) + 1000);
+  }
+  await open(k, at('09:00', '2026-11-29'));
+  await k.stay(HALL, at('09:00', '2026-11-29') + 3000, at('09:30', '2026-11-29'), 10);
+  await lock(k, at('09:30', '2026-11-29') + 1000);
+  const j = await journey(k);
+  assert.deepEqual(j.days, ['2026-11-27', NEXT, '2026-11-29']);
+  const r = /** @type {import('../../src/core/after/replay.js').Replay} */ (replayOf(j, NEXT));
+  const rows = rowsOf(r);
+  assert.deepEqual([rows.length, String(timeIn(r.from, LA)), String(timeIn(r.to, LA)), rows[1].slice(0, 5)], [2, '10:00', '17:05', '17:05']);
+  assert.match(momentAt(r, r.to).where, /^(After .*|On the way)$/);
 });
 
 test('one wrong position kilometers off makes no row of seconds: the first of the trip, the first on landing, the last', async () => {
