@@ -1,6 +1,7 @@
 // Backups over a link that breaks: a request nobody answers, one that is lost, a slow one. Each kind of place is annai's own plugin,
 // run by annai's plugin host, against its stand-in server; the link between them does what a test tells it.
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { relative, join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -129,6 +130,9 @@ for (const kind of Object.keys(KINDS)) {
   test(`${kind}: a request nobody answers ends, whichever of a backup's it is, and the next backup goes ahead`, { timeout: 60_000 }, async (t) => {
     const p = await phoneOn(kind);
     try {
+      // Kept one of, with one there: each whole-file backup after it has an older one to delete, and the deletion has its turn.
+      await p.backups.update(p.id, { keep: 1 });
+      await p.backups.backUp(p.id);
       fakeTimeouts(t);
       for (let from = 1; ; from++) {
         await p.change();
@@ -189,6 +193,8 @@ for (const kind of Object.keys(KINDS)) {
           await p.backups.backUp(p.id);
           assert.equal(await p.hold(), null);
         }
+        const pruned = await p.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(SYS, { types: ['backup.error'] }));
+        assert.deepEqual(pruned.filter((/** @type {any} */ e) => e.data.kind === 'prune'), [], `${how}: a lost deletion is asked once more`);
         // A whole file goes up once in a try: a second one would send all of it again. A commit Forgejo made is seen as the branch having moved.
         assert.deepEqual(ended, { github: [], forgejo: how === 'lost' ? [] : ['POST'], gitlab: ['PUT'], s3: ['PUT'], webdav: ['PUT'] }[kind], how);
       } finally {
@@ -234,16 +240,17 @@ test('a whole file has the time its bytes take on the slowest link annai allows 
   const p = await phoneOn('webdav');
   try {
     fakeTimeouts(t);
-    await p.change();
+    // A megabyte that doesn't compress, so that its time (114 s) is told from any short one.
+    const noise = new Uint8Array(1_000_000);
+    for (let at = 0; at < noise.length; at += 65_536) crypto.getRandomValues(noise.subarray(at, at + 65_536));
+    await p.ws.write(ME, '/files/big.jpg', noise, { author: 'user' });
     p.link.rule = (_, what) => (what.startsWith('PUT') ? 'never' : 'arrives');
     const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
     await turns(() => p.link.asked.some((x) => x.startsWith('PUT')));
-    const events = await p.store.tx(['scopes'], 'readonly', (/** @type {any} */ x) => x.listScopes());
-    assert.ok(events.length);
-    t.mock.timers.tick(QUIET_MS);
+    t.mock.timers.tick(QUIET_MS + sendMs(1_000_000) - 1);
     await turns(() => w.state !== 'pending', 50);
     assert.equal(w.state, 'pending', 'its bytes may still be going up');
-    t.mock.timers.tick(sendMs(100_000)); // the backup of this phone is a few KB
+    t.mock.timers.tick(sendMs(100_000)); // the zip and the rest add well under a tenth
     await turns(() => w.state !== 'pending');
     assert.equal(w.state, 'failed');
     assert.equal(p.link.asked.filter((x) => x.startsWith('PUT')).length, 1, 'never a second time in the same try');
@@ -418,9 +425,9 @@ test("Stop while the archive is still being built: nothing of it reaches the pla
   };
   const d = await device(place);
   const id = await placeOn(d);
+  // Stopped at the word that building began, with no timer to lose a race against.
+  d.backups.on(() => { if (d.backups.progress(id)?.phase === 'building') d.backups.stop(id); });
   const running = d.backups.backUp(id);
-  await until(() => d.backups.progress(id)?.phase === 'building');
-  d.backups.stop(id);
   await assert.rejects(running, (/** @type {any} */ e) => e?.name === 'AbortError');
   assert.deepEqual([puts, (await d.backups.get(id))?.hold], [0, null]);
 });
@@ -471,18 +478,16 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       await assert.rejects(p.backups.download(p.id, id));
       p.link.rule = () => 'arrives';
       // Another backup is another backup, whatever broke off before it.
-      if (kind === 'forgejo') {
-        await p.change();
-        await p.ws.write(ME, '/profile.md', 'Written since', { author: 'user' }); // among the first files of a backup, so of those the broken one had
-        const newer = await p.backups.backUp(p.id);
-        const got = await readZip(await p.backups.download(p.id, newer.id));
-        assert.deepEqual(got, await readZip(await p.backups.download(p.id, newer.id)));
-        assert.equal(new TextDecoder().decode(got.get('me/profile.md')), 'Written since');
-        p.link.asked.length = 0;
-        p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
-        await assert.rejects(p.backups.download(p.id, id));
-        p.link.rule = () => 'arrives';
-      }
+      await p.change();
+      await p.ws.write(ME, '/profile.md', 'Written since', { author: 'user' }); // among the first files of a backup, so of those the broken one had
+      const newer = await p.backups.backUp(p.id);
+      const got = await readZip(await p.backups.download(p.id, newer.id));
+      assert.ok(isDeepStrictEqual(got, await readZip(await p.backups.download(p.id, newer.id))), kind);
+      assert.equal(new TextDecoder().decode(got.get('me/profile.md')), 'Written since', kind);
+      p.link.asked.length = 0;
+      p.link.rule = () => (files() > 10 ? 'lost' : 'arrives');
+      await assert.rejects(p.backups.download(p.id, id));
+      p.link.rule = () => 'arrives';
       p.link.asked.length = 0;
       /** @type {number[]} */
       const done = [];
@@ -494,6 +499,8 @@ test('a restore that broke off goes on from the file it was at; one the travelle
       assert.ok(Math.min(...done) > 4, `${kind}: it goes on at ${Math.min(...done)}`);
       assert.deepEqual((await peekArchive(again)).manifest, (await peekArchive(whole)).manifest);
       assert.deepEqual((await peekArchive(again)).zip.names(), (await peekArchive(whole)).zip.names());
+      // The same bytes under each name (told as true or false: a difference of this size printed out would fill the memory).
+      assert.ok(isDeepStrictEqual(await readZip(again), await readZip(whole)), `${kind}: the same bytes under each name`);
       // What came whole is let go of: the next one asks for every file.
       p.link.asked.length = 0;
       await p.backups.download(p.id, id);
