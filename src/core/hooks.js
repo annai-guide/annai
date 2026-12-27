@@ -94,7 +94,6 @@ export function deliverHooks(registry, events, now = () => Date.now()) {
   windows.set(registry, counts);
   queueMicrotask(() => {
     for (const { pluginId, item } of hooks) {
-      if (typeof item?.fn !== 'function') continue;
       const types = Array.isArray(item.types) ? item.types : null;
       for (const e of events) {
         if (causedBy(e) !== null || (types && !types.includes(e.type))) continue;

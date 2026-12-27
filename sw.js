@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '39c5337084be';
+const BUILD = '721374920145';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -12,7 +12,6 @@ const LANGS = ['ja', 'zh-Hans', 'zh-Hant'];
 // The finished ones: a phone is matched against these only; a user's own choice may be any of LANGS.
 const SHIPPED_LANGS = ['ja', 'zh-Hans', 'zh-Hant'];
 const SHELL = [
-  '/',
   '/index.html',
   '/manifest.webmanifest',
   '/LICENSE',
@@ -363,8 +362,8 @@ sw.addEventListener('install', (event) => {
 
 /** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash } }. */
 const RECORD = '/shell-record.json';
-/** The pages of the shell: '/' and the .html files. */
-const PAGE = /(?:\/|\.html)$/;
+/** The pages of the shell. */
+const PAGE = /\.html$/;
 /** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. WebKit
  * can miss one that is there (held): none found is looked for once more. @param {string} name */
 async function recordOf(name) {
