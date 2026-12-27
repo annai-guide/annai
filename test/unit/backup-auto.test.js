@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createTrip, removeTrip, SYS } from '../../src/core/scopes.js';
 import { logEvent } from '../../src/core/events.js';
 import { TIMINGS, dueNow, changedSince, holdKey, startAutoBackup } from '../../src/core/backup-auto.js';
-import { memoryPlace, device, placeOn, until } from './backup-kit.js';
+import { TargetError } from '../../src/core/storage-types.js';
+import { memoryPlace, memoryFilePlace, device, placeOn, until } from './backup-kit.js';
 
 const H = 3_600_000;
 /** A place as dueNow sees it. @param {Record<string, any>} [o] @returns {any} */
@@ -224,6 +225,103 @@ test("after the traveller's Stop no automatic backup starts there for an hour; B
     await auto.tick();
     assert.equal(shared.kept.length, 4);
   } finally {
+    auto.stop();
+  }
+});
+
+/**
+ * annai's looks, on Wi-Fi, two quiet minutes after the last change: one at once, as on opening.
+ * @param {Awaited<ReturnType<typeof device>>} d @param {() => number} [now]
+ */
+const looking = (d, now = () => Date.now()) => startAutoBackup({
+  backups: d.backups, store: d.store, timings: { ...TIMINGS, tickMs: 24 * H }, now: () => now() + TIMINGS.quietMs + 1000,
+  env: () => ({ visible: true, connection: 'wifi' }), onHold: () => {},
+});
+/** Long enough for a look to reach its places, on a store in memory. */
+const aWhile = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+test("a look starts nothing while a Back up now runs: after their Stop of it, the same upload doesn't start by itself, and none does for an hour", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const id = await placeOn(d);
+  await d.backups.check(id);
+  const release = shared.pause();
+  const byHand = d.backups.backUp(id);
+  await until(() => shared.waiting() === 1);
+  const auto = looking(d); // the minute's look, or coming back on screen, while the upload by hand is under way
+  try {
+    await aWhile();
+    d.backups.stop(id);
+    await assert.rejects(byHand, { name: 'AbortError' });
+    await aWhile();
+    release();
+    await auto.tick();
+    await auto.tick();
+    assert.deepEqual([shared.waiting(), shared.kept.length], [1, 0]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test('a whole file sent by hand that is lost is not sent again at once by a look that came while it went: the wait the loss set holds', async () => {
+  const place = memoryFilePlace();
+  const d = await device(place);
+  const id = await d.backups.add('memory-file');
+  await d.backups.check(id);
+  let puts = 0;
+  let lose = () => {};
+  /** The first upload waits to be lost; any after it is lost at once. */
+  const lost = new Promise((resolve) => { lose = () => resolve(undefined); });
+  place.type.put = async () => {
+    puts++;
+    await lost;
+    throw Object.assign(new TargetError('other', 'It broke.'), { said: { code: 'cut', where: 'dav.example' } });
+  };
+  const byHand = d.backups.backUp(id);
+  await until(() => puts === 1);
+  const auto = looking(d, d.now); // by the clock the hold's wait is set by
+  try {
+    await aWhile();
+    lose();
+    await assert.rejects(byHand);
+    await aWhile();
+    await auto.tick();
+    assert.deepEqual([puts, /** @type {any} */ ((await d.backups.get(id))?.hold).count], [1, 1]);
+  } finally {
+    auto.stop();
+  }
+});
+
+test("a look that backed one place up starts nothing for the next while a Back up now of it, asked meanwhile, runs", async () => {
+  const shared = memoryPlace();
+  const d = await device(shared);
+  const first = await placeOn(d);
+  const second = await placeOn(d);
+  await d.backups.check(first);
+  await d.backups.check(second);
+  /** @type {(() => void)[]} */
+  const letGo = [];
+  const { put } = shared.type;
+  shared.type.put = async (c, a, o) => {
+    await new Promise((resolve, reject) => {
+      letGo.push(() => resolve(undefined));
+      o.signal.addEventListener('abort', () => reject(o.signal.reason), { once: true });
+    });
+    return put(c, a, o);
+  };
+  const auto = looking(d);
+  try {
+    await until(() => letGo.length === 1); // the look's own, to the first place
+    const byHand = d.backups.backUp(second);
+    letGo[0]();
+    await until(() => letGo.length === 2); // by hand, to the second
+    await aWhile();
+    d.backups.stop(second);
+    await assert.rejects(byHand, { name: 'AbortError' });
+    await aWhile();
+    assert.equal(letGo.length, 2);
+  } finally {
+    letGo.forEach((go) => go());
     auto.stop();
   }
 });

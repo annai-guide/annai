@@ -110,10 +110,14 @@ export function startAutoBackup({ backups, store, env, onHold, timings = TIMINGS
     for (const t of await backups.list()) {
       if (stopped) return;
       const type = backups.typeOf(t.type);
-      if (!type || backups.stoppedLately(t.id)) continue;
+      if (!type) continue;
       const { changed, lastChangeAt } = await changedSince(store, t.last?.seqs ?? null, now());
       const due = dueNow(t, type.stores, { ...env(), now: now(), changed, lastChangeAt }, timings);
-      if (due.run) await backups.backUp(t.id, { reason: 'auto', maxUpload: due.maxUpload }).catch(() => {});
+      if (!due.run) continue;
+      // Nothing automatic waits its turn behind a backup or a download: it would start the moment that one ends, though they stopped it, or
+      // though it failed and set a wait. The next look decides anew. Read here, with nothing awaited before the backup is asked for.
+      if (backups.running().length) break;
+      if (!backups.stoppedLately(t.id)) await backups.backUp(t.id, { reason: 'auto', maxUpload: due.maxUpload }).catch(() => {});
     }
     for (const t of await backups.list()) {
       const key = holdKey(t);
