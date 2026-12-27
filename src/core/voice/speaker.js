@@ -24,10 +24,10 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ entries: () => Promise<VoiceEntry[]>, synthesize: (entry: VoiceEntry, text: string, signal: AbortSignal) => Promise<Clip | SpeechStream>,
  *   platform: () => VoicePlatform | null, session?: (type: import('./platform.js').SessionType) => void, bench: (id: string, error: unknown) => void,
  *   browserOptions?: (text: string, o: { before: string[] }) => Promise<{ voice?: string, rate?: number, lang?: string, system?: import('./platform.js').SystemVoice | null }>, onLevel?: (x: number) => void, locale?: string,
- *   onVoice?: (entry: VoiceEntry, system: import('./platform.js').SystemVoice | null) => void, now?: () => number, onBlocked?: () => void, stallMs?: number }} SpeakerDeps
+ *   onVoice?: (entry: VoiceEntry, system: import('./platform.js').SystemVoice | null) => void, now?: () => number, onBlocked?: () => void }} SpeakerDeps
  *   browserOptions' before: her reply's sentences before this one (Speaker.begin), not joined, so a sentence that shows no language takes her reply's; its system: the browser voice it speaks with; onVoice: a voice starts speaking an utterance (spec §11.7: the trace notes a browser voice not on this phone);
  *   synthesize: a clip, or a stream; now: the clock a stream's arrivals are timed by (ms); onBlocked: the page may not play sound now, so a tap
- *   should unlock it again; stallMs: how long past its end a stream may go unplayed (playStream); session: sets the audio session type as her first sentence starts (Voice.session, spec §10.1)
+ *   should unlock it again; session: sets the audio session type as her first sentence starts (Voice.session, spec §10.1)
  * @typedef {{ ended: boolean, at: number, failed?: 'no-voice' | 'blocked' }} Said
  * @typedef {{ clip: Clip, voice: VoiceEntry, text: string }} Kept  her voice kept on the phone for a whole text (plan ahead, part 5: Voice's lookup): the clip,
  *   the voice it is in, and the text it says
@@ -121,22 +121,23 @@ export class Arrivals {
 
 /** What a stream player that can't play sound gives: the page may not play sound now, as a refused clip says. */
 const notAllowed = () => new DOMException(/* en */ 'The page may not play sound now.', 'NotAllowedError');
+/** How long a stream may stay undone past its whole length, counted from its last piece: the live session's margin for the same (koe/live.js STALL_S). */
+const STALL_MS = 3000;
 
 /**
  * A stream played through the stream player, started once readyToStart says the rest will be in before playback reaches it. It ends
  * played, or stopped by signal, with the fraction heard (the length estimated while the rest is still coming). A stream that fails stops
  * its player and throws, so the sentence can go to the next voice. A player whose sound doesn't play (an iPhone's audio suspended by an
- * interruption or a locked screen) says so, or isn't done stallMs after it should have been: then it is stopped, as a page that may not play sound.
+ * interruption or a locked screen) says so, or isn't done STALL_MS after all of it could have played: then it is stopped, as a page that may not play sound.
  * @param {import('./platform.js').Player} player @param {Arrivals} a
- * @param {{ signal: AbortSignal, onLevel?: (x: number) => void, estimatedS: number, now: () => number, stallMs?: number }} o
+ * @param {{ signal: AbortSignal, onLevel?: (x: number) => void, estimatedS: number, now: () => number }} o
  * @returns {Promise<{ ended: boolean, fraction: number }>}
  */
-export async function playStream(player, a, { signal, onLevel, estimatedS, now, stallMs = 3000 }) {
+export async function playStream(player, a, { signal, onLevel, estimatedS, now }) {
   if (!player.stream) throw Object.assign(new Error(/* en */ "This browser can't play a voice as it arrives."), { shown: t`This browser can't play a voice as it arrives.` });
   /** @type {import('./platform.js').PlayerStream | null} */
   let out = null;
   let pushed = 0;
-  let openedAt = 0;
   const stopped = new Promise((r) => { signal.addEventListener('abort', r, { once: true }); });
   /** @type {(e: unknown) => void} */
   let refuse = () => {};
@@ -150,15 +151,14 @@ export async function playStream(player, a, { signal, onLevel, estimatedS, now, 
       if (a.error) throw a.error;
       if (!out && readyToStart({ bufferedS: a.samples / a.rate, receivedS: (a.samples - a.head) / a.rate, elapsedS: (now() - a.firstAt) / 1000, estimatedS, ended: a.ended })) {
         out = player.stream({ rate: a.rate, onLevel });
-        openedAt = now();
         out.running?.then((ok) => { if (!ok) refuse(notAllowed()); });
         out.done.then((r) => { if (r.stalled) refuse(notAllowed()); }); // its player stopped it: the sound never came out
       }
       while (out && pushed < a.pieces.length) out.push(a.pieces[pushed++]);
       if (out && a.ended) {
         out.end();
-        const left = Math.max(0, (a.samples / a.rate) * 1000 - (now() - openedAt));
-        const stalled = new Promise((_, r) => { watchdog = setTimeout(() => r(notAllowed()), left + stallMs); });
+        // Its whole length from now, not from when it opened: a piece may come up to 10 s after the one before (llm/speech.js), and the player waits and plays on.
+        const stalled = new Promise((_, r) => { watchdog = setTimeout(() => r(notAllowed()), (a.samples / a.rate) * 1000 + STALL_MS); });
         if ((/** @type {any} */ (await Promise.race([out.done, stopped, refused, stalled])))?.stalled) throw notAllowed();
         break;
       }
@@ -428,7 +428,7 @@ export class Utterance {
         this.#prefetch(i + 1, entry);
         const o = { signal: this.#abort.signal, onLevel: this.#deps.onLevel };
         const r = clip instanceof Arrivals
-          ? await playStream(platform.player, clip, { ...o, estimatedS: estimateSeconds(text), now: this.#deps.now ?? Date.now, ...(this.#deps.stallMs ? { stallMs: this.#deps.stallMs } : {}) })
+          ? await playStream(platform.player, clip, { ...o, estimatedS: estimateSeconds(text), now: this.#deps.now ?? Date.now })
           : await platform.player.play(clip, o);
         return { ended: r.ended, at: r.ended ? text.length : wordStart(text, r.fraction) };
       } catch (e) {

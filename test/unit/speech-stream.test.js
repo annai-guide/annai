@@ -381,14 +381,14 @@ test('a stream the player never plays (its audio suspended) gives up a moment af
   const p = stuckPlayer();
   /** @type {string[]} */
   const blocked = [];
-  const speaker = new Speaker({ entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], bench: () => {}, platform: () => /** @type {any} */ (p), locale: 'en', stallMs: 100,
+  const speaker = new Speaker({ entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], bench: () => {}, platform: () => /** @type {any} */ (p), locale: 'en',
     onBlocked: () => { blocked.push('blocked'); },
     synthesize: async (_e, _t, signal) => fakeStream({ n: 3, at: () => 0, now: Date.now, signal }) }); // 0.3 s of sound, all at once
   const u = speaker.begin();
   u.end('One sentence. And another.');
   const t0 = Date.now();
   const done = await u.done;
-  assert.ok(Date.now() - t0 < 1500, `it gave up in ${Date.now() - t0} ms`);
+  assert.ok(Date.now() - t0 >= 3300 && Date.now() - t0 < 3500, `it gave up 3 s after its 0.3 s of sound would have ended: in ${Date.now() - t0} ms`);
   assert.equal(done.failed, 'blocked', 'shown on screen instead, as a whole clip the page may not play');
   assert.equal(done.said, 0);
   assert.ok(p.log.includes('stream stop'));
@@ -402,6 +402,26 @@ test('a stream the player never plays (its audio suspended) gives up a moment af
   const t1 = Date.now();
   assert.equal((await u2.done).failed, 'blocked');
   assert.ok(Date.now() - t1 < 500, 'without waiting for the watchdog');
+});
+
+test('a stream whose link pauses 9 s mid-sentence, within the 10 s a piece may take, is said to its end, and the sentence after it: the pause is no stuck sound (sound-start 15.2)', async (t) => {
+  useClock(t);
+  const { p, streams } = recordingPlayer(Date.now);
+  /** @type {string[]} */
+  const blocked = [];
+  const long = `${'A long sentence of hers goes on and on along the coast '.repeat(4).trim()}.`; // about 15 s by its words
+  const speaker = new Speaker({ entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], bench: () => {}, platform: () => /** @type {any} */ (p), locale: 'en', onBlocked: () => { blocked.push('blocked'); },
+    synthesize: async (_e, text, signal) => {
+      const from = Date.now();
+      // 12 s of sound: 4 s come at five times real time, then nothing for 9 s, then the rest at once.
+      return text === long ? fakeStream({ n: 120, at: (i) => from + (i < 40 ? 20 * i : 9800), now: Date.now, signal }) : fakeStream({ n: 5, at: () => from, now: Date.now, signal });
+    } });
+  const u = speaker.begin();
+  u.end(`${long} Then a short one.`);
+  const done = await u.done;
+  assert.deepEqual([done.failed, done.said, blocked], [null, 2, []]);
+  assert.deepEqual(streams.map((x) => x.length), [120, 5]);
+  assert.ok(!p.log.includes('stream stop'), 'neither stopped');
 });
 
 test('a player that ends a stream as stalled is no sentence said: playStream says the page may not play sound, so the Voice hears and the words show', async () => {

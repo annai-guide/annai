@@ -213,6 +213,170 @@ test('the context\'s state as a stream ended goes with its numbers, for the Trac
   assert.deepEqual([r.stalled, r.ctx], [true, 'running']);
 });
 
+const wait = (/** @type {number} */ ms) => new Promise((r) => { setTimeout(r, ms); });
+
+test('a stream on a context still resuming has not stalled: its watch starts once the context runs, and then finds a player that tells nothing (sound-start 15.6)', async () => {
+  const { node } = fakeNode();
+  /** @type {(ok: boolean) => void} */
+  let runs = () => {};
+  const s = workletStream(node, { rate: 24_000, sampleRate: 48_000, now: () => 0, running: new Promise((r) => { runs = r; }), stallMs: 60 });
+  s.push(new Int16Array(4800));
+  const over = s.done.then((r) => (r.stalled ? 'stalled' : 'done'));
+  assert.equal(await Promise.race([over, wait(250)]), undefined, 'four times its limit into the resume');
+  runs(true);
+  assert.equal(await Promise.race([over, wait(1000)]), 'stalled');
+});
+
+test('a player that tells before its context is known to run is watched from its last word alone: no second watch stops it as it plays on', async () => {
+  const { node } = fakeNode();
+  /** @type {(ok: boolean) => void} */
+  let runs = () => {};
+  const s = workletStream(node, { rate: 24_000, sampleRate: 48_000, now: () => 0, running: new Promise((r) => { runs = r; }), stallMs: 150 });
+  s.push(new Int16Array(4800));
+  node.report({ playing: true });
+  runs(true);
+  for (let i = 0; i < 12; i++) {
+    await wait(25);
+    node.report({ playing: true, read: i });
+  }
+  node.report({ done: true, played: 9600 });
+  assert.equal((await s.done).stalled, undefined);
+});
+
+test('the stream player gives a resuming context the microphone\'s 3 s: a resume of 1.4 s runs, and one that never settles (WebKit 281566) says it doesn\'t, so whoever plays is not left waiting', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const slow = fakeAudioGlobals({ state: 'suspended', resumeMs: 1400 });
+  assert.equal(await browserPlatform().player.stream({ rate: 24_000 }).running, true);
+  slow.restore();
+  const never = fakeAudioGlobals({ state: 'suspended', resumes: false });
+  t.after(never.restore);
+  const at = Date.now();
+  assert.equal(await Promise.race([browserPlatform().player.stream({ rate: 24_000 }).running, wait(6000)]), false);
+  assert.ok(Date.now() - at >= 2900, `${Date.now() - at} ms`);
+});
+
+/**
+ * The one audio element as the HTML standard has it: a new src takes the clip there away with no ended or error event, and refuses a play() still starting
+ * (AbortError). starts: ms until a play() has started. @param {{ starts?: number }} [o]
+ */
+function oneElement({ starts = 0 } = {}) {
+  const a = fakeAudioGlobals();
+  const g = /** @type {any} */ (globalThis);
+  /** @type {any[]} */
+  const made = [];
+  g.Audio = class {
+    paused = true;
+    ended = false;
+    duration = 10;
+    currentTime = 0;
+    clips = 0;
+    /** @type {((e: any) => void) | null} */
+    starting = null;
+    constructor() { made.push(this); }
+    set src(_) {
+      this.clips++;
+      this.paused = true;
+      this.currentTime = 0;
+      this.starting?.(new DOMException('The play() request was interrupted by a new load request.', 'AbortError'));
+      this.starting = null;
+    }
+    canPlayType() { return ''; }
+    play() {
+      this.paused = false;
+      return new Promise((resolve, reject) => {
+        this.starting = reject;
+        setTimeout(() => { if (this.starting === reject) { this.starting = null; resolve(undefined); } }, starts);
+      });
+    }
+    pause() { this.paused = true; }
+    /** The clip on it plays to its end. */
+    end() { /** @type {any} */ (this).onended?.(); }
+  };
+  return { ...a, element: () => made[0] };
+}
+const CLIP = { data: new Uint8Array([1]), mediaType: 'audio/mpeg' };
+const plays = () => ({ signal: new AbortController().signal });
+
+test('a clip played while another plays ends that one as its own stop would, and plays to its own end (sound-start 15.5)', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const a = oneElement();
+  t.after(a.restore);
+  const { player } = browserPlatform();
+  const first = player.play(CLIP, plays());
+  await wait(10);
+  a.element().currentTime = 4;
+  const second = player.play(CLIP, plays());
+  assert.deepEqual(await Promise.race([first, wait(500)]), { ended: false, fraction: 0.4 }, 'where it was, never "still playing"');
+  await wait(10);
+  assert.equal(a.element().paused, false, 'the second plays on');
+  a.element().end();
+  assert.deepEqual(await Promise.race([second, wait(500)]), { ended: true, fraction: 1 });
+});
+
+test('one replaced before its play() had started is stopped too, no failed clip, whenever that play() says so', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const a = oneElement({ starts: 40 });
+  t.after(a.restore);
+  const { player } = browserPlatform();
+  const first = player.play(CLIP, plays());
+  await wait(5);
+  const second = player.play(CLIP, plays());
+  assert.deepEqual(await Promise.race([first, wait(500)]), { ended: false, fraction: 0 });
+  await wait(60);
+  assert.equal(a.element().paused, false);
+  a.element().end();
+  assert.deepEqual(await Promise.race([second, wait(500)]), { ended: true, fraction: 1 });
+});
+
+test('"Play a sample" while she speaks cuts her as a tap does: nothing of hers stays being said, no voice is blamed, and what waits behind her is said', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const { Speaker } = await import('../../src/core/voice/speaker.js');
+  const a = oneElement();
+  t.after(a.restore);
+  const p = browserPlatform();
+  /** @type {string[]} */
+  const benched = [];
+  const speaker = new Speaker({ locale: 'en', platform: () => p, bench: (id) => { benched.push(id); }, entries: async () => [{ id: 'v1', name: 'v1', kind: 'api' }], synthesize: async () => CLIP });
+  const u = speaker.begin();
+  u.end('First thing. Second thing.');
+  const next = speaker.begin();
+  next.end('A reminder.');
+  await wait(20);
+  const sample = p.player.play(CLIP, plays());
+  const said = await Promise.race([u.done, wait(500)]);
+  assert.deepEqual([said?.said, said?.cut?.index, said?.failed], [0, 0, null]);
+  assert.deepEqual(await Promise.race([sample, wait(500)]), { ended: false, fraction: 0 }, 'the reminder plays over the sample in its turn, whose button works again');
+  await wait(20);
+  a.element().end();
+  assert.equal((await Promise.race([next.done, wait(500)]))?.said, 1);
+  assert.deepEqual([benched, speaker.speaking], [[], false]);
+});
+
+test('the phone\'s own voice refused before a tap is told as sound not allowed yet, which rests nothing and asks for the tap; its other errors are the voice\'s (sound-start 15.7)', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const { Speaker } = await import('../../src/core/voice/speaker.js');
+  const g = /** @type {any} */ (globalThis);
+  const saved = { speechSynthesis: g.speechSynthesis, SpeechSynthesisUtterance: g.SpeechSynthesisUtterance };
+  t.after(() => Object.assign(g, saved));
+  let error = 'not-allowed';
+  g.SpeechSynthesisUtterance = class {};
+  g.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (/** @type {any} */ u) => { setTimeout(() => u.onerror({ error }), 1); } };
+  const p = browserPlatform();
+  /** @type {string[]} */
+  const told = [];
+  const speaker = new Speaker({ locale: 'en', platform: () => p, bench: (id) => { told.push(`rests ${id}`); }, onBlocked: () => { told.push('tap'); }, entries: async () => [{ id: 'browser-voice', name: 'Phone', kind: 'browser' }], synthesize: async () => CLIP });
+  const say = () => {
+    const u = speaker.begin();
+    u.end('Hello.');
+    return u.done;
+  };
+  assert.equal((await say()).failed, 'blocked');
+  assert.deepEqual(told.splice(0), ['tap']);
+  error = 'synthesis-failed';
+  assert.equal((await say()).failed, 'no-voice');
+  assert.deepEqual(told, ['rests browser-voice']);
+});
+
 /** The browser's audio, enough for the player's unlock and the microphone. */
 function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resumeMs?: number, plays?: boolean, refuses?: number, addModule?: () => Promise<void> }} */ { state = 'running', resumes = true, resumeMs = 0, plays = true, refuses = 0, addModule = async () => {} } = {}) {
   /** @type {any[]} */
@@ -256,7 +420,7 @@ function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resume
   g.URL.createObjectURL ??= () => 'blob:fake';
   // A running audio thread calls the capture worklet's process() at once: its first post (drive-3 D4), a few ms after the node starts.
   g.AudioWorkletNode = class {
-    /** @type {any} */ port = {};
+    /** @type {any} */ port = { postMessage() {}, close() {} };
     constructor(/** @type {any} */ c) { setTimeout(() => { if (c.state === 'running') this.port.onmessage?.({ data: 'ran' }); }, 3); }
     connect(/** @type {any} */ x) { return x; }
     disconnect() {}

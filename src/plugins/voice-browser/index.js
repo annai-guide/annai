@@ -85,8 +85,17 @@ export const MODULE_LOAD_MS = 1500;
 const PLAYER_TRIES = 3;
 /** A player that tells nothing this long, or whose clock stands still, has stalled (a context suspended, the audio thread gone). */
 const STALL_MS = 1000;
-/** How long the microphone waits for a suspended context to run: its resume() may take over a second and work, or never settle (WebKit 281566). */
+/** How long the microphone and a stream wait for a suspended context to run: its resume() may take over a second and work, or never settle (WebKit 281566). */
 const RESUME_MS = 3000;
+/** Whether a context runs, resumed where it doesn't, within RESUME_MS. @param {AudioContext} c @returns {Promise<boolean>} */
+async function runs(c) {
+  const running = () => c.state === 'running';
+  if (!running()) {
+    c.resume().catch(() => {});
+    for (const by = Date.now() + RESUME_MS; !running() && Date.now() < by;) await new Promise((r) => { setTimeout(r, 50); });
+  }
+  return running();
+}
 /**
  * A capture worklet that hasn't posted this long after it was connected has a dead audio thread, whatever the context's state says. It is STALL_MS,
  * this file's bound for the same thread stalled (a live one posts every 43 ms). Not measured on a phone: voice.mic's firstFrameMs is.
@@ -149,7 +158,7 @@ function heldStream(made, running) {
 /**
  * A stream through a player worklet's node: the page's side, apart so that it is tested without sound. queued() says a piece is
  * still to play from its push until a report has it played (a half-duplex microphone is deaf no shorter than her sound), and stop()
- * adds what has played since the last report. A node that tells nothing for stallMs, or fails, is stopped: done, stalled.
+ * adds what has played since the last report. A node that tells nothing for stallMs once its context runs, or fails, is stopped: done, stalled.
  * @param {{ port: { postMessage(m: any, t?: Transferable[]): void, onmessage: ((e: MessageEvent) => void) | null, close(): void }, disconnect(): void, onprocessorerror?: any }} node
  * @param {{ rate: number, sampleRate: number, now: () => number, onLevel?: (x: number) => void, running: Promise<boolean>, stallMs?: number, state?: () => string }} o
  *   rate: the stream's; sampleRate: the context's; now: the context's time, in seconds; state: the context's state, for the Trace
@@ -196,7 +205,14 @@ export function workletStream(node, { rate, sampleRate, now, onLevel = () => {},
     letGo();
     return r;
   };
-  let watch = setTimeout(stall, stallMs);
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let watch;
+  // From when its context runs: on one still resuming the worklet can tell nothing. One that doesn't run is stopped by whoever plays, who reads running too.
+  running.then((ok) => {
+    if (!ok || result) return;
+    clearTimeout(watch);
+    watch = setTimeout(stall, stallMs);
+  });
   node.onprocessorerror = stall;
   node.port.onmessage = (e) => {
     /** @type {Report} */
@@ -326,6 +342,8 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
   /** @type {HTMLAudioElement | null} */
   let element = null;
   const player = () => (element ??= new Audio());
+  /** Stops the last clip played on it, if it is still there. */
+  let endClip = () => {};
   /** @type {Promise<void> | null} */
   let worklet = null;
   /** @type {Promise<boolean> | null} */
@@ -348,12 +366,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
    * at most FIRST_FRAME_MS after connecting (firstFrameMs; null: none). @param {AudioContext} c @param {MediaStream} stream @param {(pcm: Float32Array, sampleRate: number) => void} onFrames
    */
   const capture = async (c, stream, onFrames) => {
-    const running = () => c.state === 'running';
-    if (!running()) {
-      c.resume().catch(() => {});
-      for (const by = Date.now() + RESUME_MS; !running() && Date.now() < by;) await new Promise((r) => { setTimeout(r, 50); });
-    }
-    if (!running()) throw stuck();
+    if (!(await runs(c))) throw stuck();
     playerReady();
     // A load that failed or hung is let go: the next open loads it again.
     const loading = (worklet ??= c.audioWorklet.addModule(new URL('./capture-worklet.js', import.meta.url).href));
@@ -489,7 +502,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
       stream({ rate, onLevel = () => {} }) {
         const c = context();
         // Whether it will sound: a context an interruption or a locked screen suspended may not resume without a tap.
-        const running = c.state === 'running' ? Promise.resolve(true) : c.resume().then(() => c.state === 'running', () => false);
+        const running = runs(c);
         return heldStream(playerReady().then((ok) => {
           if (ok) {
             try {
@@ -517,9 +530,17 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
         let ticker;
         /** @type {() => void} */
         let stop = () => {};
+        // The one element gives a clip that a new src replaces neither its end nor an error, so the one before is stopped here first, as its own stop would.
+        let replaced = false;
+        endClip();
+        endClip = () => {
+          replaced = true;
+          stop();
+        };
         try {
           a.src = url;
-          await a.play(); // a NotAllowedError: the page may not play sound yet
+          await a.play().catch((e) => { if (!replaced) throw e; }); // a NotAllowedError: the page may not play sound yet
+          if (replaced) return { ended: false, fraction: 0 };
           if (signal.aborted) {
             a.pause();
             return { ended: false, fraction: 0 };
@@ -539,8 +560,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
           // A stop that comes later must not pause the next clip on this one player.
           signal.removeEventListener('abort', stop);
           clearInterval(ticker);
-          a.onended = null;
-          a.onerror = null;
+          if (!replaced) a.onended = a.onerror = null; // else they are the next clip's
           onLevel(0);
           URL.revokeObjectURL(url);
         }
@@ -586,7 +606,9 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
             }
           };
           u.onend = () => finish(signal.aborted ? { ended: false, charIndex } : { ended: true, charIndex: text.length });
-          u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? finish({ ended: false, charIndex }) : finish(null, new Error(t`The browser voice couldn't speak (${e.error}).`)));
+          // not-allowed: no tap yet, as a clip's play() says it (Speaker.#say): the page may not play sound, which is no fault of the voice's.
+          u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? finish({ ended: false, charIndex })
+            : finish(null, Object.assign(new Error(t`The browser voice couldn't speak (${e.error}).`), e.error === 'not-allowed' ? { name: 'NotAllowedError' } : {})));
           signal.addEventListener('abort', stop, { once: true });
           speechSynthesis.speak(u);
         });
