@@ -302,20 +302,21 @@ test("a commit that isn't annai's own, at the branch's end when annai looks for 
 });
 
 test("the files a server repeats in its answer to an upload don't come down: annai lets the answer go as it begins, and learns its commit from the branch", async () => {
-  // With a stream to let go of, and as a page that has none hands it on.
+  // With a stream to let go of (on a link that breaks just then: nobody is told of that), and as a page that has none hands it on.
   for (const streams of [true, false]) {
     const fj = await startForgejo({ repos: { [REPO]: {} } });
     try {
       /** What was done with each upload's answer. @type {string[][]} */
       const echoes = [];
-      const { type } = forgejo({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const { type, sent } = forgejo({ activate: (/** @type {any} */ annai) => activate({ ...annai, net: { fetch: async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+        if (url.includes('/commits?')) echoes.at(-1)?.push('look');
         const res = await annai.net.fetch(url, init);
         if (init?.method !== 'POST') return res;
         const echo = new Uint8Array(await res.arrayBuffer());
         /** @type {string[]} */
         const did = [];
         echoes.push(did);
-        const made = new Response(new ReadableStream({ pull: (c) => { did.push('read'); c.enqueue(echo); c.close(); }, cancel: () => { did.push('let go'); } }, { highWaterMark: 0 }), res);
+        const made = new Response(new ReadableStream({ pull: (c) => { did.push('read'); c.enqueue(echo); c.close(); }, cancel: () => { did.push('let go'); throw new TypeError('terminated'); } }, { highWaterMark: 0 }), res);
         return streams ? made : Object.defineProperty(made, 'body', { value: null });
       } } }) });
       const d = await device();
@@ -323,7 +324,8 @@ test("the files a server repeats in its answer to an upload don't come down: ann
       const put = await type.put(ctx(fj), await archive(d), opts({ part: { bytes: 9000, files: 3 } }));
       const uploads = fj.count('POST', '/contents');
       assert.ok(uploads >= 3, `${uploads} uploads`);
-      assert.deepEqual(echoes, Array.from({ length: uploads }, () => (streams ? ['let go'] : [])));
+      assert.deepEqual(echoes, Array.from({ length: uploads }, () => (streams ? ['let go', 'look'] : ['look'])));
+      assert.ok(sent.filter((s) => s.url.includes('/commits?')).every((s) => /[?&]limit=1&/.test(s.url) && /[?&]files=false(&|$)/.test(s.url)), 'the look is small');
       assert.equal(fj.count('GET', '/commits'), uploads, 'one small look for each');
       const [commit] = fj.commits(REPO);
       assert.deepEqual([put.id, await type.list(ctx(fj))], [commit.sha, [{ id: commit.sha, at: put.at, device: 'phone-a', label: 'iPhone' }]]);
@@ -686,6 +688,10 @@ test('a full account (413 quota), an archived repository (423), a busy server (4
     await assert.rejects(type.get(ctx(fj), put.id, { onProgress: () => {} }), refused('other', /larger than annai reads/));
     await assert.rejects(type.get(ctx(fj), 'not-a-commit', { onProgress: () => {} }), refused('missing'));
     assert.ok((await type.get(ctx(fj), put.id, { onProgress: () => {} })).size > 0, 'and the next answer is read as usual');
+    // Busy as annai looks for its own commit, which stands: the server's own wait, and the next backup builds on it.
+    fj.answerNext('POST', '/contents', (own) => { fj.answerNext('GET', '/commits', { status: 429, headers: { 'retry-after': '120' }, json: { message: 'slow down' } }); return own; });
+    await assert.rejects(type.put(ctx(fj), a, opts({ base: put.id })), (/** @type {any} */ e) => refused('rate')(e) && e.retryAt > Date.now() + 100_000);
+    assert.ok((await type.put(ctx(fj), a, opts({ base: put.id }))).id);
   } finally {
     await fj.stop();
   }
