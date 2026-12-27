@@ -346,6 +346,7 @@ export class Halves {
         },
         ended: (t) => this.#kokoroEnded(t),
         hushed: () => this.live.voiced,
+        makeWay: (piece) => this.makeWay(piece),
         hold: (wakes) => this.#hold(wakes),
       },
     });
@@ -752,7 +753,8 @@ export class Halves {
       if (voiceOff && !this.voice?.stopNow) this.live.closeSoon(/* en */ 'voice off');
       else this.live.close(voiceOn ? 'pathway' : /* en */ 'voice off');
     }
-    else if (voiceOn) this.live.unmute();
+    // A session opened before any tap has no voice yet: given one while annai says a piece, it would stop it mid-sentence (release). She takes it as she next speaks (live.js #play), once annai is done.
+    else if (voiceOn && (this.live.voiced || !this.voice?.speaker.speaking)) this.live.unmute();
     this.#voiceWas = voiceOn;
     if (this.state.name !== was) this.#emitState();
     // annai's own record, as #block's: refused, the next refresh writes it again (#tell), and it never fails the route
@@ -1592,6 +1594,17 @@ export class Halves {
     if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
     this.live.told(list.map((r) => lineTold(r, said)));
+  }
+
+  /**
+   * The traveller tapped Say it, on a piece's silent card (Agent.remind) or in an item's details (ui/screens/item.js), voice on or off: where a live Koe is talking, her turn gives way before annai's voice begins, as for
+   * a piece that comes by itself (#pieces). One of hers that only waits to sound is left: it waits for annai's voice as well (LiveKoe #mayPlay). The session is told of the piece only where it cut her: that text ends her
+   * cut reply at Gemini, which would hold what waits for her until its end. @param {import('./loop.js').Reminder} piece
+   */
+  makeWay(piece) {
+    if (this.live.view.name !== 'speaking') return;
+    this.live.giveWay();
+    this.live.told([lineTold(piece, true)]);
   }
 
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */

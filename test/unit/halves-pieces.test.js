@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce } from './agent-kit.js';
 import { liveKit, texts, soon, tone, got } from './koe-live-kit.js';
+import { textsIn } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
+import { sayPiece } from '../../src/ui/screens/item.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { AHEAD_DIR, aheadKey, wantedAhead } from '../../src/core/voice/ahead.js';
 import { planWatches } from '../../src/core/live/plan-watches.js';
@@ -202,6 +204,145 @@ test("with a live session open and sound not unlocked, a piece's silent card has
     await k.done();
   }
 });
+
+/** Each clip of annai's own voice, and whether hers was sounding as it began. @param {any} k @returns {[string, boolean][]} */
+const overHers = (k) => {
+  /** @type {[string, boolean][]} */
+  const clips = [];
+  const { play } = k.platform.player;
+  k.platform.player.play = (/** @type {any} */ clip, /** @type {any} */ o) => {
+    clips.push([new TextDecoder().decode(clip.data), k.platform.streams.some((/** @type {any} */ s) => s.playedMs === null)]);
+    return play(clip, o);
+  };
+  return clips;
+};
+const LIGHTHOUSE = 'The lighthouse on the point was built in eighteen seventy, and its keeper lived there with his family for forty years.';
+/** Both Say its: a tap on the piece's silent card, and one in the item's details. @type {[string, (k: any) => unknown][]} */
+const SAY_ITS = [
+  ["a piece's silent card", (k) => tapCard(k, pieceCards(k)[0])],
+  ["an item's details", (k) => sayPiece({ voice: k.voice, store: k.store, agent: k.agent }, k.trip, PIECE, PREPARED)],
+];
+for (const [where, sayIt] of SAY_ITS) {
+  for (const type of /** @type {const} */ (['gemini-live', 'openai-realtime'])) {
+    test(`Say it in ${where} while she talks (${type}): her voice stops before annai says the piece, the session is told of it, and a note of Kokoro's that waited is said after it`, async () => {
+      const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(6) }, ...(type === 'openai-realtime' ? [{ tool: { name: 'already_told', args: {} } }] : []), { said: FOR_USER, audio: tone(0.3) }], { pace: 1, server: answersTold, live: { type }, voice: { playMs: 200 } });
+      try {
+        k.platform.streamSpeed = 1;
+        await k.agent.remind([piece()], k.trip, { aloud: true }); // silent: no tap yet
+        await k.voice.unlock(); // another tap in annai
+        k.agent.send('Tell me about the lighthouse');
+        await until(() => k.agent.live.view.name === 'speaking');
+        await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
+        await new Promise((r) => setTimeout(r, 400));
+        const clips = overHers(k);
+        const at = Date.now();
+        void sayIt(k);
+        await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER), 10_000);
+        assert.ok(Date.now() - at < 3000, `the note was said ${Date.now() - at} ms after the tap, her cut reply having had 5.6 s to go`);
+        await k.voice.speaker.quiet();
+        assert.deepEqual(clips, [['m-say:Coming up is Kestrel Bridge, the long white arch over the gorge.', false], ['m-say:Look left as you cross.', false]], 'the piece, whole, with her voice silent');
+        assert.equal(textsIn(k).filter((x) => TOLD.test(x) || /annai has just said this to the user itself, word for word, written ahead for "Kestrel Bridge"/.test(x)).length, 1, 'told once');
+        const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text.endsWith('✂'), Boolean(e.data.voice)]);
+        assert.deepEqual(said, [[true, true], [false, true]], 'her line up to where it was cut, and the note, aloud');
+        assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.aloud), [undefined], 'Say it writes nothing: only the silent card\'s entry');
+      } finally {
+        await k.done();
+      }
+    });
+  }
+
+  test(`Say it in ${where} with a live session open and she silent: the piece is said, and the session is told nothing for it`, async () => {
+    const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }], { server: answersTold });
+    try {
+      await k.agent.remind([piece()], k.trip, { aloud: true });
+      await k.voice.unlock();
+      k.agent.send('Hi');
+      await soon(async () => (await k.events(['out.speak'])).length === 1);
+      await idleAtOnce(k);
+      void sayIt(k);
+      await until(() => voiced(k) === PIECE);
+      await quiet(k);
+      assert.equal(toldTurns(k), 0);
+      assert.equal(k.agent.live.state, 'open');
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('Say it while what she is to say of a look-up is still to come: the piece is said, and her answer after it, aloud', async () => {
+  const k = await liveKit([
+    { said: 'Let me check.', audio: tone(0.8), tool: { name: 'watch_list', args: {} }, endAt: 900, andThen: true }, { said: FOR_USER, audio: tone(0.3), delayMs: 300 },
+  ], { pace: 1, server: answersTold, voice: { playMs: 600 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await k.voice.unlock();
+    k.agent.send('When does the diner close?');
+    await until(() => k.agent.live.view.name === 'speaking');
+    await new Promise((r) => setTimeout(r, 200));
+    const clips = overHers(k);
+    tapCard(k, pieceCards(k)[0]);
+    await until(() => clips.length === 2);
+    assert.ok(!(await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER), 'it waits for the piece');
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER && e.data.voice), 10_000);
+    assert.deepEqual(clips.map(([, hers]) => hers), [false, false]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('her answer waits behind a piece they had said, and they tap Say it on another: both are said, and then her answer, aloud', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'By the pier.', audio: tone(0.3) }], { server: answersTold, voice: { playMs: 400 } });
+  try {
+    await k.agent.remind([piece(), GULL], k.trip, { aloud: true });
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    const clips = overHers(k);
+    const [first, second] = pieceCards(k);
+    tapCard(k, first);
+    await until(() => clips.length === 1);
+    k.agent.send('Where do we park?');
+    await until(() => k.agent.live.view.name === 'thinking');
+    await secondWaits(k); // all of her answer is here, and waits for annai's voice
+    tapCard(k, second);
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === 'By the pier.' && e.data.voice), 10_000);
+    assert.equal(voiced(k), `${PIECE} ${GULL.text}`);
+    assert.ok(clips.every(([, hers]) => !hers), 'never two voices at once');
+    assert.equal(toldTurns(k), 0);
+  } finally {
+    await k.done();
+  }
+});
+
+// A session a reminder opened before any tap has no sound yet, and takes the voice at the first thing it does after one: that let go of annai's voice, mid-sentence.
+for (const [what, comes] of /** @type {[string, (k: any) => unknown][]} */ ([
+  ['a line they type', (k) => k.agent.send('Where do we park?')],
+  ['a reminder that wakes her', (k) => k.agent.wake({ kind: 'trigger', text: 'Your watch fired.', fallbacks: [{ watch: 'w', text: 'Tea at the pier.' }] })],
+])) {
+  test(`a live session open before any tap, Say it the first tap, and ${what} while the piece is said: it is said whole, and her answer comes after it, aloud`, async () => {
+    const k = await liveKit([{ said: 'Hello there.', audio: tone(0.3) }, { said: 'By the pier.', audio: tone(0.3) }], { server: answersTold, voice: { playMs: 400 } });
+    try {
+      k.agent.send('Hi');
+      await soon(async () => (await k.events(['out.speak'])).length === 1);
+      await idleAtOnce(k);
+      await k.agent.remind([piece()], k.trip, { aloud: true });
+      assert.deepEqual([k.agent.live.state, k.agent.live.voiced], ['open', false]);
+      tapCard(k, pieceCards(k)[0]);
+      await until(() => played(k).length === 1);
+      void comes(k);
+      await k.voice.speaker.quiet();
+      assert.equal(played(k).length, 2, 'both its sentences');
+      assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('stop ')), [], 'neither stopped');
+      assert.equal(k.platform.streams.length, 0, 'she says nothing meanwhile');
+      await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === 'By the pier.' && e.data.voice), 10_000);
+    } finally {
+      await k.done();
+    }
+  });
+}
 
 test("a piece is not held for what is being said first: remind returns while the line before it is still sounding, with its card out and its entry aloud (plan ahead, §5; the wait taken out in fix round 2)", async () => {
   const k = await agentKit([[sleep]], { voice: { playMs: 3000 } }); // the earlier line sounds for 3 s, long beside remind's own work (the card and the entry, in memory)

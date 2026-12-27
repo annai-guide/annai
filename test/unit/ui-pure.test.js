@@ -1737,16 +1737,20 @@ test("Say it says what annai says there, keys blanked as Agent.remind's card bla
   await store.tx(['secrets'], 'readwrite', (/** @type {any} */ x) => x.putSecret('provider:x', 'sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234'));
   /** @type {any[]} */
   const said = [];
-  const ctx = { store, voice: { say: async (/** @type {string} */ text, /** @type {any} */ o) => { said.push([text, o]); return { failed: null }; } } };
-  await sayPiece(ctx, 'trip-1', 'Your code is sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234.');
+  /** @type {any[]} */
+  const ways = [];
+  const ctx = { store, agent: { makeWay: (/** @type {any} */ r) => ways.push([r, said.length]) }, voice: { say: async (/** @type {string} */ text, /** @type {any} */ o) => { said.push([text, o]); return { failed: null }; } } };
+  const item = { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' };
+  await sayPiece(ctx, 'trip-1', 'Your code is sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234.', item);
   assert.equal(said.length, 1);
+  assert.deepEqual(ways, [[{ watch: '', text: said[0][0], prepared: item }, 0]], 'a live voice is told to give way before it, with the same words');
   assert.ok(!said[0][0].includes('AAAABBBB'), said[0][0]);
   assert.deepEqual(said[0][1], { trip: 'trip-1' });
   // The keys' list unreadable: her own words are said as they are, as Agent.remind says them (own), not the note that they couldn't be checked,
   // which would miss the kept clip.
   const back = keysUnread(store);
   try {
-    await sayPiece(ctx, 'trip-1', 'Coming up is Kestrel Bridge.');
+    await sayPiece(ctx, 'trip-1', 'Coming up is Kestrel Bridge.', item);
   } finally {
     back();
   }
