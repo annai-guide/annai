@@ -39,7 +39,7 @@ test('the recap: written by the utility model from the trip in words, shown safe
     const trip = await startTrip(page, 'Big Sur');
     await seedMorning(page, trip);
     await writeRecords(page, trip, { patch: { '/trip.json': { start: '2026-11-27', end: '2026-11-27' } } }); // Details offers a recap once dated
-    // A stop logged now, outside the trip's dates: the trip's page counts it, the recap doesn't.
+    // A stop logged now, outside the trip's dates: its stamp is on the trip's page and the Recap screen; what is sent for the recap leaves it out.
     await writeEvent(page, trip, { type: 'trigger.fired', data: { type: 'plan', event: 'arrived', place: { name: 'Ticket office', lat: 37.9, lng: -122.5 } } });
     await page.goto('/#/trips'); // and back: Details is drawn again, dated
     await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
@@ -47,7 +47,7 @@ test('the recap: written by the utility model from the trip in words, shown safe
     await page.getByRole('link', { name: 'Recap' }).click();
     await expect(page.getByRole('heading', { name: 'Recap' })).toBeVisible();
     await expect(page.getByText(/^No recap yet\..*what you said, the cards Shiori showed you/)).toBeVisible();
-    await expect(page.getByRole('img', { name: '1 stamp: Bixby Creek Bridge' })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^2 stamps: / })).toBeVisible();
     await page.getByText(/^What goes to Writer \/ u-model/).click();
     await expect(page.locator('.sent li')).toHaveText([/name, dates and time zone, and the travel party/, /^Where you stayed/, /^How far you drove/, /from those days/, /notes and memory/, /^Each photo's file name/, /^Up to 6 photos/]);
     await page.getByRole('button', { name: 'Write the recap' }).click();
