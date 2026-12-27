@@ -2713,9 +2713,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Photos and files added to the box and not sent go when annai restarts
 - **Kind:** deferred.
-- **What the traveller sees:** they add photos, files or a saved mail to the box, and don't send them, then turn off or remove a third party's plugin whose code ran, or tap Restart now: annai restarts, and the box comes back without them.
+- **What the traveller sees:** they add photos, files or a saved mail to the box, and don't send them, then turn off or remove a third party's plugin whose code ran, or tap Restart now, or the phone closes annai: the words they typed are in the box again, what was added is not.
 - **Why:** the type box keeps what was added to it in memory only, and on Plugins it is out of sight.
-- **Revisit when:** the next version: what was added is weighed, as the store the typed words are kept in holds no files.
+- **Revisit when:** the next version: whether added files are kept too (the words' store holds none).
 
 ### Places' names in annai's own lines have no quotes
 - **Kind:** deferred.

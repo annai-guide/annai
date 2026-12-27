@@ -154,7 +154,9 @@ export function createDock(ctx) {
     if (!words) return;
     wordSent = false; // they are back in the box: what the keyboard ends now takes none of them
     const since = input.value.trim();
-    put(since ? `${words}\n${since}` : words);
+    // On a phone that stays full the same line comes back at every start, and the box has it from the last one (unsent): once is enough.
+    if (`${since}\n`.startsWith(`${words}\n`)) put(since);
+    else put(since ? `${words}\n${since}` : words);
     openTyping(parseHash(location.hash).name === 'talk');
   };
   const sheet = h('form', {

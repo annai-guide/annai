@@ -121,6 +121,7 @@ test('words sent with two photos and one from the camera button, and annai is cl
     await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
     await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
     expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);
+    await page.waitForTimeout(1500); // whatever the box's words left in local storage is on WebKit's disk (within half a second)
     await context.close();
 
     context = await start();
@@ -212,6 +213,8 @@ test('a line typed and not sent waits in the closed box when annai restarts, and
     expect(JSON.stringify(llm.bodies('/b/v1/messages'))).not.toContain('café');
     await typeButton().click();
     await expect(box()).toHaveValue('And a café?');
+    await page.keyboard.type(' Now?'); // the caret stands after them
+    await expect(box()).toHaveValue('And a café? Now?');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.locator('.convo').getByText('From eight.')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.convo .you')).toHaveCount(2);

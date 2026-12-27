@@ -1,5 +1,5 @@
 {
-  "build": "9a0feca1471e",
+  "build": "a33e21c78e02",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -215,7 +215,7 @@
     "/src/ui/cards.js": "63112a14bbb5",
     "/src/ui/composer.js": "e4521b95bee3",
     "/src/ui/credits.js": "18a978a19298",
-    "/src/ui/dock.js": "3f0c230cd638",
+    "/src/ui/dock.js": "bc9ced733d8e",
     "/src/ui/plus.js": "9872d454f7e3",
     "/src/ui/dom.js": "7c2ec2ded176",
     "/src/ui/add-files.js": "fa01920ecce3",

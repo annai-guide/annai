@@ -1144,16 +1144,16 @@ a8awk7	ok	Free web search for web_search, and a reader of pages other readers ca
 l5jx6y	ok	Shiori's art: designed for annai with AI image generation, then traced into vector art.	Shiori 的形象：用 AI 生成圖像為 annai 設計，再描繪成向量圖。	src/ui/credits.js:114	
 gb19et	ok	Message to Shiori	傳訊息給 Shiori	src/ui/dock.js:73	
 1vatbdb	ok	Send	傳送	src/ui/dock.js:112	
-12d978v	ok	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:184	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
-abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:184	Note: Taiwan wording: 檔案; built on 交給, as the + says.
-1m2zofh	ok	Type	輸入	src/ui/dock.js:209	Note: The dock's keyboard button: it opens the box to type in (a verb).
-1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:251	
-1nyg58x	ok	Take the photo again.	請重新拍攝。	src/ui/dock.js:251	
-gotq3d	ok	Keeping the photo…	正在儲存照片…	src/ui/dock.js:261	Note: the dock's line while the camera button's photo is written to the device, a second or two; Taiwan's 儲存, as "Keeping {0} of {1}…".
-1dni2yt	ok	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:384	
-ky4lc5	ok	Stop	停止	src/ui/dock.js:384	
-snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:406	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
-1s6dmy6	ok	Camera	相機	src/ui/dock.js:423	
+12d978v	ok	Your message is back in the box.	訊息已放回輸入框。	src/ui/dock.js:186	Note: a sentence of a card, when the line typed in the box could not be saved or sent and is back in it: the storage card's first, or its second after "Your files didn't reach Shiori." when files went with the line, and the first of the body on the card a hand-over of files shows for another failure; 輸入框 for the type box.
+abxwjc	ok	Your files didn't reach Shiori	檔案沒能交給 Shiori	src/ui/dock.js:186	Note: Taiwan wording: 檔案; built on 交給, as the + says.
+1m2zofh	ok	Type	輸入	src/ui/dock.js:211	Note: The dock's keyboard button: it opens the box to type in (a verb).
+1dcb0v0	ok	The photo wasn't added	未能新增照片	src/ui/dock.js:253	
+1nyg58x	ok	Take the photo again.	請重新拍攝。	src/ui/dock.js:253	
+gotq3d	ok	Keeping the photo…	正在儲存照片…	src/ui/dock.js:263	Note: the dock's line while the camera button's photo is written to the device, a second or two; Taiwan's 儲存, as "Keeping {0} of {1}…".
+1dni2yt	ok	Stop Shiori	讓 Shiori 停下	src/ui/dock.js:386	
+ky4lc5	ok	Stop	停止	src/ui/dock.js:386	
+snj02s	ok	In {0} ›	{0} 的對話 ›	src/ui/dock.js:408	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
+1s6dmy6	ok	Camera	相機	src/ui/dock.js:425	
 1rm0t76	ok	{0} isn't valid JSON.	「{0}」不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
 1a791in	ok	{0} has to be an object: { … }.	「{0}」必須是物件：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
 1gkm7i5	ok	Saving…	正在儲存…	src/ui/dom.js:268	

@@ -174,6 +174,18 @@ test('words that came back to the box are there at the next start too; not where
   assert.deepEqual([p.box.value, await nextStart()], ['Is the museum open?\nand the pier?', 'Is the museum open?\nand the pier?']);
 });
 
+test('on a phone that stays full the same line comes back at every start: the box has it once, before what was typed since', async (t) => {
+  device(t);
+  const back = async () => { const p = await phone(); p.tell('unsaved', { words: 'Is it open?', error: new Error('full') }); return p; };
+  await back();
+  const p = await back();
+  assert.equal(p.box.value, 'Is it open?');
+  await type(p, 'Is it open?\nand the pier?');
+  assert.equal((await back()).box.value, 'Is it open?\nand the pier?');
+  await type(p, 'Is it open? Now?'); // another line, though it begins the same
+  assert.equal((await back()).box.value, 'Is it open?\nIs it open? Now?');
+});
+
 test("where the browser blocks its storage the box works as ever, and the next start's is empty", async (t) => {
   device(t, { refuses: true });
   const p = await phone();
