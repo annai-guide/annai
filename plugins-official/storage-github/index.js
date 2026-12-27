@@ -124,8 +124,8 @@ function asText(bytes) {
  * One request to the repository's API. A wait GitHub asks for is sat out (up to MAX_WAIT), then
  * the request goes again; a longer one ends the backup with TargetError "rate". One that gets no answer
  * goes once more: a file and a tree are named by what is in them, a commit's name holds its time too, so a
- * second one is only left unused, and put sees a branch that the first one had already set. Not an empty
- * repository's first file, which a second one would find there (once: any such; so is a large file, upload).
+ * second one is only left unused, and put sees a branch that the first one had already set. Not where once
+ * is set: an empty repository's first file (a PUT), which a second one would find there, and a large file (upload).
  * @param {G} g @param {string} method @param {string} path after /repos/<owner>/<name>
  * @param {{ body?: any, raw?: boolean, once?: boolean }} [o] @returns {Promise<Response>}
  */
