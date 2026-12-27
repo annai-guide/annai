@@ -609,9 +609,8 @@ async function put(g, archive, { base = null, maxUpload = Infinity, onProgress =
       }
       const [op] = ops;
       if (op.operation === 'delete') throw unreachable(g);
-      // One file alone and no answer: the link may have lost it, or a limit whose refusal no page can read stopped it. Under 700 kB no server's
-      // default limit does (its base64 is under nginx's 1 MB): the link's failure. Over that it counts, and waits longer each time.
-      if (res === null) throw refuse(g, 'other', both`The upload to ${g.host} (${format.size(op.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`, { noAnswer: op.size < 700_000 });
+      // One file alone and no answer: the link may have lost it, or a limit whose refusal no page can read stopped it.
+      if (res === null) throw refuse(g, 'other', both`The upload to ${g.host} (${format.size(op.size)}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).`);
       // The server still answers, and said so: it is this file's size that is refused.
       throw refuse(g, 'refused', both`${g.host} didn't take ${shown(op.path)} (${format.size(op.size)}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.`);
     }

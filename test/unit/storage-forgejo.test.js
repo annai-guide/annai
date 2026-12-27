@@ -542,8 +542,7 @@ test('a backup larger than one request goes as several commits; only the last is
 });
 
 test("one file alone whose upload got no answer: the words name the link and the server's limit, nobody is told to raise one, and it goes no second time", async () => {
-  // Under 700 kB no server's default limit refuses a file (its base64 is under nginx's 1 MB), so it was the link; over that it may be the limit.
-  for (const [size, link] of /** @type {const} */ ([[699_999, true], [700_000, false]])) {
+  for (const size of [2000, 1_000_000]) {
     const fj = await startForgejo({ repos: { [REPO]: {} } });
     try {
       let tries = 0;
@@ -556,7 +555,7 @@ test("one file alone whose upload got no answer: the words name the link and the
       for (let at = 0; at < size; at += 65_536) crypto.getRandomValues(big.subarray(at, at + 65_536));
       await d.ws.write(d.trip, '/files/big.bin', big, { author: 'user' });
       await assert.rejects(type.put(ctx(fj), await archive(d), opts({ part: { bytes: 8 * 1024 * 1024, files: 1 } })),
-        (/** @type {any} */ e) => refused('other', /^The upload to \S+ \(\d[\d.]* [kM]B\) didn't go through\. annai tries again later\..*client_max_body_size/)(e) && Boolean(e.noAnswer) === link, `${size} bytes`);
+        (/** @type {any} */ e) => refused('other', /^The upload to \S+ \(\d[\d.]* [kM]B\) didn't go through\. annai tries again later\..*client_max_body_size/)(e), `${size} bytes`);
       assert.equal(tries, 1, `${size} bytes`);
     } finally {
       await fj.stop();

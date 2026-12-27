@@ -86,12 +86,6 @@ export function holdWords(h, place) {
   return h.offline ? sentences(why, t`annai tries again once it's back online.`) : why;
 }
 
-/**
- * Whether a try failed because the place gave no answer, or not all of one: the link's failure, not the place's (hold). A plugin that says so in words of
- * its own marks its error noAnswer. @param {TargetError & { said?: Said }} e
- */
-const unanswered = (e) => Boolean(e.noAnswer) || ['unreachable', 'cut', 'quiet'].includes(e.said?.code ?? '');
-
 /** @returns {DOMException} */
 const stopped = () => /* en */ new DOMException('The backup was stopped.', 'AbortError');
 
@@ -127,9 +121,13 @@ function newerOf(listed, last, me, over = null) {
   return listed.find((b) => b.device !== me && b.id !== on?.id && b.at > (known[b.device ?? ''] ?? unknown)) ?? null;
 }
 
-/** How long annai waits after the count-th failure in a row before trying a place again: 15 minutes, doubling up to 6 hours. @param {number} count */
+/**
+ * How long annai waits after the count-th failure in a row before trying a place again: 15 minutes, 30, then an hour each time. An hour is how often a
+ * git place is backed up when all goes well (TIMINGS, backup-auto.js): a day of bad links puts a backup off by no more once the link is good, and what a
+ * try costs is spent no oftener. Every failure counts, whoever's it was. @param {number} count
+ */
 export function retryDelay(count) {
-  return Math.min(15 * 60_000 * 2 ** Math.max(0, count - 1), 6 * 3_600_000);
+  return Math.min(15 * 60_000 * 2 ** (count - 1), 3_600_000);
 }
 
 /**
@@ -205,7 +203,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       ? await withoutSecretsIn(store, te.choices.slice(0, 20).map((c) => ({ label: String(c?.label ?? '').slice(0, 200), config: settingsOf(rec, c?.config) })), { strict: true })
         .catch(() => undefined)
       : undefined;
-    const cleaned = new TargetError(te?.kind ?? (/** @type {any} */ (e)?.kind === 'redirect' ? 'setup' : 'other'), message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, noAnswer: te?.noAnswer, ...(choices ? { choices } : {}) });
+    const cleaned = new TargetError(te?.kind ?? (/** @type {any} */ (e)?.kind === 'redirect' ? 'setup' : 'other'), message, { remote: te?.remote, bytes: te?.bytes, retryAt: te?.retryAt, ...(choices ? { choices } : {}) });
     // The screens' words and what it was go with it (annai's own errors, an archive's): message stays the English the log keeps.
     const { said } = /** @type {any} */ (e) ?? {};
     const shown = /** @type {any} */ (e)?.shown ?? (said ? backupWords(said) ?? undefined : undefined);
@@ -245,9 +243,10 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
   async function call(rec, what, fn, signal) {
     const type = typeOf(rec.type);
     if (!type) throw await about(rec, 'setup', (name) => /* en */ `The plugin for ${name} isn't running.`, { code: 'plugin-off' });
-    // Offline, no place answers, whatever it would guess why (browser access, its address): said so, and tried again once back.
-    const offline = () => own('other', /* en */ `This ${noun} is offline.`, { code: 'offline', noun }, { retryAt: now() });
-    if (!online()) throw offline();
+    // Offline, no place answers, whatever it would guess why (browser access, its address): said so. Asked for with no connection, it is due as soon as
+    // there is one. A call that lost it on the way may have sent a whole file: it waits as any failure does, or that file would go at each return of the signal.
+    const offline = (/** @type {{ retryAt?: number }} */ o = {}) => own('other', /* en */ `This ${noun} is offline.`, { code: 'offline', noun }, o);
+    if (!online()) throw offline({ retryAt: now() });
     const by = registry.owner('storage-type', type.type)?.pluginId; // the plugin that registered it, never a field it carries
     try {
       const id = await deviceId(ws);
@@ -266,11 +265,8 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }
   }
 
-  /**
-   * Notes why automatic backups to a place now wait, and returns the error. sent: a whole file was on its way there.
-   * @param {Target} rec @param {TargetError} e @param {boolean} [sent]
-   */
-  async function hold(rec, e, sent = false) {
+  /** Notes why automatic backups to a place now wait, and returns the error. @param {Target} rec @param {TargetError} e */
+  async function hold(rec, e) {
     const at = now();
     /** @type {Hold} */
     let h;
@@ -280,15 +276,9 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     }
     else if (e.kind === 'large') h = { kind: 'large', bytes: e.bytes ?? 0, at };
     else {
-      // What the place answered counts, and waits longer each time, and so does a whole file that was on its way, whatever became of it: each try
-      // sends all of it again, over mobile data perhaps, and it may be the place's own limit that no page can read. Any other failure of the link's
-      // doesn't count (this device offline, no answer from the place), nor a change while the backup was built ('changed') or an earlier one of
-      // this device's arriving under it ('late'): the count stays, and the next try comes after the first wait.
-      const was = rec.hold?.kind === 'error' ? rec.hold.count : 0;
+      const count = (rec.hold?.kind === 'error' ? rec.hold.count : 0) + 1;
       const { said, shown } = /** @type {any} */ (e);
-      const theirs = online() && said?.code !== 'changed' && said?.code !== 'late' && (sent || !unanswered(e));
-      const count = theirs ? was + 1 : was;
-      h = { kind: 'error', message: e.message, said: said ?? null, ...(online() ? {} : { offline: true }), at, count, retryAt: e.retryAt ?? at + retryDelay(theirs ? count : 1), needsYou: NEEDS_YOU.has(e.kind),
+      h = { kind: 'error', message: e.message, said: said ?? null, ...(e.retryAt && !online() ? { offline: true } : {}), at, count, retryAt: e.retryAt ?? at + retryDelay(count), needsYou: NEEDS_YOU.has(e.kind),
         // A place's plugin's own words (annai's own say what they were), kept with their language: a screen in another shows its English.
         ...(!said && typeof shown === 'string' && shown !== e.message ? { shown, lang: lang() } : {}) };
     }
@@ -353,7 +343,6 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
     running.set(id, { phase: 'building', done: 0, total: 0, stop, reason });
     emit();
     const started = now();
-    let sent = false;
     try {
       const overHold = over && rec.hold?.kind === 'newer' ? rec.hold : null;
       const base = overHold?.remote.id ?? rec.last?.id ?? null;
@@ -369,7 +358,6 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       const name = file ? backupFileName({ at: built.manifest.created, label, device: me, encrypted: Boolean(passphrase) }) : built.filename;
       const bytes = built.blob.size;
       if (file && bytes > maxUpload) throw own('large', /* en */ `This backup would upload ${bytes} bytes.`, { code: 'large', bytes }, { bytes });
-      sent = file;
       // Written down before a byte of it goes: keepLast tells what a broken upload left by it.
       if (file) await log('backup.send', { target: id, type: rec.type, name });
       const result = await call(rec, 'put', (t, c) => t.put(c, { blob: built.blob, name, manifest: built.manifest }, {
@@ -396,7 +384,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
       if (why.kind === 'newer' && why.remote?.device === await deviceId(ws)) {
         why = await about(rec, 'other', (name) => /* en */ `An earlier backup from this device arrived at ${name} while this one was on its way, so this one didn't go.`, { code: 'late' });
       }
-      throw await hold(rec, why, sent);
+      throw await hold(rec, why);
     } finally {
       running.delete(id);
       emit();

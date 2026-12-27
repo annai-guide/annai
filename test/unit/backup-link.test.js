@@ -151,10 +151,7 @@ for (const kind of Object.keys(KINDS)) {
         if (w.state === 'done') assert.match(p.link.asked[from - 1], /^(GET|DELETE|PROPFIND) /, which);
         else {
           assert.equal(w.state, 'failed', which);
-          // A whole file that was on its way counts: every request after the list is made by put, where it counts, at GitLab the project's lookup
-          // too, before any byte of the backup goes.
-          const counted = from > 1 && ['gitlab', 's3', 'webdav'].includes(kind) ? 1 : 0;
-          assert.deepEqual([(await p.hold()).retryAt - (await p.hold()).at, (await p.hold()).count], [15 * 60_000, counted], `${which}: ${JSON.stringify(await p.hold())}`);
+          assert.equal((await p.hold()).retryAt - (await p.hold()).at, 15 * 60_000, `${which}: ${JSON.stringify(await p.hold())}`);
         }
         assert.ok(took <= (kind === 'forgejo' ? 3 : 2) * QUIET, `${which}: ${took} ms`);
         assert.deepEqual(p.backups.running(), [], which);
@@ -205,7 +202,7 @@ for (const kind of Object.keys(KINDS)) {
   });
 }
 
-test("Forgejo: a commit that landed though its answer was lost is sent nothing again, and it is the link's failure, never the place's", async () => {
+test("Forgejo: a commit that landed though its answer was lost is sent nothing again, and is told as the link's failure", async () => {
   const p = await phoneOn('forgejo');
   try {
     await p.backups.backUp(p.id);
@@ -215,7 +212,7 @@ test("Forgejo: a commit that landed though its answer was lost is sent nothing a
     p.link.rule = (_, what) => (what.startsWith('POST') ? 'unheard' : 'arrives');
     await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }), (/** @type {any} */ e) => /annai couldn't reach/.test(e.message));
     const hold = await p.hold();
-    assert.deepEqual([p.link.asked.filter((x) => x.startsWith('POST')).length, p.server.commits(REPO).length - commits, hold.count, hold.needsYou, hold.retryAt - hold.at], [1, 1, 0, false, 15 * 60_000]);
+    assert.deepEqual([p.link.asked.filter((x) => x.startsWith('POST')).length, p.server.commits(REPO).length - commits, hold.needsYou, hold.retryAt - hold.at], [1, 1, false, 15 * 60_000]);
   } finally {
     await p.server.stop();
   }
@@ -409,7 +406,7 @@ test("a stopped upload that lands all the same is this phone's own backup, never
   open[1]();
   await assert.rejects(next, (/** @type {any} */ e) => e.kind === 'other' && /^An earlier backup from this device arrived at memory while this one was on its way/.test(e.message));
   const hold = /** @type {any} */ ((await d.backups.get(id))?.hold);
-  assert.deepEqual([hold.kind, hold.needsYou, hold.count, hold.retryAt - hold.at, hold.said.code], ['error', false, 0, 15 * 60_000, 'late']);
+  assert.deepEqual([hold.kind, hold.needsYou, hold.retryAt - hold.at, hold.said.code], ['error', false, 15 * 60_000, 'late']);
   assert.match(String(holdWords(hold, 'Memory')), /^An earlier backup from this device arrived at Memory while this one was on its way, so this one didn't go\. annai tries again later\.$/);
   place.type.put = put;
   await d.backups.backUp(id, { reason: 'auto' });
@@ -629,41 +626,16 @@ const photoOf = (n) => {
 };
 const postsBlob = (/** @type {string} */ what) => what.startsWith('POST ') && what.endsWith('/git/blobs');
 
-test('GitHub: a file of 700 kB or more that the link keeps losing goes up once a try and each loss counts, so the wait grows; a smaller one goes twice and counts nothing', async () => {
-  // Automatic backups for four hours, each when the one before it said the next may be tried: [the file, tries, its uploads, the count].
-  for (const [bytes, tries, uploads, count] of [[3_000_000, 5, 5, 5], [700_000, 5, 5, 5], [699_999, 16, 32, 0], [100_000, 16, 32, 0]]) {
-    const p = await phoneOn('github');
-    try {
-      await p.backups.backUp(p.id);
-      await p.ws.write(ME, '/files/big.jpg', photoOf(bytes), { author: 'user' });
-      p.link.asked.length = 0;
-      p.link.rule = (_, what) => (postsBlob(what) ? 'lost' : 'arrives');
-      let n = 0;
-      for (let minutes = 0; minutes < 240; n++) {
-        await assert.rejects(p.backups.backUp(p.id, { reason: 'auto' }));
-        const h = await p.hold();
-        minutes += (h.retryAt - h.at) / 60_000;
-      }
-      assert.deepEqual([n, p.link.asked.filter(postsBlob).length, (await p.hold()).count], [tries, uploads, count], `${bytes} bytes`);
-    } finally {
-      await p.server.stop();
-    }
-  }
-});
-
-test('GitHub: a large file whose upload gets no answer at all goes once and counts as well', async (t) => {
+test('GitHub: large photos over a link that loses every third upload are all there after one try, as each goes once more', async () => {
   const p = await phoneOn('github');
   try {
     await p.backups.backUp(p.id);
-    await p.ws.write(ME, '/files/big.jpg', photoOf(700_000), { author: 'user' });
-    fakeTimeouts(t);
+    for (let i = 0; i < 6; i++) await p.ws.write(ME, `/files/photo${i}.jpg`, photoOf(700_000), { author: 'user' });
     p.link.asked.length = 0;
-    p.link.rule = (_, what) => (postsBlob(what) ? 'never' : 'arrives');
-    const w = watch(p.backups.backUp(p.id, { reason: 'auto' }));
-    await turns(() => p.link.asked.some(postsBlob));
-    await wait(t, w, 4 * (QUIET_MS + sendMs(1_000_000)), QUIET_MS + sendMs(1_000_000));
-    assert.equal(w.state, 'failed');
-    assert.deepEqual([p.link.asked.filter(postsBlob).length, (await p.hold()).count], [1, 1]);
+    let k = 0;
+    p.link.rule = (_, what) => (postsBlob(what) && ++k % 3 === 0 ? 'lost' : 'arrives');
+    await p.backups.backUp(p.id, { reason: 'auto' });
+    assert.deepEqual([p.link.asked.filter(postsBlob).length, await p.hold()], [8, null]);
   } finally {
     await p.server.stop();
   }

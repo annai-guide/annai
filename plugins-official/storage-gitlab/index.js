@@ -26,9 +26,9 @@ function projectOf(typed) {
 
 /**
  * A refusal of kind: its English for the log and a hold, and the screens' words beside it (annai's shown rule; annai.l10n.both).
- * @param {G} g @param {string} kind @param {{ message: string, shown: string }} w @param {object} [extra]
+ * @param {G} g @param {string} kind @param {{ message: string, shown: string }} w
  */
-const refuse = (g, kind, w, extra = {}) => new g.TargetError(kind, w.message, { ...extra, shown: w.shown });
+const refuse = (g, kind, w) => new g.TargetError(kind, w.message, { shown: w.shown });
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -85,7 +85,7 @@ async function call(g, method, path = '', { body, signal, backup, again = !body 
     if (again) return call(g, method, path, { signal, again: false });
     if (backup && body) throw notTaken(g, 'other', body);
     // Offline, no such server, a certificate this device doesn't trust, a sign-in page in front: to a web page, each is no answer.
-    throw refuse(g, 'other', both`annai couldn't reach ${g.host}. annai tries again later. If this device is online, open ${g.host} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.`, { noAnswer: true });
+    throw refuse(g, 'other', both`annai couldn't reach ${g.host}. annai tries again later. If this device is online, open ${g.host} in its browser: it must open with no warning, and with no sign-in page but GitLab's own.`);
   }
 }
 

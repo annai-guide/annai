@@ -339,15 +339,15 @@ storage-forgejo:zy9dwb	ok	annai sends files of up to {0} to this kind of place, 
 storage-forgejo:8wvxp8	ok	This backup has no annai-archive.json, so annai didn't send it. annai tries again later.	这个备份缺少 annai-archive.json，所以没有上传。稍后会自动重试。	plugins-official/storage-forgejo/index.js:554	
 storage-forgejo:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-forgejo/index.js:562	{0} = format.size(bytes)
 storage-forgejo:gtzba8	ok	{0} changed while annai backed up. annai tries again later.	备份期间 {0} 发生了变化。稍后会自动重试。	plugins-official/storage-forgejo/index.js:568	{0} = repo.full_name
-storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上传的文件（{1}）没有传完。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:614	{0} = g.host; {1} = format.size(op.size)
-storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:616	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
-storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:624	{0} = repo.full_name
-storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:629	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
-storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:647	{0} = named(g); {1} = g.host
-storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:652	
-storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:661	
-storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:678	
-storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:700	{0} = shown(name); {1} = named(g)
+storage-forgejo:en3lsw	ok	The upload to {0} ({1}) didn't go through. annai tries again later. If it keeps failing on a good connection, that server, or a proxy in front of it, takes no uploads this large: its limit must go up (for nginx, client_max_body_size).	向 {0} 上传的文件（{1}）没有传完。稍后会自动重试。如果网络正常却一直失败，说明该服务器或它前面的代理不接受这么大的上传，需要调高上传上限（nginx 为 client_max_body_size）。	plugins-official/storage-forgejo/index.js:613	{0} = g.host; {1} = format.size(op.size)
+storage-forgejo:1q8ijd2	ok	{0} didn't take {1} ({2}): it, or a proxy in front of it, takes no uploads this large. Raise its limit (for nginx, client_max_body_size), then back up again.	{0} 拒收了 {1}（{2}），因为它或它前面的代理不接受这么大的上传。请调高上传上限（nginx 为 client_max_body_size），然后再备份。	plugins-official/storage-forgejo/index.js:615	{0} = g.host; {1} = shown(op.path); {2} = format.size(op.size)
+storage-forgejo:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时刻备份到了 {0}。	plugins-official/storage-forgejo/index.js:623	{0} = repo.full_name
+storage-forgejo:1wsxcht	ok	The branch {0} of {1} was deleted while annai backed up to it, so this backup stopped. Make it again on {2}, or leave Branch empty to back up to {3}, then back up again.	备份期间 {1} 的分支 {0} 被删除了，这次备份已停止。请在 {2} 上重新创建该分支，或把“分支”留空以备份到 {3}，然后再备份。	plugins-official/storage-forgejo/index.js:628	{0} = branch; {1} = repo.full_name; {2} = g.host; {3} = repo.default_branch
+storage-forgejo:18ueum0	ok	That backup isn't in {0} on {1}.	{1} 上的 {0} 中没有这个备份。	plugins-official/storage-forgejo/index.js:646	{0} = named(g); {1} = g.host
+storage-forgejo:1spzqqr	ok	That commit is only part of a backup that was cut off half way, so it can't be opened. Open a whole backup instead.	这个提交属于一次中途中断的备份，只有一部分，无法打开。请打开完整的备份。	plugins-official/storage-forgejo/index.js:651	
+storage-forgejo:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-forgejo/index.js:660	
+storage-forgejo:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-forgejo/index.js:677	
+storage-forgejo:1vyk6qz	ok	This backup is damaged: {0} is missing from {1}.	此备份已损坏，{1} 中缺少 {0}。	plugins-official/storage-forgejo/index.js:699	{0} = shown(name); {1} = named(g)
 storage-github:@name	ok	GitHub	GitHub	plugins-official/storage-github/annai-plugin.json:3	
 storage-github:@description	ok	Backs up everything to a private GitHub repository: each backup is a commit, and only changed files are uploaded.	把所有内容备份到 GitHub 私有仓库。每次备份是一次提交，只上传有改动的文件。	plugins-official/storage-github/annai-plugin.json:7	
 storage-github:1yf590i	ok	git can't hold "{0}": it has an empty, "." or ".." part. Rename it in annai, then back up again.	“{0}”无法存入 git，因为路径中有空的部分，或有名为“.”或“..”的部分。请在 annai 中重命名后再备份。	plugins-official/storage-github/git.js:28	{0} = e.path
@@ -380,11 +380,11 @@ storage-github:iwos7u	ok	GitHub can't hold files over {0}, and {1} is {2}. Remov
 storage-github:1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	plugins-official/storage-github/index.js:345	{0} = format.size(bytes)
 storage-github:11dzsyr	ok	GitHub stored this backup differently from what annai sent, so annai didn't keep it. annai tries again later.	GitHub 上保存的内容与发送的不一致，所以没有保留这次备份。稍后会自动重试。	plugins-official/storage-github/index.js:367	
 storage-github:eqdmta	ok	Another device backed up to {0} at the same moment.	另一台设备在同一时间也备份到了 {0}。	plugins-official/storage-github/index.js:377	{0} = g.repo
-storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:393	{0} = shown(e.path)
-storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:416	
-storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:430	{0} = g.repo
-storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:432	
-storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:453	{0} = shown(name)
+storage-github:1gk4xqa	ok	GitHub stored {0} differently from what annai sent. annai tries again later.	GitHub 上保存的 {0} 与发送的不一致。稍后会自动重试。	plugins-official/storage-github/index.js:389	{0} = shown(e.path)
+storage-github:1ljvup9	ok	This backup is damaged: its annai-archive.json is not readable.	此备份已损坏，无法读取其中的 annai-archive.json。	plugins-official/storage-github/index.js:412	
+storage-github:12lsnri	ok	That backup isn't in {0} on GitHub.	GitHub 上的 {0} 中没有这个备份。	plugins-official/storage-github/index.js:426	{0} = g.repo
+storage-github:9mtyxq	ok	That commit isn't an annai backup.	这个提交不是 annai 的备份。	plugins-official/storage-github/index.js:428	
+storage-github:1n7ook3	ok	This backup is damaged: {0} is missing from GitHub.	此备份已损坏，GitHub 上缺少 {0}。	plugins-official/storage-github/index.js:449	{0} = shown(name)
 storage-gitlab:@name	ok	GitLab	GitLab	plugins-official/storage-gitlab/annai-plugin.json:3	
 storage-gitlab:@description	ok	Backs up everything to a private project on gitlab.com or a GitLab server of your own, one archive file per backup in the project's package registry.	把所有内容备份到 gitlab.com 或自己的 GitLab 服务器上的私有项目，每次备份是一个归档文件，保存在该项目的软件包库中。	plugins-official/storage-gitlab/annai-plugin.json:7	
 storage-gitlab:10zu182	ok	Project address	项目地址	plugins-official/storage-gitlab/index.js:43	
@@ -650,15 +650,15 @@ al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请�
 1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	这台电脑已离线，无法连接此备份位置。	src/core/backup.js:55	
 bbv043	ok	This device is offline, so annai couldn't reach this place.	这台设备已离线，无法连接此备份位置。	src/core/backup.js:56	
 1oqcoyx	ok	annai tries again once it's back online.	恢复联网后会自动重试。	src/core/backup.js:86	
-16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:192	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:431	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:448	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:459	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:468	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:469	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	测试通过。	src/core/backup.js:511	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:562	
-173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:563	
+16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:190	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:419	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:436	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:447	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:456	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:457	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	测试通过。	src/core/backup.js:499	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:550	
+173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:551	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	语音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新对话	src/core/chats.js:134	

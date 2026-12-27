@@ -96,7 +96,7 @@ test('single writer: a newer backup from another device pauses this one until th
   assert.equal(download.data.backup, 'b2');
 });
 
-test('a failure waits longer each time; one only the user can fix says so; a success clears it', async () => {
+test('a failure waits longer, up to an hour; one only the user can fix says so; a success clears it', async () => {
   const place = memoryPlace();
   const d = await device(place);
   const id = await placeOn(d);
@@ -113,14 +113,14 @@ test('a failure waits longer each time; one only the user can fix says so; a suc
   place.failNext(new TargetError('auth', 'The token was refused.'));
   await assert.rejects(d.backups.backUp(id));
   assert.equal((await hold()).needsYou, true);
-  assert.deepEqual([1, 2, 3, 4, 5, 9].map(retryDelay), [15, 30, 60, 120, 240, 360].map((m) => m * 60_000));
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map(retryDelay), [15, 30, 60, 60, 60, 60].map((m) => m * 60_000));
   await d.backups.backUp(id);
   assert.equal(await hold(), null);
   const errors = await d.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['backup.error'] }));
   assert.deepEqual(errors.map((e) => e.data.kind), ['other', 'other', 'rate', 'auth']);
 });
 
-test("a change on this phone while a backup is built is tried again after the first wait: it doesn't lengthen the wait the place's own failures grew", async () => {
+test('a change on this phone while a backup is built fails it with nothing sent, and it is tried again within the hour, like any other', async () => {
   const place = memoryPlace();
   let racing = false;
   /** @type {Awaited<ReturnType<typeof device>>} */
@@ -140,9 +140,9 @@ test("a change on this phone while a backup is built is tried again after the fi
     assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [wait / 15, wait * 60_000]);
   }
   racing = true;
-  for (let i = 0; i < 2; i++) {
+  for (const count of [3, 4]) {
     await assert.rejects(d.backups.backUp(id), (e) => e instanceof TargetError && /** @type {any} */ (e).said?.code === 'changed');
-    assert.deepEqual(await hold(), { kind: 'error', message: (await hold()).message, said: { code: 'changed' }, at: d.now(), count: 2, retryAt: d.now() + retryDelay(1), needsYou: false });
+    assert.deepEqual(await hold(), { kind: 'error', message: (await hold()).message, said: { code: 'changed' }, at: d.now(), count, retryAt: d.now() + 3_600_000, needsYou: false });
   }
   assert.equal(place.kept.length, 0, 'nothing was sent');
   racing = false;
@@ -380,17 +380,15 @@ test("a backup that fails while this phone is offline says it is offline, not th
   assert.deepEqual([hold.said, hold.offline], [{ code: 'offline', noun: 'phone' }, true]);
   assert.equal(hold.needsYou, false);
   assert.equal(hold.retryAt, d.now(), 'no 15-minute wait: due again as soon as the connection is');
-  // Review R12: failing offline again and again counts as no failure of the place's: the wait after a real one stays short.
-  place.failNext(new TypeError('Failed to fetch'));
+  // However often they ask for one offline, it stays due.
   await assert.rejects(d.backups.backUp(id), /offline/);
-  assert.equal(/** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold).count, 0);
-  // Online, an error is the place's own words, and waits as after a first failure.
+  assert.equal(/** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold).retryAt, d.now());
+  // Online, an error is the place's own words, and waits.
   online = true;
   place.failNext(new TypeError('Failed to fetch'));
   await assert.rejects(d.backups.backUp(id), /Failed to fetch/);
   const after = /** @type {any} */ ((await d.backups.list()).find((t) => t.id === id)?.hold);
-  assert.equal(after.count, 1);
-  assert.equal(after.retryAt, d.now() + 15 * 60_000);
+  assert.equal(after.retryAt, d.now() + 3_600_000);
 });
 
 test('a place that can peek tells what a backup holds from its manifest alone; one that cannot gets null (spec §12.4)', async () => {
@@ -541,30 +539,22 @@ test('a cancel that lands as the download ends is a cancel: the backup is thrown
   assert.deepEqual(phone.backups.running(), []);
 });
 
-test("what the link broke counts against nobody: the wait stays the first one, however often it happens, and the place's own failures still wait longer", async () => {
+test("every failure waits alike, the link's, the place's or the phone's own: 15 minutes, 30, then an hour each time, and a backup that works starts it over", async () => {
   const place = memoryPlace();
   const d = await device(place);
   const id = await placeOn(d);
   const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
-  const unreachable = () => tracedFetch(d.store, SYS, { tool: 'plugin:x' }, async () => { throw new TypeError('Failed to fetch'); })('https://dav.example/annai/').catch((e) => e);
+  const unreachable = await tracedFetch(d.store, SYS, { tool: 'plugin:x' }, async () => { throw new TypeError('Failed to fetch'); })('https://dav.example/annai/').catch((e) => e);
   const said = (/** @type {string} */ code) => Object.assign(new TargetError('other', 'It broke.'), { said: { code, where: 'dav.example' } });
-  place.failNext(new TargetError('other', 'The place had a problem.'));
-  await assert.rejects(d.backups.backUp(id));
-  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [1, 15 * 60_000]);
-  // No answer (net.js), one cut off or gone quiet (storage-types.js, answer.js), and a plugin's own words for none.
-  for (const e of [await unreachable(), said('cut'), said('quiet'), new TargetError('other', "It couldn't be reached.", { noAnswer: true }), await unreachable(), await unreachable()]) {
-    place.failNext(e);
-    await assert.rejects(d.backups.backUp(id));
-    assert.deepEqual([(await hold()).kind, (await hold()).count, (await hold()).retryAt - d.now(), (await hold()).needsYou], ['error', 1, 15 * 60_000, false], e.message);
+  for (let round = 0; round < 2; round++) {
+    for (const [i, e] of [unreachable, said('cut'), said('quiet'), said('status'), unreachable].entries()) {
+      place.failNext(e);
+      await assert.rejects(d.backups.backUp(id));
+      assert.deepEqual([(await hold()).kind, (await hold()).count, (await hold()).retryAt - d.now(), (await hold()).needsYou], ['error', i + 1, [15, 30, 60, 60, 60][i] * 60_000, false], e.message);
+    }
+    await d.backups.backUp(id);
+    assert.equal(await hold(), null);
   }
-  // What the place answered counts on from there.
-  place.failNext(said('status'));
-  await assert.rejects(d.backups.backUp(id));
-  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [2, 30 * 60_000]);
-  // And what the link broke after it waits the first wait again.
-  place.failNext(await unreachable());
-  await assert.rejects(d.backups.backUp(id));
-  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [2, 15 * 60_000]);
 });
 
 test('Save and test with nothing new typed leaves a place that works as it is, also when the test finds no link; a new address or sign-in asks for a test', async () => {

@@ -124,14 +124,14 @@ function asText(bytes) {
  * One request to the repository's API. A wait GitHub asks for is sat out (up to MAX_WAIT), then
  * the request goes again; a longer one ends the backup with TargetError "rate". One that gets no answer
  * goes once more: a file and a tree are named by what is in them, a commit's name holds its time too, so a
- * second one is only left unused, and put sees a branch that the first one had already set. Not where once
- * is set: an empty repository's first file (a PUT), which a second one would find there, and a large file (upload).
+ * second one is only left unused, and put sees a branch that the first one had already set. Not an empty
+ * repository's first file (a PUT), which a second one would find there.
  * @param {G} g @param {string} method @param {string} path after /repos/<owner>/<name>
- * @param {{ body?: any, raw?: boolean, once?: boolean }} [o] @returns {Promise<Response>}
+ * @param {{ body?: any, raw?: boolean }} [o] @returns {Promise<Response>}
  */
-async function call(g, method, path, { body, raw = false, once = method === 'PUT' } = {}) {
+async function call(g, method, path, { body, raw = false } = {}) {
   const { signal } = g;
-  let again = !once;
+  let again = method !== 'PUT';
   for (let tries = 1; ; tries++) {
     /** @type {Response} */
     let res;
@@ -384,11 +384,7 @@ async function upload(g, e, bytes) {
   if (g.seen.has(e.sha)) return;
   const there = await call(g, 'HEAD', `/git/blobs/${e.sha}`);
   if (there.status !== 200) {
-    // A large file the link loses leaves nothing at GitHub, and costs its bytes at each try: it goes once a try, and the wait grows (from 700 kB, as at Forgejo).
-    const large = bytes.length >= 700_000;
-    const res = await call(g, 'POST', '/git/blobs', { body: { content: base64(bytes), encoding: 'base64' }, ...(large ? { once: true } : {}) }).catch((e) => {
-      throw large && ['unreachable', 'quiet'].includes(e?.said?.code) ? new g.TargetError('other', e.message, { shown: e.shown }) : e;
-    });
+    const res = await call(g, 'POST', '/git/blobs', { body: { content: base64(bytes), encoding: 'base64' } });
     if (res.status !== 201) throw await failure(g, res);
     if ((await g.read(res, 'json', 'GitHub'))?.sha !== e.sha) throw refuse(g, 'other', g.l10n.both`GitHub stored ${shown(e.path)} differently from what annai sent. annai tries again later.`);
   }

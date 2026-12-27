@@ -330,22 +330,6 @@ test('a whole file over the limit waits for the user, before anything is sent', 
   assert.equal(place.files.size, 0);
 });
 
-test("a whole file's upload that was lost counts, and the next try waits twice as long each time, as each one sends all of it; a link down before it counts nothing", async () => {
-  const place = memoryFilePlace();
-  const d = await device(place);
-  const id = await filePlaceOn(d);
-  const hold = async () => /** @type {any} */ ((await d.backups.get(id))?.hold);
-  const cut = () => Object.assign(new TargetError('other', 'It broke.'), { said: { code: 'cut', where: 'dav.example' } });
-  place.type.put = async () => { throw cut(); };
-  for (const [count, minutes] of [[1, 15], [2, 30], [3, 60]]) {
-    await assert.rejects(d.backups.backUp(id));
-    assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [count, minutes * 60_000]);
-  }
-  place.type.list = async () => { throw cut(); };
-  await assert.rejects(d.backups.backUp(id));
-  assert.deepEqual([(await hold()).count, (await hold()).retryAt - d.now()], [3, 15 * 60_000]);
-});
-
 test("minors 23: single writer, for whole files, with a clock that is behind: another device's backup made after this one's base is newer, whatever its time says", async () => {
   const place = memoryFilePlace();
   const phone = await device(place, 'iPhone');
@@ -427,7 +411,7 @@ test('fix pass R1: "Back up over it" covers the place as the user saw it, every 
   assert.equal((await phone.backups.get(a))?.hold, null);
 });
 
-test('a whole file cut by the phone going offline counts nothing, and is due as soon as it is back', async () => {
+test('a whole file cut by the phone going offline waits like any other failure, or it would go up again at each return of the signal', async () => {
   const place = memoryFilePlace();
   let on = true;
   const phone = await device(place, 'iPhone', undefined, () => on);
@@ -436,10 +420,10 @@ test('a whole file cut by the phone going offline counts nothing, and is due as 
     on = false;
     throw new TypeError('Failed to fetch');
   };
-  for (let i = 0; i < 2; i++) {
+  for (const minutes of [15, 30, 60, 60]) {
     on = true;
     await assert.rejects(phone.backups.backUp(id));
     const hold = /** @type {any} */ ((await phone.backups.get(id))?.hold);
-    assert.deepEqual([hold.count, hold.retryAt - phone.now(), hold.offline], [0, 0, true]);
+    assert.deepEqual([hold.retryAt - phone.now(), hold.offline], [minutes * 60_000, undefined]);
   }
 });
