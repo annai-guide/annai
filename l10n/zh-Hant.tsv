@@ -494,35 +494,35 @@ tbxeeg	ok	The model sent back an empty recap. Try again, or put another model fi
 6jq1bh	ok	1 minute a second	每秒 1 分鐘	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分鐘	src/core/after/replay.js:22	
 1xgi8k0	ok	less than a minute	不到 1 分鐘	src/core/after/replay.js:25	
-kv5an6#other	ok	No route was recorded. # stops and {0}.	沒有記錄到路線，共停留 # 處，獲得 {0}。	src/core/after/replay.js:69	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚紀念章" (see # stamps).
-1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 處，獲得 {1}。	src/core/after/replay.js:71	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
-aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	從 {1} 出發，全程 {0}，停留 # 處，獲得 {2}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
-p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	從 {1} 到 {2}，全程 {0}，停留 # 處，獲得 {3}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
-118y86m	ok	Stopped	停留中	src/core/after/replay.js:94	Note: where the replay is: at a stop with no name.
-17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:94	{0} = stay.name
-1q5u96o	ok	Driving	駕駛中	src/core/after/replay.js:95	
-1t1k02g	ok	Walking	步行中	src/core/after/replay.js:95	
-bzqb1u	ok	Walking from {0}	離開 {0}，步行中	src/core/after/replay.js:95	{0} = prev.name
-d6w22	ok	Driving from {0}	離開 {0}，駕駛中	src/core/after/replay.js:95	{0} = prev.name
-1i4bl4d	ok	Not started yet	尚未開始	src/core/after/replay.js:96	
-1ceq85s	ok	On the way	在路上	src/core/after/replay.js:97	
-tzwrpj	ok	After {0}	離開 {0} 後	src/core/after/replay.js:97	{0} = prev.name
-1rgnrl8	ok	A stop	停留點	src/core/after/replay.js:113	
-1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到達 · 紀念章	src/core/after/replay.js:115	{0} = name
-4wysut	ok	{0} · arrived	{0} · 已到達	src/core/after/replay.js:115	{0} = name
-1q312rk	ok	{0} (partly unseen)	{0}（部分未記錄）	src/core/after/replay.js:116	{0} = span(e.to - e.at)
-esglmt	ok	{0} · {1} · stamp	{0} · {1} · 紀念章	src/core/after/replay.js:117	{0} = name; {1} = long
-1m2lans	ok	Walked {0} · {1} (partly unseen)	步行 {0} · {1}（部分未記錄）	src/core/after/replay.js:121	{0} = far; {1} = long
-2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:121	{0} = far; {1} = long
-pwuo0g	ok	Drove {0} · {1} (partly unseen)	開車 {0} · {1}（部分未記錄）	src/core/after/replay.js:122	{0} = far; {1} = long
-s3mlgp	ok	Drove {0} · {1}	開車 {0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
-1kwlju3	ok	Went on · {0} unseen	移動 · {0}（未記錄）	src/core/after/replay.js:125	{0} = span(e.to - e.at); Note: beside 開車 {0} and 步行 {0}: how they went (a flight, a taxi, on foot) isn't known, and 移動 says none of them.
-rqx5bo	ok	I adjusted my personality	我調整了自己的性格	src/core/after/replay.js:128	Note: Shiori's card, in her first person.
-1szxw8q	ok	a card	一張卡片	src/core/after/replay.js:129	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
-ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:129	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
-1ot96wv	ok	You said: {0}	你（語音）：{0}	src/core/after/replay.js:131	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
-zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:131	{0} = cut(e.text, 120)
-d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:132	{0} = e.path.split('/').pop()
+kv5an6#other	ok	No route was recorded. # stops and {0}.	沒有記錄到路線，共停留 # 處，獲得 {0}。	src/core/after/replay.js:70	plural; # = n; {0} = marks; English: "No route was recorded. # stop and {0}." (one), "No route was recorded. # stops and {0}." (other); Note: {0} is the stamps counted, "# 枚紀念章" (see # stamps).
+1pigqmy#other	ok	{0} on the road, with # stops and {1}.	全程 {0}，停留 # 處，獲得 {1}。	src/core/after/replay.js:72	plural; # = n; {0} = road; {1} = marks; English: "{0} on the road, with # stop and {1}." (one), "{0} on the road, with # stops and {1}." (other); Note: {1} is the stamps counted.
+aad9xo#other	ok	{0} on the road, from {1}, with # stops and {2}.	從 {1} 出發，全程 {0}，停留 # 處，獲得 {2}。	src/core/after/replay.js:73	plural; # = n; {0} = road; {1} = first; {2} = marks; English: "{0} on the road, from {1}, with # stop and {2}." (one), "{0} on the road, from {1}, with # stops and {2}." (other); Note: {2} is the stamps counted.
+p6d198#other	ok	{0} on the road, from {1} to {2}, with # stops and {3}.	從 {1} 到 {2}，全程 {0}，停留 # 處，獲得 {3}。	src/core/after/replay.js:74	plural; # = n; {0} = road; {1} = first; {2} = last; {3} = marks; English: "{0} on the road, from {1} to {2}, with # stop and {3}." (one), "{0} on the road, from {1} to {2}, with # stops and {3}." (other); Note: {3} is the stamps counted.
+118y86m	ok	Stopped	停留中	src/core/after/replay.js:95	Note: where the replay is: at a stop with no name.
+17826bm	ok	At {0}	停留在 {0}	src/core/after/replay.js:95	{0} = stay.name
+1q5u96o	ok	Driving	駕駛中	src/core/after/replay.js:96	
+1t1k02g	ok	Walking	步行中	src/core/after/replay.js:96	
+bzqb1u	ok	Walking from {0}	離開 {0}，步行中	src/core/after/replay.js:96	{0} = prev.name
+d6w22	ok	Driving from {0}	離開 {0}，駕駛中	src/core/after/replay.js:96	{0} = prev.name
+1i4bl4d	ok	Not started yet	尚未開始	src/core/after/replay.js:97	
+1ceq85s	ok	On the way	在路上	src/core/after/replay.js:98	
+tzwrpj	ok	After {0}	離開 {0} 後	src/core/after/replay.js:98	{0} = prev.name
+1rgnrl8	ok	A stop	停留點	src/core/after/replay.js:114	
+1ml0xuv	ok	{0} · arrived · stamp	{0} · 已到達 · 紀念章	src/core/after/replay.js:116	{0} = name
+4wysut	ok	{0} · arrived	{0} · 已到達	src/core/after/replay.js:116	{0} = name
+1q312rk	ok	{0} (partly unseen)	{0}（部分未記錄）	src/core/after/replay.js:117	{0} = span(e.to - e.at)
+esglmt	ok	{0} · {1} · stamp	{0} · {1} · 紀念章	src/core/after/replay.js:118	{0} = name; {1} = long
+1m2lans	ok	Walked {0} · {1} (partly unseen)	步行 {0} · {1}（部分未記錄）	src/core/after/replay.js:122	{0} = far; {1} = long
+2xd7wx	ok	Walked {0} · {1}	步行 {0} · {1}	src/core/after/replay.js:122	{0} = far; {1} = long
+pwuo0g	ok	Drove {0} · {1} (partly unseen)	開車 {0} · {1}（部分未記錄）	src/core/after/replay.js:123	{0} = far; {1} = long
+s3mlgp	ok	Drove {0} · {1}	開車 {0} · {1}	src/core/after/replay.js:123	{0} = far; {1} = long
+1kwlju3	ok	Went on · {0} unseen	移動（{0}未記錄）	src/core/after/replay.js:126	{0} = span(e.to - e.at); Note: beside 開車 {0} and 步行 {0}: how they went (a flight, a taxi, on foot) isn't known, and 移動 says none of them. The time stands with 未記錄: after a "·" it would read as how long they travelled.
+rqx5bo	ok	I adjusted my personality	我調整了自己的性格	src/core/after/replay.js:129	Note: Shiori's card, in her first person.
+1szxw8q	ok	a card	一張卡片	src/core/after/replay.js:130	Note: read by a screen reader for a card with nothing else to read: "Shiori: a card".
+ngwtmh	ok	Shiori: {0}	Shiori：{0}	src/core/after/replay.js:130	{0} = words ? cut(String(words), 120) : t`a card`; Note: read by a screen reader; {0} is what she said or showed.
+1ot96wv	ok	You said: {0}	你（語音）：{0}	src/core/after/replay.js:132	{0} = cut(e.text, 120); Note: what you said aloud, beside "You: {0}" for what you typed.
+zxi5vs	ok	You: {0}	你：{0}	src/core/after/replay.js:132	{0} = cut(e.text, 120)
+d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:133	{0} = e.path.split('/').pop()
 1e9ja08#other	ok	# stamps	# 枚紀念章	src/core/after/stamps.js:80	plural; # = n; English: "# stamp" (one), "# stamps" (other); Note: 枚 is the measure word for badges and stamps.
 1ra42vm	ok	Today's model calls, voices and live talk cost {0} of the {1} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.	今天呼叫模型、聲音和即時語音已花費 {0}，達到了你設定的每日上限 {1}。她明天可以繼續，你也可以在設定 → 模型 → 每日花費中調高上限。	src/core/agent/budgets.js:138	{0} = money(over.spent); {1} = money(over.perDay); Note: "model calls, voices and live talk": the same words as the Spending line (呼叫模型、聲音和即時語音).
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花費已達上限	src/core/agent/budgets.js:138	
