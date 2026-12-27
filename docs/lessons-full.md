@@ -2140,3 +2140,10 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: each finding got a rule of its own (measure from where they stayed; when they left a point), and each rule mended its day and spoiled another: a shrine, a garden, lunch and the night's hotel became one stop of a day. The released rule with one fact more had none of it. Six forms were then counted on 120 made-up days and every reviewer's own, against the released version.
 - Lesson: when a rule that reads the past learns a new fact, put the fact where the rule reads and change nothing else; choose between forms by counting on many made-up days, not by the case at hand.
 - API changes: `legsOf`'s stays have `unseen`, the spans annai wasn't looking; a point may have `until`.
+
+## 2026-12-27 An answer that repeats what it was sent is let go as it begins
+- Changed: after an upload to a Forgejo or Gitea, annai cancels the server's answer at its 201 and asks for the branch's newest commit. The backup counts when that commit was made on the one annai built on and names this device.
+- Why we had to change: the answer repeats every file sent, in base64, so a backup cost its size twice, on mobile data too. Neither server can leave the files out, and the commit stands behind them all.
+- Original design was wrong because: annai read the whole answer for two facts at its end, the new commit's id and the commit before it, as if they could be had nowhere else.
+- Lesson: when only one fact of a large answer is needed, cancel it and ask for that fact by a small request of its own (in a browser that is a question for permission and, on HTTP/1.1, a new connection: time, hardly any data). One's own change can be told without its id by the state it stands on. Looking further back than the newest one would take this device's own late upload for the backup.
+- API changes: none for a plugin; the plugin guide says how to let a large answer go. A commit of another device on top of annai's is now told as "changed" and backed up again within the hour, where the version before called that backup done.

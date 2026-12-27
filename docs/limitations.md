@@ -1934,12 +1934,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller's backups to such a place don't arrive for days.
 - **Approved:** chief's decision C1552 (2026-12-26, not the user's words), Q-JF 3, option (a); undo: "build resuming for <place>". How long it waits between tries: an hour at most, released on chief's order of work C1624 (2026-12-27, not the user's words) while the question to the user of 2026-12-26 (U841, Q-JG) stays open; at "Two hours" it is one number, in the next release.
 
-### A backup to Forgejo or Gitea comes down again as it goes up
-- **Kind:** deferred.
-- **What the traveller sees:** a backup there costs about twice its size: the server's answer to each upload repeats every file in it (measured on a real Forgejo: 6.1 MB up, 6.1 MB down), over mobile data too.
-- **Why:** the answer's one useful part is the new commit and the one before it, by which annai knows that nothing of another device came in between.
-- **Revisit when:** the next version, first of its builds: let the answer go as it begins and read the commit from the branch, with the same check on the commit before it.
-
 ### A Backup or Share during which two changes land fails with Try again
 - **Kind:** known limitation.
 - **What the traveller sees:** a Backup or Share during which two changes land (two pack downloads ending, or one ending and a file deleted for good or a trip removed, within one export) fails with "Something on this device changed while exporting, so nothing was exported. Try again."; automatic backups try again by themselves, within the hour.
@@ -2796,3 +2790,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** a reminder that comes due with annai on screen counts as said from the moment annai makes it. If the phone is put away before its card has come (up to 15 s on a link that answers nothing with voice on, 30 s typed), its notification comes without sound, or not at all; the card shows when that conversation next opens. Before 2026-12-27 that notification sounded; what changed it is the mend of the common case (a reminder annai had said on screen, with a dead link, came again with sound).
 - **Why:** the trip's log says that annai made the reminder, not that the traveller got it.
 - **Revisit when:** the next version: a reminder counts as said when it is given (annai's card on screen, her own words, or a live session's word that she told it). Accepted for the release of 2026-12-27 by chief's decision C1593 (not the user's words), Q-JK 1 option (a); undo: "build (4) before this release".
+
+### A large backup leaves error lines in a Forgejo or Gitea server's own log
+- **Kind:** known limitation.
+- **What the traveller sees:** nothing on the phone. Whoever runs the server sees "Render JSON failed … connection reset by peer" (or "broken pipe") in its log, one line for each part of several MB: about 13 for a first backup of 100 MB, none for a usual hourly one. The backup is whole; the line only says that annai didn't wait for its files to come back. Behind a proxy that takes the answer whole, it shouldn't appear (not tried).
+- **Why:** neither server has a way to ask for an answer without the files, and only reading it whole avoids the line, which costs the backup's size again in mobile data.
+- **Revisit when:** a server can leave the files out of its answer.
+- **Approved:** 2026-12-27, chief's decision C1607 (not the user's words), Q-JM option (a); undo: "read the server's answer whole, as before".
