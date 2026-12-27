@@ -123,12 +123,13 @@ const visit = (m, from, to) => ({ ...off(CAMBRIA, m, 0), at: from * MIN, ...(to 
 /** Each stop: how far east of Cambria it is placed, and from when to when, in minutes. */
 const staysOf = (/** @type {any[]} */ ...points) => legsOf(points).filter((l) => l.kind === 'stay').map((l) => [Math.round(meters(CAMBRIA, /** @type {any} */ (l))), l.from / MIN, l.to / MIN]);
 
-test('two stops with no point between them, their places within 100 m, are one, placed where they stayed longest', () => {
+test("two stops with no point between them are one where their positions can't tell the places apart, placed where they stayed longest", () => {
   // The first ends at the point 150 m on; the next starts more than 200 m from the first's first point.
-  const two = (/** @type {number} */ m) => staysOf(visit(0, 0), visit(150, 1, 30), visit(m, 31, 50));
-  assert.deepEqual(two(249), [[150, 0, 50]], '99 m apart');
-  assert.deepEqual(two(251), [[150, 0, 30], [251, 31, 50]], '101 m apart');
-  assert.deepEqual(staysOf(visit(0, 0), visit(150, 1, 12), visit(249, 13, 60)), [[249, 0, 60]], 'the second the longer');
+  const two = (/** @type {number} */ m, /** @type {number} */ accuracy, back = 50) => staysOf(...[visit(0, 0), visit(150, 1, 30), visit(m, 31, back)].map((p) => ({ ...p, accuracy })));
+  assert.deepEqual(two(230, 8), [[150, 0, 30], [230, 31, 50]], 'a cafe and a shop 80 m apart, by positions good to 8 m');
+  assert.deepEqual(two(230, 65), [[150, 0, 50]], 'one table by positions good to 65 m');
+  assert.deepEqual([two(205, 17), two(205, 18)].map((x) => x.length), [2, 1], '55 m apart: 20 and both accuracies');
+  assert.deepEqual(two(230, 65, 90), [[230, 0, 90]], 'the second the longer');
 });
 
 test('a point they were at a moment after a long wait 150 m back does not name the stop', () => {
@@ -153,6 +154,8 @@ test("a way's speed is not told by a short first step out of a stop; it is by th
   assert.deepEqual(modes(visit(0, 0), visit(190, 1 / 6), visit(250, 5 / 6)), [[0, 'drive']]);
   // A first step over 200 m counts: 900 m in three minutes, then 100 m in two.
   assert.deepEqual(modes(visit(0, 0, 20), visit(900, 23), visit(1000, 25)), [[20, 'drive']]);
+  // Locked for 45 minutes and 2 km, opened with one rough position: 130 m in 12 seconds is no drive.
+  assert.deepEqual(modes(visit(0, 0, 30), visit(2000, 75), visit(2130, 75.2, 78)), [[30, 'walk']]);
 });
 
 test('the way on leaves when annai last saw them at the stop, and they stay there on the map until then', () => {
@@ -164,6 +167,9 @@ test('the way on leaves when annai last saw them at the stop, and they stay ther
   assert.ok(Math.abs(meters(/** @type {any} */ (positionAt([points], at('09:52:30'))), MONTEREY) - 400) < 1);
   assert.equal(fractionAt(points, at('09:45')), 0);
   assert.ok(Math.abs(fractionAt(points, at('09:52:30')) - 0.5) < 1e-6);
+  // A wait shorter than a stop's counts in the way's time: 300 m in 5 minutes on foot, not in the minute after annai last saw them.
+  const [walk] = /** @type {any[]} */ (legsOf([{ ...MONTEREY, at: at('09:00'), until: at('09:04') }, { ...off(MONTEREY, 300, 0), at: at('09:05') }]));
+  assert.deepEqual([walk.from, walk.mode], [at('09:00'), 'walk']);
   // A way whose two ends lie an hour unseen apart says so, though it is too short for a jump.
   const gapAt = (/** @type {string} */ hm) => /** @type {any} */ (legsOf([came, { ...off(MONTEREY, 350, 0), at: at(hm) }])[1]).gap;
   assert.deepEqual([gapAt('10:49'), gapAt('10:51')], [false, true]); // 59 and 61 minutes

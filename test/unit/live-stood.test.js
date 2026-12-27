@@ -323,7 +323,7 @@ const walk = async (/** @type {Kit} */ k, /** @type {{ lat: number, lng: number 
   return t1;
 };
 
-test('breakfast 150 m from the inn is a stop of its own, seen on the way there or first opened there', async () => {
+test('breakfast 150 m from the inn, on the side away from where they came, is a stop of its own, seen on the way there or first opened there', async () => {
   const cafe = off(RIVER_INN, 150, 0);
   const plan = { inn: item('River Inn', RIVER_INN, '20:30'), cafe: item('Breakfast Cafe', cafe, '08:00', NEXT) };
   for (const [firstThere, rows] of /** @type {[boolean, string[]][]} */ ([
@@ -346,7 +346,7 @@ test('breakfast 150 m from the inn is a stop of its own, seen on the way there o
   }
 });
 
-test("a shrine, a garden, lunch and the night's hotel, 150 m apart, are four stops", async () => {
+test("a shrine, a garden, lunch and the night's hotel, 150 m apart, each on from the last, are four stops", async () => {
   const [shrine, garden, lunch, hotel] = [0, 150, 300, 450].map((m) => off(BIXBY, m, 0));
   // Only the shrine and the garden are on the plan: lunch and the hotel take the nearest plan place's name.
   const k = await kit({ start: at('09:40'), plan: { shrine: item('Shrine', shrine, '10:00'), garden: item('Garden', garden, '10:20') } });
@@ -363,7 +363,7 @@ test("a shrine, a garden, lunch and the night's hotel, 150 m apart, are four sto
   assert.deepEqual((await road(k)).slice(1), ['09:45–10:03 Shrine · 18 min · stamp', '10:03–10:35 Garden · 32 min · stamp', '10:36–11:41 Garden · 1 hr, 5 min · stamp', '11:41–12:29 Garden · 48 min · stamp']);
 });
 
-test('a planned morning, each place 120 m from the last: the garden, lunch and the museum, each by its own name', async () => {
+test('a planned morning, each place 120 m on from the last: the garden, lunch and the museum, each by its own name', async () => {
   const places = /** @type {[string, string, string, number][]} */ ([['Test Garden', '10:00', '10:30', 0], ['Test Lunch', '10:33', '11:33', 120], ['Test Museum', '11:36', '12:16', 240]]);
   const plan = Object.fromEntries(places.map(([name, from, , m], i) => [`p${i}`, item(name, off(RIVER_INN, m, 0), from)]));
   const k = await kit({ start: at('09:40'), plan });
@@ -613,4 +613,11 @@ test('a log with no `stood` at all, from before annai wrote them: its stops as t
   await k.ws.write(k.trip, '/files/lunch.jpg', new Uint8Array([1]), { author: 'user', type: 'image/jpeg', meta: { taken: '2026-11-27T12:40:00' } });
   assert.deepEqual(await stops(k), ['12:00–13:50 Test Diner · 1 hr, 50 min', '14:20–08:00 A stop · 17 hr, 40 min']);
   assert.match(recapText(await journey(k)), /\t\/trip\/files\/lunch\.jpg\tTest Diner\t/);
+  // Opened again at home weeks later, GPS on, it gets one after its own days: that says nothing of them.
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('12:00', '2026-12-20'));
+  assert.deepEqual(await stops(k), ['12:00–13:50 Test Diner · 1 hr, 50 min', '14:20–08:00 A stop · 17 hr, 40 min']);
+  // annai updated on the way: from the first one on, not the days before it.
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('08:10', NEXT));
+  await logEvent(k.store, k.trip, { type: 'stood', data: {} }, at('10:00', NEXT));
+  assert.deepEqual(await stops(k), ['12:00–13:50 Test Diner · 1 hr, 50 min', '14:20–10:00 A stop · 19 hr, 40 min (partly unseen)']);
 });

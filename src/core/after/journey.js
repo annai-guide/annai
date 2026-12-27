@@ -99,23 +99,25 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
   const stamps = stampsOf(fired, tz);
   const arrivals = fired.filter((e) => isArrival(e.data) && hasPoint(e.data.place) && typeof e.data.place.name === 'string' && e.data.place.name.trim());
   const places = items.map((x) => x.item.place).filter(hasPoint).map((p) => ({ name: String(/** @type {any} */ (p).name ?? ''), lat: p.lat, lng: p.lng })).filter((p) => p.name);
-  /** Where a stay was: the nearest of the arrivals of its time and the plan's places (an arrival where as near), else the namer's. @param {{ lat: number, lng: number, from: number, to: number }} s */
+  /** Where a stay was: the nearest arrival of its time, else the nearest plan place (it may be another day's), else the namer's. @param {{ lat: number, lng: number, from: number, to: number }} s */
   const nameOf = (s) => {
-    /** @type {{ name: string, m: number } | null} */
-    let best = null;
-    for (const p of [...arrivals.filter((e) => e.ts >= s.from - 15 * MIN && e.ts <= s.to + MIN).map((e) => e.data.place), ...places]) {
-      const d = meters(p, s);
-      if (d <= NAMED_M && (!best || d < best.m)) best = { name: String(p.name).trim(), m: d };
+    for (const near of [arrivals.filter((e) => e.ts >= s.from - 15 * MIN && e.ts <= s.to + MIN).map((e) => e.data.place), places]) {
+      /** @type {{ name: string, m: number } | null} */
+      let best = null;
+      for (const p of near) {
+        const d = meters(p, s);
+        if (d <= NAMED_M && (!best || d < best.m)) best = { name: String(p.name).trim(), m: d };
+      }
+      if (best) return best.name;
     }
-    if (best) return best.name;
     try {
       return namer(s)?.name ?? null;
     } catch {
       return null;
     }
   };
-  // A log with no `stood` at all (a trip recorded before annai wrote them) can't say that annai wasn't looking: no mark on its stops.
-  const hasStood = events.some((e) => e.type === 'stood');
+  // Before the trip's first `stood` the log can't say that annai wasn't looking (a trip, or its first days, recorded before annai wrote them): no mark on its stops.
+  const stoodFrom = events.find((e) => e.type === 'stood' && own(e.ts))?.ts ?? Infinity;
   /** @type {Entry[]} */
   const entries = [];
   for (const l of legsOf(points)) {
@@ -126,7 +128,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     const name = nameOf(l);
     const day = dayIn(l.from, tz);
     const stamp = name ? stamps.find((x) => x.name.toLowerCase() === name.toLowerCase() && dayIn(x.at, tz) === day) ?? null : null;
-    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, unseen: hasStood ? l.unseen : [] });
+    entries.push({ kind: 'stay', at: l.from, to: l.to, lat: l.lat, lng: l.lng, name, stamp, unseen: l.unseen.filter(([left]) => left >= stoodFrom) });
   }
   // An arrival the road shows no stay for (the track ended there) is still a place of the trip.
   for (const a of arrivals) {

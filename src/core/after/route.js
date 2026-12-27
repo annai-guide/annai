@@ -1,4 +1,4 @@
-import { meters } from '../live/geo.js';
+import { meters, KEEP_M } from '../live/geo.js';
 
 /**
  * The road a trip took, from its location points (spec §4.5, §13): where the user stayed and how
@@ -18,8 +18,6 @@ import { meters } from '../live/geo.js';
 export const STAY_M = 200;
 /** …for at least this many minutes. */
 export const STAY_MIN = 10;
-/** Two stops with nothing between them are one where their places are this near: live mode's STOP_M, within which a position is still at the same stop. */
-export const SAME_M = 100;
 /** The track jumps where two points are this far apart after this long… */
 export const JUMP_M = 1000;
 export const JUMP_MIN = 10;
@@ -120,8 +118,9 @@ export function legsOf(points) {
       const wait = (k) => (k < j ? points[k + 1].at : till(points[j])) - points[k].at;
       let best = i; // never a wrong position, however long the phone held it
       for (let k = i + 1; k <= j; k++) if (near(k) && wait(k) > wait(best)) best = k;
-      // The stop before, with nothing between and in the same place, is this one: a position that wandered off for a while cut it in two.
-      if (before && before.j === i - 1 && meters(points[before.best], points[best]) <= SAME_M) {
+      // The stop before, with nothing between, is this one where their two positions can't tell the places apart (their accuracy, and the KEEP_M between two kept points):
+      // a position that wandered off for a while cut it in two.
+      if (before && before.j === i - 1 && meters(points[before.best], points[best]) <= KEEP_M + (points[before.best].accuracy ?? 0) + (points[best].accuracy ?? 0)) {
         if (wait(best) > wait(before.best)) before.best = best;
         before.j = j;
       } else runs.push({ i, j, best });
@@ -153,8 +152,8 @@ export function legsOf(points) {
       ms += points[k].at - (k === a + 1 ? from : points[k - 1].at);
     }
     if (m < 100) return;
-    // With nothing to time it (the short step out was all of it), a way that short was walked.
-    const kmh = ms > 0 ? fastM / 1000 / (ms / 3_600_000) : m <= STAY_M ? 0 : Infinity;
+    // Seen for so short a way with nothing to time it (the step out was all of it), or beside a gap (one rough position after it), they walked.
+    const kmh = m <= STAY_M && (gap || !ms) ? 0 : ms > 0 ? fastM / 1000 / (ms / 3_600_000) : Infinity;
     legs.push({ kind: 'move', from, to: points[b].at, km: Math.round(m / 100) / 10, mode: kmh < WALK_KMH ? 'walk' : 'drive', gap });
   };
   let last = 0;
