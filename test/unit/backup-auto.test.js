@@ -213,6 +213,16 @@ test("after the traveller's Stop no automatic backup starts there for an hour; B
     release();
     await auto.tick();
     assert.equal(shared.kept.length, 3, 'the backup a restore went before goes on at the next look');
+    // Nor is a Stop of a download: it says nothing of backing up.
+    const open = shared.pauseGets();
+    const got = d.backups.download(id, 'b1');
+    await until(() => d.backups.progress(id)?.phase === 'downloading');
+    d.backups.stop(id);
+    await assert.rejects(got, { name: 'AbortError' });
+    open();
+    await change('after a download was stopped');
+    await auto.tick();
+    assert.equal(shared.kept.length, 4);
   } finally {
     auto.stop();
   }

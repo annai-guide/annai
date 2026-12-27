@@ -217,6 +217,16 @@ test('a backup whose log entry the phone refused is still the last confirmed one
   assert.deepEqual([...place.files.keys()].sort(), [unlogged, next].sort());
 });
 
+test("a file older than anything annai's log confirms counts as the older ones do: nothing says it was never confirmed", async () => {
+  const place = memoryFilePlace();
+  const phone = await device(place);
+  const id = await filePlaceOn(phone, { keep: 2 });
+  const old = backupFileName({ at: Date.now() - 86_400_000, label: 'iPhone', device: await deviceId(phone.ws), encrypted: false });
+  place.files.set(old, new Blob(['made before the log']));
+  const first = (await phone.backups.backUp(id, { over: true })).id;
+  assert.deepEqual([...place.files.keys()].sort(), [old, first].sort());
+});
+
 test('a whole file over the limit waits for the user, before anything is sent', async () => {
   const place = memoryFilePlace();
   const d = await device(place);
