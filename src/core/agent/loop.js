@@ -149,7 +149,8 @@ import { safeHref } from '../markdown.js';
  * @property {(piece: Reminder) => void} [makeWay]  a live session's voice stops before annai says a piece at their tap (Say it)
  * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
- * @property {(wakes: Wake[]) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most); 0: go
+ * @property {(wakes: Wake[], going?: boolean) => number} [hold]  how long a turn about to start waits, in ms (Infinity: until the user's input changes, GATHER.most from its first wake at most), or
+ *   the next request of one that runs (going; never Infinity); 0: go
  * @property {() => boolean} [paused]  false: a turn of this half that an open cut is said by the other half (the paused line)
  * @property {(wakeId: string) => void} [joined]  wakes joined its turn going on (the user's words, a choice, a photo, the other half, a trigger)
  * @property {(on: boolean, line?: { id: string, at: number, her?: boolean }) => void} [speech]  its microphone hears someone begin to speak, or stop (line: with the
@@ -1268,16 +1269,21 @@ export class Agent {
       const hold = this.#half.hold ? this.#half.hold(wakes) : wakes.some(isTheirs) && (this.#typing || this.#speaking || this.#coming > 0) ? Infinity : 0;
       const wait = !wakes.length || this.#opens ? 0 : hold === Infinity ? left : hold;
       if (wait <= 0) return;
-      await new Promise((resolve) => {
-        const go = () => {
-          clearTimeout(timer);
-          if (this.#poke === go) this.#poke = null;
-          resolve(undefined);
-        };
-        const timer = setTimeout(go, wait);
-        this.#poke = go;
-      });
+      await this.#look(wait);
     }
+  }
+
+  /** Waits ms, or until something a wait looks at changes (poke). @param {number} ms */
+  #look(ms) {
+    return new Promise((resolve) => {
+      const go = () => {
+        clearTimeout(timer);
+        if (this.#poke === go) this.#poke = null;
+        resolve(undefined);
+      };
+      const timer = setTimeout(go, ms);
+      this.#poke = go;
+    });
   }
 
   /**
@@ -3340,6 +3346,8 @@ export class Agent {
         break;
       }
       await this.#writeChatter(wakeId);
+      for (let ms; !abort.signal.aborted && (ms = this.#half.hold?.(this.#queue, true) ?? 0) > 0;) await this.#look(ms);
+      if (abort.signal.aborted) break; // a Stop in that wait: what they sent meanwhile gets a turn of its own
       const more = this.#take(true);
       settle();
       if (more.length) {

@@ -2744,12 +2744,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** Kokoro is told only that Koe can't speak, not that the recap was asked for; a question of hers holds every turn; and annai can't tell that a later line takes the tap back.
 - **Revisit when:** the next version: hand Kokoro the ask, as is done when a live Koe goes down.
 
-### Shiori can answer once more what Koe has just answered
-- **Kind:** deferred.
-- **What the traveller sees:** they say "never mind" while she works, and she takes it up before Koe has said her word to it: "Got it, never mind." comes a second time, sometimes on a card (3 of 4 test talks drawn out to this order, on the last release 3 of 3; Gemini 3.5 Flash-Lite, 2026-12-27). With voice off, a second question can be answered twice (3 of 6).
-- **Why:** between two steps she doesn't wait for Koe's word to a line she hasn't read.
-- **Revisit when:** the next version: she waits for it, for a few seconds at most, as she does when a turn starts.
-
 ### A reminder can ring as annai is put away, and be said too
 - **Kind:** known limitation.
 - **What the traveller sees:** they put annai away before a reminder was given, while Koe's live voice was saying it, or in the second after. The phone rings, and she can say it again when they look, or, with voice on, a few seconds after the ring, where the phone lets it. With the live voice still connecting, annai's voice can say it at that moment too, where the phone lets it. The notification stays until annai is next put away with the reminder given (an iPhone closes none in its first half minute); one from before annai was closed, and a repeating one's once its next time has come, can stay until they swipe it. On an iPhone the relay's quiet copy can stand beside it until then. With the classic voice, a line of hers counts as told from when it is written, before its sound: put away then, nothing rings.

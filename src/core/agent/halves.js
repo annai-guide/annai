@@ -7,7 +7,7 @@ import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { dueWords, isoInZone } from '../time.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, whyWords, COOLDOWN_MS, linkFailed } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords, COOLDOWN_MS, linkFailed, firstWordsMs } from '../llm/fallback.js';
 import { LiveKoe, SAID_WAIT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -347,7 +347,7 @@ export class Halves {
         ended: (t) => this.#kokoroEnded(t),
         hushed: () => this.live.voiced,
         makeWay: (piece) => this.makeWay(piece),
-        hold: (wakes) => this.#hold(wakes),
+        hold: (wakes, going) => this.#hold(wakes, going),
       },
     });
     this.koe = new Agent({
@@ -1405,19 +1405,24 @@ export class Halves {
 
   /**
    * How long Kokoro's turn waits, looked at again at every change (poke): behind Koe, until she owes them no answer, their input is quiet and they neither type nor speak (GATHER);
-   * with Koe down or off, as one Shiori. @param {Wake[]} wakes @returns {number} ms; Infinity: until something changes
+   * with Koe down or off, as one Shiori. @param {Wake[]} wakes @param {boolean} [going] between two requests of a turn that runs @returns {number} ms; Infinity: until something changes
    */
-  #hold(wakes) {
+  #hold(wakes, going = false) {
+    const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
+    const word = last && (isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke;
+    // Going on, he waits only while a chat Koe is at a line of theirs: for her word to it (one they said: #cue) and, where that reply passes something on, for her note (#asking: her voice says
+    // "One moment." first). With the line alone he answered it as well. At most her own model's wait for its first words with none set (8 s), from the line: her note was there 1.0 to 5.9 s
+    // after it in 134 of 135 test talks, before the second or so her voice takes.
+    if (going) return this.koe.turning && !this.koe.waiting && (word || this.#cue || this.#asking) ? Math.max(0, this.#input.at + firstWordsMs(/** @type {any} */ ({}), KOE_CLASSIC) * this.secondMs / 1000 - Date.now()) : 0;
     const speaking = this.kokoro.speakingNow || this.koe.speakingNow || this.live.view.name === 'hearing';
     const typing = this.kokoro.typingNow || this.kokoro.photoNow;
     if (!this.#works()) return wakes.some(isTheirs) && (typing || speaking) ? Infinity : 0;
     // Only what comes from the user's input gathers: their messages, and Koe's answers and questions about them.
-    const last = wakes.findLast((w) => hers(w) || (w.kind === 'note' && w.from === 'koe'));
     if (!last && !wakes.some((w) => w.input)) return 0;
     // While Koe owes them an answer he waits, and his first request reads it, so nothing is told twice. Asked of her here, never kept: a live Koe owes all of it (owesAnswer); a chat Koe, to a line
     // they typed or one a review begins at, her first words (#koeSpoke), until her turn ends. What she passed on last is his at once. Her live session is asked whatever koeState says: voice going off lets her end her sentence.
     const live = this.live.owesAnswer;
-    const owes = last && last.kind !== 'note' && (live || ((isTheirs(last) || last.text === REVIEW) && this.koe.turning && !this.#koeSpoke));
+    const owes = word || (live && last && last.kind !== 'note');
     const until = live ? Math.min(...wakes.map((w) => Number(w.at))) + KOE_TELLS_S * this.secondMs : this.#input.at + KOE_FIRST_S * this.secondMs; // live, from the first: asking on and on doesn't move it
     const answer = owes ? until - Date.now() : 0;
     if (answer <= 0 && (typing || speaking)) return Infinity;
