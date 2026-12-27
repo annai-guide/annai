@@ -133,7 +133,7 @@ export async function renderReplay(ctx, route) {
     return h('li', { class: ['replay-entry', `kind-${e.kind}`] }, h('button', {
       class: 'replay-item', type: 'button',
       onclick: () => {
-        clock.seek(e.at);
+        clock.seek(Math.max(r.from, e.at)); // a way annai saw nothing of can lie before the day's slider: from there, Play would show nothing until its beginning
         draw(true, i); // focus stays on the entry: say where it moved to
       },
     }, h('span', { class: 'when', text: when }), h('span', { class: 'what', text })));

@@ -43,8 +43,9 @@ export function replayOf(j, day = null) {
   const inside = (/** @type {number} */ t) => !b || (t >= b.from && t < b.to);
   const points = b ? j.points.filter((p) => inside(p.at)) : j.points;
   const entries = j.entries.filter((e) => inside(e.at));
-  if (!points.length && !entries.length) return null;
-  const times = [...entries.flatMap((e) => ('to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  // A way annai saw nothing of has nothing to play: the slider neither begins nor ends with it, or the dot would stand at the day's first position before they were there.
+  const times = [...entries.flatMap((e) => (e.kind === 'unseen' ? [] : 'to' in e ? [e.at, e.to] : [e.at])), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])];
+  if (!times.length) return null;
   const segments = thin(segmentsOf(points));
   const map = fit(segments.flat());
   const dist = onMap(map);

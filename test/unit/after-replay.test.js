@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { replayOf, momentAt, entryLine, routeWords, dayBounds, PLAY_SPEEDS } from '../../src/core/after/replay.js';
 import { readJourney } from '../../src/core/after/journey.js';
 import { logEvent } from '../../src/core/events.js';
-import { liveKit, at, iso, off, LA, BIXBY, HEARST, NEPENTHE } from './live-kit.js';
+import { liveKit, at, iso, off, LA, BIXBY, HEARST, NEPENTHE, RIVER_INN } from './live-kit.js';
 import { MORNING, road } from './after-kit.js';
 import './screen-kit.js';
 
@@ -137,6 +137,37 @@ test("a tap on a row shows that row's photo though another was taken in the same
   const scrub = screen.all.find((/** @type {any} */ e) => e.tag === 'input');
   const dragged = (/** @type {string} */ hhmm) => { scrub.value = String(at(hhmm)); scrub.on.input(); return now(); };
   assert.deepEqual([dragged('10:30'), dragged('11:00')], [['Photo b.jpg, 10:00', ',true,'], ['Photo c.jpg, 11:00', ',,true']]);
+});
+
+test("on a day's view a way annai saw nothing of can lie before the slider's beginning: after a tap on it, Play goes on from that beginning at once", async (t) => {
+  const k = await liveKit({ start: at('20:50') }); // the night at the inn, a look in the morning, the phone locked, opened elsewhere at noon
+  await k.ws.patch(k.trip, '/trip.json', { timezones: [LA] }, { author: 'user' });
+  const seen = async (/** @type {number} */ from, /** @type {number} */ to, /** @type {{ lat: number, lng: number }} */ p) => {
+    await k.to(from);
+    k.sensors.visible(true);
+    await k.settle();
+    await k.stay(p, from + 3000, to, 10);
+    k.sensors.visible(false);
+    await k.settle();
+  };
+  await seen(at('20:50'), at('21:30'), RIVER_INN);
+  await seen(at('07:30', '2026-11-28'), at('07:35', '2026-11-28'), RIVER_INN);
+  await seen(at('12:00', '2026-11-28'), at('12:25', '2026-11-28'), HEARST);
+  const { screen, rows, times } = await replayScreen(k, { day: '2026-11-28' });
+  assert.match(times[0], /^07:34–12:00Went on · /);
+  const scrub = screen.all.find((/** @type {any} */ e) => e.tag === 'input');
+  /** @type {(() => void)[]} */
+  const frames = [];
+  const was = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (/** @type {any} */ fn) => frames.push(fn);
+  t.after(() => { globalThis.requestAnimationFrame = was; });
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  screen.isConnected = true;
+  rows[0].on.click();
+  screen.button('Play').on.click();
+  t.mock.timers.tick(1000); // ten minutes of the trip
+  frames.shift()?.();
+  assert.equal(Number(scrub.value) - Number(scrub.attrs.min), 600_000);
 });
 
 test("photos with no date added after the trip stand after its timeline, on no day and at no moment: each opens as a file, and playback still ends on the trip's last thing", async () => {

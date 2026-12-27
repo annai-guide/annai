@@ -1,5 +1,5 @@
 {
-  "build": "0fac31117669",
+  "build": "b841512c166d",
   "files": {
     "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
@@ -30,9 +30,9 @@
     "/src/app/claim.js": "fc9e510c391d",
     "/src/app/main.js": "9dd992455656",
     "/src/app/version.js": "07a31129e186",
-    "/src/core/after/journey.js": "7806c7929fe9",
+    "/src/core/after/journey.js": "dfd27ab73373",
     "/src/core/after/recap.js": "fb9496ec2180",
-    "/src/core/after/replay.js": "137de53403df",
+    "/src/core/after/replay.js": "2fc94637adac",
     "/src/core/after/route.js": "111aaeea1f57",
     "/src/core/after/stamps.js": "3cb17e76a28c",
     "/src/core/archive-crypto.js": "11b2f7ccf9d4",
@@ -278,7 +278,7 @@
     "/src/ui/screens/plugins.js": "20c767e783e2",
     "/src/ui/screens/provider.js": "6a0b16139f80",
     "/src/ui/screens/recap.js": "feb6e075be26",
-    "/src/ui/screens/replay.js": "bbc2e41afd61",
+    "/src/ui/screens/replay.js": "c9fd0d6dff98",
     "/src/ui/screens/settings.js": "cf6f2d40b3be",
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",

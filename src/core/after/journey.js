@@ -175,7 +175,7 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
     else if (taken === null && at >= until) undated.push(photo);
   }
   entries.sort((a, b) => a.at - b.at);
-  const times = [...entries.map((e) => e.at), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])]; // when things begin: a stop's end alone makes no day
+  const times = [...entries.filter((e) => e.kind !== 'unseen').map((e) => e.at), ...(points.length ? [points[0].at, points[points.length - 1].at] : [])]; // when things begin: a stop's end alone makes no day, nor a way annai saw nothing of
   /* en */ return {
     trip, title: scope?.title ?? String(info.title ?? 'Trip'), tz, info, points, stamps, entries, undated, lines,
     plan: items
