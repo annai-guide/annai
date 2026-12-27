@@ -224,6 +224,14 @@ test('markdown: paragraphs, lists, headings, code; inline bold, italic, code and
   ]);
 });
 
+test('markdown: brackets are a link only where what stands in the parentheses can be an address; else the whole stays as written', () => {
+  // A space, or a letter no address holds, and no scheme before it: words in brackets, then words in parentheses, none lost.
+  for (const words of ['[A出口](徒歩5分)を出て右', '[东口](步行5分钟)', '[Exit A](5 min walk)']) assert.deepEqual(parseInline(words), [{ t: 'text', v: words }], words);
+  assert.deepEqual(parseInline('[東京](https://ja.wikipedia.org/wiki/東京)'), [{ t: 'a', href: 'https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC', c: [{ t: 'text', v: '東京' }] }]);
+  // A file's address: by its name, never a link, as before.
+  assert.deepEqual(parseInline('[the ticket](files/ticket.pdf)'), [{ t: 'text', v: 'the ticket' }]);
+});
+
 test('markdown: hostile output stays text', () => {
   assert.deepEqual(parseInline('<img src=x onerror=alert(1)>'), [{ t: 'text', v: '<img src=x onerror=alert(1)>' }]);
   assert.deepEqual(parseInline('[x](javascript:alert(1))'), [{ t: 'text', v: 'x' }], 'by its name, never a link');
