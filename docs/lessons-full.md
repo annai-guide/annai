@@ -2126,3 +2126,17 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: a clip's end hung on an event of the element alone, which comes only for what the element still holds.
 - Lesson: the one that replaces something gives the old one its end, the same answer a stop gives, and nobody waits on an event that may not come.
 - API changes: none for a clip. A player's stream no longer has `running`: one whose sound never runs ends by itself, and its `done` says `stalled`, as for one that stops on the way.
+
+## 2026-12-27 A new kind of entry is met by readers already out there
+- Changed: live mode writes `stood` into the trip's log, an empty entry at the time of the last good position that found them still at the last point: every ten minutes at one place, as they move on, and as GPS stops.
+- Why we had to change: the log kept one point a stop, so a lunch with the phone locked soon after, and annai next opened elsewhere, was in neither the recap nor Replay.
+- Original design was wrong because: a point says when they came and nothing says how long annai still saw them there. The first form of the new entry held a position and a time; what holds positions back from a trace sent to one's own server does so by the name of the old kind, on phones that have it already.
+- Lesson: before adding a kind of entry, list every filter that holds something back by the old kind's name, released ones too, and leave what they guard out of the new kind.
+- API changes: the event `stood`, `{}`. A version before it leaves it out. It counts as no change for a backup, and goes with the next one.
+
+## 2026-12-27 One thing more known goes into the old rule, not beside it
+- Changed: a stop is read from the track as before (ten minutes or more within 200 m of its first point), until annai last saw them there; two stops with nothing between them are one where their positions can't tell the places apart; the nearest place annai had said they reached names it; "(partly unseen)" where annai wasn't looking for an hour or more.
+- Why we had to change: with the new entries as points of their own, a table 170 m from the car park took the car park's name and a stroll read as a drive.
+- Original design was wrong because: each finding got a rule of its own (measure from where they stayed; when they left a point), and each rule mended its day and spoiled another: a shrine, a garden, lunch and the night's hotel became one stop of a day. The released rule with one fact more had none of it. Six forms were then counted on 120 made-up days and every reviewer's own, against the released version.
+- Lesson: when a rule that reads the past learns a new fact, put the fact where the rule reads and change nothing else; choose between forms by counting on many made-up days, not by the case at hand.
+- API changes: `legsOf`'s stays have `unseen`, the spans annai wasn't looking; a point may have `until`.

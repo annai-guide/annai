@@ -2765,3 +2765,21 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with voice off, they type something, open the recap at once and tap "Hear Shiori tell it" while Koe's answer to the line is still being made: the recap comes as text in the conversation, or not at all. A second tap tells it.
 - **Why:** the ask joins the turn under way, and that turn has no voice.
 - **Revisit when:** the next version: a recap asked aloud takes a turn of its own.
+
+### A way annai saw nothing of has no row in the recap and Replay
+- **Kind:** deferred.
+- **What the traveller sees:** annai open at the airport, the phone locked for the flight, and a look at the other end: "A stop · 40 min" at the airport, then the next stop, with nothing between. The same for a taxi or a walk of a kilometer or more with the phone locked. The version before told one long "Drove" over the way to the airport and the flight.
+- **Why:** how far and how fast is not known of what annai didn't see, so "Drove" or "Walked" would be made up. The row needs a word of its own.
+- **Revisit when:** the next version: a row "went on · 2 hr, 55 min (partly unseen)", with no distance.
+
+### A stop that isn't on the plan can take the name of a plan place near by
+- **Kind:** deferred.
+- **What the traveller sees:** lunch at a place that isn't on the plan, 150 m from a garden that is: the recap and Replay call it "Garden", with the garden's stamp. As before; since 2026-12-27 the nearest place names a stop, not the first one annai said they reached, so a place on the plan has its own name.
+- **Why:** a plan place's position is often not where they sit or park (a viewpoint's car park 250 m off), so a shorter reach than 300 m would leave such stops without a name.
+- **Revisit when:** the next version: a shorter reach where the plan's place has been named by a stop of its own.
+
+### Replay's dot can leave a stop while its words say "Stopped"
+- **Kind:** deferred.
+- **What the traveller sees:** on a long drive with a stop at a straight stretch of road, Replay says "Stopped" while its dot moves on along the road, up to some kilometers from the stop, and comes back.
+- **Why:** a road of thousands of points is drawn with fewer, and the point where they stood can be one that is left out.
+- **Revisit when:** the next version: the drawing keeps each point they stood at for ten minutes or more.
